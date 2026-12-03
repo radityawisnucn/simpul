@@ -48,7 +48,10 @@ class WelcomeScreen extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: 24),
-                Text(l10n.welcomeNotice, textAlign: TextAlign.center),
+                Semantics(
+                  identifier: SemanticsIds.welcomeNoticeText,
+                  child: Text(l10n.welcomeNotice, textAlign: TextAlign.center),
+                ),
               ],
             ),
           ),

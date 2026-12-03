@@ -4,4 +4,5 @@ abstract final class SemanticsIds {
   static const welcomeTryDemoButton = 'welcome.tryDemo.button';
   static const welcomeDemoNameText = 'welcome.demoName.text';
   static const welcomeErrorText = 'welcome.error.text';
+  static const welcomeNoticeText = 'welcome.notice.text';
 }

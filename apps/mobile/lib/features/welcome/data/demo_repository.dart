@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart';
 
-import '../../../app/config.dart';
+import '../../../core/api_client.dart';
 
 /// Starts a demo workspace and returns the demo user's display name.
 abstract interface class DemoRepository {
@@ -19,14 +19,6 @@ class ApiDemoRepository implements DemoRepository {
     return response.data!.user.displayName;
   }
 }
-
-final simpulApiProvider = Provider<SimpulApi>(
-  // No auth interceptors yet: tokens arrive in TKT-03.
-  (ref) => SimpulApi(
-    basePathOverride: AppConfig.fromEnvironment().apiBaseUrl,
-    interceptors: const [],
-  ),
-);
 
 final demoRepositoryProvider = Provider<DemoRepository>(
   (ref) => ApiDemoRepository(ref.watch(simpulApiProvider)),

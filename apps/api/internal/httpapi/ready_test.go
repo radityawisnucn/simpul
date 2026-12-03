@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -47,5 +48,32 @@ func TestHealthReady_TimesOutWithin2s(t *testing.T) {
 	}
 	if w.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d", w.Code)
+	}
+}
+
+func TestHealthReady_ProblemCarriesClientRequestID(t *testing.T) {
+	r := routerWithReady(func(context.Context) error { return errors.New("down") })
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/health/ready", nil)
+	req.Header.Set("X-Request-Id", "client-7")
+	r.ServeHTTP(w, req)
+	if got := decode(t, w)["requestId"]; got != "client-7" {
+		t.Fatalf("problem requestId = %v, want client-7", got)
+	}
+}
+
+func TestHandlers_ReceiveRequestCancellation(t *testing.T) {
+	var cancelled bool
+	r := routerWithReady(func(ctx context.Context) error {
+		<-ctx.Done()
+		cancelled = errors.Is(ctx.Err(), context.Canceled)
+		return ctx.Err()
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/health/ready", nil).WithContext(ctx)
+	cancel()
+	r.ServeHTTP(httptest.NewRecorder(), req)
+	if !cancelled {
+		t.Fatal("handler context did not see the request cancellation")
 	}
 }

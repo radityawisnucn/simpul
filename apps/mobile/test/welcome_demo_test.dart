@@ -68,5 +68,11 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(
+      button.onPressed,
+      isNotNull,
+      reason: 'button must not stay disabled after an error',
+    );
   });
 }

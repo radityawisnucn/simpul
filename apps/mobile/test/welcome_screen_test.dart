@@ -24,6 +24,10 @@ void main() {
       find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
       findsOneWidget,
     );
+    expect(
+      find.bySemanticsIdentifier(SemanticsIds.welcomeNoticeText),
+      findsOneWidget,
+    );
   });
 
   testWidgets('welcome shows English copy for en locale', (tester) async {

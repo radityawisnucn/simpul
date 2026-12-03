@@ -24,6 +24,9 @@ type Deps struct {
 func NewRouter(deps Deps) *gin.Engine {
 	r := gin.New()
 	r.HandleMethodNotAllowed = true
+	// Strict handlers receive *gin.Context as ctx; fall back to the request context so
+	// request ids and client cancellation reach handlers and services.
+	r.ContextWithFallback = true
 	r.Use(platform.RequestID(), accessLog(deps.Logger), platform.CORS(deps.AppOrigin), recovery(deps.Logger))
 	r.NoRoute(func(c *gin.Context) {
 		platform.WriteProblem(c, http.StatusNotFound, "NOT_FOUND", "no route for "+c.Request.Method+" "+c.Request.URL.Path)
