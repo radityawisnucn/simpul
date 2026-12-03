@@ -7,15 +7,16 @@ help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
 
 generate: ## Regenerate code from the contract and SQL
-	@echo "not yet"
+	$(MAKE) -C apps/api generate
 
 lint: contract-lint ## Lint contract, API and mobile app
+	$(MAKE) -C apps/api lint
 
 contract-lint: ## Lint the OpenAPI contract with Redocly
 	cd packages/contract && npm ci --no-fund --no-audit --silent && npm run -s lint
 
 test: ## Run API and mobile tests
-	@echo "not yet"
+	$(MAKE) -C apps/api test
 
 dev-db: ## Start local PostgreSQL 16 and wait until it is healthy
 	$(COMPOSE_DEV) up -d --wait postgres
