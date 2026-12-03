@@ -5,6 +5,7 @@
     "lint": "redocly lint openapi.yaml"
   },
   "devDependencies": {
+    "@openapitools/openapi-generator-cli": "2.44.0",
     "@redocly/cli": "2.87.0"
   }
 }

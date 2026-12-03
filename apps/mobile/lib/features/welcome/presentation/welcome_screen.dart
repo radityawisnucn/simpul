@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import 'welcome_controller.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final state = ref.watch(welcomeControllerProvider);
+    final demoName = state.value;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -20,10 +25,28 @@ class WelcomeScreen extends StatelessWidget {
                 Semantics(
                   identifier: SemanticsIds.welcomeTryDemoButton,
                   child: FilledButton(
-                    onPressed: () {},
+                    onPressed: state.isLoading
+                        ? null
+                        : () => ref
+                              .read(welcomeControllerProvider.notifier)
+                              .startDemo(),
                     child: Text(l10n.welcomeTryDemo),
                   ),
                 ),
+                if (demoName != null && !state.hasError) ...[
+                  const SizedBox(height: 16),
+                  Semantics(
+                    identifier: SemanticsIds.welcomeDemoNameText,
+                    child: Text(demoName),
+                  ),
+                ],
+                if (state.hasError) ...[
+                  const SizedBox(height: 16),
+                  Semantics(
+                    identifier: SemanticsIds.welcomeErrorText,
+                    child: Text(l10n.errorGeneric),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 Text(l10n.welcomeNotice, textAlign: TextAlign.center),
               ],

@@ -1,0 +1,26 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'serializers.dart';
+
+// **************************************************************************
+// BuiltValueGenerator
+// **************************************************************************
+
+Serializers _$serializers = (Serializers().toBuilder()
+      ..add(DemoSession.serializer)
+      ..add(FieldError.serializer)
+      ..add(HealthStatus.serializer)
+      ..add(HealthStatusStatusEnum.serializer)
+      ..add(Me.serializer)
+      ..add(MeBaseCurrencyEnum.serializer)
+      ..add(MeIncomeFrequencyEnum.serializer)
+      ..add(MeLocaleEnum.serializer)
+      ..add(MeRoleEnum.serializer)
+      ..add(Problem.serializer)
+      ..add(Ratio.serializer)
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(FieldError)]),
+          () => ListBuilder<FieldError>()))
+    .build();
+
+// ignore_for_file: deprecated_member_use_from_same_package,type=lint
