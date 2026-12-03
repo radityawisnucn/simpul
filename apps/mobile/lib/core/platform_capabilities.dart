@@ -1,0 +1,41 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// What the current build can do (spec 12.7). The only place allowed to read `kIsWeb`.
+abstract interface class PlatformCapabilities {
+  bool get isWeb;
+  bool get canSetBrightness;
+  bool get hasBiometrics;
+  bool get hasLocalNotifications;
+
+  factory PlatformCapabilities.current() =>
+      kIsWeb ? const WebCapabilities() : const AndroidCapabilities();
+}
+
+class WebCapabilities implements PlatformCapabilities {
+  const WebCapabilities();
+  @override
+  bool get isWeb => true;
+  @override
+  bool get canSetBrightness => false;
+  @override
+  bool get hasBiometrics => false;
+  @override
+  bool get hasLocalNotifications => false;
+}
+
+class AndroidCapabilities implements PlatformCapabilities {
+  const AndroidCapabilities();
+  @override
+  bool get isWeb => false;
+  @override
+  bool get canSetBrightness => true;
+  @override
+  bool get hasBiometrics => true;
+  @override
+  bool get hasLocalNotifications => true;
+}
+
+final platformCapabilitiesProvider = Provider<PlatformCapabilities>(
+  (ref) => PlatformCapabilities.current(),
+);

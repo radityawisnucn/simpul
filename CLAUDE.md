@@ -3,7 +3,7 @@
 Personal finance tracker: accounts × envelopes (cell model), double-entry journal, budget periods,
 wealth, bills & recurring, member cards. Go API + Flutter (Android APK, PWA for iOS/desktop).
 
-Status: **planning done, architecture next** (spec v1.0 frozen 2026-12-03). Next: TKT-01 then TKT-02, guided step by step with `docs/ARCHITECTURE-GUIDE.md`. Start each new session by reading `docs/HANDOFF.md`.
+Status: **TKT-01 built on branch `tkt-01-repo-tooling`** (not pushed yet). Next: push + PR for TKT-01, then TKT-02, guided step by step with `docs/ARCHITECTURE-GUIDE.md`. Start each new session by reading `docs/HANDOFF.md`.
 Design system is PAUSED (D-51): ignore `docs/design/`, use plain unstyled Flutter widgets until the owner resumes it.
 
 ## Where things are
@@ -15,10 +15,12 @@ Design system is PAUSED (D-51): ignore `docs/design/`, use plain unstyled Flutte
 - API contract: `docs/spec/09-api-contract.md` (becomes `packages/contract/openapi.yaml` in TKT-01).
 
 ## Commands (from TKT-01 on)
+- db: `make dev-db` (PostgreSQL 16 on localhost:5433; 5432 is taken by a native Postgres on the owner's Mac); copy `.env.example` to `.env`
 - api: `cd apps/api && make lint test run`
 - generate: `make generate` (oapi-codegen, sqlc, dart client)
 - mobile: `cd apps/mobile && flutter analyze && flutter test && flutter run`
-- web: `flutter build web --release`
+- web: `flutter build web --release`, serve `build/web` on port 5050 (APP_ORIGIN; macOS AirPlay owns 5000)
+- all: `make lint test` from the root
 
 ## Hard rules
 - Money is int64 minor units (IDR exponent 0, USD 2). Never float64 for money, prices, quantities or rates; use decimal.

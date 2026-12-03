@@ -1,0 +1,47 @@
+name: api
+
+on:
+  pull_request:
+    paths: ["apps/api/**", "packages/contract/**", ".github/workflows/api.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/api/**", "packages/contract/**", ".github/workflows/api.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/api
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - name: go mod tidy is clean
+        run: go mod tidy && git diff --exit-code -- go.mod go.sum
+      - name: generated code is up to date (oapi-codegen, sqlc)
+        run: make generate && git diff --exit-code
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+          working-directory: apps/api
+      - name: test (testcontainers uses the runner's Docker)
+        run: go test -race -shuffle=on -count=1 -coverprofile=coverage.out ./... | tee test.out
+      - name: coverage report and gate (ledger, budget, fx at least 85%, spec 14)
+        run: |
+          go tool cover -func=coverage.out | tail -1 | tee -a "$GITHUB_STEP_SUMMARY"
+          awk '/internal\/(ledger|budget|fx)[[:space:]]/ && match($0, /coverage: [0-9.]+%/) {
+            p = substr($0, RSTART + 10, RLENGTH - 11)
+            if (p + 0 < 85) { print "::error::" $2 " coverage " p "% < 85%"; bad = 1 }
+          } END { exit bad }' test.out

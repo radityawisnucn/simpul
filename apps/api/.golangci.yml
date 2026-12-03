@@ -1,0 +1,31 @@
+version: "2"
+linters:
+  enable:
+    - depguard
+    - errorlint
+    - gosec
+    - misspell
+    - revive
+  settings:
+    depguard:
+      rules:
+        # Spec 6.5: handlers map DTOs only and never touch the store.
+        handlers-no-store:
+          files:
+            - "**/internal/httpapi/**"
+          deny:
+            - pkg: github.com/radityawisnucn/simpul/apps/api/internal/store
+              desc: handlers call services; only services use the store
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go
+        linters: [gosec]
+formatters:
+  enable:
+    - gofmt
+    - goimports

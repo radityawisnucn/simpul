@@ -178,6 +178,7 @@
 | 403 | FORBIDDEN | role check failed |
 | 403 | DEMO_RESTRICTED | demo user calls password or delete endpoints |
 | 404 | NOT_FOUND | unknown or not owned |
+| 405 | METHOD_NOT_ALLOWED | known path, wrong HTTP method |
 | 409 | INSUFFICIENT_FUNDS | account would go below zero |
 | 409 | ALREADY_REVERSED | journal reversed before |
 | 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
@@ -193,7 +194,9 @@
 | 422 | IDEMPOTENCY_KEY_REUSED | same key, different payload |
 | 428 | IDEMPOTENCY_KEY_REQUIRED | missing header |
 | 429 | RATE_LIMITED | rate limit |
+| 500 | INTERNAL | unexpected server error; details are logged with the requestId, never returned |
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
+| 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
 
 ### 9.5 Contract governance
 

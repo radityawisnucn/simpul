@@ -1,0 +1,58 @@
+// Package config reads the API configuration from environment variables (spec 15.2).
+package config
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+)
+
+type Config struct {
+	AppEnv      string
+	DatabaseURL string
+	HTTPAddr    string
+	LogLevel    string
+	AppOrigin   string
+}
+
+// Load takes getenv so tests can pass a map instead of touching the process environment.
+func Load(getenv func(string) string) (Config, error) {
+	or := func(key, def string) string {
+		if v := getenv(key); v != "" {
+			return v
+		}
+		return def
+	}
+	c := Config{
+		AppEnv:      or("APP_ENV", "local"),
+		DatabaseURL: getenv("DATABASE_URL"),
+		HTTPAddr:    or("HTTP_ADDR", ":8080"),
+		LogLevel:    or("LOG_LEVEL", "info"),
+		AppOrigin:   or("APP_ORIGIN", "http://localhost:5050"),
+	}
+	if c.DatabaseURL == "" {
+		return Config{}, errors.New("config: DATABASE_URL is required")
+	}
+	switch c.AppEnv {
+	case "local", "staging", "prod":
+	default:
+		return Config{}, fmt.Errorf("config: APP_ENV must be local, staging or prod, got %q", c.AppEnv)
+	}
+	if c.AppEnv != "local" && getenv("APP_ORIGIN") == "" {
+		return Config{}, errors.New("config: APP_ORIGIN is required outside local")
+	}
+	if err := checkOrigin(c.AppOrigin); err != nil {
+		return Config{}, err
+	}
+	return c, nil
+}
+
+// checkOrigin requires the exact form browsers send in the Origin header, or CORS fails silently.
+func checkOrigin(origin string) error {
+	u, err := url.Parse(origin)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+		u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return fmt.Errorf("config: APP_ORIGIN must be scheme://host[:port] with no path or trailing slash, got %q", origin)
+	}
+	return nil
+}

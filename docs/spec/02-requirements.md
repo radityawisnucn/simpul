@@ -15,7 +15,7 @@
 | FR-AUTH-05 | Logout revokes the current refresh token family. | M | B A P |
 | FR-AUTH-06 | Forgot password: request a 6-digit OTP sent by email (valid 10 minutes, at most 5 attempts, at most 3 requests per hour per email). Reset with OTP and new password revokes all token families. The request endpoint always answers 202. | M | B A P |
 | FR-AUTH-07 | Delete account: requires password (or a fresh Google sign-in for Google-only users) and hard-deletes the user and all owned data in one transaction. | M | B A P |
-| FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle. | M | B |
+| FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle, demoExpiresAt (null unless demo). | M | B |
 | FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h), not onboarded, with no sample data. Rate limited. | M | B A P |
 | FR-AUTH-10 | Change password (users with a password) and set a password (Google-only users). | S | B A P |
 
@@ -166,7 +166,7 @@
 | FR-SYS-02 | OpenAPI 3.0 document and Swagger UI served by the backend. | M | B |
 | FR-SYS-03 | Rate limits: auth 10 per minute per IP, OTP request 3 per hour per email, demo 10 per hour per IP, other endpoints 120 per minute per user. | M | B |
 | FR-SYS-04 | Hourly job deletes expired demo users and all their data. | M | B |
-| FR-SYS-05 | X-Request-Id accepted or generated, echoed in responses, logs and error bodies. | M | B |
+| FR-SYS-05 | X-Request-Id accepted or generated, echoed in responses, logs and error bodies; a client value longer than 64 characters is replaced by a generated id. | M | B |
 | FR-SYS-06 | Daily reconciliation job and POST /admin/reconcile (ADMIN) run INV-1 and INV-2 checks; any drift is logged at error level. | M | B |
 | FR-SYS-07 | Deterministic seed for tests. | M | B |
 
