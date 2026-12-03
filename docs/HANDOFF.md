@@ -7,10 +7,10 @@ Terakhir diperbarui: 2026-12-03.
 | Bagian | Status |
 | --- | --- |
 | Spec v1.0 | Frozen. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
-| ADR | 0001–0011 di `docs/adr/`. |
+| ADR | 0001–0011 di `docs/adr/` (0003 mencatat dependency hasil generator). |
 | Design system | **Dijeda** (D-51). Abaikan `docs/design/`. Yang tetap berlaku: font Plus Jakarta Sans, brand tenang/jujur/akrab, terang dan gelap dirancang bersama. |
-| Kode | Belum ada. Folder belum menjadi repo git. |
-| Berikutnya | TKT-01 lalu TKT-02, ikuti `docs/ARCHITECTURE-GUIDE.md` mulai **Langkah A1**. |
+| Kode | TKT-01 selesai di branch lokal `tkt-01-repo-tooling` (10 commit): API Go (health, demo), kontrak OpenAPI, app Flutter polos dengan tombol demo, client Dart hasil generate, CI. `make lint test` hijau. Repo GitHub belum dibuat, belum di-push. |
+| Berikutnya | Buat repo publik + push + PR TKT-01 (CI pertama), cek Safari di iOS Simulator dan build APK staging, lalu TKT-02 (Fase C). Plan: `docs/superpowers/plans/2026-12-03-tkt-01-repo-tooling.md`. |
 
 ## Keputusan penting yang perlu diingat
 
@@ -24,7 +24,8 @@ Terakhir diperbarui: 2026-12-03.
 
 ## Hal terbuka yang menunggu kamu
 
-1. Pasang Docker (atau OrbStack) dan GitHub CLI (Langkah A1–A2).
+1. ~~Docker dan gh~~ Selesai: OrbStack, gh, tool Go terpasang; lisensi Android diterima; runtime iOS Simulator sedang diunduh.
+5. Setujui pembuatan repo publik `simpul` dan push branch TKT-01.
 2. ~~Arsip v0.1~~ Selesai 2026-12-03: arsip v0.1 dipindah ke `~/Coding/simpul-private/` (di luar repo), nama perusahaan dihapus dari spec dan ADR.
 3. Beli domain dan pastikan akses homelab sebelum Fase C.
 4. Kumpulkan referensi visual sebelum design system dilanjutkan.
