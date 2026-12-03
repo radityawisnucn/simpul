@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -19,6 +20,7 @@ func newRouter() *gin.Engine {
 	return httpapi.NewRouter(httpapi.Deps{
 		Logger:    slog.New(slog.NewJSONHandler(io.Discard, nil)),
 		AppOrigin: "http://localhost:5000",
+		Ready:     func(context.Context) error { return nil },
 	})
 }
 
@@ -88,7 +90,6 @@ func TestOpenAPI_Served(t *testing.T) {
 func TestUnimplementedEndpoints_Return501Problem(t *testing.T) {
 	r := newRouter()
 	for _, tc := range []struct{ method, path string }{
-		{http.MethodGet, "/api/v1/health/ready"},
 		{http.MethodPost, "/api/v1/auth/demo"},
 	} {
 		w := do(r, tc.method, tc.path)

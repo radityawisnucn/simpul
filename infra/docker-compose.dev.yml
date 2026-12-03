@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: simpul
       POSTGRES_DB: simpul
     ports:
-      - "5432:5432"
+      - "5433:5432" # 5432 is often taken by a native PostgreSQL on the host
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -16,6 +17,8 @@ const basePath = "/api/v1"
 type Deps struct {
 	Logger    *slog.Logger
 	AppOrigin string
+	// Ready reports whether the database is reachable (pool.Ping in main).
+	Ready func(context.Context) error
 }
 
 func NewRouter(deps Deps) *gin.Engine {

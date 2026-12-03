@@ -1,0 +1,79 @@
+// Package testdb gives each test its own migrated PostgreSQL 16 database (D-22: no DB mocks).
+package testdb
+
+import (
+	"context"
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	tcpg "github.com/testcontainers/testcontainers-go/modules/postgres"
+
+	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
+)
+
+const template = "simpul_template"
+
+var (
+	once    sync.Once
+	baseURL func(db string) (string, error)
+	initErr error
+	counter atomic.Int64
+)
+
+// New returns a pool on a fresh database cloned from a migrated template.
+// One container serves the whole test binary; Ryuk removes it when the binary exits.
+func New(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	ctx := context.Background()
+	once.Do(func() { initErr = start(ctx) })
+	if initErr != nil {
+		t.Fatalf("testdb: %v", initErr)
+	}
+
+	name := fmt.Sprintf("t_%d", counter.Add(1))
+	admin := mustPool(t, ctx, "postgres")
+	if _, err := admin.Exec(ctx, fmt.Sprintf("CREATE DATABASE %s TEMPLATE %s", name, template)); err != nil {
+		t.Fatalf("testdb: create %s: %v", name, err)
+	}
+	admin.Close()
+	return mustPool(t, ctx, name)
+}
+
+func start(ctx context.Context) error {
+	c, err := tcpg.Run(ctx, "postgres:16-alpine",
+		tcpg.WithDatabase(template), tcpg.WithUsername("simpul"), tcpg.WithPassword("simpul"),
+		tcpg.BasicWaitStrategies())
+	if err != nil {
+		return err
+	}
+	baseURL = func(db string) (string, error) {
+		return c.ConnectionString(ctx, "sslmode=disable", "dbname="+db)
+	}
+	url, err := baseURL(template)
+	if err != nil {
+		return err
+	}
+	pool, err := platform.OpenPool(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	return platform.Migrate(ctx, pool)
+}
+
+func mustPool(t *testing.T, ctx context.Context, db string) *pgxpool.Pool {
+	t.Helper()
+	url, err := baseURL(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool, err := platform.OpenPool(ctx, url)
+	if err != nil {
+		t.Fatalf("testdb: open %s: %v", db, err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}

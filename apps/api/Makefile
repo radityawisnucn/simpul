@@ -1,8 +1,9 @@
 .DEFAULT_GOAL := test
 .PHONY: generate lint test run
 
-generate: ## oapi-codegen (and sqlc from Task 5)
+generate:
 	go tool oapi-codegen -config oapi-codegen.yaml ../../packages/contract/openapi.yaml
+	go tool sqlc generate
 
 lint:
 	golangci-lint run ./...
