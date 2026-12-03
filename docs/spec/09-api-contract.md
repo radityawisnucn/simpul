@@ -1,0 +1,200 @@
+<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+
+## 9. API Contract
+
+### 9.1 Conventions
+
+- Base path `/api/v1`. JSON, camelCase. Source of truth: `packages/contract/openapi.yaml`.
+- **Money:** `{ "amountMinor": 1850000, "currency": "IDR" }`. Integers only.
+- **Decimals** (quantity, prices, rates): strings, for example `"0.12500000"`, `"18412.0000000000"`.
+- **Dates:** `occurredAt` RFC 3339 with offset; calendar dates `YYYY-MM-DD` interpreted in the user's timezone.
+- **Auth:** Android sends `Authorization: Bearer <access>`; web sends the access token the same way and relies on the refresh cookie only for `/auth/refresh` and `/auth/logout`. Every request sends `X-Client: android` or `X-Client: web`.
+- **CSRF (web):** cookie endpoints require `X-Requested-With: simpul` and an `Origin` equal to the allowed app origin.
+- **Idempotency:** `Idempotency-Key: <uuid>` required on every endpoint that creates a journal or completes onboarding.
+- **Pagination:** `?limit=20&cursor=<opaque>`; response `{ "items": [...], "nextCursor": "..." | null }`.
+- **Errors:** `application/problem+json` with `type`, `title`, `status`, `detail` (English), `code`, `requestId`, optional `errors` (field list).
+- **Warnings:** successful writes may return `"warnings": ["CELL_OVERSPENT", "FX_RATE_DEVIATION"]`.
+- **Concurrency on metadata:** PATCH bodies include `version`; stale version returns 409 VERSION_CONFLICT.
+
+### 9.2 Endpoint catalogue
+
+| Method and path | Purpose | Auth | Idem |
+| --- | --- | --- | --- |
+| POST /auth/register | register with email | public | no |
+| POST /auth/login | login with email | public | no |
+| POST /auth/google | sign in with Google ID token | public | no |
+| POST /auth/demo | start demo workspace | public | no |
+| POST /auth/refresh | rotate refresh token | refresh | no |
+| POST /auth/logout | revoke family | refresh | no |
+| POST /auth/password/forgot | send OTP (always 202) | public | no |
+| POST /auth/password/reset | reset with OTP | public | no |
+| POST /auth/password/change | change or set password | user | no |
+| GET /auth/me | profile | user | no |
+| PATCH /me | locale, timezone, income frequency and anchor, ratio, show ratio card, display name | user | no |
+| DELETE /me | delete account (password or fresh Google token in body) | user | no |
+| GET /onboarding/catalog | institutions, presets, categories, asset classes | user | no |
+| POST /onboarding/complete | atomic setup | user | yes |
+| GET /accounts | list grouped, totals | onboarded | no |
+| POST /accounts | create (with optional opening balance) | onboarded | yes |
+| GET /accounts/{id} | detail with cells | onboarded | no |
+| PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
+| POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
+| POST /accounts/{id}/archive | archive (all cells zero) | onboarded | no |
+| GET /envelopes | list with totals and period figures | onboarded | no |
+| POST /envelopes | create | onboarded | no |
+| GET /envelopes/{id} | detail with cells and history summary | onboarded | no |
+| PATCH /envelopes/{id} | update | onboarded | no |
+| POST /envelopes/{id}/archive | archive (all cells zero) | onboarded | no |
+| POST /envelopes/reorder | new order | onboarded | no |
+| GET /journals | list with filters, cursor | onboarded | no |
+| GET /journals/{id} | detail with postings | onboarded | no |
+| PATCH /journals/{id} | note and category | onboarded | no |
+| POST /journals/income | record income | onboarded | yes |
+| POST /journals/expense | record expense | onboarded | yes |
+| POST /journals/{id}/reverse | void | onboarded | yes |
+| POST /journals/{id}/amend | edit by reversal + new journal | onboarded | yes |
+| POST /transfers/envelope | envelope to envelope in one account | onboarded | yes |
+| POST /transfers/account | account to account (same or different currency) | onboarded | yes |
+| POST /allocations | allocate Free Funds of one account to envelopes | onboarded | yes |
+| GET /allocations/last?accountId= | last allocation of an account (for Repeat last) | onboarded | no |
+| GET /allocations/shortfalls?accountId= | suggested amounts (Fill shortfalls) | onboarded | no |
+| GET /budget/current | period, envelope figures, Free Funds, projection | onboarded | no |
+| GET /budget/streaks | streak counts | onboarded | no |
+| GET /reports/summary?displayCurrency= | net worth, period inflow and outflow | onboarded | no |
+| GET /reports/cashflow?from&to&granularity | series | onboarded | no |
+| GET /reports/spending-by-envelope?from&to | breakdown | onboarded | no |
+| GET /reports/spending-by-category?from&to | breakdown | onboarded | no |
+| GET /reports/calendar?month= | per day | onboarded | no |
+| GET /reports/ratio | kind shares vs target for current period | onboarded | no |
+| GET /fx/latest | latest reference rate | user | no |
+| GET /assets | list | onboarded | no |
+| POST /assets | create | onboarded | no |
+| PATCH /assets/{id} | update | onboarded | no |
+| POST /assets/{id}/archive | archive | onboarded | no |
+| GET /wealth/summary?displayCurrency= | totals, allocation, PnL | onboarded | no |
+| GET /recurring-items | list with monthly total | onboarded | no |
+| POST /recurring-items | create | onboarded | no |
+| PATCH /recurring-items/{id} | update, pause, resume | onboarded | no |
+| DELETE /recurring-items/{id} | delete (journals keep a null link) | onboarded | no |
+| POST /recurring-items/{id}/settle | mark paid or received | onboarded | yes |
+| GET /cards | list | onboarded | no |
+| POST /cards | create | onboarded | no |
+| PATCH /cards/{id} | update | onboarded | no |
+| DELETE /cards/{id} | soft delete | onboarded | no |
+| GET /health/live, /health/ready | health | public | no |
+| GET /openapi.yaml, /docs | contract and Swagger UI | public | no |
+| POST /admin/reconcile | run reconciliation | admin | no |
+
+"onboarded" = authenticated and is_onboarded; otherwise 403 ONBOARDING_REQUIRED.
+
+### 9.3 Payload shapes (key endpoints)
+
+```json
+// POST /journals/expense
+{
+  "accountId": "uuid",
+  "envelopeId": "uuid | null",
+  "amountMinor": 50000,
+  "categoryId": "uuid | null",
+  "occurredAt": "2026-12-03T12:30:00+07:00",
+  "note": "Nasi padang"
+}
+// 201
+{
+  "journal": { "id": "uuid", "type": "EXPENSE", "occurredAt": "...", "postings": [
+    { "accountId": "uuid", "envelopeId": "uuid", "amountMinor": -50000, "currency": "IDR" } ] },
+  "balances": { "account": { "id": "uuid", "balanceMinor": 850000 },
+                "cell": { "accountId": "uuid", "envelopeId": "uuid", "balanceMinor": -10000 } },
+  "warnings": ["CELL_OVERSPENT"]
+}
+```
+
+```json
+// POST /transfers/account (same currency)
+{ "fromAccountId": "uuid", "fromEnvelopeId": "uuid|null", "toAccountId": "uuid", "toEnvelopeId": "uuid|null",
+  "amountMinor": 200000, "occurredAt": "...", "note": null }
+
+// POST /transfers/account (different currency)
+{ "fromAccountId": "uuid", "fromEnvelopeId": "uuid", "toAccountId": "uuid", "toEnvelopeId": null,
+  "amountOutMinor": 1850000, "amountInMinor": 10000, "occurredAt": "...", "note": "Top up Bybit" }
+// 201 includes "impliedRate": "18500.0000000000", "referenceRate": "18412.0000000000", "warnings": []
+```
+
+```json
+// POST /allocations
+{ "accountId": "uuid", "occurredAt": "...", "lines": [
+  { "envelopeId": "uuid-food", "amountMinor": 1000000 },
+  { "envelopeId": "uuid-savings", "amountMinor": 1500000 } ] }
+```
+
+```json
+// POST /onboarding/complete
+{
+  "profile": { "locale": "id", "baseCurrency": "IDR", "timezone": "Asia/Jakarta",
+               "incomeFrequency": "MONTHLY", "incomeAnchor": "2026-12-25" },
+  "accounts": [
+    { "clientRef": "a1", "institutionCode": "jago", "institutionName": "Bank Jago", "type": "BANK",
+      "name": "Utama", "currency": "IDR", "isBudgeted": true, "openingBalanceMinor": 3000000 },
+    { "clientRef": "a2", "institutionCode": "bybit", "institutionName": "Bybit", "type": "EWALLET",
+      "name": "Spot", "currency": "USD", "isBudgeted": false, "openingBalanceMinor": 25000 } ],
+  "envelopes": [ { "clientRef": "e1", "name": "Makan", "kind": "NEEDS", "icon": "fork",
+                   "budgetPeriod": "DAILY", "budgetLimitMinor": 50000 } ],
+  "allocations": [ { "accountRef": "a1", "envelopeRef": "e1", "amountMinor": 1000000 } ],
+  "assets": [],
+  "recurringItems": []
+}
+```
+
+```json
+// GET /budget/current
+{
+  "period": { "start": "2026-11-25", "end": "2026-12-24", "frequency": "MONTHLY" },
+  "freeFundsTotalMinor": 500000,
+  "projection": { "expectedLeftMinor": 1240000, "incomeDueMinor": 0, "billsDueMinor": 180000 },
+  "envelopes": [
+    { "id": "uuid", "name": "Makan", "kind": "NEEDS", "totalMinor": 950000,
+      "window": { "period": "DAILY", "start": "2026-12-03", "end": "2026-12-03" },
+      "limitMinor": 50000, "spentMinor": 20000, "remainingMinor": 30000,
+      "overspentCells": [], "requiredPerPeriodMinor": null } ],
+  "currency": "IDR"
+}
+```
+
+### 9.4 Error codes
+
+| HTTP | code | When |
+| --- | --- | --- |
+| 400 | VALIDATION_FAILED | field errors |
+| 400 | SAME_SOURCE_AND_TARGET | transfer to the same account and envelope |
+| 400 | ENVELOPE_NOT_ALLOWED | envelope given for a tracking account |
+| 400 | ENVELOPE_REQUIRED | allocation line or transfer side on a budgeted account without envelope where one is needed |
+| 400 | CURRENCY_MISMATCH | same-currency transfer with different currencies, or budgeted account not in base currency |
+| 400 | SOURCE_NOT_SUPPORTED | source other than MANUAL |
+| 401 | UNAUTHENTICATED | missing or invalid access token |
+| 401 | INVALID_CREDENTIALS | login failure (generic) |
+| 401 | REFRESH_REUSED | rotated refresh token used; family revoked |
+| 401 | OTP_INVALID | wrong or expired OTP |
+| 403 | ONBOARDING_REQUIRED | domain endpoint before onboarding |
+| 403 | FORBIDDEN | role check failed |
+| 403 | DEMO_RESTRICTED | demo user calls password or delete endpoints |
+| 404 | NOT_FOUND | unknown or not owned |
+| 409 | INSUFFICIENT_FUNDS | account would go below zero |
+| 409 | ALREADY_REVERSED | journal reversed before |
+| 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
+| 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with non-zero cells |
+| 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |
+| 409 | ARCHIVED | posting to an archived account or envelope |
+| 409 | SYSTEM_ENVELOPE | change to Free Funds that is not allowed |
+| 409 | NAME_TAKEN | duplicate active name |
+| 409 | LIMIT_REACHED | per-user limit (BR-41) |
+| 409 | VERSION_CONFLICT | stale version |
+| 409 | ONBOARDING_ALREADY_COMPLETED | second complete |
+| 409 | EMAIL_TAKEN | register with an existing email (shown generically in UI) |
+| 422 | IDEMPOTENCY_KEY_REUSED | same key, different payload |
+| 428 | IDEMPOTENCY_KEY_REQUIRED | missing header |
+| 429 | RATE_LIMITED | rate limit |
+| 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
+
+### 9.5 Contract governance
+
+The OpenAPI file changes first, in the same PR as the code. CI regenerates the Go server interfaces and the Dart client and fails if the committed generated code differs. oasdiff fails the build on breaking changes unless the PR is labelled `breaking` and bumps the API version.

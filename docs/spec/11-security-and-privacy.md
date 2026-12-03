@@ -1,0 +1,44 @@
+<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+
+## 11. Security and Privacy
+
+### 11.1 Threat model (STRIDE, condensed)
+
+| Threat | Example | Mitigation |
+| --- | --- | --- |
+| Spoofing | stolen refresh token | rotation + family revocation on reuse; httpOnly SameSite=Strict cookie on web; secure storage on Android; logout everywhere on password reset |
+| Spoofing | forged Google token | verify signature, issuer, audience (our client IDs), expiry, email_verified |
+| Tampering | client sends another user's account id | every query scoped by user id; 404 on foreign ids |
+| Tampering | edit ledger rows directly | append-only triggers; reconciliation job |
+| Repudiation | "I never recorded that" | journals immutable; audit_log for auth and destructive actions with requestId |
+| Information disclosure | card numbers in a database dump | AES-256-GCM at rest, key only in environment; backups encrypted with age |
+| Information disclosure | XSS steals tokens in the PWA | no tokens in localStorage; access token in memory; strict CSP on the PWA host |
+| Information disclosure | homelab owner reads data | disclosed in the privacy policy; disk encryption on the host recommended; card numbers encrypted regardless |
+| Denial of service | brute force login or OTP | rate limits (FR-SYS-03), OTP attempts capped at 5, Cloudflare in front |
+| Denial of service | demo abuse | 10 demos per hour per IP, quotas, 24 h purge |
+| Elevation of privilege | user calls admin endpoint | role check middleware; ADMIN only via database seed |
+
+### 11.2 Role matrix
+
+| Capability | USER | DEMO | ADMIN |
+| --- | --- | --- | --- |
+| All own domain endpoints | yes | yes (with limits) | yes |
+| Change or set password, delete account | yes | no | yes |
+| Reconcile endpoint | no | no | yes |
+
+### 11.3 Data classification
+
+| Class | Data | Handling |
+| --- | --- | --- |
+| Secret | password hashes, refresh token hashes, OTP hashes, encryption keys, JWT secret | never logged, never returned |
+| Confidential | balances, journals, assets, card numbers, email | owner only; card numbers encrypted; no emails in logs |
+| Internal | request ids, audit actions | logs |
+| Public | catalog, OpenAPI | open |
+
+### 11.4 Configuration and headers
+
+- Secrets only in environment, loaded from a `.env` file on the homelab that is not in git; `.env.example` lists names only.
+- CORS: allow origin `https://app.simpul.my.id` (and `http://localhost:*` in development) with credentials; no wildcard.
+- Headers on the API: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on authenticated responses.
+- PWA host (Cloudflare Pages `_headers`): CSP allowing self, the API origin, Google sign-in origins; `frame-ancestors 'none'`.
+- Gitleaks in CI; dependency scanning with govulncheck and `dart pub outdated` review per milestone.

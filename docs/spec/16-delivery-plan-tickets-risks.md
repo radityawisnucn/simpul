@@ -1,0 +1,99 @@
+<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+
+## 16. Delivery Plan, Tickets, Risks
+
+### 16.1 Method
+
+Vertical slices: each ticket cuts through database, API, app and tests and is demoable on its own. Capacity: 20 hours per week. Milestones are calendar-checked at each month end; a slip of more than one week triggers the next cut-list item without debate.
+
+### 16.2 Milestones
+
+| Milestone | Outcome | Tickets | Hours | Done by |
+| --- | --- | --- | --- | --- |
+| M0 | Spec frozen (this pack) and design system | 00 | 30 | 2026-12-15 |
+| M1 | Walking skeleton deployed to staging and production (homelab + Cloudflare Pages) | 01, 02 | 50 | 2027-01-08 |
+| M2 | Auth (email, Google, OTP, delete), demo, onboarding (7 steps) | 03 to 07 | 80 | 2027-01-31 |
+| M3 | Accounts, envelopes and cells, ledger core, transfers, edit, void, adjust, history | 08 to 13 | 110 | 2027-02-28 |
+| M4 | Budget periods, Home, allocation, recurring, reports, calendar, streaks | 14 to 18 | 96 | 2027-03-31 |
+| M5 | FX job and FX transfers, wealth, cards | 19 to 21 | 70 | 2027-04-15 |
+| M6 | PWA polish, app lock, notifications, hardening, release pipeline → **beta to friends** | 22 to 25 | 50 | 2027-04-30 |
+| M7 | Marketing site, README, demo video | 26, 27 | 80 | 2027-05-31 |
+| M8 | QA phase and **public release** | 28 to 30 | 80 | 2027-06-30 |
+
+Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3 to M6 carry no buffer; the cut list absorbs overruns.
+
+### 16.3 Tickets
+
+| ID | Title | Blocked by | Delivers end to end | Size |
+| --- | --- | --- | --- | --- |
+| TKT-00 | Spec freeze and design system (design part paused, D-51) | none | this pack split into docs/spec (done), ADRs 0001 to 0011 (done), design tokens and components in docs/design | M |
+| TKT-01 | Repository and tooling | 00 | monorepo, Go module, Flutter app, contract folder, generators wired, lint and format, CI skeleton, docker compose, CLAUDE.md, semantics id constants file | M |
+| TKT-02 | Walking skeleton | 01 | /health, POST /auth/demo returning a profile shown in the app on Android and web; domain bought; tunnel live; staging and production compose projects; pull-based deployer with health-check rollback; main → staging and tag → production promotion; PWA on Pages (both branches); Android staging flavor; backup job running | L |
+| TKT-03 | Email auth | 02 | register, login, refresh rotation, logout, me; secure storage (Android) and cookie flow (web) | L |
+| TKT-04 | Google Sign-In | 03 | Google on Android and web, automatic linking, set password | M |
+| TKT-05 | Password reset and account deletion | 03 | OTP by Resend, reset, change password, delete account with purge flag | M |
+| TKT-06 | Demo workspace | 03 | demo start, limits, hourly purge, rate limit | S |
+| TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 7-step wizard, atomic complete, route guards, draft persistence | L |
+| TKT-08 | Accounts | 03 | create, list grouped, detail, update, budgeted toggle, archive | M |
+| TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells | M |
+| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries | L |
+| TKT-11 | Transfers | 10 | envelope transfer, same-currency account transfer, review sheet, concurrency test, property test | L |
+| TKT-12 | Corrections | 10 | void, edit (amend), adjust balance, journal detail | M |
+| TKT-13 | History | 10 | journal list, filters, search, cursor, running balance | M |
+| TKT-14 | Budget engine and Home | 10 | pure period functions, /budget/current, envelope progress, Home layout | L |
+| TKT-15 | Allocate income | 14 | allocation journal, Repeat last, Fill shortfalls, Free Funds card | M |
+| TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals | M |
+| TKT-17 | Reports and calendar | 14, 19 | summary, cashflow, by envelope, by category, ratio card, calendar tab, foreign-currency conversion per journal date | M |
+| TKT-18 | Streaks and savings targets | 14 | required contribution, streak computation and badges | S |
+| TKT-19 | FX | 11 | daily Frankfurter job with retries, 5-year backfill, /fx/latest, FX transfer, display toggle, net worth conversion | M |
+| TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, donut, PnL, debts | M |
+| TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness | L |
+| TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |
+| TKT-23 | App lock and notifications | 16 | PIN, biometric (Android), local bill notifications | M |
+| TKT-24 | Hardening | 13, 19 | rate limits, headers, CORS, CSP, log hygiene, daily reconciliation job, depguard rules, gitleaks, govulncheck | M |
+| TKT-25 | Release pipeline and beta | 22, 24 | signed APK on tag, checksum, install guides, restore drill, beta invitations | S |
+| TKT-26 | Marketing site | 25 | separate spec; Astro site live | L |
+| TKT-27 | README, docs and demo video | 25 | README with architecture, screenshots, links; docs synced; 2-minute video | M |
+| TKT-28 | QA manual | 25 | plan, cases in Qase, exploratory sessions, bug reports, fixes | L |
+| TKT-29 | QA automation | 28 | Newman, Playwright, Maestro suites in CI, reports on Pages | L |
+| TKT-30 | Public release and retro | 26, 27, 29 | v1.0.0 tag, announcement links, retro notes, scorecard SC-1 to SC-8 | S |
+
+Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any order.
+
+### 16.4 Definition of Ready and Done
+
+**Ready:** linked US and FR ids; acceptance criteria; screen ids; contract entries drafted in openapi.yaml; test case ids listed; blockers closed.
+
+**Done:** OpenAPI updated and generated code committed; all linked tests pass in CI; coverage gate met; semantics identifiers on every new interactive widget; ID and EN strings added; accessibility checked (large text, screen reader labels); reviewed with a fresh-context reviewer (AI) and by the owner line by line for ledger, locking, idempotency, migrations and budget math; deployed and demonstrated on Android and PWA; ADR written for any new decision.
+
+### 16.5 Risk register
+
+| ID | Risk | Likelihood | Impact | Mitigation |
+| --- | --- | --- | --- | --- |
+| R-01 | Scope larger than 20 h per week allows | High | High | fixed dates, cut list, monthly check |
+| R-02 | Homelab outage (power, internet) | Medium | Medium | uptime monitor, backups to R2, VPS move runbook |
+| R-03 | Data loss | Low | Critical | nightly encrypted backups, restore drill each milestone from M3 |
+| R-04 | Ledger concurrency or rounding bug | Low | Critical | locks, constraints, concurrency and property tests, reconciliation |
+| R-05 | Flutter web performance or text input issues on iOS Safari | Medium | Medium | test on real iPhones from M1; CanvasKit vs skwasm check; keep screens light |
+| R-06 | PWA limits disappoint iPhone friends (no notifications, no brightness) | Medium | Low | capability matrix communicated in install guide; TestFlight later if budget appears |
+| R-07 | Frankfurter unavailable | Low | Low | keep last rate, stale flag, optional second source later |
+| R-08 | Google OAuth verification friction | Medium | Low | basic scopes only (openid, email, profile); test users during beta |
+| R-09 | Owner cannot explain AI-written code | Medium | High | owner writes or reviews core packages line by line; decision diary per ticket |
+| R-10 | Contract drift between API and app | Medium | High | generated code both ends, CI diff, oasdiff |
+| R-11 | Timezone and period bugs | Medium | Medium | pure functions with exhaustive unit tests (TC-API-026 to 028) |
+| R-12 | Retrofitting test ids late | Low (mitigated) | Medium | semantics identifiers required from M1 |
+
+### 16.6 Cut list (drop in this order)
+
+1. k6 load test
+2. App lock (FR-SEC-01)
+3. Onboarding step 7, bills (FR-ONB-08)
+4. Local notifications (FR-REC-05)
+5. Streaks (FR-BUD-06)
+6. Calendar (FR-RPT-04)
+7. Onboarding step 5, assets (FR-ONB-06)
+8. Activity reduced to the cashflow chart (FR-RPT-03 cut)
+9. Wealth donut (list and totals stay)
+10. Demo workspace (FR-AUTH-09)
+
+**Never cut:** journal and postings with invariants, transfers with idempotency, concurrency and property tests, atomic onboarding (steps 1 to 4 and 6), multi-currency with FX, PWA and APK distribution, backups.

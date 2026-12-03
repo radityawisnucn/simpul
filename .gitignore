@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+
+# Go
+/apps/api/bin/
+*.test
+coverage.out
+
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+local.properties
+node_modules/
+
+# Tooling scratch
+.antislop-pixel/
+.superpowers/
+spec.tmp

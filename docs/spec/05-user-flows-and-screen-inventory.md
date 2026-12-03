@@ -1,0 +1,312 @@
+<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+
+## 5. User Flows and Screen Inventory
+
+### 5.1 F-01 Entry and route guard
+
+```mermaid
+flowchart TD
+  A[Open app] --> B{Stored session}
+  B -->|valid| F[GET auth me]
+  B -->|none| W[Welcome]
+  W -->|Get started| R[Register]
+  W -->|Try without account| D[POST auth demo]
+  W -->|Log in| L[Login or Google]
+  R --> F
+  D --> F
+  L --> F
+  F --> G{isOnboarded}
+  G -->|false| O[Onboarding step 1]
+  G -->|true| P{PIN set}
+  P -->|yes| K[PIN lock] --> H[Home]
+  P -->|no| H
+  F -->|401| W
+```
+
+### 5.2 F-02 Onboarding
+
+```mermaid
+flowchart TD
+  S1[1 Locale, currency, timezone] --> S2[2 Income frequency and payday]
+  S2 --> S3[3 Pick institutions]
+  S3 --> S4[4 Accounts and opening balances]
+  S4 --> S5[5 Assets, optional]
+  S5 --> S6[6 Envelopes and allocation per account]
+  S6 --> S7[7 Bills, optional]
+  S7 --> RV[Review]
+  RV -->|Confirm| API[POST onboarding complete]
+  API -->|200| H[Home]
+  API -->|network or 5xx| E[Error, draft kept, Retry with same key]
+  E --> API
+```
+
+Every step has Back. Steps 5 and 7 have Skip. Step 6 can be finished with money left in Free Funds.
+
+### 5.3 F-03 Record expense
+
+```mermaid
+flowchart TD
+  A[Tap Add] --> B[Type Expense]
+  B --> C[Amount on numpad]
+  C --> D[Account]
+  D --> E[Envelope, default Free Funds]
+  E --> F{Account balance enough}
+  F -->|no| X[Inline error, Save disabled]
+  F -->|yes| G{Cell enough}
+  G -->|no| Y[Yellow warning, Save allowed]
+  G -->|yes| S[Save]
+  Y --> S
+  S -->|201| R[Result, balances updated]
+  S -->|409 or 5xx| Z[Error, form kept]
+```
+
+### 5.4 F-04 Transfer
+
+```mermaid
+flowchart TD
+  A[Tap Transfer] --> M{Mode}
+  M -->|Between envelopes| E1[Account, from envelope, to envelope, amount]
+  M -->|Between accounts| A1[From account and envelope, to account and envelope]
+  A1 --> C{Same currency}
+  C -->|yes| AM[Amount]
+  C -->|no| FX[Out amount, in amount prefilled from reference rate]
+  E1 --> RV[Review sheet]
+  AM --> RV
+  FX --> RV
+  RV -->|Confirm| API[POST transfer with Idempotency-Key]
+  API --> RES[Result]
+```
+
+### 5.5 F-05 Income and allocation
+
+```mermaid
+flowchart TD
+  A[Record income or Mark as received] --> B[Money in account Free Funds]
+  B --> C[Allocate income sheet]
+  C --> D{Helper}
+  D -->|Repeat last| E[Prefill from last allocation]
+  D -->|Fill shortfalls| F[Prefill missing amounts]
+  D -->|Manual| G[Type per envelope]
+  E --> H[Save, one journal]
+  F --> H
+  G --> H
+  C -->|Later| I[Home shows Free Funds card]
+```
+
+### 5.6 F-06 Settle a recurring item
+
+Home or Bills list → item due → "Mark as paid" sheet (amount editable, date default today) → POST settle → journal created, next due date advanced → Result. For INCOME items the sheet ends in Allocate income.
+
+Activity diagram (lanes = User, App, API; server side in 7.7):
+
+```mermaid
+flowchart TD
+  subgraph USER[User]
+    S((Start)) --> A[Open Home or Bills]
+    A --> B[Pick a due or overdue item]
+    B --> C[Tap Mark as paid or Mark as received]
+    D[Check amount and date, default today]
+    D --> E[Confirm]
+  end
+  subgraph APP[App]
+    F[Open settle sheet prefilled from the item]
+    G[POST /recurring-items/id/settle with Idempotency-Key]
+    X[Show error, sheet kept]
+    R[Show result and new next due date]
+    K{Item kind}
+    AL[Open Allocate income, F-05]
+  end
+  subgraph API[API]
+    V{Valid, and account balance stays at or above 0}
+    J[Ledger creates the journal, next due date advances one cycle, idempotency row, commit]
+  end
+  C --> F --> D
+  E --> G --> V
+  V -->|"no: 400 or 409"| X --> D
+  G -.->|network or 5xx: retry with same key| G
+  V -->|yes: 201| J --> R --> K
+  K -->|EXPENSE| END(((End)))
+  K -->|INCOME| AL --> END
+```
+
+### 5.7 Screen inventory (Flutter, shared by Android and PWA)
+
+Bottom navigation: **Home · Envelopes (Amplop) · Wealth · More (Lainnya)**. A floating Add button sits on Home and Envelopes. Accounts are reached from the Accounts section on Home and from More.
+
+| ID | Screen | Notes |
+| --- | --- | --- |
+| SCR-M01 | Splash | logo, session check, route decision |
+| SCR-M02 | Welcome | 3 slides, Get started, Try without account, Log in, not-a-bank notice |
+| SCR-M03 | Login and Register | email, password, name; Continue with Google |
+| SCR-M04 | Forgot password | email, then OTP and new password |
+| SCR-M05 | Setup 1 Locale | language, base currency, timezone |
+| SCR-M06 | Setup 2 Income | frequency chips, payday date picker |
+| SCR-M07 | Setup 3 Institutions | searchable monogram grid, groups, Other |
+| SCR-M08 | Setup 4 Accounts | per institution: account rows, name, balance, currency, budgeted toggle |
+| SCR-M09 | Setup 5 Assets (optional) | class chips, quick-add rows, Skip |
+| SCR-M10 | Setup 6 Envelopes | presets, custom, allocation per account, Free Funds counter |
+| SCR-M11 | Setup 7 Bills (optional) | preset chips, amount, account, envelope, due date, Skip |
+| SCR-M12 | Home | net worth card with IDR/USD toggle, Free Funds total, envelope strip with progress, accounts summary, due bills, projection, streak badges, allocate-income card |
+| SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
+| SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
+| SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |
+| SCR-M16 | Accounts | grouped by institution with subtotals, tracking section, archived toggle |
+| SCR-M17 | Account detail | balance, cells, history with running balance, Adjust balance, Archive |
+| SCR-M18 | Create / edit account | institution, type, name, currency, budgeted, color, opening balance |
+| SCR-M19 | Add transaction | Income or Expense segment, numpad, account, envelope, category, date, note |
+| SCR-M20 | Transfer | Between envelopes or Between accounts, FX fields, review bottom sheet |
+| SCR-M21 | Result | success or failure, new balances, warnings |
+| SCR-M22 | Transaction detail | postings, Edit, Void, note and category edit |
+| SCR-M23 | Allocate income | account, Free Funds available, rows per envelope, Repeat last, Fill shortfalls |
+| SCR-M24 | Wealth overview | net worth, investments, debts, donut, total PnL, display toggle |
+| SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
+| SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
+| SCR-M27 | Bills & recurring | list, monthly total, countdown, paused section |
+| SCR-M28 | Add / edit recurring | kind, name, amount, account, envelope, category, cycle, anchor date |
+| SCR-M29 | Activity | tabs: Overview (cashflow chart, by envelope, by category), Calendar, History (filters, search) |
+| SCR-M30 | Cards wallet | stacked cards, favorites first |
+| SCR-M31 | Card detail | large code, brightness behaviour |
+| SCR-M32 | Add / edit card | number, format, color, live preview |
+| SCR-M33 | More | links to Accounts, Bills, Activity, Cards, Settings |
+| SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, PIN, password, logout, delete account, notice |
+| SCR-M35 | PIN lock | keypad, biometric button (Android) |
+| SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
+
+### 5.8 State matrix (every data screen)
+
+| State | Behaviour |
+| --- | --- |
+| Loading | skeleton matching the final layout; no spinner-only screens |
+| Empty | illustration, one sentence, primary action |
+| Error | inline message with Retry; request id in small text |
+| Offline | banner; Cards and last-loaded Home stay readable; writes disabled with explanation |
+| Server unreachable | after 3 s: SCR-M36 state with Retry |
+| Populated | normal |
+
+### 5.9 Business processes (BPMN)
+
+Mermaid has no BPMN renderer, so these use flowchart shapes with BPMN meaning: a subgraph is a lane, `((…))` is a start or timer event, `(((…)))` is an end event, a rectangle is a task, a diamond is an exclusive gateway, a dotted arrow is a message flow to an outside participant. The bank is outside Simpul: no money moves and no bank data is read (FR-SEC-02).
+
+**BP-01 Income period cycle** (the core money loop: earn, allocate, spend, correct). Period boundaries are computed, not stored, so nothing happens at period end except that the next window starts (FR-BUD-02).
+
+```mermaid
+flowchart TD
+  subgraph BANK[Bank or e-wallet, outside Simpul]
+    PAY((Payday))
+    BAL[Real balance in the bank app]
+  end
+  subgraph USER[User]
+    U1[Record income or Mark as received]
+    U2{Allocate now}
+    U3[Allocate income to envelopes]
+    U4[Record expenses during the period]
+    U5{Cell overspent}
+    U6[Cover from Free Funds or another cell]
+    U7{App balance matches bank}
+    U8[Adjust balance]
+    U9{Period ended}
+  end
+  subgraph API[Simpul API]
+    S1[Post INCOME to account Free Funds]
+    S2[Post ALLOCATION journal]
+    S3{Account balance stays at or above 0}
+    S4[Post EXPENSE, cell may go negative, warning flag]
+    S5[Reject 409 INSUFFICIENT_FUNDS]
+    S6[Post envelope TRANSFER]
+    S7[Post ADJUSTMENT to Free Funds]
+    S8[Next period window starts, cells carry over, streaks updated]
+    END(((Cycle repeats)))
+  end
+  PAY --> U1 --> S1 --> U2
+  U2 -->|yes| U3 --> S2 --> U4
+  U2 -->|later: Home shows Free Funds card| U4
+  U4 --> S3
+  S3 -->|no| S5 --> U4
+  S3 -->|yes| S4 --> U5
+  U5 -->|yes| U6 --> S6 --> U7
+  U5 -->|no| U7
+  BAL -.->|user compares| U7
+  U7 -->|no| U8 --> S7 --> U9
+  U7 -->|yes| U9
+  U9 -->|no| U4
+  U9 -->|yes| S8 --> END
+```
+
+**BP-02 Bill settlement** (FR-REC-01 to FR-REC-05; screen-level detail in 5.6).
+
+```mermaid
+flowchart TD
+  subgraph DEV[Android device]
+    T((Timer: 09:00 local, one day before due))
+    N[Local notification]
+  end
+  subgraph USER[User]
+    H[See item on Home, due within 7 days or overdue]
+    G{Paid or received}
+    P[Mark as paid or received, edit amount and date]
+    W[Leave it, item stays overdue]
+  end
+  subgraph API[Simpul API]
+    J[Create EXPENSE or INCOME journal]
+    A[Advance next due date one cycle, BR-36]
+    K{Kind}
+    AL[Allocate income, BP-01]
+    END(((Done)))
+  end
+  T --> N -.->|Android only| H
+  H --> G
+  G -->|yes| P --> J --> A --> K
+  G -->|not yet| W --> H
+  K -->|EXPENSE| END
+  K -->|INCOME| AL --> END
+```
+
+**BP-03 Scheduled system operations** (FR-FX-01, FR-SYS-04, FR-SYS-06, 6.2 backup job, 8.6 retention). Each job runs under a PostgreSQL advisory lock (6.5).
+
+```mermaid
+flowchart TD
+  subgraph SCHED[Go API scheduler]
+    T1((Daily 00:30 Asia/Jakarta))
+    F1[Fetch USD/IDR from Frankfurter]
+    F2{Fetch ok}
+    F3[Store rate row for the rate date]
+    F4{Fewer than 6 retries}
+    F5[Wait 1 hour]
+    F6[Log FX job failure, keep last rate]
+    F7{Latest rate older than 4 days}
+    F8[Responses carry stale = true]
+    E1(((Done)))
+
+    T2((Hourly))
+    D1[Delete expired demo users and all their data]
+    E2(((Done)))
+
+    T3((Daily))
+    R1[Run INV-1 and INV-2 checks]
+    R2{Drift found}
+    R3[Log at error level, runbook: reconciliation drift]
+    R4[Log result]
+    E3(((Done)))
+  end
+  subgraph BK[Backup job]
+    T4((Nightly))
+    B1[pg_dump, encrypt with age]
+    B2[Upload to Cloudflare R2]
+    B3[Prune to 14 daily and 8 weekly]
+    E4(((Done)))
+  end
+  T1 --> F1 --> F2
+  F2 -->|yes| F3 --> E1
+  F2 -->|no| F4
+  F4 -->|yes| F5 --> F1
+  F4 -->|no| F6 --> F7
+  F7 -->|yes| F8 --> E1
+  F7 -->|no| E1
+  T2 --> D1 --> E2
+  T3 --> R1 --> R2
+  R2 -->|yes| R3 --> E3
+  R2 -->|no| R4 --> E3
+  T4 --> B1 --> B2 --> B3 --> E4
+```
+
+Idempotency-key cleanup and OTP cleanup also run hourly (8.6); they only delete expired rows and have no branches. The weekly staging reset (15.1) runs on staging only.

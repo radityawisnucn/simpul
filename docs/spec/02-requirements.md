@@ -1,0 +1,192 @@
+<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+
+## 2. Requirements
+
+### 2.1 Functional requirements
+
+**AUTH (authentication and account)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-AUTH-01 | Register with email, display name and password. Email unique case-insensitively, trimmed and lower-cased. Password at least 10 characters and not in a common-password list. Returns a session. | M | B A P |
+| FR-AUTH-02 | Log in with email and password. Failure message is generic (no user enumeration). | M | B A P |
+| FR-AUTH-03 | Sign in with Google. The backend verifies the Google ID token (audience = our client IDs). Unknown verified email creates a user; a known email with email_verified = true links google_sub to the existing user automatically. | M | B A P |
+| FR-AUTH-04 | Access token lives 15 minutes. Refresh token lives 30 days and rotates on every use. Reuse of a rotated token revokes the whole token family. | M | B |
+| FR-AUTH-05 | Logout revokes the current refresh token family. | M | B A P |
+| FR-AUTH-06 | Forgot password: request a 6-digit OTP sent by email (valid 10 minutes, at most 5 attempts, at most 3 requests per hour per email). Reset with OTP and new password revokes all token families. The request endpoint always answers 202. | M | B A P |
+| FR-AUTH-07 | Delete account: requires password (or a fresh Google sign-in for Google-only users) and hard-deletes the user and all owned data in one transaction. | M | B A P |
+| FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle. | M | B |
+| FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h), not onboarded, with no sample data. Rate limited. | M | B A P |
+| FR-AUTH-10 | Change password (users with a password) and set a password (Google-only users). | S | B A P |
+
+**ONB (onboarding)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-ONB-01 | GET /onboarding/catalog returns: institution catalog, envelope presets, recurring presets, asset classes, supported currencies. | M | B |
+| FR-ONB-02 | Step 1: locale (auto-detected id or en), base currency (IDR or USD, default from locale), timezone (IANA, from the device). | M | A P |
+| FR-ONB-03 | Step 2: income frequency (DAILY, WEEKLY, BIWEEKLY, MONTHLY) and the date of the next or last payday (income anchor). DAILY needs no anchor. | M | A P |
+| FR-ONB-04 | Step 3: multi-select grid of institutions with search, grouped as Banks, E-wallets, Brokers and exchanges, Cash, Other. | M | A P |
+| FR-ONB-05 | Step 4: for each selected institution, one or more accounts with name and opening balance. Currency and budgeted flag are pre-filled from the catalog (for example Bybit: USD, tracking) and can be changed. | M | A P |
+| FR-ONB-06 | Step 5 (optional, skippable): pick asset classes owned and quick-add assets. | S | A P |
+| FR-ONB-07 | Step 6: pick envelopes from presets or create custom ones, and allocate each budgeted account's opening balance into its envelope cells. A live counter shows what remains in each account's Free Funds. The user may finish with money left in Free Funds. | M | A P |
+| FR-ONB-08 | Step 7 (optional, skippable): quick-add recurring bills from presets (Netflix, Spotify, YouTube Premium, iCloud, rent, electricity, internet) with amount, account, envelope and next due date. | C | A P |
+| FR-ONB-09 | POST /onboarding/complete runs everything in one database transaction: profile update, accounts, opening-balance journals, envelopes, allocation journals, assets, recurring items, is_onboarded = true. All or nothing. Requires Idempotency-Key. | M | B |
+| FR-ONB-10 | A second call returns 409 ONBOARDING_ALREADY_COMPLETED and changes nothing. | M | B |
+| FR-ONB-11 | Route guard on the server (403 ONBOARDING_REQUIRED on every domain endpoint) and on the client. | M | B A P |
+| FR-ONB-12 | The wizard draft survives app backgrounding and PWA reload (local storage of the draft only, never tokens). | S | A P |
+| FR-ONB-13 | Limits: 1 to 40 accounts, 0 to 30 envelopes, opening balance 0 to 999,999,999,999 minor units. | M | B A P |
+
+**ACC (accounts)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-ACC-01 | Create account: name 1 to 40 chars, type BANK, EWALLET or CASH, institution (catalog code or custom name), currency (IDR or USD), budgeted flag, color, opening balance. A budgeted account must be in the user's base currency. | M | B A P |
+| FR-ACC-02 | List accounts grouped by institution with group subtotals and a grand total in base currency (tracking accounts converted at the reference rate). | M | B A P |
+| FR-ACC-03 | Account detail: balance, envelope cells (budgeted accounts), journal history with running balance. | M | B A P |
+| FR-ACC-04 | Update name, color, institution, sort order. Type and currency are immutable. | S | B A P |
+| FR-ACC-05 | Toggle budgeted on or off only when the account balance is zero. | S | B A P |
+| FR-ACC-06 | Adjust balance: the user types the real balance; the system posts an ADJUSTMENT journal for the difference to the account's Free Funds cell. | M | B A P |
+| FR-ACC-07 | Archive only when every cell of the account is zero. Archived accounts accept no new postings and are hidden by default. | M | B A P |
+
+**ENV (envelopes)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-ENV-01 | Each user has one system envelope Free Funds ("Dana Bebas") created at registration. It cannot be renamed, archived or given a limit. | M | B |
+| FR-ENV-02 | Create envelope: name 1 to 40 chars (unique case-insensitively among active envelopes), icon, color, kind NEEDS, WANTS or SAVINGS, default category, optional budget limit with period NONE, DAILY, WEEKLY or MONTHLY, optional target amount and target date (SAVINGS only). | M | B A P |
+| FR-ENV-03 | List envelopes with total balance (sum of cells in budgeted accounts), spent in the current period, limit progress, target progress, overspent flag. | M | B A P |
+| FR-ENV-04 | Envelope detail: total, cells per account, period spending, required contribution per period (SAVINGS with target date), history. | M | B A P |
+| FR-ENV-05 | Update name, icon, color, kind, limit, period, target, target date, default category. | S | B A P |
+| FR-ENV-06 | Archive only when every cell of the envelope is zero. | M | B A P |
+| FR-ENV-07 | Reorder envelopes. | C | B A P |
+
+**TXN (journals: income, expense, corrections)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-TXN-01 | Record INCOME: account, amount above 0, optional category (INCOME type), occurredAt, note up to 140 chars. Money lands in the account's Free Funds cell (or the account itself for tracking accounts). | M | B A P |
+| FR-TXN-02 | Record EXPENSE: account, amount above 0, optional envelope (default Free Funds), category (default from envelope), occurredAt, note. Rejected with 409 INSUFFICIENT_FUNDS if the account balance would go below zero. A cell may go negative (overspent); the response carries a warning flag. | M | B A P |
+| FR-TXN-03 | occurredAt between now minus 5 years and now plus 5 minutes. Backdating is allowed. | M | B |
+| FR-TXN-04 | List journals with filters (account, envelope, category, type, date range, text in note) and cursor pagination (default 20, max 100), ordered by occurredAt desc then id desc. | M | B A P |
+| FR-TXN-05 | Edit note and category only (in place). | S | B A P |
+| FR-TXN-06 | Reverse a whole journal: creates a REVERSAL journal that mirrors every posting, sets reversed_at on the original. Once only; a reversal cannot be reversed; OPENING_BALANCE cannot be reversed; rejected if any account would go below zero. | M | B A P |
+| FR-TXN-07 | Amend ("Ubah"): reverse plus create a corrected journal in one database transaction. History shows the pair folded as "changed from X". | M | B A P |
+| FR-TXN-08 | Journal detail shows all postings, category, note, reversal links. | M | A P |
+| FR-TXN-09 | Every journal-creating request requires an Idempotency-Key. | M | B A P |
+| FR-TXN-10 | Create accepts optional source; v1.0 accepts only MANUAL (SYSTEM is used internally). AI_TEXT and AI_RECEIPT are reserved and rejected. | C | B |
+
+**TRF (transfers and allocation)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-TRF-01 | Envelope transfer inside one budgeted account: from envelope, to envelope, amount. Account balance unchanged. | M | B A P |
+| FR-TRF-02 | Account transfer between two accounts of the same currency: from account and envelope, to account and envelope (default: the same envelope on both sides; tracking side has no envelope). | M | B A P |
+| FR-TRF-03 | FX transfer between accounts of different currencies: two amounts (out and in), the form pre-fills the "in" amount from the reference rate; implied rate stored on the journal; warning (not blocking) when the implied rate differs from the reference by more than 5%. | M | B A P |
+| FR-TRF-04 | Rejects same account and same envelope, archived account or envelope, foreign ownership (404), insufficient account balance (409). | M | B |
+| FR-TRF-05 | Locks all involved account rows in ascending id order. | M | B |
+| FR-TRF-06 | Allocate income ("Bagikan Pemasukan"): move money from one account's Free Funds into several envelope cells of the same account in one journal. | M | B A P |
+| FR-TRF-07 | "Repeat last allocation" pre-fills the form with the previous allocation of the same account. | S | B A P |
+| FR-TRF-08 | "Fill shortfalls" pre-fills each envelope with the amount missing to reach its period limit or required SAVINGS contribution. | C | B A P |
+| FR-TRF-09 | Overspent cell helper: suggests covering from Free Funds of the same account, else from another positive cell of the same account. | S | A P |
+
+**BUD (budget periods)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-BUD-01 | GET /budget/current returns the current income period (start, end), per envelope: limit, period window, spent, remaining, overspent cells, plus Free Funds total and end-of-period projection. | M | B |
+| FR-BUD-02 | Periods are computed from (frequency, anchor, timezone, today); nothing is stored and no reset job exists. | M | B |
+| FR-BUD-03 | End-of-period projection: "expected money left until payday" (BR-31). | S | B A P |
+| FR-BUD-04 | SAVINGS envelope with target date shows the required contribution per income period (BR-29). | S | B A P |
+| FR-BUD-05 | Ratio card: share of period spending by kind against the user's target ratio (default 50/30/20, editable in steps of 5, total 100). Can be hidden. | C | B A P |
+| FR-BUD-06 | Streaks: consecutive closed income periods without an overspent NEEDS envelope, and consecutive closed income periods with net positive allocation into SAVINGS envelopes. Shown as badges on Home. | S | B A P |
+
+**RPT (activity and reports)** — reports are in base currency; foreign-currency income and expense are converted at the reference rate of their local date (BR-35).
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-RPT-01 | GET /reports/summary: net worth (cash + assets − debts) in a display currency, period inflow, period outflow, Free Funds total. | M | B A P |
+| FR-RPT-02 | GET /reports/cashflow: series by day, week or month with inflow, outflow, net. | M | B A P |
+| FR-RPT-03 | GET /reports/spending-by-envelope and /reports/spending-by-category for a range. | S | B A P |
+| FR-RPT-04 | GET /reports/calendar?month=YYYY-MM: per local day net, inflow, outflow. Tapping a day opens its journals. | S | B A P |
+
+**FX (exchange rates)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-FX-01 | A background job updates USD to IDR from Frankfurter (ECB reference rates) automatically every day at 00:30 Asia/Jakarta (after the ECB publication), retrying hourly up to 6 times when the call fails. It stores one row per rate date with source. Days without an ECB publication (weekends, ECB holidays) keep the last rate. On first start it backfills 5 years of daily history from the Frankfurter time-series endpoint so backdated journals can be converted (BR-35). | M | B |
+| FR-FX-02 | GET /fx/latest returns the latest rate, rate date, source, fetched at. | M | B A P |
+| FR-FX-03 | When the latest rate is older than 4 days, responses carry stale = true and the UI shows "rate as of <date>". | M | B A P |
+| FR-FX-04 | Home and Wealth have an IDR/USD display toggle stored per device. Display only; ledger amounts never change. | M | A P |
+
+**WLT (wealth)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-WLT-01 | Create, update, archive assets: class STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT; name; optional symbol; quantity; average buy price (optional); current unit price; quote currency IDR or USD; deposit maturity date and interest rate (info only); note. | M | B A P |
+| FR-WLT-02 | Stocks are entered in lots and stored in shares (1 lot = 100 shares). | M | A P |
+| FR-WLT-03 | Wealth overview: total investments, debts, net worth, allocation donut by class, unrealized PnL per asset and total, in the display currency. | M | B A P |
+| FR-WLT-04 | Asset list grouped by class. | M | A P |
+| FR-WLT-05 | DEBT class subtracts from net worth. | C | B A P |
+| FR-WLT-06 | All prices are entered by hand; the asset shows "price updated <date>". | M | B A P |
+
+**REC (bills and recurring)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-REC-01 | Create, update, pause, resume, delete recurring items: kind EXPENSE or INCOME, name, amount, account (currency follows the account), envelope (EXPENSE on budgeted accounts), category, cycle WEEKLY, BIWEEKLY, MONTHLY, QUARTERLY, YEARLY, anchor date, note. | M | B A P |
+| FR-REC-02 | List with next due date, countdown, monthly-equivalent total in base currency (active items only). | M | B A P |
+| FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. | M | B A P |
+| FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
+| FR-REC-05 | Android schedules a local notification at 09:00 local time one day before each due date. | S | A |
+
+**CRD (member cards)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-CRD-01 | Create card: name, cardNumber up to 64 chars, codeFormat QR, CODE128, EAN13, CODE39, color, note. Validated per BR-40. | M | B A P |
+| FR-CRD-02 | The app renders the code locally from the stored number and caches cards for offline viewing (drift on Android, IndexedDB on PWA). | M | A P |
+| FR-CRD-03 | Delete card (soft delete). | M | B A P |
+| FR-CRD-04 | Card detail shows a large code; Android raises screen brightness to maximum and restores it on leave; PWA shows a hint to raise brightness. | S | A P |
+| FR-CRD-05 | Favorite flag and manual sort; favorites first. | S | B A P |
+| FR-CRD-06 | Card number encrypted at rest (AES-256-GCM, key from environment); last 4 stored for lists; plaintext returned only to the owner. | M | B |
+
+**SEC (app security)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-SEC-01 | App lock: 4 to 6 digit PIN stored only on the device (hashed), biometric unlock on Android; lock after 5 minutes in background. | S | A P |
+| FR-SEC-02 | Permanent small notice "Personal finance tracker. Not a bank. No real money moves." on Welcome and Settings. | M | A P |
+
+**SYS (system)**
+
+| ID | Requirement | Pri | Surf |
+| --- | --- | --- | --- |
+| FR-SYS-01 | /health/live and /health/ready (database reachable, migrations applied). | M | B |
+| FR-SYS-02 | OpenAPI 3.0 document and Swagger UI served by the backend. | M | B |
+| FR-SYS-03 | Rate limits: auth 10 per minute per IP, OTP request 3 per hour per email, demo 10 per hour per IP, other endpoints 120 per minute per user. | M | B |
+| FR-SYS-04 | Hourly job deletes expired demo users and all their data. | M | B |
+| FR-SYS-05 | X-Request-Id accepted or generated, echoed in responses, logs and error bodies. | M | B |
+| FR-SYS-06 | Daily reconciliation job and POST /admin/reconcile (ADMIN) run INV-1 and INV-2 checks; any drift is logged at error level. | M | B |
+| FR-SYS-07 | Deterministic seed for tests. | M | B |
+
+### 2.2 Non-functional requirements
+
+| ID | Requirement |
+| --- | --- |
+| NFR-PERF-01 | API p95 under 300 ms for reads and under 500 ms for writes at 20 concurrent users on the production host. |
+| NFR-PERF-02 | Android cold start to interactive under 2 s on a mid-range phone; lists scroll at 60 fps. |
+| NFR-PERF-03 | PWA first load under 5 s on a good 4G connection; repeat loads under 2 s from the service worker cache. |
+| NFR-AVAIL-01 | The backend is always on (no sleeping tier). Target 99% monthly uptime, measured by an external monitor. If the server does not answer within 3 s, the app shows the "server unreachable" state with Retry. |
+| NFR-SEC-01 | OWASP ASVS level 1. Argon2id password hashing. TLS only (Cloudflare edge). Secrets only in environment. |
+| NFR-SEC-02 | Every query is scoped by the authenticated user id; cross-user access returns 404. |
+| NFR-A11Y-01 | Touch targets at least 44 by 44; text scales with system font size up to 200% without clipping; color is never the only signal; every interactive widget has a semantics label and identifier. |
+| NFR-COMPAT-01 | Android API 26 and above. iOS Safari 16.4 and above as a home-screen PWA. Desktop: latest Chrome, Edge, Safari, Firefox. |
+| NFR-I18N-01 | UI in Indonesian and English, auto-detected from the device, switchable in Settings. Amounts formatted per locale (id-ID: Rp 1.250.000; en: Rp1,250,000 and $1,250.00). Timestamps stored in UTC, shown in the user's timezone. |
+| NFR-DATA-01 | Money is an integer count of minor units everywhere (database BIGINT, Go int64, Dart int). Quantities, unit prices and FX rates are decimals (PostgreSQL NUMERIC, Go decimal type, API string, Dart Decimal). Binary floating point for money, prices, quantities or rates is forbidden and enforced by lint rule and review checklist. |
+| NFR-OBS-01 | Structured JSON logs with requestId. No passwords, tokens, OTPs, card numbers or emails in logs. |
+| NFR-MAINT-01 | Lint and format gates in CI (golangci-lint, dart analyze, dart format). Breaking API change requires a version bump; oasdiff guards it. |
+| NFR-DOC-01 | Every endpoint documented in OpenAPI. One ADR per significant decision. |
+| NFR-PRIV-01 | Privacy policy states that data lives on a privately operated server, what is stored, and how to delete it. Demo data is deleted within 25 h. Seeds contain no real personal data. |
+| NFR-BACKUP-01 | Encrypted daily database dump to off-site object storage, 14 daily and 8 weekly copies retained; restore tested once per milestone from M3. |
+| NFR-TEST-01 | Every interactive widget carries a Semantics identifier following `screen.element.kind` (Part 12.6) from M1 onward. |

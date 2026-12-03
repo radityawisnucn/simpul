@@ -1,0 +1,17 @@
+# Architecture Decision Records
+
+Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless noted. A changed decision gets a new ADR that supersedes the old one; old ADRs are never edited except for the status line.
+
+| ADR | Title | Spec decision |
+| --- | --- | --- |
+| [0001](0001-go-monolith-with-gin.md) | One Go service with Gin, jobs in process | D-01, D-02 |
+| [0002](0002-sqlc-instead-of-orm.md) | pgx + sqlc instead of an ORM | D-03 |
+| [0003](0003-contract-first-openapi.md) | Contract-first OpenAPI with generated server and client | D-10 |
+| [0004](0004-journal-postings-cell-model.md) | Journal + postings on (account, envelope) cells | D-14, D-30, D-49 |
+| [0005](0005-money-minor-units-and-decimals.md) | Money as minor units, IDR exponent 0, decimals for prices and rates | D-06, D-13 |
+| [0006](0006-pessimistic-locking-order.md) | Pessimistic account-row locks in ascending id order | D-15 |
+| [0007](0007-idempotency-keys.md) | Idempotency keys stored in the same transaction | D-16 |
+| [0008](0008-flutter-android-and-pwa.md) | Flutter for Android APK and PWA instead of App Store | D-07, D-08, D-09 |
+| [0009](0009-homelab-staging-pull-deploy.md) | Homelab with staging, image promotion and pull-based deploy | D-19, A-11 |
+| [0010](0010-fx-reference-rates.md) | Daily ECB reference rates and per-date conversion | D-18, D-33, A-07, A-12 |
+| [0011](0011-auth-tokens.md) | JWT access + rotating refresh, cookie on web | D-11, D-12 |

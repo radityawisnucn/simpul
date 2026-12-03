@@ -1,0 +1,68 @@
+<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+
+## 10. Business Rules and Calculations
+
+### 10.1 Ledger rules
+
+| ID | Rule |
+| --- | --- |
+| BR-01 | Request amounts are integers above 0; signs exist only on postings. |
+| BR-02 | Only LedgerService inserts postings or changes `accounts.balance_minor` and cells, always inside a transaction that holds `FOR UPDATE` locks on every involved account row, taken in ascending id order. Cells are never locked separately. |
+| BR-03 | An operation is rejected with INSUFFICIENT_FUNDS if any involved account's current balance would go below zero. Cells may go negative. |
+| BR-04 | Posting shape per journal type: INCOME 1 posting (+) to the account's Free Funds cell or tracking account; EXPENSE 1 posting (−) to (account, envelope or Free Funds) or tracking account; ENVELOPE_TRANSFER 2 postings on one account; ALLOCATION 1 negative Free Funds posting and N positive envelope postings on one account; ACCOUNT_TRANSFER 2 postings, one per account, same currency; FX_TRANSFER 2 postings, different currencies, `fx_rate` = implied rate; ADJUSTMENT 1 posting (+ or −) to Free Funds or tracking account; OPENING_BALANCE 1 posting (+) to Free Funds or tracking account; REVERSAL mirrors every posting of the original. |
+| BR-05 | `occurred_at` between now − 5 years and now + 5 minutes. Postings copy `occurred_at` from their journal. |
+| BR-06 | Reversal: allowed once per journal; not for REVERSAL or OPENING_BALANCE; mirrors every posting; takes the original's `occurred_at` (so the pair nets out in the same period) and `created_at` = now; sets `reversed_at` on the original; rejected if any account would go below zero. |
+| BR-07 | Amend = reversal (BR-06) + new journal with `amends_id` = original id, in one transaction. Allowed for INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER, ALLOCATION. History lists only the newest journal of an amend chain, labelled with the original amount. |
+| BR-08 | Adjust balance posts `real − current` as ADJUSTMENT to the Free Funds cell (budgeted) or the account (tracking); a zero difference is rejected as VALIDATION_FAILED. A negative adjustment may make Free Funds negative but never the account. |
+| BR-09 | Only `note` and `category_id` of a journal change after creation (PATCH). |
+| BR-10 | Categories: INCOME journals use INCOME categories, EXPENSE journals use EXPENSE categories, others have none. Category defaults to the envelope's default category. |
+| BR-11 | A budgeted account's currency equals the user's base currency. Turning `is_budgeted` on or off is allowed only at zero balance with all cells zero. |
+| BR-12 | Archived accounts and envelopes accept no postings. Archive requires every cell to be zero (INV-7). Free Funds can never be archived. |
+| BR-13 | Idempotency keys are scoped to the user and valid 24 hours. The request hash covers method, path and canonical body. |
+| BR-14 | Same-currency account transfers default the target envelope to the source envelope if the target account is budgeted, otherwise none. |
+
+### 10.2 Period rules
+
+| ID | Rule |
+| --- | --- |
+| BR-20 | All calendar logic uses the user's IANA timezone. A journal's local date is `occurred_at` converted to that timezone. |
+| BR-21 | Income period containing local date `t`: DAILY: \[t, t\]. WEEKLY: start = latest date ≤ t with the anchor's weekday; end = start + 6. BIWEEKLY: k = floor((t − anchor) / 14 days); start = anchor + 14k; end = start + 13. MONTHLY: d = day of month of the anchor; s(m) = min(d, last day of month m); start = s(this month) if t ≥ s(this month) else s(previous month); end = s(next month after start) − 1 day. |
+| BR-22 | Changing frequency or anchor takes effect immediately; periods are recomputed, nothing is migrated. |
+| BR-23 | Envelope limit windows: DAILY = local day; WEEKLY = Monday to Sunday; MONTHLY = the income period when frequency is MONTHLY, otherwise the calendar month. |
+| BR-24 | Spent(envelope, window) = −(sum of EXPENSE postings of the envelope with local date in the window) − (sum of REVERSAL postings mirroring those EXPENSE postings with local date in the window). Because reversals keep the original date, a voided expense disappears from its period. |
+| BR-25 | Remaining = limit − spent (may be negative; UI shows "over by"). Limits are soft: warnings only. |
+| BR-26 | Envelope total = sum of its cells in budgeted, non-archived accounts. Overspent cells = cells below zero. |
+
+### 10.3 Money, FX and valuation
+
+| ID | Rule |
+| --- | --- |
+| BR-27 | Currency exponents: IDR 0, USD 2 (a deliberate deviation from ISO 4217 for IDR; ADR-0005). |
+| BR-28 | Conversion of an amount: `to_minor = round_half_even(from_minor × 10^(e_to − e_from) × r)` where r is the USD→IDR reference rate for USD→IDR and 1/r for IDR→USD, computed with 20 significant digits before rounding. |
+| BR-29 | Required contribution for a SAVINGS envelope with target and target date: remaining = max(target − total, 0); n = number of income periods from the current period start to the period containing the target date, at least 1; required = ceil(remaining / n). Null when no target date. |
+| BR-30 | Asset value in its quote currency: `round_half_even(quantity × current_price × 10^e_quote)` minor. Cost = same with avg_buy_price. Unrealized PnL = value − cost; PnL % = PnL / cost with one decimal; both null without avg_buy_price. Stocks: quantity in shares; UI lots = shares / 100. |
+| BR-31 | Projection ("expected left until payday") = sum of budgeted account balances + sum of expected INCOME occurrences of active recurring items on budgeted accounts with due date ≤ period end − sum of expected EXPENSE occurrences (overdue included) with due date ≤ period end. A weekly bill inside a monthly period counts every occurrence. |
+| BR-32 | Net worth (display currency X) = Σ convert(account balances) + Σ convert(value of non-debt assets) − Σ convert(value of DEBT assets). Each item is converted and rounded, then summed. |
+| BR-33 | FX deviation warning when \|implied − reference\| / reference > 5%. If no reference rate exists, the transfer is allowed and no warning is computed. |
+| BR-34 | Monthly-equivalent of a recurring item: WEEKLY × 52 / 12, BIWEEKLY × 26 / 12, MONTHLY × 1, QUARTERLY / 3, YEARLY / 12, rounded down, converted to base currency at the reference rate. |
+| BR-35 | Reports (cashflow, by envelope, by category, calendar, ratio) count INCOME and EXPENSE journals (and their reversals) in base currency. A foreign-currency journal is converted per journal with BR-28 at the reference rate whose rate date is the latest one on or before the journal's local date; if none exists, the oldest stored rate is used and the report carries `approximated: true`. Transfers, allocations, adjustments and opening balances are excluded. Foreign-currency expenses have no envelope, so they appear under "Unassigned" in envelope and ratio reports. |
+
+### 10.4 Recurring, streaks, ratio
+
+| ID | Rule |
+| --- | --- |
+| BR-36 | Next due date = anchor advanced by n cycles, where n is the number of settled occurrences since the anchor; MONTHLY, QUARTERLY, YEARLY clamp to the last day of the month (anchor 31 gives 28 or 29 Feb, then 31 Mar, not 28 Mar). |
+| BR-37 | Pausing keeps `next_due_date`; resuming moves it to the first occurrence ≥ today. Paused items are excluded from reminders, projection and monthly totals. |
+| BR-38 | Streaks are computed over closed income periods, newest first, at most 24 back. NEEDS streak: periods in which every NEEDS envelope total was ≥ 0 at the period end. SAVINGS streak: periods in which the combined SAVINGS envelope total grew. The current open period never breaks a streak. |
+| BR-39 | Ratio: shares of current-period spending by envelope kind; spending from Free Funds shows as "Unassigned" and is excluded from the ratio. Target ratio is the user's ratio (steps of 5, sum 100). |
+
+### 10.5 Cards, limits, formatting
+
+| ID | Rule |
+| --- | --- |
+| BR-40 | Card numbers are trimmed. EAN13: 13 digits with a valid check digit. CODE39: A-Z, 0-9, space and - . $ / + %. QR and CODE128: printable ASCII up to 64 characters. |
+| BR-41 | Per-user limits: 40 active accounts, 30 active envelopes (plus Free Funds), 50 cards, 100 assets, 50 recurring items. Demo users: 20, 15, 25, 50, 25 and 500 journals. |
+| BR-42 | Demo users cannot change password, set email or delete the account (it expires). |
+| BR-43 | Emails are trimmed and lower-cased. Passwords have at least 10 characters, are never logged, and are hashed with Argon2id (m = 64 MiB, t = 3, p = 2). |
+| BR-44 | Display formatting happens only in clients: id locale `Rp 1.250.000` and `US$1.250,00`; en locale `Rp1,250,000` and `$1,250.00`. IDR never shows decimals. |
+| BR-45 | Journal list order is occurred_at desc then id desc, which keeps the cursor stable. Running balance per account = window sum over postings ordered by occurred_at, id. |

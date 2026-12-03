@@ -1,0 +1,49 @@
+<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+
+## 15. DevOps, Environments, Release
+
+### 15.1 Environments
+
+| Env | Where | Purpose |
+| --- | --- | --- |
+| local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome; no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
+| test | testcontainers in CI | automated tests |
+| staging | homelab compose project `simpul-staging` (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.app.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
+| production | homelab compose project `simpul-prod` at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
+
+Rules: staging never holds real user data; it has its own JWT secret, card encryption key, Google OAuth client and Resend sender (`staging@`); a weekly job resets the staging database from the deterministic seed. A banner "STAGING" is shown in the staging app build.
+
+### 15.2 Configuration (API environment variables)
+
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `JWT_SECRET`, `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN`, `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+
+### 15.3 Pipelines (GitHub Actions, path filters)
+
+| Pipeline | Trigger | Steps |
+| --- | --- | --- |
+| api | apps/api, packages/contract | golangci-lint, sqlc diff, oapi-codegen diff, go test (unit, integration, concurrency, property), coverage report; on main: build image `sha-<commit>` and tag `:staging`; on version tag: retag the same digest `:prod` |
+| mobile | apps/mobile, packages | dart format check, analyze, flutter test; on main: build web for staging and deploy to the Pages `staging` branch, build APK flavor `staging` as artifact; on version tag: build web for production and deploy to Pages production, build and sign APK flavor `prod` |
+| staging-smoke | after staging deploy | wait for the new digest on `api-staging`, run the Newman smoke folder (health, demo, onboarding, one expense); a failure blocks tagging until fixed |
+| mobile-integration | nightly, tags | Android emulator, integration_test |
+| contract | packages/contract | openapi lint, oasdiff against main |
+| security | weekly, PR | gitleaks, govulncheck |
+| qa (M8) | nightly, tags | Newman, Playwright, Maestro, publish reports to Pages |
+
+### 15.4 Git workflow
+
+Trunk-based on `main` with short-lived branches `tkt-XX-short-name`, PRs with the template (linked TKT, FR, TC ids; screenshots for UI), squash merge, Conventional Commits. Tags `vMAJOR.MINOR.PATCH` produce releases.
+
+### 15.5 Database changes
+
+goose migrations are forward-only in production; each migration is tested in CI from an empty database and from the previous release's schema with seed data. Destructive changes happen in two releases (expand, then contract).
+
+### 15.6 Observability and operations
+
+Structured JSON logs (slog) with requestId; `/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily; FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
+
+### 15.7 Release
+
+- **Android:** keystore kept outside the repo (password in a password manager); CI signs the APK on tag; GitHub Release with APK, SHA-256 checksum and changelog; install guide covers "install unknown apps".
+- **PWA:** every main build deploys to the staging branch on Cloudflare Pages; version tags deploy to production; service worker versioned by build; the app shows "New version available, reload" when the service worker updates.
+- **Domain:** buy `simpul.my.id` (or the nearest available) in M1, because the tunnel, cookies and email sender need it.
+- **Google Sign-In setup (M2):** Google Cloud project, OAuth consent screen (external, testing → production), web client ID for `app.simpul.my.id`, Android client ID with the release keystore SHA-1.
