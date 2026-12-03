@@ -19,7 +19,7 @@ func init() { gin.SetMode(gin.TestMode) }
 func newRouter() *gin.Engine {
 	return httpapi.NewRouter(httpapi.Deps{
 		Logger:    slog.New(slog.NewJSONHandler(io.Discard, nil)),
-		AppOrigin: "http://localhost:5000",
+		AppOrigin: "http://localhost:5050",
 		Ready:     func(context.Context) error { return nil },
 	})
 }

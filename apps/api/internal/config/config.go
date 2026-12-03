@@ -27,7 +27,7 @@ func Load(getenv func(string) string) (Config, error) {
 		DatabaseURL: getenv("DATABASE_URL"),
 		HTTPAddr:    or("HTTP_ADDR", ":8080"),
 		LogLevel:    or("LOG_LEVEL", "info"),
-		AppOrigin:   or("APP_ORIGIN", "http://localhost:5000"),
+		AppOrigin:   or("APP_ORIGIN", "http://localhost:5050"),
 	}
 	if c.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required")

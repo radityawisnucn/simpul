@@ -11,12 +11,14 @@ generate: ## Regenerate code from the contract and SQL
 
 lint: contract-lint ## Lint contract, API and mobile app
 	$(MAKE) -C apps/api lint
+	cd apps/mobile && dart format --output=none --set-exit-if-changed lib test && flutter analyze
 
 contract-lint: ## Lint the OpenAPI contract with Redocly
 	cd packages/contract && npm ci --no-fund --no-audit --silent && npm run -s lint
 
 test: ## Run API and mobile tests
 	$(MAKE) -C apps/api test
+	cd apps/mobile && flutter test
 
 dev-db: ## Start local PostgreSQL 16 and wait until it is healthy
 	$(COMPOSE_DEV) up -d --wait postgres

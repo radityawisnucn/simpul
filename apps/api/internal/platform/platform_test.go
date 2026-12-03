@@ -82,25 +82,25 @@ func TestWriteProblem_Shape(t *testing.T) {
 
 func TestCORS_AllowsAppOrigin(t *testing.T) {
 	r := gin.New()
-	r.Use(platform.CORS("http://localhost:5000"))
+	r.Use(platform.CORS("http://localhost:5050"))
 	r.GET("/x", ok)
 
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodOptions, "/x", nil)
-	req.Header.Set("Origin", "http://localhost:5000")
+	req.Header.Set("Origin", "http://localhost:5050")
 	req.Header.Set("Access-Control-Request-Method", "POST")
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("preflight status = %d", w.Code)
 	}
-	if got := w.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:5000" {
+	if got := w.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:5050" {
 		t.Fatalf("Allow-Origin = %q", got)
 	}
 }
 
 func TestCORS_IgnoresOtherOrigin(t *testing.T) {
 	r := gin.New()
-	r.Use(platform.CORS("http://localhost:5000"))
+	r.Use(platform.CORS("http://localhost:5050"))
 	r.GET("/x", ok)
 
 	w := httptest.NewRecorder()

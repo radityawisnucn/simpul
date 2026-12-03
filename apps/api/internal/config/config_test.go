@@ -23,7 +23,7 @@ func TestLoad_Defaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.AppEnv != "local" || c.HTTPAddr != ":8080" || c.AppOrigin != "http://localhost:5000" || c.LogLevel != "info" {
+	if c.AppEnv != "local" || c.HTTPAddr != ":8080" || c.AppOrigin != "http://localhost:5050" || c.LogLevel != "info" {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
 	if c.DatabaseURL != "postgres://x" {

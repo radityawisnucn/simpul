@@ -15,7 +15,7 @@ import (
 func routerWithReady(ready func(context.Context) error) http.Handler {
 	return httpapi.NewRouter(httpapi.Deps{
 		Logger:    slog.New(slog.NewJSONHandler(io.Discard, nil)),
-		AppOrigin: "http://localhost:5000",
+		AppOrigin: "http://localhost:5050",
 		Ready:     ready,
 	})
 }

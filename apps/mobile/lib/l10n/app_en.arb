@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appTitle": "Simpul",
+  "welcomeTryDemo": "Try without an account",
+  "welcomeNotice": "Personal finance tracker. Not a bank. No real money moves.",
+  "errorGeneric": "Could not reach the server. Try again."
+}

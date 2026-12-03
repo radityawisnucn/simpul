@@ -18,7 +18,7 @@ import (
 func routerWithDemo(d httpapi.DemoStarter) http.Handler {
 	return httpapi.NewRouter(httpapi.Deps{
 		Logger:    slog.New(slog.NewJSONHandler(io.Discard, nil)),
-		AppOrigin: "http://localhost:5000",
+		AppOrigin: "http://localhost:5050",
 		Ready:     func(context.Context) error { return nil },
 		Demo:      d,
 	})
