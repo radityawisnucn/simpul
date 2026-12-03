@@ -37,4 +37,11 @@ jobs:
           version: v2.15.0
           working-directory: apps/api
       - name: test (testcontainers uses the runner's Docker)
-        run: go test -race -shuffle=on -count=1 -coverprofile=coverage.out ./...
+        run: go test -race -shuffle=on -count=1 -coverprofile=coverage.out ./... | tee test.out
+      - name: coverage report and gate (ledger, budget, fx at least 85%, spec 14)
+        run: |
+          go tool cover -func=coverage.out | tail -1 | tee -a "$GITHUB_STEP_SUMMARY"
+          awk '/internal\/(ledger|budget|fx)[[:space:]]/ && match($0, /coverage: [0-9.]+%/) {
+            p = substr($0, RSTART + 10, RLENGTH - 11)
+            if (p + 0 < 85) { print "::error::" $2 " coverage " p "% < 85%"; bad = 1 }
+          } END { exit bad }' test.out

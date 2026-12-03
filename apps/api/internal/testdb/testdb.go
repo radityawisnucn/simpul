@@ -27,6 +27,17 @@ var (
 // One container serves the whole test binary; Ryuk removes it when the binary exits.
 func New(t *testing.T) *pgxpool.Pool {
 	t.Helper()
+	return create(t, template)
+}
+
+// NewEmpty returns a pool on a fresh database with no migrations applied.
+func NewEmpty(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	return create(t, "template0")
+}
+
+func create(t *testing.T, from string) *pgxpool.Pool {
+	t.Helper()
 	ctx := context.Background()
 	once.Do(func() { initErr = start(ctx) })
 	if initErr != nil {
@@ -35,7 +46,7 @@ func New(t *testing.T) *pgxpool.Pool {
 
 	name := fmt.Sprintf("t_%d", counter.Add(1))
 	admin := mustPool(t, ctx, "postgres")
-	if _, err := admin.Exec(ctx, fmt.Sprintf("CREATE DATABASE %s TEMPLATE %s", name, template)); err != nil {
+	if _, err := admin.Exec(ctx, fmt.Sprintf("CREATE DATABASE %s TEMPLATE %s", name, from)); err != nil {
 		t.Fatalf("testdb: create %s: %v", name, err)
 	}
 	admin.Close()

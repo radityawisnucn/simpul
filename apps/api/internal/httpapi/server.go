@@ -2,12 +2,12 @@ package httpapi
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
-	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 )
 
 // server implements StrictServerInterface. Handlers only map DTOs; rules live in services.
@@ -28,15 +28,13 @@ func (s *server) GetHealthReady(ctx context.Context, _ GetHealthReadyRequestObje
 	ctx, cancel := context.WithTimeout(ctx, readyTimeout)
 	defer cancel()
 	if err := s.deps.Ready(ctx); err != nil {
-		return GetHealthReady503ApplicationProblemPlusJSONResponse{Body: Problem{
-			Type: "about:blank", Title: "Service Unavailable", Status: 503,
-			Code: "NOT_READY", Detail: "database not reachable", RequestId: platform.RequestIDFrom(ctx),
-		}}, nil
+		return GetHealthReady503ApplicationProblemPlusJSONResponse{
+			Body: newProblem(ctx, http.StatusServiceUnavailable, "NOT_READY", "database not reachable"),
+		}, nil
 	}
 	return GetHealthReady200JSONResponse{Body: HealthStatus{Status: Ok}}, nil
 }
 
-// DemoStarter is the demo service as the handler needs it.
 type DemoStarter interface {
 	StartDemo(ctx context.Context) (demo.Profile, error)
 }

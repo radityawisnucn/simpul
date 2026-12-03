@@ -86,3 +86,24 @@ func TestOpenAPI_Served(t *testing.T) {
 		t.Fatalf("not the contract: %.80s", w.Body)
 	}
 }
+
+func TestProblem_HasEveryRFC9457Field(t *testing.T) {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/nope", nil)
+	req.Header.Set("X-Request-Id", "shape-1")
+	newRouter().ServeHTTP(w, req)
+
+	if ct := w.Header().Get("Content-Type"); ct != "application/problem+json" {
+		t.Fatalf("Content-Type = %q", ct)
+	}
+	want := map[string]any{
+		"type": "about:blank", "title": "Not Found", "status": float64(404),
+		"code": "NOT_FOUND", "detail": "no route for GET /api/v1/nope", "requestId": "shape-1",
+	}
+	got := decode(t, w)
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s = %v, want %v", k, got[k], v)
+		}
+	}
+}

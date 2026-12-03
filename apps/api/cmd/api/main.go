@@ -48,13 +48,9 @@ func run() error {
 		return err
 	}
 
-	srv := &http.Server{
-		Addr: cfg.HTTPAddr,
-		Handler: httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-			Demo: demo.NewService(pool, time.Now),
-		}),
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
+		Demo: demo.NewService(pool, time.Now),
+	}))
 	errc := make(chan error, 1)
 	go func() {
 		log.Info("listening", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
@@ -76,4 +72,19 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+// maxBodyBytes caps request bodies; the largest planned payload (onboarding) is far below it.
+const maxBodyBytes = 1 << 20
+
+// newServer bounds every phase of a connection so slow clients cannot hold it open.
+func newServer(addr string, h http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           http.MaxBytesHandler(h, maxBodyBytes),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 }

@@ -8,6 +8,8 @@ class WelcomeController extends AsyncNotifier<String?> {
   Future<String?> build() async => null;
 
   Future<void> startDemo() async {
+    // Two taps in one frame would otherwise create two demo users.
+    if (state.isLoading) return;
     state = const AsyncLoading();
     state = await AsyncValue.guard(
       () => ref.read(demoRepositoryProvider).startDemo(),

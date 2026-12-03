@@ -29,10 +29,10 @@ func NewRouter(deps Deps) *gin.Engine {
 	r.ContextWithFallback = true
 	r.Use(platform.RequestID(), accessLog(deps.Logger), platform.CORS(deps.AppOrigin), recovery(deps.Logger))
 	r.NoRoute(func(c *gin.Context) {
-		platform.WriteProblem(c, http.StatusNotFound, "NOT_FOUND", "no route for "+c.Request.Method+" "+c.Request.URL.Path)
+		writeProblem(c, http.StatusNotFound, "NOT_FOUND", "no route for "+c.Request.Method+" "+c.Request.URL.Path)
 	})
 	r.NoMethod(func(c *gin.Context) {
-		platform.WriteProblem(c, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", c.Request.Method+" is not allowed here")
+		writeProblem(c, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", c.Request.Method+" is not allowed here")
 	})
 
 	api := r.Group(basePath)
@@ -40,32 +40,23 @@ func NewRouter(deps Deps) *gin.Engine {
 	api.GET("/docs", serveDocs)
 
 	handler := NewStrictHandlerWithOptions(&server{deps: deps}, nil, StrictGinServerOptions{
-		RequestErrorHandlerFunc: func(c *gin.Context, err error) {
-			platform.WriteProblem(c, http.StatusBadRequest, "VALIDATION_FAILED", err.Error())
-		},
+		RequestErrorHandlerFunc:  validationError(deps.Logger),
 		HandlerErrorFunc:         handlerError(deps.Logger),
 		ResponseErrorHandlerFunc: handlerError(deps.Logger),
 	})
 	RegisterHandlersWithOptions(api, handler, GinServerOptions{
-		ErrorHandler: func(c *gin.Context, err error, status int) {
-			platform.WriteProblem(c, status, "VALIDATION_FAILED", err.Error())
-		},
+		ErrorHandler: func(c *gin.Context, err error, _ int) { validationError(deps.Logger)(c, err) },
 	})
 	return r
 }
 
 func handlerError(log *slog.Logger) func(*gin.Context, error) {
-	return func(c *gin.Context, err error) {
-		log.ErrorContext(c.Request.Context(), "handler failed", "err", err, "requestId", platform.RequestIDFrom(c.Request.Context()))
-		// Never echo internal error text (SQL, stack) to clients.
-		platform.WriteProblem(c, http.StatusInternalServerError, "INTERNAL", "unexpected error")
-	}
+	return func(c *gin.Context, err error) { writeInternal(c, log, "handler failed", "err", err) }
 }
 
 func recovery(log *slog.Logger) gin.HandlerFunc {
 	return gin.CustomRecoveryWithWriter(nil, func(c *gin.Context, rec any) {
-		log.ErrorContext(c.Request.Context(), "panic", "panic", rec, "requestId", platform.RequestIDFrom(c.Request.Context()))
-		platform.WriteProblem(c, http.StatusInternalServerError, "INTERNAL", "unexpected error")
+		writeInternal(c, log, "panic", "panic", rec)
 		c.Abort()
 	})
 }
@@ -85,7 +76,7 @@ func accessLog(log *slog.Logger) gin.HandlerFunc {
 func serveSpec(c *gin.Context) {
 	spec, err := GetSpecJSON()
 	if err != nil {
-		platform.WriteProblem(c, http.StatusInternalServerError, "INTERNAL", "contract unavailable")
+		writeProblem(c, http.StatusInternalServerError, "INTERNAL", "contract unavailable")
 		return
 	}
 	c.Data(http.StatusOK, "application/json", spec)

@@ -37,3 +37,28 @@ func TestLoad_RejectsUnknownAppEnv(t *testing.T) {
 		t.Fatal("want error for APP_ENV=dev")
 	}
 }
+
+func TestLoad_RejectsMalformedAppOrigin(t *testing.T) {
+	for _, origin := range []string{"https://app.example/", "https://app.example/path", "app.example", "ftp://app.example"} {
+		_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "APP_ORIGIN": origin}))
+		if err == nil || !strings.Contains(err.Error(), "APP_ORIGIN") {
+			t.Errorf("APP_ORIGIN=%q: want error mentioning APP_ORIGIN, got %v", origin, err)
+		}
+	}
+}
+
+func TestLoad_RequiresAppOriginOutsideLocal(t *testing.T) {
+	for _, appEnv := range []string{"staging", "prod"} {
+		_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "APP_ENV": appEnv}))
+		if err == nil || !strings.Contains(err.Error(), "APP_ORIGIN") {
+			t.Errorf("APP_ENV=%s without APP_ORIGIN: want error, got %v", appEnv, err)
+		}
+	}
+}
+
+func TestLoad_AcceptsOriginWithPort(t *testing.T) {
+	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "APP_ENV": "prod", "APP_ORIGIN": "https://app.example:8443"}))
+	if err != nil || c.AppOrigin != "https://app.example:8443" {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+}

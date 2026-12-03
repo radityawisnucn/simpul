@@ -1,7 +1,6 @@
 package platform_test
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -52,34 +51,6 @@ func TestRequestID_AvailableInContext(t *testing.T) {
 	}
 }
 
-func TestWriteProblem_Shape(t *testing.T) {
-	w := httptest.NewRecorder()
-	newEngine(func(c *gin.Context) {
-		platform.WriteProblem(c, http.StatusBadRequest, "VALIDATION_FAILED", "amount must be positive")
-	}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/x", nil))
-
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d", w.Code)
-	}
-	if ct := w.Header().Get("Content-Type"); ct != "application/problem+json" {
-		t.Fatalf("Content-Type = %q", ct)
-	}
-	var p map[string]any
-	if err := json.Unmarshal(w.Body.Bytes(), &p); err != nil {
-		t.Fatal(err)
-	}
-	want := map[string]any{
-		"type": "about:blank", "title": "Bad Request", "status": float64(400),
-		"code": "VALIDATION_FAILED", "detail": "amount must be positive",
-		"requestId": w.Header().Get("X-Request-Id"),
-	}
-	for k, v := range want {
-		if p[k] != v {
-			t.Errorf("%s = %v, want %v", k, p[k], v)
-		}
-	}
-}
-
 func TestCORS_AllowsAppOrigin(t *testing.T) {
 	r := gin.New()
 	r.Use(platform.CORS("http://localhost:5050"))
@@ -109,5 +80,23 @@ func TestCORS_IgnoresOtherOrigin(t *testing.T) {
 	r.ServeHTTP(w, req)
 	if got := w.Header().Get("Access-Control-Allow-Origin"); got != "" {
 		t.Fatalf("Allow-Origin = %q, want empty", got)
+	}
+}
+
+func TestCORS_VaryOriginOnEveryResponse(t *testing.T) {
+	r := gin.New()
+	r.Use(platform.CORS("http://localhost:5050"))
+	r.GET("/x", ok)
+
+	for _, origin := range []string{"", "https://evil.example", "http://localhost:5050"} {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/x", nil)
+		if origin != "" {
+			req.Header.Set("Origin", origin)
+		}
+		r.ServeHTTP(w, req)
+		if got := w.Header().Values("Vary"); len(got) != 1 || got[0] != "Origin" {
+			t.Errorf("origin %q: Vary = %v, want [Origin]", origin, got)
+		}
 	}
 }

@@ -23,6 +23,7 @@ class SystemApi {
   /// 
   ///
   /// Parameters:
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -33,6 +34,7 @@ class SystemApi {
   /// Returns a [Future] containing a [Response] with a [HealthStatus] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthStatus>> getHealthLive({ 
+    String? xClient,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -44,6 +46,7 @@ class SystemApi {
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
         ...?headers,
       },
       extra: <String, dynamic>{
@@ -92,10 +95,11 @@ class SystemApi {
     );
   }
 
-  /// Database reachable and migrations applied
-  /// 
+  /// Database reachable
+  /// Pings the database within 2 seconds. Migrations need no separate check: the server applies them at start and does not listen until they succeed. 
   ///
   /// Parameters:
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -106,6 +110,7 @@ class SystemApi {
   /// Returns a [Future] containing a [Response] with a [HealthStatus] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthStatus>> getHealthReady({ 
+    String? xClient,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -117,6 +122,7 @@ class SystemApi {
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
         ...?headers,
       },
       extra: <String, dynamic>{

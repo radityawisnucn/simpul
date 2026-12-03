@@ -117,6 +117,78 @@ func (e MeRole) Valid() bool {
 	}
 }
 
+// Defines values for XClient.
+const (
+	XClientAndroid XClient = "android"
+	XClientWeb     XClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the XClient enum.
+func (e XClient) Valid() bool {
+	switch e {
+	case XClientAndroid:
+		return true
+	case XClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostAuthDemoParamsXClient.
+const (
+	PostAuthDemoParamsXClientAndroid PostAuthDemoParamsXClient = "android"
+	PostAuthDemoParamsXClientWeb     PostAuthDemoParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PostAuthDemoParamsXClient enum.
+func (e PostAuthDemoParamsXClient) Valid() bool {
+	switch e {
+	case PostAuthDemoParamsXClientAndroid:
+		return true
+	case PostAuthDemoParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetHealthLiveParamsXClient.
+const (
+	GetHealthLiveParamsXClientAndroid GetHealthLiveParamsXClient = "android"
+	GetHealthLiveParamsXClientWeb     GetHealthLiveParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the GetHealthLiveParamsXClient enum.
+func (e GetHealthLiveParamsXClient) Valid() bool {
+	switch e {
+	case GetHealthLiveParamsXClientAndroid:
+		return true
+	case GetHealthLiveParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetHealthReadyParamsXClient.
+const (
+	GetHealthReadyParamsXClientAndroid GetHealthReadyParamsXClient = "android"
+	GetHealthReadyParamsXClientWeb     GetHealthReadyParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the GetHealthReadyParamsXClient enum.
+func (e GetHealthReadyParamsXClient) Valid() bool {
+	switch e {
+	case GetHealthReadyParamsXClientAndroid:
+		return true
+	case GetHealthReadyParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // DemoSession defines model for DemoSession.
 type DemoSession struct {
 	User Me `json:"user"`
@@ -189,17 +261,47 @@ type Ratio struct {
 	Wants   int `json:"wants"`
 }
 
+// XClient defines model for XClient.
+type XClient string
+
+// PostAuthDemoParams defines parameters for PostAuthDemo.
+type PostAuthDemoParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *PostAuthDemoParamsXClient `json:"X-Client,omitempty"`
+}
+
+// PostAuthDemoParamsXClient defines parameters for PostAuthDemo.
+type PostAuthDemoParamsXClient string
+
+// GetHealthLiveParams defines parameters for GetHealthLive.
+type GetHealthLiveParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *GetHealthLiveParamsXClient `json:"X-Client,omitempty"`
+}
+
+// GetHealthLiveParamsXClient defines parameters for GetHealthLive.
+type GetHealthLiveParamsXClient string
+
+// GetHealthReadyParams defines parameters for GetHealthReady.
+type GetHealthReadyParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *GetHealthReadyParamsXClient `json:"X-Client,omitempty"`
+}
+
+// GetHealthReadyParamsXClient defines parameters for GetHealthReady.
+type GetHealthReadyParamsXClient string
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours
 	// (POST /auth/demo)
-	PostAuthDemo(c *gin.Context)
+	PostAuthDemo(c *gin.Context, params PostAuthDemoParams)
 	// GetHealthLive Process is running
 	// (GET /health/live)
-	GetHealthLive(c *gin.Context)
-	// GetHealthReady Database reachable and migrations applied
+	GetHealthLive(c *gin.Context, params GetHealthLiveParams)
+	// GetHealthReady Database reachable
 	// (GET /health/ready)
-	GetHealthReady(c *gin.Context)
+	GetHealthReady(c *gin.Context, params GetHealthReadyParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -214,6 +316,33 @@ type MiddlewareFunc func(c *gin.Context)
 // PostAuthDemo operation middleware
 func (siw *ServerInterfaceWrapper) PostAuthDemo(c *gin.Context) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PostAuthDemoParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient PostAuthDemoParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -221,12 +350,39 @@ func (siw *ServerInterfaceWrapper) PostAuthDemo(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.PostAuthDemo(c)
+	siw.Handler.PostAuthDemo(c, params)
 }
 
 // GetHealthLive operation middleware
 func (siw *ServerInterfaceWrapper) GetHealthLive(c *gin.Context) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHealthLiveParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient GetHealthLiveParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -234,12 +390,39 @@ func (siw *ServerInterfaceWrapper) GetHealthLive(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.GetHealthLive(c)
+	siw.Handler.GetHealthLive(c, params)
 }
 
 // GetHealthReady operation middleware
 func (siw *ServerInterfaceWrapper) GetHealthReady(c *gin.Context) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHealthReadyParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient GetHealthReadyParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -247,7 +430,7 @@ func (siw *ServerInterfaceWrapper) GetHealthReady(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.GetHealthReady(c)
+	siw.Handler.GetHealthReady(c, params)
 }
 
 // GinServerOptions provides options for the Gin server.
@@ -292,6 +475,7 @@ type ProblemApplicationProblemPlusJSONResponse struct {
 }
 
 type PostAuthDemoRequestObject struct {
+	Params PostAuthDemoParams
 }
 
 type PostAuthDemoResponseObject interface {
@@ -384,6 +568,7 @@ func (response PostAuthDemo500ApplicationProblemPlusJSONResponse) VisitPostAuthD
 }
 
 type GetHealthLiveRequestObject struct {
+	Params GetHealthLiveParams
 }
 
 type GetHealthLiveResponseObject interface {
@@ -421,6 +606,7 @@ func (response GetHealthLive200JSONResponse) VisitGetHealthLiveResponse(w http.R
 }
 
 type GetHealthReadyRequestObject struct {
+	Params GetHealthReadyParams
 }
 
 type GetHealthReadyResponseObject interface {
@@ -490,7 +676,7 @@ type StrictServerInterface interface {
 	// GetHealthLive Process is running
 	// (GET /health/live)
 	GetHealthLive(ctx context.Context, request GetHealthLiveRequestObject) (GetHealthLiveResponseObject, error)
-	// GetHealthReady Database reachable and migrations applied
+	// GetHealthReady Database reachable
 	// (GET /health/ready)
 	GetHealthReady(ctx context.Context, request GetHealthReadyRequestObject) (GetHealthReadyResponseObject, error)
 }
@@ -556,8 +742,10 @@ type strictHandler struct {
 }
 
 // PostAuthDemo operation middleware
-func (sh *strictHandler) PostAuthDemo(ctx *gin.Context) {
+func (sh *strictHandler) PostAuthDemo(ctx *gin.Context, params PostAuthDemoParams) {
 	var request PostAuthDemoRequestObject
+
+	request.Params = params
 
 	handler := func(ctx *gin.Context, request any) (any, error) {
 		return sh.ssi.PostAuthDemo(ctx, request.(PostAuthDemoRequestObject))
@@ -580,8 +768,10 @@ func (sh *strictHandler) PostAuthDemo(ctx *gin.Context) {
 }
 
 // GetHealthLive operation middleware
-func (sh *strictHandler) GetHealthLive(ctx *gin.Context) {
+func (sh *strictHandler) GetHealthLive(ctx *gin.Context, params GetHealthLiveParams) {
 	var request GetHealthLiveRequestObject
+
+	request.Params = params
 
 	handler := func(ctx *gin.Context, request any) (any, error) {
 		return sh.ssi.GetHealthLive(ctx, request.(GetHealthLiveRequestObject))
@@ -604,8 +794,10 @@ func (sh *strictHandler) GetHealthLive(ctx *gin.Context) {
 }
 
 // GetHealthReady operation middleware
-func (sh *strictHandler) GetHealthReady(ctx *gin.Context) {
+func (sh *strictHandler) GetHealthReady(ctx *gin.Context, params GetHealthReadyParams) {
 	var request GetHealthReadyRequestObject
+
+	request.Params = params
 
 	handler := func(ctx *gin.Context, request any) (any, error) {
 		return sh.ssi.GetHealthReady(ctx, request.(GetHealthReadyRequestObject))
@@ -632,27 +824,30 @@ func (sh *strictHandler) GetHealthReady(ctx *gin.Context) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"xFbfj9s2DP5XBG5vc+P014a6T1mTtsEu18Ndi61oD6hiM7FaWXJJOW12yP8+SHYSO3F6V+CAvdkWxY/8",
-	"PpLmDaS2KK1B4xiSG8hRZkjh8Z9L/Fohu2nm3zLklFTplDWQQHMkVCYYjRPztXA5ilQr/2ZJLNEgSYfZ",
-	"9oiRVkgDiIDTHAvpfbp1iZAAO1JmCZvNJgJCLq1hDBFckJ1rLPxjao1D4/yjLEutUukjicva4rfP7MO6",
-	"afn+lXABCfwS7/OL61OOt34DYjexCZElIVlcvnwhnj15+odoIESGTirNEHU4etAw8WCanUJtzOMWn5uA",
-	"3ITj742xsFfIrOo0SrIlklM1DRUj3ZbSDKGm72ulCDNIPtTXrqMty3b+GVMHmwheKtRZSPQYK7UZ9kgT",
-	"wcJf6hOtC1qbRbWfPvDXKLXLr5x0FR/D8+47mqrwDu2XlpsToM2tPrgZHoPMJeOLighNum5DTceXEMG7",
-	"q3EPoq+Twk6+l4qQR6EOF5YK6SCBTDp84FSBEIGptJZzjZA4qrDPjeJSy/W5LEJkhfx+hmbpckh+H/aY",
-	"YyGV7qDVX+6AlEt+Ze1St/WcW6tRmub4QjJ/s5T1G6isg1tVygt7BKNMagscmTS31LngablLnLWDl17Q",
-	"Q0XGo+nZe4jg78nkr/Dw53T3OHtz/vb12Xu4vgsE+wY7kSa/MXMrKcMTPGibSo3tsAIRaHrLhPxguq1b",
-	"L4ORt7Zdz++uJr4Gx5PZG4hgNJ5Nz3tRfLX9aw0eT+bp6HwktsfCyFCVP26fkE67LqNdkYX4dhRE3dZp",
-	"hXGs4kFhbInp8r1TpluO7do9bLy+Jm/9J+44zephfszexCy14jwSC0siwxVq746fN382Fo6kYS0dik/e",
-	"+adBX0ugn60hAOWw4NuqoTWPNztvkkiuoVFq9xc+gtoPzOZIGYdLrD0pp/vTrz/cNsvD6dbNDmpHXjPk",
-	"2xH2iXO5bYiuNAYxOxE3y5UyyxOH36RxvUcHwdf+t/Z7p8chbsIMWtjjarhAYmukFgtlpEnRq59+QRKj",
-	"i+lAXNmKUhR2IRxVLg8l4zedV7ZZdoQ0WfgyluSaChp8NDNrcC0UiyZ0UShjSVRGOX4uMkxVITULSShq",
-	"Yfi5qCsqfDtcTMLuM/hofJuqFA0HZUPjJzCbvoUIKtKQQO5cyUkc2xINh9gHlpZxc4ljb7uvGrhSRVlp",
-	"nypEsEKqdxMYDh4Oht7Ou5GlggQeD4aDxxBBKV0epIll5fI4a0ZuaTn8L736YWvzpQwXlt2ocnnT/p29",
-	"79Hw4Q92vp/b9dqbVc++549FxUgiJfT76n3tdxE8efTs1JVdtvtVNIKnw+FP2Ps+wbQi5daQfLiOgKui",
-	"kLT2yjlfb9IIxVaHHdxLIb5Z+sKl9GWcSyewHqlCGfHoichtRQwROOkb7wN4BeHao/j8tMtjrVahspbY",
-	"o+YrdPVid+atjuQc3pucnfWxR8+RrgO4tx39BMcXZFNk9m1MlTF+fO7J4zU7LLr0EcpsfTt/l8HsfyRw",
-	"G8A9NcHT4eP7KeqxdNJvH4JQprnf9sJ4LdSyppFF4ASzXh2CYz+T/febZiDGslTx6iFsrndXDv8ANVsB",
-	"ybNPMnUQbYdr434THd5q5g2He93e298OHba53vw3AA==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

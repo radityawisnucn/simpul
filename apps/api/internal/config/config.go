@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 )
 
 type Config struct {
@@ -37,5 +38,21 @@ func Load(getenv func(string) string) (Config, error) {
 	default:
 		return Config{}, fmt.Errorf("config: APP_ENV must be local, staging or prod, got %q", c.AppEnv)
 	}
+	if c.AppEnv != "local" && getenv("APP_ORIGIN") == "" {
+		return Config{}, errors.New("config: APP_ORIGIN is required outside local")
+	}
+	if err := checkOrigin(c.AppOrigin); err != nil {
+		return Config{}, err
+	}
 	return c, nil
+}
+
+// checkOrigin requires the exact form browsers send in the Origin header, or CORS fails silently.
+func checkOrigin(origin string) error {
+	u, err := url.Parse(origin)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+		u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return fmt.Errorf("config: APP_ORIGIN must be scheme://host[:port] with no path or trailing slash, got %q", origin)
+	}
+	return nil
 }

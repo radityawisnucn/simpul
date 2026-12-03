@@ -50,9 +50,10 @@ import 'package:simpul_api/simpul_api.dart';
 
 
 final api = SimpulApi().getAuthApi();
+final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
 
 try {
-    final response = await api.postAuthDemo();
+    final response = await api.postAuthDemo(xClient);
     print(response);
 } on DioException catch (e) {
     print("Exception when calling AuthApi->postAuthDemo: $e\n");
@@ -68,7 +69,7 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 [*AuthApi*](doc/AuthApi.md) | [**postAuthDemo**](doc/AuthApi.md#postauthdemo) | **POST** /auth/demo | Start an isolated demo workspace that expires in 24 hours
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
-[*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable and migrations applied
+[*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
 
 
 ## Documentation For Models
