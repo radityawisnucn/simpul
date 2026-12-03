@@ -37,6 +37,10 @@ stack-up: ## Run the production-like stack locally (api on 127.0.0.1:18080)
 	@test -f infra/.env || { cp infra/.env.example infra/.env; echo "created infra/.env: set POSTGRES_PASSWORD"; }
 	docker build -q -t simpul-api:local apps/api
 	$(COMPOSE_LOCAL) up -d --wait
+	@# The api has no compose healthcheck (distroless has no curl), so --wait only means "running".
+	@addr=$$($(COMPOSE_LOCAL) port api 8080); for i in $$(seq 30); do \
+		curl -fsS "http://$$addr/api/v1/health/ready" >/dev/null 2>&1 && { echo "api ready on http://$$addr"; exit 0; }; sleep 1; \
+	done; $(COMPOSE_LOCAL) logs api; echo "api not ready within 30s"; exit 1
 
 stack-down: ## Stop the local stack (data volume is kept)
 	$(COMPOSE_LOCAL) down

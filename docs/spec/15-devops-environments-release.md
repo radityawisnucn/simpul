@@ -1,4 +1,4 @@
-<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+<!-- Source of truth. Part of Simpul Spec Pack v1.1. Edit here, not in the archived single-file pack. -->
 
 ## 15. DevOps, Environments, Release
 
@@ -20,6 +20,8 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 `APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET`, `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
 
 ### 15.3 Pipelines (GitHub Actions, path filters)
+
+Until TKT-02D (D-54) the "on main" and "on version tag" steps below are not wired: the api pipeline builds and smoke-tests the image without pushing it, the mobile pipeline builds the staging APK as a check, and staging-smoke does not exist yet.
 
 | Pipeline | Trigger | Steps |
 | --- | --- | --- |

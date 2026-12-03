@@ -22,6 +22,8 @@ services:
     image: ${API_IMAGE:-simpul-api}:${API_TAG:-local}
     pull_policy: missing
     restart: unless-stopped
+    # Longer than the api's own 10 s shutdown, so in-flight requests finish before SIGKILL.
+    stop_grace_period: 15s
     depends_on:
       postgres:
         condition: service_healthy

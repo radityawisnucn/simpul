@@ -1,4 +1,4 @@
-<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+<!-- Source of truth. Part of Simpul Spec Pack v1.1. Edit here, not in the archived single-file pack. -->
 
 ## 6. Architecture and Decisions
 
@@ -65,7 +65,7 @@ flowchart LR
 | D-16 | Idempotency | Table keyed by (user id, client UUID) storing request hash and response, valid 24 h | Safe retries on mobile networks | In-memory |
 | D-17 | Errors | RFC 9457 problem+json with stable `code`; clients translate codes via ARB | Predictable, localizable | Ad hoc messages |
 | D-18 | FX source | Frankfurter (ECB reference rates), USD to IDR, updated automatically once a day by an in-process job, with a 5-year history backfill | Free, no key, includes IDR (verified 2026-12-03: 18,412) | Manual rates, paid APIs |
-| D-19 | Hosting | Friend's homelab: Docker Compose projects for staging and production (api, postgres, cloudflared, backup); Cloudflare Tunnel; PWA on Cloudflare Pages (staging and production branches); pull-based deploy; domain simpul.my.id | Free, always on; compose moves to a VPS in an hour | Render free tier (sleeps), paid VPS |
+| D-19 | Hosting | Friend's homelab: Docker Compose projects for staging and production (api, postgres, cloudflared, backup); Cloudflare Tunnel; PWA on Cloudflare Pages (staging and production branches); pull-based deploy; domain simpul.my.id; implementation deferred to TKT-02D and host reopened (D-54, ADR-0012) | Free, always on; compose moves to a VPS in an hour | Render free tier (sleeps), paid VPS |
 | D-20 | Email | Resend free tier for OTP | 3,000 emails per month free | SMTP relay |
 | D-21 | Repository | One public monorepo, MIT license, GitHub Actions with path filters | Visible history; simple | Private repo, Nx |
 | D-22 | Testing | Go testing + testcontainers-go; Flutter unit, widget, integration tests; QA phase adds Qase, Newman, Playwright, Maestro | Real Postgres in tests; QA portfolio | Mocks for the database |
@@ -113,8 +113,9 @@ simpul/
     api_client_dart/             generated, not edited by hand
   infra/
     docker-compose.yml
-    backup/                      dump, encrypt, upload script
-    cloudflared/config.yml
+    test/                        compose smoke test (TKT-02)
+    backup/                      dump, encrypt, upload script (TKT-02D)
+    cloudflared/config.yml       (TKT-02D)
   docs/
     spec/                        this pack split per part
     adr/
@@ -134,6 +135,8 @@ simpul/
 - **Configuration:** environment variables only (15.2).
 
 ### 6.6 Deployment
+
+This is the target design; it is built in TKT-02D (D-54, ADR-0012). Until then CI builds and smoke-tests the image without pushing it, and the stack runs locally.
 
 ```mermaid
 flowchart LR

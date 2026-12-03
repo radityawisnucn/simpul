@@ -1,4 +1,4 @@
-<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+<!-- Source of truth. Part of Simpul Spec Pack v1.1. Edit here, not in the archived single-file pack. -->
 
 ## 16. Delivery Plan, Tickets, Risks
 
@@ -65,7 +65,7 @@ Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any or
 
 **Ready:** linked US and FR ids; acceptance criteria; screen ids; contract entries drafted in openapi.yaml; test case ids listed; blockers closed.
 
-**Done:** OpenAPI updated and generated code committed; all linked tests pass in CI; coverage gate met; semantics identifiers on every new interactive widget; ID and EN strings added; accessibility checked (large text, screen reader labels); reviewed with a fresh-context reviewer (AI) and by the owner line by line for ledger, locking, idempotency, migrations and budget math; deployed and demonstrated on Android and PWA; ADR written for any new decision.
+**Done:** OpenAPI updated and generated code committed; all linked tests pass in CI; coverage gate met; semantics identifiers on every new interactive widget; ID and EN strings added; accessibility checked (large text, screen reader labels); reviewed with a fresh-context reviewer (AI) and by the owner line by line for ledger, locking, idempotency, migrations and budget math; deployed and demonstrated on Android and PWA (until TKT-02D: demonstrated locally in iOS Simulator Safari against `make stack-up`, and the APK built in CI; D-54); ADR written for any new decision.
 
 ### 16.5 Risk register
 

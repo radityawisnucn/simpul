@@ -1,4 +1,4 @@
-<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+<!-- Source of truth. Part of Simpul Spec Pack v1.1. Edit here, not in the archived single-file pack. -->
 
 ## 18. Decision Log, Assumptions, Backlog
 
@@ -39,7 +39,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-51 | Design system paused (2026-12-03): first drafts looked generic; architecture (TKT-01, TKT-02) goes first with unstyled default widgets; design resumes when the owner brings visual references, before the first UI-heavy ticket (TKT-07 onboarding at the latest). Font choice (Plus Jakarta Sans) stays decided. | post-R8 | TKT-00 design before TKT-01 |
 | D-52 | Migrations are incremental per ticket (TKT-02 creates only what the walking skeleton needs; later tickets add their tables) instead of one big initial migration; spec 8.3 remains the target schema | post-R8 | single 00001_init |
 | D-53 | Local device testing uses the iOS Simulator (Safari, PWA) and Chrome; no Android emulator on the owner's Mac. The Android APK is still shipped and is tested only by the CI Android emulator jobs (14.2, 15.3) | owner, 2026-12-03 | — |
-| D-54 | Hosting work is deferred to TKT-02D, scheduled in M6 before the beta: domain, homelab or VPS, Cloudflare Tunnel, Pages, R2 backups, pull-based deployer, staging and production. The host choice (homelab per ADR-0009, or a VPS) is reopened there. TKT-02 delivers only what runs locally and in CI: the api image, a production-like compose stack, an image smoke test and an APK build check | owner, 2026-12-03 | A-11 |
+| D-54 | Hosting work is deferred to TKT-02D, scheduled in M6 before the beta: domain, homelab or VPS, Cloudflare Tunnel, Pages, R2 backups, pull-based deployer, staging and production. The host choice (homelab per ADR-0009, or a VPS) is reopened there. TKT-02 delivers only what runs locally and in CI: the api image, a production-like compose stack, an image smoke test and an APK build check  (ADR-0012) | owner, 2026-12-03 | A-11 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
@@ -65,7 +65,7 @@ Effort impact of the changes: staging and promotion about +10 h, now in TKT-02D 
 
 ### 18.3 Open questions
 
-None blocking. To settle in TKT-02D (D-54): exact domain availability (`simpul.my.id`), host choice (homelab hardware and disk encryption, or a VPS); during M0 and M1: and the design system direction.
+None blocking. To settle in TKT-02D (D-54): exact domain availability (`simpul.my.id`) and the host (homelab hardware and disk encryption, or a VPS). To settle before TKT-07: the design system direction (D-51).
 
 ### 18.4 Backlog after v1.0
 
@@ -75,5 +75,5 @@ Challenges; automatic crypto (CoinGecko) and stock prices; trade and price histo
 
 1. ~~Check the assumptions in 18.2~~ done in R8.
 2. TKT-00: ~~split this pack into `docs/spec/`~~ and ~~write ADRs 0001 to 0011~~ (done 2026-12-03); remaining: design system in `docs/design/`.
-3. Buy the domain and confirm homelab access.
+3. ~~Buy the domain and confirm homelab access~~ moved to TKT-02D (D-54, ADR-0012).
 4. Break tickets into a tracker (GitHub Issues) and start TKT-01.

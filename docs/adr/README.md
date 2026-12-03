@@ -15,3 +15,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0009](0009-homelab-staging-pull-deploy.md) | Homelab with staging, image promotion and pull-based deploy | D-19, A-11 |
 | [0010](0010-fx-reference-rates.md) | Daily ECB reference rates and per-date conversion | D-18, D-33, A-07, A-12 |
 | [0011](0011-auth-tokens.md) | JWT access + rotating refresh, cookie on web | D-11, D-12 |
+| [0012](0012-defer-hosting-local-walking-skeleton.md) | Defer hosting; the walking skeleton runs locally until TKT-02D | D-54, A-11 |

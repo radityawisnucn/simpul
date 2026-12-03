@@ -51,5 +51,5 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      # Build check only (D-53); no artifact until a staging API exists (D-54).
+      # Build check only; no artifact until a staging API exists (D-54).
       - run: flutter build apk --flavor staging --debug

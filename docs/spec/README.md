@@ -1,6 +1,6 @@
 # Simpul: Product and Engineering Specification Pack
 
-Version 1.0 FROZEN (2026-12-03; assumptions reviewed the same day, see 18.2). Supersedes "Kantong Product and Engineering Specification Pack" v0.1. Working name: **Simpul**. Language: English (code-facing); the app UI ships in Indonesian and English.
+Version 1.1 (2026-12-03): 1.0 FROZEN the same day (assumptions reviewed, see 18.2); 1.1 adds D-54, hosting deferred to TKT-02D (ADR-0012). Supersedes "Kantong Product and Engineering Specification Pack" v0.1. Working name: **Simpul**. Language: English (code-facing); the app UI ships in Indonesian and English.
 
 Frozen means: changes after today need a decision entry in Part 18 and a version bump (1.1, 1.2 ...). The rule from v0.1 still holds: if code and this pack disagree, fix the pack in the same pull request.
 

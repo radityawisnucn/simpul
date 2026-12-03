@@ -1,6 +1,6 @@
 # Panduan Arsitektur Awal (TKT-01 dan TKT-02)
 
-Panduan step by step untuk membangun kerangka Simpul sampai "walking skeleton" hidup di staging dan production. Ditulis untuk dikerjakan pelan-pelan bersama Claude: satu langkah per putaran, kamu menjalankan atau menyetujui, lalu kita cek hasilnya sebelum lanjut.
+Panduan step by step untuk membangun kerangka Simpul sampai "walking skeleton" jalan di Mac dan di CI (TKT-02), lalu nanti hidup di staging dan production (TKT-02D, ADR-0012). Ditulis untuk dikerjakan pelan-pelan bersama Claude: satu langkah per putaran, kamu menjalankan atau menyetujui, lalu kita cek hasilnya sebelum lanjut.
 
 Sumber kebenaran tetap `docs/spec/` (terutama 6 Arsitektur, 8 Skema, 9 API, 15 DevOps, 16 Tiket) dan `docs/adr/`. Panduan ini hanya mengurutkan pekerjaannya.
 
@@ -185,7 +185,7 @@ Langkah di bawah menunggu keputusan host (homelab atau VPS) dan domain. Beberapa
 
 ### Langkah D9: Rilis production pertama
 - Tag `v0.1.0` → image dipromosikan ke `:prod`, PWA ke `app.simpul.my.id`.
-- **Selesai jika:** walking skeleton jalan di production. M1 selesai.
+- **Selesai jika:** walking skeleton jalan di production. TKT-02D selesai (M6).
 
 ---
 

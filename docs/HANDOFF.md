@@ -18,17 +18,17 @@ Terakhir diperbarui: 2026-12-03.
 - Flutter satu codebase: APK Android + PWA untuk iPhone dan desktop. Tanpa App Store.
 - Model sel: amplop per user, saldo per (rekening, amplop), jurnal + posting append-only.
 - IDR + USD, kurs ECB otomatis harian, laporan mengonversi per tanggal transaksi.
-- Homelab teman: compose staging + production, Cloudflare Tunnel, deploy pull-based, backup ke R2.
+- Hosting (staging + production, Cloudflare Tunnel, deploy pull-based, backup ke R2) ditunda ke TKT-02D sebelum beta; host homelab atau VPS diputuskan di sana (D-54, ADR-0012).
 - Migrasi inkremental per tiket (D-52).
 - Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
 ## Hal terbuka yang menunggu kamu
 
-1. ~~Docker dan gh~~ Selesai: OrbStack, gh, tool Go terpasang; lisensi Android diterima; runtime iOS Simulator sedang diunduh.
-5. ~~Repo dan PR TKT-01~~ Selesai: repo `simpul` (private sementara), PR #1 di-merge.
+1. ~~Docker dan gh~~ Selesai: OrbStack, gh, tool Go terpasang; lisensi Android diterima; runtime iOS Simulator terpasang.
 2. ~~Arsip v0.1~~ Selesai 2026-12-03: arsip v0.1 dipindah ke `~/Coding/simpul-private/` (di luar repo), nama perusahaan dihapus dari spec dan ADR.
-3. Domain dan host (homelab atau VPS): ditunda ke TKT-02D (D-54).
-4. Kumpulkan referensi visual atau design.md sebelum design system dilanjutkan (paling lambat sebelum TKT-07).
+3. ~~Repo dan PR TKT-01~~ Selesai: PR #1 di-merge. Repo `simpul` sementara private atas permintaanmu; aturan repo publik (ADR-0009, CLAUDE.md: tanpa self-hosted runner) tetap berlaku karena repo akan dibuka lagi.
+4. Domain dan host (homelab atau VPS): ditunda ke TKT-02D (D-54, ADR-0012).
+5. Kumpulkan referensi visual atau design.md sebelum design system dilanjutkan (paling lambat sebelum TKT-07, D-51).
 
 ## Prompt untuk memulai sesi berikutnya
 

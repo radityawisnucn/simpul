@@ -2,3 +2,5 @@
 *.out
 coverage*
 tmp/
+bin/
+*.test
