@@ -86,15 +86,3 @@ func TestOpenAPI_Served(t *testing.T) {
 		t.Fatalf("not the contract: %.80s", w.Body)
 	}
 }
-
-func TestUnimplementedEndpoints_Return501Problem(t *testing.T) {
-	r := newRouter()
-	for _, tc := range []struct{ method, path string }{
-		{http.MethodPost, "/api/v1/auth/demo"},
-	} {
-		w := do(r, tc.method, tc.path)
-		if w.Code != http.StatusNotImplemented || decode(t, w)["code"] != "NOT_IMPLEMENTED" {
-			t.Fatalf("%s %s: %d %s", tc.method, tc.path, w.Code, w.Body)
-		}
-	}
-}

@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -19,6 +18,7 @@ type Deps struct {
 	AppOrigin string
 	// Ready reports whether the database is reachable (pool.Ping in main).
 	Ready func(context.Context) error
+	Demo  DemoStarter
 }
 
 func NewRouter(deps Deps) *gin.Engine {
@@ -53,10 +53,6 @@ func NewRouter(deps Deps) *gin.Engine {
 
 func handlerError(log *slog.Logger) func(*gin.Context, error) {
 	return func(c *gin.Context, err error) {
-		if errors.Is(err, errNotImplemented) {
-			platform.WriteProblem(c, http.StatusNotImplemented, "NOT_IMPLEMENTED", "this endpoint is not available yet")
-			return
-		}
 		log.ErrorContext(c.Request.Context(), "handler failed", "err", err, "requestId", platform.RequestIDFrom(c.Request.Context()))
 		// Never echo internal error text (SQL, stack) to clients.
 		platform.WriteProblem(c, http.StatusInternalServerError, "INTERNAL", "unexpected error")

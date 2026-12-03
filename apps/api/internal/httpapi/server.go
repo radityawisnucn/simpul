@@ -2,14 +2,13 @@ package httpapi
 
 import (
 	"context"
-	"errors"
 	"time"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 )
-
-// errNotImplemented marks operations whose service arrives in a later ticket; it maps to 501.
-var errNotImplemented = errors.New("not implemented")
 
 // server implements StrictServerInterface. Handlers only map DTOs; rules live in services.
 type server struct {
@@ -37,6 +36,44 @@ func (s *server) GetHealthReady(ctx context.Context, _ GetHealthReadyRequestObje
 	return GetHealthReady200JSONResponse{Body: HealthStatus{Status: Ok}}, nil
 }
 
-func (s *server) PostAuthDemo(context.Context, PostAuthDemoRequestObject) (PostAuthDemoResponseObject, error) {
-	return nil, errNotImplemented
+// DemoStarter is the demo service as the handler needs it.
+type DemoStarter interface {
+	StartDemo(ctx context.Context) (demo.Profile, error)
+}
+
+func (s *server) PostAuthDemo(ctx context.Context, _ PostAuthDemoRequestObject) (PostAuthDemoResponseObject, error) {
+	p, err := s.deps.Demo.StartDemo(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return PostAuthDemo201JSONResponse{Body: DemoSession{User: toMe(p)}}, nil
+}
+
+func toMe(p demo.Profile) Me {
+	me := Me{
+		Id:            p.ID,
+		DisplayName:   p.DisplayName,
+		Role:          MeRole(p.Role),
+		Locale:        MeLocale(p.Locale),
+		BaseCurrency:  MeBaseCurrency(p.BaseCurrency),
+		Timezone:      p.Timezone,
+		Ratio:         Ratio{Needs: p.RatioNeeds, Wants: p.RatioWants, Savings: p.RatioSavings},
+		IsOnboarded:   p.IsOnboarded,
+		IsDemo:        p.IsDemo,
+		HasPassword:   p.HasPassword,
+		HasGoogle:     p.HasGoogle,
+		DemoExpiresAt: p.DemoExpiresAt,
+	}
+	if p.Email != nil {
+		e := openapi_types.Email(*p.Email)
+		me.Email = &e
+	}
+	if p.IncomeFrequency != nil {
+		f := MeIncomeFrequency(*p.IncomeFrequency)
+		me.IncomeFrequency = &f
+	}
+	if p.IncomeAnchor != nil {
+		me.IncomeAnchor = &openapi_types.Date{Time: *p.IncomeAnchor}
+	}
+	return me
 }
