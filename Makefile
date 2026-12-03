@@ -1,7 +1,8 @@
 .DEFAULT_GOAL := help
 COMPOSE_DEV := docker compose -f infra/docker-compose.dev.yml
+COMPOSE_LOCAL := docker compose -f infra/docker-compose.yml -p simpul-local --env-file infra/.env
 
-.PHONY: help generate lint contract-lint test dev-db dev-db-down
+.PHONY: help generate lint contract-lint test dev-db dev-db-down infra-test stack-up stack-down
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -27,3 +28,15 @@ dev-db: ## Start local PostgreSQL 16 and wait until it is healthy
 
 dev-db-down: ## Stop local PostgreSQL (data volume is kept)
 	$(COMPOSE_DEV) down
+
+infra-test: ## Smoke-test the api image and compose stack, shellcheck the scripts
+	bash infra/test/compose_smoke.sh
+	docker run --rm -v "$(CURDIR)":/mnt -w /mnt koalaman/shellcheck:v0.10.0 infra/test/*.sh
+
+stack-up: ## Run the production-like stack locally (api on 127.0.0.1:18080)
+	@test -f infra/.env || { cp infra/.env.example infra/.env; echo "created infra/.env: set POSTGRES_PASSWORD"; }
+	docker build -q -t simpul-api:local apps/api
+	$(COMPOSE_LOCAL) up -d --wait
+
+stack-down: ## Stop the local stack (data volume is kept)
+	$(COMPOSE_LOCAL) down
