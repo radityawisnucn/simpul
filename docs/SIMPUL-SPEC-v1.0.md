@@ -2333,9 +2333,11 @@ PR: lint, format, unit, integration, concurrency, property, contract checks gree
 | Env | Where | Purpose |
 | --- | --- | --- |
 | local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome; no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
-| test | testcontainers in CI | automated tests |
+| test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml` | automated tests |
 | staging | homelab compose project `simpul-staging` (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.app.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
 | production | homelab compose project `simpul-prod` at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
+
+Staging and production are not provisioned until TKT-02D (D-54); until then the same compose file runs locally with `make stack-up`.
 
 Rules: staging never holds real user data; it has its own JWT secret, card encryption key, Google OAuth client and Resend sender (`staging@`); a weekly job resets the staging database from the deterministic seed. A banner "STAGING" is shown in the staging app build.
 
@@ -2371,7 +2373,7 @@ Structured JSON logs (slog) with requestId; `/health/ready` checked by UptimeRob
 
 - **Android:** keystore kept outside the repo (password in a password manager); CI signs the APK on tag; GitHub Release with APK, SHA-256 checksum and changelog; install guide covers "install unknown apps".
 - **PWA:** every main build deploys to the staging branch on Cloudflare Pages; version tags deploy to production; service worker versioned by build; the app shows "New version available, reload" when the service worker updates.
-- **Domain:** buy `simpul.my.id` (or the nearest available) in M1, because the tunnel, cookies and email sender need it.
+- **Domain:** buy `simpul.my.id` (or the nearest available) in TKT-02D (D-54), because the tunnel, cookies and email sender need it.
 - **Google Sign-In setup (M2):** Google Cloud project, OAuth consent screen (external, testing → production), web client ID for `app.simpul.my.id`, Android client ID with the release keystore SHA-1.
 
 ---
@@ -2404,7 +2406,7 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | --- | --- | --- | --- | --- |
 | TKT-00 | Spec freeze and design system (design part paused, D-51) | none | this pack split into docs/spec (done), ADRs 0001 to 0011 (done), design tokens and components in docs/design | M |
 | TKT-01 | Repository and tooling | 00 | monorepo, Go module, Flutter app, contract folder, generators wired, lint and format, CI skeleton, docker compose, CLAUDE.md, semantics id constants file | M |
-| TKT-02 | Walking skeleton | 01 | /health, POST /auth/demo returning a profile shown in the app on Android and web; domain bought; tunnel live; staging and production compose projects; pull-based deployer with health-check rollback; main → staging and tag → production promotion; PWA on Pages (both branches); Android staging flavor; backup job running | L |
+| TKT-02 | Walking skeleton (local, D-54) | 01 | api image, production-like compose stack run locally, CI image smoke test and staging APK build check | S |
 | TKT-03 | Email auth | 02 | register, login, refresh rotation, logout, me; secure storage (Android) and cookie flow (web) | L |
 | TKT-04 | Google Sign-In | 03 | Google on Android and web, automatic linking, set password | M |
 | TKT-05 | Password reset and account deletion | 03 | OTP by Resend, reset, change password, delete account with purge flag | M |
@@ -2427,7 +2429,8 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |
 | TKT-23 | App lock and notifications | 16 | PIN, biometric (Android), local bill notifications | M |
 | TKT-24 | Hardening | 13, 19 | rate limits, headers, CORS, CSP, log hygiene, daily reconciliation job, depguard rules, gitleaks, govulncheck | M |
-| TKT-25 | Release pipeline and beta | 22, 24 | signed APK on tag, checksum, install guides, restore drill, beta invitations | S |
+| TKT-02D | Deploy pipeline (D-54) | 02 | domain bought; host chosen (homelab or VPS); tunnel live; staging and production compose projects; pull-based deployer with health-check rollback; main → staging and tag → production promotion; PWA on Pages (both branches); staging APK artifact and STAGING banner; backup job running with a restore drill | L |
+| TKT-25 | Release pipeline and beta | 02D, 22, 24 | signed APK on tag, checksum, install guides, restore drill, beta invitations | S |
 | TKT-26 | Marketing site | 25 | separate spec; Astro site live | L |
 | TKT-27 | README, docs and demo video | 25 | README with architecture, screenshots, links; docs synced; 2-minute video | M |
 | TKT-28 | QA manual | 25 | plan, cases in Qase, exploratory sessions, bug reports, fixes | L |
@@ -2571,6 +2574,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-51 | Design system paused (2026-12-03): first drafts looked generic; architecture (TKT-01, TKT-02) goes first with unstyled default widgets; design resumes when the owner brings visual references, before the first UI-heavy ticket (TKT-07 onboarding at the latest). Font choice (Plus Jakarta Sans) stays decided. | post-R8 | TKT-00 design before TKT-01 |
 | D-52 | Migrations are incremental per ticket (TKT-02 creates only what the walking skeleton needs; later tickets add their tables) instead of one big initial migration; spec 8.3 remains the target schema | post-R8 | single 00001_init |
 | D-53 | Local device testing uses the iOS Simulator (Safari, PWA) and Chrome; no Android emulator on the owner's Mac. The Android APK is still shipped and is tested only by the CI Android emulator jobs (14.2, 15.3) | owner, 2026-12-03 | — |
+| D-54 | Hosting work is deferred to TKT-02D, scheduled before the beta (M7): domain, homelab or VPS, Cloudflare Tunnel, Pages, R2 backups, pull-based deployer, staging and production. The host choice (homelab per ADR-0009, or a VPS) is reopened there. TKT-02 delivers only what runs locally and in CI: the api image, a production-like compose stack, an image smoke test and an APK build check | owner, 2026-12-03 | A-11 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
@@ -2586,7 +2590,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | A-08 | Archive of accounts needs a zero balance and all cells zero; budgeted toggle needs the same. | Confirmed |
 | A-09 | Free Funds spending is shown as "Unassigned" and excluded from the ratio. | Confirmed |
 | A-10 | PWA is hosted on Cloudflare Pages; only the API runs on the homelab. | Confirmed |
-| A-11 | Staging environment from M1: main deploys to staging automatically, version tags promote the same image to production, pull-based deployer with health-check rollback (6.6, 15.1). Chosen for real-world practice. | **Changed** (was: manual deploy, no staging) |
+| A-11 | Staging environment from M1: main deploys to staging automatically, version tags promote the same image to production, pull-based deployer with health-check rollback (6.6, 15.1). Chosen for real-world practice. | **Deferred (D-54)** until TKT-02D |
 | A-12 | Reference rate updated automatically every day (00:30 WIB, hourly retries, 5-year backfill); still flagged stale after 4 days without a new rate (FR-FX-01). | **Changed** (was: polled every 6 h) |
 | A-13 | Bill notifications at 09:00 local time one day before due. | Confirmed |
 | A-14 | Limits: 40 accounts, 30 envelopes, 50 cards, 100 assets, 50 recurring items; demo half, 500 journals. | Confirmed |

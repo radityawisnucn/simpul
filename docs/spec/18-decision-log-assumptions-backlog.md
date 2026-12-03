@@ -39,6 +39,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-51 | Design system paused (2026-12-03): first drafts looked generic; architecture (TKT-01, TKT-02) goes first with unstyled default widgets; design resumes when the owner brings visual references, before the first UI-heavy ticket (TKT-07 onboarding at the latest). Font choice (Plus Jakarta Sans) stays decided. | post-R8 | TKT-00 design before TKT-01 |
 | D-52 | Migrations are incremental per ticket (TKT-02 creates only what the walking skeleton needs; later tickets add their tables) instead of one big initial migration; spec 8.3 remains the target schema | post-R8 | single 00001_init |
 | D-53 | Local device testing uses the iOS Simulator (Safari, PWA) and Chrome; no Android emulator on the owner's Mac. The Android APK is still shipped and is tested only by the CI Android emulator jobs (14.2, 15.3) | owner, 2026-12-03 | — |
+| D-54 | Hosting work is deferred to TKT-02D, scheduled before the beta (M7): domain, homelab or VPS, Cloudflare Tunnel, Pages, R2 backups, pull-based deployer, staging and production. The host choice (homelab per ADR-0009, or a VPS) is reopened there. TKT-02 delivers only what runs locally and in CI: the api image, a production-like compose stack, an image smoke test and an APK build check | owner, 2026-12-03 | A-11 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
@@ -54,7 +55,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | A-08 | Archive of accounts needs a zero balance and all cells zero; budgeted toggle needs the same. | Confirmed |
 | A-09 | Free Funds spending is shown as "Unassigned" and excluded from the ratio. | Confirmed |
 | A-10 | PWA is hosted on Cloudflare Pages; only the API runs on the homelab. | Confirmed |
-| A-11 | Staging environment from M1: main deploys to staging automatically, version tags promote the same image to production, pull-based deployer with health-check rollback (6.6, 15.1). Chosen for real-world practice. | **Changed** (was: manual deploy, no staging) |
+| A-11 | Staging environment from M1: main deploys to staging automatically, version tags promote the same image to production, pull-based deployer with health-check rollback (6.6, 15.1). Chosen for real-world practice. | **Deferred (D-54)** until TKT-02D |
 | A-12 | Reference rate updated automatically every day (00:30 WIB, hourly retries, 5-year backfill); still flagged stale after 4 days without a new rate (FR-FX-01). | **Changed** (was: polled every 6 h) |
 | A-13 | Bill notifications at 09:00 local time one day before due. | Confirmed |
 | A-14 | Limits: 40 accounts, 30 envelopes, 50 cards, 100 assets, 50 recurring items; demo half, 500 journals. | Confirmed |

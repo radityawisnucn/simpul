@@ -28,7 +28,7 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | --- | --- | --- | --- | --- |
 | TKT-00 | Spec freeze and design system (design part paused, D-51) | none | this pack split into docs/spec (done), ADRs 0001 to 0011 (done), design tokens and components in docs/design | M |
 | TKT-01 | Repository and tooling | 00 | monorepo, Go module, Flutter app, contract folder, generators wired, lint and format, CI skeleton, docker compose, CLAUDE.md, semantics id constants file | M |
-| TKT-02 | Walking skeleton | 01 | /health, POST /auth/demo returning a profile shown in the app on Android and web; domain bought; tunnel live; staging and production compose projects; pull-based deployer with health-check rollback; main → staging and tag → production promotion; PWA on Pages (both branches); Android staging flavor; backup job running | L |
+| TKT-02 | Walking skeleton (local, D-54) | 01 | api image, production-like compose stack run locally, CI image smoke test and staging APK build check | S |
 | TKT-03 | Email auth | 02 | register, login, refresh rotation, logout, me; secure storage (Android) and cookie flow (web) | L |
 | TKT-04 | Google Sign-In | 03 | Google on Android and web, automatic linking, set password | M |
 | TKT-05 | Password reset and account deletion | 03 | OTP by Resend, reset, change password, delete account with purge flag | M |
@@ -51,7 +51,8 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |
 | TKT-23 | App lock and notifications | 16 | PIN, biometric (Android), local bill notifications | M |
 | TKT-24 | Hardening | 13, 19 | rate limits, headers, CORS, CSP, log hygiene, daily reconciliation job, depguard rules, gitleaks, govulncheck | M |
-| TKT-25 | Release pipeline and beta | 22, 24 | signed APK on tag, checksum, install guides, restore drill, beta invitations | S |
+| TKT-02D | Deploy pipeline (D-54) | 02 | domain bought; host chosen (homelab or VPS); tunnel live; staging and production compose projects; pull-based deployer with health-check rollback; main → staging and tag → production promotion; PWA on Pages (both branches); staging APK artifact and STAGING banner; backup job running with a restore drill | L |
+| TKT-25 | Release pipeline and beta | 02D, 22, 24 | signed APK on tag, checksum, install guides, restore drill, beta invitations | S |
 | TKT-26 | Marketing site | 25 | separate spec; Astro site live | L |
 | TKT-27 | README, docs and demo video | 25 | README with architecture, screenshots, links; docs synced; 2-minute video | M |
 | TKT-28 | QA manual | 25 | plan, cases in Qase, exploratory sessions, bug reports, fixes | L |
