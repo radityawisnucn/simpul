@@ -1,0 +1,40 @@
+name: api
+
+on:
+  pull_request:
+    paths: ["apps/api/**", "packages/contract/**", ".github/workflows/api.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/api/**", "packages/contract/**", ".github/workflows/api.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/api
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - name: go mod tidy is clean
+        run: go mod tidy && git diff --exit-code -- go.mod go.sum
+      - name: generated code is up to date (oapi-codegen, sqlc)
+        run: make generate && git diff --exit-code
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+          working-directory: apps/api
+      - name: test (testcontainers uses the runner's Docker)
+        run: go test -race -shuffle=on -count=1 -coverprofile=coverage.out ./...
