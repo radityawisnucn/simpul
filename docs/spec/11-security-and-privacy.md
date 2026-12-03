@@ -37,7 +37,7 @@
 
 ### 11.4 Configuration and headers
 
-- Secrets only in environment, loaded from a `.env` file on the homelab that is not in git; `.env.example` lists names only.
+- Secrets only in environment, loaded from a `.env` file on the homelab that is not in git; `.env.example` lists names, with values only for local development that match `infra/docker-compose.dev.yml` and are not secrets.
 - CORS: allow origin `https://app.simpul.my.id` (and `http://localhost:*` in development) with credentials; no wildcard.
 - Headers on the API: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on authenticated responses.
 - PWA host (Cloudflare Pages `_headers`): CSP allowing self, the API origin, Google sign-in origins; `frame-ancestors 'none'`.

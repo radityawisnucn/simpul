@@ -115,7 +115,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-AUTH-05 | Logout revokes the current refresh token family. | M | B A P |
 | FR-AUTH-06 | Forgot password: request a 6-digit OTP sent by email (valid 10 minutes, at most 5 attempts, at most 3 requests per hour per email). Reset with OTP and new password revokes all token families. The request endpoint always answers 202. | M | B A P |
 | FR-AUTH-07 | Delete account: requires password (or a fresh Google sign-in for Google-only users) and hard-deletes the user and all owned data in one transaction. | M | B A P |
-| FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle. | M | B |
+| FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle, demoExpiresAt (null unless demo). | M | B |
 | FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h), not onboarded, with no sample data. Rate limited. | M | B A P |
 | FR-AUTH-10 | Change password (users with a password) and set a password (Google-only users). | S | B A P |
 
@@ -266,7 +266,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-SYS-02 | OpenAPI 3.0 document and Swagger UI served by the backend. | M | B |
 | FR-SYS-03 | Rate limits: auth 10 per minute per IP, OTP request 3 per hour per email, demo 10 per hour per IP, other endpoints 120 per minute per user. | M | B |
 | FR-SYS-04 | Hourly job deletes expired demo users and all their data. | M | B |
-| FR-SYS-05 | X-Request-Id accepted or generated, echoed in responses, logs and error bodies. | M | B |
+| FR-SYS-05 | X-Request-Id accepted or generated, echoed in responses, logs and error bodies; a client value longer than 64 characters is replaced by a generated id. | M | B |
 | FR-SYS-06 | Daily reconciliation job and POST /admin/reconcile (ADMIN) run INV-1 and INV-2 checks; any drift is logged at error level. | M | B |
 | FR-SYS-07 | Deterministic seed for tests. | M | B |
 
@@ -2029,6 +2029,7 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 | 403 | FORBIDDEN | role check failed |
 | 403 | DEMO_RESTRICTED | demo user calls password or delete endpoints |
 | 404 | NOT_FOUND | unknown or not owned |
+| 405 | METHOD_NOT_ALLOWED | known path, wrong HTTP method |
 | 409 | INSUFFICIENT_FUNDS | account would go below zero |
 | 409 | ALREADY_REVERSED | journal reversed before |
 | 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
@@ -2044,7 +2045,9 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 | 422 | IDEMPOTENCY_KEY_REUSED | same key, different payload |
 | 428 | IDEMPOTENCY_KEY_REQUIRED | missing header |
 | 429 | RATE_LIMITED | rate limit |
+| 500 | INTERNAL | unexpected server error; details are logged with the requestId, never returned |
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
+| 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
 
 ### 9.5 Contract governance
 
@@ -2158,7 +2161,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 
 ### 11.4 Configuration and headers
 
-- Secrets only in environment, loaded from a `.env` file on the homelab that is not in git; `.env.example` lists names only.
+- Secrets only in environment, loaded from a `.env` file on the homelab that is not in git; `.env.example` lists names, with values only for local development that match `infra/docker-compose.dev.yml` and are not secrets.
 - CORS: allow origin `https://app.simpul.my.id` (and `http://localhost:*` in development) with credentials; no wildcard.
 - Headers on the API: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on authenticated responses.
 - PWA host (Cloudflare Pages `_headers`): CSP allowing self, the API origin, Google sign-in origins; `frame-ancestors 'none'`.
@@ -2338,7 +2341,7 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `JWT_SECRET`, `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN`, `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET`, `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
 
 ### 15.3 Pipelines (GitHub Actions, path filters)
 
