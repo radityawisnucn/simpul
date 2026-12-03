@@ -39,7 +39,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-51 | Design system paused (2026-12-03): first drafts looked generic; architecture (TKT-01, TKT-02) goes first with unstyled default widgets; design resumes when the owner brings visual references, before the first UI-heavy ticket (TKT-07 onboarding at the latest). Font choice (Plus Jakarta Sans) stays decided. | post-R8 | TKT-00 design before TKT-01 |
 | D-52 | Migrations are incremental per ticket (TKT-02 creates only what the walking skeleton needs; later tickets add their tables) instead of one big initial migration; spec 8.3 remains the target schema | post-R8 | single 00001_init |
 | D-53 | Local device testing uses the iOS Simulator (Safari, PWA) and Chrome; no Android emulator on the owner's Mac. The Android APK is still shipped and is tested only by the CI Android emulator jobs (14.2, 15.3) | owner, 2026-12-03 | — |
-| D-54 | Hosting work is deferred to TKT-02D, scheduled before the beta (M7): domain, homelab or VPS, Cloudflare Tunnel, Pages, R2 backups, pull-based deployer, staging and production. The host choice (homelab per ADR-0009, or a VPS) is reopened there. TKT-02 delivers only what runs locally and in CI: the api image, a production-like compose stack, an image smoke test and an APK build check | owner, 2026-12-03 | A-11 |
+| D-54 | Hosting work is deferred to TKT-02D, scheduled in M6 before the beta: domain, homelab or VPS, Cloudflare Tunnel, Pages, R2 backups, pull-based deployer, staging and production. The host choice (homelab per ADR-0009, or a VPS) is reopened there. TKT-02 delivers only what runs locally and in CI: the api image, a production-like compose stack, an image smoke test and an APK build check | owner, 2026-12-03 | A-11 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
@@ -61,11 +61,11 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | A-14 | Limits: 40 accounts, 30 envelopes, 50 cards, 100 assets, 50 recurring items; demo half, 500 journals. | Confirmed |
 | A-15 | Argon2id parameters m = 64 MiB, t = 3, p = 2; revisit after the homelab hardware is known. | Confirmed |
 
-Effort impact of the changes: staging and promotion about +10 h in TKT-02 (M1 becomes 50 h), report conversion about +6 h in TKT-17.
+Effort impact of the changes: staging and promotion about +10 h, now in TKT-02D (M6, D-54), report conversion about +6 h in TKT-17.
 
 ### 18.3 Open questions
 
-None blocking. To settle during M0 and M1: exact domain availability (`simpul.my.id`), homelab hardware and disk encryption, and the design system direction.
+None blocking. To settle in TKT-02D (D-54): exact domain availability (`simpul.my.id`), host choice (homelab hardware and disk encryption, or a VPS); during M0 and M1: and the design system direction.
 
 ### 18.4 Backlog after v1.0
 

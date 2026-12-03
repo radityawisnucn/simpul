@@ -25,7 +25,7 @@ UI pada tahap ini **sengaja polos** (widget bawaan Flutter tanpa warna atau komp
 | Docker | 29.8.2 via OrbStack (A1) |
 | GitHub CLI (gh) | 2.106.0, login HTTPS (A2) |
 | sqlc, goose, oapi-codegen, golangci-lint | v1.31.1, v3.30.2, v2.9.0, 2.15.0 (A3) |
-| cloudflared | **belum** (baru perlu di TKT-02, di homelab) |
+| cloudflared | **belum** (baru perlu di TKT-02D, di host deploy) |
 
 ---
 

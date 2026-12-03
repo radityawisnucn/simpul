@@ -1,4 +1,4 @@
-# Local development database only. Staging and production compose files arrive in TKT-02.
+# Local development database only. The production-like stack is infra/docker-compose.yml; hosting arrives in TKT-02D.
 name: simpul-dev
 services:
   postgres:

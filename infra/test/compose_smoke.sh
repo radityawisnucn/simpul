@@ -40,7 +40,9 @@ port="$("${compose[@]}" port api 8080)"
 user="$(docker image inspect -f '{{.Config.User}}' simpul-api:smoke)"
 [ "$user" = nonroot:nonroot ] || [ "$user" = nonroot ] || fail "image user = '$user', want nonroot"
 
-"${compose[@]}" restart >/dev/null
+# down without -v recreates the containers; only the named volume can carry the user across.
+"${compose[@]}" down >/dev/null 2>&1
+"${compose[@]}" up -d --wait >/dev/null
 wait_ready
 users="$("${compose[@]}" exec -T postgres psql -U simpul -d simpul -tAc 'SELECT count(*) FROM users')"
 [ "$users" -ge 1 ] || fail "users after restart = $users, want >= 1"

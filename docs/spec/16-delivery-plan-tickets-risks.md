@@ -11,12 +11,12 @@ Vertical slices: each ticket cuts through database, API, app and tests and is de
 | Milestone | Outcome | Tickets | Hours | Done by |
 | --- | --- | --- | --- | --- |
 | M0 | Spec frozen (this pack) and design system | 00 | 30 | 2026-12-15 |
-| M1 | Walking skeleton deployed to staging and production (homelab + Cloudflare Pages) | 01, 02 | 50 | 2027-01-08 |
+| M1 | Walking skeleton running locally and checked in CI (hosting deferred, D-54) | 01, 02 | 30 | 2027-01-08 |
 | M2 | Auth (email, Google, OTP, delete), demo, onboarding (7 steps) | 03 to 07 | 80 | 2027-01-31 |
 | M3 | Accounts, envelopes and cells, ledger core, transfers, edit, void, adjust, history | 08 to 13 | 110 | 2027-02-28 |
 | M4 | Budget periods, Home, allocation, recurring, reports, calendar, streaks | 14 to 18 | 96 | 2027-03-31 |
 | M5 | FX job and FX transfers, wealth, cards | 19 to 21 | 70 | 2027-04-15 |
-| M6 | PWA polish, app lock, notifications, hardening, release pipeline → **beta to friends** | 22 to 25 | 50 | 2027-04-30 |
+| M6 | Deploy pipeline (staging and production), PWA polish, app lock, notifications, hardening, release pipeline → **beta to friends** | 02D, 22 to 25 | 70 | 2027-04-30 |
 | M7 | Marketing site, README, demo video | 26, 27 | 80 | 2027-05-31 |
 | M8 | QA phase and **public release** | 28 to 30 | 80 | 2027-06-30 |
 
