@@ -1,0 +1,10 @@
+{
+  "name": "simpul-contract",
+  "private": true,
+  "scripts": {
+    "lint": "redocly lint openapi.yaml"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.87.0"
+  }
+}
