@@ -15,7 +15,10 @@ class ApiDemoRepository implements DemoRepository {
 
   @override
   Future<String> startDemo() async {
-    final response = await _api.getAuthApi().postAuthDemo();
+    // X-Client is a required parameter now; reuse the value simpulApiProvider set.
+    final response = await _api.getAuthApi().postAuthDemo(
+      xClient: _api.dio.options.headers['X-Client'] as String,
+    );
     return response.data!.user.displayName;
   }
 }

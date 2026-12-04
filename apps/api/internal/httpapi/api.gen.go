@@ -8,7 +8,9 @@ import (
 	"compress/flate"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"path"
@@ -17,6 +19,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
@@ -135,6 +138,24 @@ func (e XClient) Valid() bool {
 	}
 }
 
+// Defines values for XClientRequired.
+const (
+	XClientRequiredAndroid XClientRequired = "android"
+	XClientRequiredWeb     XClientRequired = "web"
+)
+
+// Valid indicates whether the value is a known member of the XClientRequired enum.
+func (e XClientRequired) Valid() bool {
+	switch e {
+	case XClientRequiredAndroid:
+		return true
+	case XClientRequiredWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PostAuthDemoParamsXClient.
 const (
 	PostAuthDemoParamsXClientAndroid PostAuthDemoParamsXClient = "android"
@@ -147,6 +168,96 @@ func (e PostAuthDemoParamsXClient) Valid() bool {
 	case PostAuthDemoParamsXClientAndroid:
 		return true
 	case PostAuthDemoParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostAuthLoginParamsXClient.
+const (
+	PostAuthLoginParamsXClientAndroid PostAuthLoginParamsXClient = "android"
+	PostAuthLoginParamsXClientWeb     PostAuthLoginParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PostAuthLoginParamsXClient enum.
+func (e PostAuthLoginParamsXClient) Valid() bool {
+	switch e {
+	case PostAuthLoginParamsXClientAndroid:
+		return true
+	case PostAuthLoginParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostAuthLogoutParamsXClient.
+const (
+	PostAuthLogoutParamsXClientAndroid PostAuthLogoutParamsXClient = "android"
+	PostAuthLogoutParamsXClientWeb     PostAuthLogoutParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PostAuthLogoutParamsXClient enum.
+func (e PostAuthLogoutParamsXClient) Valid() bool {
+	switch e {
+	case PostAuthLogoutParamsXClientAndroid:
+		return true
+	case PostAuthLogoutParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetAuthMeParamsXClient.
+const (
+	GetAuthMeParamsXClientAndroid GetAuthMeParamsXClient = "android"
+	GetAuthMeParamsXClientWeb     GetAuthMeParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the GetAuthMeParamsXClient enum.
+func (e GetAuthMeParamsXClient) Valid() bool {
+	switch e {
+	case GetAuthMeParamsXClientAndroid:
+		return true
+	case GetAuthMeParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostAuthRefreshParamsXClient.
+const (
+	PostAuthRefreshParamsXClientAndroid PostAuthRefreshParamsXClient = "android"
+	PostAuthRefreshParamsXClientWeb     PostAuthRefreshParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PostAuthRefreshParamsXClient enum.
+func (e PostAuthRefreshParamsXClient) Valid() bool {
+	switch e {
+	case PostAuthRefreshParamsXClientAndroid:
+		return true
+	case PostAuthRefreshParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostAuthRegisterParamsXClient.
+const (
+	PostAuthRegisterParamsXClientAndroid PostAuthRegisterParamsXClient = "android"
+	PostAuthRegisterParamsXClientWeb     PostAuthRegisterParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PostAuthRegisterParamsXClient enum.
+func (e PostAuthRegisterParamsXClient) Valid() bool {
+	switch e {
+	case PostAuthRegisterParamsXClientAndroid:
+		return true
+	case PostAuthRegisterParamsXClientWeb:
 		return true
 	default:
 		return false
@@ -189,11 +300,6 @@ func (e GetHealthReadyParamsXClient) Valid() bool {
 	}
 }
 
-// DemoSession defines model for DemoSession.
-type DemoSession struct {
-	User Me `json:"user"`
-}
-
 // FieldError defines model for FieldError.
 type FieldError struct {
 	Code  string `json:"code"`
@@ -207,6 +313,12 @@ type HealthStatus struct {
 
 // HealthStatusStatus defines model for HealthStatus.Status.
 type HealthStatusStatus string
+
+// LoginRequest defines model for LoginRequest.
+type LoginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
 
 // Me defines model for Me.
 type Me struct {
@@ -261,17 +373,88 @@ type Ratio struct {
 	Wants   int `json:"wants"`
 }
 
+// RefreshRequest defines model for RefreshRequest.
+type RefreshRequest struct {
+	// RefreshToken Android only. Web sends the cookie instead.
+	RefreshToken *string `json:"refreshToken,omitempty"`
+}
+
+// RegisterRequest defines model for RegisterRequest.
+type RegisterRequest struct {
+	DisplayName string `json:"displayName"`
+	Email       string `json:"email"`
+	Password    string `json:"password"`
+}
+
+// Session defines model for Session.
+type Session struct {
+	AccessToken          string    `json:"accessToken"`
+	AccessTokenExpiresAt time.Time `json:"accessTokenExpiresAt"`
+
+	// RefreshToken Android only; absent for web, which gets the `simpul_refresh` cookie.
+	RefreshToken *string `json:"refreshToken,omitempty"`
+	User         Me      `json:"user"`
+}
+
 // XClient defines model for XClient.
 type XClient string
 
+// XClientRequired defines model for XClientRequired.
+type XClientRequired string
+
 // PostAuthDemoParams defines parameters for PostAuthDemo.
 type PostAuthDemoParams struct {
-	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
-	XClient *PostAuthDemoParamsXClient `json:"X-Client,omitempty"`
+	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
+	XClient PostAuthDemoParamsXClient `json:"X-Client"`
 }
 
 // PostAuthDemoParamsXClient defines parameters for PostAuthDemo.
 type PostAuthDemoParamsXClient string
+
+// PostAuthLoginParams defines parameters for PostAuthLogin.
+type PostAuthLoginParams struct {
+	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
+	XClient PostAuthLoginParamsXClient `json:"X-Client"`
+}
+
+// PostAuthLoginParamsXClient defines parameters for PostAuthLogin.
+type PostAuthLoginParamsXClient string
+
+// PostAuthLogoutParams defines parameters for PostAuthLogout.
+type PostAuthLogoutParams struct {
+	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
+	XClient PostAuthLogoutParamsXClient `json:"X-Client"`
+}
+
+// PostAuthLogoutParamsXClient defines parameters for PostAuthLogout.
+type PostAuthLogoutParamsXClient string
+
+// GetAuthMeParams defines parameters for GetAuthMe.
+type GetAuthMeParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *GetAuthMeParamsXClient `json:"X-Client,omitempty"`
+}
+
+// GetAuthMeParamsXClient defines parameters for GetAuthMe.
+type GetAuthMeParamsXClient string
+
+// PostAuthRefreshParams defines parameters for PostAuthRefresh.
+type PostAuthRefreshParams struct {
+	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
+	XClient PostAuthRefreshParamsXClient `json:"X-Client"`
+}
+
+// PostAuthRefreshParamsXClient defines parameters for PostAuthRefresh.
+type PostAuthRefreshParamsXClient string
+
+// PostAuthRegisterParams defines parameters for PostAuthRegister.
+type PostAuthRegisterParams struct {
+	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
+	XClient PostAuthRegisterParamsXClient `json:"X-Client"`
+}
+
+// PostAuthRegisterParamsXClient defines parameters for PostAuthRegister.
+type PostAuthRegisterParamsXClient string
 
 // GetHealthLiveParams defines parameters for GetHealthLive.
 type GetHealthLiveParams struct {
@@ -291,11 +474,38 @@ type GetHealthReadyParams struct {
 // GetHealthReadyParamsXClient defines parameters for GetHealthReady.
 type GetHealthReadyParamsXClient string
 
+// PostAuthLoginJSONRequestBody defines body for PostAuthLogin for application/json ContentType.
+type PostAuthLoginJSONRequestBody = LoginRequest
+
+// PostAuthLogoutJSONRequestBody defines body for PostAuthLogout for application/json ContentType.
+type PostAuthLogoutJSONRequestBody = RefreshRequest
+
+// PostAuthRefreshJSONRequestBody defines body for PostAuthRefresh for application/json ContentType.
+type PostAuthRefreshJSONRequestBody = RefreshRequest
+
+// PostAuthRegisterJSONRequestBody defines body for PostAuthRegister for application/json ContentType.
+type PostAuthRegisterJSONRequestBody = RegisterRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours
 	// (POST /auth/demo)
 	PostAuthDemo(c *gin.Context, params PostAuthDemoParams)
+	// PostAuthLogin Log in with email and password
+	// (POST /auth/login)
+	PostAuthLogin(c *gin.Context, params PostAuthLoginParams)
+	// PostAuthLogout Revoke the refresh token family
+	// (POST /auth/logout)
+	PostAuthLogout(c *gin.Context, params PostAuthLogoutParams)
+	// GetAuthMe Profile of the signed-in user
+	// (GET /auth/me)
+	GetAuthMe(c *gin.Context, params GetAuthMeParams)
+	// PostAuthRefresh Rotate the refresh token
+	// (POST /auth/refresh)
+	PostAuthRefresh(c *gin.Context, params PostAuthRefreshParams)
+	// PostAuthRegister Register with email and password
+	// (POST /auth/register)
+	PostAuthRegister(c *gin.Context, params PostAuthRegisterParams)
 	// GetHealthLive Process is running
 	// (GET /health/live)
 	GetHealthLive(c *gin.Context, params GetHealthLiveParams)
@@ -324,9 +534,138 @@ func (siw *ServerInterfaceWrapper) PostAuthDemo(c *gin.Context) {
 
 	headers := c.Request.Header
 
-	// ------------- Optional header parameter "X-Client" -------------
+	// ------------- Required header parameter "X-Client" -------------
 	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
 		var XClient PostAuthDemoParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = XClient
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Client is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthDemo(c, params)
+}
+
+// PostAuthLogin operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthLogin(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PostAuthLoginParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient PostAuthLoginParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = XClient
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Client is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthLogin(c, params)
+}
+
+// PostAuthLogout operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthLogout(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PostAuthLogoutParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient PostAuthLogoutParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = XClient
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Client is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthLogout(c, params)
+}
+
+// GetAuthMe operation middleware
+func (siw *ServerInterfaceWrapper) GetAuthMe(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAuthMeParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient GetAuthMeParamsXClient
 		n := len(valueList)
 		if n != 1 {
 			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
@@ -350,7 +689,93 @@ func (siw *ServerInterfaceWrapper) PostAuthDemo(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.PostAuthDemo(c, params)
+	siw.Handler.GetAuthMe(c, params)
+}
+
+// PostAuthRefresh operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthRefresh(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PostAuthRefreshParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient PostAuthRefreshParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = XClient
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Client is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthRefresh(c, params)
+}
+
+// PostAuthRegister operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthRegister(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PostAuthRegisterParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient PostAuthRegisterParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = XClient
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Client is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthRegister(c, params)
 }
 
 // GetHealthLive operation middleware
@@ -462,6 +887,11 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 
 	router.GET(options.BaseURL+"/health/live", wrapper.GetHealthLive)
 	router.GET(options.BaseURL+"/health/ready", wrapper.GetHealthReady)
+	router.POST(options.BaseURL+"/auth/register", wrapper.PostAuthRegister)
+	router.POST(options.BaseURL+"/auth/login", wrapper.PostAuthLogin)
+	router.POST(options.BaseURL+"/auth/refresh", wrapper.PostAuthRefresh)
+	router.POST(options.BaseURL+"/auth/logout", wrapper.PostAuthLogout)
+	router.GET(options.BaseURL+"/auth/me", wrapper.GetAuthMe)
 	router.POST(options.BaseURL+"/auth/demo", wrapper.PostAuthDemo)
 }
 
@@ -474,6 +904,16 @@ type ProblemApplicationProblemPlusJSONResponse struct {
 	Headers ProblemResponseHeaders
 }
 
+type SessionResponseHeaders struct {
+	SetCookie  *string
+	XRequestId *string
+}
+type SessionJSONResponse struct {
+	Body Session
+
+	Headers SessionResponseHeaders
+}
+
 type PostAuthDemoRequestObject struct {
 	Params PostAuthDemoParams
 }
@@ -482,14 +922,7 @@ type PostAuthDemoResponseObject interface {
 	VisitPostAuthDemoResponse(w http.ResponseWriter) error
 }
 
-type PostAuthDemo201ResponseHeaders struct {
-	XRequestId *string
-}
-
-type PostAuthDemo201JSONResponse struct {
-	Body    DemoSession
-	Headers PostAuthDemo201ResponseHeaders
-}
+type PostAuthDemo201JSONResponse struct{ SessionJSONResponse }
 
 func (response PostAuthDemo201JSONResponse) VisitPostAuthDemoResponse(w http.ResponseWriter) error {
 
@@ -498,6 +931,15 @@ func (response PostAuthDemo201JSONResponse) VisitPostAuthDemoResponse(w http.Res
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
 	if response.Headers.XRequestId != nil {
 		{
 			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
@@ -512,8 +954,38 @@ func (response PostAuthDemo201JSONResponse) VisitPostAuthDemoResponse(w http.Res
 	return err
 }
 
-type PostAuthDemo429ApplicationProblemPlusJSONResponse struct {
+type PostAuthDemo400ApplicationProblemPlusJSONResponse struct {
 	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthDemo400ApplicationProblemPlusJSONResponse) VisitPostAuthDemoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthDemo429ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthDemo429ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthDemo429ResponseHeaders
 }
 
 func (response PostAuthDemo429ApplicationProblemPlusJSONResponse) VisitPostAuthDemoResponse(w http.ResponseWriter) error {
@@ -563,6 +1035,483 @@ func (response PostAuthDemo500ApplicationProblemPlusJSONResponse) VisitPostAuthD
 		}
 	}
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthLoginRequestObject struct {
+	Params PostAuthLoginParams
+	Body   *PostAuthLoginJSONRequestBody
+}
+
+type PostAuthLoginResponseObject interface {
+	VisitPostAuthLoginResponse(w http.ResponseWriter) error
+}
+
+type PostAuthLogin200JSONResponse struct{ SessionJSONResponse }
+
+func (response PostAuthLogin200JSONResponse) VisitPostAuthLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthLogin400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthLogin400ApplicationProblemPlusJSONResponse) VisitPostAuthLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthLogin401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthLogin401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthLogin401ResponseHeaders
+}
+
+func (response PostAuthLogin401ApplicationProblemPlusJSONResponse) VisitPostAuthLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthLogoutRequestObject struct {
+	Params PostAuthLogoutParams
+	Body   *PostAuthLogoutJSONRequestBody
+}
+
+type PostAuthLogoutResponseObject interface {
+	VisitPostAuthLogoutResponse(w http.ResponseWriter) error
+}
+
+type PostAuthLogout204ResponseHeaders struct {
+	SetCookie  *string
+	XRequestId *string
+}
+
+type PostAuthLogout204Response struct {
+	Headers PostAuthLogout204ResponseHeaders
+}
+
+func (response PostAuthLogout204Response) VisitPostAuthLogoutResponse(w http.ResponseWriter) error {
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+type PostAuthLogout400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthLogout400ApplicationProblemPlusJSONResponse) VisitPostAuthLogoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthLogout403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthLogout403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthLogout403ResponseHeaders
+}
+
+func (response PostAuthLogout403ApplicationProblemPlusJSONResponse) VisitPostAuthLogoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAuthMeRequestObject struct {
+	Params GetAuthMeParams
+}
+
+type GetAuthMeResponseObject interface {
+	VisitGetAuthMeResponse(w http.ResponseWriter) error
+}
+
+type GetAuthMe200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetAuthMe200JSONResponse struct {
+	Body    Me
+	Headers GetAuthMe200ResponseHeaders
+}
+
+func (response GetAuthMe200JSONResponse) VisitGetAuthMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAuthMe401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAuthMe401ApplicationProblemPlusJSONResponse) VisitGetAuthMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthRefreshRequestObject struct {
+	Params PostAuthRefreshParams
+	Body   *PostAuthRefreshJSONRequestBody
+}
+
+type PostAuthRefreshResponseObject interface {
+	VisitPostAuthRefreshResponse(w http.ResponseWriter) error
+}
+
+type PostAuthRefresh200JSONResponse struct{ SessionJSONResponse }
+
+func (response PostAuthRefresh200JSONResponse) VisitPostAuthRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthRefresh400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthRefresh400ApplicationProblemPlusJSONResponse) VisitPostAuthRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthRefresh401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthRefresh401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthRefresh401ResponseHeaders
+}
+
+func (response PostAuthRefresh401ApplicationProblemPlusJSONResponse) VisitPostAuthRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthRefresh403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthRefresh403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthRefresh403ResponseHeaders
+}
+
+func (response PostAuthRefresh403ApplicationProblemPlusJSONResponse) VisitPostAuthRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthRegisterRequestObject struct {
+	Params PostAuthRegisterParams
+	Body   *PostAuthRegisterJSONRequestBody
+}
+
+type PostAuthRegisterResponseObject interface {
+	VisitPostAuthRegisterResponse(w http.ResponseWriter) error
+}
+
+type PostAuthRegister201JSONResponse struct{ SessionJSONResponse }
+
+func (response PostAuthRegister201JSONResponse) VisitPostAuthRegisterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthRegister400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthRegister400ApplicationProblemPlusJSONResponse) VisitPostAuthRegisterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthRegister409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthRegister409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthRegister409ResponseHeaders
+}
+
+func (response PostAuthRegister409ApplicationProblemPlusJSONResponse) VisitPostAuthRegisterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -673,6 +1622,21 @@ type StrictServerInterface interface {
 	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours
 	// (POST /auth/demo)
 	PostAuthDemo(ctx context.Context, request PostAuthDemoRequestObject) (PostAuthDemoResponseObject, error)
+	// PostAuthLogin Log in with email and password
+	// (POST /auth/login)
+	PostAuthLogin(ctx context.Context, request PostAuthLoginRequestObject) (PostAuthLoginResponseObject, error)
+	// PostAuthLogout Revoke the refresh token family
+	// (POST /auth/logout)
+	PostAuthLogout(ctx context.Context, request PostAuthLogoutRequestObject) (PostAuthLogoutResponseObject, error)
+	// GetAuthMe Profile of the signed-in user
+	// (GET /auth/me)
+	GetAuthMe(ctx context.Context, request GetAuthMeRequestObject) (GetAuthMeResponseObject, error)
+	// PostAuthRefresh Rotate the refresh token
+	// (POST /auth/refresh)
+	PostAuthRefresh(ctx context.Context, request PostAuthRefreshRequestObject) (PostAuthRefreshResponseObject, error)
+	// PostAuthRegister Register with email and password
+	// (POST /auth/register)
+	PostAuthRegister(ctx context.Context, request PostAuthRegisterRequestObject) (PostAuthRegisterResponseObject, error)
 	// GetHealthLive Process is running
 	// (GET /health/live)
 	GetHealthLive(ctx context.Context, request GetHealthLiveRequestObject) (GetHealthLiveResponseObject, error)
@@ -767,6 +1731,214 @@ func (sh *strictHandler) PostAuthDemo(ctx *gin.Context, params PostAuthDemoParam
 	}
 }
 
+// PostAuthLogin operation middleware
+func (sh *strictHandler) PostAuthLogin(ctx *gin.Context, params PostAuthLoginParams) {
+	var request PostAuthLoginRequestObject
+
+	request.Params = params
+
+	var body PostAuthLoginJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.PostAuthLogin(ctx, request.(PostAuthLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthLogin")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostAuthLoginResponseObject); ok {
+		if err := validResponse.VisitPostAuthLoginResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostAuthLogout operation middleware
+func (sh *strictHandler) PostAuthLogout(ctx *gin.Context, params PostAuthLogoutParams) {
+	var request PostAuthLogoutRequestObject
+
+	request.Params = params
+
+	var body PostAuthLogoutJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(ctx, err)
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.PostAuthLogout(ctx, request.(PostAuthLogoutRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthLogout")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostAuthLogoutResponseObject); ok {
+		if err := validResponse.VisitPostAuthLogoutResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAuthMe operation middleware
+func (sh *strictHandler) GetAuthMe(ctx *gin.Context, params GetAuthMeParams) {
+	var request GetAuthMeRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetAuthMe(ctx, request.(GetAuthMeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAuthMe")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetAuthMeResponseObject); ok {
+		if err := validResponse.VisitGetAuthMeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostAuthRefresh operation middleware
+func (sh *strictHandler) PostAuthRefresh(ctx *gin.Context, params PostAuthRefreshParams) {
+	var request PostAuthRefreshRequestObject
+
+	request.Params = params
+
+	var body PostAuthRefreshJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(ctx, err)
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.PostAuthRefresh(ctx, request.(PostAuthRefreshRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthRefresh")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostAuthRefreshResponseObject); ok {
+		if err := validResponse.VisitPostAuthRefreshResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostAuthRegister operation middleware
+func (sh *strictHandler) PostAuthRegister(ctx *gin.Context, params PostAuthRegisterParams) {
+	var request PostAuthRegisterRequestObject
+
+	request.Params = params
+
+	var body PostAuthRegisterJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.PostAuthRegister(ctx, request.(PostAuthRegisterRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthRegister")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostAuthRegisterResponseObject); ok {
+		if err := validResponse.VisitPostAuthRegisterResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHealthLive operation middleware
 func (sh *strictHandler) GetHealthLive(ctx *gin.Context, params GetHealthLiveParams) {
 	var request GetHealthLiveRequestObject
@@ -824,30 +1996,44 @@ func (sh *strictHandler) GetHealthReady(ctx *gin.Context, params GetHealthReadyP
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

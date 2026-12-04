@@ -35,18 +35,6 @@ func (s *server) GetHealthReady(ctx context.Context, _ GetHealthReadyRequestObje
 	return GetHealthReady200JSONResponse{Body: HealthStatus{Status: Ok}}, nil
 }
 
-type DemoStarter interface {
-	StartDemo(ctx context.Context) (auth.Profile, error)
-}
-
-func (s *server) PostAuthDemo(ctx context.Context, _ PostAuthDemoRequestObject) (PostAuthDemoResponseObject, error) {
-	p, err := s.deps.Demo.StartDemo(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return PostAuthDemo201JSONResponse{Body: DemoSession{User: toMe(p)}}, nil
-}
-
 func toMe(p auth.Profile) Me {
 	me := Me{
 		Id:            p.ID,

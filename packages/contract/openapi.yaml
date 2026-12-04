@@ -57,6 +57,131 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
         "503":
           $ref: "#/components/responses/Problem"
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: postAuthRegister
+      summary: Register with email and password
+      description: |
+        Creates the user and starts a session. Android receives `refreshToken` in the body;
+        web receives it only in the `simpul_refresh` cookie (httpOnly, SameSite=Strict, Path=/api/v1/auth).
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XClientRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/Session"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: postAuthLogin
+      summary: Log in with email and password
+      description: Every failure answers 401 INVALID_CREDENTIALS with the same body (TC-API-002).
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XClientRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Session"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: postAuthRefresh
+      summary: Rotate the refresh token
+      description: |
+        Android sends `refreshToken` in the body. Web sends no body; the browser sends the
+        `simpul_refresh` cookie, and the request must carry `X-Requested-With: simpul` and an
+        `Origin` equal to the app origin, else 403 FORBIDDEN. Reusing a rotated token revokes
+        its family and answers 401 REFRESH_REUSED.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XClientRequired"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Session"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: postAuthLogout
+      summary: Revoke the refresh token family
+      description: |
+        Android sends `refreshToken` in the body; web relies on the `simpul_refresh` cookie with the
+        same `X-Requested-With: simpul` and `Origin` checks as refresh, and the cookie is cleared.
+        An unknown token still answers 204.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XClientRequired"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "204":
+          description: Logged out
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+            Set-Cookie:
+              $ref: "#/components/headers/SetCookie"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getAuthMe
+      summary: Profile of the signed-in user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Profile
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Problem"
   /auth/demo:
     post:
       tags: [auth]
@@ -64,22 +189,22 @@ paths:
       summary: Start an isolated demo workspace that expires in 24 hours
       security: []
       parameters:
-        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/XClientRequired"
       responses:
         "201":
-          description: Demo user created
-          headers:
-            X-Request-Id:
-              $ref: "#/components/headers/XRequestId"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DemoSession"
+          $ref: "#/components/responses/Session"
+        "400":
+          $ref: "#/components/responses/Problem"
         "429":
           $ref: "#/components/responses/Problem"
         "500":
           $ref: "#/components/responses/Problem"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   parameters:
     XClient:
       name: X-Client
@@ -89,12 +214,35 @@ components:
       schema:
         type: string
         enum: [web, android]
+    XClientRequired:
+      name: X-Client
+      in: header
+      required: true
+      description: Which app sends the request (spec 9.1). Decides where the refresh token travels.
+      schema:
+        type: string
+        enum: [web, android]
   headers:
     XRequestId:
       description: Request id sent by the client or generated by the server.
       schema:
         type: string
+    SetCookie:
+      description: Web only. Sets or clears the `simpul_refresh` cookie; browsers handle it.
+      schema:
+        type: string
   responses:
+    Session:
+      description: Session started or rotated
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+        Set-Cookie:
+          $ref: "#/components/headers/SetCookie"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Session"
     Problem:
       description: Error as RFC 9457 problem details
       headers:
@@ -112,10 +260,42 @@ components:
         status:
           type: string
           enum: [ok]
-    DemoSession:
+    RegisterRequest:
       type: object
-      required: [user]
+      required: [email, password, displayName]
       properties:
+        email:
+          type: string
+        password:
+          type: string
+        displayName:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          description: Android only. Web sends the cookie instead.
+    Session:
+      type: object
+      required: [accessToken, accessTokenExpiresAt, user]
+      properties:
+        accessToken:
+          type: string
+        accessTokenExpiresAt:
+          type: string
+          format: date-time
+        refreshToken:
+          type: string
+          description: Android only; absent for web, which gets the `simpul_refresh` cookie.
         user:
           $ref: "#/components/schemas/Me"
     Ratio:

@@ -36,7 +36,7 @@ wait_ready
 restarts="$(docker inspect -f '{{.RestartCount}}' "$("${compose[@]}" ps -q api)")"
 [ "$restarts" = 0 ] || fail "api restarted $restarts times before ready"
 
-status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/auth/demo")"
+status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Client: android' "$base/auth/demo")"
 [ "$status" = 201 ] || fail "POST /auth/demo = $status, want 201"
 
 port="$("${compose[@]}" port api 8080)"
