@@ -3,5 +3,12 @@
   "appTitle": "Simpul",
   "welcomeTryDemo": "Coba tanpa akun",
   "welcomeNotice": "Pencatat keuangan pribadi. Bukan bank. Tidak ada uang yang berpindah.",
-  "errorGeneric": "Gagal terhubung ke server. Coba lagi."
+  "errorGeneric": "Gagal terhubung ke server. Coba lagi.",
+  "freeFundsLabel": "Dana Bebas",
+  "freeFundsAllocate": "Alokasikan",
+  "freeFundsAllSet": "Semua uang sudah punya Amplop",
+  "freeFundsNegative": "Ada Amplop yang lebih dari uangnya",
+  "freeFundsFix": "Perbaiki",
+  "amplopSpentOf": "{spent} dari {budget}",
+  "amplopOver": "Lebih {amount}"
 }

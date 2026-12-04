@@ -121,6 +121,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not reach the server. Try again.'**
   String get errorGeneric;
+
+  /// No description provided for @freeFundsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds'**
+  String get freeFundsLabel;
+
+  /// No description provided for @freeFundsAllocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocate'**
+  String get freeFundsAllocate;
+
+  /// No description provided for @freeFundsAllSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Every rupiah has an envelope'**
+  String get freeFundsAllSet;
+
+  /// No description provided for @freeFundsNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'Some envelopes hold more than you have'**
+  String get freeFundsNegative;
+
+  /// No description provided for @freeFundsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get freeFundsFix;
+
+  /// No description provided for @amplopSpentOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{spent} of {budget}'**
+  String amplopSpentOf(String spent, String budget);
+
+  /// No description provided for @amplopOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by {amount}'**
+  String amplopOver(String amount);
 }
 
 class _AppLocalizationsDelegate

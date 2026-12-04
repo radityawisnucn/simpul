@@ -20,4 +20,29 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get errorGeneric => 'Gagal terhubung ke server. Coba lagi.';
+
+  @override
+  String get freeFundsLabel => 'Dana Bebas';
+
+  @override
+  String get freeFundsAllocate => 'Alokasikan';
+
+  @override
+  String get freeFundsAllSet => 'Semua uang sudah punya Amplop';
+
+  @override
+  String get freeFundsNegative => 'Ada Amplop yang lebih dari uangnya';
+
+  @override
+  String get freeFundsFix => 'Perbaiki';
+
+  @override
+  String amplopSpentOf(String spent, String budget) {
+    return '$spent dari $budget';
+  }
+
+  @override
+  String amplopOver(String amount) {
+    return 'Lebih $amount';
+  }
 }

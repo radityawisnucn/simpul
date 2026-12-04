@@ -1,0 +1,3 @@
+tags:
+  # Pixel goldens rendered on macOS; CI (Linux) excludes them: flutter test --exclude-tags golden.
+  golden: {}

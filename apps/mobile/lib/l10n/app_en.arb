@@ -3,5 +3,29 @@
   "appTitle": "Simpul",
   "welcomeTryDemo": "Try without an account",
   "welcomeNotice": "Personal finance tracker. Not a bank. No real money moves.",
-  "errorGeneric": "Could not reach the server. Try again."
+  "errorGeneric": "Could not reach the server. Try again.",
+  "freeFundsLabel": "Free Funds",
+  "freeFundsAllocate": "Allocate",
+  "freeFundsAllSet": "Every rupiah has an envelope",
+  "freeFundsNegative": "Some envelopes hold more than you have",
+  "freeFundsFix": "Fix",
+  "amplopSpentOf": "{spent} of {budget}",
+  "@amplopSpentOf": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "amplopOver": "Over by {amount}",
+  "@amplopOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

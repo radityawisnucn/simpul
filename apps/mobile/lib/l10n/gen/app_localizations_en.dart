@@ -20,4 +20,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorGeneric => 'Could not reach the server. Try again.';
+
+  @override
+  String get freeFundsLabel => 'Free Funds';
+
+  @override
+  String get freeFundsAllocate => 'Allocate';
+
+  @override
+  String get freeFundsAllSet => 'Every rupiah has an envelope';
+
+  @override
+  String get freeFundsNegative => 'Some envelopes hold more than you have';
+
+  @override
+  String get freeFundsFix => 'Fix';
+
+  @override
+  String amplopSpentOf(String spent, String budget) {
+    return '$spent of $budget';
+  }
+
+  @override
+  String amplopOver(String amount) {
+    return 'Over by $amount';
+  }
 }
