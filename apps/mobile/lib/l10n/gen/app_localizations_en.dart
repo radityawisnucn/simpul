@@ -42,11 +42,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String amplopOver(String amount) {
-    return 'Over by $amount';
-  }
-
-  @override
   String numpadAvailable(String amount) {
     return 'Available $amount';
   }
@@ -73,4 +68,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String staleRate(String date) {
     return 'Rate as of $date';
   }
+
+  @override
+  String get amplopOverLabel => 'Over by';
 }

@@ -10,6 +10,8 @@ import '../../../core/design/widgets/picker_sheet.dart';
 import '../../../core/design/widgets/empty_state.dart';
 import '../../../core/design/widgets/free_funds_banner.dart';
 import '../../../core/semantics_ids.dart';
+import 'mockups/home_mockup.dart';
+import 'mockups/onboarding_mockup.dart';
 
 // Developer-only screen (debug builds, ADR-0014): its own labels are literal,
 // not ARB strings, because no user ever sees them. Amounts are example data.
@@ -23,17 +25,43 @@ class GalleryScreen extends StatefulWidget {
 class _GalleryScreenState extends State<GalleryScreen> {
   bool _dark = false;
   bool _largeText = false;
+  bool _english = false;
   int _amount = 0;
 
   @override
   Widget build(BuildContext context) {
     final brightness = _dark ? Brightness.dark : Brightness.light;
     final mq = MediaQuery.of(context);
-    return Theme(
-      data: simpulTheme(brightness),
-      child: MediaQuery(
-        data: mq.copyWith(textScaler: TextScaler.linear(_largeText ? 2 : 1)),
-        child: Builder(builder: _content),
+    // Indonesian is the primary language; review it first whatever the device says.
+    return Localizations.override(
+      context: context,
+      locale: Locale(_english ? 'en' : 'id'),
+      child: Theme(
+        data: simpulTheme(brightness),
+        child: MediaQuery(
+          data: mq.copyWith(textScaler: TextScaler.linear(_largeText ? 2 : 1)),
+          child: Builder(builder: _content),
+        ),
+      ),
+    );
+  }
+
+  /// Pushes a mockup full screen with the gallery's theme, language and text
+  /// size (the route sits above the gallery's overrides).
+  void _open(BuildContext context, Widget screen) {
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context);
+    final mq = MediaQuery.of(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (route) => Localizations.override(
+          context: route,
+          locale: locale,
+          child: Theme(
+            data: theme,
+            child: MediaQuery(data: mq, child: screen),
+          ),
+        ),
       ),
     );
   }
@@ -97,6 +125,30 @@ class _GalleryScreenState extends State<GalleryScreen> {
             _largeText,
             (v) => _largeText = v,
           ),
+          toggle(
+            SemanticsIds.galleryEnglishToggle,
+            'Bahasa Inggris',
+            _english,
+            (v) => _english = v,
+          ),
+          section('Mockup layar (data contoh)'),
+          for (final (id, label, screen) in [
+            (
+              SemanticsIds.galleryOnboardingButton,
+              'Onboarding (3 slide)',
+              const OnboardingMockup(),
+            ),
+            (SemanticsIds.galleryHomeButton, 'Home', const HomeMockup()),
+          ])
+            padded(
+              Semantics(
+                identifier: id,
+                child: OutlinedButton(
+                  onPressed: () => _open(context, screen),
+                  child: Text(label),
+                ),
+              ),
+            ),
           section('Komponen (data contoh)'),
           for (final amount in [1240000, 0, -45000])
             padded(

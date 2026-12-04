@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/config.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'welcome_controller.dart';
@@ -52,6 +54,17 @@ class WelcomeScreen extends ConsumerWidget {
                   identifier: SemanticsIds.welcomeNoticeText,
                   child: Text(l10n.welcomeNotice, textAlign: TextAlign.center),
                 ),
+                // Debug builds only (ADR-0014); literal label, users never see it.
+                if (galleryEnabled) ...[
+                  const SizedBox(height: 24),
+                  Semantics(
+                    identifier: SemanticsIds.welcomeGalleryButton,
+                    child: TextButton(
+                      onPressed: () => context.go('/dev/gallery'),
+                      child: const Text('Buka galeri desain (debug)'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -43,12 +43,14 @@ class MoneyText extends StatelessWidget {
     required this.currency,
     this.style,
     this.color,
+    this.textAlign,
   });
 
   final int minor;
   final String currency;
   final TextStyle? style;
   final Color? color;
+  final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class MoneyText extends StatelessWidget {
     final text = formatMoney(minor, currency: currency, locale: locale);
     return Text(
       breakableMoney(text),
+      textAlign: textAlign,
       style: style?.copyWith(color: color) ?? TextStyle(color: color),
       semanticsLabel: '${text.replaceFirst(RegExp(r'Rp|US\$'), '')} $currency',
     );

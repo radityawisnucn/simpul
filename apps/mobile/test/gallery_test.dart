@@ -38,4 +38,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(brightness(), Brightness.dark);
   });
+
+  testWidgets('gallery defaults to Indonesian even on an English device', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp.router(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: buildRouter()..go('/dev/gallery'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Dana Bebas'), findsWidgets);
+
+    await tester.tap(
+      find.bySemanticsIdentifier(SemanticsIds.galleryEnglishToggle),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Free Funds'), findsWidgets);
+  });
 }

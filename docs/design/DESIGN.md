@@ -1,6 +1,6 @@
 # DESIGN.md: Simpul design direction
 
-Status: **direction approved** (2026-12-05, Tinta Indigo, D-59). Token values below feed step 3 (`tokens.json`).
+Status: **direction approved** (2026-12-05, five-color palette D-60, floating nav D-61). Token values below feed step 3 (`tokens.json`).
 Sources: owner references in `references/` (analysis in `references/analysis/`), brand color from bijakmemantau.id (measured in a browser: `#3030A1`, `#131378`, Manrope, radius 16 to 20), research report `docs/design-research/reports/Riset design system Simpul.md`, spec Part 12, ADR-0014, and the ui-ux-pro-max and antislop rule sets.
 
 This file is direction data. Code reads tokens from `tokens.json` (next step), never hex values from this page.
@@ -30,59 +30,28 @@ Calm, honest, friendly (spec 12.1). In practice:
 
 ## 3. Color
 
-### 3.1 Direction: Tinta Indigo (decided 2026-12-05, D-59)
+### 3.1 Direction: five colors (D-60, supersedes D-59's Tinta Indigo)
 
-Primary `#181A8A`, the owner's reference color, close to bijakmemantau.id's `#131378` to `#3030A1`.
-- Reason: dark enough to act as the "ink" button the references use (black CTA on off-white), so the primary action carries identity instead of plain black. White text on it is 13.5:1.
-- Distinct from the Indonesian banks researched (Jago orange, blu cyan, Jenius and Superbank purple-leaning, BCA mid blue). BCA's blue is unverified against screenshots; check before the app icon is made.
-- Rejected: an OVO-like purple (`#4E2A9A`). Next to an OVO monogram it would read as an official OVO app (R-30), and purple-on-dark is an AI-default look (R-01).
+Owner reference (2026-12-05): layout after a PowerPay-style onboarding/home set, color after a GO Club paywall, "keep it simple, max 4 to 5 colors". Colors measured from the reference with antislop-pixel (notes: `references/analysis/`, design.md in the session scratch).
+
+| Color | Hex | Role |
+| --- | --- | --- |
+| Tinta | `#0A0B12` | text (light), background (dark), nav pill (light) |
+| Kertas / Putih | `#F6F6F6` / `#FFFFFF` | background / cards (light), text (dark) |
+| Indigo | `#3020F2` | primary actions, the hero card in both modes |
+| Kuning | `#FAFF01` | one accent: the Dana Bebas amount, the active tab, the warning chip |
+| Lavender | `#F2EAFF` | stat tiles, the pill action on the hero card |
+
+Rules:
+- Yellow only on indigo or ink (on white it is 1.08:1). Ink on yellow is 18:1.
+- Dark mode uses a light indigo `#A9A3FF` for primary text/actions on dark surfaces (8.0:1); the hero card stays `#3020F2`.
+- Red and green are deferred by the owner: tokens stay (`overspent`, `amountIn`) but appear as little as possible. Red shows only for overspent; inflow is a "+" sign in ink, not green; warnings are a yellow chip with ink text.
+- No gradient for now (antislop R-01); the owner will bring a reference before any gradient is used.
+- Neutrals (`#6B6B76` secondary text, `#8A8A94` outlines, `#EEEEF2` inputs) do not count as palette colors.
 
 ### 3.2 Core tokens
 
-Active palette: ink indigo + neutrals + one functional set for money states. No gradients, no glow, no glass (D-58).
-
-| Role | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `background` | `#F6F6F9` | `#0D0E14` | App background. Cool off-white with a trace of indigo; dark is indigo-black, never `#000` |
-| `surface` | `#FFFFFF` | `#171922` | Cards, sheets, list groups |
-| `surfaceContainer` | `#EEEFF5` | `#20222D` | Inputs, segmented controls, pressed rows |
-| `primary` | `#181A8A` | `#B8BAFF` | Primary button fill, selected tab, links, focus ring |
-| `onPrimary` | `#FFFFFF` | `#0D0E50` | Text and icons on `primary` |
-| `primaryContainer` | `#E6E7F7` | `#262A6B` | Selected chip, info banner background |
-| `onPrimaryContainer` | `#181A8A` | `#DADBFF` | Text on `primaryContainer` |
-| `textPrimary` | `#11122E` | `#EDEEF3` | Body and numbers |
-| `textSecondary` | `#5B5E6B` | `#A2A5B3` | Labels, captions, first line of two-tone headlines |
-| `outline` | `#7C7F8E` | `#7D8094` | Input borders, control boundaries (3:1 non-text) |
-| `divider` | `#E2E3EA` | `#2A2D3A` | Hairlines between rows (decorative, not a boundary) |
-
-Measured contrast (WCAG, script in session notes):
-
-| Pair | Ratio |
-| --- | --- |
-| `onPrimary` on `primary` (light) | 13.52 |
-| `primary` on `background` (light) | 12.53 |
-| `textPrimary` on `background` (light) | 16.93 |
-| `textSecondary` on `background` / `surface` (light) | 5.98 / 6.45 |
-| `primary` on `background` / `surface` (dark) | 10.56 / 9.60 |
-| `onPrimary` on `primary` (dark) | 9.62 |
-| `textPrimary` on `background` (dark) | 16.63 |
-| `textSecondary` on `background` / `surface` (dark) | 7.86 / 7.15 |
-| `outline` on `surface` / `background` (light) | 3.97 / 3.68 |
-| `outline` on `surface` (dark) | 4.49 |
-
-### 3.3 Money and state colors
-
-Spending is **not** red. Red means one thing: overspent (spec 12.1). Every state also carries a sign, icon or word.
-
-| Role | Light | Dark | Paired with |
-| --- | --- | --- | --- |
-| `amountIn` | `#1A7F4B` (5.02 on white) | `#4CC38A` (8.70) | "+" and arrow-down-left icon |
-| `amountOut` | `textPrimary` | `textPrimary` | "−" sign only |
-| `overspent` | `#C2362F` (5.44) | `#FF8A80` (8.44) | word "Lebih Rp…" + warning icon |
-| `overspentContainer` | `#FDECEA` (text 4.75) | `#3A1512` (text `#FFB4AB`, 9.54) | Overspent badge, negative Dana Bebas banner |
-| `warning` | `#8A5A00` (5.93) | `#F2B84B` (10.76) | Soft-limit warning, due soon |
-| `warningContainer` | `#FFF4DB` (text 5.42) | `#3A2A08` | Warning banner |
-| `stale` | `textSecondary` | `textSecondary` | "Kurs per 2 Des" caption, no color |
+`docs/design/tokens.json` is the source; `apps/mobile/test/core/design/tokens_test.dart` checks every text pair ≥ 4.5:1 and outlines ≥ 3:1 in both modes. Measured highlights: white on indigo 8.03, yellow on indigo 7.41, indigo on kertas 7.43, ink on lavender 16.82, indigo on lavender 6.88, light indigo on dark surface 8.00.
 
 ### 3.4 Amplop and institution colors (curated, 8)
 
@@ -154,7 +123,7 @@ Exits are faster than entries (×0.8). Under reduce motion: no movement, cross-f
 
 **Primary button.** Height 52, radius 16, `primary` fill, `onPrimary` label in `headline`. Full width at the bottom of flows, 20 above the safe area. Pressed: 88% opacity. Disabled: `surfaceContainer` fill, `textSecondary` label, plus the inline reason under it (spec 12.2 Save rule). Secondary: `surface` fill with 1 pt `outline`. Text button: `primary` label, no fill.
 
-**Dana Bebas banner (`FreeFundsBanner`).** The only `moneyHero` on Home. `surface` card, radius 20, padding 20.
+**Dana Bebas banner (`FreeFundsBanner`).** The only `moneyHero` on Home. Indigo `hero` card, radius 20, padding 20: white label, yellow amount, Pita Alokasi on a lavender track, lavender pill "Alokasikan". Below it, two lavender `StatTile`s (for example "Rata-rata per hari", "Sampai gajian").
 - Above zero: label "Dana Bebas", amount, Pita Alokasi of this period under it, button "Alokasikan".
 - Zero: amount `Rp0` in `textSecondary`, text "Semua uang sudah punya Amplop", full ribbon.
 - Below zero: `overspentContainer` background, warning icon, `−Rp…` in `overspent`, text "Ada Amplop yang lebih dari uangnya", button "Perbaiki".
@@ -163,7 +132,7 @@ Exits are faster than entries (×0.8). Under reduce motion: no movement, cross-f
 
 **Amount entry (`AmountNumpad`).** Display `moneyLarge` updates as typed (`Rp1.250.000`), available cell balance under it in `footnote`. Keys 64 pt high, `surfaceContainer` fill, radius 12, digits in `title2`; "000" key and backspace. No system keyboard (spec 12.2).
 
-**Tab bar.** Four tabs with labels always visible: Home, Amplop, Kekayaan, Lainnya. Flat, attached to the bottom, `surface` with a top `divider`, not floating (Monveo's unlabeled floating pill was hard to read). Selected: filled icon + `primary` label. Add button floats above it on Home and Amplop.
+**Bottom navigation (`NavPill`, D-61).** A floating pill in `navBar` (ink in light, `#221F2E` in dark), 20 pt from the screen edges. Four tabs, every one labeled (Home, Amplop, Kekayaan, Lainnya; Monveo's unlabeled icons were hard to read). The active tab is a yellow pill with ink icon and label. The Add button is a 68 pt indigo circle to the right of the pill on Home and Amplop.
 
 **Sheets.** Radius 28 top, grabber, title + "Batal" left / "Selesai" right (HIG). Pickers show balances.
 

@@ -35,6 +35,16 @@ void main() {
           t.onWarningContainer,
           t.warningContainer,
         ),
+        'onAccent/accent': (t.onAccent, t.accent),
+        'onHero/hero': (t.onHero, t.hero),
+        'accent/hero': (t.accent, t.hero),
+        'onHeroAction/heroAction': (t.onHeroAction, t.heroAction),
+        'onNavBar/navBar': (t.onNavBar, t.navBar),
+        'accent/navBar': (t.accent, t.navBar),
+        'onPrimaryContainer/primaryContainer (stat tile)': (
+          t.onPrimaryContainer,
+          t.primaryContainer,
+        ),
         for (final (bgName, bg) in [
           ('background', t.background),
           ('surface', t.surface),
@@ -70,9 +80,17 @@ void main() {
     });
   }
 
-  test('primary is Tinta Indigo (D-59)', () {
-    expect(simpulLight.primary, const Color(0xFF181A8A));
-    expect(simpulDark.primary, const Color(0xFFB8BAFF));
+  test('five-color palette (D-60): indigo, yellow accent, ink, paper', () {
+    expect(simpulLight.primary, const Color(0xFF3020F2));
+    expect(simpulLight.accent, const Color(0xFFFAFF01));
+    expect(simpulLight.textPrimary, const Color(0xFF0A0B12));
+    expect(simpulLight.background, const Color(0xFFF6F6F6));
+    expect(simpulDark.hero, const Color(0xFF3020F2));
+  });
+
+  test('yellow never sits on a light surface: accent vs surface < 1.5', () {
+    // Documents the rule in DESIGN.md: accent is for indigo or ink only.
+    expect(contrast(simpulLight.accent, simpulLight.surface), lessThan(1.5));
   });
 
   test('money styles use tabular figures', () {

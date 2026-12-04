@@ -42,11 +42,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String amplopOver(String amount) {
-    return 'Lebih $amount';
-  }
-
-  @override
   String numpadAvailable(String amount) {
     return 'Saldo tersedia $amount';
   }
@@ -73,4 +68,7 @@ class AppLocalizationsId extends AppLocalizations {
   String staleRate(String date) {
     return 'Kurs per $date';
   }
+
+  @override
+  String get amplopOverLabel => 'Lebih';
 }

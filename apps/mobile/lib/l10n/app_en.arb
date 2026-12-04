@@ -20,14 +20,6 @@
       }
     }
   },
-  "amplopOver": "Over by {amount}",
-  "@amplopOver": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "numpadAvailable": "Available {amount}",
   "@numpadAvailable": {
     "placeholders": {
@@ -55,5 +47,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "amplopOverLabel": "Over by"
 }

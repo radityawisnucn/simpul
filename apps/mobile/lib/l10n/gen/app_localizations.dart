@@ -158,12 +158,6 @@ abstract class AppLocalizations {
   /// **'{spent} of {budget}'**
   String amplopSpentOf(String spent, String budget);
 
-  /// No description provided for @amplopOver.
-  ///
-  /// In en, this message translates to:
-  /// **'Over by {amount}'**
-  String amplopOver(String amount);
-
   /// No description provided for @numpadAvailable.
   ///
   /// In en, this message translates to:
@@ -205,6 +199,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rate as of {date}'**
   String staleRate(String date);
+
+  /// No description provided for @amplopOverLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by'**
+  String get amplopOverLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -15,6 +15,14 @@ class SimpulColorTokens {
     required this.textSecondary,
     required this.outline,
     required this.divider,
+    required this.accent,
+    required this.onAccent,
+    required this.hero,
+    required this.onHero,
+    required this.heroAction,
+    required this.onHeroAction,
+    required this.navBar,
+    required this.onNavBar,
     required this.amountIn,
     required this.overspent,
     required this.overspentContainer,
@@ -35,6 +43,14 @@ class SimpulColorTokens {
   final Color textSecondary;
   final Color outline;
   final Color divider;
+  final Color accent;
+  final Color onAccent;
+  final Color hero;
+  final Color onHero;
+  final Color heroAction;
+  final Color onHeroAction;
+  final Color navBar;
+  final Color onNavBar;
   final Color amountIn;
   final Color overspent;
   final Color overspentContainer;
@@ -55,6 +71,14 @@ class SimpulColorTokens {
     'textSecondary': textSecondary,
     'outline': outline,
     'divider': divider,
+    'accent': accent,
+    'onAccent': onAccent,
+    'hero': hero,
+    'onHero': onHero,
+    'heroAction': heroAction,
+    'onHeroAction': onHeroAction,
+    'navBar': navBar,
+    'onNavBar': onNavBar,
     'amountIn': amountIn,
     'overspent': overspent,
     'overspentContainer': overspentContainer,
@@ -67,24 +91,32 @@ class SimpulColorTokens {
 }
 
 const simpulLight = SimpulColorTokens(
-  background: Color(0xFFF6F6F9),
+  background: Color(0xFFF6F6F6),
   surface: Color(0xFFFFFFFF),
-  surfaceContainer: Color(0xFFEEEFF5),
-  primary: Color(0xFF181A8A),
+  surfaceContainer: Color(0xFFEEEEF2),
+  primary: Color(0xFF3020F2),
   onPrimary: Color(0xFFFFFFFF),
-  primaryContainer: Color(0xFFE6E7F7),
-  onPrimaryContainer: Color(0xFF181A8A),
-  textPrimary: Color(0xFF11122E),
-  textSecondary: Color(0xFF5B5E6B),
-  outline: Color(0xFF7C7F8E),
-  divider: Color(0xFFE2E3EA),
+  primaryContainer: Color(0xFFF2EAFF),
+  onPrimaryContainer: Color(0xFF0A0B12),
+  textPrimary: Color(0xFF0A0B12),
+  textSecondary: Color(0xFF6B6B76),
+  outline: Color(0xFF8A8A94),
+  divider: Color(0xFFE6E6EA),
+  accent: Color(0xFFFAFF01),
+  onAccent: Color(0xFF0A0B12),
+  hero: Color(0xFF3020F2),
+  onHero: Color(0xFFFFFFFF),
+  heroAction: Color(0xFFF2EAFF),
+  onHeroAction: Color(0xFF3020F2),
+  navBar: Color(0xFF0A0B12),
+  onNavBar: Color(0xFFF6F6F6),
   amountIn: Color(0xFF1A7F4B),
   overspent: Color(0xFFC2362F),
   overspentContainer: Color(0xFFFDECEA),
   onOverspentContainer: Color(0xFFC2362F),
-  warning: Color(0xFF8A5A00),
-  warningContainer: Color(0xFFFFF4DB),
-  onWarningContainer: Color(0xFF8A5A00),
+  warning: Color(0xFF0A0B12),
+  warningContainer: Color(0xFFFAFF01),
+  onWarningContainer: Color(0xFF0A0B12),
   onAmplop: Color(0xFFFFFFFF),
 );
 const simpulAmplopLight = <Color>[
@@ -98,24 +130,32 @@ const simpulAmplopLight = <Color>[
   Color(0xFF0369A1),
 ];
 const simpulDark = SimpulColorTokens(
-  background: Color(0xFF0D0E14),
-  surface: Color(0xFF171922),
-  surfaceContainer: Color(0xFF20222D),
-  primary: Color(0xFFB8BAFF),
-  onPrimary: Color(0xFF0D0E50),
-  primaryContainer: Color(0xFF262A6B),
-  onPrimaryContainer: Color(0xFFDADBFF),
-  textPrimary: Color(0xFFEDEEF3),
-  textSecondary: Color(0xFFA2A5B3),
-  outline: Color(0xFF7D8094),
-  divider: Color(0xFF2A2D3A),
+  background: Color(0xFF0A0B12),
+  surface: Color(0xFF17161F),
+  surfaceContainer: Color(0xFF221F2E),
+  primary: Color(0xFFA9A3FF),
+  onPrimary: Color(0xFF0A0B12),
+  primaryContainer: Color(0xFF2A2170),
+  onPrimaryContainer: Color(0xFFF2EAFF),
+  textPrimary: Color(0xFFF6F6F6),
+  textSecondary: Color(0xFF9A9AA6),
+  outline: Color(0xFF7D7D8C),
+  divider: Color(0xFF26242F),
+  accent: Color(0xFFFAFF01),
+  onAccent: Color(0xFF0A0B12),
+  hero: Color(0xFF3020F2),
+  onHero: Color(0xFFFFFFFF),
+  heroAction: Color(0xFFF2EAFF),
+  onHeroAction: Color(0xFF3020F2),
+  navBar: Color(0xFF221F2E),
+  onNavBar: Color(0xFFF6F6F6),
   amountIn: Color(0xFF4CC38A),
   overspent: Color(0xFFFF8A80),
   overspentContainer: Color(0xFF3A1512),
   onOverspentContainer: Color(0xFFFFB4AB),
-  warning: Color(0xFFF2B84B),
-  warningContainer: Color(0xFF3A2A08),
-  onWarningContainer: Color(0xFFF2B84B),
+  warning: Color(0xFFF6F6F6),
+  warningContainer: Color(0xFFFAFF01),
+  onWarningContainer: Color(0xFF0A0B12),
   onAmplop: Color(0xFF0D0E14),
 );
 const simpulAmplopDark = <Color>[

@@ -38,4 +38,19 @@ void main() {
 
     expect(find.text('Try without an account'), findsOneWidget);
   });
+
+  testWidgets('debug builds link from Welcome to the design gallery', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: SimpulApp(locale: Locale('id'))),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.bySemanticsIdentifier(SemanticsIds.welcomeGalleryButton),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Galeri desain'), findsOneWidget);
+  });
 }

@@ -13,6 +13,8 @@ import 'package:simpul/core/design/widgets/feedback.dart';
 import 'package:simpul/core/design/widgets/monogram.dart';
 import 'package:simpul/core/design/widgets/empty_state.dart';
 import 'package:simpul/core/design/widgets/free_funds_banner.dart';
+import 'package:simpul/features/gallery/presentation/mockups/home_mockup.dart';
+import 'package:simpul/features/gallery/presentation/mockups/onboarding_mockup.dart';
 import 'package:simpul/l10n/gen/app_localizations.dart';
 
 /// Loads every bundled font (Plus Jakarta Sans, Material icons) so goldens
@@ -172,6 +174,35 @@ void main() {
           );
         });
       }
+    }
+  }
+
+  for (final (prefix, screen) in [
+    ('onboarding', const OnboardingMockup()),
+    ('home', const HomeMockup()),
+  ]) {
+    for (final brightness in Brightness.values) {
+      final name = 'mockup_${prefix}_${brightness.name}';
+      testWidgets(name, (tester) async {
+        tester.view.physicalSize = const Size(375 * 3, 812 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: simpulTheme(brightness),
+            locale: const Locale('id'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: screen,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/$name.png'),
+        );
+      });
     }
   }
 }

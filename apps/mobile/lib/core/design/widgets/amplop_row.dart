@@ -36,18 +36,24 @@ class AmplopRow extends StatelessWidget {
     // Above 1.5x text the amount moves under the name so neither is squeezed
     // into a narrow column (spec 12.4: amounts wrap, never clip).
     final stacked = MediaQuery.textScalerOf(context).scale(10) >= 15;
-    final amount = over
-        ? Text(
-            breakableMoney(l10n.amplopOver(fmt(-remaining))),
-            textAlign: stacked ? TextAlign.start : TextAlign.end,
-            style: SimpulType.moneyRow.copyWith(color: t.overspent),
-          )
-        : MoneyText(
-            remaining,
-            currency: currency,
-            style: SimpulType.moneyRow,
-            color: t.textPrimary,
-          );
+    final align = stacked ? CrossAxisAlignment.start : CrossAxisAlignment.end;
+    final amount = Column(
+      crossAxisAlignment: align,
+      children: [
+        if (over)
+          Text(
+            l10n.amplopOverLabel,
+            style: SimpulType.footnote.copyWith(color: t.overspent),
+          ),
+        MoneyText(
+          over ? -remaining : remaining,
+          currency: currency,
+          style: SimpulType.moneyRow,
+          color: over ? t.overspent : t.textPrimary,
+          textAlign: stacked ? TextAlign.start : TextAlign.end,
+        ),
+      ],
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -60,6 +66,7 @@ class AmplopRow extends StatelessWidget {
           Monogram(label: name, color: color, shape: MonogramShape.square),
           const SizedBox(width: SimpulSpace.s12),
           Expanded(
+            flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -88,7 +95,11 @@ class AmplopRow extends StatelessWidget {
               ],
             ),
           ),
-          if (!stacked) ...[const SizedBox(width: SimpulSpace.s12), amount],
+          // The amount gets at most 2/5 of the row and wraps at separators.
+          if (!stacked) ...[
+            const SizedBox(width: SimpulSpace.s12),
+            Expanded(flex: 2, child: amount),
+          ],
         ],
       ),
     );

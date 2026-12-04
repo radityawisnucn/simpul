@@ -37,7 +37,18 @@ class FreeFundsBanner extends StatelessWidget {
         width: double.infinity,
         child: Semantics(
           identifier: id,
-          child: FilledButton(onPressed: onTap, child: Text(label)),
+          // On the indigo card the action is a lavender pill (D-60).
+          child: FilledButton(
+            onPressed: onTap,
+            style: negative
+                ? null
+                : FilledButton.styleFrom(
+                    backgroundColor: t.heroAction,
+                    foregroundColor: t.onHeroAction,
+                    shape: const StadiumBorder(),
+                  ),
+            child: Text(label),
+          ),
         ),
       ),
     );
@@ -45,7 +56,7 @@ class FreeFundsBanner extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
-      color: negative ? t.overspentContainer : t.surface,
+      color: negative ? t.overspentContainer : t.hero,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(SimpulRadius.lg)),
       ),
@@ -56,18 +67,21 @@ class FreeFundsBanner extends StatelessWidget {
           children: [
             Text(
               l10n.freeFundsLabel,
-              style: SimpulType.subhead.copyWith(color: t.textSecondary),
+              style: SimpulType.subhead.copyWith(
+                color: negative ? t.onOverspentContainer : t.onHero,
+              ),
             ),
             const SizedBox(height: SimpulSpace.s4),
             MoneyText(
               amountMinor,
               currency: currency,
               style: SimpulType.moneyHero,
+              // The one yellow moment on the screen.
               color: negative
                   ? t.overspent
                   : zero
-                  ? t.textSecondary
-                  : t.textPrimary,
+                  ? t.onHero
+                  : t.accent,
             ),
             if (negative)
               Padding(
@@ -93,11 +107,22 @@ class FreeFundsBanner extends StatelessWidget {
                 padding: const EdgeInsets.only(top: SimpulSpace.s8),
                 child: Text(
                   l10n.freeFundsAllSet,
-                  style: SimpulType.callout.copyWith(color: t.textPrimary),
+                  style: SimpulType.callout.copyWith(color: t.onHero),
                 ),
               ),
             const SizedBox(height: SimpulSpace.s16),
-            AllocationRibbon(segments: segments),
+            // On indigo, segments sit on a lavender track so the indigo and
+            // slate Amplop colors stay visible.
+            negative
+                ? AllocationRibbon(segments: segments)
+                : Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: t.heroAction,
+                      borderRadius: BorderRadius.circular(SimpulRadius.xs),
+                    ),
+                    child: AllocationRibbon(segments: segments),
+                  ),
             if (amountMinor > 0)
               action(
                 SemanticsIds.homeAllocateButton,

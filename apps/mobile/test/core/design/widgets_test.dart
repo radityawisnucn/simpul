@@ -5,6 +5,8 @@ import 'package:simpul/core/design/tokens.g.dart';
 import 'package:simpul/core/design/widgets/amplop_row.dart';
 import 'package:simpul/core/design/widgets/empty_state.dart';
 import 'package:simpul/core/design/widgets/free_funds_banner.dart';
+import 'package:simpul/core/design/widgets/nav_pill.dart';
+import 'package:simpul/core/design/widgets/stat_tile.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/l10n/gen/app_localizations.dart';
 
@@ -33,6 +35,15 @@ FreeFundsBanner banner(int amount) => FreeFundsBanner(
 
 void main() {
   group('FreeFundsBanner', () {
+    testWidgets('above zero: indigo hero card, yellow amount (D-60)', (
+      tester,
+    ) async {
+      await pump(tester, banner(1240000));
+      expect(tester.widget<Card>(find.byType(Card)).color, simpulLight.hero);
+      final amount = tester.widget<Text>(findMoney('Rp1.240.000'));
+      expect(amount.style!.color, simpulLight.accent);
+    });
+
     testWidgets('above zero shows amount and only Alokasikan', (tester) async {
       await pump(tester, banner(1240000));
       expect(findMoney('Rp1.240.000'), findsOneWidget);
@@ -99,8 +110,17 @@ void main() {
           currency: 'IDR',
         ),
       );
-      final over = tester.widget<Text>(findMoney('Lebih Rp100.000'));
-      expect(over.style!.color, simpulLight.overspent);
+      final label = tester.widget<Text>(find.text('Lebih'));
+      final amount = tester.widget<Text>(findMoney('Rp100.000'));
+      expect(label.style!.color, simpulLight.overspent);
+      expect(amount.style!.color, simpulLight.overspent);
+      // Flush right: the amount ends at the row's right padding.
+      final width =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      expect(
+        tester.getRect(findMoney('Rp100.000')).right,
+        closeTo(width - 20, 1),
+      );
     });
 
     testWidgets('at 2x text the amount stacks under the name', (tester) async {
@@ -125,6 +145,26 @@ void main() {
       final amount = tester.getRect(findMoney('Rp700.000'));
       expect(amount.top, greaterThan(name.bottom));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a 13-digit amount does not squeeze the name at 375 pt', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1125, 2436);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await pump(
+        tester,
+        AmplopRow(
+          name: 'Dana darurat',
+          color: simpulAmplopLight[6],
+          spentMinor: 0,
+          budgetMinor: 1234567890123,
+          currency: 'IDR',
+        ),
+      );
+      final amount = tester.getSize(findMoney('Rp1.234.567.890.123'));
+      expect(amount.width, lessThanOrEqualTo(375 * 0.4));
     });
 
     testWidgets('zero budget renders without dividing by zero', (tester) async {
@@ -161,5 +201,61 @@ void main() {
     expect(l2.style!.color, simpulLight.textPrimary);
     await tester.tap(find.text('Buat Amplop'));
     expect(tapped, isTrue);
+  });
+
+  testWidgets('StatTile: lavender tile with label and value', (tester) async {
+    await pump(
+      tester,
+      const StatTile(
+        icon: Icons.today_outlined,
+        label: 'Rata-rata per hari',
+        value: 'Rp85.000',
+      ),
+    );
+    expect(find.text('Rata-rata per hari'), findsOneWidget);
+    final box = tester.widget<Container>(
+      find
+          .ancestor(of: find.text('Rp85.000'), matching: find.byType(Container))
+          .first,
+    );
+    expect(
+      (box.decoration! as BoxDecoration).color,
+      simpulLight.primaryContainer,
+    );
+  });
+
+  testWidgets('NavPill: every tab labeled, active is yellow, tap selects', (
+    tester,
+  ) async {
+    var selected = 0;
+    await pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => NavPill(
+          labels: const ['Home', 'Amplop', 'Kekayaan', 'Lainnya'],
+          icons: const [
+            Icons.home_outlined,
+            Icons.mail_outline,
+            Icons.account_balance_wallet_outlined,
+            Icons.more_horiz,
+          ],
+          selected: selected,
+          onSelect: (i) => setState(() => selected = i),
+        ),
+      ),
+    );
+    for (final l in ['Home', 'Amplop', 'Kekayaan', 'Lainnya']) {
+      expect(find.text(l), findsOneWidget);
+    }
+    await tester.tap(find.text('Amplop'));
+    await tester.pump();
+    expect(selected, 1);
+    final active = tester.widget<AnimatedContainer>(
+      find.ancestor(
+        of: find.text('Amplop'),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    expect((active.decoration! as BoxDecoration).color, simpulLight.accent);
   });
 }

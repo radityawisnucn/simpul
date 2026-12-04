@@ -4,9 +4,16 @@
     {
       "name": "mobile-web-debug",
       "runtimeExecutable": "flutter",
-      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "5051", "--web-hostname", "127.0.0.1"],
+      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "5050", "--web-hostname", "localhost"],
       "cwd": "apps/mobile",
-      "port": 5051
+      "port": 5050
+    },
+    {
+      "name": "gallery-static",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "5050", "--bind", "127.0.0.1"],
+      "cwd": "apps/mobile/build/web",
+      "port": 5050
     }
   ]
 }

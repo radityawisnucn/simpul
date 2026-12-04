@@ -45,6 +45,8 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-57 | Saving a transaction returns with a "Batalkan" SnackBar (about 5 s) that posts a reversal; ResultView only for FX transfers, settling and failures (12.2) | owner, 2026-12-05 | result screen after every save |
 | D-58 | No Liquid Glass or blur materials in v1.0; solid surfaces (12.1) | owner, 2026-12-05 | Liquid Glass via third-party packages |
 | D-59 | Design direction: Tinta Indigo, primary `#181A8A` (dark mode `#B8BAFF`), neutrals tinted indigo, money states per `docs/design/DESIGN.md` | owner, 2026-12-05 | OVO-like purple `#4E2A9A` |
+| D-60 | Palette replaced by five colors from the owner's reference: ink `#0A0B12`, paper `#F6F6F6`/white, indigo `#3020F2`, yellow `#FAFF01` (accent, only on indigo or ink), lavender `#F2EAFF`. Red and green kept as tokens but shown as little as possible; no gradient until the owner brings a reference. Supersedes D-59's color | owner, 2026-12-05 | Tinta Indigo `#181A8A` |
+| D-61 | Bottom navigation is a floating dark pill with four labeled tabs, the active tab a yellow pill; Add is an indigo circle beside it. Home follows the reference layout: greeting pill, period chip, indigo Dana Bebas card, two lavender stat tiles, white list groups | owner, 2026-12-05 | flat tab bar |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

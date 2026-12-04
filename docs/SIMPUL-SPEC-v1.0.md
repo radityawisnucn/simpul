@@ -2177,7 +2177,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 ### 12.1 Direction
 
 - **iOS-first:** follow Apple Human Interface Guidelines even on Android: large-title navigation bars, grouped inset lists, bottom sheets for entry, swipe-back, haptics on success and error (Android equivalents). Font: Plus Jakarta Sans bundled with the app (Flutter web cannot use San Francisco on iPhone PWAs, so a bundled font keeps Android and iOS identical); decided in TKT-00 step 1, see `docs/design/SPEC.md`.
-- **Calm money UI:** one primary number per card, generous spacing, color only to reinforce meaning (green inflow, red overspent, amber warnings), never as the only signal.
+- **Calm money UI:** one primary number per card, generous spacing, color only to reinforce meaning (D-60: five colors; red only for overspent, inflow marked by "+", warnings as a yellow chip), never as the only signal.
 - **No Liquid Glass or blur materials** (D-58): solid surfaces only, until Flutter supports Liquid Glass and the PWA cost is measured.
 - **Not a bank:** no official bank logos; institutions shown as colored monograms with initials; a visible notice on Welcome and Settings.
 - **Phone frame on wide screens:** above 600 px width the app renders centered at 430 px max width on a neutral background.
@@ -2586,6 +2586,8 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-57 | Saving a transaction returns with a "Batalkan" SnackBar (about 5 s) that posts a reversal; ResultView only for FX transfers, settling and failures (12.2) | owner, 2026-12-05 | result screen after every save |
 | D-58 | No Liquid Glass or blur materials in v1.0; solid surfaces (12.1) | owner, 2026-12-05 | Liquid Glass via third-party packages |
 | D-59 | Design direction: Tinta Indigo, primary `#181A8A` (dark mode `#B8BAFF`), neutrals tinted indigo, money states per `docs/design/DESIGN.md` | owner, 2026-12-05 | OVO-like purple `#4E2A9A` |
+| D-60 | Palette replaced by five colors from the owner's reference: ink `#0A0B12`, paper `#F6F6F6`/white, indigo `#3020F2`, yellow `#FAFF01` (accent, only on indigo or ink), lavender `#F2EAFF`. Red and green kept as tokens but shown as little as possible; no gradient until the owner brings a reference. Supersedes D-59's color | owner, 2026-12-05 | Tinta Indigo `#181A8A` |
+| D-61 | Bottom navigation is a floating dark pill with four labeled tabs, the active tab a yellow pill; Add is an indigo circle beside it. Home follows the reference layout: greeting pill, period chip, indigo Dana Bebas card, two lavender stat tiles, white list groups | owner, 2026-12-05 | flat tab bar |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

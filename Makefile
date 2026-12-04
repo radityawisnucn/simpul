@@ -2,7 +2,7 @@
 COMPOSE_DEV := docker compose -f infra/docker-compose.dev.yml
 COMPOSE_LOCAL := docker compose -f infra/docker-compose.yml -p simpul-local --env-file infra/.env
 
-.PHONY: help generate lint contract-lint test dev-db dev-db-down infra-test stack-up stack-down
+.PHONY: help generate gallery lint contract-lint test dev-db dev-db-down infra-test stack-up stack-down
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -45,3 +45,7 @@ stack-up: ## Run the production-like stack locally (api on 127.0.0.1:18080)
 
 stack-down: ## Stop the local stack (data volume is kept)
 	$(COMPOSE_LOCAL) down
+
+gallery: ## Build the web app with the design gallery and serve it on http://localhost:5050/#/dev/gallery
+	cd apps/mobile && flutter build web --profile --dart-define=SIMPUL_GALLERY=true
+	cd apps/mobile/build/web && python3 -m http.server 5050 --bind 127.0.0.1

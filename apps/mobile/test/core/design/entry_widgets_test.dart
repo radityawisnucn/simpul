@@ -212,4 +212,45 @@ void main() {
     expect(find.text('Kurs per 2 Des'), findsOneWidget);
     expect(find.textContaining('Kamu sedang offline'), findsOneWidget);
   });
+
+  testWidgets('picker sheet keeps the caller locale (gallery override)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: simpulTheme(Brightness.light),
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Localizations.override(
+            context: context,
+            locale: const Locale('id'),
+            child: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showPickerSheet<String>(
+                  context,
+                  title: 'Pilih',
+                  groups: const [],
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Batal'), findsOneWidget);
+  });
+
+  testWidgets('numpad digits have accessible names', (tester) async {
+    await pump(
+      tester,
+      AmountNumpad(minor: 0, currency: 'IDR', onChanged: (_) {}),
+    );
+    expect(find.bySemanticsLabel('1'), findsOneWidget);
+    expect(find.bySemanticsLabel('000'), findsOneWidget);
+  });
 }
