@@ -4,21 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/app.dart';
 import 'package:simpul/core/semantics_ids.dart';
-import 'package:simpul/features/welcome/data/demo_repository.dart';
+import 'package:simpul/features/auth/data/auth_repository.dart';
 
-class _FakeDemoRepository implements DemoRepository {
-  _FakeDemoRepository(this._result);
+import 'support/fake_auth_repository.dart';
 
-  final Future<String> Function() _result;
-
-  @override
-  Future<String> startDemo() => _result();
-}
-
-Future<void> _pump(WidgetTester tester, DemoRepository repo) async {
+Future<void> _pump(WidgetTester tester, AuthRepository repo) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [demoRepositoryProvider.overrideWithValue(repo)],
+      overrides: [authRepositoryProvider.overrideWithValue(repo)],
       child: const SimpulApp(locale: Locale('id')),
     ),
   );
@@ -27,7 +20,7 @@ Future<void> _pump(WidgetTester tester, DemoRepository repo) async {
 
 void main() {
   testWidgets('demo button shows demo name', (tester) async {
-    await _pump(tester, _FakeDemoRepository(() async => 'Demo'));
+    await _pump(tester, FakeAuthRepository(() async => fakeSession()));
 
     await tester.tap(
       find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
@@ -45,7 +38,7 @@ void main() {
   testWidgets('demo button shows error when API fails', (tester) async {
     await _pump(
       tester,
-      _FakeDemoRepository(
+      FakeAuthRepository(
         () async => throw DioException.connectionError(
           requestOptions: RequestOptions(path: '/auth/demo'),
           reason: 'refused',

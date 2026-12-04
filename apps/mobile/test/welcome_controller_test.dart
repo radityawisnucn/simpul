@@ -2,27 +2,19 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:simpul/features/welcome/data/demo_repository.dart';
+import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/welcome/presentation/welcome_controller.dart';
 
-class _CountingRepository implements DemoRepository {
-  final completer = Completer<String>();
-  int calls = 0;
-
-  @override
-  Future<String> startDemo() {
-    calls++;
-    return completer.future;
-  }
-}
+import 'support/fake_auth_repository.dart';
 
 void main() {
   test(
     'a second start while one is in flight does not call the API again',
     () async {
-      final repo = _CountingRepository();
+      final completer = Completer<AuthSession>();
+      final repo = FakeAuthRepository(() => completer.future);
       final container = ProviderContainer(
-        overrides: [demoRepositoryProvider.overrideWithValue(repo)],
+        overrides: [authRepositoryProvider.overrideWithValue(repo)],
       );
       addTearDown(container.dispose);
       await container.read(welcomeControllerProvider.future);
@@ -30,10 +22,10 @@ void main() {
 
       final first = controller.startDemo();
       final second = controller.startDemo();
-      repo.completer.complete('Demo');
+      completer.complete(fakeSession());
       await Future.wait([first, second]);
 
-      expect(repo.calls, 1);
+      expect(repo.demoCalls, 1);
       expect(container.read(welcomeControllerProvider).value, 'Demo');
     },
   );
