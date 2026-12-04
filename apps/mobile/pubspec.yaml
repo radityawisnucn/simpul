@@ -26,3 +26,14 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  # Plus Jakarta Sans (OFL, assets/fonts/OFL.txt), weights used by docs/design/tokens.json.
+  fonts:
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
