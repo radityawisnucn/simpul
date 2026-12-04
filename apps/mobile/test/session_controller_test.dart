@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
@@ -21,8 +22,13 @@ class _FakeRepo implements AuthRepository {
     return next.future;
   }
 
+  Object? logoutError;
+
   @override
-  Future<void> logout() async => logouts++;
+  Future<void> logout() async {
+    logouts++;
+    if (logoutError != null) throw logoutError!;
+  }
 
   @override
   Future<AuthSession> login({
@@ -94,6 +100,34 @@ void main() {
     await controller.logout();
 
     expect(repo.logouts, 1);
+    expect(c.read(sessionControllerProvider).value, isNull);
+  });
+
+  test('a transient refresh failure keeps the session', () async {
+    final repo = _FakeRepo();
+    final c = _container(repo);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+    repo.next = Completer()
+      ..completeError(
+        DioException.connectionError(
+          requestOptions: RequestOptions(path: '/auth/refresh'),
+          reason: 'down',
+        ),
+      );
+
+    expect(await controller.refreshAccess(), isFalse);
+    expect(c.read(sessionControllerProvider).value, isNotNull);
+  });
+
+  test('logout signs out even when the repository throws', () async {
+    final repo = _FakeRepo()..logoutError = StateError('boom');
+    final c = _container(repo);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+    await expectLater(controller.logout(), throwsStateError);
+
     expect(c.read(sessionControllerProvider).value, isNull);
   });
 }

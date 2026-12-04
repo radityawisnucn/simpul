@@ -9,8 +9,11 @@ import 'http_credentials.dart';
 import 'platform_capabilities.dart';
 
 /// Value of the `X-Client` header (spec 9.1); session endpoints take it as a parameter.
+String xClientFor(PlatformCapabilities platform) =>
+    platform.isWeb ? 'web' : 'android';
+
 final xClientProvider = Provider<String>(
-  (ref) => ref.watch(platformCapabilitiesProvider).isWeb ? 'web' : 'android',
+  (ref) => xClientFor(ref.watch(platformCapabilitiesProvider)),
 );
 
 /// The generated API client, shared by every feature.
@@ -23,7 +26,7 @@ final simpulApiProvider = Provider<SimpulApi>((ref) {
   configureCredentials(api.dio);
   api.dio.interceptors.add(
     AuthInterceptor(
-      ref.watch(accessTokenProvider),
+      ref.watch(accessTokenHolderProvider),
       // Read lazily: the session controller depends on this provider.
       () => ref.read(sessionControllerProvider.notifier).refreshAccess(),
       api.dio,

@@ -7,7 +7,7 @@ import 'token_store.dart';
 class AuthInterceptor extends Interceptor {
   AuthInterceptor(this._token, this._refresh, this._dio);
 
-  final AccessToken _token;
+  final AccessTokenHolder _token;
   final Future<bool> Function() _refresh;
   final Dio _dio;
 

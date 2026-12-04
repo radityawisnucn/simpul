@@ -78,6 +78,28 @@ void main() {
     expect(store.token, isNull);
   });
 
+  test(
+    'a refresh connection error keeps the session and the stored token',
+    () async {
+      final (container, adapter, store) = await _signedIn();
+      adapter.reply = (r) async {
+        if (r.path == '/auth/refresh') {
+          throw DioException.connectionError(requestOptions: r, reason: 'down');
+        }
+        return FakeReply.problem(401, 'UNAUTHENTICATED');
+      };
+
+      final error = await _auth(container)
+          .getAuthMe(xClient: 'android')
+          .then<Object?>((_) => null, onError: (e) => e);
+
+      expect(problemCode(error!), 'UNAUTHENTICATED');
+      expect(adapter.to('/auth/refresh'), hasLength(1));
+      expect(container.read(sessionControllerProvider).value, isNotNull);
+      expect(store.token, 'r2');
+    },
+  );
+
   test('401 from /auth/login is not intercepted', () async {
     final (container, adapter, _) = await _signedIn();
     adapter.reply = (r) async => FakeReply.problem(401, 'UNAUTHENTICATED');

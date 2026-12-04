@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/platform_capabilities.dart';
 import 'token_store.dart';
 
 class AuthSession {
@@ -30,14 +31,14 @@ abstract interface class AuthRepository {
 }
 
 class ApiAuthRepository implements AuthRepository {
-  ApiAuthRepository(this._api, this._xClient, this._store, this._token);
+  ApiAuthRepository(this._api, this._platform, this._store, this._token);
 
   final SimpulApi _api;
-  final String _xClient;
+  final PlatformCapabilities _platform;
   final TokenStore _store;
-  final AccessToken _token;
+  final AccessTokenHolder _token;
 
-  bool get _isWeb => _xClient == 'web';
+  String get _xClient => xClientFor(_platform);
   AuthApi get _auth => _api.getAuthApi();
 
   @override
@@ -83,7 +84,7 @@ class ApiAuthRepository implements AuthRepository {
   @override
   Future<AuthSession?> restore() async {
     final stored = await _store.read();
-    if (!_isWeb && stored == null) return null;
+    if (!_platform.isWeb && stored == null) return null;
     try {
       final response = await _auth.postAuthRefresh(
         xClient: _xClient,
@@ -128,8 +129,8 @@ class ApiAuthRepository implements AuthRepository {
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => ApiAuthRepository(
     ref.watch(simpulApiProvider),
-    ref.watch(xClientProvider),
+    ref.watch(platformCapabilitiesProvider),
     ref.watch(tokenStoreProvider),
-    ref.watch(accessTokenProvider),
+    ref.watch(accessTokenHolderProvider),
   ),
 );

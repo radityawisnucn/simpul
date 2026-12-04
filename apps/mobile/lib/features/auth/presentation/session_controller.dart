@@ -18,21 +18,25 @@ class SessionController extends AsyncNotifier<Me?> {
   }
 
   Future<void> logout() async {
-    await ref.read(authRepositoryProvider).logout();
-    state = const AsyncData(null);
+    try {
+      await ref.read(authRepositoryProvider).logout();
+    } finally {
+      state = const AsyncData(null);
+    }
   }
 
   /// Single-flight: parallel 401s share one refresh call.
   Future<bool> refreshAccess() =>
       _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
 
+  /// Only a rejected refresh token signs out: restore turns a 401 into null.
+  /// Network errors and 5xx keep the session; the caller's error passes on.
   Future<bool> _refresh() async {
     try {
       final session = await ref.read(authRepositoryProvider).restore();
       state = AsyncData(session?.user);
       return session != null;
     } catch (_) {
-      state = const AsyncData(null);
       return false;
     }
   }

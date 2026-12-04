@@ -1,22 +1,23 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/platform_capabilities.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/auth/data/token_store.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import 'support/fake_api.dart';
 
-(ApiAuthRepository, FakeAdapter, AccessToken) _repo(
+(ApiAuthRepository, FakeAdapter, AccessTokenHolder) _repo(
   TokenStore store, {
-  String xClient = 'android',
+  PlatformCapabilities platform = const AndroidCapabilities(),
 }) {
   final api = SimpulApi(basePathOverride: 'http://api.test', interceptors: []);
   final adapter = FakeAdapter(
     (_) async => FakeReply(200, sessionJson('a2', refresh: 'r2')),
   );
   api.dio.httpClientAdapter = adapter;
-  final token = AccessToken();
-  return (ApiAuthRepository(api, xClient, store, token), adapter, token);
+  final token = AccessTokenHolder();
+  return (ApiAuthRepository(api, platform, store, token), adapter, token);
 }
 
 void main() {
@@ -54,7 +55,10 @@ void main() {
   test(
     'restore on web calls refresh without a body and stores nothing',
     () async {
-      final (repo, adapter, token) = _repo(CookieTokenStore(), xClient: 'web');
+      final (repo, adapter, token) = _repo(
+        const CookieTokenStore(),
+        platform: const WebCapabilities(),
+      );
       adapter.reply = (_) async => FakeReply(200, sessionJson('a2'));
 
       final session = await repo.restore();

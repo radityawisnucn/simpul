@@ -48,8 +48,10 @@ final tokenStoreProvider = Provider<TokenStore>(
 );
 
 /// The short-lived access token, kept in memory only.
-class AccessToken {
+class AccessTokenHolder {
   String? value;
 }
 
-final accessTokenProvider = Provider<AccessToken>((ref) => AccessToken());
+final accessTokenHolderProvider = Provider<AccessTokenHolder>(
+  (ref) => AccessTokenHolder(),
+);
