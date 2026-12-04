@@ -84,6 +84,7 @@ const getRefreshTokenForUpdate = `-- name: GetRefreshTokenForUpdate :one
 SELECT id, user_id, family_id, token_hash, client, issued_at, expires_at, rotated_at, revoked_at, user_agent FROM refresh_tokens WHERE token_hash = $1 FOR UPDATE
 `
 
+// Lookup by token hash is how the owning user is found, so it has no user_id filter.
 func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash string) (RefreshToken, error) {
 	row := q.db.QueryRow(ctx, getRefreshTokenForUpdate, tokenHash)
 	var i RefreshToken
@@ -135,29 +136,31 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email *string) (User, erro
 }
 
 const markRefreshRotated = `-- name: MarkRefreshRotated :exec
-UPDATE refresh_tokens SET rotated_at = $2 WHERE id = $1
+UPDATE refresh_tokens SET rotated_at = $2 WHERE id = $1 AND user_id = $3
 `
 
 type MarkRefreshRotatedParams struct {
 	ID        uuid.UUID
 	RotatedAt *time.Time
+	UserID    uuid.UUID
 }
 
 func (q *Queries) MarkRefreshRotated(ctx context.Context, arg MarkRefreshRotatedParams) error {
-	_, err := q.db.Exec(ctx, markRefreshRotated, arg.ID, arg.RotatedAt)
+	_, err := q.db.Exec(ctx, markRefreshRotated, arg.ID, arg.RotatedAt, arg.UserID)
 	return err
 }
 
 const revokeRefreshFamily = `-- name: RevokeRefreshFamily :exec
-UPDATE refresh_tokens SET revoked_at = $2 WHERE family_id = $1 AND revoked_at IS NULL
+UPDATE refresh_tokens SET revoked_at = $2 WHERE family_id = $1 AND user_id = $3 AND revoked_at IS NULL
 `
 
 type RevokeRefreshFamilyParams struct {
 	FamilyID  uuid.UUID
 	RevokedAt *time.Time
+	UserID    uuid.UUID
 }
 
 func (q *Queries) RevokeRefreshFamily(ctx context.Context, arg RevokeRefreshFamilyParams) error {
-	_, err := q.db.Exec(ctx, revokeRefreshFamily, arg.FamilyID, arg.RevokedAt)
+	_, err := q.db.Exec(ctx, revokeRefreshFamily, arg.FamilyID, arg.RevokedAt, arg.UserID)
 	return err
 }

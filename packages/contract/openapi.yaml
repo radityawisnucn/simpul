@@ -377,8 +377,12 @@ components:
       properties:
         field:
           type: string
+          description: Request field name (e.g. email, password, displayName), or the header name X-Client when that header is missing or invalid.
         code:
           type: string
+          description: >-
+            Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON.
+            Not an enum so clients keep accepting codes added later.
     Problem:
       type: object
       required: [type, title, status, detail, code, requestId]

@@ -197,6 +197,28 @@ func TestRefresh_ExpiredDemoUser(t *testing.T) {
 	}
 }
 
+func TestMe_ExpiredDemoUser(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	exp := f.now.Add(time.Hour)
+	var u store.User
+	err := withTx(ctx, f.pool, func(q *store.Queries) error {
+		var err error
+		u, err = q.CreateDemoUser(ctx, store.CreateDemoUserParams{DisplayName: "Demo", DemoExpiresAt: &exp})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Me(ctx, u.ID); err != nil {
+		t.Fatalf("before expiry: %v", err)
+	}
+	*f.now = f.now.Add(2 * time.Hour)
+	if _, err := f.svc.Me(ctx, u.ID); !errors.Is(err, auth.ErrUnauthenticated) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestRefresh_ConcurrentSameToken(t *testing.T) {
 	f := newFixture(t)
 	a := f.register(t, "user@mail.com", auth.ClientWeb)

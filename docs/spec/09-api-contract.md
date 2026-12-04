@@ -194,7 +194,7 @@
 | 401 | REFRESH_REUSED | rotated refresh token used; family revoked |
 | 401 | OTP_INVALID | wrong or expired OTP |
 | 403 | ONBOARDING_REQUIRED | domain endpoint before onboarding |
-| 403 | FORBIDDEN | role check failed |
+| 403 | FORBIDDEN | role check failed, or the web cookie guard failed (missing `X-Requested-With: simpul` or wrong `Origin` on `/auth/refresh` and `/auth/logout`) |
 | 403 | DEMO_RESTRICTED | demo user calls password or delete endpoints |
 | 404 | NOT_FOUND | unknown or not owned |
 | 405 | METHOD_NOT_ALLOWED | known path, wrong HTTP method |
@@ -216,6 +216,8 @@
 | 500 | INTERNAL | unexpected server error; details are logged with the requestId, never returned |
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
 | 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
+
+Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`; a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
 
 ### 9.5 Contract governance
 

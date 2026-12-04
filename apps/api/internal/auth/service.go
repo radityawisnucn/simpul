@@ -171,7 +171,7 @@ func (s *Service) Refresh(ctx context.Context, raw string, c Client, ua string) 
 		if rt.RotatedAt != nil {
 			// Commit the revocation, then report the reuse.
 			reused = true
-			return q.RevokeRefreshFamily(ctx, store.RevokeRefreshFamilyParams{FamilyID: rt.FamilyID, RevokedAt: &now})
+			return q.RevokeRefreshFamily(ctx, store.RevokeRefreshFamilyParams{FamilyID: rt.FamilyID, RevokedAt: &now, UserID: rt.UserID})
 		}
 		if rt.RevokedAt != nil || !rt.ExpiresAt.After(now) || rt.Client != string(c) {
 			return ErrUnauthenticated
@@ -186,7 +186,7 @@ func (s *Service) Refresh(ctx context.Context, raw string, c Client, ua string) 
 		if u.IsDemo && u.DemoExpiresAt != nil && !u.DemoExpiresAt.After(now) {
 			return ErrUnauthenticated
 		}
-		if err := q.MarkRefreshRotated(ctx, store.MarkRefreshRotatedParams{ID: rt.ID, RotatedAt: &now}); err != nil {
+		if err := q.MarkRefreshRotated(ctx, store.MarkRefreshRotatedParams{ID: rt.ID, RotatedAt: &now, UserID: rt.UserID}); err != nil {
 			return err
 		}
 		sess, err = s.issue(ctx, q, u, rt.FamilyID, c, ua)
@@ -215,7 +215,7 @@ func (s *Service) Logout(ctx context.Context, raw string) error {
 			return err
 		}
 		now := s.now()
-		return q.RevokeRefreshFamily(ctx, store.RevokeRefreshFamilyParams{FamilyID: rt.FamilyID, RevokedAt: &now})
+		return q.RevokeRefreshFamily(ctx, store.RevokeRefreshFamilyParams{FamilyID: rt.FamilyID, RevokedAt: &now, UserID: rt.UserID})
 	})
 	if err != nil {
 		return fmt.Errorf("auth: logout: %w", err)
@@ -230,6 +230,9 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (Profile, error) {
 	}
 	if err != nil {
 		return Profile{}, fmt.Errorf("auth: me: %w", err)
+	}
+	if u.IsDemo && u.DemoExpiresAt != nil && !u.DemoExpiresAt.After(s.now()) {
+		return Profile{}, ErrUnauthenticated
 	}
 	return ProfileFromUser(u), nil
 }
