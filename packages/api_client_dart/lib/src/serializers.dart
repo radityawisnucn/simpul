@@ -14,22 +14,28 @@ import 'package:built_value/iso_8601_date_time_serializer.dart';
 import 'package:simpul_api/src/date_serializer.dart';
 import 'package:simpul_api/src/model/date.dart';
 
-import 'package:simpul_api/src/model/demo_session.dart';
 import 'package:simpul_api/src/model/field_error.dart';
 import 'package:simpul_api/src/model/health_status.dart';
+import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
 import 'package:simpul_api/src/model/problem.dart';
 import 'package:simpul_api/src/model/ratio.dart';
+import 'package:simpul_api/src/model/refresh_request.dart';
+import 'package:simpul_api/src/model/register_request.dart';
+import 'package:simpul_api/src/model/session.dart';
 
 part 'serializers.g.dart';
 
 @SerializersFor([
-  DemoSession,
   FieldError,
   HealthStatus,
+  LoginRequest,
   Me,
   Problem,
   Ratio,
+  RefreshRequest,
+  RegisterRequest,
+  Session,
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(

@@ -1,0 +1,39 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/app/auth_redirect.dart';
+import 'package:simpul_api/simpul_api.dart';
+
+import 'support/fake_auth_repository.dart';
+
+void main() {
+  final me = fakeMe();
+  final rows = <(String, AsyncValue<Me?>, String, String?)>[
+    ('loading goes to the splash', const AsyncLoading(), '/home', '/'),
+    ('loading stays on the splash', const AsyncLoading(), '/', null),
+    (
+      'signed out off the public set',
+      const AsyncData(null),
+      '/home',
+      '/welcome',
+    ),
+    ('signed out on the splash', const AsyncData(null), '/', '/welcome'),
+    ('signed out on login', const AsyncData(null), '/login', null),
+    ('signed out on register', const AsyncData(null), '/register', null),
+    ('signed in on welcome', AsyncData(me), '/welcome', '/home'),
+    ('signed in on login', AsyncData(me), '/login', '/home'),
+    ('signed in on the splash', AsyncData(me), '/', '/home'),
+    ('signed in on home', AsyncData(me), '/home', null),
+    (
+      'restore error counts as signed out',
+      AsyncError<Me?>(Exception('offline'), StackTrace.empty),
+      '/home',
+      '/welcome',
+    ),
+  ];
+
+  for (final (name, session, location, want) in rows) {
+    test(name, () {
+      expect(authRedirect(session: session, location: location), want);
+    });
+  }
+}

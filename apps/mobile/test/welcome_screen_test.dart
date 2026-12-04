@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:simpul/app/app.dart';
 import 'package:simpul/core/semantics_ids.dart';
+
+import 'support/fake_auth_repository.dart';
+import 'support/pump_app.dart';
 
 void main() {
   testWidgets('welcome shows try demo button and notice in Indonesian', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const ProviderScope(child: SimpulApp(locale: Locale('id'))),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, FakeAuthRepository());
 
     expect(find.text('Coba tanpa akun'), findsOneWidget);
     expect(
@@ -28,14 +26,21 @@ void main() {
       find.bySemanticsIdentifier(SemanticsIds.welcomeNoticeText),
       findsOneWidget,
     );
+    expect(textIn(SemanticsIds.welcomeLoginButton, 'Masuk'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.welcomeRegisterButton, 'Daftar'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('welcome shows English copy for en locale', (tester) async {
-    await tester.pumpWidget(
-      const ProviderScope(child: SimpulApp(locale: Locale('en'))),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, FakeAuthRepository(), locale: const Locale('en'));
 
     expect(find.text('Try without an account'), findsOneWidget);
+    expect(textIn(SemanticsIds.welcomeLoginButton, 'Log in'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.welcomeRegisterButton, 'Sign up'),
+      findsOneWidget,
+    );
   });
 }

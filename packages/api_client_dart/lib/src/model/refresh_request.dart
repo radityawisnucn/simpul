@@ -3,55 +3,57 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:simpul_api/src/model/me.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'demo_session.g.dart';
+part 'refresh_request.g.dart';
 
-/// DemoSession
+/// RefreshRequest
 ///
 /// Properties:
-/// * [user] 
+/// * [refreshToken] - Android only. Web sends the cookie instead.
 @BuiltValue()
-abstract class DemoSession implements Built<DemoSession, DemoSessionBuilder> {
-  @BuiltValueField(wireName: r'user')
-  Me get user;
+abstract class RefreshRequest implements Built<RefreshRequest, RefreshRequestBuilder> {
+  /// Android only. Web sends the cookie instead.
+  @BuiltValueField(wireName: r'refreshToken')
+  String? get refreshToken;
 
-  DemoSession._();
+  RefreshRequest._();
 
-  factory DemoSession([void updates(DemoSessionBuilder b)]) = _$DemoSession;
+  factory RefreshRequest([void updates(RefreshRequestBuilder b)]) = _$RefreshRequest;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(DemoSessionBuilder b) => b;
+  static void _defaults(RefreshRequestBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<DemoSession> get serializer => _$DemoSessionSerializer();
+  static Serializer<RefreshRequest> get serializer => _$RefreshRequestSerializer();
 }
 
-class _$DemoSessionSerializer implements PrimitiveSerializer<DemoSession> {
+class _$RefreshRequestSerializer implements PrimitiveSerializer<RefreshRequest> {
   @override
-  final Iterable<Type> types = const [DemoSession, _$DemoSession];
+  final Iterable<Type> types = const [RefreshRequest, _$RefreshRequest];
 
   @override
-  final String wireName = r'DemoSession';
+  final String wireName = r'RefreshRequest';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    DemoSession object, {
+    RefreshRequest object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'user';
-    yield serializers.serialize(
-      object.user,
-      specifiedType: const FullType(Me),
-    );
+    if (object.refreshToken != null) {
+      yield r'refreshToken';
+      yield serializers.serialize(
+        object.refreshToken,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
   Object serialize(
     Serializers serializers,
-    DemoSession object, {
+    RefreshRequest object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
@@ -62,19 +64,20 @@ class _$DemoSessionSerializer implements PrimitiveSerializer<DemoSession> {
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required DemoSessionBuilder result,
+    required RefreshRequestBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'user':
+        case r'refreshToken':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(Me),
-          ) as Me;
-          result.user.replace(valueDes);
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.refreshToken = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -85,12 +88,12 @@ class _$DemoSessionSerializer implements PrimitiveSerializer<DemoSession> {
   }
 
   @override
-  DemoSession deserialize(
+  RefreshRequest deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = DemoSessionBuilder();
+    final result = RefreshRequestBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

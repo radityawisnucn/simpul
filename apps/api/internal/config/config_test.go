@@ -12,14 +12,14 @@ func env(m map[string]string) func(string) string {
 }
 
 func TestLoad_RequiresDatabaseURL(t *testing.T) {
-	_, err := config.Load(env(nil))
+	_, err := config.Load(env(map[string]string{"JWT_SECRET": secret32}))
 	if err == nil || !strings.Contains(err.Error(), "DATABASE_URL") {
 		t.Fatalf("want error mentioning DATABASE_URL, got %v", err)
 	}
 }
 
 func TestLoad_Defaults(t *testing.T) {
-	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x"}))
+	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestLoad_Defaults(t *testing.T) {
 }
 
 func TestLoad_RejectsUnknownAppEnv(t *testing.T) {
-	_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "APP_ENV": "dev"}))
+	_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": "dev"}))
 	if err == nil {
 		t.Fatal("want error for APP_ENV=dev")
 	}
@@ -40,7 +40,7 @@ func TestLoad_RejectsUnknownAppEnv(t *testing.T) {
 
 func TestLoad_RejectsMalformedAppOrigin(t *testing.T) {
 	for _, origin := range []string{"https://app.example/", "https://app.example/path", "app.example", "ftp://app.example"} {
-		_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "APP_ORIGIN": origin}))
+		_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ORIGIN": origin}))
 		if err == nil || !strings.Contains(err.Error(), "APP_ORIGIN") {
 			t.Errorf("APP_ORIGIN=%q: want error mentioning APP_ORIGIN, got %v", origin, err)
 		}
@@ -49,7 +49,7 @@ func TestLoad_RejectsMalformedAppOrigin(t *testing.T) {
 
 func TestLoad_RequiresAppOriginOutsideLocal(t *testing.T) {
 	for _, appEnv := range []string{"staging", "prod"} {
-		_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "APP_ENV": appEnv}))
+		_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": appEnv}))
 		if err == nil || !strings.Contains(err.Error(), "APP_ORIGIN") {
 			t.Errorf("APP_ENV=%s without APP_ORIGIN: want error, got %v", appEnv, err)
 		}
@@ -57,8 +57,41 @@ func TestLoad_RequiresAppOriginOutsideLocal(t *testing.T) {
 }
 
 func TestLoad_AcceptsOriginWithPort(t *testing.T) {
-	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "APP_ENV": "prod", "APP_ORIGIN": "https://app.example:8443"}))
+	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": "prod", "APP_ORIGIN": "https://app.example:8443"}))
 	if err != nil || c.AppOrigin != "https://app.example:8443" {
 		t.Fatalf("got %+v, %v", c, err)
+	}
+}
+
+const secret32 = "0123456789abcdef0123456789abcdef"
+
+func TestLoad_JWTSecret(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://x"}
+	if _, err := config.Load(env(base)); err == nil || !strings.Contains(err.Error(), "JWT_SECRET") {
+		t.Fatalf("missing secret: want JWT_SECRET error, got %v", err)
+	}
+	base["JWT_SECRET"] = secret32[:31]
+	if _, err := config.Load(env(base)); err == nil || !strings.Contains(err.Error(), "JWT_SECRET") {
+		t.Fatalf("31 bytes: want JWT_SECRET error, got %v", err)
+	}
+	base["JWT_SECRET"] = secret32
+	c, err := config.Load(env(base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(c.JWTSecret) != secret32 {
+		t.Fatalf("JWTSecret = %q", c.JWTSecret)
+	}
+}
+
+func TestLoad_CookieSecure(t *testing.T) {
+	for appEnv, want := range map[string]bool{"local": false, "staging": true, "prod": true} {
+		c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": appEnv, "APP_ORIGIN": "https://app.example"}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.CookieSecure != want {
+			t.Errorf("APP_ENV=%s: CookieSecure = %v, want %v", appEnv, c.CookieSecure, want)
+		}
 	}
 }

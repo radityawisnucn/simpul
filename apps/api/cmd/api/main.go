@@ -13,6 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
@@ -48,8 +49,10 @@ func run() error {
 		return err
 	}
 
+	tokens := auth.NewTokens(cfg.JWTSecret, time.Now)
+	authSvc := auth.NewService(pool, tokens, time.Now)
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Demo: demo.NewService(pool, time.Now),
+		Auth: authSvc, Tokens: tokens, Demo: demo.NewService(pool, authSvc, time.Now), CookieSecure: cfg.CookieSecure,
 	}))
 	errc := make(chan error, 1)
 	go func() {

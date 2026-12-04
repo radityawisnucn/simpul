@@ -3,7 +3,7 @@
 Personal finance tracker: accounts × envelopes (cell model), double-entry journal, budget periods,
 wealth, bills & recurring, member cards. Go API + Flutter (Android APK, PWA for iOS/desktop).
 
-Status: **TKT-01 merged; TKT-02 (local walking skeleton) on branch `tkt-02-walking-skeleton`**. Hosting is deferred to TKT-02D (D-54). Next: TKT-03, guided step by step with `docs/ARCHITECTURE-GUIDE.md`. Start each new session by reading `docs/HANDOFF.md`.
+Status: **TKT-02 merged; TKT-03 (email auth) on branch `tkt-03-email-auth`**. Hosting is deferred to TKT-02D (D-54). Next: TKT-04, guided step by step with `docs/ARCHITECTURE-GUIDE.md`. Start each new session by reading `docs/HANDOFF.md`.
 Design system is PAUSED (D-51): ignore `docs/design/`, use plain unstyled Flutter widgets until the owner resumes it.
 
 ## Where things are
@@ -20,7 +20,7 @@ Design system is PAUSED (D-51): ignore `docs/design/`, use plain unstyled Flutte
 - generate: `make generate` (oapi-codegen, sqlc, dart client)
 - mobile: `cd apps/mobile && flutter analyze && flutter test && flutter run`
 - web: `flutter build web --release`, serve `build/web` on port 5050 (APP_ORIGIN; macOS AirPlay owns 5000)
-- stack: `make stack-up` / `make stack-down` (api image + Postgres from `infra/docker-compose.yml`, api on 127.0.0.1:18080; set POSTGRES_PASSWORD in `infra/.env`); `make infra-test` smoke-tests the image
+- stack: `make stack-up` / `make stack-down` (api image + Postgres from `infra/docker-compose.yml`, api on 127.0.0.1:18080; set POSTGRES_PASSWORD and JWT_SECRET in `infra/.env`); `make infra-test` smoke-tests the image
 - all: `make lint test` from the root
 
 ## Hard rules

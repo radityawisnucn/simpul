@@ -8,8 +8,10 @@
 - **Money:** `{ "amountMinor": 1850000, "currency": "IDR" }`. Integers only.
 - **Decimals** (quantity, prices, rates): strings, for example `"0.12500000"`, `"18412.0000000000"`.
 - **Dates:** `occurredAt` RFC 3339 with offset; calendar dates `YYYY-MM-DD` interpreted in the user's timezone.
-- **Auth:** Android sends `Authorization: Bearer <access>`; web sends the access token the same way and relies on the refresh cookie only for `/auth/refresh` and `/auth/logout`. Every request sends `X-Client: android` or `X-Client: web`.
-- **CSRF (web):** cookie endpoints require `X-Requested-With: simpul` and an `Origin` equal to the allowed app origin.
+- **Auth:** Android sends `Authorization: Bearer <access>`; web sends the access token the same way and relies on the refresh cookie only for `/auth/refresh` and `/auth/logout`. Every request sends `X-Client: android` or `X-Client: web`; it is required on `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` and `/auth/demo`, because it decides where the refresh token travels.
+- **Refresh cookie (web):** `simpul_refresh`, `HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth`, `Secure` in every environment except `APP_ENV=local`. Android never receives it; it gets `refreshToken` in the body instead.
+- **CSRF (web):** the cookie endpoints (`/auth/refresh`, `/auth/logout`) require `X-Requested-With: simpul` and an `Origin` equal to the allowed app origin, else 403 `FORBIDDEN`.
+- **Caching:** every `/auth/*` response carries `Cache-Control: no-store`.
 - **Idempotency:** `Idempotency-Key: <uuid>` required on every endpoint that creates a journal or completes onboarding.
 - **Pagination:** `?limit=20&cursor=<opaque>`; response `{ "items": [...], "nextCursor": "..." | null }`.
 - **Errors:** `application/problem+json` with `type`, `title`, `status`, `detail` (English), `code`, `requestId`, optional `errors` (field list).
@@ -23,7 +25,7 @@
 | POST /auth/register | register with email | public | no |
 | POST /auth/login | login with email | public | no |
 | POST /auth/google | sign in with Google ID token | public | no |
-| POST /auth/demo | start demo workspace | public | no |
+| POST /auth/demo | start demo workspace (returns a session) | public | no |
 | POST /auth/refresh | rotate refresh token | refresh | no |
 | POST /auth/logout | revoke family | refresh | no |
 | POST /auth/password/forgot | send OTP (always 202) | public | no |
@@ -88,6 +90,23 @@
 "onboarded" = authenticated and is_onboarded; otherwise 403 ONBOARDING_REQUIRED.
 
 ### 9.3 Payload shapes (key endpoints)
+
+```json
+// POST /auth/register   (X-Client required)
+{ "email": "rani@example.com", "password": "min 10 chars", "displayName": "Rani" }
+// POST /auth/login      (same errors for unknown email and wrong password: 401 INVALID_CREDENTIALS)
+{ "email": "rani@example.com", "password": "..." }
+// POST /auth/refresh and /auth/logout: Android body below; web sends no body, the cookie travels itself
+{ "refreshToken": "opaque" }
+
+// 201 (register, demo) or 200 (login, refresh): Session
+{
+  "accessToken": "jwt",
+  "accessTokenExpiresAt": "2026-12-04T10:15:00Z",
+  "refreshToken": "opaque",   // Android only; web omits it and gets Set-Cookie: simpul_refresh=...
+  "user": { "id": "uuid", "displayName": "Rani", "email": "rani@example.com", "isOnboarded": false, "isDemo": false }
+}
+```
 
 ```json
 // POST /journals/expense
@@ -175,7 +194,7 @@
 | 401 | REFRESH_REUSED | rotated refresh token used; family revoked |
 | 401 | OTP_INVALID | wrong or expired OTP |
 | 403 | ONBOARDING_REQUIRED | domain endpoint before onboarding |
-| 403 | FORBIDDEN | role check failed |
+| 403 | FORBIDDEN | role check failed, or the web cookie guard failed (missing `X-Requested-With: simpul` or wrong `Origin` on `/auth/refresh` and `/auth/logout`) |
 | 403 | DEMO_RESTRICTED | demo user calls password or delete endpoints |
 | 404 | NOT_FOUND | unknown or not owned |
 | 405 | METHOD_NOT_ALLOWED | known path, wrong HTTP method |
@@ -197,6 +216,8 @@
 | 500 | INTERNAL | unexpected server error; details are logged with the requestId, never returned |
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
 | 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
+
+Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`; a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
 
 ### 9.5 Contract governance
 

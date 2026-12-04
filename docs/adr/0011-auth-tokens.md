@@ -17,3 +17,6 @@ No tokens readable by page scripts on web; simple user table; adding Apple later
 
 ## Alternatives
 Long-lived JWT (rejected: not revocable); localStorage tokens (rejected: XSS); separate identities table (rejected: simplicity).
+
+## Amendment (2026-12-04, TKT-03)
+The web refresh cookie is named `simpul_refresh`, is host-only (no `Domain` attribute) and has Path `/api/v1/auth`. `Secure` is omitted only when `APP_ENV=local`, because local development runs over `http://localhost`. Local web must therefore call the API via `localhost`, not `127.0.0.1`, so the cookie host matches.

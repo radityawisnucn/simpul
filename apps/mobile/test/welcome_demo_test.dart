@@ -4,21 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/app.dart';
 import 'package:simpul/core/semantics_ids.dart';
-import 'package:simpul/features/welcome/data/demo_repository.dart';
+import 'package:simpul/features/auth/data/auth_repository.dart';
 
-class _FakeDemoRepository implements DemoRepository {
-  _FakeDemoRepository(this._result);
+import 'support/fake_auth_repository.dart';
 
-  final Future<String> Function() _result;
-
-  @override
-  Future<String> startDemo() => _result();
-}
-
-Future<void> _pump(WidgetTester tester, DemoRepository repo) async {
+Future<void> _pump(WidgetTester tester, AuthRepository repo) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [demoRepositoryProvider.overrideWithValue(repo)],
+      overrides: [authRepositoryProvider.overrideWithValue(repo)],
       child: const SimpulApp(locale: Locale('id')),
     ),
   );
@@ -26,18 +19,17 @@ Future<void> _pump(WidgetTester tester, DemoRepository repo) async {
 }
 
 void main() {
-  testWidgets('demo button shows demo name', (tester) async {
-    await _pump(tester, _FakeDemoRepository(() async => 'Demo'));
+  testWidgets('welcome demo signs in and lands on home', (tester) async {
+    await _pump(tester, FakeAuthRepository(() async => fakeSession()));
 
     await tester.tap(
       find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
     );
     await tester.pumpAndSettle();
 
-    final name = find.bySemanticsIdentifier(SemanticsIds.welcomeDemoNameText);
-    expect(name, findsOneWidget);
+    final greeting = find.bySemanticsIdentifier(SemanticsIds.homeGreetingText);
     expect(
-      find.descendant(of: name, matching: find.text('Demo')),
+      find.descendant(of: greeting, matching: find.text('Halo, Demo')),
       findsOneWidget,
     );
   });
@@ -45,7 +37,7 @@ void main() {
   testWidgets('demo button shows error when API fails', (tester) async {
     await _pump(
       tester,
-      _FakeDemoRepository(
+      FakeAuthRepository(
         () async => throw DioException.connectionError(
           requestOptions: RequestOptions(path: '/auth/demo'),
           reason: 'refused',
@@ -68,7 +60,12 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
-    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    final button = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
+        matching: find.byType(FilledButton),
+      ),
+    );
     expect(
       button.onPressed,
       isNotNull,
