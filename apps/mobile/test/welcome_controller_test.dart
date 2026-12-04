@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
+import 'package:simpul/features/auth/presentation/session_controller.dart';
 import 'package:simpul/features/welcome/presentation/welcome_controller.dart';
 
 import 'support/fake_auth_repository.dart';
@@ -26,7 +27,11 @@ void main() {
       await Future.wait([first, second]);
 
       expect(repo.demoCalls, 1);
-      expect(container.read(welcomeControllerProvider).value, 'Demo');
+      expect(container.read(welcomeControllerProvider).hasValue, isTrue);
+      expect(
+        container.read(sessionControllerProvider).value?.displayName,
+        'Demo',
+      );
     },
   );
 }

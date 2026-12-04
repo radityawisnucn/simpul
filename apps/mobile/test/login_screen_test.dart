@@ -12,8 +12,8 @@ Future<void> _submit(WidgetTester tester, AuthRepository repo) async {
   await pumpApp(tester, repo);
   await tester.tap(byId(SemanticsIds.welcomeLoginButton));
   await tester.pumpAndSettle();
-  await enter(tester, SemanticsIds.loginEmailField, 'a@example.com');
-  await enter(tester, SemanticsIds.loginPasswordField, 'correct horse battery');
+  await enter(tester, SemanticsIds.loginEmailInput, 'a@example.com');
+  await enter(tester, SemanticsIds.loginPasswordInput, 'correct horse battery');
   await tester.tap(byId(SemanticsIds.loginSubmitButton));
   await tester.pump();
 }
@@ -57,22 +57,36 @@ void main() {
     expect(repo.loginCalls, 1);
   });
 
-  testWidgets('a short password is rejected without calling the API', (
-    tester,
-  ) async {
-    final repo = FakeAuthRepository();
+  testWidgets('login only checks that fields are filled', (tester) async {
+    final repo = FakeAuthRepository(
+      () => throw UnimplementedError(),
+      () async => throw problemError(401, 'INVALID_CREDENTIALS'),
+    );
     await pumpApp(tester, repo);
     await tester.tap(byId(SemanticsIds.welcomeLoginButton));
     await tester.pumpAndSettle();
-    await enter(tester, SemanticsIds.loginEmailField, 'a@example.com');
-    await enter(tester, SemanticsIds.loginPasswordField, 'short');
     await tester.tap(byId(SemanticsIds.loginSubmitButton));
     await tester.pumpAndSettle();
-
-    expect(repo.loginCalls, 0);
     expect(
-      textIn(SemanticsIds.loginErrorText, 'Email atau kata sandi salah.'),
+      textIn(SemanticsIds.loginEmailInput, 'Wajib diisi.'),
       findsOneWidget,
     );
+    expect(repo.loginCalls, 0);
+
+    await enter(tester, SemanticsIds.loginEmailInput, 'a@example.com');
+    await enter(tester, SemanticsIds.loginPasswordInput, 'short');
+    await tester.tap(byId(SemanticsIds.loginSubmitButton));
+    await tester.pumpAndSettle();
+    expect(repo.loginCalls, 1);
+  });
+
+  testWidgets('login back button lands on welcome', (tester) async {
+    await pumpApp(tester, FakeAuthRepository());
+    await tester.tap(byId(SemanticsIds.welcomeLoginButton));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(SemanticsIds.loginBackButton));
+    await tester.pumpAndSettle();
+
+    expect(byId(SemanticsIds.welcomeTryDemoButton), findsOneWidget);
   });
 }

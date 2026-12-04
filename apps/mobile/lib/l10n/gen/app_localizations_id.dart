@@ -28,6 +28,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get register => 'Daftar';
 
   @override
+  String get back => 'Kembali';
+
+  @override
   String get logout => 'Keluar';
 
   @override

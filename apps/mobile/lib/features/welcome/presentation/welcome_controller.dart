@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/session_controller.dart';
 
-/// Demo name once started; null before the first tap.
-class WelcomeController extends AsyncNotifier<String?> {
+/// Starts a demo session; the router then leaves welcome.
+class WelcomeController extends AsyncNotifier<void> {
   @override
-  Future<String?> build() async => null;
+  Future<void> build() async {}
 
   Future<void> startDemo() async {
     // Two taps in one frame would otherwise create two demo users.
@@ -15,10 +15,9 @@ class WelcomeController extends AsyncNotifier<String?> {
     state = await AsyncValue.guard(() async {
       final session = await ref.read(authRepositoryProvider).startDemo();
       await ref.read(sessionControllerProvider.notifier).signedIn(session);
-      return session.user.displayName;
     });
   }
 }
 
 final welcomeControllerProvider =
-    AsyncNotifierProvider<WelcomeController, String?>(WelcomeController.new);
+    AsyncNotifierProvider<WelcomeController, void>(WelcomeController.new);

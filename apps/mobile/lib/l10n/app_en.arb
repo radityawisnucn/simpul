@@ -6,6 +6,7 @@
   "errorGeneric": "Could not reach the server. Try again.",
   "login": "Log in",
   "register": "Sign up",
+  "back": "Back",
   "logout": "Log out",
   "fieldEmail": "Email",
   "fieldPassword": "Password",

@@ -6,6 +6,7 @@
   "errorGeneric": "Gagal terhubung ke server. Coba lagi.",
   "login": "Masuk",
   "register": "Daftar",
+  "back": "Kembali",
   "logout": "Keluar",
   "fieldEmail": "Email",
   "fieldPassword": "Kata sandi",

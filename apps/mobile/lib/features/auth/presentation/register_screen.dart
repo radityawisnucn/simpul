@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'auth_messages.dart';
-import 'login_screen.dart' show minPasswordLength;
 import 'register_controller.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -21,12 +20,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   Map<String, String> _clientErrors = const {};
 
+  /// Fields edited since the last submit; their errors are stale.
+  Set<String> _edited = {};
+
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  void _markEdited(String field) {
+    if (!_edited.contains(field)) setState(() => _edited.add(field));
   }
 
   void _submit(AppLocalizations l10n) {
@@ -40,6 +46,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         if (password.runes.length < minPasswordLength)
           'password': l10n.passwordTooShort,
       };
+      _edited = {};
     });
     if (_clientErrors.isNotEmpty) return;
     ref
@@ -60,13 +67,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       // Shown generically so the form does not reveal which emails exist.
       'EMAIL_TAKEN': l10n.registerFailed,
     }, serverFields);
-    String? errorFor(String field) =>
-        _clientErrors[field] ?? serverFields[field];
+    String? errorFor(String field) => _edited.contains(field)
+        ? null
+        : _clientErrors[field] ?? serverFields[field];
 
     return Scaffold(
       appBar: AppBar(
+        leading: Semantics(
+          identifier: SemanticsIds.registerBackButton,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: l10n.back,
+            onPressed: () => context.go('/welcome'),
+          ),
+        ),
         title: Text(l10n.register),
-        automaticallyImplyLeading: false,
       ),
       body: SafeArea(
         child: ListView(
@@ -76,9 +91,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               child: Column(
                 children: [
                   Semantics(
-                    identifier: SemanticsIds.registerNameField,
+                    identifier: SemanticsIds.registerNameInput,
                     child: TextField(
                       controller: _name,
+                      onChanged: (_) => _markEdited('displayName'),
                       textCapitalization: TextCapitalization.words,
                       autofillHints: const [AutofillHints.name],
                       decoration: InputDecoration(
@@ -89,9 +105,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                   const SizedBox(height: 16),
                   Semantics(
-                    identifier: SemanticsIds.registerEmailField,
+                    identifier: SemanticsIds.registerEmailInput,
                     child: TextField(
                       controller: _email,
+                      onChanged: (_) => _markEdited('email'),
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       decoration: InputDecoration(
@@ -102,9 +119,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                   const SizedBox(height: 16),
                   Semantics(
-                    identifier: SemanticsIds.registerPasswordField,
+                    identifier: SemanticsIds.registerPasswordInput,
                     child: TextField(
                       controller: _password,
+                      onChanged: (_) => _markEdited('password'),
                       obscureText: true,
                       autofillHints: const [AutofillHints.newPassword],
                       onSubmitted: (_) => _submit(l10n),

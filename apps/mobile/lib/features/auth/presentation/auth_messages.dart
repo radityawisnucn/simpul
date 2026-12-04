@@ -1,6 +1,9 @@
 import '../../../core/api_error.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
+/// Server minimum (auth/password.go), counted in runes like the server.
+const minPasswordLength = 10;
+
 /// Copy for one server field error (`FieldError.code`).
 String fieldMessage(AppLocalizations l10n, String field, String code) =>
     switch ((field, code)) {

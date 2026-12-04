@@ -7,16 +7,18 @@ abstract final class SemanticsIds {
   static const welcomeErrorText = 'welcome.error.text';
   static const welcomeNoticeText = 'welcome.notice.text';
 
-  static const loginEmailField = 'login.email.field';
-  static const loginPasswordField = 'login.password.field';
+  static const loginEmailInput = 'login.email.input';
+  static const loginPasswordInput = 'login.password.input';
   static const loginSubmitButton = 'login.submit.button';
+  static const loginBackButton = 'login.back.button';
   static const loginToRegisterButton = 'login.toRegister.button';
   static const loginErrorText = 'login.error.text';
 
-  static const registerNameField = 'register.name.field';
-  static const registerEmailField = 'register.email.field';
-  static const registerPasswordField = 'register.password.field';
+  static const registerNameInput = 'register.name.input';
+  static const registerEmailInput = 'register.email.input';
+  static const registerPasswordInput = 'register.password.input';
   static const registerSubmitButton = 'register.submit.button';
+  static const registerBackButton = 'register.back.button';
   static const registerToLoginButton = 'register.toLogin.button';
   static const registerErrorText = 'register.error.text';
 

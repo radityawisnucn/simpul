@@ -134,6 +134,12 @@ abstract class AppLocalizations {
   /// **'Sign up'**
   String get register;
 
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
   /// No description provided for @logout.
   ///
   /// In en, this message translates to:

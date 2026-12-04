@@ -7,9 +7,6 @@ import '../../../l10n/gen/app_localizations.dart';
 import 'auth_messages.dart';
 import 'login_controller.dart';
 
-/// Server minimum; anything shorter cannot match an account.
-const minPasswordLength = 10;
-
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -21,13 +18,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   Map<String, String> _clientErrors = const {};
-  String? _clientFormError;
+
+  /// Fields edited since the last submit; their errors are stale.
+  Set<String> _edited = {};
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  void _markEdited(String field) {
+    if (!_edited.contains(field)) setState(() => _edited.add(field));
   }
 
   void _submit(AppLocalizations l10n) {
@@ -38,12 +41,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         if (email.isEmpty) 'email': l10n.fieldRequired,
         if (password.isEmpty) 'password': l10n.fieldRequired,
       };
-      _clientFormError =
-          _clientErrors.isEmpty && password.runes.length < minPasswordLength
-          ? l10n.loginInvalid
-          : null;
+      _edited = {};
     });
-    if (_clientErrors.isNotEmpty || _clientFormError != null) return;
+    if (_clientErrors.isNotEmpty) return;
     ref
         .read(loginControllerProvider.notifier)
         .submit(email: email, password: password);
@@ -57,14 +57,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       'email',
       'password',
     });
-    final formError =
-        _clientFormError ??
-        formMessage(l10n, state.error, {
-          'INVALID_CREDENTIALS': l10n.loginInvalid,
-        }, serverFields);
+    final formError = formMessage(l10n, state.error, {
+      'INVALID_CREDENTIALS': l10n.loginInvalid,
+    }, serverFields);
+
+    String? errorFor(String field) => _edited.contains(field)
+        ? null
+        : _clientErrors[field] ?? serverFields[field];
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.login), automaticallyImplyLeading: false),
+      appBar: AppBar(
+        leading: Semantics(
+          identifier: SemanticsIds.loginBackButton,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: l10n.back,
+            onPressed: () => context.go('/welcome'),
+          ),
+        ),
+        title: Text(l10n.login),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -73,31 +85,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 children: [
                   Semantics(
-                    identifier: SemanticsIds.loginEmailField,
+                    identifier: SemanticsIds.loginEmailInput,
                     child: TextField(
                       controller: _email,
+                      onChanged: (_) => _markEdited('email'),
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       decoration: InputDecoration(
                         labelText: l10n.fieldEmail,
-                        errorText:
-                            _clientErrors['email'] ?? serverFields['email'],
+                        errorText: errorFor('email'),
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
                   Semantics(
-                    identifier: SemanticsIds.loginPasswordField,
+                    identifier: SemanticsIds.loginPasswordInput,
                     child: TextField(
                       controller: _password,
+                      onChanged: (_) => _markEdited('password'),
                       obscureText: true,
                       autofillHints: const [AutofillHints.password],
                       onSubmitted: (_) => _submit(l10n),
                       decoration: InputDecoration(
                         labelText: l10n.fieldPassword,
-                        errorText:
-                            _clientErrors['password'] ??
-                            serverFields['password'],
+                        errorText: errorFor('password'),
                       ),
                     ),
                   ),

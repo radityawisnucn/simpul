@@ -28,6 +28,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get register => 'Sign up';
 
   @override
+  String get back => 'Back';
+
+  @override
   String get logout => 'Log out';
 
   @override
