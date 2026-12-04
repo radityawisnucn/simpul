@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
 	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
@@ -61,8 +62,8 @@ func TestPostAuthDemo_TwoCallsTwoUsers(t *testing.T) {
 
 type failingDemo struct{}
 
-func (failingDemo) StartDemo(context.Context) (demo.Profile, error) {
-	return demo.Profile{}, errors.New(`ERROR: relation "users" does not exist (SQLSTATE 42P01)`)
+func (failingDemo) StartDemo(context.Context) (auth.Profile, error) {
+	return auth.Profile{}, errors.New(`ERROR: relation "users" does not exist (SQLSTATE 42P01)`)
 }
 
 func TestPostAuthDemo_DatabaseError(t *testing.T) {

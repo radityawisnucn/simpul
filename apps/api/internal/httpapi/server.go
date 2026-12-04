@@ -7,7 +7,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 )
 
 // server implements StrictServerInterface. Handlers only map DTOs; rules live in services.
@@ -36,7 +36,7 @@ func (s *server) GetHealthReady(ctx context.Context, _ GetHealthReadyRequestObje
 }
 
 type DemoStarter interface {
-	StartDemo(ctx context.Context) (demo.Profile, error)
+	StartDemo(ctx context.Context) (auth.Profile, error)
 }
 
 func (s *server) PostAuthDemo(ctx context.Context, _ PostAuthDemoRequestObject) (PostAuthDemoResponseObject, error) {
@@ -47,7 +47,7 @@ func (s *server) PostAuthDemo(ctx context.Context, _ PostAuthDemoRequestObject) 
 	return PostAuthDemo201JSONResponse{Body: DemoSession{User: toMe(p)}}, nil
 }
 
-func toMe(p demo.Profile) Me {
+func toMe(p auth.Profile) Me {
 	me := Me{
 		Id:            p.ID,
 		DisplayName:   p.DisplayName,
