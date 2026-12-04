@@ -19,7 +19,7 @@ Future<void> _pump(WidgetTester tester, AuthRepository repo) async {
 }
 
 void main() {
-  testWidgets('demo button shows demo name', (tester) async {
+  testWidgets('welcome demo signs in and lands on home', (tester) async {
     await _pump(tester, FakeAuthRepository(() async => fakeSession()));
 
     await tester.tap(
@@ -27,10 +27,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final name = find.bySemanticsIdentifier(SemanticsIds.welcomeDemoNameText);
-    expect(name, findsOneWidget);
+    final greeting = find.bySemanticsIdentifier(SemanticsIds.homeGreetingText);
     expect(
-      find.descendant(of: name, matching: find.text('Demo')),
+      find.descendant(of: greeting, matching: find.text('Halo, Demo')),
       findsOneWidget,
     );
   });
@@ -61,7 +60,12 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
-    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    final button = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
+        matching: find.byType(FilledButton),
+      ),
+    );
     expect(
       button.onPressed,
       isNotNull,

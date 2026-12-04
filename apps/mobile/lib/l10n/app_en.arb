@@ -3,5 +3,29 @@
   "appTitle": "Simpul",
   "welcomeTryDemo": "Try without an account",
   "welcomeNotice": "Personal finance tracker. Not a bank. No real money moves.",
-  "errorGeneric": "Could not reach the server. Try again."
+  "errorGeneric": "Could not reach the server. Try again.",
+  "login": "Log in",
+  "register": "Sign up",
+  "logout": "Log out",
+  "fieldEmail": "Email",
+  "fieldPassword": "Password",
+  "fieldName": "Name",
+  "loginToRegister": "No account yet? Sign up",
+  "registerToLogin": "Already have an account? Log in",
+  "loginInvalid": "Wrong email or password.",
+  "registerFailed": "Could not sign up with this email.",
+  "passwordTooShort": "Password must be at least 10 characters.",
+  "passwordTooCommon": "This password is too common. Choose another.",
+  "passwordTooLong": "Password is too long.",
+  "emailInvalid": "Enter a valid email address.",
+  "nameRequired": "Enter your name.",
+  "nameTooLong": "Name is too long.",
+  "fieldRequired": "Required.",
+  "fieldInvalid": "Check this field.",
+  "homeGreeting": "Hi, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  }
 }

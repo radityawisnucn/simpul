@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul_api/simpul_api.dart';
 
@@ -13,12 +14,42 @@ AuthSession fakeSession({String displayName = 'Demo'}) => AuthSession(
   user: fakeMe(displayName: displayName),
 );
 
-/// Signed out at start; only the demo call is scripted.
+/// A failed API call carrying a problem+json body.
+DioException problemError(
+  int status,
+  String code, {
+  List<Map<String, String>> errors = const [],
+}) {
+  final request = RequestOptions(path: '/auth');
+  return DioException.badResponse(
+    statusCode: status,
+    requestOptions: request,
+    response: Response(
+      requestOptions: request,
+      statusCode: status,
+      data: {'status': status, 'code': code, 'errors': errors},
+    ),
+  );
+}
+
+Future<AuthSession> _unscripted() => throw UnimplementedError();
+
+/// Signed out at start unless [restored] is given; calls are scripted.
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository(this.demo);
+  FakeAuthRepository([
+    this.demo = _unscripted,
+    this.onLogin = _unscripted,
+    this.onRegister = _unscripted,
+  ]);
 
   final Future<AuthSession> Function() demo;
+  final Future<AuthSession> Function() onLogin;
+  final Future<AuthSession> Function() onRegister;
+  AuthSession? restored;
+  Object? restoreError;
   int demoCalls = 0;
+  int loginCalls = 0;
+  int logoutCalls = 0;
 
   @override
   Future<AuthSession> startDemo() {
@@ -27,21 +58,27 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthSession?> restore() async => null;
+  Future<AuthSession?> restore() async {
+    if (restoreError case final e?) throw e;
+    return restored;
+  }
 
   @override
-  Future<void> logout() async {}
+  Future<void> logout() async {
+    logoutCalls++;
+    restored = null;
+  }
 
   @override
-  Future<AuthSession> login({
-    required String email,
-    required String password,
-  }) => throw UnimplementedError();
+  Future<AuthSession> login({required String email, required String password}) {
+    loginCalls++;
+    return onLogin();
+  }
 
   @override
   Future<AuthSession> register({
     required String email,
     required String password,
     required String displayName,
-  }) => throw UnimplementedError();
+  }) => onRegister();
 }

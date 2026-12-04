@@ -1,0 +1,37 @@
+import '../../../core/api_error.dart';
+import '../../../l10n/gen/app_localizations.dart';
+
+/// Copy for one server field error (`FieldError.code`).
+String fieldMessage(AppLocalizations l10n, String field, String code) =>
+    switch ((field, code)) {
+      ('password', 'TOO_SHORT') => l10n.passwordTooShort,
+      ('password', 'TOO_COMMON') => l10n.passwordTooCommon,
+      ('password', 'TOO_LONG') => l10n.passwordTooLong,
+      ('email', _) => l10n.emailInvalid,
+      ('displayName', 'REQUIRED') => l10n.nameRequired,
+      ('displayName', 'TOO_LONG') => l10n.nameTooLong,
+      _ => l10n.fieldInvalid,
+    };
+
+/// Server field errors for the [shown] fields, as copy.
+Map<String, String> shownFieldErrors(
+  AppLocalizations l10n,
+  Object? error,
+  Set<String> shown,
+) => {
+  if (error != null)
+    for (final MapEntry(:key, :value) in fieldErrors(error).entries)
+      if (shown.contains(key)) key: fieldMessage(l10n, key, value),
+};
+
+/// Form-level copy: [known] maps problem codes; field errors shown under
+/// their field need none; anything else (network included) is generic.
+String? formMessage(
+  AppLocalizations l10n,
+  Object? error,
+  Map<String, String> known,
+  Map<String, String> shownFields,
+) {
+  if (error == null || shownFields.isNotEmpty) return null;
+  return known[problemCode(error)] ?? l10n.errorGeneric;
+}

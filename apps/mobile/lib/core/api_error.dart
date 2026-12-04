@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
-/// The problem+json `code` of a failed API call, or null for anything else.
-String? problemCode(Object error) {
+/// The problem+json body of a failed API call, or null for anything else.
+Map<Object?, Object?>? _problem(Object error) {
   if (error is! DioException) return null;
   var data = error.response?.data;
   if (data is String && data.isNotEmpty) {
@@ -13,5 +13,22 @@ String? problemCode(Object error) {
       return null;
     }
   }
-  return data is Map && data['code'] is String ? data['code'] as String : null;
+  return data is Map ? data : null;
+}
+
+/// The problem+json `code` of a failed API call, or null for anything else.
+String? problemCode(Object error) {
+  final code = _problem(error)?['code'];
+  return code is String ? code : null;
+}
+
+/// `field → code` from a VALIDATION_FAILED problem's `errors`; empty otherwise.
+Map<String, String> fieldErrors(Object error) {
+  final errors = _problem(error)?['errors'];
+  return {
+    if (errors is List)
+      for (final e in errors)
+        if (e is Map && e['field'] is String && e['code'] is String)
+          e['field'] as String: e['code'] as String,
+  };
 }
