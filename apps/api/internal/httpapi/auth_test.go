@@ -293,3 +293,49 @@ func TestMe(t *testing.T) {
 	wantProblem(t, send(e.r, http.MethodGet, "/api/v1/auth/me", "", "Authorization", "Bearer "+access),
 		http.StatusUnauthorized, "UNAUTHENTICATED")
 }
+
+func TestNoStore_OnBinderErrors(t *testing.T) {
+	e := newAuthEnv(t, true)
+	w := send(e.r, http.MethodPost, "/api/v1/auth/login", `{"email":"a@b.c","password":"x"}`)
+	wantProblem(t, w, http.StatusBadRequest, "VALIDATION_FAILED")
+	if cc := w.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Fatalf("Cache-Control = %q", cc)
+	}
+}
+
+// meMustNotRun fails the test if a request reaches the handler: the middleware alone must reject.
+type meMustNotRun struct {
+	httpapi.AuthService
+	t *testing.T
+}
+
+func (m meMustNotRun) Me(context.Context, uuid.UUID) (auth.Profile, error) {
+	m.t.Error("Me called: requireUser let the request through")
+	return auth.Profile{}, auth.ErrUnauthenticated
+}
+
+func TestRequireUser_RejectsBeforeHandler(t *testing.T) {
+	now := time.Now()
+	tokens := auth.NewTokens([]byte("test-secret-test-secret-test-secret"), func() time.Time { return now })
+	expired, _, err := auth.NewTokens([]byte("test-secret-test-secret-test-secret"),
+		func() time.Time { return now.Add(-auth.AccessTTL - time.Second) }).IssueAccess(uuid.New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httpapi.NewRouter(httpapi.Deps{
+		Logger:    slog.New(slog.NewJSONHandler(io.Discard, nil)),
+		AppOrigin: appOrigin,
+		Ready:     func(context.Context) error { return nil },
+		Auth:      meMustNotRun{t: t},
+		Tokens:    tokens,
+	})
+	for name, h := range map[string][]string{
+		"no header": nil,
+		"garbage":   {"Authorization", "Bearer x"},
+		"expired":   {"Authorization", "Bearer " + expired},
+	} {
+		t.Run(name, func(t *testing.T) {
+			wantProblem(t, send(r, http.MethodGet, "/api/v1/auth/me", "", h...), http.StatusUnauthorized, "UNAUTHENTICATED")
+		})
+	}
+}

@@ -38,7 +38,7 @@ func NewRouter(deps Deps) *gin.Engine {
 		writeProblem(c, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", c.Request.Method+" is not allowed here")
 	})
 
-	api := r.Group(basePath)
+	api := r.Group(basePath, noStore)
 	api.GET("/openapi.yaml", serveSpec)
 	api.GET("/docs", serveDocs)
 
@@ -49,7 +49,7 @@ func NewRouter(deps Deps) *gin.Engine {
 	})
 	RegisterHandlersWithOptions(api, handler, GinServerOptions{
 		ErrorHandler: func(c *gin.Context, err error, _ int) { validationError(deps.Logger)(c, err) },
-		Middlewares:  []MiddlewareFunc{noStore, webCookieGuard(deps.AppOrigin), requireUser(deps.Tokens)},
+		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), requireUser(deps.Tokens)},
 	})
 	return r
 }

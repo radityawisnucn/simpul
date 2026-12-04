@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
@@ -29,13 +30,19 @@ func bearerRoutes() map[string]bool {
 	if err != nil {
 		panic(err) // the embedded contract is generated; a broken one must not start the server
 	}
+	return bearerRoutesOf(spec)
+}
+
+func bearerRoutesOf(spec *openapi3.T) map[string]bool {
 	routes := map[string]bool{}
 	for path, item := range spec.Paths.Map() {
 		for method, op := range item.Operations() {
-			if op.Security == nil {
-				continue
+			// An operation without its own security inherits the top-level one (OpenAPI 3.0).
+			security := spec.Security
+			if op.Security != nil {
+				security = *op.Security
 			}
-			for _, req := range *op.Security {
+			for _, req := range security {
 				if _, ok := req["bearerAuth"]; ok {
 					routes[method+" "+basePath+pathParam.ReplaceAllString(path, ":$1")] = true
 				}
@@ -71,9 +78,10 @@ func abortUnauthenticated(c *gin.Context) {
 	c.Abort()
 }
 
-// noStore keeps tokens and profiles out of caches.
+// noStore keeps tokens and profiles out of caches. It runs as router middleware so binder
+// errors and middleware rejections on auth routes carry the header too.
 func noStore(c *gin.Context) {
-	if strings.HasPrefix(c.FullPath(), basePath+"/auth/") {
+	if strings.HasPrefix(c.Request.URL.Path, basePath+"/auth/") {
 		c.Header("Cache-Control", "no-store")
 	}
 }
