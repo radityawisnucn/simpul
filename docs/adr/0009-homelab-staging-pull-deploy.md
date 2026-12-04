@@ -1,6 +1,6 @@
 # ADR-0009: Homelab with staging, image promotion and pull-based deploy
 
-Date: 2026-12-03. Status: Accepted.
+Date: 2026-12-03. Status: Accepted; implementation deferred to TKT-02D and host reopened by [ADR-0012](0012-defer-hosting-local-walking-skeleton.md).
 
 ## Context
 Real users need an always-on API; free PaaS tiers sleep. A friend offers a homelab. The owner wants real-world practice with a staging environment. The repository is public.

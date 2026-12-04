@@ -10,7 +10,7 @@ member-card wallet. Not a bank: no real money moves.
 | --- | --- |
 | API | Go, Gin (oapi-codegen), pgx + sqlc, goose, PostgreSQL 16 |
 | App | Flutter: Android APK and PWA (iOS Safari, desktop browsers) |
-| Infra | Homelab Docker Compose (staging + production), Cloudflare Tunnel and Pages, R2 backups |
+| Infra | Docker image + Compose stack run locally (`make stack-up`); hosting (homelab or VPS, Cloudflare Tunnel and Pages, R2 backups) arrives in TKT-02D (ADR-0012) |
 
 ## Docs
 

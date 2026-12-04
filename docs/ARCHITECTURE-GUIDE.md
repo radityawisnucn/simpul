@@ -1,6 +1,6 @@
 # Panduan Arsitektur Awal (TKT-01 dan TKT-02)
 
-Panduan step by step untuk membangun kerangka Simpul sampai "walking skeleton" hidup di staging dan production. Ditulis untuk dikerjakan pelan-pelan bersama Claude: satu langkah per putaran, kamu menjalankan atau menyetujui, lalu kita cek hasilnya sebelum lanjut.
+Panduan step by step untuk membangun kerangka Simpul sampai "walking skeleton" jalan di Mac dan di CI (TKT-02), lalu nanti hidup di staging dan production (TKT-02D, ADR-0012). Ditulis untuk dikerjakan pelan-pelan bersama Claude: satu langkah per putaran, kamu menjalankan atau menyetujui, lalu kita cek hasilnya sebelum lanjut.
 
 Sumber kebenaran tetap `docs/spec/` (terutama 6 Arsitektur, 8 Skema, 9 API, 15 DevOps, 16 Tiket) dan `docs/adr/`. Panduan ini hanya mengurutkan pekerjaannya.
 
@@ -25,7 +25,7 @@ UI pada tahap ini **sengaja polos** (widget bawaan Flutter tanpa warna atau komp
 | Docker | 29.8.2 via OrbStack (A1) |
 | GitHub CLI (gh) | 2.106.0, login HTTPS (A2) |
 | sqlc, goose, oapi-codegen, golangci-lint | v1.31.1, v3.30.2, v2.9.0, 2.15.0 (A3) |
-| cloudflared | **belum** (baru perlu di TKT-02, di homelab) |
+| cloudflared | **belum** (baru perlu di TKT-02D, di host deploy) |
 
 ---
 
@@ -129,49 +129,63 @@ Mulai fase ini dengan `2-coding:writing-plans` untuk TKT-01.
 
 ---
 
-## Fase C: TKT-02 Walking skeleton di staging dan production
+## Fase C: TKT-02 Walking skeleton lokal (D-54)
 
-Mulai dengan `2-coding:writing-plans` untuk TKT-02. Beberapa langkah butuh tindakanmu sendiri (beli domain, akses homelab): Claude memandu, kamu yang mengeksekusi di akun milikmu.
+Hosting ditunda (D-54). TKT-02 hanya berisi hal yang jalan di Mac dan di CI GitHub. Plan: `docs/superpowers/plans/2026-12-03-tkt-02-walking-skeleton.md`.
 
-### Langkah C1: Domain
+### Langkah C1: Image API dan stack lokal
+- `make stack-up` membangun image `simpul-api:local` dan menjalankan API + Postgres dari `infra/docker-compose.yml` (API di `127.0.0.1:18080`). `make stack-down` menghentikannya.
+- **Selesai jika:** `make infra-test` lulus dan tombol "Coba tanpa akun" di Safari iOS Simulator menampilkan "Demo" lewat stack ini.
+
+### Langkah C2: CI
+- Job `image` membangun dan smoke-test image; job `apk` membangun APK flavor staging.
+- **Selesai jika:** kedua job hijau di PR TKT-02.
+
+---
+
+## Fase Deploy: TKT-02D (nanti, sebelum beta)
+
+Langkah di bawah menunggu keputusan host (homelab atau VPS) dan domain. Beberapa langkah butuh tindakanmu sendiri: Claude memandu, kamu yang mengeksekusi di akun milikmu.
+
+### Langkah D1: Domain
 - Beli `simpul.my.id` (atau alternatif terdekat), arahkan nameserver ke Cloudflare.
 - **Selesai jika:** domain aktif di dashboard Cloudflare.
 
-### Langkah C2: Akses homelab
+### Langkah D2: Akses homelab
 - Tanyakan ke temanmu: akses SSH, Docker terpasang, spesifikasi (CPU, RAM, disk), apakah disk terenkripsi.
 - **Selesai jika:** kamu bisa `ssh` dan `docker ps` di homelab.
 
-### Langkah C3: Image API
+### Langkah D3: Image API
 - `Dockerfile` multi-stage (build Go → image minimal).
 - CI di `main`: build `sha-<commit>`, tag `:staging`, push ke GHCR. Tag versi: retag digest yang sama ke `:prod` (ADR-0009).
 - **Selesai jika:** image muncul di GHCR.
 
-### Langkah C4: Compose staging dan production
+### Langkah D4: Compose staging dan production
 - Di homelab: proyek `simpul-staging` dan `simpul-prod`, masing-masing dengan Postgres sendiri dan `.env` sendiri (secret berbeda).
 - `cloudflared` menghubungkan `api-staging.simpul.my.id` dan `api.simpul.my.id`.
-- **Selesai jika:** `https://api-staging.simpul.my.id/health/ready` menjawab 200 dari internet.
+- **Selesai jika:** `https://api-staging.simpul.my.id/api/v1/health/ready` menjawab 200 dari internet.
 
-### Langkah C5: Deployer pull-based
-- Skrip + systemd timer tiap 2 menit: bandingkan digest GHCR, pull, restart, cek `/health/ready`, rollback kalau gagal.
+### Langkah D5: Deployer pull-based
+- Skrip + systemd timer tiap 2 menit: bandingkan digest GHCR, pull, restart, cek `/api/v1/health/ready`, rollback kalau gagal.
 - **Selesai jika:** merge kecil ke `main` muncul di staging dalam ±5 menit tanpa kamu menyentuh homelab.
 
-### Langkah C6: PWA di Cloudflare Pages
+### Langkah D6: PWA di Cloudflare Pages
 - Build web di CI: `main` → branch `staging` (`staging.simpul.my.id`), tag → production (`app.simpul.my.id`).
 - Manifest PWA dan ikon sementara.
 - **Selesai jika:** di iPhone, buka `staging.simpul.my.id`, Add to Home Screen, tombol "Coba tanpa akun" menampilkan profil.
 
-### Langkah C7: APK staging
+### Langkah D7: APK staging
 - CI membuat APK flavor `staging` (`id.simpul.app.staging`) sebagai artifact.
 - **Selesai jika:** APK terpasang di HP Android dan menampilkan profil dari staging.
 
-### Langkah C8: Backup
+### Langkah D8: Backup
 - `pg_dump` malam hari per environment, dienkripsi dengan age, upload ke Cloudflare R2.
 - Uji restore sekali ke database kosong.
 - **Selesai jika:** ada file backup di R2 dan restore berhasil.
 
-### Langkah C9: Rilis production pertama
+### Langkah D9: Rilis production pertama
 - Tag `v0.1.0` → image dipromosikan ke `:prod`, PWA ke `app.simpul.my.id`.
-- **Selesai jika:** walking skeleton jalan di production. M1 selesai.
+- **Selesai jika:** walking skeleton jalan di production. TKT-02D selesai (M6).
 
 ---
 

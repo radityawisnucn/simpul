@@ -1,4 +1,4 @@
-<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+<!-- Source of truth. Part of Simpul Spec Pack v1.1. Edit here, not in the archived single-file pack. -->
 
 ## 16. Delivery Plan, Tickets, Risks
 
@@ -11,12 +11,12 @@ Vertical slices: each ticket cuts through database, API, app and tests and is de
 | Milestone | Outcome | Tickets | Hours | Done by |
 | --- | --- | --- | --- | --- |
 | M0 | Spec frozen (this pack) and design system | 00 | 30 | 2026-12-15 |
-| M1 | Walking skeleton deployed to staging and production (homelab + Cloudflare Pages) | 01, 02 | 50 | 2027-01-08 |
+| M1 | Walking skeleton running locally and checked in CI (hosting deferred, D-54) | 01, 02 | 30 | 2027-01-08 |
 | M2 | Auth (email, Google, OTP, delete), demo, onboarding (7 steps) | 03 to 07 | 80 | 2027-01-31 |
 | M3 | Accounts, envelopes and cells, ledger core, transfers, edit, void, adjust, history | 08 to 13 | 110 | 2027-02-28 |
 | M4 | Budget periods, Home, allocation, recurring, reports, calendar, streaks | 14 to 18 | 96 | 2027-03-31 |
 | M5 | FX job and FX transfers, wealth, cards | 19 to 21 | 70 | 2027-04-15 |
-| M6 | PWA polish, app lock, notifications, hardening, release pipeline → **beta to friends** | 22 to 25 | 50 | 2027-04-30 |
+| M6 | Deploy pipeline (staging and production), PWA polish, app lock, notifications, hardening, release pipeline → **beta to friends** | 02D, 22 to 25 | 70 | 2027-04-30 |
 | M7 | Marketing site, README, demo video | 26, 27 | 80 | 2027-05-31 |
 | M8 | QA phase and **public release** | 28 to 30 | 80 | 2027-06-30 |
 
@@ -28,7 +28,7 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | --- | --- | --- | --- | --- |
 | TKT-00 | Spec freeze and design system (design part paused, D-51) | none | this pack split into docs/spec (done), ADRs 0001 to 0011 (done), design tokens and components in docs/design | M |
 | TKT-01 | Repository and tooling | 00 | monorepo, Go module, Flutter app, contract folder, generators wired, lint and format, CI skeleton, docker compose, CLAUDE.md, semantics id constants file | M |
-| TKT-02 | Walking skeleton | 01 | /health, POST /auth/demo returning a profile shown in the app on Android and web; domain bought; tunnel live; staging and production compose projects; pull-based deployer with health-check rollback; main → staging and tag → production promotion; PWA on Pages (both branches); Android staging flavor; backup job running | L |
+| TKT-02 | Walking skeleton (local, D-54) | 01 | api image, production-like compose stack run locally, CI image smoke test and staging APK build check | S |
 | TKT-03 | Email auth | 02 | register, login, refresh rotation, logout, me; secure storage (Android) and cookie flow (web) | L |
 | TKT-04 | Google Sign-In | 03 | Google on Android and web, automatic linking, set password | M |
 | TKT-05 | Password reset and account deletion | 03 | OTP by Resend, reset, change password, delete account with purge flag | M |
@@ -51,7 +51,8 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |
 | TKT-23 | App lock and notifications | 16 | PIN, biometric (Android), local bill notifications | M |
 | TKT-24 | Hardening | 13, 19 | rate limits, headers, CORS, CSP, log hygiene, daily reconciliation job, depguard rules, gitleaks, govulncheck | M |
-| TKT-25 | Release pipeline and beta | 22, 24 | signed APK on tag, checksum, install guides, restore drill, beta invitations | S |
+| TKT-02D | Deploy pipeline (D-54) | 02 | domain bought; host chosen (homelab or VPS); tunnel live; staging and production compose projects; pull-based deployer with health-check rollback; main → staging and tag → production promotion; PWA on Pages (both branches); staging APK artifact and STAGING banner; backup job running with a restore drill | L |
+| TKT-25 | Release pipeline and beta | 02D, 22, 24 | signed APK on tag, checksum, install guides, restore drill, beta invitations | S |
 | TKT-26 | Marketing site | 25 | separate spec; Astro site live | L |
 | TKT-27 | README, docs and demo video | 25 | README with architecture, screenshots, links; docs synced; 2-minute video | M |
 | TKT-28 | QA manual | 25 | plan, cases in Qase, exploratory sessions, bug reports, fixes | L |
@@ -64,7 +65,7 @@ Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any or
 
 **Ready:** linked US and FR ids; acceptance criteria; screen ids; contract entries drafted in openapi.yaml; test case ids listed; blockers closed.
 
-**Done:** OpenAPI updated and generated code committed; all linked tests pass in CI; coverage gate met; semantics identifiers on every new interactive widget; ID and EN strings added; accessibility checked (large text, screen reader labels); reviewed with a fresh-context reviewer (AI) and by the owner line by line for ledger, locking, idempotency, migrations and budget math; deployed and demonstrated on Android and PWA; ADR written for any new decision.
+**Done:** OpenAPI updated and generated code committed; all linked tests pass in CI; coverage gate met; semantics identifiers on every new interactive widget; ID and EN strings added; accessibility checked (large text, screen reader labels); reviewed with a fresh-context reviewer (AI) and by the owner line by line for ledger, locking, idempotency, migrations and budget math; deployed and demonstrated on Android and PWA (until TKT-02D: demonstrated locally in iOS Simulator Safari against `make stack-up`, and the APK built in CI; D-54); ADR written for any new decision.
 
 ### 16.5 Risk register
 

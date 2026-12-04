@@ -1,0 +1,6 @@
+.env*
+*.out
+coverage*
+tmp/
+bin/
+*.test

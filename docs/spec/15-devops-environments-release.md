@@ -1,4 +1,4 @@
-<!-- Source of truth. Part of Simpul Spec Pack v1.0. Edit here, not in the archived single-file pack. -->
+<!-- Source of truth. Part of Simpul Spec Pack v1.1. Edit here, not in the archived single-file pack. -->
 
 ## 15. DevOps, Environments, Release
 
@@ -7,9 +7,11 @@
 | Env | Where | Purpose |
 | --- | --- | --- |
 | local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome; no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
-| test | testcontainers in CI | automated tests |
+| test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml` | automated tests |
 | staging | homelab compose project `simpul-staging` (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.app.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
 | production | homelab compose project `simpul-prod` at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
+
+Staging and production are not provisioned until TKT-02D (D-54); until then the same compose file runs locally with `make stack-up`.
 
 Rules: staging never holds real user data; it has its own JWT secret, card encryption key, Google OAuth client and Resend sender (`staging@`); a weekly job resets the staging database from the deterministic seed. A banner "STAGING" is shown in the staging app build.
 
@@ -18,6 +20,8 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 `APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET`, `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
 
 ### 15.3 Pipelines (GitHub Actions, path filters)
+
+Until TKT-02D (D-54) the "on main" and "on version tag" steps below are not wired: the api pipeline builds and smoke-tests the image without pushing it, the mobile pipeline builds the staging APK as a check, and staging-smoke does not exist yet.
 
 | Pipeline | Trigger | Steps |
 | --- | --- | --- |
@@ -45,5 +49,5 @@ Structured JSON logs (slog) with requestId; `/health/ready` checked by UptimeRob
 
 - **Android:** keystore kept outside the repo (password in a password manager); CI signs the APK on tag; GitHub Release with APK, SHA-256 checksum and changelog; install guide covers "install unknown apps".
 - **PWA:** every main build deploys to the staging branch on Cloudflare Pages; version tags deploy to production; service worker versioned by build; the app shows "New version available, reload" when the service worker updates.
-- **Domain:** buy `simpul.my.id` (or the nearest available) in M1, because the tunnel, cookies and email sender need it.
+- **Domain:** buy `simpul.my.id` (or the nearest available) in TKT-02D (D-54), because the tunnel, cookies and email sender need it.
 - **Google Sign-In setup (M2):** Google Cloud project, OAuth consent screen (external, testing → production), web client ID for `app.simpul.my.id`, Android client ID with the release keystore SHA-1.
