@@ -1862,8 +1862,10 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 - **Money:** `{ "amountMinor": 1850000, "currency": "IDR" }`. Integers only.
 - **Decimals** (quantity, prices, rates): strings, for example `"0.12500000"`, `"18412.0000000000"`.
 - **Dates:** `occurredAt` RFC 3339 with offset; calendar dates `YYYY-MM-DD` interpreted in the user's timezone.
-- **Auth:** Android sends `Authorization: Bearer <access>`; web sends the access token the same way and relies on the refresh cookie only for `/auth/refresh` and `/auth/logout`. Every request sends `X-Client: android` or `X-Client: web`.
-- **CSRF (web):** cookie endpoints require `X-Requested-With: simpul` and an `Origin` equal to the allowed app origin.
+- **Auth:** Android sends `Authorization: Bearer <access>`; web sends the access token the same way and relies on the refresh cookie only for `/auth/refresh` and `/auth/logout`. Every request sends `X-Client: android` or `X-Client: web`; it is required on `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` and `/auth/demo`, because it decides where the refresh token travels.
+- **Refresh cookie (web):** `simpul_refresh`, `HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth`, `Secure` in every environment except `APP_ENV=local`. Android never receives it; it gets `refreshToken` in the body instead.
+- **CSRF (web):** the cookie endpoints (`/auth/refresh`, `/auth/logout`) require `X-Requested-With: simpul` and an `Origin` equal to the allowed app origin, else 403 `FORBIDDEN`.
+- **Caching:** every `/auth/*` response carries `Cache-Control: no-store`.
 - **Idempotency:** `Idempotency-Key: <uuid>` required on every endpoint that creates a journal or completes onboarding.
 - **Pagination:** `?limit=20&cursor=<opaque>`; response `{ "items": [...], "nextCursor": "..." | null }`.
 - **Errors:** `application/problem+json` with `type`, `title`, `status`, `detail` (English), `code`, `requestId`, optional `errors` (field list).
@@ -1877,7 +1879,7 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 | POST /auth/register | register with email | public | no |
 | POST /auth/login | login with email | public | no |
 | POST /auth/google | sign in with Google ID token | public | no |
-| POST /auth/demo | start demo workspace | public | no |
+| POST /auth/demo | start demo workspace (returns a session) | public | no |
 | POST /auth/refresh | rotate refresh token | refresh | no |
 | POST /auth/logout | revoke family | refresh | no |
 | POST /auth/password/forgot | send OTP (always 202) | public | no |
@@ -1942,6 +1944,23 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 "onboarded" = authenticated and is_onboarded; otherwise 403 ONBOARDING_REQUIRED.
 
 ### 9.3 Payload shapes (key endpoints)
+
+```json
+// POST /auth/register   (X-Client required)
+{ "email": "rani@example.com", "password": "min 10 chars", "displayName": "Rani" }
+// POST /auth/login      (same errors for unknown email and wrong password: 401 INVALID_CREDENTIALS)
+{ "email": "rani@example.com", "password": "..." }
+// POST /auth/refresh and /auth/logout: Android body below; web sends no body, the cookie travels itself
+{ "refreshToken": "opaque" }
+
+// 201 (register, demo) or 200 (login, refresh): Session
+{
+  "accessToken": "jwt",
+  "accessTokenExpiresAt": "2026-12-04T10:15:00Z",
+  "refreshToken": "opaque",   // Android only; web omits it and gets Set-Cookie: simpul_refresh=...
+  "user": { "id": "uuid", "displayName": "Rani", "email": "rani@example.com", "isOnboarded": false, "isDemo": false }
+}
+```
 
 ```json
 // POST /journals/expense
@@ -2346,7 +2365,9 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET`, `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+
+The refresh cookie is `Secure` in every environment except `APP_ENV=local`, where the API runs over plain http. For local web, the app must call the API through `localhost` (for example `http://localhost:18080/api/v1`), not `127.0.0.1`, so the `SameSite=Strict` cookie is same-site with the web app served on `localhost:5050`.
 
 ### 15.3 Pipelines (GitHub Actions, path filters)
 

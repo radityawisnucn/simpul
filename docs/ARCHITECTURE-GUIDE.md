@@ -191,4 +191,4 @@ Langkah di bawah menunggu keputusan host (homelab atau VPS) dan domain. Beberapa
 
 ## Setelah skeleton
 
-Lanjut TKT-03 (auth email). Sebelum tiket dengan UI berat (paling lambat TKT-07 onboarding), design system dilanjutkan dengan referensi visual dari kamu (D-51).
+TKT-03 (auth email) selesai di branch `tkt-03-email-auth`; berikutnya TKT-04 (Google Sign-In). Sebelum tiket dengan UI berat (paling lambat TKT-07 onboarding), design system dilanjutkan dengan referensi visual dari kamu (D-51).
