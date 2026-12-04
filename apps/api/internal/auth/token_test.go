@@ -61,12 +61,26 @@ func signed(t *testing.T, m jwt.SigningMethod, key any, iss string) string {
 	return s
 }
 
+func signedSub(t *testing.T, sub string) string {
+	t.Helper()
+	now := time.Now()
+	s, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
+		Subject: sub, Issuer: "simpul",
+		IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(time.Minute)),
+	}).SignedString(secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
 func TestAccessToken_RejectsForgeries(t *testing.T) {
 	tk := NewTokens(secret, time.Now)
 	cases := map[string]string{
 		"HS512":        signed(t, jwt.SigningMethodHS512, secret, "simpul"),
 		"alg none":     signed(t, jwt.SigningMethodNone, jwt.UnsafeAllowNoneSignatureType, "simpul"),
 		"wrong issuer": signed(t, jwt.SigningMethodHS256, secret, "evil"),
+		"nil subject":  signedSub(t, uuid.Nil.String()),
 		"garbage":      "not-a-jwt",
 		"empty":        "",
 	}

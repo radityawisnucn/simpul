@@ -51,7 +51,7 @@ func (t *Tokens) ParseAccess(token string) (uuid.UUID, error) {
 		return uuid.Nil, ErrUnauthenticated
 	}
 	id, err := uuid.Parse(claims.Subject)
-	if err != nil {
+	if err != nil || id == uuid.Nil {
 		return uuid.Nil, ErrUnauthenticated
 	}
 	return id, nil

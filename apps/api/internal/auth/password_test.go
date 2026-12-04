@@ -58,6 +58,7 @@ func TestPasswordProblem(t *testing.T) {
 		{"9 runes", "ééééééééé", "TOO_SHORT"},
 		{"10 runes", "éééééééééé", ""},
 		{"common digits", "1234567890", "TOO_COMMON"},
+		{"common with hash prefix", "#1babygirl", "TOO_COMMON"},
 		{"common mixed case", "Password123", "TOO_COMMON"},
 		{"129 runes", strings.Repeat("é", 129), "TOO_LONG"},
 		{"128 runes", strings.Repeat("é", 128), ""},

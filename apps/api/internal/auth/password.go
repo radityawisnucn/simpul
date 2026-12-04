@@ -33,8 +33,9 @@ var commonPasswordsRaw string
 var common = sync.OnceValue(func() map[string]struct{} {
 	m := make(map[string]struct{})
 	sc := bufio.NewScanner(strings.NewReader(commonPasswordsRaw))
+	sc.Scan() // first line is the source header; later '#' lines are real passwords
 	for sc.Scan() {
-		if l := sc.Text(); l != "" && l[0] != '#' {
+		if l := sc.Text(); l != "" {
 			m[l] = struct{}{}
 		}
 	}
