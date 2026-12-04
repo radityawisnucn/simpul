@@ -45,4 +45,32 @@ class AppLocalizationsId extends AppLocalizations {
   String amplopOver(String amount) {
     return 'Lebih $amount';
   }
+
+  @override
+  String numpadAvailable(String amount) {
+    return 'Saldo tersedia $amount';
+  }
+
+  @override
+  String get pickerCancel => 'Batal';
+
+  @override
+  String get undoAction => 'Batalkan';
+
+  @override
+  String get errorRetry => 'Coba lagi';
+
+  @override
+  String errorRequestId(String id) {
+    return 'Kode: $id';
+  }
+
+  @override
+  String get offlineBanner =>
+      'Kamu sedang offline. Data terakhir tetap bisa dibaca.';
+
+  @override
+  String staleRate(String date) {
+    return 'Kurs per $date';
+  }
 }

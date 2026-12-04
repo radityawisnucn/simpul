@@ -8,7 +8,7 @@ Product screens still use plain unstyled Flutter defaults until the owner approv
 1. **References**: the owner fills [`references/`](references/README.md). Done 2026-12-05 (58 screenshots, analysis in `references/analysis/`).
 2. **Direction**: Tinta Indigo `#181A8A`, approved 2026-12-05 (D-59). Rules in [`DESIGN.md`](DESIGN.md).
 3. **Tokens**: approved 2026-12-05. [`tokens.json`](tokens.json) generates `apps/mobile/lib/core/design/tokens.g.dart`; `simpulTheme()` builds light and dark `ThemeData`. Contrast and drift are unit-tested.
-4. **Components** ← current step. Slice 1 done: gallery at `/#/dev/gallery` (debug builds only: `cd apps/mobile && flutter run -d chrome`), `MoneyText`, `FreeFundsBanner`, `AmplopRow`, buttons, `EmptyState`; goldens in `apps/mobile/test/golden/` (macOS only, `flutter test --tags golden`, refresh with `--update-goldens`). Next slices: numpad, pickers, monogram, review sheet, charts.
+4. **Components** ← current step. Slice 1 done: gallery at `/#/dev/gallery` (debug builds only: `cd apps/mobile && flutter run -d chrome`), `MoneyText`, `FreeFundsBanner`, `AmplopRow`, buttons, `EmptyState`; goldens in `apps/mobile/test/golden/` (macOS only, `flutter test --tags golden`, refresh with `--update-goldens`). Slice 2 done: `Monogram`, `AmountNumpad`, `showPickerSheet`, `showUndoSnackBar`, `SkeletonList`, `ErrorState`, `OfflineBanner`, `StaleRateCaption`. Next slice: review sheet, result view, target ring, overspent badge, currency toggle, charts.
 5. **Mockups**: the key screens listed in `SPEC.md`, in the gallery.
 
 ## Already decided

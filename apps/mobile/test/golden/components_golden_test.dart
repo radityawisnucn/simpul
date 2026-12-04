@@ -7,7 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/simpul_theme.dart';
+import 'package:simpul/core/design/widgets/amount_numpad.dart';
 import 'package:simpul/core/design/widgets/amplop_row.dart';
+import 'package:simpul/core/design/widgets/feedback.dart';
+import 'package:simpul/core/design/widgets/monogram.dart';
 import 'package:simpul/core/design/widgets/empty_state.dart';
 import 'package:simpul/core/design/widgets/free_funds_banner.dart';
 import 'package:simpul/l10n/gen/app_localizations.dart';
@@ -83,42 +86,92 @@ Widget components(BuildContext context) {
   );
 }
 
+Widget entry(BuildContext context) {
+  final amplop = Theme.of(context).extension<SimpulColors>()!.amplop;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            for (final (i, name) in [
+              'Bank Central Asia',
+              'GoPay',
+              'Tunai',
+            ].indexed)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Monogram(label: name, color: amplop[i * 3]),
+              ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: AmountNumpad(
+          minor: 1250000,
+          currency: 'IDR',
+          availableMinor: 2500000,
+          onChanged: (_) {},
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.all(20),
+        child: StaleRateCaption(date: DateTime(2026, 12, 2)),
+      ),
+      const OfflineBanner(),
+      const SkeletonList(rows: 2),
+      ErrorState(
+        message: 'Gagal memuat Amplop.',
+        requestId: 'req_7f3a',
+        onRetry: () {},
+      ),
+    ],
+  );
+}
+
 void main() {
   setUpAll(loadBundledFonts);
 
-  for (final brightness in Brightness.values) {
-    for (final scale in [1.0, 2.0]) {
-      final name = '${brightness.name}_${scale.toInt()}x';
-      testWidgets('components $name', (tester) async {
-        tester.view.physicalSize = Size(
-          390 * 3,
-          (scale == 1 ? 1300 : 2900) * 3,
-        );
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(
-          MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: simpulTheme(brightness),
-            locale: const Locale('id'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(scale)),
-              child: child!,
+  for (final (prefix, builder) in [
+    ('components', components),
+    ('entry', entry),
+  ]) {
+    for (final brightness in Brightness.values) {
+      for (final scale in [1.0, 2.0]) {
+        final name = '${prefix}_${brightness.name}_${scale.toInt()}x';
+        testWidgets(name, (tester) async {
+          tester.view.physicalSize = Size(
+            390 * 3,
+            (scale == 1 ? 1300 : 2900) * 3,
+          );
+          tester.view.devicePixelRatio = 3;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: simpulTheme(brightness),
+              locale: const Locale('id'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: SafeArea(child: Builder(builder: builder)),
+              ),
             ),
-            home: Scaffold(
-              body: SafeArea(child: Builder(builder: components)),
-            ),
-          ),
-        );
-        await expectLater(
-          find.byType(Scaffold),
-          matchesGoldenFile('goldens/components_$name.png'),
-        );
-      });
+          );
+          await expectLater(
+            find.byType(Scaffold),
+            matchesGoldenFile('goldens/$name.png'),
+          );
+        });
+      }
     }
   }
 }

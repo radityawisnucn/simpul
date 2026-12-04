@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'monogram.dart';
+
 import '../../../l10n/gen/app_localizations.dart';
 import '../money.dart';
 import '../simpul_theme.dart';
@@ -30,12 +32,6 @@ class AmplopRow extends StatelessWidget {
     String fmt(int m) => formatMoney(m, currency: currency, locale: locale);
     final remaining = budgetMinor - spentMinor;
     final over = remaining < 0;
-    final initials = name
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .take(2)
-        .map((w) => w[0].toUpperCase())
-        .join();
 
     // Above 1.5x text the amount moves under the name so neither is squeezed
     // into a narrow column (spec 12.4: amounts wrap, never clip).
@@ -61,25 +57,7 @@ class AmplopRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(SimpulRadius.sm),
-            ),
-            // Decorative and hidden from screen readers; the name beside it
-            // scales, the 40 pt tile keeps its initials at 1x.
-            child: ExcludeSemantics(
-              child: MediaQuery.withNoTextScaling(
-                child: Text(
-                  initials,
-                  style: SimpulType.headline.copyWith(color: t.onAmplop),
-                ),
-              ),
-            ),
-          ),
+          Monogram(label: name, color: color, shape: MonogramShape.square),
           const SizedBox(width: SimpulSpace.s12),
           Expanded(
             child: Column(

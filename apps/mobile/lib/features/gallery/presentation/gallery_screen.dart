@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/design/simpul_theme.dart';
 import '../../../core/design/tokens.g.dart';
+import '../../../core/design/widgets/amount_numpad.dart';
 import '../../../core/design/widgets/amplop_row.dart';
+import '../../../core/design/widgets/feedback.dart';
+import '../../../core/design/widgets/monogram.dart';
+import '../../../core/design/widgets/picker_sheet.dart';
 import '../../../core/design/widgets/empty_state.dart';
 import '../../../core/design/widgets/free_funds_banner.dart';
 import '../../../core/semantics_ids.dart';
@@ -19,6 +23,7 @@ class GalleryScreen extends StatefulWidget {
 class _GalleryScreenState extends State<GalleryScreen> {
   bool _dark = false;
   bool _largeText = false;
+  int _amount = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +170,90 @@ class _GalleryScreenState extends State<GalleryScreen> {
               actionId: SemanticsIds.galleryEmptyStateButton,
               onAction: () => tapped('Buat Amplop'),
             ),
+          ),
+          section('Entri dan status (data contoh)'),
+          padded(
+            Row(
+              children: [
+                for (final (i, name) in [
+                  'Bank Central Asia',
+                  'GoPay',
+                  'Bank Jago',
+                  'Tunai',
+                ].indexed) ...[
+                  Monogram(label: name, color: c.amplop[(i * 3) % 8]),
+                  const SizedBox(width: SimpulSpace.s8),
+                ],
+              ],
+            ),
+          ),
+          padded(
+            AmountNumpad(
+              minor: _amount,
+              currency: 'IDR',
+              availableMinor: 2500000,
+              onChanged: (v) => setState(() => _amount = v),
+            ),
+          ),
+          padded(
+            Semantics(
+              identifier: SemanticsIds.galleryPickerButton,
+              child: OutlinedButton(
+                onPressed: () async {
+                  final picked = await showPickerSheet<String>(
+                    context,
+                    title: 'Pilih Rekening',
+                    groups: [
+                      PickerGroup('Bank', [
+                        PickerItem(
+                          value: 'BCA Tahapan',
+                          title: 'BCA Tahapan',
+                          subtitle: 'Rp2.500.000',
+                          color: c.amplop[7],
+                        ),
+                        PickerItem(
+                          value: 'Jago Utama',
+                          title: 'Jago Utama',
+                          subtitle: 'Rp840.000',
+                          color: c.amplop[3],
+                        ),
+                      ]),
+                      PickerGroup('E-wallet', [
+                        PickerItem(
+                          value: 'GoPay',
+                          title: 'GoPay',
+                          subtitle: 'Rp120.000',
+                          color: c.amplop[1],
+                        ),
+                      ]),
+                    ],
+                  );
+                  if (picked != null) tapped(picked);
+                },
+                child: const Text('Buka pemilih Rekening'),
+              ),
+            ),
+          ),
+          padded(
+            Semantics(
+              identifier: SemanticsIds.galleryUndoButton,
+              child: OutlinedButton(
+                onPressed: () => showUndoSnackBar(
+                  context,
+                  message: 'Transaksi tersimpan',
+                  onUndo: () => tapped('Batalkan'),
+                ),
+                child: const Text('Simpan dengan Batalkan'),
+              ),
+            ),
+          ),
+          padded(StaleRateCaption(date: DateTime(2026, 12, 2))),
+          const OfflineBanner(),
+          const SkeletonList(rows: 2),
+          ErrorState(
+            message: 'Gagal memuat Amplop.',
+            requestId: 'req_contoh',
+            onRetry: () => tapped('Coba lagi'),
           ),
           section('Warna'),
           for (final e in t.byRole.entries)

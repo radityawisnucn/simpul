@@ -163,6 +163,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Over by {amount}'**
   String amplopOver(String amount);
+
+  /// No description provided for @numpadAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available {amount}'**
+  String numpadAvailable(String amount);
+
+  /// No description provided for @pickerCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get pickerCancel;
+
+  /// No description provided for @undoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoAction;
+
+  /// No description provided for @errorRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get errorRetry;
+
+  /// No description provided for @errorRequestId.
+  ///
+  /// In en, this message translates to:
+  /// **'Code: {id}'**
+  String errorRequestId(String id);
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. The last loaded data is still readable.'**
+  String get offlineBanner;
+
+  /// No description provided for @staleRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate as of {date}'**
+  String staleRate(String date);
 }
 
 class _AppLocalizationsDelegate

@@ -14,4 +14,12 @@ abstract final class SemanticsIds {
   static const galleryDisabledButton = 'gallery.disabled.button';
   static const gallerySecondaryButton = 'gallery.secondary.button';
   static const galleryTextButton = 'gallery.text.button';
+  static const addTxnAmountDisplay = 'addTxn.amount.display';
+  static String numpadKey(String key) => 'numpad.key$key.button';
+  static const pickerCancelButton = 'picker.cancel.button';
+  static String pickerItem(int index) => 'picker.item$index.item';
+  static const snackbarUndoButton = 'snackbar.undo.button';
+  static const errorRetryButton = 'error.retry.button';
+  static const galleryPickerButton = 'gallery.picker.button';
+  static const galleryUndoButton = 'gallery.undo.button';
 }

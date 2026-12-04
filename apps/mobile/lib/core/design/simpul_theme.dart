@@ -73,6 +73,22 @@ ThemeData simpulTheme(Brightness brightness) {
       ),
     ),
     textButtonTheme: TextButtonThemeData(style: buttonBase),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: t.surface,
+      showDragHandle: true,
+      dragHandleColor: t.outline,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(SimpulRadius.sheet),
+        ),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: t.textPrimary,
+      contentTextStyle: SimpulType.subhead.copyWith(color: t.surface),
+      actionTextColor: dark ? simpulLight.primary : simpulDark.primary,
+    ),
     fontFamily: SimpulType.body.fontFamily,
     textTheme: text.apply(
       bodyColor: t.textPrimary,

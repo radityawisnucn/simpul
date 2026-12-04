@@ -27,5 +27,33 @@
         "type": "String"
       }
     }
+  },
+  "numpadAvailable": "Available {amount}",
+  "@numpadAvailable": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pickerCancel": "Cancel",
+  "undoAction": "Undo",
+  "errorRetry": "Try again",
+  "errorRequestId": "Code: {id}",
+  "@errorRequestId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineBanner": "You are offline. The last loaded data is still readable.",
+  "staleRate": "Rate as of {date}",
+  "@staleRate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

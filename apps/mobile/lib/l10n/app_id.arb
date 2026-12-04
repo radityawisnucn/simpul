@@ -10,5 +10,12 @@
   "freeFundsNegative": "Ada Amplop yang lebih dari uangnya",
   "freeFundsFix": "Perbaiki",
   "amplopSpentOf": "{spent} dari {budget}",
-  "amplopOver": "Lebih {amount}"
+  "amplopOver": "Lebih {amount}",
+  "numpadAvailable": "Saldo tersedia {amount}",
+  "pickerCancel": "Batal",
+  "undoAction": "Batalkan",
+  "errorRetry": "Coba lagi",
+  "errorRequestId": "Kode: {id}",
+  "offlineBanner": "Kamu sedang offline. Data terakhir tetap bisa dibaca.",
+  "staleRate": "Kurs per {date}"
 }
