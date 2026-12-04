@@ -4,7 +4,7 @@ Personal finance tracker: accounts × envelopes (cell model), double-entry journ
 wealth, bills & recurring, member cards. Go API + Flutter (Android APK, PWA for iOS/desktop).
 
 Status: **TKT-01 merged; TKT-02 (local walking skeleton) on branch `tkt-02-walking-skeleton`**. Hosting is deferred to TKT-02D (D-54). Next: TKT-03, guided step by step with `docs/ARCHITECTURE-GUIDE.md`. Start each new session by reading `docs/HANDOFF.md`.
-Design system is PAUSED (D-51): ignore `docs/design/`, use plain unstyled Flutter widgets until the owner resumes it.
+Design system RESUMED as document work (D-55, ADR-0014, branch `tkt-00-design-system`): follow `docs/design/README.md`; product screens stay plain unstyled Flutter widgets until the owner approves the tokens.
 
 ## Where things are
 - Spec (source of truth): `docs/spec/` — start at `docs/spec/README.md`. Single-file copy for reading: `docs/SIMPUL-SPEC-v1.0.md` (generated, do not edit)..
@@ -36,6 +36,7 @@ Design system is PAUSED (D-51): ignore `docs/design/`, use plain unstyled Flutte
 - UI terms equal code terms: account = Rekening, envelope = Amplop, Free Funds = Dana Bebas.
 - No official bank logos; institutions use colored monograms.
 - Staging never holds real user data.
+- Design reference images in `docs/design/references/` are local only (gitignored): read them from disk, never commit, upload or publish them; write findings as text in `analysis/`.
 
 ## Workflow
 - Branch `tkt-XX-name`, Conventional Commits, PR template with TKT/FR/TC ids. main → staging, tag → production.

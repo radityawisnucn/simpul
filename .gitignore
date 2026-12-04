@@ -27,3 +27,11 @@ node_modules/
 .antislop-pixel/
 .superpowers/
 spec.tmp
+
+# Design reference screenshots: third-party app and Dribbble images, kept on the
+# owner's machine only (docs/design/references/README.md). Notes stay tracked.
+docs/design/references/**/*.png
+docs/design/references/**/*.PNG
+docs/design/references/**/*.jpg
+docs/design/references/**/*.jpeg
+docs/design/references/**/*.webp

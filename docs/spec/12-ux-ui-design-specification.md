@@ -6,15 +6,16 @@
 
 - **iOS-first:** follow Apple Human Interface Guidelines even on Android: large-title navigation bars, grouped inset lists, bottom sheets for entry, swipe-back, haptics on success and error (Android equivalents). Font: Plus Jakarta Sans bundled with the app (Flutter web cannot use San Francisco on iPhone PWAs, so a bundled font keeps Android and iOS identical); decided in TKT-00 step 1, see `docs/design/SPEC.md`.
 - **Calm money UI:** one primary number per card, generous spacing, color only to reinforce meaning (green inflow, red overspent, amber warnings), never as the only signal.
+- **No Liquid Glass or blur materials** (D-58): solid surfaces only, until Flutter supports Liquid Glass and the PWA cost is measured.
 - **Not a bank:** no official bank logos; institutions shown as colored monograms with initials; a visible notice on Welcome and Settings.
 - **Phone frame on wide screens:** above 600 px width the app renders centered at 430 px max width on a neutral background.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
 
 ### 12.2 Key screen specifications
 
-**Home (SCR-M12), top to bottom:** net worth card with IDR/USD toggle and "rate as of" caption; Free Funds total with "Allocate" when above zero; projection line "Expected left until payday (24 Dec): Rp1.240.000"; envelope strip (horizontal cards: name, total, period bar, overspent badge); accounts summary (top 3 institutions + "See all"); bills due in 7 days with Mark as paid; streak badges.
+**Home (SCR-M12), top to bottom (D-56):** Free Funds banner, the only hero number on Home, in three states that each carry text: above zero (amount and "Alokasikan"), zero ("Semua uang sudah punya Amplop"), below zero (amount with minus, warning icon and "Perbaiki"); net worth as a compact row with IDR/USD toggle, "rate as of" caption and an eye toggle that hides balances on Home; projection line "Expected left until payday (24 Dec): Rp1.240.000"; envelope strip (horizontal cards: name, total, period bar, overspent badge); accounts summary (top 3 institutions + "See all"); bills due in 7 days with Mark as paid; streak badges.
 
-**Add transaction (SCR-M19):** segmented Income / Expense; large amount display with custom numpad (no system keyboard); account picker (bottom sheet grouped by institution with balances); envelope picker (shows cell balance and envelope total, default Free Funds); category chip prefilled; date chip (Today default, past dates allowed); note field; Save button disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent.
+**Add transaction (SCR-M19):** segmented Income / Expense; large amount display with custom numpad (no system keyboard); account picker (bottom sheet grouped by institution with balances); envelope picker (shows cell balance and envelope total, default Free Funds); category chip prefilled; date chip (Today default, past dates allowed); note field; Save button disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent. Save returns to the previous screen without a confirmation dialog and shows a "Batalkan" SnackBar for about 5 seconds; tapping it posts a reversal of the new journal (BR-06) with its own `Idempotency-Key`, and a rejected reversal shows the API error (D-57). ResultView is used only for FX transfers, settling a recurring item, and failures.
 
 **Transfer (SCR-M20):** segmented "Between envelopes" / "Between accounts"; FX section appears automatically when currencies differ, showing reference rate, editable "you receive" amount, implied rate and deviation; review bottom sheet before confirm.
 
@@ -26,7 +27,7 @@
 
 ### 12.3 Component inventory
 
-MoneyText (formats minor units by currency and locale), AmountNumpad, InstitutionMonogram, AccountPickerSheet, EnvelopePickerSheet, ProgressBar (limit), TargetRing, OverspentBadge, CurrencyToggle, StaleRateCaption, ReviewSheet, ResultView, EmptyState, ErrorState with request id, OfflineBanner, SkeletonList, StreakBadge, CalendarMonthGrid, DonutChart, CashflowChart, CodeView (QR, CODE128, EAN13, CODE39), PinPad.
+MoneyText (formats minor units by currency and locale), FreeFundsBanner, UndoSnackBar, AmountNumpad, InstitutionMonogram, AccountPickerSheet, EnvelopePickerSheet, ProgressBar (limit), TargetRing, OverspentBadge, CurrencyToggle, StaleRateCaption, ReviewSheet, ResultView, EmptyState, ErrorState with request id, OfflineBanner, SkeletonList, StreakBadge, CalendarMonthGrid, DonutChart, CashflowChart, CodeView (QR, CODE128, EAN13, CODE39), PinPad.
 
 ### 12.4 Accessibility
 

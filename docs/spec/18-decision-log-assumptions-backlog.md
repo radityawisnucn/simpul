@@ -36,10 +36,15 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-48 | QA phase with Qase, Newman, Playwright, Maestro; semantics identifiers from M1 | R5 | Cypress |
 | D-49 | Global envelope identity with per-account cells chosen over name matching and over iBudgetAll's per-account mode switch | R6, R7 | — |
 | D-50 | Owner writes or reviews ledger, locking, idempotency, migrations and budget math line by line | R1 | — |
-| D-51 | Design system paused (2026-12-03): first drafts looked generic; architecture (TKT-01, TKT-02) goes first with unstyled default widgets; design resumes when the owner brings visual references, before the first UI-heavy ticket (TKT-07 onboarding at the latest). Font choice (Plus Jakarta Sans) stays decided. | post-R8 | TKT-00 design before TKT-01 |
+| D-51 | Design system paused (2026-12-03): first drafts looked generic; architecture (TKT-01, TKT-02) goes first with unstyled default widgets; design resumes when the owner brings visual references, before the first UI-heavy ticket (TKT-07 onboarding at the latest). Font choice (Plus Jakarta Sans) stays decided. **Pause lifted 2026-12-05 by D-55 (ADR-0014).** | post-R8 | TKT-00 design before TKT-01 |
 | D-52 | Migrations are incremental per ticket (TKT-02 creates only what the walking skeleton needs; later tickets add their tables) instead of one big initial migration; spec 8.3 remains the target schema | post-R8 | single 00001_init |
 | D-53 | Local device testing uses the iOS Simulator (Safari, PWA) and Chrome; no Android emulator on the owner's Mac. The Android APK is still shipped and is tested only by the CI Android emulator jobs (14.2, 15.3) | owner, 2026-12-03 | — |
 | D-54 | Hosting work is deferred to TKT-02D, scheduled in M6 before the beta: domain, homelab or VPS, Cloudflare Tunnel, Pages, R2 backups, pull-based deployer, staging and production. The host choice (homelab per ADR-0009, or a VPS) is reopened there. TKT-02 delivers only what runs locally and in CI: the api image, a production-like compose stack, an image smoke test and an APK build check  (ADR-0012) | owner, 2026-12-03 | A-11 |
+| D-55 | Design system resumes (2026-12-05) as document and gallery work on branch `tkt-00-design-system`, parallel to TKT-03; screens stay unstyled until the owner approves tokens. Order: references, direction, tokens (`docs/design/tokens.json`), components, mockups as a developer-only Flutter gallery with golden tests. Accent: owner collects references, Claude proposes at most two directions (ADR-0014) | owner, 2026-12-05 | pause until TKT-07; Figma or HTML mockups |
+| D-56 | Home opens with the Free Funds banner as its single hero number (three states with text); net worth becomes a compact row with a hide-balance toggle (12.2) | owner, 2026-12-05 | net worth card first |
+| D-57 | Saving a transaction returns with a "Batalkan" SnackBar (about 5 s) that posts a reversal; ResultView only for FX transfers, settling and failures (12.2) | owner, 2026-12-05 | result screen after every save |
+| D-58 | No Liquid Glass or blur materials in v1.0; solid surfaces (12.1) | owner, 2026-12-05 | Liquid Glass via third-party packages |
+| D-59 | Design direction: Tinta Indigo, primary `#181A8A` (dark mode `#B8BAFF`), neutrals tinted indigo, money states per `docs/design/DESIGN.md` | owner, 2026-12-05 | OVO-like purple `#4E2A9A` |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
@@ -65,15 +70,15 @@ Effort impact of the changes: staging and promotion about +10 h, now in TKT-02D 
 
 ### 18.3 Open questions
 
-None blocking. To settle in TKT-02D (D-54): exact domain availability (`simpul.my.id`) and the host (homelab hardware and disk encryption, or a VPS). To settle before TKT-07: the design system direction (D-51).
+None blocking. To settle in TKT-02D (D-54): exact domain availability (`simpul.my.id`) and the host (homelab hardware and disk encryption, or a VPS). To settle before TKT-07: approved tokens and components (direction decided, D-59).
 
 ### 18.4 Backlog after v1.0
 
-Challenges; automatic crypto (CoinGecko) and stock prices; trade and price history; debt and paylater accounts in the ledger; Web Push for iOS PWA; TestFlight and Sign in with Apple; desktop layout; bank connections; YNAB import; camera card scan; AI text and receipt entry; next-cycle budget drafts; physical cash envelopes.
+Challenges; automatic crypto (CoinGecko) and stock prices; trade and price history; debt and paylater accounts in the ledger; Web Push for iOS PWA; TestFlight and Sign in with Apple; desktop layout; bank connections; YNAB import; camera card scan; AI text and receipt entry; next-cycle budget drafts; physical cash envelopes; Android home-screen widget and app shortcut for quick entry (D-55).
 
 ### 18.5 Next steps
 
 1. ~~Check the assumptions in 18.2~~ done in R8.
-2. TKT-00: ~~split this pack into `docs/spec/`~~ and ~~write ADRs 0001 to 0011~~ (done 2026-12-03); remaining: design system in `docs/design/`.
+2. TKT-00: ~~split this pack into `docs/spec/`~~ and ~~write ADRs 0001 to 0011~~ (done 2026-12-03); remaining: design system in `docs/design/` (resumed 2026-12-05, D-55).
 3. ~~Buy the domain and confirm homelab access~~ moved to TKT-02D (D-54, ADR-0012).
 4. Break tickets into a tracker (GitHub Issues) and start TKT-01.

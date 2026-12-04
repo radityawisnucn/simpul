@@ -146,7 +146,7 @@ Bottom navigation: **Home · Envelopes (Amplop) · Wealth · More (Lainnya)**. A
 | SCR-M09 | Setup 5 Assets (optional) | class chips, quick-add rows, Skip |
 | SCR-M10 | Setup 6 Envelopes | presets, custom, allocation per account, Free Funds counter |
 | SCR-M11 | Setup 7 Bills (optional) | preset chips, amount, account, envelope, due date, Skip |
-| SCR-M12 | Home | net worth card with IDR/USD toggle, Free Funds total, envelope strip with progress, accounts summary, due bills, projection, streak badges, allocate-income card |
+| SCR-M12 | Home | Free Funds banner (hero, three states), net worth row with IDR/USD toggle and hide-balance toggle, envelope strip with progress, accounts summary, due bills, projection, streak badges, allocate-income card |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |

@@ -592,7 +592,7 @@ Bottom navigation: **Home · Envelopes (Amplop) · Wealth · More (Lainnya)**. A
 | SCR-M09 | Setup 5 Assets (optional) | class chips, quick-add rows, Skip |
 | SCR-M10 | Setup 6 Envelopes | presets, custom, allocation per account, Free Funds counter |
 | SCR-M11 | Setup 7 Bills (optional) | preset chips, amount, account, envelope, due date, Skip |
-| SCR-M12 | Home | net worth card with IDR/USD toggle, Free Funds total, envelope strip with progress, accounts summary, due bills, projection, streak badges, allocate-income card |
+| SCR-M12 | Home | Free Funds banner (hero, three states), net worth row with IDR/USD toggle and hide-balance toggle, envelope strip with progress, accounts summary, due bills, projection, streak badges, allocate-income card |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |
@@ -2178,15 +2178,16 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 
 - **iOS-first:** follow Apple Human Interface Guidelines even on Android: large-title navigation bars, grouped inset lists, bottom sheets for entry, swipe-back, haptics on success and error (Android equivalents). Font: Plus Jakarta Sans bundled with the app (Flutter web cannot use San Francisco on iPhone PWAs, so a bundled font keeps Android and iOS identical); decided in TKT-00 step 1, see `docs/design/SPEC.md`.
 - **Calm money UI:** one primary number per card, generous spacing, color only to reinforce meaning (green inflow, red overspent, amber warnings), never as the only signal.
+- **No Liquid Glass or blur materials** (D-58): solid surfaces only, until Flutter supports Liquid Glass and the PWA cost is measured.
 - **Not a bank:** no official bank logos; institutions shown as colored monograms with initials; a visible notice on Welcome and Settings.
 - **Phone frame on wide screens:** above 600 px width the app renders centered at 430 px max width on a neutral background.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
 
 ### 12.2 Key screen specifications
 
-**Home (SCR-M12), top to bottom:** net worth card with IDR/USD toggle and "rate as of" caption; Free Funds total with "Allocate" when above zero; projection line "Expected left until payday (24 Dec): Rp1.240.000"; envelope strip (horizontal cards: name, total, period bar, overspent badge); accounts summary (top 3 institutions + "See all"); bills due in 7 days with Mark as paid; streak badges.
+**Home (SCR-M12), top to bottom (D-56):** Free Funds banner, the only hero number on Home, in three states that each carry text: above zero (amount and "Alokasikan"), zero ("Semua uang sudah punya Amplop"), below zero (amount with minus, warning icon and "Perbaiki"); net worth as a compact row with IDR/USD toggle, "rate as of" caption and an eye toggle that hides balances on Home; projection line "Expected left until payday (24 Dec): Rp1.240.000"; envelope strip (horizontal cards: name, total, period bar, overspent badge); accounts summary (top 3 institutions + "See all"); bills due in 7 days with Mark as paid; streak badges.
 
-**Add transaction (SCR-M19):** segmented Income / Expense; large amount display with custom numpad (no system keyboard); account picker (bottom sheet grouped by institution with balances); envelope picker (shows cell balance and envelope total, default Free Funds); category chip prefilled; date chip (Today default, past dates allowed); note field; Save button disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent.
+**Add transaction (SCR-M19):** segmented Income / Expense; large amount display with custom numpad (no system keyboard); account picker (bottom sheet grouped by institution with balances); envelope picker (shows cell balance and envelope total, default Free Funds); category chip prefilled; date chip (Today default, past dates allowed); note field; Save button disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent. Save returns to the previous screen without a confirmation dialog and shows a "Batalkan" SnackBar for about 5 seconds; tapping it posts a reversal of the new journal (BR-06) with its own `Idempotency-Key`, and a rejected reversal shows the API error (D-57). ResultView is used only for FX transfers, settling a recurring item, and failures.
 
 **Transfer (SCR-M20):** segmented "Between envelopes" / "Between accounts"; FX section appears automatically when currencies differ, showing reference rate, editable "you receive" amount, implied rate and deviation; review bottom sheet before confirm.
 
@@ -2198,7 +2199,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 
 ### 12.3 Component inventory
 
-MoneyText (formats minor units by currency and locale), AmountNumpad, InstitutionMonogram, AccountPickerSheet, EnvelopePickerSheet, ProgressBar (limit), TargetRing, OverspentBadge, CurrencyToggle, StaleRateCaption, ReviewSheet, ResultView, EmptyState, ErrorState with request id, OfflineBanner, SkeletonList, StreakBadge, CalendarMonthGrid, DonutChart, CashflowChart, CodeView (QR, CODE128, EAN13, CODE39), PinPad.
+MoneyText (formats minor units by currency and locale), FreeFundsBanner, UndoSnackBar, AmountNumpad, InstitutionMonogram, AccountPickerSheet, EnvelopePickerSheet, ProgressBar (limit), TargetRing, OverspentBadge, CurrencyToggle, StaleRateCaption, ReviewSheet, ResultView, EmptyState, ErrorState with request id, OfflineBanner, SkeletonList, StreakBadge, CalendarMonthGrid, DonutChart, CashflowChart, CodeView (QR, CODE128, EAN13, CODE39), PinPad.
 
 ### 12.4 Accessibility
 
@@ -2576,10 +2577,15 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-48 | QA phase with Qase, Newman, Playwright, Maestro; semantics identifiers from M1 | R5 | Cypress |
 | D-49 | Global envelope identity with per-account cells chosen over name matching and over iBudgetAll's per-account mode switch | R6, R7 | — |
 | D-50 | Owner writes or reviews ledger, locking, idempotency, migrations and budget math line by line | R1 | — |
-| D-51 | Design system paused (2026-12-03): first drafts looked generic; architecture (TKT-01, TKT-02) goes first with unstyled default widgets; design resumes when the owner brings visual references, before the first UI-heavy ticket (TKT-07 onboarding at the latest). Font choice (Plus Jakarta Sans) stays decided. | post-R8 | TKT-00 design before TKT-01 |
+| D-51 | Design system paused (2026-12-03): first drafts looked generic; architecture (TKT-01, TKT-02) goes first with unstyled default widgets; design resumes when the owner brings visual references, before the first UI-heavy ticket (TKT-07 onboarding at the latest). Font choice (Plus Jakarta Sans) stays decided. **Pause lifted 2026-12-05 by D-55 (ADR-0014).** | post-R8 | TKT-00 design before TKT-01 |
 | D-52 | Migrations are incremental per ticket (TKT-02 creates only what the walking skeleton needs; later tickets add their tables) instead of one big initial migration; spec 8.3 remains the target schema | post-R8 | single 00001_init |
 | D-53 | Local device testing uses the iOS Simulator (Safari, PWA) and Chrome; no Android emulator on the owner's Mac. The Android APK is still shipped and is tested only by the CI Android emulator jobs (14.2, 15.3) | owner, 2026-12-03 | — |
 | D-54 | Hosting work is deferred to TKT-02D, scheduled in M6 before the beta: domain, homelab or VPS, Cloudflare Tunnel, Pages, R2 backups, pull-based deployer, staging and production. The host choice (homelab per ADR-0009, or a VPS) is reopened there. TKT-02 delivers only what runs locally and in CI: the api image, a production-like compose stack, an image smoke test and an APK build check  (ADR-0012) | owner, 2026-12-03 | A-11 |
+| D-55 | Design system resumes (2026-12-05) as document and gallery work on branch `tkt-00-design-system`, parallel to TKT-03; screens stay unstyled until the owner approves tokens. Order: references, direction, tokens (`docs/design/tokens.json`), components, mockups as a developer-only Flutter gallery with golden tests. Accent: owner collects references, Claude proposes at most two directions (ADR-0014) | owner, 2026-12-05 | pause until TKT-07; Figma or HTML mockups |
+| D-56 | Home opens with the Free Funds banner as its single hero number (three states with text); net worth becomes a compact row with a hide-balance toggle (12.2) | owner, 2026-12-05 | net worth card first |
+| D-57 | Saving a transaction returns with a "Batalkan" SnackBar (about 5 s) that posts a reversal; ResultView only for FX transfers, settling and failures (12.2) | owner, 2026-12-05 | result screen after every save |
+| D-58 | No Liquid Glass or blur materials in v1.0; solid surfaces (12.1) | owner, 2026-12-05 | Liquid Glass via third-party packages |
+| D-59 | Design direction: Tinta Indigo, primary `#181A8A` (dark mode `#B8BAFF`), neutrals tinted indigo, money states per `docs/design/DESIGN.md` | owner, 2026-12-05 | OVO-like purple `#4E2A9A` |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
@@ -2605,16 +2611,16 @@ Effort impact of the changes: staging and promotion about +10 h, now in TKT-02D 
 
 ### 18.3 Open questions
 
-None blocking. To settle in TKT-02D (D-54): exact domain availability (`simpul.my.id`) and the host (homelab hardware and disk encryption, or a VPS). To settle before TKT-07: the design system direction (D-51).
+None blocking. To settle in TKT-02D (D-54): exact domain availability (`simpul.my.id`) and the host (homelab hardware and disk encryption, or a VPS). To settle before TKT-07: approved tokens and components (direction decided, D-59).
 
 ### 18.4 Backlog after v1.0
 
-Challenges; automatic crypto (CoinGecko) and stock prices; trade and price history; debt and paylater accounts in the ledger; Web Push for iOS PWA; TestFlight and Sign in with Apple; desktop layout; bank connections; YNAB import; camera card scan; AI text and receipt entry; next-cycle budget drafts; physical cash envelopes.
+Challenges; automatic crypto (CoinGecko) and stock prices; trade and price history; debt and paylater accounts in the ledger; Web Push for iOS PWA; TestFlight and Sign in with Apple; desktop layout; bank connections; YNAB import; camera card scan; AI text and receipt entry; next-cycle budget drafts; physical cash envelopes; Android home-screen widget and app shortcut for quick entry (D-55).
 
 ### 18.5 Next steps
 
 1. ~~Check the assumptions in 18.2~~ done in R8.
-2. TKT-00: ~~split this pack into `docs/spec/`~~ and ~~write ADRs 0001 to 0011~~ (done 2026-12-03); remaining: design system in `docs/design/`.
+2. TKT-00: ~~split this pack into `docs/spec/`~~ and ~~write ADRs 0001 to 0011~~ (done 2026-12-03); remaining: design system in `docs/design/` (resumed 2026-12-05, D-55).
 3. ~~Buy the domain and confirm homelab access~~ moved to TKT-02D (D-54, ADR-0012).
 4. Break tickets into a tracker (GitHub Issues) and start TKT-01.
 
