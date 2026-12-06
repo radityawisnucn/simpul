@@ -7,10 +7,10 @@ part of 'serializers.dart';
 // **************************************************************************
 
 Serializers _$serializers = (Serializers().toBuilder()
-      ..add(DemoSession.serializer)
       ..add(FieldError.serializer)
       ..add(HealthStatus.serializer)
       ..add(HealthStatusStatusEnum.serializer)
+      ..add(LoginRequest.serializer)
       ..add(Me.serializer)
       ..add(MeBaseCurrencyEnum.serializer)
       ..add(MeIncomeFrequencyEnum.serializer)
@@ -18,6 +18,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(MeRoleEnum.serializer)
       ..add(Problem.serializer)
       ..add(Ratio.serializer)
+      ..add(RefreshRequest.serializer)
+      ..add(RegisterRequest.serializer)
+      ..add(Session.serializer)
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
           () => ListBuilder<FieldError>()))

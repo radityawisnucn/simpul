@@ -53,10 +53,10 @@ final api = SimpulApi().getAuthApi();
 final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
 
 try {
-    final response = await api.postAuthDemo(xClient);
+    final response = await api.getAuthMe(xClient);
     print(response);
 } on DioException catch (e) {
-    print("Exception when calling AuthApi->postAuthDemo: $e\n");
+    print("Exception when calling AuthApi->getAuthMe: $e\n");
 }
 
 ```
@@ -67,24 +67,36 @@ All URIs are relative to */api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+[*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
 [*AuthApi*](doc/AuthApi.md) | [**postAuthDemo**](doc/AuthApi.md#postauthdemo) | **POST** /auth/demo | Start an isolated demo workspace that expires in 24 hours
+[*AuthApi*](doc/AuthApi.md) | [**postAuthLogin**](doc/AuthApi.md#postauthlogin) | **POST** /auth/login | Log in with email and password
+[*AuthApi*](doc/AuthApi.md) | [**postAuthLogout**](doc/AuthApi.md#postauthlogout) | **POST** /auth/logout | Revoke the refresh token family
+[*AuthApi*](doc/AuthApi.md) | [**postAuthRefresh**](doc/AuthApi.md#postauthrefresh) | **POST** /auth/refresh | Rotate the refresh token
+[*AuthApi*](doc/AuthApi.md) | [**postAuthRegister**](doc/AuthApi.md#postauthregister) | **POST** /auth/register | Register with email and password
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
 
 
 ## Documentation For Models
 
- - [DemoSession](doc/DemoSession.md)
  - [FieldError](doc/FieldError.md)
  - [HealthStatus](doc/HealthStatus.md)
+ - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [Problem](doc/Problem.md)
  - [Ratio](doc/Ratio.md)
+ - [RefreshRequest](doc/RefreshRequest.md)
+ - [RegisterRequest](doc/RegisterRequest.md)
+ - [Session](doc/Session.md)
 
 
 ## Documentation For Authorization
 
-Endpoints do not require authorization.
+
+Authentication schemes defined for the API:
+### bearerAuth
+
+- **Type**: HTTP Bearer Token authentication (JWT)
 
 
 ## Author

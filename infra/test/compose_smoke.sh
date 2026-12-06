@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # Compose prefers shell variables over --env-file; only smoke.env may configure this run.
-unset API_IMAGE API_TAG API_HOST_PORT APP_ENV APP_ORIGIN LOG_LEVEL POSTGRES_PASSWORD
+unset API_IMAGE API_TAG API_HOST_PORT APP_ENV APP_ORIGIN LOG_LEVEL POSTGRES_PASSWORD JWT_SECRET
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 compose=(docker compose -f "$root/infra/docker-compose.yml" -p simpul-smoke --env-file "$root/infra/test/smoke.env")
@@ -36,7 +36,7 @@ wait_ready
 restarts="$(docker inspect -f '{{.RestartCount}}' "$("${compose[@]}" ps -q api)")"
 [ "$restarts" = 0 ] || fail "api restarted $restarts times before ready"
 
-status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/auth/demo")"
+status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Client: android' "$base/auth/demo")"
 [ "$status" = 201 ] || fail "POST /auth/demo = $status, want 201"
 
 port="$("${compose[@]}" port api 8080)"

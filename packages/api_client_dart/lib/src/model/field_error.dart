@@ -11,13 +11,15 @@ part 'field_error.g.dart';
 /// FieldError
 ///
 /// Properties:
-/// * [field] 
-/// * [code] 
+/// * [field] - Request field name (e.g. email, password, displayName), or the header name X-Client when that header is missing or invalid.
+/// * [code] - Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON. Not an enum so clients keep accepting codes added later.
 @BuiltValue()
 abstract class FieldError implements Built<FieldError, FieldErrorBuilder> {
+  /// Request field name (e.g. email, password, displayName), or the header name X-Client when that header is missing or invalid.
   @BuiltValueField(wireName: r'field')
   String get field;
 
+  /// Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON. Not an enum so clients keep accepting codes added later.
   @BuiltValueField(wireName: r'code')
   String get code;
 

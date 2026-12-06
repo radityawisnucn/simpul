@@ -7,10 +7,10 @@ Terakhir diperbarui: 2026-12-05. Ditulis untuk akun Claude baru yang melanjutkan
 | Bagian | Status |
 | --- | --- |
 | Spec v1.0 | Frozen. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated, perintah regenerasi ada di header file itu). |
-| ADR | 0001–0012 dan 0014 di branch ini. ADR 0013 (library auth) ada di branch `tkt-03-email-auth`. |
-| Kode | TKT-01 dan TKT-02 sudah di-merge ke `main`. TKT-03 (auth email) di branch `tkt-03-email-auth`, sudah di-push. |
+| ADR | 0001–0014 di `docs/adr/` (0003 mencatat dependency hasil generator). |
+| Kode | TKT-01, TKT-02 dan TKT-03 (auth email: register, login, refresh, logout, demo, sesi di app) sudah di-merge ke `main`. |
 | Design system | **Dilanjutkan** (D-55, ADR-0014) di branch `tkt-00-design-system`. Arah visual disetujui: palet lima warna (D-60) dan navigasi pil mengambang (D-61). Komponen tahap 1 dan 2 serta mockup Onboarding dan Home sudah ada di galeri. Layar produk tetap widget polos sampai owner menyetujui komponen dan mockup. |
-| Berikutnya | Owner akan melakukan banyak perubahan desain. Lalu: komponen tahap 3 (review sheet, layar hasil, ring target, badge overspent, toggle IDR/USD, grafik), merge `tkt-00-design-system` dan `tkt-03-email-auth`, kemudian TKT-07 (onboarding) memakai komponen yang disetujui. |
+| Berikutnya | Owner akan melakukan banyak perubahan desain. Lalu: komponen tahap 3 (review sheet, layar hasil, ring target, badge overspent, toggle IDR/USD, grafik), merge `tkt-00-design-system`, TKT-04 (Google Sign-In; butuh web client ID Google Cloud), kemudian TKT-07 (onboarding) memakai komponen yang disetujui. |
 
 ## Design: di mana semuanya
 
@@ -78,6 +78,12 @@ Hal berikut tidak ada di git:
 5. **Preferensi antislop**: `~/.config/antislop/settings.json` berisi `{"mode":"during"}`.
 6. **Akses GitHub**: akun baru perlu akses ke repo private `radityawisnucn/simpul`.
 7. **Tool mesin**: Flutter, Go, Docker (OrbStack), `gh`, Node (lint kontrak), Python 3.
+
+## Sisa tugas owner
+
+4. Domain dan host (homelab atau VPS): ditunda ke TKT-02D (D-54, ADR-0012).
+5. `infra/.env` harus berisi `JWT_SECRET` (minimal 32 byte, buat dengan `openssl rand -base64 48`) sebelum `make stack-up`; tanpa itu API menolak start.
+6. Kumpulkan referensi visual atau design.md sebelum design system dilanjutkan (paling lambat sebelum TKT-07, D-51).
 
 ## Prompt untuk memulai sesi berikutnya
 

@@ -1,0 +1,136 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:simpul_api/simpul_api.dart';
+
+import '../../../core/api_client.dart';
+import '../../../core/platform_capabilities.dart';
+import 'token_store.dart';
+
+class AuthSession {
+  const AuthSession({required this.accessToken, required this.user});
+
+  final String accessToken;
+  final Me user;
+}
+
+abstract interface class AuthRepository {
+  Future<AuthSession> register({
+    required String email,
+    required String password,
+    required String displayName,
+  });
+  Future<AuthSession> login({required String email, required String password});
+  Future<AuthSession> startDemo();
+
+  /// Refreshes with the stored token (Android) or the cookie (web).
+  /// Null when there is no token or the API rejects it with 401.
+  Future<AuthSession?> restore();
+
+  /// Clears the store and the access token even if the call fails.
+  Future<void> logout();
+}
+
+class ApiAuthRepository implements AuthRepository {
+  ApiAuthRepository(this._api, this._platform, this._store, this._token);
+
+  final SimpulApi _api;
+  final PlatformCapabilities _platform;
+  final TokenStore _store;
+  final AccessTokenHolder _token;
+
+  String get _xClient => xClientFor(_platform);
+  AuthApi get _auth => _api.getAuthApi();
+
+  @override
+  Future<AuthSession> register({
+    required String email,
+    required String password,
+    required String displayName,
+  }) async {
+    final response = await _auth.postAuthRegister(
+      xClient: _xClient,
+      registerRequest: RegisterRequest(
+        (b) => b
+          ..email = email
+          ..password = password
+          ..displayName = displayName,
+      ),
+    );
+    return _keep(response.data!);
+  }
+
+  @override
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) async {
+    final response = await _auth.postAuthLogin(
+      xClient: _xClient,
+      loginRequest: LoginRequest(
+        (b) => b
+          ..email = email
+          ..password = password,
+      ),
+    );
+    return _keep(response.data!);
+  }
+
+  @override
+  Future<AuthSession> startDemo() async {
+    final response = await _auth.postAuthDemo(xClient: _xClient);
+    return _keep(response.data!);
+  }
+
+  @override
+  Future<AuthSession?> restore() async {
+    final stored = await _store.read();
+    if (!_platform.isWeb && stored == null) return null;
+    try {
+      final response = await _auth.postAuthRefresh(
+        xClient: _xClient,
+        refreshRequest: _body(stored),
+      );
+      return _keep(response.data!);
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 401) rethrow;
+      await _store.clear();
+      _token.value = null;
+      return null;
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      await _auth.postAuthLogout(
+        xClient: _xClient,
+        refreshRequest: _body(await _store.read()),
+      );
+    } on DioException {
+      // Signing out locally must not depend on the network.
+    } finally {
+      await _store.clear();
+      _token.value = null;
+    }
+  }
+
+  RefreshRequest? _body(String? refreshToken) => refreshToken == null
+      ? null
+      : RefreshRequest((b) => b..refreshToken = refreshToken);
+
+  Future<AuthSession> _keep(Session session) async {
+    _token.value = session.accessToken;
+    final refresh = session.refreshToken;
+    if (refresh != null) await _store.write(refresh);
+    return AuthSession(accessToken: session.accessToken, user: session.user);
+  }
+}
+
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => ApiAuthRepository(
+    ref.watch(simpulApiProvider),
+    ref.watch(platformCapabilitiesProvider),
+    ref.watch(tokenStoreProvider),
+    ref.watch(accessTokenHolderProvider),
+  ),
+);

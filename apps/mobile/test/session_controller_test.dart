@@ -1,0 +1,133 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/features/auth/data/auth_repository.dart';
+import 'package:simpul/features/auth/presentation/session_controller.dart';
+import 'package:simpul_api/simpul_api.dart';
+
+import 'support/fake_auth_repository.dart';
+
+Me _me() => fakeMe();
+
+class _FakeRepo implements AuthRepository {
+  int restores = 0;
+  Completer<AuthSession?> next = Completer()..complete(null);
+  int logouts = 0;
+
+  @override
+  Future<AuthSession?> restore() {
+    restores++;
+    return next.future;
+  }
+
+  Object? logoutError;
+
+  @override
+  Future<void> logout() async {
+    logouts++;
+    if (logoutError != null) throw logoutError!;
+  }
+
+  @override
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<AuthSession> register({
+    required String email,
+    required String password,
+    required String displayName,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<AuthSession> startDemo() => throw UnimplementedError();
+}
+
+ProviderContainer _container(_FakeRepo repo) {
+  final c = ProviderContainer(
+    overrides: [authRepositoryProvider.overrideWithValue(repo)],
+  );
+  addTearDown(c.dispose);
+  return c;
+}
+
+void main() {
+  test('build restores the session and is signed out without one', () async {
+    final repo = _FakeRepo();
+    final c = _container(repo);
+
+    expect(await c.read(sessionControllerProvider.future), isNull);
+    expect(repo.restores, 1);
+  });
+
+  test('refreshAccess is single-flight', () async {
+    final repo = _FakeRepo();
+    final c = _container(repo);
+    await c.read(sessionControllerProvider.future);
+    repo.next = Completer();
+    final controller = c.read(sessionControllerProvider.notifier);
+
+    final first = controller.refreshAccess();
+    final second = controller.refreshAccess();
+    repo.next.complete(AuthSession(accessToken: 'a', user: _me()));
+
+    expect(await Future.wait([first, second]), [true, true]);
+    expect(repo.restores, 2);
+    expect(c.read(sessionControllerProvider).value?.displayName, 'Demo');
+  });
+
+  test('a failed refresh signs out', () async {
+    final repo = _FakeRepo();
+    final c = _container(repo);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+    expect(c.read(sessionControllerProvider).value, isNotNull);
+
+    expect(await controller.refreshAccess(), isFalse);
+    expect(c.read(sessionControllerProvider).value, isNull);
+  });
+
+  test('logout clears the session', () async {
+    final repo = _FakeRepo();
+    final c = _container(repo);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+    await controller.logout();
+
+    expect(repo.logouts, 1);
+    expect(c.read(sessionControllerProvider).value, isNull);
+  });
+
+  test('a transient refresh failure keeps the session', () async {
+    final repo = _FakeRepo();
+    final c = _container(repo);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+    repo.next = Completer()
+      ..completeError(
+        DioException.connectionError(
+          requestOptions: RequestOptions(path: '/auth/refresh'),
+          reason: 'down',
+        ),
+      );
+
+    expect(await controller.refreshAccess(), isFalse);
+    expect(c.read(sessionControllerProvider).value, isNotNull);
+  });
+
+  test('logout signs out even when the repository throws', () async {
+    final repo = _FakeRepo()..logoutError = StateError('boom');
+    final c = _container(repo);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+    await expectLater(controller.logout(), throwsStateError);
+
+    expect(c.read(sessionControllerProvider).value, isNull);
+  });
+}

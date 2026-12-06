@@ -13,6 +13,9 @@ type Config struct {
 	HTTPAddr    string
 	LogLevel    string
 	AppOrigin   string
+	JWTSecret   []byte
+	// CookieSecure is false only for local, where the API is served over plain http.
+	CookieSecure bool
 }
 
 // Load takes getenv so tests can pass a map instead of touching the process environment.
@@ -30,8 +33,13 @@ func Load(getenv func(string) string) (Config, error) {
 		LogLevel:    or("LOG_LEVEL", "info"),
 		AppOrigin:   or("APP_ORIGIN", "http://localhost:5050"),
 	}
+	c.JWTSecret = []byte(getenv("JWT_SECRET"))
+	c.CookieSecure = c.AppEnv != "local"
 	if c.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required")
+	}
+	if len(c.JWTSecret) < 32 {
+		return Config{}, errors.New("config: JWT_SECRET is required and must be at least 32 bytes")
 	}
 	switch c.AppEnv {
 	case "local", "staging", "prod":

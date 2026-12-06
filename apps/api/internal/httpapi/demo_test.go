@@ -10,30 +10,38 @@ import (
 	"testing"
 	"time"
 
-	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
-	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
 )
 
 func routerWithDemo(d httpapi.DemoStarter) http.Handler {
 	return httpapi.NewRouter(httpapi.Deps{
 		Logger:    slog.New(slog.NewJSONHandler(io.Discard, nil)),
-		AppOrigin: "http://localhost:5050",
+		AppOrigin: appOrigin,
 		Ready:     func(context.Context) error { return nil },
 		Demo:      d,
 	})
 }
 
 func TestPostAuthDemo_Created(t *testing.T) {
-	r := routerWithDemo(demo.NewService(testdb.New(t), time.Now))
-	w := do(r, http.MethodPost, "/api/v1/auth/demo")
+	e := newAuthEnv(t, true)
+	w := send(e.r, http.MethodPost, "/api/v1/auth/demo", "", "X-Client", "android")
 	if w.Code != http.StatusCreated {
 		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 	if ct := w.Header().Get("Content-Type"); ct != "application/json" {
 		t.Fatalf("Content-Type = %q", ct)
 	}
-	u := decode(t, w)["user"].(map[string]any)
+	b := decode(t, w)
+	access, _ := b["accessToken"].(string)
+	if access == "" || b["refreshToken"] == nil {
+		t.Fatalf("no session: %s", w.Body)
+	}
+	me := send(e.r, http.MethodGet, "/api/v1/auth/me", "", "Authorization", "Bearer "+access)
+	if me.Code != http.StatusOK {
+		t.Fatalf("me: %d %s", me.Code, me.Body)
+	}
+	u := decode(t, me)
 	if u["isDemo"] != true || u["role"] != "DEMO" || u["email"] != nil || u["displayName"] != "Demo" {
 		t.Fatalf("user = %v", u)
 	}
@@ -50,10 +58,22 @@ func TestPostAuthDemo_Created(t *testing.T) {
 	}
 }
 
+func TestPostAuthDemo_WebSetsCookie(t *testing.T) {
+	e := newAuthEnv(t, true)
+	w := send(e.r, http.MethodPost, "/api/v1/auth/demo", "", "X-Client", "web")
+	if w.Code != http.StatusCreated {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if _, has := decode(t, w)["refreshToken"]; has {
+		t.Fatalf("web body has refreshToken: %s", w.Body)
+	}
+	refreshCookie(t, w)
+}
+
 func TestPostAuthDemo_TwoCallsTwoUsers(t *testing.T) {
-	r := routerWithDemo(demo.NewService(testdb.New(t), time.Now))
-	a := decode(t, do(r, http.MethodPost, "/api/v1/auth/demo"))["user"].(map[string]any)["id"]
-	b := decode(t, do(r, http.MethodPost, "/api/v1/auth/demo"))["user"].(map[string]any)["id"]
+	e := newAuthEnv(t, true)
+	a := decode(t, send(e.r, http.MethodPost, "/api/v1/auth/demo", "", "X-Client", "android"))["user"].(map[string]any)["id"]
+	b := decode(t, send(e.r, http.MethodPost, "/api/v1/auth/demo", "", "X-Client", "android"))["user"].(map[string]any)["id"]
 	if a == nil || a == b {
 		t.Fatalf("ids %v and %v must differ", a, b)
 	}
@@ -61,12 +81,12 @@ func TestPostAuthDemo_TwoCallsTwoUsers(t *testing.T) {
 
 type failingDemo struct{}
 
-func (failingDemo) StartDemo(context.Context) (demo.Profile, error) {
-	return demo.Profile{}, errors.New(`ERROR: relation "users" does not exist (SQLSTATE 42P01)`)
+func (failingDemo) StartDemo(context.Context, auth.Client, string) (auth.Session, error) {
+	return auth.Session{}, errors.New(`ERROR: relation "users" does not exist (SQLSTATE 42P01)`)
 }
 
 func TestPostAuthDemo_DatabaseError(t *testing.T) {
-	w := do(routerWithDemo(failingDemo{}), http.MethodPost, "/api/v1/auth/demo")
+	w := send(routerWithDemo(failingDemo{}), http.MethodPost, "/api/v1/auth/demo", "", "X-Client", "web")
 	if w.Code != http.StatusInternalServerError || decode(t, w)["code"] != "INTERNAL" {
 		t.Fatalf("%d %s", w.Code, w.Body)
 	}

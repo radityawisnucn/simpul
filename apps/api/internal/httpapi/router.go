@@ -17,8 +17,11 @@ type Deps struct {
 	Logger    *slog.Logger
 	AppOrigin string
 	// Ready reports whether the database is reachable (pool.Ping in main).
-	Ready func(context.Context) error
-	Demo  DemoStarter
+	Ready        func(context.Context) error
+	Auth         AuthService
+	Tokens       AccessTokens
+	Demo         DemoStarter
+	CookieSecure bool // false only for local http (config.CookieSecure)
 }
 
 func NewRouter(deps Deps) *gin.Engine {
@@ -35,7 +38,7 @@ func NewRouter(deps Deps) *gin.Engine {
 		writeProblem(c, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", c.Request.Method+" is not allowed here")
 	})
 
-	api := r.Group(basePath)
+	api := r.Group(basePath, noStore)
 	api.GET("/openapi.yaml", serveSpec)
 	api.GET("/docs", serveDocs)
 
@@ -46,12 +49,9 @@ func NewRouter(deps Deps) *gin.Engine {
 	})
 	RegisterHandlersWithOptions(api, handler, GinServerOptions{
 		ErrorHandler: func(c *gin.Context, err error, _ int) { validationError(deps.Logger)(c, err) },
+		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), requireUser(deps.Tokens)},
 	})
 	return r
-}
-
-func handlerError(log *slog.Logger) func(*gin.Context, error) {
-	return func(c *gin.Context, err error) { writeInternal(c, log, "handler failed", "err", err) }
 }
 
 func recovery(log *slog.Logger) gin.HandlerFunc {

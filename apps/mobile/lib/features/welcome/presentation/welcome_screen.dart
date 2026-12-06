@@ -14,7 +14,6 @@ class WelcomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(welcomeControllerProvider);
-    final demoName = state.value;
 
     return Scaffold(
       body: SafeArea(
@@ -35,13 +34,22 @@ class WelcomeScreen extends ConsumerWidget {
                     child: Text(l10n.welcomeTryDemo),
                   ),
                 ),
-                if (demoName != null && !state.hasError) ...[
-                  const SizedBox(height: 16),
-                  Semantics(
-                    identifier: SemanticsIds.welcomeDemoNameText,
-                    child: Text(demoName),
+                const SizedBox(height: 8),
+                Semantics(
+                  identifier: SemanticsIds.welcomeLoginButton,
+                  child: OutlinedButton(
+                    onPressed: () => context.go('/login'),
+                    child: Text(l10n.login),
                   ),
-                ],
+                ),
+                const SizedBox(height: 8),
+                Semantics(
+                  identifier: SemanticsIds.welcomeRegisterButton,
+                  child: OutlinedButton(
+                    onPressed: () => context.go('/register'),
+                    child: Text(l10n.register),
+                  ),
+                ),
                 if (state.hasError) ...[
                   const SizedBox(height: 16),
                   Semantics(
