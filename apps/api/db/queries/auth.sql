@@ -19,3 +19,19 @@ UPDATE refresh_tokens SET rotated_at = $2 WHERE id = $1 AND user_id = $3;
 
 -- name: RevokeRefreshFamily :exec
 UPDATE refresh_tokens SET revoked_at = $2 WHERE family_id = $1 AND user_id = $3 AND revoked_at IS NULL;
+
+-- name: GetUserByGoogleSub :one
+SELECT * FROM users WHERE google_sub = $1;
+
+-- name: LinkGoogleSub :one
+UPDATE users SET google_sub = $2, updated_at = now()
+WHERE id = $1 AND google_sub IS NULL
+RETURNING *;
+
+-- name: CreateGoogleUser :one
+INSERT INTO users (email, google_sub, display_name)
+VALUES ($1, $2, $3)
+RETURNING *;
+
+-- name: UpdatePasswordHash :exec
+UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1;
