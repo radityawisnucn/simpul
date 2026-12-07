@@ -103,4 +103,61 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get passwordSaved =>
       'Kata sandi tersimpan. Sekarang kamu bisa masuk dengan email juga.';
+
+  @override
+  String get forgotPassword => 'Lupa kata sandi?';
+
+  @override
+  String get forgotPasswordTitle => 'Atur ulang kata sandi';
+
+  @override
+  String get forgotPasswordHint =>
+      'Masukkan email akunmu. Kami kirim kode 6 digit ke sana.';
+
+  @override
+  String get sendCode => 'Kirim kode';
+
+  @override
+  String get resetCodeSent =>
+      'Jika email terdaftar, kode sudah dikirim ke email itu.';
+
+  @override
+  String get fieldCode => 'Kode';
+
+  @override
+  String get resetPassword => 'Atur ulang kata sandi';
+
+  @override
+  String get otpInvalid => 'Kode salah atau kedaluwarsa.';
+
+  @override
+  String get passwordResetDone => 'Password diperbarui. Silakan masuk.';
+
+  @override
+  String get fieldCurrentPassword => 'Kata sandi saat ini';
+
+  @override
+  String get changePassword => 'Ganti kata sandi';
+
+  @override
+  String get passwordChanged => 'Kata sandi diperbarui.';
+
+  @override
+  String get passwordWrong => 'Kata sandi salah.';
+
+  @override
+  String get deleteAccount => 'Hapus akun';
+
+  @override
+  String get deleteAccountTitle => 'Hapus akun?';
+
+  @override
+  String get deleteAccountBody => 'Semua data kamu akan dihapus permanen.';
+
+  @override
+  String get deleteAccountGoogleHint =>
+      'Masuk lagi dengan Google untuk mengonfirmasi.';
+
+  @override
+  String get cancel => 'Batal';
 }

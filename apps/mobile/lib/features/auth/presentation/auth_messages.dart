@@ -13,6 +13,7 @@ String fieldMessage(AppLocalizations l10n, String field, String code) =>
       ('email', _) => l10n.emailInvalid,
       ('displayName', 'REQUIRED') => l10n.nameRequired,
       ('displayName', 'TOO_LONG') => l10n.nameTooLong,
+      (_, 'REQUIRED') => l10n.fieldRequired,
       _ => l10n.fieldInvalid,
     };
 

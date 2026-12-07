@@ -102,4 +102,60 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get passwordSaved =>
       'Password saved. You can now log in with email too.';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get forgotPasswordTitle => 'Reset password';
+
+  @override
+  String get forgotPasswordHint =>
+      'Enter your account email. We will send a 6-digit code to it.';
+
+  @override
+  String get sendCode => 'Send code';
+
+  @override
+  String get resetCodeSent =>
+      'If the email is registered, a code has been sent to it.';
+
+  @override
+  String get fieldCode => 'Code';
+
+  @override
+  String get resetPassword => 'Reset password';
+
+  @override
+  String get otpInvalid => 'The code is wrong or has expired.';
+
+  @override
+  String get passwordResetDone => 'Password updated. Please sign in.';
+
+  @override
+  String get fieldCurrentPassword => 'Current password';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get passwordChanged => 'Password updated.';
+
+  @override
+  String get passwordWrong => 'Wrong password.';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountTitle => 'Delete account?';
+
+  @override
+  String get deleteAccountBody => 'All your data will be deleted permanently.';
+
+  @override
+  String get deleteAccountGoogleHint => 'Sign in with Google again to confirm.';
+
+  @override
+  String get cancel => 'Cancel';
 }
