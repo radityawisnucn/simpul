@@ -31,6 +31,9 @@ func TestGoogle_WebSetsCookieAndAndroidReturnsRefreshToken(t *testing.T) {
 	if _, ok := decode(t, web)["refreshToken"]; ok {
 		t.Fatalf("web body has refreshToken: %s", web.Body)
 	}
+	if got := web.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("Cache-Control = %q, want no-store", got)
+	}
 	if refreshCookie(t, web).Value == "" {
 		t.Fatal("empty cookie value")
 	}
@@ -54,6 +57,15 @@ func TestGoogle_BadToken(t *testing.T) {
 		http.StatusUnauthorized, "INVALID_CREDENTIALS")
 }
 
+func TestGoogle_EmptyToken(t *testing.T) {
+	e := newAuthEnv(t, true)
+	w := send(e.r, http.MethodPost, "/api/v1/auth/google", `{"idToken":""}`, "X-Client", "android")
+	if w.Code >= 500 {
+		t.Fatalf("empty idToken gave %d %s", w.Code, w.Body)
+	}
+	wantProblem(t, w, http.StatusUnauthorized, "INVALID_CREDENTIALS")
+}
+
 func TestPasswordChange(t *testing.T) {
 	e := newAuthEnv(t, true)
 	change := func(access, body string) *httptest.ResponseRecorder {
@@ -68,10 +80,14 @@ func TestPasswordChange(t *testing.T) {
 
 	t.Run("google-only user sets a first password", func(t *testing.T) {
 		g := decode(t, send(e.r, http.MethodPost, "/api/v1/auth/google", googleBody, "X-Client", "android"))
-		if w := change(g["accessToken"].(string), `{"newPassword":"another long password 1"}`); w.Code != http.StatusNoContent {
+		w := change(g["accessToken"].(string), `{"newPassword":"another long password 1"}`)
+		if w.Code != http.StatusNoContent {
 			t.Fatalf("%d %s", w.Code, w.Body)
 		}
-		w := send(e.r, http.MethodPost, "/api/v1/auth/login", `{"email":"g@mail.com","password":"another long password 1"}`, "X-Client", "android")
+		if got := w.Header().Get("Cache-Control"); got != "no-store" {
+			t.Fatalf("Cache-Control = %q, want no-store", got)
+		}
+		w = send(e.r, http.MethodPost, "/api/v1/auth/login", `{"email":"g@mail.com","password":"another long password 1"}`, "X-Client", "android")
 		if w.Code != http.StatusOK {
 			t.Fatalf("login: %d %s", w.Code, w.Body)
 		}

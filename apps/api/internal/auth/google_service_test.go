@@ -133,6 +133,9 @@ func TestSetPassword_GoogleOnlyUserThenLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
+	if _, err := f.svc.Login(ctx, auth.LoginInput{Email: "g@mail.com", Password: goodPassword, Client: auth.ClientWeb}); !errors.Is(err, auth.ErrInvalidCredentials) {
+		t.Fatalf("login before SetPassword: err = %v, want ErrInvalidCredentials", err)
+	}
 	var ve *auth.ValidationError
 	if err := f.svc.SetPassword(ctx, s.User.ID, nil, "short"); !errors.As(err, &ve) ||
 		len(ve.Fields) != 1 || ve.Fields[0].Field != "newPassword" {

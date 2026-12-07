@@ -19,12 +19,18 @@ type googleVerifier struct {
 	verifier  *oidc.IDTokenVerifier
 }
 
+// Google signs ID tokens with either issuer spelling.
+const (
+	googleIssuer     = "https://accounts.google.com"
+	googleIssuerBare = "accounts.google.com"
+)
+
 // NewGoogleVerifier checks signature and expiry through go-oidc; issuer and audience are
 // checked here because Google uses two issuer spellings and clients use several client IDs.
 func NewGoogleVerifier(clientIDs []string, keys oidc.KeySet) GoogleVerifier {
 	return &googleVerifier{
 		clientIDs: clientIDs,
-		verifier: oidc.NewVerifier("https://accounts.google.com", keys, &oidc.Config{
+		verifier: oidc.NewVerifier(googleIssuer, keys, &oidc.Config{
 			SkipClientIDCheck:    true,
 			SkipIssuerCheck:      true,
 			SupportedSigningAlgs: []string{oidc.RS256},
@@ -37,7 +43,7 @@ func (g *googleVerifier) Verify(ctx context.Context, idToken string) (GoogleIden
 	if err != nil {
 		return GoogleIdentity{}, ErrInvalidCredentials
 	}
-	if tok.Issuer != "https://accounts.google.com" && tok.Issuer != "accounts.google.com" {
+	if tok.Issuer != googleIssuer && tok.Issuer != googleIssuerBare {
 		return GoogleIdentity{}, ErrInvalidCredentials
 	}
 	if !slices.ContainsFunc(tok.Audience, func(a string) bool { return slices.Contains(g.clientIDs, a) }) {

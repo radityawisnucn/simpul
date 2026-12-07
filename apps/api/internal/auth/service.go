@@ -180,9 +180,6 @@ func (s *Service) GoogleSignIn(ctx context.Context, idToken string, c Client, ua
 		// The winner has committed, so a second lookup finds its row.
 		sess, err = s.googleSignIn(ctx, id, c, ua)
 	}
-	if errors.Is(err, ErrInvalidCredentials) {
-		return Session{}, ErrInvalidCredentials
-	}
 	if err != nil {
 		return Session{}, fmt.Errorf("auth: google sign-in: %w", err)
 	}
