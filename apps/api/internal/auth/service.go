@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/mail"
+	"log/slog"
+	netmail "net/mail"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
@@ -57,6 +59,8 @@ type Service struct {
 	tokens *Tokens
 	now    func() time.Time
 	google GoogleVerifier
+	mailer mail.Mailer
+	log    *slog.Logger
 }
 
 func NewService(pool *pgxpool.Pool, tokens *Tokens, now func() time.Time) *Service {
@@ -66,6 +70,18 @@ func NewService(pool *pgxpool.Pool, tokens *Tokens, now func() time.Time) *Servi
 // WithGoogle enables GoogleSignIn; without it every Google sign-in is rejected.
 func (s *Service) WithGoogle(v GoogleVerifier) *Service {
 	s.google = v
+	return s
+}
+
+// WithMailer enables password reset mail; without it reset codes are created but never sent.
+func (s *Service) WithMailer(m mail.Mailer) *Service {
+	s.mailer = m
+	return s
+}
+
+// WithLogger reports reset mail failures; without it they are dropped silently.
+func (s *Service) WithLogger(l *slog.Logger) *Service {
+	s.log = l
 	return s
 }
 
@@ -84,7 +100,7 @@ func validEmail(e string) bool {
 	if e == "" || len(e) > maxEmailLen {
 		return false
 	}
-	a, err := mail.ParseAddress(e)
+	a, err := netmail.ParseAddress(e)
 	return err == nil && a.Address == e
 }
 
@@ -273,7 +289,13 @@ func (s *Service) SetPassword(ctx context.Context, userID uuid.UUID, current *st
 	if err != nil {
 		return fmt.Errorf("auth: hash password: %w", err)
 	}
-	if err := q.UpdatePasswordHash(ctx, store.UpdatePasswordHashParams{ID: u.ID, PasswordHash: &hash}); err != nil {
+	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		if err := q.UpdatePasswordHash(ctx, store.UpdatePasswordHashParams{ID: u.ID, PasswordHash: &hash}); err != nil {
+			return err
+		}
+		return writeAudit(ctx, q, &u.ID, auditPasswordChanged, auditEntityUser, &u.ID)
+	})
+	if err != nil {
 		return fmt.Errorf("auth: set password: %w", err)
 	}
 	return nil

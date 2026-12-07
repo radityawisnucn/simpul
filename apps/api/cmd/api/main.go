@@ -18,6 +18,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
+	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 )
 
@@ -50,9 +51,15 @@ func run() error {
 		return err
 	}
 
+	mailer := mail.NewFile("tmp/mail") // config only allows an empty key in local
+	if cfg.ResendAPIKey != "" {
+		mailer = mail.NewResend(cfg.ResendAPIKey, cfg.MailFrom, &http.Client{Timeout: 10 * time.Second})
+	}
+
 	tokens := auth.NewTokens(cfg.JWTSecret, time.Now)
 	googleKeys := oidc.NewRemoteKeySet(ctx, googleCertsURL)
-	authSvc := auth.NewService(pool, tokens, time.Now).WithGoogle(auth.NewGoogleVerifier(cfg.GoogleClientIDs, googleKeys))
+	authSvc := auth.NewService(pool, tokens, time.Now).WithGoogle(auth.NewGoogleVerifier(cfg.GoogleClientIDs, googleKeys)).
+		WithMailer(mailer).WithLogger(log)
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
 		Auth: authSvc, Tokens: tokens, Demo: demo.NewService(pool, authSvc, time.Now), CookieSecure: cfg.CookieSecure,
 	}))

@@ -28,6 +28,9 @@ node_modules/
 .superpowers/
 spec.tmp
 
+# Local file mailer output (ADR-0016)
+tmp/
+
 # Design reference screenshots: third-party app and Dribbble images, kept on the
 # owner's machine only (docs/design/references/README.md). Notes stay tracked.
 docs/design/references/**/*.png

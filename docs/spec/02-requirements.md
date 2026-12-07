@@ -13,7 +13,7 @@
 | FR-AUTH-03 | Sign in with Google. The backend verifies the Google ID token (audience = our client IDs). Unknown verified email creates a user; a known email with email_verified = true links google_sub to the existing user automatically. | M | B A P |
 | FR-AUTH-04 | Access token lives 15 minutes. Refresh token lives 30 days and rotates on every use. Reuse of a rotated token revokes the whole token family. | M | B |
 | FR-AUTH-05 | Logout revokes the current refresh token family. | M | B A P |
-| FR-AUTH-06 | Forgot password: request a 6-digit OTP sent by email (valid 10 minutes, at most 5 attempts, at most 3 requests per hour per email). Reset with OTP and new password revokes all token families. The request endpoint always answers 202. | M | B A P |
+| FR-AUTH-06 | Forgot password: request a 6-digit OTP sent by email (valid 10 minutes, at most 5 attempts, at most 3 requests per hour per email). Reset with OTP and new password revokes all token families. The request endpoint always answers 202 for a well-formed email. | M | B A P |
 | FR-AUTH-07 | Delete account: requires password (or a fresh Google sign-in for Google-only users) and hard-deletes the user and all owned data in one transaction. | M | B A P |
 | FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle, demoExpiresAt (null unless demo). | M | B |
 | FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h), not onboarded, with no sample data. Rate limited. | M | B A P |

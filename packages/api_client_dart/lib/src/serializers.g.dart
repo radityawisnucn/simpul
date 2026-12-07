@@ -7,6 +7,7 @@ part of 'serializers.dart';
 // **************************************************************************
 
 Serializers _$serializers = (Serializers().toBuilder()
+      ..add(DeleteAccountRequest.serializer)
       ..add(FieldError.serializer)
       ..add(GoogleRequest.serializer)
       ..add(HealthStatus.serializer)
@@ -18,6 +19,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(MeLocaleEnum.serializer)
       ..add(MeRoleEnum.serializer)
       ..add(PasswordChangeRequest.serializer)
+      ..add(PasswordForgotRequest.serializer)
+      ..add(PasswordResetRequest.serializer)
       ..add(Problem.serializer)
       ..add(Ratio.serializer)
       ..add(RefreshRequest.serializer)

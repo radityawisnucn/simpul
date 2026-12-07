@@ -12,6 +12,17 @@ import (
 	"github.com/google/uuid"
 )
 
+const allowPurge = `-- name: AllowPurge :exec
+SELECT set_config('simpul.allow_purge', 'on', true)
+`
+
+// Sets the flag the append-only triggers will read to let cascade deletes pass until the transaction
+// ends. The triggers arrive with the journal tables (spec 8.3); until then it has no effect.
+func (q *Queries) AllowPurge(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, allowPurge)
+	return err
+}
+
 const createGoogleUser = `-- name: CreateGoogleUser :one
 INSERT INTO users (email, google_sub, display_name)
 VALUES ($1, $2, $3)
@@ -118,6 +129,19 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const deleteUser = `-- name: DeleteUser :execrows
+DELETE FROM users WHERE id = $1
+`
+
+// The id is the user's own, so there is no separate user_id filter. Cascades to every user-owned row.
+func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUser, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getRefreshTokenForUpdate = `-- name: GetRefreshTokenForUpdate :one
@@ -258,6 +282,20 @@ type MarkRefreshRotatedParams struct {
 
 func (q *Queries) MarkRefreshRotated(ctx context.Context, arg MarkRefreshRotatedParams) error {
 	_, err := q.db.Exec(ctx, markRefreshRotated, arg.ID, arg.RotatedAt, arg.UserID)
+	return err
+}
+
+const revokeAllUserRefresh = `-- name: RevokeAllUserRefresh :exec
+UPDATE refresh_tokens SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL
+`
+
+type RevokeAllUserRefreshParams struct {
+	UserID    uuid.UUID
+	RevokedAt *time.Time
+}
+
+func (q *Queries) RevokeAllUserRefresh(ctx context.Context, arg RevokeAllUserRefreshParams) error {
+	_, err := q.db.Exec(ctx, revokeAllUserRefresh, arg.UserID, arg.RevokedAt)
 	return err
 }
 

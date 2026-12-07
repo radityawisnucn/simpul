@@ -59,6 +59,12 @@ class FakeAuthRepository implements AuthRepository {
   final Future<AuthSession> Function() onRegister;
   Future<AuthSession> Function(String idToken) onGoogle = (_) => _unscripted();
   Future<void> Function(String newPassword) onSetPassword = (_) async {};
+  Future<void> Function(String email) onRequestReset = (_) async {};
+  Future<void> Function(String email, String code, String newPassword)
+  onResetPassword = (_, _, _) async {};
+  Future<void> Function({String? password, String? googleIdToken})
+  onDeleteAccount = ({password, googleIdToken}) async {};
+  String? sentCurrentPassword;
   AuthSession? restored;
   Object? restoreError;
   int demoCalls = 0;
@@ -100,6 +106,24 @@ class FakeAuthRepository implements AuthRepository {
   Future<AuthSession> signInWithGoogle(String idToken) => onGoogle(idToken);
 
   @override
-  Future<void> setPassword({String? current, required String newPassword}) =>
-      onSetPassword(newPassword);
+  Future<void> setPassword({String? current, required String newPassword}) {
+    sentCurrentPassword = current;
+    return onSetPassword(newPassword);
+  }
+
+  @override
+  Future<void> requestReset(String email) => onRequestReset(email);
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => onResetPassword(email, code, newPassword);
+
+  @override
+  Future<void> deleteAccount({String? password, String? googleIdToken}) async {
+    await onDeleteAccount(password: password, googleIdToken: googleIdToken);
+    restored = null;
+  }
 }

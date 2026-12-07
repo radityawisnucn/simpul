@@ -82,3 +82,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 	)
 	return i, err
 }
+
+const lockUserForUpdate = `-- name: LockUserForUpdate :exec
+SELECT id FROM users WHERE id = $1 FOR UPDATE
+`
+
+// Serialises per-user work such as the password reset rate limit.
+func (q *Queries) LockUserForUpdate(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockUserForUpdate, id)
+	return err
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../data/google_auth.dart';
 import 'google_button_io.dart'
@@ -8,9 +9,12 @@ import 'google_sign_in_controller.dart';
 
 /// Google sign-in for the login and register screens; hidden without a client id.
 class GoogleButton extends ConsumerWidget {
-  const GoogleButton({super.key, required this.semanticsId});
+  const GoogleButton({super.key, required this.semanticsId, this.controller});
 
   final String semanticsId;
+
+  /// Handles the ID tokens and is busy meanwhile; defaults to sign-in.
+  final ProviderListenable<AsyncValue<void>>? controller;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,7 +22,9 @@ class GoogleButton extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     // Watching keeps the controller listening for ID tokens.
-    final busy = ref.watch(googleSignInControllerProvider).isLoading;
+    final busy = ref
+        .watch(controller ?? googleSignInControllerProvider)
+        .isLoading;
     if (!ref.watch(googleReadyProvider).hasValue) {
       return const SizedBox.shrink();
     }

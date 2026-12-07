@@ -22,6 +22,9 @@ class SessionController extends AsyncNotifier<Me?> {
     if (me != null) state = AsyncData(me.rebuild((b) => b..hasPassword = true));
   }
 
+  /// The repository already cleared the tokens; the server has no session.
+  void accountDeleted() => state = const AsyncData(null);
+
   Future<void> logout() async {
     try {
       await ref.read(authRepositoryProvider).logout();

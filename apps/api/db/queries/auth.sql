@@ -35,3 +35,15 @@ RETURNING *;
 
 -- name: UpdatePasswordHash :exec
 UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1;
+
+-- name: RevokeAllUserRefresh :exec
+UPDATE refresh_tokens SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL;
+
+-- Sets the flag the append-only triggers will read to let cascade deletes pass until the transaction
+-- ends. The triggers arrive with the journal tables (spec 8.3); until then it has no effect.
+-- name: AllowPurge :exec
+SELECT set_config('simpul.allow_purge', 'on', true);
+
+-- The id is the user's own, so there is no separate user_id filter. Cascades to every user-owned row.
+-- name: DeleteUser :execrows
+DELETE FROM users WHERE id = $1;

@@ -53,6 +53,20 @@ class _FakeRepo implements AuthRepository {
   @override
   Future<void> setPassword({String? current, required String newPassword}) =>
       throw UnimplementedError();
+
+  @override
+  Future<void> requestReset(String email) => throw UnimplementedError();
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> deleteAccount({String? password, String? googleIdToken}) =>
+      throw UnimplementedError();
 }
 
 ProviderContainer _container(_FakeRepo repo) {

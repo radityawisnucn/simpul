@@ -11,7 +11,10 @@ import 'google_sign_in_controller.dart';
 import 'login_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.passwordReset = false});
+
+  /// Arrived here from a successful password reset.
+  final bool passwordReset;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -88,6 +91,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (widget.passwordReset) ...[
+              Text(l10n.passwordResetDone),
+              const SizedBox(height: 16),
+            ],
             AutofillGroup(
               child: Column(
                 children: [
@@ -135,6 +142,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: FilledButton(
                 onPressed: state.isLoading ? null : () => _submit(l10n),
                 child: Text(l10n.login),
+              ),
+            ),
+            Semantics(
+              identifier: SemanticsIds.loginForgotPasswordButton,
+              child: TextButton(
+                onPressed: () => context.go('/forgot-password'),
+                child: Text(l10n.forgotPassword),
               ),
             ),
             const SizedBox(height: 8),

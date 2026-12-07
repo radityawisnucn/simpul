@@ -50,13 +50,13 @@ import 'package:simpul_api/simpul_api.dart';
 
 
 final api = SimpulApi().getAuthApi();
-final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Decides where the refresh token travels.
+final DeleteAccountRequest deleteAccountRequest = ; // DeleteAccountRequest | 
 
 try {
-    final response = await api.getAuthMe(xClient);
-    print(response);
+    api.deleteMe(xClient, deleteAccountRequest);
 } on DioException catch (e) {
-    print("Exception when calling AuthApi->getAuthMe: $e\n");
+    print("Exception when calling AuthApi->deleteMe: $e\n");
 }
 
 ```
@@ -67,12 +67,15 @@ All URIs are relative to */api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+[*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
 [*AuthApi*](doc/AuthApi.md) | [**postAuthDemo**](doc/AuthApi.md#postauthdemo) | **POST** /auth/demo | Start an isolated demo workspace that expires in 24 hours
 [*AuthApi*](doc/AuthApi.md) | [**postAuthGoogle**](doc/AuthApi.md#postauthgoogle) | **POST** /auth/google | Sign in with a Google ID token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthLogin**](doc/AuthApi.md#postauthlogin) | **POST** /auth/login | Log in with email and password
 [*AuthApi*](doc/AuthApi.md) | [**postAuthLogout**](doc/AuthApi.md#postauthlogout) | **POST** /auth/logout | Revoke the refresh token family
 [*AuthApi*](doc/AuthApi.md) | [**postAuthPasswordChange**](doc/AuthApi.md#postauthpasswordchange) | **POST** /auth/password/change | Set or change the password
+[*AuthApi*](doc/AuthApi.md) | [**postAuthPasswordForgot**](doc/AuthApi.md#postauthpasswordforgot) | **POST** /auth/password/forgot | Mail a password reset code
+[*AuthApi*](doc/AuthApi.md) | [**postAuthPasswordReset**](doc/AuthApi.md#postauthpasswordreset) | **POST** /auth/password/reset | Set a new password with the mailed code
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRefresh**](doc/AuthApi.md#postauthrefresh) | **POST** /auth/refresh | Rotate the refresh token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRegister**](doc/AuthApi.md#postauthregister) | **POST** /auth/register | Register with email and password
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
@@ -81,12 +84,15 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Models
 
+ - [DeleteAccountRequest](doc/DeleteAccountRequest.md)
  - [FieldError](doc/FieldError.md)
  - [GoogleRequest](doc/GoogleRequest.md)
  - [HealthStatus](doc/HealthStatus.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [PasswordChangeRequest](doc/PasswordChangeRequest.md)
+ - [PasswordForgotRequest](doc/PasswordForgotRequest.md)
+ - [PasswordResetRequest](doc/PasswordResetRequest.md)
  - [Problem](doc/Problem.md)
  - [Ratio](doc/Ratio.md)
  - [RefreshRequest](doc/RefreshRequest.md)

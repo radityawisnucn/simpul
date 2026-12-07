@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/auth/data/google_auth.dart';
 
 import 'support/fake_auth_repository.dart';
+import 'support/fake_google_auth.dart';
 import 'support/pump_app.dart';
 
 void main() {
@@ -28,15 +30,20 @@ void main() {
     expect(repo.logoutCalls, 0);
   });
 
-  testWidgets('set password form is hidden when the user has a password', (
+  testWidgets('google-only user sees no current password field', (
     tester,
   ) async {
-    await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
-    expect(byId(SemanticsIds.homeNewPasswordInput), findsNothing);
-    expect(byId(SemanticsIds.homeSetPasswordButton), findsNothing);
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(hasPassword: false),
+    );
+    expect(byId(SemanticsIds.homeNewPasswordInput), findsOneWidget);
+    expect(byId(SemanticsIds.homeCurrentPasswordInput), findsNothing);
   });
 
-  testWidgets('set password form is hidden for a demo user', (tester) async {
+  testWidgets('demo user sees no change password and no delete', (
+    tester,
+  ) async {
     await pumpApp(
       tester,
       FakeAuthRepository()
@@ -45,6 +52,131 @@ void main() {
     expect(byId(SemanticsIds.homeLogoutButton), findsOneWidget);
     expect(byId(SemanticsIds.homeNewPasswordInput), findsNothing);
     expect(byId(SemanticsIds.homeSetPasswordButton), findsNothing);
+    expect(byId(SemanticsIds.homeCurrentPasswordInput), findsNothing);
+    expect(byId(SemanticsIds.homeDeleteAccountButton), findsNothing);
+  });
+
+  testWidgets('change password sends currentPassword when the user has one', (
+    tester,
+  ) async {
+    String? sent;
+    final repo = FakeAuthRepository()
+      ..restored = fakeSession()
+      ..onSetPassword = (p) async => sent = p;
+    await pumpApp(tester, repo);
+
+    await enter(tester, SemanticsIds.homeNewPasswordInput, 'new horse battery');
+    await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
+    await tester.pumpAndSettle();
+    expect(
+      textIn(SemanticsIds.homeCurrentPasswordInput, 'Wajib diisi.'),
+      findsOneWidget,
+    );
+    expect(sent, isNull);
+
+    await enter(
+      tester,
+      SemanticsIds.homeCurrentPasswordInput,
+      'old horse battery',
+    );
+    await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
+    await tester.pumpAndSettle();
+
+    expect(repo.sentCurrentPassword, 'old horse battery');
+    expect(sent, 'new horse battery');
+    expect(
+      textIn(SemanticsIds.homePasswordSavedText, 'Kata sandi diperbarui.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('change password shows a wrong current password', (tester) async {
+    final repo = FakeAuthRepository()
+      ..restored = fakeSession()
+      ..onSetPassword = (_) async =>
+          throw problemError(401, 'INVALID_CREDENTIALS');
+    await pumpApp(tester, repo);
+
+    await enter(tester, SemanticsIds.homeCurrentPasswordInput, 'wrong one');
+    await enter(tester, SemanticsIds.homeNewPasswordInput, 'new horse battery');
+    await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      textIn(SemanticsIds.homeCurrentPasswordInput, 'Kata sandi salah.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('delete with password lands on welcome and clears tokens', (
+    tester,
+  ) async {
+    String? sent;
+    final repo = FakeAuthRepository()
+      ..restored = fakeSession()
+      ..onDeleteAccount = ({password, googleIdToken}) async => sent = password;
+    await pumpApp(tester, repo);
+
+    await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus akun?'), findsOneWidget);
+    await enter(tester, SemanticsIds.homeDeletePasswordInput, 'my password!');
+    await tester.tap(byId(SemanticsIds.homeDeleteConfirmButton));
+    await tester.pumpAndSettle();
+
+    expect(sent, 'my password!');
+    expect(repo.logoutCalls, 0);
+    expect(find.text('Hapus akun?'), findsNothing);
+    expect(byId(SemanticsIds.welcomeTryDemoButton), findsOneWidget);
+  });
+
+  testWidgets('delete with a wrong password keeps the dialog open', (
+    tester,
+  ) async {
+    final repo = FakeAuthRepository()
+      ..restored = fakeSession()
+      ..onDeleteAccount = ({password, googleIdToken}) async =>
+          throw problemError(401, 'INVALID_CREDENTIALS');
+    await pumpApp(tester, repo);
+
+    await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
+    await tester.pumpAndSettle();
+    await enter(tester, SemanticsIds.homeDeletePasswordInput, 'wrong one');
+    await tester.tap(byId(SemanticsIds.homeDeleteConfirmButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      textIn(SemanticsIds.homeDeletePasswordInput, 'Kata sandi salah.'),
+      findsOneWidget,
+    );
+    expect(byId(SemanticsIds.homeGreetingText), findsOneWidget);
+  });
+
+  testWidgets('google-only user deletes with a fresh Google token', (
+    tester,
+  ) async {
+    String? sent;
+    final repo = FakeAuthRepository()
+      ..restored = fakeSession(hasPassword: false)
+      ..onDeleteAccount = ({password, googleIdToken}) async =>
+          sent = googleIdToken;
+    await pumpApp(
+      tester,
+      repo,
+      overrides: [
+        googleAuthProvider.overrideWithValue(FakeGoogleAuth('fresh-token')),
+        googleWebClientIdProvider.overrideWithValue('web-client-id'),
+      ],
+    );
+
+    await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.homeDeletePasswordInput), findsNothing);
+    await tester.tap(byId(SemanticsIds.homeDeleteConfirmButton));
+    await tester.pumpAndSettle();
+
+    expect(sent, 'fresh-token');
+    expect(byId(SemanticsIds.welcomeTryDemoButton), findsOneWidget);
   });
 
   testWidgets('set password success shows passwordSaved', (tester) async {

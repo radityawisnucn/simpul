@@ -4,11 +4,15 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 )
 
-type GoogleIdentity struct{ Sub, Email, Name string }
+type GoogleIdentity struct {
+	Sub, Email, Name string
+	IssuedAt         time.Time
+}
 
 type GoogleVerifier interface {
 	Verify(ctx context.Context, idToken string) (GoogleIdentity, error)
@@ -61,5 +65,5 @@ func (g *googleVerifier) Verify(ctx context.Context, idToken string) (GoogleIden
 	if !c.EmailVerified || email == "" || tok.Subject == "" {
 		return GoogleIdentity{}, ErrInvalidCredentials
 	}
-	return GoogleIdentity{Sub: tok.Subject, Email: email, Name: c.Name}, nil
+	return GoogleIdentity{Sub: tok.Subject, Email: email, Name: c.Name, IssuedAt: tok.IssuedAt}, nil
 }

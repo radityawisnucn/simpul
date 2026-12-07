@@ -73,8 +73,31 @@ func TestLoad_GoogleClientIDs(t *testing.T) {
 	}
 }
 
+func TestLoad_MailSettings(t *testing.T) {
+	full := map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": "staging",
+		"APP_ORIGIN": "https://app.example", "GOOGLE_CLIENT_IDS": "a", "RESEND_API_KEY": "k", "MAIL_FROM": "Simpul <n@app.example>"}
+	c, err := config.Load(env(full))
+	if err != nil || c.ResendAPIKey != "k" || c.MailFrom != "Simpul <n@app.example>" {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+	for _, key := range []string{"RESEND_API_KEY", "MAIL_FROM"} {
+		m := map[string]string{}
+		for k, v := range full {
+			if k != key {
+				m[k] = v
+			}
+		}
+		if _, err := config.Load(env(m)); err == nil || !strings.Contains(err.Error(), key) {
+			t.Errorf("staging without %s: want error, got %v", key, err)
+		}
+	}
+	if _, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32})); err != nil {
+		t.Errorf("local without mail settings: %v", err)
+	}
+}
+
 func TestLoad_AcceptsOriginWithPort(t *testing.T) {
-	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": "prod", "APP_ORIGIN": "https://app.example:8443", "GOOGLE_CLIENT_IDS": "a"}))
+	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": "prod", "APP_ORIGIN": "https://app.example:8443", "GOOGLE_CLIENT_IDS": "a", "RESEND_API_KEY": "k", "MAIL_FROM": "f"}))
 	if err != nil || c.AppOrigin != "https://app.example:8443" {
 		t.Fatalf("got %+v, %v", c, err)
 	}
@@ -103,7 +126,7 @@ func TestLoad_JWTSecret(t *testing.T) {
 
 func TestLoad_CookieSecure(t *testing.T) {
 	for appEnv, want := range map[string]bool{"local": false, "staging": true, "prod": true} {
-		c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": appEnv, "APP_ORIGIN": "https://app.example", "GOOGLE_CLIENT_IDS": "a"}))
+		c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": appEnv, "APP_ORIGIN": "https://app.example", "GOOGLE_CLIENT_IDS": "a", "RESEND_API_KEY": "k", "MAIL_FROM": "f"}))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -65,8 +65,14 @@ func TestGoogleVerifier(t *testing.T) {
 		for _, iss := range []string{"https://accounts.google.com", "accounts.google.com"} {
 			c := validClaims()
 			c["iss"] = iss
+			iat := time.Now().Add(-90 * time.Second).Truncate(time.Second)
+			c["iat"] = iat.Unix()
 			id, err := v.Verify(context.Background(), signToken(t, key, c))
 			must(t, err)
+			if !id.IssuedAt.Equal(iat) {
+				t.Fatalf("IssuedAt = %v, want %v", id.IssuedAt, iat)
+			}
+			id.IssuedAt = time.Time{}
 			if want := (GoogleIdentity{Sub: "1234567890", Email: "ada@example.com", Name: "Ada"}); !reflect.DeepEqual(id, want) {
 				t.Fatalf("got %+v want %+v", id, want)
 			}

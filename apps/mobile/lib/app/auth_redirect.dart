@@ -1,7 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart';
 
-const _signedOutRoutes = {'/welcome', '/login', '/register'};
+const _signedOutRoutes = {
+  '/welcome',
+  '/login',
+  '/register',
+  '/forgot-password',
+};
 
 /// Where the router sends [location] for this [session]; null keeps it.
 /// A failed restore counts as signed out; the stored refresh token stays.

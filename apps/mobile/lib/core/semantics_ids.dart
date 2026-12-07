@@ -14,6 +14,16 @@ abstract final class SemanticsIds {
   static const loginToRegisterButton = 'login.toRegister.button';
   static const loginErrorText = 'login.error.text';
   static const loginGoogleButton = 'login.google.button';
+  static const loginForgotPasswordButton = 'login.forgotPassword.button';
+
+  static const forgotPasswordBackButton = 'forgotPassword.back.button';
+  static const forgotPasswordEmailInput = 'forgotPassword.email.input';
+  static const forgotPasswordSendButton = 'forgotPassword.send.button';
+  static const forgotPasswordCodeInput = 'forgotPassword.code.input';
+  static const forgotPasswordNewPasswordInput =
+      'forgotPassword.newPassword.input';
+  static const forgotPasswordResetButton = 'forgotPassword.reset.button';
+  static const forgotPasswordErrorText = 'forgotPassword.error.text';
 
   static const registerNameInput = 'register.name.input';
   static const registerEmailInput = 'register.email.input';
@@ -29,4 +39,10 @@ abstract final class SemanticsIds {
   static const homeNewPasswordInput = 'home.newPassword.input';
   static const homeSetPasswordButton = 'home.setPassword.button';
   static const homePasswordSavedText = 'home.passwordSaved.text';
+  static const homeCurrentPasswordInput = 'home.currentPassword.input';
+  static const homeDeleteAccountButton = 'home.deleteAccount.button';
+  static const homeDeletePasswordInput = 'home.deletePassword.input';
+  static const homeDeleteConfirmButton = 'home.deleteConfirm.button';
+  static const homeDeleteCancelButton = 'home.deleteCancel.button';
+  static const homeDeleteErrorText = 'home.deleteError.text';
 }
