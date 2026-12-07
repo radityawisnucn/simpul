@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -56,8 +57,24 @@ func TestLoad_RequiresAppOriginOutsideLocal(t *testing.T) {
 	}
 }
 
+func TestLoad_GoogleClientIDs(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32}
+	base["GOOGLE_CLIENT_IDS"] = " a , ,b "
+	c, err := config.Load(env(base))
+	if err != nil || !reflect.DeepEqual(c.GoogleClientIDs, []string{"a", "b"}) {
+		t.Fatalf("got %q, %v", c.GoogleClientIDs, err)
+	}
+	for _, appEnv := range []string{"staging", "prod"} {
+		_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": appEnv,
+			"APP_ORIGIN": "https://app.example", "GOOGLE_CLIENT_IDS": " , "}))
+		if err == nil || !strings.Contains(err.Error(), "GOOGLE_CLIENT_IDS") {
+			t.Errorf("APP_ENV=%s without ids: want GOOGLE_CLIENT_IDS error, got %v", appEnv, err)
+		}
+	}
+}
+
 func TestLoad_AcceptsOriginWithPort(t *testing.T) {
-	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": "prod", "APP_ORIGIN": "https://app.example:8443"}))
+	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": "prod", "APP_ORIGIN": "https://app.example:8443", "GOOGLE_CLIENT_IDS": "a"}))
 	if err != nil || c.AppOrigin != "https://app.example:8443" {
 		t.Fatalf("got %+v, %v", c, err)
 	}
@@ -86,7 +103,7 @@ func TestLoad_JWTSecret(t *testing.T) {
 
 func TestLoad_CookieSecure(t *testing.T) {
 	for appEnv, want := range map[string]bool{"local": false, "staging": true, "prod": true} {
-		c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": appEnv, "APP_ORIGIN": "https://app.example"}))
+		c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "APP_ENV": appEnv, "APP_ORIGIN": "https://app.example", "GOOGLE_CLIENT_IDS": "a"}))
 		if err != nil {
 			t.Fatal(err)
 		}

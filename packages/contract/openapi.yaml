@@ -103,6 +103,60 @@ paths:
           $ref: "#/components/responses/Problem"
         "401":
           $ref: "#/components/responses/Problem"
+  /auth/google:
+    post:
+      tags: [auth]
+      operationId: postAuthGoogle
+      summary: Sign in with a Google ID token
+      description: |
+        Verifies the token, then signs in the user linked to the Google account. A user with the
+        same verified email is linked automatically. Every bad token answers 401 INVALID_CREDENTIALS.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XClientRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Session"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+  /auth/password/change:
+    post:
+      tags: [auth]
+      operationId: postAuthPasswordChange
+      summary: Set or change the password
+      description: |
+        A user who already has a password must send `currentPassword`; a Google-only user sets
+        a first password without it. Demo users answer 403 DEMO_RESTRICTED.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordChangeRequest"
+      responses:
+        "204":
+          description: Password saved
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
   /auth/refresh:
     post:
       tags: [auth]
@@ -277,6 +331,20 @@ components:
         email:
           type: string
         password:
+          type: string
+    GoogleRequest:
+      type: object
+      required: [idToken]
+      properties:
+        idToken:
+          type: string
+    PasswordChangeRequest:
+      type: object
+      required: [newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
           type: string
     RefreshRequest:
       type: object

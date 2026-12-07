@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 )
 
 type Config struct {
@@ -16,6 +17,8 @@ type Config struct {
 	JWTSecret   []byte
 	// CookieSecure is false only for local, where the API is served over plain http.
 	CookieSecure bool
+	// GoogleClientIDs are the OAuth client IDs whose ID tokens are accepted (web, Android).
+	GoogleClientIDs []string
 }
 
 // Load takes getenv so tests can pass a map instead of touching the process environment.
@@ -35,6 +38,11 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	c.JWTSecret = []byte(getenv("JWT_SECRET"))
 	c.CookieSecure = c.AppEnv != "local"
+	for _, id := range strings.Split(getenv("GOOGLE_CLIENT_IDS"), ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			c.GoogleClientIDs = append(c.GoogleClientIDs, id)
+		}
+	}
 	if c.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required")
 	}
@@ -48,6 +56,9 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if c.AppEnv != "local" && getenv("APP_ORIGIN") == "" {
 		return Config{}, errors.New("config: APP_ORIGIN is required outside local")
+	}
+	if c.AppEnv != "local" && len(c.GoogleClientIDs) == 0 {
+		return Config{}, errors.New("config: GOOGLE_CLIENT_IDS is required outside local")
 	}
 	if err := checkOrigin(c.AppOrigin); err != nil {
 		return Config{}, err

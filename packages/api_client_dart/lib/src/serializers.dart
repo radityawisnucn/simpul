@@ -15,9 +15,11 @@ import 'package:simpul_api/src/date_serializer.dart';
 import 'package:simpul_api/src/model/date.dart';
 
 import 'package:simpul_api/src/model/field_error.dart';
+import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
+import 'package:simpul_api/src/model/password_change_request.dart';
 import 'package:simpul_api/src/model/problem.dart';
 import 'package:simpul_api/src/model/ratio.dart';
 import 'package:simpul_api/src/model/refresh_request.dart';
@@ -28,9 +30,11 @@ part 'serializers.g.dart';
 
 @SerializersFor([
   FieldError,
+  GoogleRequest,
   HealthStatus,
   LoginRequest,
   Me,
+  PasswordChangeRequest,
   Problem,
   Ratio,
   RefreshRequest,

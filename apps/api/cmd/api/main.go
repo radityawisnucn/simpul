@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gin-gonic/gin"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
@@ -50,7 +51,8 @@ func run() error {
 	}
 
 	tokens := auth.NewTokens(cfg.JWTSecret, time.Now)
-	authSvc := auth.NewService(pool, tokens, time.Now)
+	googleKeys := oidc.NewRemoteKeySet(ctx, googleCertsURL)
+	authSvc := auth.NewService(pool, tokens, time.Now).WithGoogle(auth.NewGoogleVerifier(cfg.GoogleClientIDs, googleKeys))
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
 		Auth: authSvc, Tokens: tokens, Demo: demo.NewService(pool, authSvc, time.Now), CookieSecure: cfg.CookieSecure,
 	}))
@@ -76,6 +78,8 @@ func run() error {
 	}
 	return nil
 }
+
+const googleCertsURL = "https://www.googleapis.com/oauth2/v3/certs"
 
 // maxBodyBytes caps request bodies; the largest planned payload (onboarding) is far below it.
 const maxBodyBytes = 1 << 20

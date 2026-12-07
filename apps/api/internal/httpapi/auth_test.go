@@ -38,7 +38,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 	e := &authEnv{now: &now}
 	clock := func() time.Time { return *e.now }
 	e.tokens = auth.NewTokens([]byte("test-secret-test-secret-test-secret"), clock)
-	svc := auth.NewService(pool, e.tokens, clock)
+	svc := auth.NewService(pool, e.tokens, clock).WithGoogle(fakeGoogle{"good": {Sub: "sub-1", Email: "g@mail.com", Name: "Gita"}})
 	e.r = httpapi.NewRouter(httpapi.Deps{
 		Logger:       slog.New(slog.NewJSONHandler(io.Discard, nil)),
 		AppOrigin:    appOrigin,

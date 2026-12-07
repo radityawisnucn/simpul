@@ -28,6 +28,8 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusUnauthorized, "INVALID_CREDENTIALS", "email or password is wrong")
 		case errors.Is(err, auth.ErrUnauthenticated):
 			writeProblem(c, http.StatusUnauthorized, "UNAUTHENTICATED", "authentication required")
+		case errors.Is(err, auth.ErrDemoRestricted):
+			writeProblem(c, http.StatusForbidden, "DEMO_RESTRICTED", "not available in the demo")
 		case errors.Is(err, auth.ErrRefreshReused):
 			writeProblem(c, http.StatusUnauthorized, "REFRESH_REUSED", "refresh token reused; session revoked")
 		case errors.Is(err, auth.ErrEmailTaken):

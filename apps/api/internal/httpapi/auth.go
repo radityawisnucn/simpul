@@ -16,6 +16,8 @@ type AuthService interface {
 	Refresh(ctx context.Context, raw string, c auth.Client, ua string) (auth.Session, error)
 	Logout(ctx context.Context, raw string) error
 	Me(ctx context.Context, userID uuid.UUID) (auth.Profile, error)
+	GoogleSignIn(ctx context.Context, idToken string, c auth.Client, ua string) (auth.Session, error)
+	SetPassword(ctx context.Context, userID uuid.UUID, current *string, newPassword string) error
 }
 
 type AccessTokens interface {
@@ -153,4 +155,27 @@ func (s *server) PostAuthDemo(ctx context.Context, req PostAuthDemoRequestObject
 		return nil, err
 	}
 	return PostAuthDemo201JSONResponse{s.sessionResponse(c, sess)}, nil
+}
+
+func (s *server) PostAuthGoogle(ctx context.Context, req PostAuthGoogleRequestObject) (PostAuthGoogleResponseObject, error) {
+	c, err := client(req.Params.XClient)
+	if err != nil {
+		return nil, err
+	}
+	sess, err := s.deps.Auth.GoogleSignIn(ctx, req.Body.IdToken, c, userAgent(ctx))
+	if err != nil {
+		return nil, err
+	}
+	return PostAuthGoogle200JSONResponse{s.sessionResponse(c, sess)}, nil
+}
+
+func (s *server) PostAuthPasswordChange(ctx context.Context, req PostAuthPasswordChangeRequestObject) (PostAuthPasswordChangeResponseObject, error) {
+	current := req.Body.CurrentPassword
+	if current != nil && *current == "" {
+		current = nil // an empty string means "not sent", so it answers 400 REQUIRED rather than 401
+	}
+	if err := s.deps.Auth.SetPassword(ctx, userIDFrom(ctx), current, req.Body.NewPassword); err != nil {
+		return nil, err
+	}
+	return PostAuthPasswordChange204Response{}, nil
 }

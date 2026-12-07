@@ -69,8 +69,10 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
 [*AuthApi*](doc/AuthApi.md) | [**postAuthDemo**](doc/AuthApi.md#postauthdemo) | **POST** /auth/demo | Start an isolated demo workspace that expires in 24 hours
+[*AuthApi*](doc/AuthApi.md) | [**postAuthGoogle**](doc/AuthApi.md#postauthgoogle) | **POST** /auth/google | Sign in with a Google ID token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthLogin**](doc/AuthApi.md#postauthlogin) | **POST** /auth/login | Log in with email and password
 [*AuthApi*](doc/AuthApi.md) | [**postAuthLogout**](doc/AuthApi.md#postauthlogout) | **POST** /auth/logout | Revoke the refresh token family
+[*AuthApi*](doc/AuthApi.md) | [**postAuthPasswordChange**](doc/AuthApi.md#postauthpasswordchange) | **POST** /auth/password/change | Set or change the password
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRefresh**](doc/AuthApi.md#postauthrefresh) | **POST** /auth/refresh | Rotate the refresh token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRegister**](doc/AuthApi.md#postauthregister) | **POST** /auth/register | Register with email and password
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
@@ -80,9 +82,11 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [FieldError](doc/FieldError.md)
+ - [GoogleRequest](doc/GoogleRequest.md)
  - [HealthStatus](doc/HealthStatus.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
+ - [PasswordChangeRequest](doc/PasswordChangeRequest.md)
  - [Problem](doc/Problem.md)
  - [Ratio](doc/Ratio.md)
  - [RefreshRequest](doc/RefreshRequest.md)
