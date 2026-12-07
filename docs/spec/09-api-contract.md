@@ -104,6 +104,15 @@
 { "currentPassword": "required only when the user already has a password", "newPassword": "min 10 chars" }
 // Errors: 400 VALIDATION_FAILED (weak or missing field), 401 INVALID_CREDENTIALS (wrong currentPassword) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).
 // A Google-only user omits currentPassword to set a first password; afterwards email login works.
+// POST /auth/password/forgot   (public; always 202 with an empty body for a well-formed email, known or not, demo, rate-limited or mail failure; malformed email: 400 VALIDATION_FAILED)
+{ "email": "rani@example.com" }
+// POST /auth/password/reset    (public; 204 no body; revokes every refresh token family of the user)
+{ "email": "rani@example.com", "code": "6 digits from the mail", "newPassword": "min 10 chars" }
+// Errors: 400 VALIDATION_FAILED (weak password or missing field), 401 OTP_INVALID (wrong, expired, used or locked code, and unknown email: same body).
+// The code is valid 10 minutes, locks after 5 wrong attempts, and at most 3 codes are issued per email per hour.
+// DELETE /me                   (Bearer, X-Client required; 204 no body, web refresh cookie cleared)
+{ "password": "for a user with a password", "googleIdToken": "fresh token (iat at most 5 minutes) for a Google-only user" }
+// Errors: 400 REQUIRED (neither field sent), 401 INVALID_CREDENTIALS (wrong password or token) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).
 // POST /auth/refresh and /auth/logout: Android body below; web sends no body, the cookie travels itself
 { "refreshToken": "opaque" }
 
@@ -200,7 +209,7 @@
 | 401 | UNAUTHENTICATED | missing or invalid access token |
 | 401 | INVALID_CREDENTIALS | login failure (generic) |
 | 401 | REFRESH_REUSED | rotated refresh token used; family revoked |
-| 401 | OTP_INVALID | wrong or expired OTP |
+| 401 | OTP_INVALID | wrong, expired, used or locked OTP, or unknown email (same body) |
 | 403 | ONBOARDING_REQUIRED | domain endpoint before onboarding |
 | 403 | FORBIDDEN | role check failed, or the web cookie guard failed (missing `X-Requested-With: simpul` or wrong `Origin` on `/auth/refresh` and `/auth/logout`) |
 | 403 | DEMO_RESTRICTED | demo user calls password or delete endpoints |

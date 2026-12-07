@@ -1505,7 +1505,7 @@ erDiagram
 
 UUID primary keys (`gen_random_uuid()`), except `postings` and `audit_log` (bigint identity). `timestamptz` in UTC. Money columns end in `_minor` and are `bigint`. Decimals are `numeric(p,s)`. Every user-owned table has `user_id` with `ON DELETE CASCADE`, and every query filters by it. Names in snake_case; API in camelCase.
 
-### 8.3 DDL (goose migration 00001_init.sql)
+### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit; later tables arrive in later migrations)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS citext;
@@ -1958,6 +1958,15 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 { "currentPassword": "required only when the user already has a password", "newPassword": "min 10 chars" }
 // Errors: 400 VALIDATION_FAILED (weak or missing field), 401 INVALID_CREDENTIALS (wrong currentPassword) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).
 // A Google-only user omits currentPassword to set a first password; afterwards email login works.
+// POST /auth/password/forgot   (public; always 202 with an empty body for a well-formed email, known or not, demo, rate-limited or mail failure; malformed email: 400 VALIDATION_FAILED)
+{ "email": "rani@example.com" }
+// POST /auth/password/reset    (public; 204 no body; revokes every refresh token family of the user)
+{ "email": "rani@example.com", "code": "6 digits from the mail", "newPassword": "min 10 chars" }
+// Errors: 400 VALIDATION_FAILED (weak password or missing field), 401 OTP_INVALID (wrong, expired, used or locked code, and unknown email: same body).
+// The code is valid 10 minutes, locks after 5 wrong attempts, and at most 3 codes are issued per email per hour.
+// DELETE /me                   (Bearer, X-Client required; 204 no body, web refresh cookie cleared)
+{ "password": "for a user with a password", "googleIdToken": "fresh token (iat at most 5 minutes) for a Google-only user" }
+// Errors: 400 REQUIRED (neither field sent), 401 INVALID_CREDENTIALS (wrong password or token) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).
 // POST /auth/refresh and /auth/logout: Android body below; web sends no body, the cookie travels itself
 { "refreshToken": "opaque" }
 
@@ -2054,7 +2063,7 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 | 401 | UNAUTHENTICATED | missing or invalid access token |
 | 401 | INVALID_CREDENTIALS | login failure (generic) |
 | 401 | REFRESH_REUSED | rotated refresh token used; family revoked |
-| 401 | OTP_INVALID | wrong or expired OTP |
+| 401 | OTP_INVALID | wrong, expired, used or locked OTP, or unknown email (same body) |
 | 403 | ONBOARDING_REQUIRED | domain endpoint before onboarding |
 | 403 | FORBIDDEN | role check failed, or the web cookie guard failed (missing `X-Requested-With: simpul` or wrong `Origin` on `/auth/refresh` and `/auth/logout`) |
 | 403 | DEMO_RESTRICTED | demo user calls password or delete endpoints |
@@ -2375,7 +2384,7 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
 
 Google sign-in: the web client ID is also passed to the Flutter build with `--dart-define=GOOGLE_WEB_CLIENT_ID=<web id>` (web uses it as `clientId`; Android uses it as `serverClientId`, so both platforms produce tokens whose audience is the web client). Locally the web client must list `http://localhost:5050` as an authorized JavaScript origin. Setup steps: `docs/runbooks/google-oauth.md`.
 
