@@ -16,7 +16,7 @@
 | FR-AUTH-06 | Forgot password: request a 6-digit OTP sent by email (valid 10 minutes, at most 5 attempts, at most 3 requests per hour per email). Reset with OTP and new password revokes all token families. The request endpoint always answers 202 for a well-formed email. | M | B A P |
 | FR-AUTH-07 | Delete account: requires password (or a fresh Google sign-in for Google-only users) and hard-deletes the user and all owned data in one transaction. | M | B A P |
 | FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle, demoExpiresAt (null unless demo). | M | B |
-| FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h), not onboarded, with no sample data. Rate limited. | M | B A P |
+| FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h), not onboarded; the demo user then chooses sample data or an empty start (FR-ONB-14). Rate limited. | M | B A P |
 | FR-AUTH-10 | Change password (users with a password) and set a password (Google-only users). | S | B A P |
 
 **ONB (onboarding)**
@@ -36,6 +36,7 @@
 | FR-ONB-11 | Route guard on the server (403 ONBOARDING_REQUIRED on every domain endpoint) and on the client. | M | B A P |
 | FR-ONB-12 | The wizard draft survives app backgrounding and PWA reload (local storage of the draft only, never tokens). | S | A P |
 | FR-ONB-13 | Limits: 1 to 40 accounts, 0 to 30 envelopes, opening balance 0 to 999,999,999,999 minor units. | M | B A P |
+| FR-ONB-14 | A demo user chooses "Use sample data" or "Start empty". Sample data is created through the ledger in one transaction, marks the user onboarded and opens Home. Not offered to registered users. Requires Idempotency-Key. | M | B A P |
 
 **ACC (accounts)**
 
@@ -75,6 +76,9 @@
 | FR-TXN-08 | Journal detail shows all postings, category, note, reversal links. | M | A P |
 | FR-TXN-09 | Every journal-creating request requires an Idempotency-Key. | M | B A P |
 | FR-TXN-10 | Create accepts optional source; v1.0 accepts only MANUAL (SYSTEM is used internally). AI_TEXT and AI_RECEIPT are reserved and rejected. | C | B |
+| FR-TXN-11 | Quick text entry: one line ("kopi 25k gopay kemarin") is parsed on the device (BR-47) and fills the Add form; nothing is saved until the user saves. | S | A P |
+| FR-TXN-12 | The amount keypad supports + − × ÷ and a 000 key; the saved amount is the evaluated result. | S | A P |
+| FR-TXN-13 | Offline, the Add form can be kept as a draft on the device. A draft is sent only when the user saves it online, with one Idempotency-Key per draft. Drafts are deleted on logout. | S | A P |
 
 **TRF (transfers and allocation)**
 
@@ -99,7 +103,8 @@
 | FR-BUD-03 | End-of-period projection: "expected money left until payday" (BR-31). | S | B A P |
 | FR-BUD-04 | SAVINGS envelope with target date shows the required contribution per income period (BR-29). | S | B A P |
 | FR-BUD-05 | Ratio card: share of period spending by kind against the user's target ratio (default 50/30/20, editable in steps of 5, total 100). Can be hidden. | C | B A P |
-| FR-BUD-06 | Streaks: consecutive closed income periods without an overspent NEEDS envelope, and consecutive closed income periods with net positive allocation into SAVINGS envelopes. Shown as badges on Home. | S | B A P |
+| FR-BUD-06 | ~~Streaks~~ Cut from v1.0 (D-66). | - | - |
+| FR-BUD-07 | GET /budget/current returns safe to spend per day (BR-46). Limit bars mark the elapsed share of the window. | M | B A P |
 
 **RPT (activity and reports)** — reports are in base currency; foreign-currency income and expense are converted at the reference rate of their local date (BR-35).
 
@@ -107,8 +112,8 @@
 | --- | --- | --- | --- |
 | FR-RPT-01 | GET /reports/summary: net worth (cash + assets − debts) in a display currency, period inflow, period outflow, Free Funds total. | M | B A P |
 | FR-RPT-02 | GET /reports/cashflow: series by day, week or month with inflow, outflow, net. | M | B A P |
-| FR-RPT-03 | GET /reports/spending-by-envelope and /reports/spending-by-category for a range. | S | B A P |
-| FR-RPT-04 | GET /reports/calendar?month=YYYY-MM: per local day net, inflow, outflow. Tapping a day opens its journals. | S | B A P |
+| FR-RPT-03 | ~~Spending by envelope and by category reports~~ Cut from v1.0 (D-66). | - | - |
+| FR-RPT-04 | ~~Calendar report~~ Cut from v1.0 (D-66). | - | - |
 
 **FX (exchange rates)**
 
@@ -117,7 +122,7 @@
 | FR-FX-01 | A background job updates USD to IDR from Frankfurter (ECB reference rates) automatically every day at 00:30 Asia/Jakarta (after the ECB publication), retrying hourly up to 6 times when the call fails. It stores one row per rate date with source. Days without an ECB publication (weekends, ECB holidays) keep the last rate. On first start it backfills 5 years of daily history from the Frankfurter time-series endpoint so backdated journals can be converted (BR-35). | M | B |
 | FR-FX-02 | GET /fx/latest returns the latest rate, rate date, source, fetched at. | M | B A P |
 | FR-FX-03 | When the latest rate is older than 4 days, responses carry stale = true and the UI shows "rate as of <date>". | M | B A P |
-| FR-FX-04 | Home and Wealth have an IDR/USD display toggle stored per device. Display only; ledger amounts never change. | M | A P |
+| FR-FX-04 | Wealth has an IDR/USD display toggle stored per device. Display only; ledger amounts never change. | M | A P |
 
 **WLT (wealth)**
 
@@ -125,7 +130,7 @@
 | --- | --- | --- | --- |
 | FR-WLT-01 | Create, update, archive assets: class STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT; name; optional symbol; quantity; average buy price (optional); current unit price; quote currency IDR or USD; deposit maturity date and interest rate (info only); note. | M | B A P |
 | FR-WLT-02 | Stocks are entered in lots and stored in shares (1 lot = 100 shares). | M | A P |
-| FR-WLT-03 | Wealth overview: total investments, debts, net worth, allocation donut by class, unrealized PnL per asset and total, in the display currency. | M | B A P |
+| FR-WLT-03 | Wealth overview: total investments, debts, net worth, unrealized PnL per asset and total, in the display currency. | M | B A P |
 | FR-WLT-04 | Asset list grouped by class. | M | A P |
 | FR-WLT-05 | DEBT class subtracts from net worth. | C | B A P |
 | FR-WLT-06 | All prices are entered by hand; the asset shows "price updated <date>". | M | B A P |
@@ -138,7 +143,7 @@
 | FR-REC-02 | List with next due date, countdown, monthly-equivalent total in base currency (active items only). | M | B A P |
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
-| FR-REC-05 | Android schedules a local notification at 09:00 local time one day before each due date. | S | A |
+| FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
 
 **CRD (member cards)**
 
@@ -155,7 +160,7 @@
 
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
-| FR-SEC-01 | App lock: 4 to 6 digit PIN stored only on the device (hashed), biometric unlock on Android; lock after 5 minutes in background. | S | A P |
+| FR-SEC-01 | ~~App lock (PIN, biometric)~~ Cut from v1.0 (D-66). | - | - |
 | FR-SEC-02 | Permanent small notice "Personal finance tracker. Not a bank. No real money moves." on Welcome and Settings. | M | A P |
 
 **SYS (system)**
@@ -169,6 +174,7 @@
 | FR-SYS-05 | X-Request-Id accepted or generated, echoed in responses, logs and error bodies; a client value longer than 64 characters is replaced by a generated id. | M | B |
 | FR-SYS-06 | Daily reconciliation job and POST /admin/reconcile (ADMIN) run INV-1 and INV-2 checks; any drift is logged at error level. | M | B |
 | FR-SYS-07 | Deterministic seed for tests. | M | B |
+| FR-SYS-08 | Export the user's journals and postings as CSV (UTF-8). Text cells starting with = + - @ or a tab are escaped against spreadsheet formula injection. | S | B A P |
 
 ### 2.2 Non-functional requirements
 

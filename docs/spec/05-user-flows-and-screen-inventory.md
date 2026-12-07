@@ -11,15 +11,15 @@ flowchart TD
   B -->|none| W[Welcome]
   W -->|Get started| R[Register]
   W -->|Try without account| D[POST auth demo]
+  D --> C{Sample data or empty}
+  C -->|sample| SD[POST onboarding sample] --> H
+  C -->|empty| F
   W -->|Log in| L[Login or Google]
   R --> F
-  D --> F
   L --> F
   F --> G{isOnboarded}
   G -->|false| O[Onboarding step 1]
-  G -->|true| P{PIN set}
-  P -->|yes| K[PIN lock] --> H[Home]
-  P -->|no| H
+  G -->|true| H[Home]
   F -->|401| W
 ```
 
@@ -131,7 +131,7 @@ flowchart TD
 
 ### 5.7 Screen inventory (Flutter, shared by Android and PWA)
 
-Bottom navigation: **Home · Envelopes (Amplop) · Wealth · More (Lainnya)**. A floating Add button sits on Home and Envelopes. Accounts are reached from the Accounts section on Home and from More.
+Bottom navigation: **Home · Envelopes (Amplop) · Activity (Aktivitas) · Wealth**. A floating Add button sits beside it. More (Lainnya) opens from the avatar on Home. Accounts are reached from Wealth and from More (D-62).
 
 | ID | Screen | Notes |
 | --- | --- | --- |
@@ -146,30 +146,30 @@ Bottom navigation: **Home · Envelopes (Amplop) · Wealth · More (Lainnya)**. A
 | SCR-M09 | Setup 5 Assets (optional) | class chips, quick-add rows, Skip |
 | SCR-M10 | Setup 6 Envelopes | presets, custom, allocation per account, Free Funds counter |
 | SCR-M11 | Setup 7 Bills (optional) | preset chips, amount, account, envelope, due date, Skip |
-| SCR-M12 | Home | net worth card with IDR/USD toggle, Free Funds total, envelope strip with progress, accounts summary, due bills, projection, streak badges, allocate-income card |
+| SCR-M12 | Home | avatar (opens More), Free Funds with safe to spend per day and Allocate, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |
 | SCR-M16 | Accounts | grouped by institution with subtotals, tracking section, archived toggle |
 | SCR-M17 | Account detail | balance, cells, history with running balance, Adjust balance, Archive |
 | SCR-M18 | Create / edit account | institution, type, name, currency, budgeted, color, opening balance |
-| SCR-M19 | Add transaction | Income or Expense segment, numpad, account, envelope, category, date, note |
+| SCR-M19 | Add transaction | Income or Expense segment, calculator keypad, account and envelope chips (last used), "+" chips for category, date, note; quick text line |
 | SCR-M20 | Transfer | Between envelopes or Between accounts, FX fields, review bottom sheet |
 | SCR-M21 | Result | success or failure, new balances, warnings |
 | SCR-M22 | Transaction detail | postings, Edit, Void, note and category edit |
 | SCR-M23 | Allocate income | account, Free Funds available, rows per envelope, Repeat last, Fill shortfalls |
-| SCR-M24 | Wealth overview | net worth, investments, debts, donut, total PnL, display toggle |
+| SCR-M24 | Wealth overview | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
 | SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
 | SCR-M27 | Bills & recurring | list, monthly total, countdown, paused section |
 | SCR-M28 | Add / edit recurring | kind, name, amount, account, envelope, category, cycle, anchor date |
-| SCR-M29 | Activity | tabs: Overview (cashflow chart, by envelope, by category), Calendar, History (filters, search) |
+| SCR-M29 | Activity (tab) | Overview (cashflow chart, payday projection), History (filters, search) |
 | SCR-M30 | Cards wallet | stacked cards, favorites first |
 | SCR-M31 | Card detail | large code, brightness behaviour |
 | SCR-M32 | Add / edit card | number, format, color, live preview |
-| SCR-M33 | More | links to Accounts, Bills, Activity, Cards, Settings |
-| SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, PIN, password, logout, delete account, notice |
-| SCR-M35 | PIN lock | keypad, biometric button (Android) |
+| SCR-M33 | More | opened from the Home avatar: Accounts, Bills, Cards, Settings (with CSV export) |
+| SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
+| SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
 
 ### 5.8 State matrix (every data screen)
@@ -179,7 +179,7 @@ Bottom navigation: **Home · Envelopes (Amplop) · Wealth · More (Lainnya)**. A
 | Loading | skeleton matching the final layout; no spinner-only screens |
 | Empty | illustration, one sentence, primary action |
 | Error | inline message with Retry; request id in small text |
-| Offline | banner; Cards and last-loaded Home stay readable; writes disabled with explanation |
+| Offline | banner; Cards and last-loaded Home stay readable; a transaction can be kept as a draft (FR-TXN-13); other writes disabled with explanation |
 | Server unreachable | after 3 s: SCR-M36 state with Retry |
 | Populated | normal |
 
@@ -214,7 +214,7 @@ flowchart TD
     S5[Reject 409 INSUFFICIENT_FUNDS]
     S6[Post envelope TRANSFER]
     S7[Post ADJUSTMENT to Free Funds]
-    S8[Next period window starts, cells carry over, streaks updated]
+    S8[Next period window starts, cells carry over]
     END(((Cycle repeats)))
   end
   PAY --> U1 --> S1 --> U2
@@ -237,8 +237,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   subgraph DEV[Android device]
-    T((Timer: 09:00 local, one day before due))
-    N[Local notification]
+    T((User opens the app))
+    N[Due items on Home]
   end
   subgraph USER[User]
     H[See item on Home, due within 7 days or overdue]
@@ -253,7 +253,7 @@ flowchart TD
     AL[Allocate income, BP-01]
     END(((Done)))
   end
-  T --> N -.->|Android only| H
+  T --> N --> H
   H --> G
   G -->|yes| P --> J --> A --> K
   G -->|not yet| W --> H

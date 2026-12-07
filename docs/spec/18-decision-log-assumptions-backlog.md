@@ -40,6 +40,11 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-52 | Migrations are incremental per ticket (TKT-02 creates only what the walking skeleton needs; later tickets add their tables) instead of one big initial migration; spec 8.3 remains the target schema | post-R8 | single 00001_init |
 | D-53 | Local device testing uses the iOS Simulator (Safari, PWA) and Chrome; no Android emulator on the owner's Mac. The Android APK is still shipped and is tested only by the CI Android emulator jobs (14.2, 15.3) | owner, 2026-12-03 | — |
 | D-54 | Hosting work is deferred to TKT-02D, scheduled in M6 before the beta: domain, homelab or VPS, Cloudflare Tunnel, Pages, R2 backups, pull-based deployer, staging and production. The host choice (homelab per ADR-0009, or a VPS) is reopened there. TKT-02 delivers only what runs locally and in CI: the api image, a production-like compose stack, an image smoke test and an APK build check  (ADR-0012) | owner, 2026-12-03 | A-11 |
+| D-62 | Tabs: Home, Amplop, Aktivitas, Kekayaan; Lainnya behind the Home avatar (ADR-0017) | owner, 2026-12-08 | Home, Amplop, Kekayaan, Lainnya |
+| D-63 | Home has four blocks led by Free Funds and safe to spend per day; limit bars mark elapsed time; plain empty states (ADR-0017) | owner, 2026-12-08 | seven Home blocks; setup checklist |
+| D-64 | Calculator keypad, compact Add form, on-device quick text entry, offline draft, CSV export in v1.0; lent money as a tracking account; transfer fees by hand (ADR-0017) | owner, 2026-12-08 | send queue; receivables feature; fee field |
+| D-65 | Seven-step onboarding stays; demo users choose sample data or empty; credit card accounts are the first v1.1 item and need their own ADR (ADR-0017) | owner, 2026-12-08 | three-step onboarding; credit cards in v1.0 |
+| D-66 | Seven items cut now (16.6); beta 2027-05-31, public release 2027-07-31 (ADR-0017) | owner, 2026-12-08 | keep dates and drop the demo |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
@@ -69,7 +74,7 @@ None blocking. To settle in TKT-02D (D-54): exact domain availability (`simpul.m
 
 ### 18.4 Backlog after v1.0
 
-Challenges; automatic crypto (CoinGecko) and stock prices; trade and price history; debt and paylater accounts in the ledger; Web Push for iOS PWA; TestFlight and Sign in with Apple; desktop layout; bank connections; YNAB import; camera card scan; AI text and receipt entry; next-cycle budget drafts; physical cash envelopes.
+Challenges; automatic crypto (CoinGecko) and stock prices; trade and price history; credit card and paylater accounts in the ledger (first v1.1 item); Web Push for iOS PWA; TestFlight and Sign in with Apple; desktop layout; bank connections; YNAB import; camera card scan; AI text and receipt entry; next-cycle budget drafts; physical cash envelopes.
 
 ### 18.5 Next steps
 

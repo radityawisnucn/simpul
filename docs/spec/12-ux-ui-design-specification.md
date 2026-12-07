@@ -12,15 +12,15 @@
 
 ### 12.2 Key screen specifications
 
-**Home (SCR-M12), top to bottom:** net worth card with IDR/USD toggle and "rate as of" caption; Free Funds total with "Allocate" when above zero; projection line "Expected left until payday (24 Dec): Rp1.240.000"; envelope strip (horizontal cards: name, total, period bar, overspent badge); accounts summary (top 3 institutions + "See all"); bills due in 7 days with Mark as paid; streak badges.
+**Home (SCR-M12), top to bottom:** avatar (opens More); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; recent transactions with "See all" to Activity.
 
-**Add transaction (SCR-M19):** segmented Income / Expense; large amount display with custom numpad (no system keyboard); account picker (bottom sheet grouped by institution with balances); envelope picker (shows cell balance and envelope total, default Free Funds); category chip prefilled; date chip (Today default, past dates allowed); note field; Save button disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent.
+**Add transaction (SCR-M19):** segmented Income / Expense; large amount with a custom calculator keypad (no system keyboard); account and envelope chips preset to the last used, opening bottom sheets with balances; "+" chips for category (prefilled from the envelope), date (Today default) and note; a quick text line that fills the form (BR-47); Save disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent; offline, "Keep as draft" replaces Save.
 
 **Transfer (SCR-M20):** segmented "Between envelopes" / "Between accounts"; FX section appears automatically when currencies differ, showing reference rate, editable "you receive" amount, implied rate and deviation; review bottom sheet before confirm.
 
 **Allocate income (SCR-M23):** account header with Free Funds available; one row per envelope with amount field and the envelope's current period need; sticky footer "Left in Free Funds: Rp X"; buttons Repeat last and Fill shortfalls.
 
-**Envelope detail (SCR-M14):** total; per-account cells list (negative cells in red with "Cover"); period bar; savings target ring and "Needed per period"; history filtered to this envelope.
+**Envelope detail (SCR-M14):** total; per-account cells list (negative cells in red with "Cover"); period bar with elapsed-time tick; savings target ring and "Needed per period"; history filtered to this envelope.
 
 **Card detail (SCR-M31):** full-width code, card name, last 4; brightness raised on Android; hint on PWA.
 
@@ -47,8 +47,6 @@ Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)
 | Capability | Android APK | PWA (iOS, desktop) |
 | --- | --- | --- |
 | Screen brightness on card detail | yes | no, show hint |
-| Biometric unlock | yes (local_auth) | no, PIN only |
-| Local notifications for bills | yes | no, Home reminders only |
 | Offline cards | yes (drift) | yes (service worker + IndexedDB via drift web) |
 | Secure token storage | flutter_secure_storage | refresh cookie + memory |
 | Install | APK from GitHub Releases | Add to Home Screen / browser install |
