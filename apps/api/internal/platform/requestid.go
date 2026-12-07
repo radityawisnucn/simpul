@@ -20,7 +20,7 @@ func RequestID() gin.HandlerFunc {
 			id = uuid.NewString()
 		}
 		c.Header(RequestIDHeader, id)
-		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), requestIDKey{}, id))
+		c.Request = c.Request.WithContext(WithRequestID(c.Request.Context(), id))
 		c.Next()
 	}
 }
@@ -28,4 +28,8 @@ func RequestID() gin.HandlerFunc {
 func RequestIDFrom(ctx context.Context) string {
 	id, _ := ctx.Value(requestIDKey{}).(string)
 	return id
+}
+
+func WithRequestID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, requestIDKey{}, id)
 }
