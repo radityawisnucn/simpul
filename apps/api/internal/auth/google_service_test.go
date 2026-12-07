@@ -73,12 +73,38 @@ func TestGoogle_LinksExistingEmailUser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.User.ID != reg.User.ID || !s.User.HasGoogle || !s.User.HasPassword || s.User.DisplayName != "Rani" {
+	if s.User.ID != reg.User.ID || !s.User.HasGoogle || s.User.HasPassword || s.User.DisplayName != "Rani" {
 		t.Fatalf("profile: %+v", s.User)
 	}
 	var sub string
 	if err := f.pool.QueryRow(context.Background(), `SELECT google_sub FROM users WHERE id = $1`, reg.User.ID).Scan(&sub); err != nil || sub != "sub-1" {
 		t.Fatalf("google_sub=%q err=%v", sub, err)
+	}
+}
+
+// Pre-account-takeover guard: linking drops the unverified password and its sessions.
+func TestGoogle_LinkClearsPasswordAndSessions(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t)
+	reg := f.register(t, "user@mail.com", auth.ClientWeb)
+	f.withGoogle(fakeVerifier{"tok": {Sub: "sub-1", Email: "user@mail.com"}})
+	s, err := f.svc.GoogleSignIn(ctx, "tok", auth.ClientWeb, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Login(ctx, auth.LoginInput{Email: "user@mail.com", Password: goodPassword, Client: auth.ClientWeb}); !errors.Is(err, auth.ErrInvalidCredentials) {
+		t.Fatalf("login with old password: err = %v, want ErrInvalidCredentials", err)
+	}
+	if _, err := f.svc.Refresh(ctx, reg.RefreshToken, auth.ClientWeb, ""); !errors.Is(err, auth.ErrUnauthenticated) {
+		t.Fatalf("refresh issued before link: err = %v, want ErrUnauthenticated", err)
+	}
+	if _, err := f.svc.Refresh(ctx, s.RefreshToken, auth.ClientWeb, ""); err != nil {
+		t.Fatalf("google session refresh: %v", err)
+	}
+	// A second sign-in by sub leaves the Google session alone.
+	s2, err := f.svc.GoogleSignIn(ctx, "tok", auth.ClientWeb, "")
+	if err != nil || s2.User.ID != reg.User.ID {
+		t.Fatalf("second sign-in: %+v %v", s2.User, err)
 	}
 }
 
@@ -191,5 +217,38 @@ func TestSetPassword_Demo(t *testing.T) {
 	}
 	if err := f.svc.SetPassword(ctx, u.ID, nil, goodPassword); !errors.Is(err, auth.ErrDemoRestricted) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// Two changes that both present the same current password: the row lock makes the second one
+// check against the first one's new hash, so exactly one succeeds.
+func TestSetPassword_ConcurrentChangeRejectsStaleCurrent(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t)
+	s := f.register(t, "user@mail.com", auth.ClientWeb)
+	errs := make([]error, 2)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			cur := goodPassword
+			errs[i] = f.svc.SetPassword(ctx, s.User.ID, &cur, "another good password "+string(rune('a'+i)))
+		}()
+	}
+	wg.Wait()
+	ok, rejected := 0, 0
+	for _, err := range errs {
+		switch {
+		case err == nil:
+			ok++
+		case errors.Is(err, auth.ErrInvalidCredentials):
+			rejected++
+		default:
+			t.Fatalf("unexpected err: %v", err)
+		}
+	}
+	if ok != 1 || rejected != 1 {
+		t.Fatalf("ok=%d rejected=%d, want 1 and 1", ok, rejected)
 	}
 }

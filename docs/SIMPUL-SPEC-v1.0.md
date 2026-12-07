@@ -110,7 +110,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | --- | --- | --- | --- |
 | FR-AUTH-01 | Register with email, display name and password. Email unique case-insensitively, trimmed and lower-cased. Password at least 10 characters and not in a common-password list. Returns a session. | M | B A P |
 | FR-AUTH-02 | Log in with email and password. Failure message is generic (no user enumeration). | M | B A P |
-| FR-AUTH-03 | Sign in with Google. The backend verifies the Google ID token (audience = our client IDs). Unknown verified email creates a user; a known email with email_verified = true links google_sub to the existing user automatically. | M | B A P |
+| FR-AUTH-03 | Sign in with Google. The backend verifies the Google ID token (audience = our client IDs). Unknown verified email creates a user; a known email with email_verified = true links google_sub to the existing user automatically. Linking to an account that has a password clears that password and revokes its sessions (pre-account-takeover guard; the owner can set a new password). | M | B A P |
 | FR-AUTH-04 | Access token lives 15 minutes. Refresh token lives 30 days and rotates on every use. Reuse of a rotated token revokes the whole token family. | M | B |
 | FR-AUTH-05 | Logout revokes the current refresh token family. | M | B A P |
 | FR-AUTH-06 | Forgot password: request a 6-digit OTP sent by email (valid 10 minutes, at most 5 attempts, at most 3 requests per hour per email). Reset with OTP and new password revokes all token families. The request endpoint always answers 202 for a well-formed email. | M | B A P |
@@ -1954,6 +1954,8 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 { "idToken": "google id token" }
 // Signature, issuer, audience, expiry, email_verified and a non-empty email are checked; any failure is 401 INVALID_CREDENTIALS.
 // Lookup order: google_sub, then verified email (auto-link, sets hasGoogle), else a new user without password. Missing field: 400 VALIDATION_FAILED.
+// Auto-linking an account that has a password clears that password (hasPassword becomes false) and revokes all its refresh tokens
+// before the new session is issued (pre-account-takeover guard; the owner can set a new password).
 // POST /auth/password/change   (Bearer; 204 no body)
 { "currentPassword": "required only when the user already has a password", "newPassword": "min 10 chars" }
 // Errors: 400 VALIDATION_FAILED (weak or missing field), 401 INVALID_CREDENTIALS (wrong currentPassword) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).

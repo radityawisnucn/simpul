@@ -23,8 +23,10 @@ UPDATE refresh_tokens SET revoked_at = $2 WHERE family_id = $1 AND user_id = $3 
 -- name: GetUserByGoogleSub :one
 SELECT * FROM users WHERE google_sub = $1;
 
+-- Linking clears the password: registration does not verify email, so a password set by whoever
+-- registered first must not survive the verified owner's Google sign-in.
 -- name: LinkGoogleSub :one
-UPDATE users SET google_sub = $2, updated_at = now()
+UPDATE users SET google_sub = $2, password_hash = NULL, updated_at = now()
 WHERE id = $1 AND google_sub IS NULL
 RETURNING *;
 
