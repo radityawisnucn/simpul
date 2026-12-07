@@ -3,7 +3,7 @@
 Personal finance tracker: accounts × envelopes (cell model), double-entry journal, budget periods,
 wealth, bills & recurring, member cards. Go API + Flutter (Android APK, PWA for iOS/desktop).
 
-Status: **TKT-02 merged; TKT-03 (email auth) on branch `tkt-03-email-auth`**. Hosting is deferred to TKT-02D (D-54). Next: TKT-04, guided step by step with `docs/ARCHITECTURE-GUIDE.md`. Start each new session by reading `docs/HANDOFF.md`.
+Status: **TKT-02 and TKT-03 merged; TKT-04 (Google Sign-In) on branch `tkt-04-google-sign-in`**. Hosting is deferred to TKT-02D (D-54). Next: TKT-05, guided step by step with `docs/ARCHITECTURE-GUIDE.md`. Start each new session by reading `docs/HANDOFF.md`.
 Design system is PAUSED (D-51): ignore `docs/design/`, use plain unstyled Flutter widgets until the owner resumes it.
 
 ## Where things are

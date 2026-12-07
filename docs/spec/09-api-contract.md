@@ -96,6 +96,14 @@
 { "email": "rani@example.com", "password": "min 10 chars", "displayName": "Rani" }
 // POST /auth/login      (same errors for unknown email and wrong password: 401 INVALID_CREDENTIALS)
 { "email": "rani@example.com", "password": "..." }
+// POST /auth/google     (X-Client required; 200 Session, same shape as login)
+{ "idToken": "google id token" }
+// Signature, issuer, audience, expiry, email_verified and a non-empty email are checked; any failure is 401 INVALID_CREDENTIALS.
+// Lookup order: google_sub, then verified email (auto-link, sets hasGoogle), else a new user without password. Missing field: 400 VALIDATION_FAILED.
+// POST /auth/password/change   (Bearer; 204 no body)
+{ "currentPassword": "required only when the user already has a password", "newPassword": "min 10 chars" }
+// Errors: 400 VALIDATION_FAILED (weak or missing field), 401 INVALID_CREDENTIALS (wrong currentPassword) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).
+// A Google-only user omits currentPassword to set a first password; afterwards email login works.
 // POST /auth/refresh and /auth/logout: Android body below; web sends no body, the cookie travels itself
 { "refreshToken": "opaque" }
 

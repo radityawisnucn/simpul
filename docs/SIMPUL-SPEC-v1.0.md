@@ -1950,6 +1950,14 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 { "email": "rani@example.com", "password": "min 10 chars", "displayName": "Rani" }
 // POST /auth/login      (same errors for unknown email and wrong password: 401 INVALID_CREDENTIALS)
 { "email": "rani@example.com", "password": "..." }
+// POST /auth/google     (X-Client required; 200 Session, same shape as login)
+{ "idToken": "google id token" }
+// Signature, issuer, audience, expiry, email_verified and a non-empty email are checked; any failure is 401 INVALID_CREDENTIALS.
+// Lookup order: google_sub, then verified email (auto-link, sets hasGoogle), else a new user without password. Missing field: 400 VALIDATION_FAILED.
+// POST /auth/password/change   (Bearer; 204 no body)
+{ "currentPassword": "required only when the user already has a password", "newPassword": "min 10 chars" }
+// Errors: 400 VALIDATION_FAILED (weak or missing field), 401 INVALID_CREDENTIALS (wrong currentPassword) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).
+// A Google-only user omits currentPassword to set a first password; afterwards email login works.
 // POST /auth/refresh and /auth/logout: Android body below; web sends no body, the cookie travels itself
 { "refreshToken": "opaque" }
 
@@ -2367,7 +2375,9 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY`, `MAIL_FROM`, `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+
+Google sign-in: the web client ID is also passed to the Flutter build with `--dart-define=GOOGLE_WEB_CLIENT_ID=<web id>` (web uses it as `clientId`; Android uses it as `serverClientId`, so both platforms produce tokens whose audience is the web client). Locally the web client must list `http://localhost:5050` as an authorized JavaScript origin. Setup steps: `docs/runbooks/google-oauth.md`.
 
 The refresh cookie is `Secure` in every environment except `APP_ENV=local`, where the API runs over plain http. For local web, the app must call the API through `localhost` (for example `http://localhost:18080/api/v1`), not `127.0.0.1`, so the `SameSite=Strict` cookie is same-site with the web app served on `localhost:5050`.
 

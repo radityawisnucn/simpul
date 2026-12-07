@@ -9,8 +9,8 @@ Terakhir diperbarui: 2026-12-04.
 | Spec v1.0 | Frozen. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
 | ADR | 0001–0013 di `docs/adr/` (0003 mencatat dependency hasil generator). |
 | Design system | **Dijeda** (D-51). Abaikan `docs/design/`. Yang tetap berlaku: font Plus Jakarta Sans, brand tenang/jujur/akrab, terang dan gelap dirancang bersama. |
-| Kode | TKT-01 (PR #1) dan TKT-02 (PR #2: image API, stack compose lokal `make stack-up`, smoke test `make infra-test`, CI image + APK) sudah di-merge ke `main`. TKT-03 (auth email: register, login, refresh, logout, demo, sesi di app) ada di branch `tkt-03-email-auth`. |
-| Berikutnya | Review dan merge PR TKT-03, lalu TKT-04 (Google Sign-In; bagian rencananya sudah siap, butuh web client ID Google Cloud dari kamu). Hosting (domain, homelab/VPS, Cloudflare) ditunda ke TKT-02D sebelum beta (D-54). |
+| Kode | TKT-01 (PR #1) dan TKT-02 (PR #2: image API, stack compose lokal `make stack-up`, smoke test `make infra-test`, CI image + APK) sudah di-merge ke `main`. TKT-03 (auth email) sudah di-merge. TKT-04 (Google Sign-In, ganti password) sudah diimplementasi di branch `tkt-04-google-sign-in`; PR belum dibuat. Uji manual Google menunggu web client ID dari kamu (langkah: `docs/runbooks/google-oauth.md`). |
+| Berikutnya | Review linking logic TKT-04, buat web client ID, jalankan uji manual, lalu merge PR. Setelah itu TKT-05. Hosting (domain, homelab/VPS, Cloudflare) ditunda ke TKT-02D sebelum beta (D-54); origin staging/prod dan client Android ditambahkan ke Google Cloud saat itu. |
 
 ## Keputusan penting yang perlu diingat
 
