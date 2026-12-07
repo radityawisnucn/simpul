@@ -39,9 +39,11 @@ func (f *fixture) withMailer() *fakeMailer {
 	return m
 }
 
-// requestCode asks for a reset and returns the code from the last mail.
+// requestCode asks for a reset and returns the code from the last mail. It first advances the
+// clock by a second so each OTP gets a distinct created_at and "newest" is well defined.
 func (f *fixture) requestCode(t *testing.T, m *fakeMailer, email string) string {
 	t.Helper()
+	*f.now = f.now.Add(time.Second)
 	n := len(m.sent)
 	if err := f.svc.RequestPasswordReset(context.Background(), email); err != nil {
 		t.Fatal(err)
