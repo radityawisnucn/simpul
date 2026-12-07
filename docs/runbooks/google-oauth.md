@@ -18,6 +18,6 @@ Without the ID, the Google button cannot sign in; email login keeps working.
 ## Later (TKT-02D: staging and production)
 
 - Add the staging and production web origins to the same Web client (or use a separate project per environment: staging has its own Google OAuth client, spec 15.1).
-- Android: create an OAuth client of type Android with the package name (`id.simpul.app`, and `id.simpul.app.staging` for the staging flavor) and the SHA-1 of the signing keystore (debug and release differ). The app still passes the Web client ID as `serverClientId`, so tokens carry the web audience; put the web ID in `GOOGLE_CLIENT_IDS`.
+- Android: create an OAuth client of type Android with the package name (`id.simpul.simpul`, and `id.simpul.simpul.staging` for the staging flavor) and the SHA-1 of the signing keystore (debug and release differ). The app still passes the Web client ID as `serverClientId`, so tokens carry the web audience; put the web ID in `GOOGLE_CLIENT_IDS`.
 - Move the consent screen out of Testing before real users sign in.
 - Set `GOOGLE_CLIENT_IDS` in the environment's secrets; the API refuses to start outside local without it.

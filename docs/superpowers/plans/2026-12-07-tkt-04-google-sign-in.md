@@ -34,7 +34,7 @@ Written 2026-12-04 as Part 2 of the TKT-03 plan; copied here 2026-12-07 when exe
 
 **Architecture:** a `GoogleVerifier` in `internal/auth` checks Google ID tokens with go-oidc against Google's JWKS and our client IDs; `Service.GoogleSignIn` finds by `google_sub`, else links by verified email, else creates the user, then issues the same `Session` as TKT-03. `POST /auth/password/change` serves both "set" (no password yet) and "change" (current required). Flutter uses `google_sign_in` 7: `renderButton` on web, `authenticate()` where supported.
 
-**Prerequisite (owner, before Task 3):** Google Cloud project, OAuth consent screen (External, Testing, own account as test user), OAuth **Web** client ID with authorized JavaScript origin `http://localhost:5050`. Put it in `.env` as `GOOGLE_CLIENT_IDS=<web id>` and pass `--dart-define=GOOGLE_WEB_CLIENT_ID=<web id>`. The Android client ID (package `id.simpul.app.staging` + keystore SHA-1) is registered in TKT-02D when a phone test happens. Client IDs are not secrets, but stay in `.env`, not git.
+**Prerequisite (owner, before Task 3):** Google Cloud project, OAuth consent screen (External, Testing, own account as test user), OAuth **Web** client ID with authorized JavaScript origin `http://localhost:5050`. Put it in `.env` as `GOOGLE_CLIENT_IDS=<web id>` and pass `--dart-define=GOOGLE_WEB_CLIENT_ID=<web id>`. The Android client ID (package `id.simpul.simpul.staging` + keystore SHA-1) is registered in TKT-02D when a phone test happens. Client IDs are not secrets, but stay in `.env`, not git.
 
 ## Review Focus (TKT-04)
 
@@ -83,7 +83,7 @@ Rules: by sub → sign in; else by email: `google_sub` NULL → link, set to ano
 
 ### Task 4: Flutter Google button and set password
 
-**Files:** `pubspec.yaml` (`google_sign_in`, `google_sign_in_web`); `lib/app/config.dart` (+ `googleWebClientId` from `GOOGLE_WEB_CLIENT_ID`, default empty); create `lib/features/auth/data/google_auth.dart`, `lib/features/auth/presentation/google_button.dart` with conditional `_web.dart` (`renderButton()` from `google_sign_in_web/web_only.dart`) and `_io.dart` (`FilledButton` → `authenticate()` when `supportsAuthenticate()`); `AuthRepository.signInWithGoogle(String idToken)` and `setPassword({String? current, required String newPassword})`; login and register screens show the button; home shows a set-password form when `!user.hasPassword`; semantics ids `login.google.button`, `register.google.button`, `home.newPassword.field`, `home.setPassword.button`, `home.passwordSaved.text`; ARB keys.
+**Files:** `pubspec.yaml` (`google_sign_in`, `google_sign_in_web`); `lib/app/config.dart` (+ `googleWebClientId` from `GOOGLE_WEB_CLIENT_ID`, default empty); create `lib/features/auth/data/google_auth.dart`, `lib/features/auth/presentation/google_button.dart` with conditional `_web.dart` (`renderButton()` from `google_sign_in_web/web_only.dart`) and `_io.dart` (`FilledButton` → `authenticate()` when `supportsAuthenticate()`); `AuthRepository.signInWithGoogle(String idToken)` and `setPassword({String? current, required String newPassword})`; login and register screens show the button; home shows a set-password form when `!user.hasPassword`; semantics ids `login.google.button`, `register.google.button`, `home.newPassword.input`, `home.setPassword.button`, `home.passwordSaved.text`; ARB keys.
 
 **Produces:**
 ```dart

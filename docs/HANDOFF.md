@@ -1,13 +1,13 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-04.
+Terakhir diperbarui: 2026-12-07.
 
 ## Status
 
 | Bagian | Status |
 | --- | --- |
 | Spec v1.0 | Frozen. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
-| ADR | 0001–0013 di `docs/adr/` (0003 mencatat dependency hasil generator). |
+| ADR | 0001–0015 di `docs/adr/` (0014 ada di branch `tkt-00-design-system`) (0003 mencatat dependency hasil generator). |
 | Design system | **Dijeda** (D-51). Abaikan `docs/design/`. Yang tetap berlaku: font Plus Jakarta Sans, brand tenang/jujur/akrab, terang dan gelap dirancang bersama. |
 | Kode | TKT-01 (PR #1) dan TKT-02 (PR #2: image API, stack compose lokal `make stack-up`, smoke test `make infra-test`, CI image + APK) sudah di-merge ke `main`. TKT-03 (auth email) sudah di-merge. TKT-04 (Google Sign-In, ganti password) sudah diimplementasi di branch `tkt-04-google-sign-in`; PR belum dibuat. Uji manual Google menunggu web client ID dari kamu (langkah: `docs/runbooks/google-oauth.md`). |
 | Berikutnya | Review linking logic TKT-04, buat web client ID, jalankan uji manual, lalu merge PR. Setelah itu TKT-05. Hosting (domain, homelab/VPS, Cloudflare) ditunda ke TKT-02D sebelum beta (D-54); origin staging/prod dan client Android ditambahkan ke Google Cloud saat itu. |

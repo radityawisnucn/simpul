@@ -175,7 +175,7 @@ Langkah di bawah menunggu keputusan host (homelab atau VPS) dan domain. Beberapa
 - **Selesai jika:** di iPhone, buka `staging.simpul.my.id`, Add to Home Screen, tombol "Coba tanpa akun" menampilkan profil.
 
 ### Langkah D7: APK staging
-- CI membuat APK flavor `staging` (`id.simpul.app.staging`) sebagai artifact.
+- CI membuat APK flavor `staging` (`id.simpul.simpul.staging`) sebagai artifact.
 - **Selesai jika:** APK terpasang di HP Android dan menampilkan profil dari staging.
 
 ### Langkah D8: Backup
