@@ -1,0 +1,59 @@
+package auth
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/coreos/go-oidc/v3/oidc"
+)
+
+type GoogleIdentity struct{ Sub, Email, Name string }
+
+type GoogleVerifier interface {
+	Verify(ctx context.Context, idToken string) (GoogleIdentity, error)
+}
+
+type googleVerifier struct {
+	clientIDs []string
+	verifier  *oidc.IDTokenVerifier
+}
+
+// NewGoogleVerifier checks signature and expiry through go-oidc; issuer and audience are
+// checked here because Google uses two issuer spellings and clients use several client IDs.
+func NewGoogleVerifier(clientIDs []string, keys oidc.KeySet) GoogleVerifier {
+	return &googleVerifier{
+		clientIDs: clientIDs,
+		verifier: oidc.NewVerifier("https://accounts.google.com", keys, &oidc.Config{
+			SkipClientIDCheck:    true,
+			SkipIssuerCheck:      true,
+			SupportedSigningAlgs: []string{oidc.RS256},
+		}),
+	}
+}
+
+func (g *googleVerifier) Verify(ctx context.Context, idToken string) (GoogleIdentity, error) {
+	tok, err := g.verifier.Verify(ctx, idToken)
+	if err != nil {
+		return GoogleIdentity{}, ErrInvalidCredentials
+	}
+	if tok.Issuer != "https://accounts.google.com" && tok.Issuer != "accounts.google.com" {
+		return GoogleIdentity{}, ErrInvalidCredentials
+	}
+	if !slices.ContainsFunc(tok.Audience, func(a string) bool { return slices.Contains(g.clientIDs, a) }) {
+		return GoogleIdentity{}, ErrInvalidCredentials
+	}
+	var c struct {
+		Email         string `json:"email"`
+		EmailVerified bool   `json:"email_verified"`
+		Name          string `json:"name"`
+	}
+	if err := tok.Claims(&c); err != nil {
+		return GoogleIdentity{}, ErrInvalidCredentials
+	}
+	email := strings.ToLower(strings.TrimSpace(c.Email))
+	if !c.EmailVerified || email == "" || tok.Subject == "" {
+		return GoogleIdentity{}, ErrInvalidCredentials
+	}
+	return GoogleIdentity{Sub: tok.Subject, Email: email, Name: c.Name}, nil
+}
