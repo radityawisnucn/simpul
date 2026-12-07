@@ -120,6 +120,16 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deleteUser = `-- name: DeleteUser :exec
+DELETE FROM users WHERE id = $1
+`
+
+// The id is the user's own, so there is no separate user_id filter. Cascades to every user-owned row.
+func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUser, id)
+	return err
+}
+
 const getRefreshTokenForUpdate = `-- name: GetRefreshTokenForUpdate :one
 SELECT id, user_id, family_id, token_hash, client, issued_at, expires_at, rotated_at, revoked_at, user_agent FROM refresh_tokens WHERE token_hash = $1 FOR UPDATE
 `
@@ -258,6 +268,20 @@ type MarkRefreshRotatedParams struct {
 
 func (q *Queries) MarkRefreshRotated(ctx context.Context, arg MarkRefreshRotatedParams) error {
 	_, err := q.db.Exec(ctx, markRefreshRotated, arg.ID, arg.RotatedAt, arg.UserID)
+	return err
+}
+
+const revokeAllUserRefresh = `-- name: RevokeAllUserRefresh :exec
+UPDATE refresh_tokens SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL
+`
+
+type RevokeAllUserRefreshParams struct {
+	UserID    uuid.UUID
+	RevokedAt *time.Time
+}
+
+func (q *Queries) RevokeAllUserRefresh(ctx context.Context, arg RevokeAllUserRefreshParams) error {
+	_, err := q.db.Exec(ctx, revokeAllUserRefresh, arg.UserID, arg.RevokedAt)
 	return err
 }
 

@@ -17,4 +17,5 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0011](0011-auth-tokens.md) | JWT access + rotating refresh, cookie on web | D-11, D-12 |
 | [0012](0012-defer-hosting-local-walking-skeleton.md) | Defer hosting; the walking skeleton runs locally until TKT-02D | D-54, A-11 |
 | [0013](0013-auth-libraries.md) | Auth libraries: golang-jwt, x/crypto argon2, flutter_secure_storage | D-11, D-12 |
+| [0016](0016-mail-delivery.md) | Mail delivery: Resend over HTTP, file mailer for local | D-20 |
 | [0015](0015-google-sign-in-libraries.md) | Google Sign-In libraries: go-oidc, google_sign_in, google_sign_in_web | D-11 |

@@ -35,3 +35,10 @@ RETURNING *;
 
 -- name: UpdatePasswordHash :exec
 UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1;
+
+-- name: RevokeAllUserRefresh :exec
+UPDATE refresh_tokens SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL;
+
+-- The id is the user's own, so there is no separate user_id filter. Cascades to every user-owned row.
+-- name: DeleteUser :exec
+DELETE FROM users WHERE id = $1;
