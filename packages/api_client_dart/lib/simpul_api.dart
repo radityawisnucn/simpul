@@ -13,10 +13,15 @@ export 'package:simpul_api/src/model/date.dart';
 export 'package:simpul_api/src/api/auth_api.dart';
 export 'package:simpul_api/src/api/system_api.dart';
 
+export 'package:simpul_api/src/model/delete_account_request.dart';
 export 'package:simpul_api/src/model/field_error.dart';
+export 'package:simpul_api/src/model/google_request.dart';
 export 'package:simpul_api/src/model/health_status.dart';
 export 'package:simpul_api/src/model/login_request.dart';
 export 'package:simpul_api/src/model/me.dart';
+export 'package:simpul_api/src/model/password_change_request.dart';
+export 'package:simpul_api/src/model/password_forgot_request.dart';
+export 'package:simpul_api/src/model/password_reset_request.dart';
 export 'package:simpul_api/src/model/problem.dart';
 export 'package:simpul_api/src/model/ratio.dart';
 export 'package:simpul_api/src/model/refresh_request.dart';

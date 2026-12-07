@@ -12,6 +12,57 @@ import (
 	"github.com/google/uuid"
 )
 
+const allowPurge = `-- name: AllowPurge :exec
+SELECT set_config('simpul.allow_purge', 'on', true)
+`
+
+// Sets the flag the append-only triggers will read to let cascade deletes pass until the transaction
+// ends. The triggers arrive with the journal tables (spec 8.3); until then it has no effect.
+func (q *Queries) AllowPurge(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, allowPurge)
+	return err
+}
+
+const createGoogleUser = `-- name: CreateGoogleUser :one
+INSERT INTO users (email, google_sub, display_name)
+VALUES ($1, $2, $3)
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at
+`
+
+type CreateGoogleUserParams struct {
+	Email       *string
+	GoogleSub   *string
+	DisplayName string
+}
+
+func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createGoogleUser, arg.Email, arg.GoogleSub, arg.DisplayName)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.GoogleSub,
+		&i.DisplayName,
+		&i.Role,
+		&i.Locale,
+		&i.BaseCurrency,
+		&i.Timezone,
+		&i.IncomeFrequency,
+		&i.IncomeAnchor,
+		&i.RatioNeeds,
+		&i.RatioWants,
+		&i.RatioSavings,
+		&i.ShowRatioCard,
+		&i.IsOnboarded,
+		&i.IsDemo,
+		&i.DemoExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createRefreshToken = `-- name: CreateRefreshToken :exec
 INSERT INTO refresh_tokens (user_id, family_id, token_hash, client, issued_at, expires_at, user_agent)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -80,6 +131,19 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deleteUser = `-- name: DeleteUser :execrows
+DELETE FROM users WHERE id = $1
+`
+
+// The id is the user's own, so there is no separate user_id filter. Cascades to every user-owned row.
+func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUser, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getRefreshTokenForUpdate = `-- name: GetRefreshTokenForUpdate :one
 SELECT id, user_id, family_id, token_hash, client, issued_at, expires_at, rotated_at, revoked_at, user_agent FROM refresh_tokens WHERE token_hash = $1 FOR UPDATE
 `
@@ -135,6 +199,77 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email *string) (User, erro
 	return i, err
 }
 
+const getUserByGoogleSub = `-- name: GetUserByGoogleSub :one
+SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at FROM users WHERE google_sub = $1
+`
+
+func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub *string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByGoogleSub, googleSub)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.GoogleSub,
+		&i.DisplayName,
+		&i.Role,
+		&i.Locale,
+		&i.BaseCurrency,
+		&i.Timezone,
+		&i.IncomeFrequency,
+		&i.IncomeAnchor,
+		&i.RatioNeeds,
+		&i.RatioWants,
+		&i.RatioSavings,
+		&i.ShowRatioCard,
+		&i.IsOnboarded,
+		&i.IsDemo,
+		&i.DemoExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const linkGoogleSub = `-- name: LinkGoogleSub :one
+UPDATE users SET google_sub = $2, updated_at = now()
+WHERE id = $1 AND google_sub IS NULL
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at
+`
+
+type LinkGoogleSubParams struct {
+	ID        uuid.UUID
+	GoogleSub *string
+}
+
+func (q *Queries) LinkGoogleSub(ctx context.Context, arg LinkGoogleSubParams) (User, error) {
+	row := q.db.QueryRow(ctx, linkGoogleSub, arg.ID, arg.GoogleSub)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.GoogleSub,
+		&i.DisplayName,
+		&i.Role,
+		&i.Locale,
+		&i.BaseCurrency,
+		&i.Timezone,
+		&i.IncomeFrequency,
+		&i.IncomeAnchor,
+		&i.RatioNeeds,
+		&i.RatioWants,
+		&i.RatioSavings,
+		&i.ShowRatioCard,
+		&i.IsOnboarded,
+		&i.IsDemo,
+		&i.DemoExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const markRefreshRotated = `-- name: MarkRefreshRotated :exec
 UPDATE refresh_tokens SET rotated_at = $2 WHERE id = $1 AND user_id = $3
 `
@@ -150,6 +285,20 @@ func (q *Queries) MarkRefreshRotated(ctx context.Context, arg MarkRefreshRotated
 	return err
 }
 
+const revokeAllUserRefresh = `-- name: RevokeAllUserRefresh :exec
+UPDATE refresh_tokens SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL
+`
+
+type RevokeAllUserRefreshParams struct {
+	UserID    uuid.UUID
+	RevokedAt *time.Time
+}
+
+func (q *Queries) RevokeAllUserRefresh(ctx context.Context, arg RevokeAllUserRefreshParams) error {
+	_, err := q.db.Exec(ctx, revokeAllUserRefresh, arg.UserID, arg.RevokedAt)
+	return err
+}
+
 const revokeRefreshFamily = `-- name: RevokeRefreshFamily :exec
 UPDATE refresh_tokens SET revoked_at = $2 WHERE family_id = $1 AND user_id = $3 AND revoked_at IS NULL
 `
@@ -162,5 +311,19 @@ type RevokeRefreshFamilyParams struct {
 
 func (q *Queries) RevokeRefreshFamily(ctx context.Context, arg RevokeRefreshFamilyParams) error {
 	_, err := q.db.Exec(ctx, revokeRefreshFamily, arg.FamilyID, arg.RevokedAt, arg.UserID)
+	return err
+}
+
+const updatePasswordHash = `-- name: UpdatePasswordHash :exec
+UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1
+`
+
+type UpdatePasswordHashParams struct {
+	ID           uuid.UUID
+	PasswordHash *string
+}
+
+func (q *Queries) UpdatePasswordHash(ctx context.Context, arg UpdatePasswordHashParams) error {
+	_, err := q.db.Exec(ctx, updatePasswordHash, arg.ID, arg.PasswordHash)
 	return err
 }

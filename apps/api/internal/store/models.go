@@ -11,6 +11,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AuditLog struct {
+	ID        int64
+	UserID    *uuid.UUID
+	Action    string
+	Entity    *string
+	EntityID  *uuid.UUID
+	Meta      []byte
+	RequestID *string
+	CreatedAt time.Time
+}
+
+type PasswordResetOtp struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	CodeHash  string
+	Attempts  int16
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+	CreatedAt time.Time
+}
+
 type RefreshToken struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

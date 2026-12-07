@@ -29,16 +29,17 @@ type authEnv struct {
 	r      http.Handler
 	tokens *auth.Tokens
 	now    *time.Time
+	mail   *fakeMailer
 }
 
 func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 	t.Helper()
 	pool := testdb.New(t)
 	now := time.Now()
-	e := &authEnv{now: &now}
+	e := &authEnv{now: &now, mail: &fakeMailer{}}
 	clock := func() time.Time { return *e.now }
 	e.tokens = auth.NewTokens([]byte("test-secret-test-secret-test-secret"), clock)
-	svc := auth.NewService(pool, e.tokens, clock)
+	svc := auth.NewService(pool, e.tokens, clock).WithGoogle(fakeGoogle{"good": {Sub: "sub-1", Email: "g@mail.com", Name: "Gita"}}).WithMailer(e.mail)
 	e.r = httpapi.NewRouter(httpapi.Deps{
 		Logger:       slog.New(slog.NewJSONHandler(io.Discard, nil)),
 		AppOrigin:    appOrigin,

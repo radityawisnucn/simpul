@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/app.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
@@ -8,10 +9,11 @@ Future<void> pumpApp(
   WidgetTester tester,
   AuthRepository repo, {
   Locale locale = const Locale('id'),
+  List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [authRepositoryProvider.overrideWithValue(repo), ...overrides],
       child: SimpulApp(locale: locale),
     ),
   );

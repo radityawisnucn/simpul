@@ -1,16 +1,16 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-04.
+Terakhir diperbarui: 2026-12-08.
 
 ## Status
 
 | Bagian | Status |
 | --- | --- |
 | Spec v1.0 | Frozen. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
-| ADR | 0001–0013 di `docs/adr/` (0003 mencatat dependency hasil generator). |
+| ADR | 0001–0016 di `docs/adr/` (0014 ada di branch `tkt-00-design-system`) (0003 mencatat dependency hasil generator). |
 | Design system | **Dijeda** (D-51). Abaikan `docs/design/`. Yang tetap berlaku: font Plus Jakarta Sans, brand tenang/jujur/akrab, terang dan gelap dirancang bersama. |
-| Kode | TKT-01 (PR #1) dan TKT-02 (PR #2: image API, stack compose lokal `make stack-up`, smoke test `make infra-test`, CI image + APK) sudah di-merge ke `main`. TKT-03 (auth email: register, login, refresh, logout, demo, sesi di app) ada di branch `tkt-03-email-auth`. |
-| Berikutnya | Review dan merge PR TKT-03, lalu TKT-04 (Google Sign-In; bagian rencananya sudah siap, butuh web client ID Google Cloud dari kamu). Hosting (domain, homelab/VPS, Cloudflare) ditunda ke TKT-02D sebelum beta (D-54). |
+| Kode | TKT-01 (PR #1) dan TKT-02 (PR #2: image API, stack compose lokal `make stack-up`, smoke test `make infra-test`, CI image + APK) sudah di-merge ke `main`. TKT-03 (auth email) sudah di-merge. TKT-04 (Google Sign-In, ganti password) ada di PR #5 (branch `tkt-04-google-sign-in`), masih terbuka. TKT-05 (lupa/reset password lewat OTP email, ganti password, hapus akun) sudah diimplementasi di branch `tkt-05-password-reset`, ditumpuk di atas TKT-04; PR dibuat setelah PR #5 di-merge. Email lokal ditulis ke `tmp/mail/*.eml` (ADR-0016, `docs/runbooks/resend.md`). Uji manual Google menunggu web client ID dari kamu (langkah: `docs/runbooks/google-oauth.md`). |
+| Berikutnya | Review linking logic TKT-04, buat web client ID, jalankan uji manual, lalu merge PR #5. Review transaksi purge dan logika OTP TKT-05 baris demi baris, lalu merge. Setelah itu TKT-06. Hosting (domain, homelab/VPS, Cloudflare) ditunda ke TKT-02D sebelum beta (D-54); origin staging/prod dan client Android ditambahkan ke Google Cloud saat itu. |
 
 ## Keputusan penting yang perlu diingat
 

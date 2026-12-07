@@ -14,10 +14,15 @@ import 'package:built_value/iso_8601_date_time_serializer.dart';
 import 'package:simpul_api/src/date_serializer.dart';
 import 'package:simpul_api/src/model/date.dart';
 
+import 'package:simpul_api/src/model/delete_account_request.dart';
 import 'package:simpul_api/src/model/field_error.dart';
+import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
+import 'package:simpul_api/src/model/password_change_request.dart';
+import 'package:simpul_api/src/model/password_forgot_request.dart';
+import 'package:simpul_api/src/model/password_reset_request.dart';
 import 'package:simpul_api/src/model/problem.dart';
 import 'package:simpul_api/src/model/ratio.dart';
 import 'package:simpul_api/src/model/refresh_request.dart';
@@ -27,10 +32,15 @@ import 'package:simpul_api/src/model/session.dart';
 part 'serializers.g.dart';
 
 @SerializersFor([
+  DeleteAccountRequest,
   FieldError,
+  GoogleRequest,
   HealthStatus,
   LoginRequest,
   Me,
+  PasswordChangeRequest,
+  PasswordForgotRequest,
+  PasswordResetRequest,
   Problem,
   Ratio,
   RefreshRequest,

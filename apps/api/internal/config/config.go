@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 )
 
 type Config struct {
@@ -16,6 +17,11 @@ type Config struct {
 	JWTSecret   []byte
 	// CookieSecure is false only for local, where the API is served over plain http.
 	CookieSecure bool
+	// GoogleClientIDs are the OAuth client IDs whose ID tokens are accepted (web, Android).
+	GoogleClientIDs []string
+	// ResendAPIKey and MailFrom send password-reset mail (ADR-0016); empty only in local, where a file mailer is used.
+	ResendAPIKey string
+	MailFrom     string
 }
 
 // Load takes getenv so tests can pass a map instead of touching the process environment.
@@ -34,7 +40,14 @@ func Load(getenv func(string) string) (Config, error) {
 		AppOrigin:   or("APP_ORIGIN", "http://localhost:5050"),
 	}
 	c.JWTSecret = []byte(getenv("JWT_SECRET"))
+	c.ResendAPIKey = getenv("RESEND_API_KEY")
+	c.MailFrom = getenv("MAIL_FROM")
 	c.CookieSecure = c.AppEnv != "local"
+	for _, id := range strings.Split(getenv("GOOGLE_CLIENT_IDS"), ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			c.GoogleClientIDs = append(c.GoogleClientIDs, id)
+		}
+	}
 	if c.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required")
 	}
@@ -48,6 +61,15 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if c.AppEnv != "local" && getenv("APP_ORIGIN") == "" {
 		return Config{}, errors.New("config: APP_ORIGIN is required outside local")
+	}
+	if c.AppEnv != "local" && len(c.GoogleClientIDs) == 0 {
+		return Config{}, errors.New("config: GOOGLE_CLIENT_IDS is required outside local")
+	}
+	if c.AppEnv != "local" && c.ResendAPIKey == "" {
+		return Config{}, errors.New("config: RESEND_API_KEY is required outside local")
+	}
+	if c.AppEnv != "local" && c.MailFrom == "" {
+		return Config{}, errors.New("config: MAIL_FROM is required outside local")
 	}
 	if err := checkOrigin(c.AppOrigin); err != nil {
 		return Config{}, err

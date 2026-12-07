@@ -101,4 +101,89 @@ void main() {
       expect(store.token, 'r2');
     },
   );
+
+  test('signInWithGoogle posts the id token and keeps the session', () async {
+    final store = MemoryTokenStore();
+    final (repo, adapter, token) = _repo(store);
+
+    final session = await repo.signInWithGoogle('g1');
+
+    expect(session.accessToken, 'a2');
+    expect(token.value, 'a2');
+    expect(store.token, 'r2');
+    final sent = adapter.requests.single;
+    expect(sent.path, '/auth/google');
+    expect(sent.headers['X-Client'], 'android');
+    expect(sent.data.toString(), contains('g1'));
+  });
+
+  test('setPassword without current sends only newPassword', () async {
+    final (repo, adapter, _) = _repo(MemoryTokenStore());
+    adapter.reply = (_) async => FakeReply(204);
+
+    await repo.setPassword(newPassword: 'correct horse battery');
+
+    final sent = adapter.requests.single;
+    expect(sent.path, '/auth/password/change');
+    expect(sent.data.toString(), contains('correct horse battery'));
+    expect(sent.data.toString(), isNot(contains('currentPassword')));
+  });
+
+  test('requestReset posts the email', () async {
+    final (repo, adapter, _) = _repo(MemoryTokenStore());
+    adapter.reply = (_) async => FakeReply(202);
+
+    await repo.requestReset('a@example.com');
+
+    final sent = adapter.requests.single;
+    expect(sent.path, '/auth/password/forgot');
+    expect(sent.data.toString(), contains('a@example.com'));
+  });
+
+  test('resetPassword posts email, code and new password', () async {
+    final (repo, adapter, _) = _repo(MemoryTokenStore());
+    adapter.reply = (_) async => FakeReply(204);
+
+    await repo.resetPassword(
+      email: 'a@example.com',
+      code: '012345',
+      newPassword: 'correct horse battery',
+    );
+
+    final sent = adapter.requests.single;
+    expect(sent.path, '/auth/password/reset');
+    expect(sent.data.toString(), contains('012345'));
+    expect(sent.data.toString(), contains('correct horse battery'));
+  });
+
+  test('deleteAccount clears the tokens without calling logout', () async {
+    final store = MemoryTokenStore('r1');
+    final (repo, adapter, token) = _repo(store);
+    token.value = 'a1';
+    adapter.reply = (_) async => FakeReply(204);
+
+    await repo.deleteAccount(password: 'correct horse battery');
+
+    final sent = adapter.requests.single;
+    expect(sent.path, '/me');
+    expect(sent.method, 'DELETE');
+    expect(sent.headers['X-Client'], 'android');
+    expect(sent.data.toString(), contains('correct horse battery'));
+    expect(store.token, isNull);
+    expect(token.value, isNull);
+  });
+
+  test('a failed deleteAccount keeps the tokens', () async {
+    final store = MemoryTokenStore('r1');
+    final (repo, adapter, token) = _repo(store);
+    token.value = 'a1';
+    adapter.reply = (_) async => FakeReply.problem(401, 'INVALID_CREDENTIALS');
+
+    await expectLater(
+      repo.deleteAccount(password: 'wrong'),
+      throwsA(isA<DioException>()),
+    );
+    expect(store.token, 'r1');
+    expect(token.value, 'a1');
+  });
 }

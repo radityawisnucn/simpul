@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/mail"
+	"log/slog"
+	netmail "net/mail"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
@@ -56,10 +58,31 @@ type Service struct {
 	pool   *pgxpool.Pool
 	tokens *Tokens
 	now    func() time.Time
+	google GoogleVerifier
+	mailer mail.Mailer
+	log    *slog.Logger
 }
 
 func NewService(pool *pgxpool.Pool, tokens *Tokens, now func() time.Time) *Service {
 	return &Service{pool: pool, tokens: tokens, now: now}
+}
+
+// WithGoogle enables GoogleSignIn; without it every Google sign-in is rejected.
+func (s *Service) WithGoogle(v GoogleVerifier) *Service {
+	s.google = v
+	return s
+}
+
+// WithMailer enables password reset mail; without it reset codes are created but never sent.
+func (s *Service) WithMailer(m mail.Mailer) *Service {
+	s.mailer = m
+	return s
+}
+
+// WithLogger reports reset mail failures; without it they are dropped silently.
+func (s *Service) WithLogger(l *slog.Logger) *Service {
+	s.log = l
+	return s
 }
 
 // dummyHash lets Login spend the same argon2 time for unknown users as for real ones.
@@ -77,7 +100,7 @@ func validEmail(e string) bool {
 	if e == "" || len(e) > maxEmailLen {
 		return false
 	}
-	a, err := mail.ParseAddress(e)
+	a, err := netmail.ParseAddress(e)
 	return err == nil && a.Address == e
 }
 
@@ -153,6 +176,129 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
 		return Session{}, fmt.Errorf("auth: login: %w", err)
 	}
 	return sess, nil
+}
+
+// errGoogleRace means a concurrent sign-in for the same identity inserted or linked first.
+var errGoogleRace = errors.New("auth: concurrent google sign-in")
+
+// GoogleSignIn signs in by Google sub, else links the account with the same email,
+// else creates a Google-only user.
+func (s *Service) GoogleSignIn(ctx context.Context, idToken string, c Client, ua string) (Session, error) {
+	if s.google == nil {
+		return Session{}, ErrInvalidCredentials
+	}
+	id, err := s.google.Verify(ctx, idToken)
+	if err != nil {
+		return Session{}, ErrInvalidCredentials
+	}
+	sess, err := s.googleSignIn(ctx, id, c, ua)
+	if errors.Is(err, errGoogleRace) {
+		// The winner has committed, so a second lookup finds its row.
+		sess, err = s.googleSignIn(ctx, id, c, ua)
+	}
+	if err != nil {
+		return Session{}, fmt.Errorf("auth: google sign-in: %w", err)
+	}
+	return sess, nil
+}
+
+func (s *Service) googleSignIn(ctx context.Context, id GoogleIdentity, c Client, ua string) (Session, error) {
+	var sess Session
+	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		u, err := googleUser(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		sess, err = s.IssueSession(ctx, q, u, c, ua)
+		return err
+	})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" &&
+		(pgErr.ConstraintName == "users_email_key" || pgErr.ConstraintName == "users_google_sub_key") {
+		return Session{}, errGoogleRace
+	}
+	return sess, err
+}
+
+func googleUser(ctx context.Context, q *store.Queries, id GoogleIdentity) (store.User, error) {
+	u, err := q.GetUserByGoogleSub(ctx, &id.Sub)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return u, err
+	}
+	u, err = q.GetUserByEmail(ctx, &id.Email)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return q.CreateGoogleUser(ctx, store.CreateGoogleUserParams{
+			Email: &id.Email, GoogleSub: &id.Sub, DisplayName: googleDisplayName(id),
+		})
+	case err != nil:
+		return store.User{}, err
+	case u.GoogleSub != nil && *u.GoogleSub == id.Sub:
+		return u, nil // committed by a concurrent sign-in after the sub lookup
+	case u.GoogleSub != nil:
+		return store.User{}, ErrInvalidCredentials
+	}
+	u, err = q.LinkGoogleSub(ctx, store.LinkGoogleSubParams{ID: u.ID, GoogleSub: &id.Sub})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return store.User{}, errGoogleRace
+	}
+	return u, err
+}
+
+// googleDisplayName is the Google name trimmed to 60 runes, or the email local part.
+func googleDisplayName(id GoogleIdentity) string {
+	name := strings.TrimSpace(id.Name)
+	if name == "" {
+		name, _, _ = strings.Cut(id.Email, "@")
+	}
+	if r := []rune(name); len(r) > maxDisplayNameLen {
+		name = string(r[:maxDisplayNameLen])
+	}
+	return name
+}
+
+// SetPassword sets or changes the password. A user who already has one must give it as current.
+func (s *Service) SetPassword(ctx context.Context, userID uuid.UUID, current *string, newPassword string) error {
+	q := store.New(s.pool)
+	u, err := q.GetUserByID(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrUnauthenticated
+	}
+	if err != nil {
+		return fmt.Errorf("auth: set password: %w", err)
+	}
+	if u.IsDemo {
+		return ErrDemoRestricted
+	}
+	var ve ValidationError
+	if u.PasswordHash != nil && current == nil {
+		ve.Fields = append(ve.Fields, FieldError{"currentPassword", "REQUIRED"})
+	}
+	if code := PasswordProblem(newPassword); code != "" {
+		ve.Fields = append(ve.Fields, FieldError{"newPassword", code})
+	}
+	if len(ve.Fields) > 0 {
+		return &ve
+	}
+	if u.PasswordHash != nil {
+		if ok, err := VerifyPassword(*u.PasswordHash, *current); err != nil || !ok {
+			return ErrInvalidCredentials
+		}
+	}
+	hash, err := HashPassword(newPassword)
+	if err != nil {
+		return fmt.Errorf("auth: hash password: %w", err)
+	}
+	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		if err := q.UpdatePasswordHash(ctx, store.UpdatePasswordHashParams{ID: u.ID, PasswordHash: &hash}); err != nil {
+			return err
+		}
+		return writeAudit(ctx, q, &u.ID, auditPasswordChanged, auditEntityUser, &u.ID)
+	})
+	if err != nil {
+		return fmt.Errorf("auth: set password: %w", err)
+	}
+	return nil
 }
 
 // Refresh rotates a refresh token. Presenting an already rotated token revokes the whole family.

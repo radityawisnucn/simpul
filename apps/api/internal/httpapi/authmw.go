@@ -81,7 +81,8 @@ func abortUnauthenticated(c *gin.Context) {
 // noStore keeps tokens and profiles out of caches. It runs as router middleware so binder
 // errors and middleware rejections on auth routes carry the header too.
 func noStore(c *gin.Context) {
-	if strings.HasPrefix(c.Request.URL.Path, basePath+"/auth/") {
+	path := c.Request.URL.Path
+	if strings.HasPrefix(path, basePath+"/auth/") || path == basePath+"/me" || strings.HasPrefix(path, basePath+"/me/") {
 		c.Header("Cache-Control", "no-store")
 	}
 }

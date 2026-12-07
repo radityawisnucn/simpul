@@ -28,5 +28,29 @@
     "placeholders": {
       "name": {"type": "String"}
     }
-  }
+  },
+  "googleSignIn": "Continue with Google",
+  "googleFailed": "Could not sign in with Google. Try again.",
+  "fieldNewPassword": "New password",
+  "setPasswordHint": "Add a password to also log in with email.",
+  "setPassword": "Save password",
+  "passwordSaved": "Password saved. You can now log in with email too.",
+  "forgotPassword": "Forgot password?",
+  "forgotPasswordTitle": "Reset password",
+  "forgotPasswordHint": "Enter your account email. We will send a 6-digit code to it.",
+  "sendCode": "Send code",
+  "resetCodeSent": "If the email is registered, a code has been sent to it.",
+  "fieldCode": "Code",
+  "resetPassword": "Reset password",
+  "otpInvalid": "The code is wrong or has expired.",
+  "passwordResetDone": "Password updated. Please sign in.",
+  "fieldCurrentPassword": "Current password",
+  "changePassword": "Change password",
+  "passwordChanged": "Password updated.",
+  "passwordWrong": "Wrong password.",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete account?",
+  "deleteAccountBody": "All your data will be deleted permanently.",
+  "deleteAccountGoogleHint": "Sign in with Google again to confirm.",
+  "cancel": "Cancel"
 }

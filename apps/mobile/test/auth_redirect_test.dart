@@ -19,6 +19,18 @@ void main() {
     ('signed out on the splash', const AsyncData(null), '/', '/welcome'),
     ('signed out on login', const AsyncData(null), '/login', null),
     ('signed out on register', const AsyncData(null), '/register', null),
+    (
+      'signed out on forgot password',
+      const AsyncData(null),
+      '/forgot-password',
+      null,
+    ),
+    (
+      'signed in on forgot password',
+      AsyncData(me),
+      '/forgot-password',
+      '/home',
+    ),
     ('signed in on welcome', AsyncData(me), '/welcome', '/home'),
     ('signed in on login', AsyncData(me), '/login', '/home'),
     ('signed in on the splash', AsyncData(me), '/', '/home'),

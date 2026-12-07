@@ -174,6 +174,24 @@ func (e PostAuthDemoParamsXClient) Valid() bool {
 	}
 }
 
+// Defines values for PostAuthGoogleParamsXClient.
+const (
+	PostAuthGoogleParamsXClientAndroid PostAuthGoogleParamsXClient = "android"
+	PostAuthGoogleParamsXClientWeb     PostAuthGoogleParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PostAuthGoogleParamsXClient enum.
+func (e PostAuthGoogleParamsXClient) Valid() bool {
+	switch e {
+	case PostAuthGoogleParamsXClientAndroid:
+		return true
+	case PostAuthGoogleParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PostAuthLoginParamsXClient.
 const (
 	PostAuthLoginParamsXClientAndroid PostAuthLoginParamsXClient = "android"
@@ -222,6 +240,24 @@ func (e GetAuthMeParamsXClient) Valid() bool {
 	case GetAuthMeParamsXClientAndroid:
 		return true
 	case GetAuthMeParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostAuthPasswordChangeParamsXClient.
+const (
+	PostAuthPasswordChangeParamsXClientAndroid PostAuthPasswordChangeParamsXClient = "android"
+	PostAuthPasswordChangeParamsXClientWeb     PostAuthPasswordChangeParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PostAuthPasswordChangeParamsXClient enum.
+func (e PostAuthPasswordChangeParamsXClient) Valid() bool {
+	switch e {
+	case PostAuthPasswordChangeParamsXClientAndroid:
+		return true
+	case PostAuthPasswordChangeParamsXClientWeb:
 		return true
 	default:
 		return false
@@ -300,6 +336,30 @@ func (e GetHealthReadyParamsXClient) Valid() bool {
 	}
 }
 
+// Defines values for DeleteMeParamsXClient.
+const (
+	DeleteMeParamsXClientAndroid DeleteMeParamsXClient = "android"
+	DeleteMeParamsXClientWeb     DeleteMeParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeleteMeParamsXClient enum.
+func (e DeleteMeParamsXClient) Valid() bool {
+	switch e {
+	case DeleteMeParamsXClientAndroid:
+		return true
+	case DeleteMeParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// DeleteAccountRequest defines model for DeleteAccountRequest.
+type DeleteAccountRequest struct {
+	GoogleIdToken *string `json:"googleIdToken,omitempty"`
+	Password      *string `json:"password,omitempty"`
+}
+
 // FieldError defines model for FieldError.
 type FieldError struct {
 	// Code Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON. Not an enum so clients keep accepting codes added later.
@@ -307,6 +367,11 @@ type FieldError struct {
 
 	// Field Request field name (e.g. email, password, displayName), or the header name X-Client when that header is missing or invalid.
 	Field string `json:"field"`
+}
+
+// GoogleRequest defines model for GoogleRequest.
+type GoogleRequest struct {
+	IdToken string `json:"idToken"`
 }
 
 // HealthStatus defines model for HealthStatus.
@@ -355,6 +420,24 @@ type MeLocale string
 
 // MeRole defines model for Me.Role.
 type MeRole string
+
+// PasswordChangeRequest defines model for PasswordChangeRequest.
+type PasswordChangeRequest struct {
+	CurrentPassword *string `json:"currentPassword,omitempty"`
+	NewPassword     string  `json:"newPassword"`
+}
+
+// PasswordForgotRequest defines model for PasswordForgotRequest.
+type PasswordForgotRequest struct {
+	Email string `json:"email"`
+}
+
+// PasswordResetRequest defines model for PasswordResetRequest.
+type PasswordResetRequest struct {
+	Code        string `json:"code"`
+	Email       string `json:"email"`
+	NewPassword string `json:"newPassword"`
+}
 
 // Problem defines model for Problem.
 type Problem struct {
@@ -414,6 +497,15 @@ type PostAuthDemoParams struct {
 // PostAuthDemoParamsXClient defines parameters for PostAuthDemo.
 type PostAuthDemoParamsXClient string
 
+// PostAuthGoogleParams defines parameters for PostAuthGoogle.
+type PostAuthGoogleParams struct {
+	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
+	XClient PostAuthGoogleParamsXClient `json:"X-Client"`
+}
+
+// PostAuthGoogleParamsXClient defines parameters for PostAuthGoogle.
+type PostAuthGoogleParamsXClient string
+
 // PostAuthLoginParams defines parameters for PostAuthLogin.
 type PostAuthLoginParams struct {
 	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
@@ -440,6 +532,15 @@ type GetAuthMeParams struct {
 
 // GetAuthMeParamsXClient defines parameters for GetAuthMe.
 type GetAuthMeParamsXClient string
+
+// PostAuthPasswordChangeParams defines parameters for PostAuthPasswordChange.
+type PostAuthPasswordChangeParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *PostAuthPasswordChangeParamsXClient `json:"X-Client,omitempty"`
+}
+
+// PostAuthPasswordChangeParamsXClient defines parameters for PostAuthPasswordChange.
+type PostAuthPasswordChangeParamsXClient string
 
 // PostAuthRefreshParams defines parameters for PostAuthRefresh.
 type PostAuthRefreshParams struct {
@@ -477,11 +578,32 @@ type GetHealthReadyParams struct {
 // GetHealthReadyParamsXClient defines parameters for GetHealthReady.
 type GetHealthReadyParamsXClient string
 
+// DeleteMeParams defines parameters for DeleteMe.
+type DeleteMeParams struct {
+	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
+	XClient DeleteMeParamsXClient `json:"X-Client"`
+}
+
+// DeleteMeParamsXClient defines parameters for DeleteMe.
+type DeleteMeParamsXClient string
+
+// PostAuthGoogleJSONRequestBody defines body for PostAuthGoogle for application/json ContentType.
+type PostAuthGoogleJSONRequestBody = GoogleRequest
+
 // PostAuthLoginJSONRequestBody defines body for PostAuthLogin for application/json ContentType.
 type PostAuthLoginJSONRequestBody = LoginRequest
 
 // PostAuthLogoutJSONRequestBody defines body for PostAuthLogout for application/json ContentType.
 type PostAuthLogoutJSONRequestBody = RefreshRequest
+
+// PostAuthPasswordChangeJSONRequestBody defines body for PostAuthPasswordChange for application/json ContentType.
+type PostAuthPasswordChangeJSONRequestBody = PasswordChangeRequest
+
+// PostAuthPasswordForgotJSONRequestBody defines body for PostAuthPasswordForgot for application/json ContentType.
+type PostAuthPasswordForgotJSONRequestBody = PasswordForgotRequest
+
+// PostAuthPasswordResetJSONRequestBody defines body for PostAuthPasswordReset for application/json ContentType.
+type PostAuthPasswordResetJSONRequestBody = PasswordResetRequest
 
 // PostAuthRefreshJSONRequestBody defines body for PostAuthRefresh for application/json ContentType.
 type PostAuthRefreshJSONRequestBody = RefreshRequest
@@ -489,11 +611,17 @@ type PostAuthRefreshJSONRequestBody = RefreshRequest
 // PostAuthRegisterJSONRequestBody defines body for PostAuthRegister for application/json ContentType.
 type PostAuthRegisterJSONRequestBody = RegisterRequest
 
+// DeleteMeJSONRequestBody defines body for DeleteMe for application/json ContentType.
+type DeleteMeJSONRequestBody = DeleteAccountRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours
 	// (POST /auth/demo)
 	PostAuthDemo(c *gin.Context, params PostAuthDemoParams)
+	// PostAuthGoogle Sign in with a Google ID token
+	// (POST /auth/google)
+	PostAuthGoogle(c *gin.Context, params PostAuthGoogleParams)
 	// PostAuthLogin Log in with email and password
 	// (POST /auth/login)
 	PostAuthLogin(c *gin.Context, params PostAuthLoginParams)
@@ -503,6 +631,15 @@ type ServerInterface interface {
 	// GetAuthMe Profile of the signed-in user
 	// (GET /auth/me)
 	GetAuthMe(c *gin.Context, params GetAuthMeParams)
+	// PostAuthPasswordChange Set or change the password
+	// (POST /auth/password/change)
+	PostAuthPasswordChange(c *gin.Context, params PostAuthPasswordChangeParams)
+	// PostAuthPasswordForgot Mail a password reset code
+	// (POST /auth/password/forgot)
+	PostAuthPasswordForgot(c *gin.Context)
+	// PostAuthPasswordReset Set a new password with the mailed code
+	// (POST /auth/password/reset)
+	PostAuthPasswordReset(c *gin.Context)
 	// PostAuthRefresh Rotate the refresh token
 	// (POST /auth/refresh)
 	PostAuthRefresh(c *gin.Context, params PostAuthRefreshParams)
@@ -515,6 +652,9 @@ type ServerInterface interface {
 	// GetHealthReady Database reachable
 	// (GET /health/ready)
 	GetHealthReady(c *gin.Context, params GetHealthReadyParams)
+	// DeleteMe Delete the account and all its data
+	// (DELETE /me)
+	DeleteMe(c *gin.Context, params DeleteMeParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -567,6 +707,49 @@ func (siw *ServerInterfaceWrapper) PostAuthDemo(c *gin.Context) {
 	}
 
 	siw.Handler.PostAuthDemo(c, params)
+}
+
+// PostAuthGoogle operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthGoogle(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PostAuthGoogleParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient PostAuthGoogleParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = XClient
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Client is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthGoogle(c, params)
 }
 
 // PostAuthLogin operation middleware
@@ -693,6 +876,72 @@ func (siw *ServerInterfaceWrapper) GetAuthMe(c *gin.Context) {
 	}
 
 	siw.Handler.GetAuthMe(c, params)
+}
+
+// PostAuthPasswordChange operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthPasswordChange(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PostAuthPasswordChangeParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient PostAuthPasswordChangeParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthPasswordChange(c, params)
+}
+
+// PostAuthPasswordForgot operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthPasswordForgot(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthPasswordForgot(c)
+}
+
+// PostAuthPasswordReset operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthPasswordReset(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthPasswordReset(c)
 }
 
 // PostAuthRefresh operation middleware
@@ -861,6 +1110,49 @@ func (siw *ServerInterfaceWrapper) GetHealthReady(c *gin.Context) {
 	siw.Handler.GetHealthReady(c, params)
 }
 
+// DeleteMe operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMe(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteMeParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient DeleteMeParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = XClient
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Client is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteMe(c, params)
+}
+
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
 	BaseURL      string
@@ -892,9 +1184,14 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/health/ready", wrapper.GetHealthReady)
 	router.POST(options.BaseURL+"/auth/register", wrapper.PostAuthRegister)
 	router.POST(options.BaseURL+"/auth/login", wrapper.PostAuthLogin)
+	router.POST(options.BaseURL+"/auth/google", wrapper.PostAuthGoogle)
+	router.POST(options.BaseURL+"/auth/password/change", wrapper.PostAuthPasswordChange)
+	router.POST(options.BaseURL+"/auth/password/forgot", wrapper.PostAuthPasswordForgot)
+	router.POST(options.BaseURL+"/auth/password/reset", wrapper.PostAuthPasswordReset)
 	router.POST(options.BaseURL+"/auth/refresh", wrapper.PostAuthRefresh)
 	router.POST(options.BaseURL+"/auth/logout", wrapper.PostAuthLogout)
 	router.GET(options.BaseURL+"/auth/me", wrapper.GetAuthMe)
+	router.DELETE(options.BaseURL+"/me", wrapper.DeleteMe)
 	router.POST(options.BaseURL+"/auth/demo", wrapper.PostAuthDemo)
 }
 
@@ -1038,6 +1335,102 @@ func (response PostAuthDemo500ApplicationProblemPlusJSONResponse) VisitPostAuthD
 		}
 	}
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthGoogleRequestObject struct {
+	Params PostAuthGoogleParams
+	Body   *PostAuthGoogleJSONRequestBody
+}
+
+type PostAuthGoogleResponseObject interface {
+	VisitPostAuthGoogleResponse(w http.ResponseWriter) error
+}
+
+type PostAuthGoogle200JSONResponse struct{ SessionJSONResponse }
+
+func (response PostAuthGoogle200JSONResponse) VisitPostAuthGoogleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthGoogle400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthGoogle400ApplicationProblemPlusJSONResponse) VisitPostAuthGoogleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthGoogle401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthGoogle401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthGoogle401ResponseHeaders
+}
+
+func (response PostAuthGoogle401ApplicationProblemPlusJSONResponse) VisitPostAuthGoogleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1277,6 +1670,262 @@ type GetAuthMe401ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetAuthMe401ApplicationProblemPlusJSONResponse) VisitGetAuthMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthPasswordChangeRequestObject struct {
+	Params PostAuthPasswordChangeParams
+	Body   *PostAuthPasswordChangeJSONRequestBody
+}
+
+type PostAuthPasswordChangeResponseObject interface {
+	VisitPostAuthPasswordChangeResponse(w http.ResponseWriter) error
+}
+
+type PostAuthPasswordChange204ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthPasswordChange204Response struct {
+	Headers PostAuthPasswordChange204ResponseHeaders
+}
+
+func (response PostAuthPasswordChange204Response) VisitPostAuthPasswordChangeResponse(w http.ResponseWriter) error {
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+type PostAuthPasswordChange400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthPasswordChange400ApplicationProblemPlusJSONResponse) VisitPostAuthPasswordChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthPasswordChange401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthPasswordChange401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthPasswordChange401ResponseHeaders
+}
+
+func (response PostAuthPasswordChange401ApplicationProblemPlusJSONResponse) VisitPostAuthPasswordChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthPasswordChange403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthPasswordChange403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthPasswordChange403ResponseHeaders
+}
+
+func (response PostAuthPasswordChange403ApplicationProblemPlusJSONResponse) VisitPostAuthPasswordChangeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthPasswordForgotRequestObject struct {
+	Body *PostAuthPasswordForgotJSONRequestBody
+}
+
+type PostAuthPasswordForgotResponseObject interface {
+	VisitPostAuthPasswordForgotResponse(w http.ResponseWriter) error
+}
+
+type PostAuthPasswordForgot202ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthPasswordForgot202Response struct {
+	Headers PostAuthPasswordForgot202ResponseHeaders
+}
+
+func (response PostAuthPasswordForgot202Response) VisitPostAuthPasswordForgotResponse(w http.ResponseWriter) error {
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(202)
+	return nil
+}
+
+type PostAuthPasswordForgot400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthPasswordForgot400ApplicationProblemPlusJSONResponse) VisitPostAuthPasswordForgotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthPasswordResetRequestObject struct {
+	Body *PostAuthPasswordResetJSONRequestBody
+}
+
+type PostAuthPasswordResetResponseObject interface {
+	VisitPostAuthPasswordResetResponse(w http.ResponseWriter) error
+}
+
+type PostAuthPasswordReset204ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthPasswordReset204Response struct {
+	Headers PostAuthPasswordReset204ResponseHeaders
+}
+
+func (response PostAuthPasswordReset204Response) VisitPostAuthPasswordResetResponse(w http.ResponseWriter) error {
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+type PostAuthPasswordReset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthPasswordReset400ApplicationProblemPlusJSONResponse) VisitPostAuthPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthPasswordReset401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthPasswordReset401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthPasswordReset401ResponseHeaders
+}
+
+func (response PostAuthPasswordReset401ApplicationProblemPlusJSONResponse) VisitPostAuthPasswordResetResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -1620,11 +2269,140 @@ func (response GetHealthReady503ApplicationProblemPlusJSONResponse) VisitGetHeal
 	return err
 }
 
+type DeleteMeRequestObject struct {
+	Params DeleteMeParams
+	Body   *DeleteMeJSONRequestBody
+}
+
+type DeleteMeResponseObject interface {
+	VisitDeleteMeResponse(w http.ResponseWriter) error
+}
+
+type DeleteMe204ResponseHeaders struct {
+	SetCookie  *string
+	XRequestId *string
+}
+
+type DeleteMe204Response struct {
+	Headers DeleteMe204ResponseHeaders
+}
+
+func (response DeleteMe204Response) VisitDeleteMeResponse(w http.ResponseWriter) error {
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteMe400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteMe400ApplicationProblemPlusJSONResponse) VisitDeleteMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMe401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type DeleteMe401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers DeleteMe401ResponseHeaders
+}
+
+func (response DeleteMe401ApplicationProblemPlusJSONResponse) VisitDeleteMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMe403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type DeleteMe403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers DeleteMe403ResponseHeaders
+}
+
+func (response DeleteMe403ApplicationProblemPlusJSONResponse) VisitDeleteMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours
 	// (POST /auth/demo)
 	PostAuthDemo(ctx context.Context, request PostAuthDemoRequestObject) (PostAuthDemoResponseObject, error)
+	// PostAuthGoogle Sign in with a Google ID token
+	// (POST /auth/google)
+	PostAuthGoogle(ctx context.Context, request PostAuthGoogleRequestObject) (PostAuthGoogleResponseObject, error)
 	// PostAuthLogin Log in with email and password
 	// (POST /auth/login)
 	PostAuthLogin(ctx context.Context, request PostAuthLoginRequestObject) (PostAuthLoginResponseObject, error)
@@ -1634,6 +2412,15 @@ type StrictServerInterface interface {
 	// GetAuthMe Profile of the signed-in user
 	// (GET /auth/me)
 	GetAuthMe(ctx context.Context, request GetAuthMeRequestObject) (GetAuthMeResponseObject, error)
+	// PostAuthPasswordChange Set or change the password
+	// (POST /auth/password/change)
+	PostAuthPasswordChange(ctx context.Context, request PostAuthPasswordChangeRequestObject) (PostAuthPasswordChangeResponseObject, error)
+	// PostAuthPasswordForgot Mail a password reset code
+	// (POST /auth/password/forgot)
+	PostAuthPasswordForgot(ctx context.Context, request PostAuthPasswordForgotRequestObject) (PostAuthPasswordForgotResponseObject, error)
+	// PostAuthPasswordReset Set a new password with the mailed code
+	// (POST /auth/password/reset)
+	PostAuthPasswordReset(ctx context.Context, request PostAuthPasswordResetRequestObject) (PostAuthPasswordResetResponseObject, error)
 	// PostAuthRefresh Rotate the refresh token
 	// (POST /auth/refresh)
 	PostAuthRefresh(ctx context.Context, request PostAuthRefreshRequestObject) (PostAuthRefreshResponseObject, error)
@@ -1646,6 +2433,9 @@ type StrictServerInterface interface {
 	// GetHealthReady Database reachable
 	// (GET /health/ready)
 	GetHealthReady(ctx context.Context, request GetHealthReadyRequestObject) (GetHealthReadyResponseObject, error)
+	// DeleteMe Delete the account and all its data
+	// (DELETE /me)
+	DeleteMe(ctx context.Context, request DeleteMeRequestObject) (DeleteMeResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -1727,6 +2517,50 @@ func (sh *strictHandler) PostAuthDemo(ctx *gin.Context, params PostAuthDemoParam
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(PostAuthDemoResponseObject); ok {
 		if err := validResponse.VisitPostAuthDemoResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostAuthGoogle operation middleware
+func (sh *strictHandler) PostAuthGoogle(ctx *gin.Context, params PostAuthGoogleParams) {
+	var request PostAuthGoogleRequestObject
+
+	request.Params = params
+
+	var body PostAuthGoogleJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.PostAuthGoogle(ctx, request.(PostAuthGoogleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthGoogle")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostAuthGoogleResponseObject); ok {
+		if err := validResponse.VisitPostAuthGoogleResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -1844,6 +2678,134 @@ func (sh *strictHandler) GetAuthMe(ctx *gin.Context, params GetAuthMeParams) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetAuthMeResponseObject); ok {
 		if err := validResponse.VisitGetAuthMeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostAuthPasswordChange operation middleware
+func (sh *strictHandler) PostAuthPasswordChange(ctx *gin.Context, params PostAuthPasswordChangeParams) {
+	var request PostAuthPasswordChangeRequestObject
+
+	request.Params = params
+
+	var body PostAuthPasswordChangeJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.PostAuthPasswordChange(ctx, request.(PostAuthPasswordChangeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthPasswordChange")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostAuthPasswordChangeResponseObject); ok {
+		if err := validResponse.VisitPostAuthPasswordChangeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostAuthPasswordForgot operation middleware
+func (sh *strictHandler) PostAuthPasswordForgot(ctx *gin.Context) {
+	var request PostAuthPasswordForgotRequestObject
+
+	var body PostAuthPasswordForgotJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.PostAuthPasswordForgot(ctx, request.(PostAuthPasswordForgotRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthPasswordForgot")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostAuthPasswordForgotResponseObject); ok {
+		if err := validResponse.VisitPostAuthPasswordForgotResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostAuthPasswordReset operation middleware
+func (sh *strictHandler) PostAuthPasswordReset(ctx *gin.Context) {
+	var request PostAuthPasswordResetRequestObject
+
+	var body PostAuthPasswordResetJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.PostAuthPasswordReset(ctx, request.(PostAuthPasswordResetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthPasswordReset")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostAuthPasswordResetResponseObject); ok {
+		if err := validResponse.VisitPostAuthPasswordResetResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -1994,52 +2956,107 @@ func (sh *strictHandler) GetHealthReady(ctx *gin.Context, params GetHealthReadyP
 	}
 }
 
+// DeleteMe operation middleware
+func (sh *strictHandler) DeleteMe(ctx *gin.Context, params DeleteMeParams) {
+	var request DeleteMeRequestObject
+
+	request.Params = params
+
+	var body DeleteMeJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.DeleteMe(ctx, request.(DeleteMeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteMe")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteMeResponseObject); ok {
+		if err := validResponse.VisitDeleteMeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"n+v/luD/PLO+dFk97VLM4nbxvwEA",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
