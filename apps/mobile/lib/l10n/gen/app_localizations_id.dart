@@ -131,7 +131,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get otpInvalid => 'Kode salah atau kedaluwarsa.';
 
   @override
-  String get passwordResetDone => 'Password diperbarui. Silakan masuk.';
+  String get passwordResetDone => 'Kata sandi diperbarui. Silakan masuk.';
 
   @override
   String get fieldCurrentPassword => 'Kata sandi saat ini';

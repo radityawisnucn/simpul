@@ -111,6 +111,6 @@ void main() {
 
     expect(sent, ('a@example.com', '012345', 'correct horse battery'));
     expect(byId(SemanticsIds.loginEmailInput), findsOneWidget);
-    expect(find.text('Password diperbarui. Silakan masuk.'), findsOneWidget);
+    expect(find.text('Kata sandi diperbarui. Silakan masuk.'), findsOneWidget);
   });
 }

@@ -38,7 +38,7 @@
   "fieldCode": "Kode",
   "resetPassword": "Atur ulang kata sandi",
   "otpInvalid": "Kode salah atau kedaluwarsa.",
-  "passwordResetDone": "Password diperbarui. Silakan masuk.",
+  "passwordResetDone": "Kata sandi diperbarui. Silakan masuk.",
   "fieldCurrentPassword": "Kata sandi saat ini",
   "changePassword": "Ganti kata sandi",
   "passwordChanged": "Kata sandi diperbarui.",
