@@ -12,6 +12,16 @@ import (
 	"github.com/google/uuid"
 )
 
+const allowPurge = `-- name: AllowPurge :exec
+SELECT set_config('simpul.allow_purge', 'on', true)
+`
+
+// Lets the append-only triggers pass cascade deletes until the transaction ends (spec 08).
+func (q *Queries) AllowPurge(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, allowPurge)
+	return err
+}
+
 const createGoogleUser = `-- name: CreateGoogleUser :one
 INSERT INTO users (email, google_sub, display_name)
 VALUES ($1, $2, $3)
