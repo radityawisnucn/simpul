@@ -32,8 +32,8 @@ class AuthApi {
   /// A user with a password sends &#x60;password&#x60;; a Google-only user sends a fresh &#x60;googleIdToken&#x60;. Demo users answer 403 DEMO_RESTRICTED. Web also gets the refresh cookie cleared. 
   ///
   /// Parameters:
+  /// * [xClient] - Which app sends the request (spec 9.1). Decides where the refresh token travels.
   /// * [deleteAccountRequest] 
-  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -44,8 +44,8 @@ class AuthApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> deleteMe({ 
+    required String xClient,
     required DeleteAccountRequest deleteAccountRequest,
-    String? xClient,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -57,7 +57,7 @@ class AuthApi {
     final _options = Options(
       method: r'DELETE',
       headers: <String, dynamic>{
-        if (xClient != null) r'X-Client': xClient,
+        r'X-Client': xClient,
         ...?headers,
       },
       extra: <String, dynamic>{

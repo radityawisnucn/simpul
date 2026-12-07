@@ -16,7 +16,8 @@ const allowPurge = `-- name: AllowPurge :exec
 SELECT set_config('simpul.allow_purge', 'on', true)
 `
 
-// Lets the append-only triggers pass cascade deletes until the transaction ends (spec 08).
+// Sets the flag the append-only triggers will read to let cascade deletes pass until the transaction
+// ends. The triggers arrive with the journal tables (spec 8.3); until then it has no effect.
 func (q *Queries) AllowPurge(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, allowPurge)
 	return err
@@ -130,14 +131,17 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
-const deleteUser = `-- name: DeleteUser :exec
+const deleteUser = `-- name: DeleteUser :execrows
 DELETE FROM users WHERE id = $1
 `
 
 // The id is the user's own, so there is no separate user_id filter. Cascades to every user-owned row.
-func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteUser, id)
-	return err
+func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUser, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getRefreshTokenForUpdate = `-- name: GetRefreshTokenForUpdate :one

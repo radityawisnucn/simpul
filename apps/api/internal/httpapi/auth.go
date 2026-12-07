@@ -198,18 +198,16 @@ func (s *server) PostAuthPasswordReset(ctx context.Context, req PostAuthPassword
 }
 
 func (s *server) DeleteMe(ctx context.Context, req DeleteMeRequestObject) (DeleteMeResponseObject, error) {
+	c, err := client(req.Params.XClient)
+	if err != nil {
+		return nil, err
+	}
 	in := auth.DeleteInput{Password: req.Body.Password, GoogleIDToken: req.Body.GoogleIdToken}
-	if in.Password != nil && *in.Password == "" {
-		in.Password = nil // an empty string means "not sent", so it answers 400 REQUIRED
-	}
-	if in.GoogleIDToken != nil && *in.GoogleIDToken == "" {
-		in.GoogleIDToken = nil
-	}
 	if err := s.deps.Auth.DeleteAccount(ctx, userIDFrom(ctx), in); err != nil {
 		return nil, err
 	}
 	var res DeleteMe204Response
-	if req.Params.XClient != nil && auth.Client(*req.Params.XClient) == auth.ClientWeb {
+	if c == auth.ClientWeb {
 		cleared := s.cookie("", -1)
 		res.Headers.SetCookie = &cleared
 	}

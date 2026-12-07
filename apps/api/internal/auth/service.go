@@ -293,7 +293,7 @@ func (s *Service) SetPassword(ctx context.Context, userID uuid.UUID, current *st
 		if err := q.UpdatePasswordHash(ctx, store.UpdatePasswordHashParams{ID: u.ID, PasswordHash: &hash}); err != nil {
 			return err
 		}
-		return writeAudit(ctx, q, &u.ID, "PASSWORD_CHANGED", "user", &u.ID)
+		return writeAudit(ctx, q, &u.ID, auditPasswordChanged, auditEntityUser, &u.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("auth: set password: %w", err)

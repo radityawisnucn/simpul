@@ -83,7 +83,7 @@ func TestRequestReset_SendsOneMailInUserLocale(t *testing.T) {
 	f.requestCode(t, m, "en@mail.com")
 
 	id, eng := m.sent[0], m.sent[1]
-	if id.To != "id@mail.com" || id.Subject != "Kode reset password Simpul" || !strings.Contains(id.Text, "berlaku 10 menit") {
+	if id.To != "id@mail.com" || id.Subject != "Kode reset kata sandi Simpul" || !strings.Contains(id.Text, "berlaku 10 menit") {
 		t.Fatalf("id mail = %+v", id)
 	}
 	if eng.To != "en@mail.com" || eng.Subject != "Your Simpul password reset code" || !strings.Contains(eng.Text, "valid for 10 minutes") {

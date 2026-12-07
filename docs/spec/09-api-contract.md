@@ -112,7 +112,7 @@
 // The code is valid 10 minutes, locks after 5 wrong attempts, and at most 3 codes are issued per email per hour.
 // DELETE /me                   (Bearer, X-Client required; 204 no body, web refresh cookie cleared)
 { "password": "for a user with a password", "googleIdToken": "fresh token (iat at most 5 minutes) for a Google-only user" }
-// Errors: 400 REQUIRED (neither field sent), 401 INVALID_CREDENTIALS (wrong password or token) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).
+// Errors: 400 VALIDATION_FAILED (password REQUIRED for a password user, googleIdToken REQUIRED for a Google-only user), 401 INVALID_CREDENTIALS (wrong password or token) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).
 // POST /auth/refresh and /auth/logout: Android body below; web sends no body, the cookie travels itself
 { "refreshToken": "opaque" }
 

@@ -2,9 +2,11 @@ package httpapi_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
 
@@ -95,6 +97,13 @@ func TestReset(t *testing.T) {
 	}
 }
 
+// loginAccess returns an access token of the user the earlier subtests registered.
+func loginAccess(t *testing.T, e *authEnv) string {
+	t.Helper()
+	w := send(e.r, http.MethodPost, "/api/v1/auth/login", `{"email":"user@mail.com","password":"`+testPassword+`"}`, "X-Client", "android")
+	return decode(t, w)["accessToken"].(string)
+}
+
 func TestDeleteMe(t *testing.T) {
 	e := newAuthEnv(t, true)
 	del := func(access, body string, h ...string) *httptest.ResponseRecorder {
@@ -127,19 +136,42 @@ func TestDeleteMe(t *testing.T) {
 	t.Run("wrong password", func(t *testing.T) {
 		reg := decode(t, send(e.r, http.MethodPost, "/api/v1/auth/register", registerBody, "X-Client", "android"))
 		access := reg["accessToken"].(string)
-		wantProblem(t, del(access, `{"password":"nope nope nope nope"}`), http.StatusUnauthorized, "INVALID_CREDENTIALS")
-		wantProblem(t, del(access, `{"password":""}`), http.StatusBadRequest, "VALIDATION_FAILED")
+		wantProblem(t, del(access, `{"password":"nope nope nope nope"}`, "X-Client", "android"), http.StatusUnauthorized, "INVALID_CREDENTIALS")
+		wantProblem(t, del(access, `{"password":""}`, "X-Client", "android"), http.StatusBadRequest, "VALIDATION_FAILED")
+	})
+
+	t.Run("missing password is 400 REQUIRED", func(t *testing.T) {
+		access := loginAccess(t, e)
+		for name, body := range map[string]string{
+			"empty object":       `{}`,
+			"empty google token": `{"googleIdToken":""}`,
+			"no body":            ``,
+		} {
+			t.Run(name, func(t *testing.T) {
+				p := wantProblem(t, del(access, body, "X-Client", "android"), http.StatusBadRequest, "VALIDATION_FAILED")
+				if body == "" {
+					return // the binder rejects a missing required body ("request is malformed") before the service runs
+				}
+				if !strings.Contains(fmt.Sprint(p["errors"]), "password") || !strings.Contains(fmt.Sprint(p["errors"]), "REQUIRED") {
+					t.Fatalf("errors = %v, want password REQUIRED", p["errors"])
+				}
+			})
+		}
+	})
+
+	t.Run("X-Client is required", func(t *testing.T) {
+		wantProblem(t, del(loginAccess(t, e), `{"password":"`+testPassword+`"}`), http.StatusBadRequest, "VALIDATION_FAILED")
 	})
 
 	t.Run("demo is restricted", func(t *testing.T) {
 		d := decode(t, send(e.r, http.MethodPost, "/api/v1/auth/demo", "", "X-Client", "android"))
-		w := del(d["accessToken"].(string), `{"password":"whatever whatever"}`)
+		w := del(d["accessToken"].(string), `{"password":"whatever whatever"}`, "X-Client", "android")
 		wantProblem(t, w, http.StatusForbidden, "DEMO_RESTRICTED")
 		noStoreWant(t, w.Header())
 	})
 
 	t.Run("no token", func(t *testing.T) {
-		w := send(e.r, http.MethodDelete, "/api/v1/me", `{"password":"x"}`)
+		w := send(e.r, http.MethodDelete, "/api/v1/me", `{"password":"x"}`, "X-Client", "android")
 		wantProblem(t, w, http.StatusUnauthorized, "UNAUTHENTICATED")
 		noStoreWant(t, w.Header())
 	})

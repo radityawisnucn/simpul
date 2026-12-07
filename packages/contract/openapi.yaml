@@ -296,7 +296,7 @@ paths:
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/XClientRequired"
       requestBody:
         required: true
         content:

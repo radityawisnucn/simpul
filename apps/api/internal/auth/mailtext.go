@@ -18,8 +18,8 @@ func resetMail(locale, to, code string) mail.Message {
 	}
 	return mail.Message{
 		To:      to,
-		Subject: "Kode reset password Simpul",
-		Text: fmt.Sprintf("Kode reset password Simpul kamu adalah %s. Kode ini berlaku 10 menit.\n\n"+
-			"Jika kamu tidak meminta reset password, abaikan email ini.", code),
+		Subject: "Kode reset kata sandi Simpul",
+		Text: fmt.Sprintf("Kode reset kata sandi Simpul kamu adalah %s. Kode ini berlaku 10 menit.\n\n"+
+			"Jika kamu tidak meminta reset kata sandi, abaikan email ini.", code),
 	}
 }

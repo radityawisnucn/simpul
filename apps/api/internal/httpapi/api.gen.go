@@ -580,8 +580,8 @@ type GetHealthReadyParamsXClient string
 
 // DeleteMeParams defines parameters for DeleteMe.
 type DeleteMeParams struct {
-	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
-	XClient *DeleteMeParamsXClient `json:"X-Client,omitempty"`
+	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
+	XClient DeleteMeParamsXClient `json:"X-Client"`
 }
 
 // DeleteMeParamsXClient defines parameters for DeleteMe.
@@ -1121,7 +1121,7 @@ func (siw *ServerInterfaceWrapper) DeleteMe(c *gin.Context) {
 
 	headers := c.Request.Header
 
-	// ------------- Optional header parameter "X-Client" -------------
+	// ------------- Required header parameter "X-Client" -------------
 	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
 		var XClient DeleteMeParamsXClient
 		n := len(valueList)
@@ -1130,14 +1130,17 @@ func (siw *ServerInterfaceWrapper) DeleteMe(c *gin.Context) {
 			return
 		}
 
-		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
 		if err != nil {
 			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
 			return
 		}
 
-		params.XClient = &XClient
+		params.XClient = XClient
 
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Client is required, but not found"), http.StatusBadRequest)
+		return
 	}
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3052,8 +3055,8 @@ var swaggerSpec = []string{
 	"5+bOc6V2tVAas7ribU+9pvl75Qi1HUGKEBNNJkQ5ltDczoDCSPBYteCcJs5YCjhibHKrQmMAjY4cPF57",
 	"3H7DrZJd3MmAaBdyLFJigcp2JcwAyVSLmjIzbwHKVIMYNzl/hY6hPcqfEh7l1h+p2vvhsRJPr7S6RBKl",
 	"9oHdFjhl/iEaQ43baRx3eVJVgr5iy/cQNmYSAZf3xrV30uPWDX8YW2NrP8KUWL0aKFOpT0MrinoDYu4F",
-	"9/nTY3Ian5Z/be/hlwFnxPhPSEU/FQLImcXV9l6pti5nDEypbmJpQza0EkyMdNBybx987WMR5D+4bzcX",
-	"XKwEAypJIr36ryzeSZfh5+b/POH+i0/9Kn71td3a8nb53wEA",
+	"9/nTvXdrfGL+tT2IXwacMeM/ISX9VIggZxZX43ul2vqcMTAlu4mpDVnRSjCx0kHMvYHwNZBFkP/gvt1c",
+	"kLESDKgkifTqv7R4Z12Gn5v/E4X7rz71K/nV13Zry9vlfwcA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

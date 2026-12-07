@@ -3,6 +3,7 @@ package auth_test
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -180,5 +181,39 @@ func TestDelete_GoogleOnlyWithoutVerifier(t *testing.T) {
 	err := f.svc.DeleteAccount(context.Background(), id, auth.DeleteInput{GoogleIDToken: ptr("signin")})
 	if !errors.Is(err, auth.ErrInvalidCredentials) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestDelete_ConcurrentDoubleDelete(t *testing.T) {
+	f := newFixture(t)
+	s := f.register(t, "a@mail.com", auth.ClientWeb)
+	errs := make([]error, 2)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = f.svc.DeleteAccount(context.Background(), s.User.ID, auth.DeleteInput{Password: ptr(goodPassword)})
+		}()
+	}
+	wg.Wait()
+	var ok, unauth int
+	for _, err := range errs {
+		switch {
+		case err == nil:
+			ok++
+		case errors.Is(err, auth.ErrUnauthenticated):
+			unauth++
+		default:
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+	if ok != 1 || unauth != 1 {
+		t.Fatalf("nil = %d, ErrUnauthenticated = %d, want 1 and 1 (%v)", ok, unauth, errs)
+	}
+	var rows int
+	if err := f.pool.QueryRow(context.Background(),
+		`SELECT count(*) FROM audit_log WHERE action = 'ACCOUNT_DELETED'`).Scan(&rows); err != nil || rows != 1 {
+		t.Fatalf("ACCOUNT_DELETED rows = %d, %v, want 1", rows, err)
 	}
 }

@@ -28,6 +28,9 @@ func (s *Service) DeleteAccount(ctx context.Context, userID uuid.UUID, in Delete
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrUnauthenticated
 	}
+	if errors.Is(err, ErrUnauthenticated) {
+		return err
+	}
 	if err != nil {
 		return fmt.Errorf("auth: delete account: %w", err)
 	}
@@ -44,10 +47,14 @@ func (s *Service) DeleteAccount(ctx context.Context, userID uuid.UUID, in Delete
 		if err := q.AllowPurge(ctx); err != nil {
 			return err
 		}
-		if err := q.DeleteUser(ctx, u.ID); err != nil {
+		n, err := q.DeleteUser(ctx, u.ID)
+		if err != nil {
 			return err
 		}
-		return writeAudit(ctx, q, nil, "ACCOUNT_DELETED", "user", &u.ID)
+		if n == 0 { // a concurrent delete won the race
+			return ErrUnauthenticated
+		}
+		return writeAudit(ctx, q, nil, auditAccountDeleted, auditEntityUser, &u.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("auth: delete account: %w", err)

@@ -85,7 +85,8 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email string) error 
 	if msg == nil || s.mailer == nil {
 		return nil
 	}
-	if err := s.mailer.Send(ctx, *msg); err != nil && s.log != nil {
+	// Detached so a client that disconnects does not cancel the mail; the mailer has its own timeout.
+	if err := s.mailer.Send(context.WithoutCancel(ctx), *msg); err != nil && s.log != nil {
 		// No address or code in the log (NFR-OBS-01); the mailer errors carry neither.
 		s.log.ErrorContext(ctx, "password reset mail failed", "err", err, "request_id", platform.RequestIDFrom(ctx))
 	}
@@ -136,7 +137,7 @@ func (s *Service) ResetPassword(ctx context.Context, email, code, newPassword st
 		if err := q.RevokeAllUserRefresh(ctx, store.RevokeAllUserRefreshParams{UserID: u.ID, RevokedAt: &now}); err != nil {
 			return err
 		}
-		return writeAudit(ctx, q, &u.ID, "PASSWORD_RESET", "user", &u.ID)
+		return writeAudit(ctx, q, &u.ID, auditPasswordReset, auditEntityUser, &u.ID)
 	})
 	if errors.Is(err, ErrOTPInvalid) {
 		return ErrOTPInvalid

@@ -50,11 +50,11 @@ import 'package:simpul_api/simpul_api.dart';
 
 
 final api = SimpulApi().getAuthApi();
+final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Decides where the refresh token travels.
 final DeleteAccountRequest deleteAccountRequest = ; // DeleteAccountRequest | 
-final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
 
 try {
-    api.deleteMe(deleteAccountRequest, xClient);
+    api.deleteMe(xClient, deleteAccountRequest);
 } on DioException catch (e) {
     print("Exception when calling AuthApi->deleteMe: $e\n");
 }

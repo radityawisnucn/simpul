@@ -158,7 +158,7 @@ func TestOTPAndAuditQueries(t *testing.T) {
 	if err := q.InsertAudit(ctx, store.InsertAuditParams{Action: "ACCOUNT_DELETED", Entity: ptr("user"), EntityID: &u.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if err := q.DeleteUser(ctx, u.ID); err != nil {
+	if _, err := q.DeleteUser(ctx, u.ID); err != nil {
 		t.Fatal(err)
 	}
 	var rows int
@@ -171,7 +171,10 @@ func TestRevokeAllUserRefresh_OnlyOpenRows(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
 	q := store.New(pool)
-	u, _ := q.CreateUser(ctx, store.CreateUserParams{Email: ptr("a@b.test"), PasswordHash: ptr("h"), DisplayName: "A"})
+	u, err := q.CreateUser(ctx, store.CreateUserParams{Email: ptr("a@b.test"), PasswordHash: ptr("h"), DisplayName: "A"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	first := time.Now().Add(-time.Hour).UTC().Truncate(time.Microsecond)
 	for i, hash := range []string{strings.Repeat("1", 64), strings.Repeat("2", 64)} {
 		if err := q.CreateRefreshToken(ctx, store.CreateRefreshTokenParams{UserID: u.ID, FamilyID: uuid.New(), TokenHash: hash,
@@ -189,7 +192,9 @@ func TestRevokeAllUserRefresh_OnlyOpenRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	var kept, total int
-	_ = pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE revoked_at = $1), count(*) FROM refresh_tokens`, first).Scan(&kept, &total)
+	if err := pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE revoked_at = $1), count(*) FROM refresh_tokens`, first).Scan(&kept, &total); err != nil {
+		t.Fatal(err)
+	}
 	if total != 2 || kept != 1 {
 		t.Fatalf("kept=%d total=%d", kept, total)
 	}
