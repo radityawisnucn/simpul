@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -18,11 +19,14 @@ import (
 )
 
 type fakeMailer struct {
+	mu   sync.Mutex
 	sent []mail.Message
 	err  error
 }
 
 func (m *fakeMailer) Send(_ context.Context, msg mail.Message) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.sent = append(m.sent, msg)
 	return m.err
 }
@@ -125,6 +129,38 @@ func TestRequestReset_FourthInAnHourCreatesNothing(t *testing.T) {
 	}
 	if len(m.sent) != 3 || f.otpCount(t, s.User.ID) != 3 {
 		t.Fatalf("sent = %d, rows = %d", len(m.sent), f.otpCount(t, s.User.ID))
+	}
+}
+
+func TestRequestReset_ConcurrentRequestsStayWithinLimit(t *testing.T) {
+	f := newFixture(t)
+	m := f.withMailer()
+	s := f.register(t, "user@mail.com", auth.ClientWeb)
+	errs := make([]error, 10)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Go(func() { errs[i] = f.svc.RequestPasswordReset(context.Background(), "user@mail.com") })
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		t.Fatal(err)
+	}
+	if len(m.sent) != 3 || f.otpCount(t, s.User.ID) != 3 {
+		t.Fatalf("sent = %d, rows = %d", len(m.sent), f.otpCount(t, s.User.ID))
+	}
+}
+
+func TestRequestReset_LimitWindowSlidesWithClock(t *testing.T) {
+	f := newFixture(t)
+	m := f.withMailer()
+	s := f.register(t, "user@mail.com", auth.ClientWeb)
+	for range 3 {
+		f.requestCode(t, m, "user@mail.com")
+	}
+	*f.now = f.now.Add(61 * time.Minute)
+	f.requestCode(t, m, "user@mail.com")
+	if n := f.otpCount(t, s.User.ID); n != 4 {
+		t.Fatalf("rows = %d", n)
 	}
 }
 

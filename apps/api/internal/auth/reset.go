@@ -57,8 +57,10 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email string) error 
 		if u.IsDemo {
 			return nil
 		}
+		if err := q.LockUserForUpdate(ctx, u.ID); err != nil {
+			return err
+		}
 		now := s.now()
-		// shortcut: count-then-insert without a lock lets concurrent requests pass 3/hour slightly; lock the user row if abuse shows up.
 		n, err := q.CountOTPsSince(ctx, store.CountOTPsSinceParams{UserID: u.ID, CreatedAt: now.Add(-time.Hour)})
 		if err != nil {
 			return err
@@ -70,7 +72,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email string) error 
 		if err != nil {
 			return err
 		}
-		if _, err := q.CreateOTP(ctx, store.CreateOTPParams{UserID: u.ID, CodeHash: otpHash(u.ID, code), ExpiresAt: now.Add(otpTTL)}); err != nil {
+		if _, err := q.CreateOTP(ctx, store.CreateOTPParams{UserID: u.ID, CodeHash: otpHash(u.ID, code), ExpiresAt: now.Add(otpTTL), CreatedAt: now}); err != nil {
 			return err
 		}
 		m := resetMail(u.Locale, email, code)

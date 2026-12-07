@@ -29,8 +29,8 @@ func (q *Queries) CountOTPsSince(ctx context.Context, arg CountOTPsSinceParams) 
 }
 
 const createOTP = `-- name: CreateOTP :one
-INSERT INTO password_reset_otps (user_id, code_hash, expires_at)
-VALUES ($1, $2, $3)
+INSERT INTO password_reset_otps (user_id, code_hash, expires_at, created_at)
+VALUES ($1, $2, $3, $4)
 RETURNING id, user_id, code_hash, attempts, expires_at, used_at, created_at
 `
 
@@ -38,10 +38,16 @@ type CreateOTPParams struct {
 	UserID    uuid.UUID
 	CodeHash  string
 	ExpiresAt time.Time
+	CreatedAt time.Time
 }
 
 func (q *Queries) CreateOTP(ctx context.Context, arg CreateOTPParams) (PasswordResetOtp, error) {
-	row := q.db.QueryRow(ctx, createOTP, arg.UserID, arg.CodeHash, arg.ExpiresAt)
+	row := q.db.QueryRow(ctx, createOTP,
+		arg.UserID,
+		arg.CodeHash,
+		arg.ExpiresAt,
+		arg.CreatedAt,
+	)
 	var i PasswordResetOtp
 	err := row.Scan(
 		&i.ID,

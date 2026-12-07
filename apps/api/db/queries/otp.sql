@@ -1,6 +1,6 @@
 -- name: CreateOTP :one
-INSERT INTO password_reset_otps (user_id, code_hash, expires_at)
-VALUES ($1, $2, $3)
+INSERT INTO password_reset_otps (user_id, code_hash, expires_at, created_at)
+VALUES ($1, $2, $3, $4)
 RETURNING *;
 
 -- Only the newest OTP of a user is ever checked; the row lock serialises concurrent attempts.

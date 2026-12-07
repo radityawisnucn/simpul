@@ -127,7 +127,7 @@ func TestOTPAndAuditQueries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	otp, err := q.CreateOTP(ctx, store.CreateOTPParams{UserID: u.ID, CodeHash: strings.Repeat("a", 64), ExpiresAt: exp})
+	otp, err := q.CreateOTP(ctx, store.CreateOTPParams{UserID: u.ID, CodeHash: strings.Repeat("a", 64), ExpiresAt: exp, CreatedAt: time.Now()})
 	if err != nil {
 		t.Fatal(err)
 	}
