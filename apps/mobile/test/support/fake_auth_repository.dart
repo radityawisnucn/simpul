@@ -4,18 +4,26 @@ import 'package:simpul_api/simpul_api.dart';
 
 import 'fake_api.dart';
 
-Me fakeMe({String displayName = 'Demo', bool hasPassword = true}) =>
-    standardSerializers.deserializeWith(
-      Me.serializer,
-      meJson(displayName: displayName, hasPassword: hasPassword),
-    )!;
+Me fakeMe({
+  String displayName = 'Demo',
+  bool hasPassword = true,
+  bool isDemo = false,
+}) => standardSerializers.deserializeWith(
+  Me.serializer,
+  meJson(displayName: displayName, hasPassword: hasPassword, isDemo: isDemo),
+)!;
 
 AuthSession fakeSession({
   String displayName = 'Demo',
   bool hasPassword = true,
+  bool isDemo = false,
 }) => AuthSession(
   accessToken: 'a',
-  user: fakeMe(displayName: displayName, hasPassword: hasPassword),
+  user: fakeMe(
+    displayName: displayName,
+    hasPassword: hasPassword,
+    isDemo: isDemo,
+  ),
 );
 
 /// A failed API call carrying a problem+json body.

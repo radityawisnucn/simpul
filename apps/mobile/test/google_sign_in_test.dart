@@ -26,6 +26,8 @@ class FakeGoogleAuth implements GoogleAuth {
 
   @override
   Future<void> authenticate() async => _tokens.add(token);
+
+  void emitError(Object e) => _tokens.addError(e);
 }
 
 void main() {
@@ -86,5 +88,60 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(byId(SemanticsIds.registerGoogleButton), findsOneWidget);
+  });
+
+  const failedText = 'Gagal masuk dengan Google. Coba lagi.';
+
+  Future<void> openLogin(
+    WidgetTester tester,
+    FakeAuthRepository repo,
+    FakeGoogleAuth google,
+  ) async {
+    await pumpApp(
+      tester,
+      repo,
+      overrides: [
+        googleAuthProvider.overrideWithValue(google),
+        googleWebClientIdProvider.overrideWithValue('web-client-id'),
+      ],
+    );
+    await tester.tap(byId(SemanticsIds.welcomeLoginButton));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a failed Google sign-in shows the message and can retry', (
+    tester,
+  ) async {
+    var calls = 0;
+    final repo = FakeAuthRepository()
+      ..onGoogle = (_) async {
+        if (calls++ == 0) throw Exception('network');
+        return fakeSession(displayName: 'Rina');
+      };
+    await openLogin(tester, repo, FakeGoogleAuth());
+
+    await tester.tap(byId(SemanticsIds.loginGoogleButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text(failedText), findsOneWidget);
+    expect(byId(SemanticsIds.loginGoogleButton), findsOneWidget);
+
+    await tester.tap(byId(SemanticsIds.loginGoogleButton));
+    await tester.pumpAndSettle();
+
+    expect(calls, 2);
+    expect(textIn(SemanticsIds.homeGreetingText, 'Halo, Rina'), findsOneWidget);
+  });
+
+  testWidgets('an error on the token stream shows the message', (tester) async {
+    final google = FakeGoogleAuth();
+    await openLogin(tester, FakeAuthRepository(), google);
+    expect(find.text(failedText), findsNothing);
+
+    google.emitError(Exception('plugin failure'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(failedText), findsOneWidget);
+    expect(byId(SemanticsIds.loginGoogleButton), findsOneWidget);
   });
 }

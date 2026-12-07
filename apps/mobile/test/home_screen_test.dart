@@ -28,11 +28,22 @@ void main() {
     expect(repo.logoutCalls, 0);
   });
 
-  testWidgets('set password form only when hasPassword is false', (
+  testWidgets('set password form is hidden when the user has a password', (
     tester,
   ) async {
     await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
-    expect(byId(SemanticsIds.homeNewPasswordField), findsNothing);
+    expect(byId(SemanticsIds.homeNewPasswordInput), findsNothing);
+    expect(byId(SemanticsIds.homeSetPasswordButton), findsNothing);
+  });
+
+  testWidgets('set password form is hidden for a demo user', (tester) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository()
+        ..restored = fakeSession(hasPassword: false, isDemo: true),
+    );
+    expect(byId(SemanticsIds.homeLogoutButton), findsOneWidget);
+    expect(byId(SemanticsIds.homeNewPasswordInput), findsNothing);
     expect(byId(SemanticsIds.homeSetPasswordButton), findsNothing);
   });
 
@@ -43,12 +54,12 @@ void main() {
       ..onSetPassword = (p) async => sent = p;
     await pumpApp(tester, repo);
 
-    await enter(tester, SemanticsIds.homeNewPasswordField, 'short');
+    await enter(tester, SemanticsIds.homeNewPasswordInput, 'short');
     await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
     await tester.pumpAndSettle();
     expect(
       textIn(
-        SemanticsIds.homeNewPasswordField,
+        SemanticsIds.homeNewPasswordInput,
         'Kata sandi minimal 10 karakter.',
       ),
       findsOneWidget,
@@ -57,7 +68,7 @@ void main() {
 
     await enter(
       tester,
-      SemanticsIds.homeNewPasswordField,
+      SemanticsIds.homeNewPasswordInput,
       'correct horse battery',
     );
     await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
@@ -65,7 +76,7 @@ void main() {
 
     expect(sent, 'correct horse battery');
     expect(byId(SemanticsIds.homePasswordSavedText), findsOneWidget);
-    expect(byId(SemanticsIds.homeNewPasswordField), findsNothing);
+    expect(byId(SemanticsIds.homeNewPasswordInput), findsNothing);
   });
 
   testWidgets('set password shows the server field error', (tester) async {
@@ -80,13 +91,13 @@ void main() {
       );
     await pumpApp(tester, repo);
 
-    await enter(tester, SemanticsIds.homeNewPasswordField, 'password1234');
+    await enter(tester, SemanticsIds.homeNewPasswordInput, 'password1234');
     await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
     await tester.pumpAndSettle();
 
     expect(
       textIn(
-        SemanticsIds.homeNewPasswordField,
+        SemanticsIds.homeNewPasswordInput,
         'Kata sandi ini terlalu umum. Pilih yang lain.',
       ),
       findsOneWidget,

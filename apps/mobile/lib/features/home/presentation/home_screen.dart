@@ -110,7 +110,7 @@ class _SetPasswordFormState extends ConsumerState<_SetPasswordForm> {
             Text(l10n.setPasswordHint),
             const SizedBox(height: 8),
             Semantics(
-              identifier: SemanticsIds.homeNewPasswordField,
+              identifier: SemanticsIds.homeNewPasswordInput,
               child: TextField(
                 controller: _password,
                 onChanged: (_) {

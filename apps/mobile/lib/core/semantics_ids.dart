@@ -26,7 +26,7 @@ abstract final class SemanticsIds {
 
   static const homeGreetingText = 'home.greeting.text';
   static const homeLogoutButton = 'home.logout.button';
-  static const homeNewPasswordField = 'home.newPassword.field';
+  static const homeNewPasswordInput = 'home.newPassword.input';
   static const homeSetPasswordButton = 'home.setPassword.button';
   static const homePasswordSavedText = 'home.passwordSaved.text';
 }
