@@ -17,6 +17,11 @@ class SessionController extends AsyncNotifier<Me?> {
     state = AsyncData(session.user);
   }
 
+  void passwordSet() {
+    final me = state.value;
+    if (me != null) state = AsyncData(me.rebuild((b) => b..hasPassword = true));
+  }
+
   Future<void> logout() async {
     try {
       await ref.read(authRepositoryProvider).logout();

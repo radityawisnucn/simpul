@@ -27,4 +27,69 @@ void main() {
     expect(byId(SemanticsIds.welcomeTryDemoButton), findsOneWidget);
     expect(repo.logoutCalls, 0);
   });
+
+  testWidgets('set password form only when hasPassword is false', (
+    tester,
+  ) async {
+    await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
+    expect(byId(SemanticsIds.homeNewPasswordField), findsNothing);
+    expect(byId(SemanticsIds.homeSetPasswordButton), findsNothing);
+  });
+
+  testWidgets('set password success shows passwordSaved', (tester) async {
+    String? sent;
+    final repo = FakeAuthRepository()
+      ..restored = fakeSession(hasPassword: false)
+      ..onSetPassword = (p) async => sent = p;
+    await pumpApp(tester, repo);
+
+    await enter(tester, SemanticsIds.homeNewPasswordField, 'short');
+    await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
+    await tester.pumpAndSettle();
+    expect(
+      textIn(
+        SemanticsIds.homeNewPasswordField,
+        'Kata sandi minimal 10 karakter.',
+      ),
+      findsOneWidget,
+    );
+    expect(sent, isNull);
+
+    await enter(
+      tester,
+      SemanticsIds.homeNewPasswordField,
+      'correct horse battery',
+    );
+    await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
+    await tester.pumpAndSettle();
+
+    expect(sent, 'correct horse battery');
+    expect(byId(SemanticsIds.homePasswordSavedText), findsOneWidget);
+    expect(byId(SemanticsIds.homeNewPasswordField), findsNothing);
+  });
+
+  testWidgets('set password shows the server field error', (tester) async {
+    final repo = FakeAuthRepository()
+      ..restored = fakeSession(hasPassword: false)
+      ..onSetPassword = (_) async => throw problemError(
+        400,
+        'VALIDATION_FAILED',
+        errors: [
+          {'field': 'newPassword', 'code': 'TOO_COMMON'},
+        ],
+      );
+    await pumpApp(tester, repo);
+
+    await enter(tester, SemanticsIds.homeNewPasswordField, 'password1234');
+    await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      textIn(
+        SemanticsIds.homeNewPasswordField,
+        'Kata sandi ini terlalu umum. Pilih yang lain.',
+      ),
+      findsOneWidget,
+    );
+  });
 }

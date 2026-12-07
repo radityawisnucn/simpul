@@ -101,4 +101,31 @@ void main() {
       expect(store.token, 'r2');
     },
   );
+
+  test('signInWithGoogle posts the id token and keeps the session', () async {
+    final store = MemoryTokenStore();
+    final (repo, adapter, token) = _repo(store);
+
+    final session = await repo.signInWithGoogle('g1');
+
+    expect(session.accessToken, 'a2');
+    expect(token.value, 'a2');
+    expect(store.token, 'r2');
+    final sent = adapter.requests.single;
+    expect(sent.path, '/auth/google');
+    expect(sent.headers['X-Client'], 'android');
+    expect(sent.data.toString(), contains('g1'));
+  });
+
+  test('setPassword without current sends only newPassword', () async {
+    final (repo, adapter, _) = _repo(MemoryTokenStore());
+    adapter.reply = (_) async => FakeReply(204);
+
+    await repo.setPassword(newPassword: 'correct horse battery');
+
+    final sent = adapter.requests.single;
+    expect(sent.path, '/auth/password/change');
+    expect(sent.data.toString(), contains('correct horse battery'));
+    expect(sent.data.toString(), isNot(contains('currentPassword')));
+  });
 }

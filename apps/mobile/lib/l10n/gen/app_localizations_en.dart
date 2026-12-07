@@ -83,4 +83,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String homeGreeting(String name) {
     return 'Hi, $name';
   }
+
+  @override
+  String get googleSignIn => 'Continue with Google';
+
+  @override
+  String get googleFailed => 'Could not sign in with Google. Try again.';
+
+  @override
+  String get fieldNewPassword => 'New password';
+
+  @override
+  String get setPasswordHint => 'Add a password to also log in with email.';
+
+  @override
+  String get setPassword => 'Save password';
+
+  @override
+  String get passwordSaved =>
+      'Password saved. You can now log in with email too.';
 }

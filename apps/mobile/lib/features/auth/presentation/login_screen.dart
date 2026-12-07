@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../data/google_auth.dart';
 import 'auth_messages.dart';
+import 'google_button.dart';
+import 'google_sign_in_controller.dart';
 import 'login_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -60,6 +63,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final formError = formMessage(l10n, state.error, {
       'INVALID_CREDENTIALS': l10n.loginInvalid,
     }, serverFields);
+    final googleFailed =
+        ref.watch(googleWebClientIdProvider).isNotEmpty &&
+        ref.watch(googleSignInControllerProvider).hasError;
+    final errorText = formError ?? (googleFailed ? l10n.googleFailed : null);
 
     String? errorFor(String field) => _edited.contains(field)
         ? null
@@ -115,11 +122,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ],
               ),
             ),
-            if (formError != null) ...[
+            if (errorText != null) ...[
               const SizedBox(height: 16),
               Semantics(
                 identifier: SemanticsIds.loginErrorText,
-                child: Text(formError),
+                child: Text(errorText),
               ),
             ],
             const SizedBox(height: 24),
@@ -131,6 +138,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
             const SizedBox(height: 8),
+            const GoogleButton(semanticsId: SemanticsIds.loginGoogleButton),
             Semantics(
               identifier: SemanticsIds.loginToRegisterButton,
               child: TextButton(

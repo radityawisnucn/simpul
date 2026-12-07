@@ -13,6 +13,7 @@ abstract final class SemanticsIds {
   static const loginBackButton = 'login.back.button';
   static const loginToRegisterButton = 'login.toRegister.button';
   static const loginErrorText = 'login.error.text';
+  static const loginGoogleButton = 'login.google.button';
 
   static const registerNameInput = 'register.name.input';
   static const registerEmailInput = 'register.email.input';
@@ -21,7 +22,11 @@ abstract final class SemanticsIds {
   static const registerBackButton = 'register.back.button';
   static const registerToLoginButton = 'register.toLogin.button';
   static const registerErrorText = 'register.error.text';
+  static const registerGoogleButton = 'register.google.button';
 
   static const homeGreetingText = 'home.greeting.text';
   static const homeLogoutButton = 'home.logout.button';
+  static const homeNewPasswordField = 'home.newPassword.field';
+  static const homeSetPasswordButton = 'home.setPassword.button';
+  static const homePasswordSavedText = 'home.passwordSaved.text';
 }

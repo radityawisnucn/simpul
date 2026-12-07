@@ -83,4 +83,24 @@ class AppLocalizationsId extends AppLocalizations {
   String homeGreeting(String name) {
     return 'Halo, $name';
   }
+
+  @override
+  String get googleSignIn => 'Lanjut dengan Google';
+
+  @override
+  String get googleFailed => 'Gagal masuk dengan Google. Coba lagi.';
+
+  @override
+  String get fieldNewPassword => 'Kata sandi baru';
+
+  @override
+  String get setPasswordHint =>
+      'Tambahkan kata sandi agar bisa masuk dengan email juga.';
+
+  @override
+  String get setPassword => 'Simpan kata sandi';
+
+  @override
+  String get passwordSaved =>
+      'Kata sandi tersimpan. Sekarang kamu bisa masuk dengan email juga.';
 }

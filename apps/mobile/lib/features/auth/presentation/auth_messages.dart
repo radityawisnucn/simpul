@@ -7,9 +7,9 @@ const minPasswordLength = 10;
 /// Copy for one server field error (`FieldError.code`).
 String fieldMessage(AppLocalizations l10n, String field, String code) =>
     switch ((field, code)) {
-      ('password', 'TOO_SHORT') => l10n.passwordTooShort,
-      ('password', 'TOO_COMMON') => l10n.passwordTooCommon,
-      ('password', 'TOO_LONG') => l10n.passwordTooLong,
+      ('password' || 'newPassword', 'TOO_SHORT') => l10n.passwordTooShort,
+      ('password' || 'newPassword', 'TOO_COMMON') => l10n.passwordTooCommon,
+      ('password' || 'newPassword', 'TOO_LONG') => l10n.passwordTooLong,
       ('email', _) => l10n.emailInvalid,
       ('displayName', 'REQUIRED') => l10n.nameRequired,
       ('displayName', 'TOO_LONG') => l10n.nameTooLong,

@@ -66,7 +66,10 @@ class MemoryTokenStore implements TokenStore {
   Future<void> clear() async => token = null;
 }
 
-Map<String, Object?> meJson({String displayName = 'Demo'}) => {
+Map<String, Object?> meJson({
+  String displayName = 'Demo',
+  bool hasPassword = true,
+}) => {
   'id': '00000000-0000-0000-0000-000000000001',
   'displayName': displayName,
   'email': 'a@example.com',
@@ -77,7 +80,7 @@ Map<String, Object?> meJson({String displayName = 'Demo'}) => {
   'ratio': {'needs': 50, 'wants': 30, 'savings': 20},
   'isOnboarded': false,
   'isDemo': false,
-  'hasPassword': true,
+  'hasPassword': hasPassword,
   'hasGoogle': false,
 };
 

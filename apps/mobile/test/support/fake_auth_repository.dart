@@ -4,14 +4,18 @@ import 'package:simpul_api/simpul_api.dart';
 
 import 'fake_api.dart';
 
-Me fakeMe({String displayName = 'Demo'}) => standardSerializers.deserializeWith(
-  Me.serializer,
-  meJson(displayName: displayName),
-)!;
+Me fakeMe({String displayName = 'Demo', bool hasPassword = true}) =>
+    standardSerializers.deserializeWith(
+      Me.serializer,
+      meJson(displayName: displayName, hasPassword: hasPassword),
+    )!;
 
-AuthSession fakeSession({String displayName = 'Demo'}) => AuthSession(
+AuthSession fakeSession({
+  String displayName = 'Demo',
+  bool hasPassword = true,
+}) => AuthSession(
   accessToken: 'a',
-  user: fakeMe(displayName: displayName),
+  user: fakeMe(displayName: displayName, hasPassword: hasPassword),
 );
 
 /// A failed API call carrying a problem+json body.
@@ -45,6 +49,8 @@ class FakeAuthRepository implements AuthRepository {
   final Future<AuthSession> Function() demo;
   final Future<AuthSession> Function() onLogin;
   final Future<AuthSession> Function() onRegister;
+  Future<AuthSession> Function(String idToken) onGoogle = (_) => _unscripted();
+  Future<void> Function(String newPassword) onSetPassword = (_) async {};
   AuthSession? restored;
   Object? restoreError;
   int demoCalls = 0;
@@ -81,4 +87,11 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
     required String displayName,
   }) => onRegister();
+
+  @override
+  Future<AuthSession> signInWithGoogle(String idToken) => onGoogle(idToken);
+
+  @override
+  Future<void> setPassword({String? current, required String newPassword}) =>
+      onSetPassword(newPassword);
 }

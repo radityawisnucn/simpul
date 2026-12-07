@@ -23,5 +23,11 @@
   "nameTooLong": "Nama terlalu panjang.",
   "fieldRequired": "Wajib diisi.",
   "fieldInvalid": "Periksa isian ini.",
-  "homeGreeting": "Halo, {name}"
+  "homeGreeting": "Halo, {name}",
+  "googleSignIn": "Lanjut dengan Google",
+  "googleFailed": "Gagal masuk dengan Google. Coba lagi.",
+  "fieldNewPassword": "Kata sandi baru",
+  "setPasswordHint": "Tambahkan kata sandi agar bisa masuk dengan email juga.",
+  "setPassword": "Simpan kata sandi",
+  "passwordSaved": "Kata sandi tersimpan. Sekarang kamu bisa masuk dengan email juga."
 }
