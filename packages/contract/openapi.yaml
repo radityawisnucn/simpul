@@ -157,6 +157,55 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /auth/password/forgot:
+    post:
+      tags: [auth]
+      operationId: postAuthPasswordForgot
+      summary: Mail a password reset code
+      description: |
+        Answers 202 with an empty body for every well-formed request, whether or not the email
+        belongs to an account, so the response never reveals which emails are registered.
+        A malformed email answers 400.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordForgotRequest"
+      responses:
+        "202":
+          description: Accepted
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "400":
+          $ref: "#/components/responses/Problem"
+  /auth/password/reset:
+    post:
+      tags: [auth]
+      operationId: postAuthPasswordReset
+      summary: Set a new password with the mailed code
+      description: |
+        A wrong, expired, used or locked code and an unknown email all answer 401 OTP_INVALID.
+        Success revokes every session of the user.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "204":
+          description: Password saved
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
   /auth/refresh:
     post:
       tags: [auth]
@@ -235,6 +284,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/Me"
         "401":
+          $ref: "#/components/responses/Problem"
+  /me:
+    delete:
+      tags: [auth]
+      operationId: deleteMe
+      summary: Delete the account and all its data
+      description: |
+        A user with a password sends `password`; a Google-only user sends a fresh `googleIdToken`.
+        Demo users answer 403 DEMO_RESTRICTED. Web also gets the refresh cookie cleared.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountRequest"
+      responses:
+        "204":
+          description: Account deleted
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+            Set-Cookie:
+              $ref: "#/components/headers/SetCookie"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
           $ref: "#/components/responses/Problem"
   /auth/demo:
     post:
@@ -345,6 +426,29 @@ components:
         currentPassword:
           type: string
         newPassword:
+          type: string
+    PasswordForgotRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+    PasswordResetRequest:
+      type: object
+      required: [email, code, newPassword]
+      properties:
+        email:
+          type: string
+        code:
+          type: string
+        newPassword:
+          type: string
+    DeleteAccountRequest:
+      type: object
+      properties:
+        password:
+          type: string
+        googleIdToken:
           type: string
     RefreshRequest:
       type: object
