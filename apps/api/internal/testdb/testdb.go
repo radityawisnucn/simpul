@@ -4,6 +4,8 @@ package testdb
 import (
 	"context"
 	"fmt"
+	"net/url"
+	"os"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -44,7 +46,7 @@ func create(t *testing.T, from string) *pgxpool.Pool {
 		t.Fatalf("testdb: %v", initErr)
 	}
 
-	name := fmt.Sprintf("t_%d", counter.Add(1))
+	name := fmt.Sprintf("t_%d_%d", os.Getpid(), counter.Add(1))
 	admin := mustPool(t, ctx, "postgres")
 	if _, err := admin.Exec(ctx, fmt.Sprintf("CREATE DATABASE %s TEMPLATE %s", name, from)); err != nil {
 		t.Fatalf("testdb: create %s: %v", name, err)
@@ -54,6 +56,9 @@ func create(t *testing.T, from string) *pgxpool.Pool {
 }
 
 func start(ctx context.Context) error {
+	if base := os.Getenv("SIMPUL_TEST_PG_URL"); base != "" {
+		return startExternal(ctx, base)
+	}
 	c, err := tcpg.Run(ctx, "postgres:16-alpine",
 		tcpg.WithDatabase(template), tcpg.WithUsername("simpul"), tcpg.WithPassword("simpul"),
 		tcpg.BasicWaitStrategies())
@@ -73,6 +78,39 @@ func start(ctx context.Context) error {
 	}
 	defer pool.Close()
 	return platform.Migrate(ctx, pool)
+}
+
+// startExternal uses a PostgreSQL server the caller already runs (no Docker available). base is a
+// superuser URL on any database; the migrated template is created next to it and reused.
+func startExternal(ctx context.Context, base string) error {
+	u, err := url.Parse(base)
+	if err != nil {
+		return err
+	}
+	baseURL = func(db string) (string, error) {
+		c := *u
+		c.Path = "/" + db
+		return c.String(), nil
+	}
+	admin, err := platform.OpenPool(ctx, mustURL(baseURL("postgres")))
+	if err != nil {
+		return err
+	}
+	defer admin.Close()
+	_, _ = admin.Exec(ctx, "CREATE DATABASE "+template) // already there on a rerun
+	pool, err := platform.OpenPool(ctx, mustURL(baseURL(template)))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	return platform.Migrate(ctx, pool)
+}
+
+func mustURL(s string, err error) string {
+	if err != nil {
+		panic(err)
+	}
+	return s
 }
 
 func mustPool(t *testing.T, ctx context.Context, db string) *pgxpool.Pool {
