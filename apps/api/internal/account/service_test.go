@@ -373,6 +373,68 @@ func TestCreate_WaitsForUserLock(t *testing.T) {
 	}
 }
 
+// The holder locks the Wallet row (not the user row), so only Create's parent tree lock can make a Pocket
+// create wait there. The commit sub-case is the real guard: without the lock Create would read the stale zero
+// balance and succeed (the FK key-share on the parent would still delay the insert, so the wait alone proves nothing).
+func TestCreate_PocketWaitsForParentLock(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		commit bool
+	}{{"commit makes the parent non-empty", true}, {"rollback lets it create", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc, pool := setup(t)
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			uid := newUser(t, pool, false, "IDR")
+			w := mustWallet(t, svc, uid, "Utama", "BCA", "IDR")
+
+			tx, err := pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tx.Rollback(ctx) //nolint:errcheck
+			if _, err := tx.Exec(ctx, `SELECT id FROM accounts WHERE id = $1 FOR UPDATE`, w.ID); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := tx.Exec(ctx, `UPDATE accounts SET balance_minor = 100 WHERE id = $1`, w.ID); err != nil {
+				t.Fatal(err)
+			}
+
+			done := make(chan error, 1)
+			go func() {
+				_, err := svc.Create(ctx, uid, account.CreateInput{Name: "Liburan", ParentID: &w.ID})
+				done <- err
+			}()
+			select {
+			case err := <-done:
+				t.Fatalf("Create returned while the parent row was locked: %v", err)
+			case <-time.After(200 * time.Millisecond):
+			}
+
+			if tc.commit {
+				err = tx.Commit(ctx)
+			} else {
+				err = tx.Rollback(ctx)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			select {
+			case err := <-done:
+				if tc.commit && !errors.Is(err, account.ErrAccountNotEmpty) {
+					t.Fatalf("Create after commit: err = %v, want ErrAccountNotEmpty", err)
+				}
+				if !tc.commit && err != nil {
+					t.Fatalf("Create after rollback: %v", err)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("Create did not complete after the lock was released")
+			}
+		})
+	}
+}
+
 // Smoke test: a start barrier and a warm pool make the goroutines actually overlap.
 func TestCreate_ConcurrentAtLimit(t *testing.T) {
 	svc, pool := setup(t)

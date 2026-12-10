@@ -137,6 +137,8 @@ func TestArchive_ForeignIs404(t *testing.T) {
 
 // The other tx holds FOR UPDATE on the account row, so only Archive's own tree lock can make it wait;
 // without that lock it would read a stale zero balance and hit the CHECK constraint instead.
+// The commit sub-case (ErrAccountNotEmpty instead of a raw 23514) is the real guard for the lock; the 200 ms wait
+// assertion alone would also hold without it.
 func TestArchive_WaitsForRowLock(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
