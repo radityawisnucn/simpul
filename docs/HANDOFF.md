@@ -39,7 +39,7 @@ Dijalankan di Mac kamu (container sesi tidak punya Flutter, Dart, atau golangci-
 make generate
 ```
 
-- `make generate` membuat ulang klien Dart untuk endpoint accounts yang baru; commit hasilnya jika ada diff. Pastikan `AccountUpdate.version` tetap `int` wajib di model Dart: kontrak membawa petunjuk khusus Go `x-go-type: "*int64"` supaya server bisa membedakan `version` hilang dari `version: 0`.
+- `make generate` membuat ulang klien Dart untuk endpoint accounts yang baru; commit hasilnya jika ada diff. Pastikan `AccountUpdate.version` tetap `int` wajib di model Dart: kontrak membawa petunjuk khusus Go `x-go-type: "*int64"` supaya server bisa membedakan `version` hilang dari `version: 0`. Klien Dart di branch ini sengaja belum dibuat ulang (build_runner butuh Dart, tidak ada di container), jadi job CI `contract` akan merah sampai kamu menjalankan perintah ini dan meng-commit hasilnya.
 
 ```bash
 make lint test
