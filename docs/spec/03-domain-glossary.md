@@ -10,7 +10,7 @@
 | Institution | Institusi / Institution | The bank, e-wallet or platform an account belongs to. Display grouping only. |
 | Budgeted account | Rekening ikut budget / Budgeted account | An account in base currency with is_budgeted = true. Its money is split into envelope cells. |
 | Tracking account | Rekening tracking / Tracking account | An account in another currency, or with is_budgeted = false. No envelopes; counts in net worth only. |
-| Pocket (`account` with a parent) | Pocket / Pocket | Proposed (ADR-0020): part of a Wallet, one level deep. Holds the cells; a Wallet with pockets holds no postings itself. |
+| Pocket (`account` with a parent) | Pocket / Pocket | ADR-0020, D-69: part of a Wallet, one level deep, same currency, type, institution and budgeted flag as its Wallet. Holds the cells; a Wallet with pockets holds no postings itself. |
 | Envelope (`envelope`) | Budget / Budget | A user-level purpose for money (Food, Rent). Kind NEEDS, WANTS or SAVINGS. May have a limit per period and a savings target. |
 | Free Funds | Dana Bebas / Free Funds | The system envelope. Money in a budgeted account that has no purpose yet. |
 | Cell | (Budget di pocket atau wallet) | The pair (budgeted account, envelope). Holds a balance that may be negative. An account's balance equals the sum of its cells. |

@@ -61,10 +61,11 @@
 | ID | Rule |
 | --- | --- |
 | BR-40 | Card numbers are trimmed. EAN13: 13 digits with a valid check digit. CODE39: A-Z, 0-9, space and - . $ / + %. QR and CODE128: printable ASCII up to 64 characters. |
-| BR-41 | Per-user limits: 40 active accounts, 30 active envelopes (plus Free Funds), 50 cards, 100 assets, 50 recurring items. Demo users: 20, 15, 25, 50, 25 and 500 journals. |
+| BR-41 | Per-user limits: 40 active accounts (Wallets and Pockets both count), 30 active envelopes (plus Free Funds), 50 cards, 100 assets, 50 recurring items. Demo users: 20, 15, 25, 50, 25 and 500 journals. |
 | BR-42 | Demo users cannot change password, set email or delete the account (it expires). |
 | BR-43 | Emails are trimmed and lower-cased. Passwords have at least 10 characters, are never logged, and are hashed with Argon2id (m = 64 MiB, t = 3, p = 2). |
 | BR-44 | Display formatting happens only in clients: id locale `Rp 1.250.000` and `US$1.250,00`; en locale `Rp1,250,000` and `$1,250.00`. IDR never shows decimals. |
 | BR-45 | Journal list order is occurred_at desc then id desc, which keeps the cursor stable. Running balance per account = window sum over postings ordered by occurred_at, id. |
 | BR-46 | (ADR-0017) Safe to spend per day = floor(max(pool, 0) / days). pool = Free Funds total + sum of positive cells of NEEDS and WANTS envelopes in budgeted accounts − active recurring EXPENSE occurrences on budgeted accounts that are overdue or due by the end of the income period. days = days from today to the period end, counting today. |
 | BR-47 | Quick text entry reads: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`), an account name, an envelope or category name, and `hari ini`, `kemarin`, `today` or `yesterday`; the remaining words become the note. One transaction per line; anything not matched is left for the user to choose. |
+| BR-48 | (ADR-0020, D-69) Pockets: one level (a Pocket's parent has no parent); the parent must be active, belong to the user and have `balance_minor = 0`; a Pocket takes `type`, institution, `currency` and `is_budgeted` from its Wallet. A Wallet's balance is the sum of its active Pockets when it has any. Archiving a Wallet archives its Pockets in the same transaction and needs every balance to be zero (BR-12). Wallet names are unique per user and institution, Pocket names per Wallet, among active accounts. The limit check (BR-41) runs under a lock on the user row so two concurrent creates cannot pass the limit together. |
