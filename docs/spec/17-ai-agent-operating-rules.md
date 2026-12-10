@@ -37,7 +37,7 @@ wealth, bills, member cards. Go API + Flutter (Android APK, PWA). Spec: docs/spe
 - Contract first: edit packages/contract/openapi.yaml, then regenerate. Never edit generated code.
 - Every interactive widget has Semantics(identifier: SemanticsIds.x) using screen.element.kind.
 - No hard-coded UI strings; add keys to app_id.arb and app_en.arb.
-- UI terms equal code terms: account = Rekening, envelope = Amplop, Free Funds = Dana Bebas.
+- UI terms equal code terms: account = Wallet (a child account = Pocket), envelope = Budget, Free Funds = Dana Bebas (ADR-0020).
 - No official bank logos.
 
 ## Workflow

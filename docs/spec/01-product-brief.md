@@ -23,23 +23,23 @@ Envelope budgeting is inspired by iBudgetAll (ARJB Studio). Simpul differs in th
 
 | Goal | Evidence |
 | --- | --- |
-| G1 A mobile app the owner and friends really use daily | Installed on the owner's and at least 5 friends' phones (Android APK or iOS PWA) by end of April 2027 |
+| G1 A mobile app the owner and friends really use daily | Installed on the owner's and at least 5 friends' phones (Android APK or iOS PWA) by end of May 2027 |
 | G2 A portfolio piece that proves correct money handling | Double-entry ledger, invariants, concurrency and property tests, documented ADRs |
-| G3 A portfolio piece for QA | Test plan, test cases, bug reports, API/web/mobile automation with published reports (June 2027) |
+| G3 A portfolio piece for QA | Test plan, test cases, bug reports, API/web/mobile automation with published reports (July 2027) |
 | G4 A shipped product anyone can try | Public link that opens the PWA; demo without signup; APK and PWA reachable from the marketing site |
 
 ### 1.4 Success criteria
 
 | ID | Criterion | How measured |
 | --- | --- | --- |
-| SC-1 | Beta used by the owner and at least 5 friends by 2027-04-30 | Count of active non-demo users |
+| SC-1 | Beta used by the owner and at least 5 friends by 2027-05-31 | Count of active non-demo users |
 | SC-2 | Go packages ledger, budget, fx have at least 85% line coverage; one concurrency test and one property test pass in CI | go test -cover report in CI |
 | SC-3 | Reconciliation reports zero drift after 1,000 randomised operations | Property test result |
 | SC-4 | 5 Flutter integration tests green on an Android emulator in CI | CI badge |
 | SC-5 | PWA installable on iOS Safari (Add to Home Screen) and passes the Lighthouse PWA installability check | Manual check plus Lighthouse |
 | SC-6 | Signed APK attached to a GitHub Release with SHA-256 checksum | Release page |
 | SC-7 | API p95 under 300 ms for reads at 20 concurrent users on the production host | k6 run (Could) or server metrics |
-| SC-8 | QA package published: test plan, at least 60 test cases, Newman, Playwright and Maestro suites green, report on GitHub Pages | Links in README (June 2027) |
+| SC-8 | QA package published: test plan, at least 60 test cases, Newman, Playwright and Maestro suites green, report on GitHub Pages | Links in README (July 2027) |
 
 ### 1.5 Non-goals and anti-goals
 

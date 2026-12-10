@@ -6,13 +6,14 @@
 | --- | --- | --- |
 | User | Pengguna / User | A registered person or a demo visitor. Owns everything below. |
 | Base currency | Mata uang dasar / Base currency | IDR or USD, chosen at onboarding, locked. Budget and net worth are expressed in it. |
-| Account (`account`) | Rekening / Account | A place where money physically sits: a bank account, a bank's internal sub-pocket, an e-wallet, cash, an exchange or broker cash balance. Has one currency. |
+| Account (`account`) | Wallet (Rekening) / Wallet | A place where money physically sits: a bank account, a bank's internal sub-pocket, an e-wallet, cash, an exchange or broker cash balance. Has one currency. |
 | Institution | Institusi / Institution | The bank, e-wallet or platform an account belongs to. Display grouping only. |
 | Budgeted account | Rekening ikut budget / Budgeted account | An account in base currency with is_budgeted = true. Its money is split into envelope cells. |
 | Tracking account | Rekening tracking / Tracking account | An account in another currency, or with is_budgeted = false. No envelopes; counts in net worth only. |
-| Envelope (`envelope`) | Amplop / Envelope | A user-level purpose for money (Food, Rent). Kind NEEDS, WANTS or SAVINGS. May have a limit per period and a savings target. |
+| Pocket (`account` with a parent) | Pocket / Pocket | Proposed (ADR-0020): part of a Wallet, one level deep. Holds the cells; a Wallet with pockets holds no postings itself. |
+| Envelope (`envelope`) | Budget / Budget | A user-level purpose for money (Food, Rent). Kind NEEDS, WANTS or SAVINGS. May have a limit per period and a savings target. |
 | Free Funds | Dana Bebas / Free Funds | The system envelope. Money in a budgeted account that has no purpose yet. |
-| Cell | (Amplop di rekening) | The pair (budgeted account, envelope). Holds a balance that may be negative. An account's balance equals the sum of its cells. |
+| Cell | (Budget di pocket atau wallet) | The pair (budgeted account, envelope). Holds a balance that may be negative. An account's balance equals the sum of its cells. |
 | Overspent | Overspent / Overspent | A cell or envelope total below zero. |
 | Journal entry | Transaksi / Transaction | One business event (an expense, a transfer). Immutable. |
 | Posting | (detail) | One line of a journal hitting one account and at most one envelope with a signed amount. |

@@ -26,6 +26,8 @@
 | POST /auth/login | login with email | public | no |
 | POST /auth/google | sign in with Google ID token | public | no |
 | POST /auth/demo | start demo workspace (returns a session) | public | no |
+| POST /onboarding/sample | seed sample data for a demo user (FR-ONB-14); contract added by TKT-31 | demo | yes |
+| GET /export/journals.csv | CSV export (FR-SYS-08); contract added by TKT-33 | user | no |
 | POST /auth/refresh | rotate refresh token | refresh | no |
 | POST /auth/logout | revoke family | refresh | no |
 | POST /auth/password/forgot | send OTP (always 202) | public | no |

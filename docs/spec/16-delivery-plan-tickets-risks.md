@@ -13,14 +13,14 @@ Vertical slices: each ticket cuts through database, API, app and tests and is de
 | M0 | Spec frozen (this pack) and design system | 00 | 30 | 2026-12-15 |
 | M1 | Walking skeleton running locally and checked in CI (hosting deferred, D-54) | 01, 02 | 30 | 2027-01-08 |
 | M2 | Auth (email, Google, OTP, delete), demo, onboarding (7 steps) | 03 to 07 | 80 | 2027-01-31 |
-| M3 | Accounts, envelopes and cells, ledger core, transfers, edit, void, adjust, history | 08 to 13 | 110 | 2027-02-28 |
-| M4 | Budget periods, Home, allocation, recurring, reports, calendar, streaks | 14 to 18 | 96 | 2027-03-31 |
-| M5 | FX job and FX transfers, wealth, cards | 19 to 21 | 70 | 2027-04-15 |
-| M6 | Deploy pipeline (staging and production), PWA polish, app lock, notifications, hardening, release pipeline → **beta to friends** | 02D, 22 to 25 | 70 | 2027-04-30 |
-| M7 | Marketing site, README, demo video | 26, 27 | 80 | 2027-05-31 |
-| M8 | QA phase and **public release** | 28 to 30 | 80 | 2027-06-30 |
+| M3 | Accounts, envelopes and cells, ledger core, transfers, edit, void, adjust, history | 08 to 13 | 110 | 2027-03-07 |
+| M4 | Budget periods, Home, allocation, recurring, reports, demo sample data, quick text, CSV export | 14 to 18, 31 to 33 | 96 | 2027-04-15 |
+| M5 | FX job and FX transfers, wealth, cards | 19 to 21 | 70 | 2027-04-30 |
+| M6 | Deploy pipeline (staging and production), PWA polish, hardening, release pipeline → **beta to friends** | 02D, 22 to 25 | 70 | 2027-05-31 |
+| M7 | Marketing site, README, demo video | 26, 27 | 80 | 2027-06-30 |
+| M8 | QA phase and **public release** | 28 to 30 | 80 | 2027-07-31 |
 
-Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3 to M6 carry no buffer; the cut list absorbs overruns.
+Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) went in and about 60 came out through cuts; the hour column above is the original plan. M3 to M6 carry no buffer.
 
 ### 16.3 Tickets
 
@@ -43,13 +43,13 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | TKT-14 | Budget engine and Home | 10 | pure period functions, /budget/current, envelope progress, Home layout | L |
 | TKT-15 | Allocate income | 14 | allocation journal, Repeat last, Fill shortfalls, Free Funds card | M |
 | TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals | M |
-| TKT-17 | Reports and calendar | 14, 19 | summary, cashflow, by envelope, by category, ratio card, calendar tab, foreign-currency conversion per journal date | M |
-| TKT-18 | Streaks and savings targets | 14 | required contribution, streak computation and badges | S |
+| TKT-17 | Reports (calendar cut, D-66) | 14, 19 | summary, cashflow, ratio card, foreign-currency conversion per journal date | M |
+| TKT-18 | Savings targets (streaks cut, D-66) | 14 | required contribution | S |
 | TKT-19 | FX | 11 | daily Frankfurter job with retries, 5-year backfill, /fx/latest, FX transfer, display toggle, net worth conversion | M |
-| TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, donut, PnL, debts | M |
+| TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, PnL, debts | M |
 | TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness | L |
 | TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |
-| TKT-23 | App lock and notifications | 16 | PIN, biometric (Android), local bill notifications | M |
+| TKT-23 | ~~App lock and notifications~~ cut (D-66) | - | - | - |
 | TKT-24 | Hardening | 13, 19 | rate limits, headers, CORS, CSP, log hygiene, daily reconciliation job, depguard rules, gitleaks, govulncheck | M |
 | TKT-02D | Deploy pipeline (D-54) | 02 | domain bought; host chosen (homelab or VPS); tunnel live; staging and production compose projects; pull-based deployer with health-check rollback; main → staging and tag → production promotion; PWA on Pages (both branches); staging APK artifact and STAGING banner; backup job running with a restore drill | L |
 | TKT-25 | Release pipeline and beta | 02D, 22, 24 | signed APK on tag, checksum, install guides, restore drill, beta invitations | S |
@@ -58,6 +58,9 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | TKT-28 | QA manual | 25 | plan, cases in Qase, exploratory sessions, bug reports, fixes | L |
 | TKT-29 | QA automation | 28 | Newman, Playwright, Maestro suites in CI, reports on Pages | L |
 | TKT-30 | Public release and retro | 26, 27, 29 | v1.0.0 tag, announcement links, retro notes, scorecard SC-1 to SC-8 | S |
+| TKT-31 | Demo sample data | 07, 11, 16 | sample or empty choice, seeded through the ledger | M |
+| TKT-32 | Quick text entry | 10 | on-device parser (BR-47) with table tests, quick line on Add | L |
+| TKT-33 | CSV export | 13 | export endpoint and Settings action | S |
 
 Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any order.
 
@@ -84,17 +87,10 @@ Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any or
 | R-11 | Timezone and period bugs | Medium | Medium | pure functions with exhaustive unit tests (TC-API-026 to 028) |
 | R-12 | Retrofitting test ids late | Low (mitigated) | Medium | semantics identifiers required from M1 |
 
-### 16.6 Cut list (drop in this order)
+### 16.6 Cut list
 
-1. k6 load test
-2. App lock (FR-SEC-01)
-3. Onboarding step 7, bills (FR-ONB-08)
-4. Local notifications (FR-REC-05)
-5. Streaks (FR-BUD-06)
-6. Calendar (FR-RPT-04)
-7. Onboarding step 5, assets (FR-ONB-06)
-8. Activity reduced to the cashflow chart (FR-RPT-03 cut)
-9. Wealth donut (list and totals stay)
-10. Demo workspace (FR-AUTH-09)
+**Already cut from v1.0 (D-66):** k6 load test, app lock (FR-SEC-01), local notifications (FR-REC-05), streaks (FR-BUD-06), calendar (FR-RPT-04), Activity beyond cashflow and history (FR-RPT-03), wealth donut.
 
-**Never cut:** journal and postings with invariants, transfers with idempotency, concurrency and property tests, atomic onboarding (steps 1 to 4 and 6), multi-currency with FX, PWA and APK distribution, backups.
+**If still late, drop in this order:** quick text entry (FR-TXN-11), offline draft (FR-TXN-13), CSV export (FR-SYS-08).
+
+**Never cut:** journal and postings with invariants, transfers with idempotency, concurrency and property tests, atomic onboarding, demo workspace, multi-currency with FX, PWA and APK distribution, backups.

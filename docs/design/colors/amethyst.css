@@ -1,0 +1,107 @@
+/* Palet · Default */
+:root {
+  --amethyst-50: #F1EDFC;
+  --amethyst-100: #DBD2F7;
+  --amethyst-200: #B7A6EF;
+  --amethyst-300: #9279E8;
+  --amethyst-400: #6E4DE0;
+  --amethyst-500: #4A20D8;
+  --amethyst-600: #3F1BB8;
+  --amethyst-700: #341697;
+  --amethyst-800: #25106C;
+  --amethyst-900: #160A41;
+  --amethyst-950: #0B0520;
+  --amethyst-tone-25: #5838C2;
+  --amethyst-tone-50: #6550AC;
+  --amethyst-tone-75: #726896;
+  --batu-50: #F6F6F8;
+  --batu-100: #EEEEF2;
+  --batu-200: #E4E4EA;
+  --batu-300: #CFCFD6;
+  --batu-400: #A1A1AA;
+  --batu-500: #6B6B76;
+  --batu-600: #52525B;
+  --batu-700: #3F3F46;
+  --batu-750: #303037;
+  --batu-800: #27272A;
+  --batu-900: #18181B;
+  --batu-950: #060607;
+  --tinta: #0A0B12;
+  --putih: #FFFFFF;
+  --data-plum: #7A3E9D;
+  --data-langit: #0369A1;
+  --data-nila: #3B3EC4;
+  --data-batu-biru: #475569;
+  --bahaya-terang: #C2362F;
+  --bahaya-gelap: #FF8A80;
+}
+/* Warna · Light */
+:root {
+  --bg: var(--batu-50);
+  --surface: var(--putih);
+  --surfacealt: var(--batu-100);
+  --line: var(--batu-200);
+  --text: var(--tinta);
+  --textsub: var(--batu-500);
+  --outline: var(--batu-500);
+  --primary: var(--amethyst-500);
+  --onprimary: var(--putih);
+  --primarypressed: var(--amethyst-600);
+  --primarycontainer: var(--amethyst-50);
+  --onprimarycontainer: var(--amethyst-700);
+  --herofrom: var(--amethyst-500);
+  --heroto: var(--amethyst-700);
+  --onhero: var(--putih);
+  --onherosub: var(--amethyst-100);
+  --herotrack: var(--amethyst-400);
+  --navbar: var(--tinta);
+  --navicon: var(--putih);
+  --navactive: var(--amethyst-400);
+  --onnavactive: var(--putih);
+  --fab: var(--putih);
+  --onfab: var(--tinta);
+  --chip: var(--amethyst-100);
+  --onchip: var(--amethyst-700);
+  --danger: var(--bahaya-terang);
+  --tile-amethyst: #4A20D8;
+  --tile-langit: #0369A1;
+  --tile-plum: #7A3E9D;
+  --tile-nila: #3B3EC4;
+  --tile-batu: #475569;
+  --chart2: #9279E8;
+}
+/* Warna · Dark */
+[data-warna="Dark"] {
+  --bg: var(--batu-950);
+  --surface: var(--batu-900);
+  --surfacealt: var(--batu-800);
+  --line: var(--batu-750);
+  --text: var(--batu-50);
+  --textsub: var(--batu-400);
+  --outline: var(--batu-600);
+  --primary: var(--amethyst-400);
+  --onprimary: var(--putih);
+  --primarypressed: var(--amethyst-300);
+  --primarycontainer: var(--amethyst-900);
+  --onprimarycontainer: var(--amethyst-200);
+  --herofrom: var(--amethyst-700);
+  --heroto: var(--amethyst-900);
+  --onhero: var(--putih);
+  --onherosub: var(--amethyst-200);
+  --herotrack: var(--amethyst-500);
+  --navbar: var(--batu-800);
+  --navicon: var(--batu-50);
+  --navactive: var(--amethyst-300);
+  --onnavactive: var(--putih);
+  --fab: var(--putih);
+  --onfab: var(--tinta);
+  --chip: var(--amethyst-900);
+  --onchip: var(--amethyst-200);
+  --danger: var(--bahaya-gelap);
+  --tile-amethyst: #A490EC;
+  --tile-langit: #81B4D0;
+  --tile-plum: #BC9ECE;
+  --tile-nila: #9D9EE2;
+  --tile-batu: #A3AAB4;
+  --chart2: #B7A6EF;
+}
