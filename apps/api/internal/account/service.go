@@ -146,9 +146,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 		out = toAccount(row)
 		return nil
 	})
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == "23505" &&
-		(pgErr.ConstraintName == "ux_accounts_user_name" || pgErr.ConstraintName == "ux_accounts_pocket_name") {
+	if isNameTaken(err) {
 		return Account{}, ErrNameTaken
 	}
 	if err != nil {
@@ -185,16 +183,8 @@ func validateCreate(in CreateInput) (CreateInput, error) {
 	var fields []auth.FieldError
 	bad := func(field, code string) { fields = append(fields, auth.FieldError{Field: field, Code: code}) }
 
-	in.Name = strings.TrimSpace(in.Name)
-	switch n := utf8.RuneCountInString(in.Name); {
-	case n == 0:
-		bad("name", "REQUIRED")
-	case n > maxNameLen:
-		bad("name", "TOO_LONG")
-	}
-	if in.Color != nil && !colorRe.MatchString(*in.Color) {
-		bad("color", "INVALID")
-	}
+	in.Name = checkName(in.Name, bad)
+	checkColor(in.Color, bad)
 
 	if in.ParentID != nil {
 		if in.Type != "" {
@@ -220,23 +210,8 @@ func validateCreate(in CreateInput) (CreateInput, error) {
 		default:
 			bad("type", "INVALID")
 		}
-		in.InstitutionName = strings.TrimSpace(in.InstitutionName)
-		switch n := utf8.RuneCountInString(in.InstitutionName); {
-		case n == 0:
-			bad("institutionName", "REQUIRED")
-		case n > maxInstitutionNameLen:
-			bad("institutionName", "TOO_LONG")
-		}
-		if in.InstitutionCode != nil {
-			code := strings.TrimSpace(*in.InstitutionCode)
-			in.InstitutionCode = &code
-			switch n := utf8.RuneCountInString(code); {
-			case n == 0:
-				bad("institutionCode", "INVALID")
-			case n > maxInstitutionCodeLen:
-				bad("institutionCode", "TOO_LONG")
-			}
-		}
+		in.InstitutionName = checkInstitutionName(in.InstitutionName, bad)
+		in.InstitutionCode = checkInstitutionCode(in.InstitutionCode, bad)
 		switch in.Currency {
 		case "":
 			bad("currency", "REQUIRED")
@@ -253,4 +228,53 @@ func validateCreate(in CreateInput) (CreateInput, error) {
 		return in, &auth.ValidationError{Fields: fields}
 	}
 	return in, nil
+}
+
+func isNameTaken(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505" &&
+		(pgErr.ConstraintName == "ux_accounts_user_name" || pgErr.ConstraintName == "ux_accounts_pocket_name")
+}
+
+// The check helpers record field errors through bad and return the trimmed value.
+func checkName(name string, bad func(field, code string)) string {
+	name = strings.TrimSpace(name)
+	switch n := utf8.RuneCountInString(name); {
+	case n == 0:
+		bad("name", "REQUIRED")
+	case n > maxNameLen:
+		bad("name", "TOO_LONG")
+	}
+	return name
+}
+
+func checkColor(color *string, bad func(field, code string)) {
+	if color != nil && !colorRe.MatchString(*color) {
+		bad("color", "INVALID")
+	}
+}
+
+func checkInstitutionName(name string, bad func(field, code string)) string {
+	name = strings.TrimSpace(name)
+	switch n := utf8.RuneCountInString(name); {
+	case n == 0:
+		bad("institutionName", "REQUIRED")
+	case n > maxInstitutionNameLen:
+		bad("institutionName", "TOO_LONG")
+	}
+	return name
+}
+
+func checkInstitutionCode(code *string, bad func(field, code string)) *string {
+	if code == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*code)
+	switch n := utf8.RuneCountInString(trimmed); {
+	case n == 0:
+		bad("institutionCode", "INVALID")
+	case n > maxInstitutionCodeLen:
+		bad("institutionCode", "TOO_LONG")
+	}
+	return &trimmed
 }
