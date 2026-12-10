@@ -49,14 +49,14 @@ Please follow the [installation procedure](#installation--usage) and then run th
 import 'package:simpul_api/simpul_api.dart';
 
 
-final api = SimpulApi().getAccountsApi();
-final String id = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+final api = SimpulApi().getAuthApi();
+final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Decides where the refresh token travels.
+final DeleteAccountRequest deleteAccountRequest = ; // DeleteAccountRequest | 
 
 try {
-    api.archiveAccount(id, xClient);
+    api.deleteMe(xClient, deleteAccountRequest);
 } on DioException catch (e) {
-    print("Exception when calling AccountsApi->archiveAccount: $e\n");
+    print("Exception when calling AuthApi->deleteMe: $e\n");
 }
 
 ```
@@ -67,11 +67,6 @@ All URIs are relative to */api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
-[*AccountsApi*](doc/AccountsApi.md) | [**archiveAccount**](doc/AccountsApi.md#archiveaccount) | **POST** /accounts/{id}/archive | Archive an account (a Wallet archives its Pockets too)
-[*AccountsApi*](doc/AccountsApi.md) | [**createAccount**](doc/AccountsApi.md#createaccount) | **POST** /accounts | Create a Wallet or a Pocket
-[*AccountsApi*](doc/AccountsApi.md) | [**getAccount**](doc/AccountsApi.md#getaccount) | **GET** /accounts/{id} | One account
-[*AccountsApi*](doc/AccountsApi.md) | [**listAccounts**](doc/AccountsApi.md#listaccounts) | **GET** /accounts | List Wallets grouped by institution, Pockets nested
-[*AccountsApi*](doc/AccountsApi.md) | [**updateAccount**](doc/AccountsApi.md#updateaccount) | **PATCH** /accounts/{id} | Update account metadata
 [*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
 [*AuthApi*](doc/AuthApi.md) | [**postAuthDemo**](doc/AuthApi.md#postauthdemo) | **POST** /auth/demo | Start an isolated demo workspace that expires in 24 hours
@@ -89,20 +84,12 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Models
 
- - [Account](doc/Account.md)
- - [AccountCreate](doc/AccountCreate.md)
- - [AccountGroup](doc/AccountGroup.md)
- - [AccountList](doc/AccountList.md)
- - [AccountType](doc/AccountType.md)
- - [AccountUpdate](doc/AccountUpdate.md)
- - [Currency](doc/Currency.md)
  - [DeleteAccountRequest](doc/DeleteAccountRequest.md)
  - [FieldError](doc/FieldError.md)
  - [GoogleRequest](doc/GoogleRequest.md)
  - [HealthStatus](doc/HealthStatus.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
- - [Money](doc/Money.md)
  - [PasswordChangeRequest](doc/PasswordChangeRequest.md)
  - [PasswordForgotRequest](doc/PasswordForgotRequest.md)
  - [PasswordResetRequest](doc/PasswordResetRequest.md)

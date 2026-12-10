@@ -14,20 +14,12 @@ import 'package:built_value/iso_8601_date_time_serializer.dart';
 import 'package:simpul_api/src/date_serializer.dart';
 import 'package:simpul_api/src/model/date.dart';
 
-import 'package:simpul_api/src/model/account.dart';
-import 'package:simpul_api/src/model/account_create.dart';
-import 'package:simpul_api/src/model/account_group.dart';
-import 'package:simpul_api/src/model/account_list.dart';
-import 'package:simpul_api/src/model/account_type.dart';
-import 'package:simpul_api/src/model/account_update.dart';
-import 'package:simpul_api/src/model/currency.dart';
 import 'package:simpul_api/src/model/delete_account_request.dart';
 import 'package:simpul_api/src/model/field_error.dart';
 import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
-import 'package:simpul_api/src/model/money.dart';
 import 'package:simpul_api/src/model/password_change_request.dart';
 import 'package:simpul_api/src/model/password_forgot_request.dart';
 import 'package:simpul_api/src/model/password_reset_request.dart';
@@ -40,20 +32,12 @@ import 'package:simpul_api/src/model/session.dart';
 part 'serializers.g.dart';
 
 @SerializersFor([
-  Account,
-  AccountCreate,
-  AccountGroup,
-  AccountList,
-  AccountType,
-  AccountUpdate,
-  Currency,
   DeleteAccountRequest,
   FieldError,
   GoogleRequest,
   HealthStatus,
   LoginRequest,
   Me,
-  Money,
   PasswordChangeRequest,
   PasswordForgotRequest,
   PasswordResetRequest,
@@ -67,18 +51,6 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(FieldError)]),
         () => ListBuilder<FieldError>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Money)]),
-        () => ListBuilder<Money>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(AccountGroup)]),
-        () => ListBuilder<AccountGroup>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Account)]),
-        () => ListBuilder<Account>(),
       )
       ..add(const OneOfSerializer())
       ..add(const AnyOfSerializer())
