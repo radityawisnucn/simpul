@@ -614,6 +614,7 @@ components:
           type: string
         sortOrder:
           type: integer
+          format: int32
         isArchived:
           type: boolean
         version:
@@ -680,6 +681,10 @@ components:
           type: string
     AccountUpdate:
       type: object
+      description: >-
+        Partial update; all fields except version are optional. institutionName without institutionCode
+        clears the Wallet's institutionCode to null; send both to keep a code. institutionCode without
+        institutionName is 400 REQUIRED on institutionName.
       required: [version]
       properties:
         version:
@@ -696,6 +701,7 @@ components:
           type: string
         sortOrder:
           type: integer
+          format: int32
         isBudgeted:
           type: boolean
     HealthStatus:
@@ -863,7 +869,9 @@ components:
         code:
           type: string
           description: >-
-            Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON.
+            Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON,
+            NOT_ALLOWED (the field may not be sent for this resource, e.g. a Pocket's currency),
+            NOT_A_WALLET (parentAccountId names a Pocket, not a Wallet).
             Not an enum so clients keep accepting codes added later.
     Problem:
       type: object

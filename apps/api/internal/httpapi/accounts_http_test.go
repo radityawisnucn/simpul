@@ -245,6 +245,16 @@ func TestAccountsHTTP_ErrorCodes(t *testing.T) {
 		wantProblem(t, u.call(e, http.MethodGet, "/accounts/nope", ""), http.StatusBadRequest, "VALIDATION_FAILED")
 		wantProblem(t, u.call(e, http.MethodPost, "/accounts/nope/archive", ""), http.StatusBadRequest, "VALIDATION_FAILED")
 	})
+	t.Run("sortOrder is int32", func(t *testing.T) {
+		wantProblem(t, u.call(e, http.MethodPatch, "/accounts/"+id, `{"version":0,"sortOrder":4294967296}`), http.StatusBadRequest, "VALIDATION_FAILED")
+		w := u.call(e, http.MethodPatch, "/accounts/"+id, `{"version":0,"sortOrder":2147483647}`)
+		if w.Code != http.StatusOK {
+			t.Fatalf("max int32 sortOrder: %d %s", w.Code, w.Body)
+		}
+		if got := decode(t, w); got["sortOrder"] != float64(2147483647) || got["version"] != float64(1) {
+			t.Fatalf("patched = %v", got)
+		}
+	})
 	t.Run("version is required, zero is valid, non-integer is rejected", func(t *testing.T) {
 		fresh := createWallet(t, e, u, `{"name":"Dompet","type":"CASH","institutionName":"Cash","currency":"IDR","isBudgeted":false}`)
 		fid := fresh["id"].(string)
