@@ -51,6 +51,19 @@ func (q *Queries) CreateDemoUser(ctx context.Context, arg CreateDemoUserParams) 
 	return i, err
 }
 
+const deleteExpiredDemoUsers = `-- name: DeleteExpiredDemoUsers :execrows
+DELETE FROM users WHERE is_demo AND demo_expires_at <= $1
+`
+
+// The one deliberate cross-user query: the purge job removes every expired demo user (FR-SYS-04).
+func (q *Queries) DeleteExpiredDemoUsers(ctx context.Context, demoExpiresAt *time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredDemoUsers, demoExpiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at FROM users WHERE id = $1
 `

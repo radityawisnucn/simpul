@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -60,8 +61,24 @@ func run() error {
 	googleKeys := oidc.NewRemoteKeySet(ctx, googleCertsURL)
 	authSvc := auth.NewService(pool, tokens, time.Now).WithGoogle(auth.NewGoogleVerifier(cfg.GoogleClientIDs, googleKeys)).
 		WithMailer(mailer).WithLogger(log)
+	demoSvc := demo.NewService(pool, authSvc, time.Now)
+
+	jobCtx, stopJobs := context.WithCancel(ctx)
+	var jobs sync.WaitGroup
+	defer func() { // registered after pool.Close, so it runs first on every return path
+		stopJobs()
+		jobs.Wait()
+	}()
+	jobs.Go(func() {
+		platform.Every(jobCtx, time.Hour, log, "demo-purge", func(ctx context.Context) error {
+			n, err := demoSvc.PurgeExpired(ctx)
+			log.Info("demo purge", "deleted", n)
+			return err
+		})
+	})
+
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Auth: authSvc, Tokens: tokens, Demo: demo.NewService(pool, authSvc, time.Now), CookieSecure: cfg.CookieSecure,
+		Auth: authSvc, Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}))

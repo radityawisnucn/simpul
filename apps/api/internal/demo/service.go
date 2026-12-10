@@ -46,3 +46,22 @@ func (s *Service) StartDemo(ctx context.Context, c auth.Client, ua string) (auth
 	}
 	return sess, nil
 }
+
+// PurgeExpired hard-deletes every demo user past its expiry together with the rows they own
+// and returns how many users were removed (FR-SYS-04).
+func (s *Service) PurgeExpired(ctx context.Context) (int, error) {
+	now := s.clock()
+	var n int64
+	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		if err := q.AllowPurge(ctx); err != nil {
+			return err
+		}
+		var err error
+		n, err = q.DeleteExpiredDemoUsers(ctx, &now)
+		return err
+	})
+	if err != nil {
+		return 0, fmt.Errorf("demo: purge expired: %w", err)
+	}
+	return int(n), nil
+}
