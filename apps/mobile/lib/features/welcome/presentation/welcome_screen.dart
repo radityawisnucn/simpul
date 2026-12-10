@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/auth_messages.dart';
 import 'welcome_controller.dart';
 
 class WelcomeScreen extends ConsumerWidget {
@@ -53,7 +54,11 @@ class WelcomeScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   Semantics(
                     identifier: SemanticsIds.welcomeErrorText,
-                    child: Text(l10n.errorGeneric),
+                    child: Text(
+                      formMessage(l10n, state.error, {
+                        'RATE_LIMITED': l10n.demoRateLimited,
+                      }, const {})!,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 24),

@@ -122,6 +122,12 @@ abstract class AppLocalizations {
   /// **'Could not reach the server. Try again.'**
   String get errorGeneric;
 
+  /// No description provided for @demoRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many demo starts from this network. Try again in a while.'**
+  String get demoRateLimited;
+
   /// No description provided for @login.
   ///
   /// In en, this message translates to:
