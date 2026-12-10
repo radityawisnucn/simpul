@@ -268,7 +268,7 @@ Rules: `InstitutionName` set means the institution is replaced (`InstitutionCode
 | Converted grand total (`totals` is per currency now) | TKT-19 | needs FX rates |
 | Institution code checked against the catalog | TKT-07 | catalog does not exist |
 | Turning a funded Wallet into one with Pockets (balance moves in one journal) | TKT-10 | needs the ledger; create-Pocket on a funded Wallet answers 409 meanwhile |
-| Account period figures on the detail header (ADR-0018 R5) | TKT-34 or later | ADR-0018 is still Proposed |
+| Account period figures on the detail header (ADR-0018 R5) | a ticket after TKT-33 (not scheduled yet) | ADR-0018 is still Proposed |
 | Flutter accounts screens (if Task 9 is not run) | with TKT-07 | unreachable before onboarding; no Flutter or Dart here to generate and test |
 
 ---

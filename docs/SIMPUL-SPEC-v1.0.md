@@ -2022,9 +2022,11 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
   "totals": [ { "amountMinor": 0, "currency": "IDR" } ] }
 // subtotals and totals hold one Money per currency, Wallets only (a Pocket is already inside its Wallet). Conversion to the base currency (FR-ACC-02) arrives with TKT-19.
 // Groups are keyed by lower(institutionName) and ordered by their first Wallet (sortOrder, then creation time). Wallets and Pockets use the same order.
-// PATCH /accounts/{id}   (version required: a missing, null or non-integer version is 400 VALIDATION_FAILED with field `version` code REQUIRED; 0 is a valid version; 200 Account; 409 VERSION_CONFLICT when stale)
+// PATCH /accounts/{id}   (version required: a missing or null version is 400 VALIDATION_FAILED with field `version` code REQUIRED; a non-integer version is 400 VALIDATION_FAILED without a field list, because the generated binder rejects it; 0 is a valid version; 200 Account; 409 VERSION_CONFLICT when stale)
 { "version": 0, "name": "Tabungan utama", "color": "#34C759", "institutionCode": "JAGO", "institutionName": "Bank Jago", "sortOrder": 1, "isBudgeted": false }
 // All fields except version are optional. type and currency are immutable and not part of the body. A Pocket accepts name, color and sortOrder only.
+// sortOrder is a 32-bit integer; a value outside the int32 range is 400 VALIDATION_FAILED.
+// institutionName without institutionCode clears the Wallet's institutionCode to null; send both to keep a code. institutionCode without institutionName is 400 REQUIRED on institutionName.
 // isBudgeted: 409 ACCOUNT_NOT_EMPTY unless the balance is zero (BR-11, cells from TKT-09); true on a non-base-currency account: 400 CURRENCY_MISMATCH.
 // Changing a Wallet's institution or isBudgeted applies to its Pockets in the same transaction.
 // POST /accounts/{id}/archive   (204). 409 ACCOUNT_NOT_EMPTY if the account or any of its Pockets is not zero. Archiving twice: 409 ARCHIVED.
@@ -2142,7 +2144,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
 | 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
 
-Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`; a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
+Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`, `NOT_ALLOWED` (the field may not be sent for this resource, e.g. a Pocket's currency), `NOT_A_WALLET` (`parentAccountId` names a Pocket, not a Wallet); a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
 
 ### 9.5 Contract governance
 

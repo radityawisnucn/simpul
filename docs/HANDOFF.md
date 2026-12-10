@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-08.
+Terakhir diperbarui: 2026-12-10.
 
 ## Status
 
@@ -51,7 +51,7 @@ cd apps/mobile && flutter analyze && flutter test
 
 Review baris demi baris:
 
-- `apps/api/db/migrations/00004_accounts.sql`: foreign key komposit (`user_id`, `parent_id`) dengan `ON UPDATE CASCADE`, dan partial unique index untuk nama Wallet per institusi dan nama Pocket per Wallet.
+- `apps/api/db/migrations/00004_accounts.sql`: foreign key komposit (`parent_account_id`, `user_id`, `currency`, `is_budgeted`) dengan `ON UPDATE CASCADE`, dan partial unique index untuk nama Wallet per institusi dan nama Pocket per Wallet.
 - `apps/api/internal/account/service.go`, `Create`: urutan kunci (baris user dulu, lalu pohon parent) dan pengecekan batas 40/20.
 - `apps/api/internal/account/update.go` dan `archive.go`: `LockAccountTree` dan pengecekan saldo nol.
 - `apps/api/internal/httpapi/authmw.go`, `requireOnboarded`: 401 lawan 500, dan ekstensi kontrak `x-requires-onboarded`.
@@ -79,6 +79,12 @@ Catatan review kecil yang sengaja ditunda:
 - Belum ada tes HTTP untuk nama kosong pada `POST /accounts`.
 - Asersi 200 ms pada tes kunci arsip lemah; subkasus commit-nya yang menjaga perilaku sebenarnya.
 
+Catatan untuk TKT-10 (urutan kunci):
+
+- Baris akun dikunci urut naik menurut id. Baris user tidak boleh dikunci setelah baris akun.
+- `LockUserForUpdate` (`FOR UPDATE` biasa, dipakai pembuatan akun untuk cek batas dan oleh reset password) bentrok dengan `FOR KEY SHARE` yang diambil setiap insert dengan foreign key `user_id`. Saat ledger masuk, pakai varian `FOR NO KEY UPDATE` untuk kunci batas (`TestCreate_WaitsForUserLock` sudah menahan `NO KEY UPDATE`). Kalau tidak, `Create` (kunci user, lalu pohon parent) dan ledger (kunci akun, lalu insert jurnal) bisa deadlock (40P01, muncul sebagai 500 yang jarang).
+- Penghapusan akun (`auth/delete.go`: user dulu, lalu cascade ke akun) punya inversi yang sama.
+
 Ditunda dengan sengaja:
 
 | Hal | Ditunda ke | Alasan |
@@ -89,7 +95,7 @@ Ditunda dengan sengaja:
 | Total gabungan terkonversi (`totals` sekarang per mata uang) | TKT-19 | Butuh kurs |
 | Kode institusi dicek ke katalog | TKT-07 | Katalog belum ada |
 | Mengubah Wallet berisi saldo menjadi Wallet dengan Pocket (saldo pindah dalam satu jurnal) | TKT-10 | Butuh ledger; sementara membuat Pocket di Wallet berisi dijawab 409 |
-| Angka periode akun di header detail (ADR-0018 R5) | TKT-34 atau setelahnya | ADR-0018 masih Proposed |
+| Angka periode akun di header detail (ADR-0018 R5) | tiket setelah TKT-33 (belum dijadwalkan) | ADR-0018 masih Proposed |
 | Layar Flutter accounts | Bersama TKT-07 | Tidak terjangkau sebelum onboarding; container tanpa Flutter dan Dart |
 
 ## Prompt untuk memulai sesi berikutnya
