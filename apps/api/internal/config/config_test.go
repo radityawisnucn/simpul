@@ -162,3 +162,19 @@ func TestLoad_RejectsInvalidTrustedProxyCIDR(t *testing.T) {
 		t.Fatalf("want error mentioning TRUSTED_PROXY_CIDRS, got %v", err)
 	}
 }
+
+func TestLoad_TrustedProxiesAndClientIPHeaderGoTogether(t *testing.T) {
+	for name, extra := range map[string]map[string]string{
+		"cidrs without header": {"TRUSTED_PROXY_CIDRS": "10.0.0.0/8"},
+		"header without cidrs": {"CLIENT_IP_HEADER": "CF-Connecting-IP"},
+	} {
+		m := map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32}
+		for k, v := range extra {
+			m[k] = v
+		}
+		_, err := config.Load(env(m))
+		if err == nil || !strings.Contains(err.Error(), "TRUSTED_PROXY_CIDRS") || !strings.Contains(err.Error(), "CLIENT_IP_HEADER") {
+			t.Errorf("%s: want error naming both keys, got %v", name, err)
+		}
+	}
+}

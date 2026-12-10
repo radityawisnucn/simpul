@@ -63,6 +63,9 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		c.TrustedProxyCIDRs = append(c.TrustedProxyCIDRs, cidr)
 	}
+	if (len(c.TrustedProxyCIDRs) == 0) != (c.ClientIPHeader == "") {
+		return Config{}, errors.New("config: TRUSTED_PROXY_CIDRS and CLIENT_IP_HEADER must be set together or both left empty")
+	}
 	if c.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required")
 	}

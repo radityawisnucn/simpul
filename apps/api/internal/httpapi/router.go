@@ -39,6 +39,8 @@ func NewRouter(deps Deps) *gin.Engine {
 	if err := r.SetTrustedProxies(deps.TrustedProxies); err != nil {
 		panic(err) // config.Load validates the CIDRs; a bad list must not start the server
 	}
+	// Without an explicit header gin would fall back to X-Forwarded-For and X-Real-IP, which clients can forge.
+	r.RemoteIPHeaders = nil
 	if deps.ClientIPHeader != "" {
 		r.RemoteIPHeaders = []string{deps.ClientIPHeader}
 	}

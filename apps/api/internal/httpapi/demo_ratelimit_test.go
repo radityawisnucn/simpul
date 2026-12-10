@@ -119,3 +119,15 @@ func TestRateLimit_OnlyDemoRoute(t *testing.T) {
 		}
 	}
 }
+
+func TestDemoRateLimit_TrustedPeerWithoutHeaderKeysOnSocketIP(t *testing.T) {
+	r := limitedRouter([]string{"10.0.0.0/8"}, "")
+	var last int
+	for i := 1; i <= 11; i++ {
+		n := strconv.Itoa(i)
+		last = startDemo(r, "10.1.2.3:9", "X-Forwarded-For", "198.51.100."+n, "X-Real-IP", "192.0.2."+n).Code
+	}
+	if last != http.StatusTooManyRequests {
+		t.Fatalf("11th with forged X-Forwarded-For/X-Real-IP: %d", last)
+	}
+}
