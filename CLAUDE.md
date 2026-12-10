@@ -3,8 +3,8 @@
 Personal finance tracker: accounts × envelopes (cell model), double-entry journal, budget periods,
 wealth, bills & recurring, member cards. Go API + Flutter (Android APK, PWA for iOS/desktop).
 
-Status: **TKT-01 to TKT-05 merged; PR #7 (Google auto-link fix) and PR #8 (ADR-0017 product flow, docs) open; TKT-06 (demo workspace) on branch `tkt-06-demo-workspace`**. Hosting is deferred to TKT-02D (D-54). Next: TKT-06, guided step by step with `docs/ARCHITECTURE-GUIDE.md`. Start each new session by reading `docs/HANDOFF.md`.
-Design system is PAUSED (D-51): ignore `docs/design/`, use plain unstyled Flutter widgets until the owner resumes it.
+Status: **TKT-01 to TKT-06 merged to main.** Docs branch `docs-product-flow-v1.1` is going in as a PR; `tkt-08-accounts` has the TKT-08 code and no PR yet. ADR-0018/0019/0020 are Proposed and block TKT-07 (onboarding). Hosting is deferred to TKT-02D (D-54). Start each new session by reading `docs/HANDOFF.md`.
+Design work is mockups and docs only (ADR-0014, ADR-0019): product screens stay plain Flutter widgets until the owner approves the tokens.
 
 ## Where things are
 - Spec (source of truth): `docs/spec/` — start at `docs/spec/README.md`. Single-file copy for reading: `docs/SIMPUL-SPEC-v1.0.md` (generated, do not edit)..

@@ -1,6 +1,6 @@
 # ADR-0019: Amethyst palette, Wallet as the envelope term, icon-only navigation, Home order
 
-Date: 2026-12-09. Status: Proposed. It becomes Accepted when the owner confirms it; `docs/spec` is already updated (D-67), the design-system files on branch `tkt-00-design-system` are not.
+Date: 2026-12-09, open readings answered 2026-12-10. Status: Proposed. It becomes Accepted when the owner confirms it; `docs/spec` is already updated (D-67), the design-system files on branch `tkt-00-design-system` are not.
 
 ## Context
 After the app comparison the owner chose a single accent, purple `#4A20D8`, used with a light and a dark mode, and asked to drop yellow. The owner also gave reference shots for the navigation bar, Home and goals, and then specified the Home order and the navigation layout in detail. Mockups: FigCraft pages `1 Simpul terang`, `2 Simpul gelap`, `10 Warna` (local file, not in git).
@@ -31,13 +31,20 @@ A dark pill, icon-only, with no text labels. Its shape (owner's drawing): Home a
 
 Placement of the Terpakai/Masuk card: **outside the purple hero.** The hero is for one number and one control (the active card). Terpakai and Masuk carry an amount, a percent, a bar and a caption each, and small coloured text on a gradient is the weakest contrast on the screen; on a neutral surface it passes AA. Putting them in the hero would also add about 100 px, pushing budget per category below the first screen. The card is separate from the other lists, so it reads as "this month" and the hero reads as "now". Reference 5 puts two plain numbers in its hero; Simpul's card has more in it. If the owner wants the two to feel connected, let the card overlap the hero edge by about 24 px instead of moving it inside.
 
-Removed from ADR-0017's Home: the Pita Alokasi ribbon, the four quick-action tiles, the translucent stat cards, the bills block and the top-right icons. **(R1)** Home no longer lists due bills. The owner decides where the bills list is reached (Wealth or the Wallet tab); the mockups do not settle it.
-Percent definitions, to confirm **(R2)**: Masuk is income received over planned income this period; Terpakai is spending over income received.
+Removed from ADR-0017's Home: the Pita Alokasi ribbon, the four quick-action tiles, the translucent stat cards, the bills block and the top-right icons. **(R1, answered 2026-12-10)** Home no longer lists due bills. The bills list lives in the Kekayaan tab (Tagihan, with list and calendar views). Bills due in the next 7 days also appear in the Reminder tab of the Streak, Reminder and Badge sheet.
+**(R2, answered 2026-12-10)** Percent definitions, per income period, in base currency:
+- Masuk = income journals received this period / planned income this period. Planned income is the sum of active INCOME recurring items due in the period. With no plan, the card shows the amount and no percent.
+- Terpakai = expense journals this period / income received this period. With no income yet, the card shows the amount and no percent.
+- Transfers, opening balances (BR-35), adjustments and reversed journals are excluded from both.
 
 ### Streak, Reminder and Badge (mockup only)
 One sheet with three tabs, opened from the header button, in the manner of Monveo's bell and badge sheets: Streak (current, best, a month calendar of days with a record), Reminder (upcoming bills and savings top-ups, a dashed card to add one) and Badge (earned and in-progress badges with requirements). Screens S87 to S89.
 - Reminders stay inside the app. Local notifications are cut (D-66), so this is a list, not a push.
-- Streak and badges have no data model and no rule in the spec (what counts as a day, what breaks a streak, which badges exist). They need their own ADR and spec before code **(R5)**.
+**(R5, answered 2026-12-10)** Rules, to be added to the spec by the ticket that builds the sheet:
+- A day counts for the streak when the user created at least one EXPENSE, INCOME or TRANSFER journal on that local calendar day (user time zone). Opening balances, adjustments and reversals do not count. Backdated entries count on the day they were created, not the day they describe.
+- The streak breaks after one full local day with no counting journal. Current and best streak are computed from journals; no streak table.
+- Badges: Starter (streak 3 and 10 journals), Rajin (streak 7), Konsisten (streak 30), Penabung (a SAVINGS budget reaches its target), Tertata (20 journals assigned to a budget other than Dana Bebas), Cocok (first balance adjustment, a reconciliation). A badge, once earned, stays earned even if later data changes; that needs a small `user_badges (user_id, code, earned_at)` table, written when a rule first passes. This is a schema change and needs the owner's review with the migration.
+- Reminder lists bills due in 7 days and savings top-ups due before the next payday, computed from recurring items and targets; no push notifications (D-66).
 
 ### Goals (Target)
 A goal is still a SAVINGS Wallet with a target and a date (BR-29), no new data. The list shows one dashed card with a centered plus as the only way to add a goal; there is no header plus and no floating button.
