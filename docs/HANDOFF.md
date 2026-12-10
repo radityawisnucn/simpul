@@ -1,16 +1,17 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-08.
+Terakhir diperbarui: 2026-12-10.
 
 ## Status
 
 | Bagian | Status |
 | --- | --- |
 | Spec v1.0 | Frozen. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
-| ADR | 0001–0016 di `docs/adr/` (0014 ada di branch `tkt-00-design-system`) (0003 mencatat dependency hasil generator). |
+| ADR | 0001–0016 di `docs/adr/` (0014 ada di branch `tkt-00-design-system`, 0017 di PR #8) (0003 mencatat dependency hasil generator). |
 | Design system | **Dijeda** (D-51). Abaikan `docs/design/`. Yang tetap berlaku: font Plus Jakarta Sans, brand tenang/jujur/akrab, terang dan gelap dirancang bersama. |
-| Kode | TKT-01 (PR #1) dan TKT-02 (PR #2: image API, stack compose lokal `make stack-up`, smoke test `make infra-test`, CI image + APK) sudah di-merge ke `main`. TKT-03 (auth email) sudah di-merge. TKT-04 (Google Sign-In, ganti password) ada di PR #5 (branch `tkt-04-google-sign-in`), masih terbuka. TKT-05 (lupa/reset password lewat OTP email, ganti password, hapus akun) sudah diimplementasi di branch `tkt-05-password-reset`, ditumpuk di atas TKT-04; PR dibuat setelah PR #5 di-merge. Email lokal ditulis ke `tmp/mail/*.eml` (ADR-0016, `docs/runbooks/resend.md`). Uji manual Google menunggu web client ID dari kamu (langkah: `docs/runbooks/google-oauth.md`). |
-| Berikutnya | Review linking logic TKT-04, buat web client ID, jalankan uji manual, lalu merge PR #5. Review transaksi purge dan logika OTP TKT-05 baris demi baris, lalu merge. Setelah itu TKT-06. Hosting (domain, homelab/VPS, Cloudflare) ditunda ke TKT-02D sebelum beta (D-54); origin staging/prod dan client Android ditambahkan ke Google Cloud saat itu. |
+| Kode | TKT-01 sampai TKT-05 sudah di-merge ke `main`: repo dan tooling (PR #1), walking skeleton lokal (PR #2), auth email (PR #3), Google Sign-In (PR #5), lupa/reset password lewat OTP, ganti password dan hapus akun (PR #6, masuk lewat PR #5). Email lokal ditulis ke `tmp/mail/*.eml` (ADR-0016, `docs/runbooks/resend.md`). Uji manual Google menunggu web client ID dari kamu (`docs/runbooks/google-oauth.md`). |
+| PR terbuka | #7 `fix-google-autolink` (hapus password dan cabut sesi saat auto-link Google), #8 `docs-product-flow-v1.1` (ADR-0017: alur produk, scope, jadwal baru), #4 `tkt-00-design-system` (dijeda, D-51). |
+| Berikutnya | Review dan merge PR #7 dan #8, lalu TKT-06 (demo workspace) di branch `tkt-06-demo-workspace`. Review transaksi purge dan logika OTP TKT-05 baris demi baris. Hosting (domain, homelab/VPS, Cloudflare) ditunda ke TKT-02D sebelum beta (D-54); origin staging/prod dan client Android ditambahkan ke Google Cloud saat itu. |
 
 ## Keputusan penting yang perlu diingat
 
