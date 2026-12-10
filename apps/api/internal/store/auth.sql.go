@@ -232,7 +232,7 @@ func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub *string) (Us
 }
 
 const linkGoogleSub = `-- name: LinkGoogleSub :one
-UPDATE users SET google_sub = $2, updated_at = now()
+UPDATE users SET google_sub = $2, password_hash = NULL, updated_at = now()
 WHERE id = $1 AND google_sub IS NULL
 RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at
 `
@@ -242,6 +242,8 @@ type LinkGoogleSubParams struct {
 	GoogleSub *string
 }
 
+// Linking clears the password: registration does not verify email, so a password set by whoever
+// registered first must not survive the verified owner's Google sign-in.
 func (q *Queries) LinkGoogleSub(ctx context.Context, arg LinkGoogleSubParams) (User, error) {
 	row := q.db.QueryRow(ctx, linkGoogleSub, arg.ID, arg.GoogleSub)
 	var i User

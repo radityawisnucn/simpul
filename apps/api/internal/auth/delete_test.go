@@ -102,6 +102,10 @@ func TestDelete_PasswordUserNeedsPassword(t *testing.T) {
 	if _, err := f.svc.GoogleSignIn(context.Background(), "tok", auth.ClientWeb, ""); err != nil {
 		t.Fatal(err)
 	}
+	// Linking cleared the password; set a new one.
+	if err := f.svc.SetPassword(context.Background(), s.User.ID, nil, goodPassword); err != nil {
+		t.Fatal(err)
+	}
 	for _, in := range []auth.DeleteInput{{}, {Password: ptr("")}, {GoogleIDToken: ptr("tok")}} {
 		assertRequired(t, f.svc.DeleteAccount(context.Background(), s.User.ID, in), "password")
 	}

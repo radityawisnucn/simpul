@@ -102,6 +102,8 @@
 { "idToken": "google id token" }
 // Signature, issuer, audience, expiry, email_verified and a non-empty email are checked; any failure is 401 INVALID_CREDENTIALS.
 // Lookup order: google_sub, then verified email (auto-link, sets hasGoogle), else a new user without password. Missing field: 400 VALIDATION_FAILED.
+// Auto-linking an account that has a password clears that password (hasPassword becomes false) and revokes all its refresh tokens
+// before the new session is issued (pre-account-takeover guard; the owner can set a new password).
 // POST /auth/password/change   (Bearer; 204 no body)
 { "currentPassword": "required only when the user already has a password", "newPassword": "min 10 chars" }
 // Errors: 400 VALIDATION_FAILED (weak or missing field), 401 INVALID_CREDENTIALS (wrong currentPassword) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).

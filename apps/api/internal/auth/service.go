@@ -205,7 +205,7 @@ func (s *Service) GoogleSignIn(ctx context.Context, idToken string, c Client, ua
 func (s *Service) googleSignIn(ctx context.Context, id GoogleIdentity, c Client, ua string) (Session, error) {
 	var sess Session
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		u, err := googleUser(ctx, q, id)
+		u, err := googleUser(ctx, q, id, s.now())
 		if err != nil {
 			return err
 		}
@@ -220,7 +220,7 @@ func (s *Service) googleSignIn(ctx context.Context, id GoogleIdentity, c Client,
 	return sess, err
 }
 
-func googleUser(ctx context.Context, q *store.Queries, id GoogleIdentity) (store.User, error) {
+func googleUser(ctx context.Context, q *store.Queries, id GoogleIdentity, now time.Time) (store.User, error) {
 	u, err := q.GetUserByGoogleSub(ctx, &id.Sub)
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return u, err
@@ -242,7 +242,11 @@ func googleUser(ctx context.Context, q *store.Queries, id GoogleIdentity) (store
 	if errors.Is(err, pgx.ErrNoRows) {
 		return store.User{}, errGoogleRace
 	}
-	return u, err
+	if err != nil {
+		return u, err
+	}
+	// The password is gone (see LinkGoogleSub); end every session opened before the link too.
+	return u, q.RevokeAllUserRefresh(ctx, store.RevokeAllUserRefreshParams{UserID: u.ID, RevokedAt: &now})
 }
 
 // googleDisplayName is the Google name trimmed to 60 runes, or the email local part.
@@ -259,8 +263,7 @@ func googleDisplayName(id GoogleIdentity) string {
 
 // SetPassword sets or changes the password. A user who already has one must give it as current.
 func (s *Service) SetPassword(ctx context.Context, userID uuid.UUID, current *string, newPassword string) error {
-	q := store.New(s.pool)
-	u, err := q.GetUserByID(ctx, userID)
+	u, err := store.New(s.pool).GetUserByID(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrUnauthenticated
 	}
@@ -280,21 +283,35 @@ func (s *Service) SetPassword(ctx context.Context, userID uuid.UUID, current *st
 	if len(ve.Fields) > 0 {
 		return &ve
 	}
-	if u.PasswordHash != nil {
-		if ok, err := VerifyPassword(*u.PasswordHash, *current); err != nil || !ok {
-			return ErrInvalidCredentials
-		}
-	}
 	hash, err := HashPassword(newPassword)
 	if err != nil {
 		return fmt.Errorf("auth: hash password: %w", err)
 	}
 	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		// Check the current password against the hash read under the row lock, not the one above.
+		if err := q.LockUserForUpdate(ctx, userID); err != nil {
+			return err
+		}
+		u, err := q.GetUserByID(ctx, userID)
+		if err != nil {
+			return err
+		}
+		if u.PasswordHash != nil {
+			if current == nil {
+				return ErrInvalidCredentials // a password appeared since the read above
+			}
+			if ok, err := VerifyPassword(*u.PasswordHash, *current); err != nil || !ok {
+				return ErrInvalidCredentials
+			}
+		}
 		if err := q.UpdatePasswordHash(ctx, store.UpdatePasswordHashParams{ID: u.ID, PasswordHash: &hash}); err != nil {
 			return err
 		}
 		return writeAudit(ctx, q, &u.ID, auditPasswordChanged, auditEntityUser, &u.ID)
 	})
+	if errors.Is(err, ErrInvalidCredentials) {
+		return err
+	}
 	if err != nil {
 		return fmt.Errorf("auth: set password: %w", err)
 	}
