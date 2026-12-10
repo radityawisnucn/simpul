@@ -32,7 +32,7 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-03 | Email auth | 02 | register, login, refresh rotation, logout, me; secure storage (Android) and cookie flow (web) | L |
 | TKT-04 | Google Sign-In | 03 | Google on Android and web, automatic linking, set password | M |
 | TKT-05 | Password reset and account deletion | 03 | OTP by Resend, reset, change password, delete account with purge flag | M |
-| TKT-06 | Demo workspace | 03 | demo start, limits, hourly purge, rate limit | S |
+| TKT-06 | Demo workspace | 03 | demo start, hourly purge, demo start rate limit (BR-41 limits land with each table's ticket) | S |
 | TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 7-step wizard, atomic complete, route guards, draft persistence | L |
 | TKT-08 | Accounts | 03 | create, list grouped, detail, update, budgeted toggle, archive, demo limit (BR-41) | M |
 | TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells, demo limit (BR-41) | M |
