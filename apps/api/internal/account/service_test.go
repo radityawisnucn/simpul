@@ -332,21 +332,78 @@ func TestCreate_Limit(t *testing.T) {
 	}
 }
 
+// Deterministic guard for the user-row lock: Create must block while another tx holds it.
+// The test holds FOR NO KEY UPDATE, which conflicts with Create's FOR UPDATE but not with the
+// FOR KEY SHARE an accounts insert takes through its user FK, so only the explicit lock can block.
+func TestCreate_WaitsForUserLock(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := tx.Exec(ctx, `SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE`, uid); err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := svc.Create(ctx, uid, walletInput("Tabungan"))
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("Create returned while the user row was locked: %v", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Errorf("Create after unlock: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("Create did not complete after the lock was released")
+	}
+}
+
+// Smoke test: a start barrier and a warm pool make the goroutines actually overlap.
 func TestCreate_ConcurrentAtLimit(t *testing.T) {
 	svc, pool := setup(t)
 	demo := newUser(t, pool, true, "IDR")
 	fill(t, svc, demo, account.LimitDemo-1)
 
+	var conns []*pgxpool.Conn
+	for i := 0; i < 4; i++ {
+		c, err := pool.Acquire(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		conns = append(conns, c)
+	}
+	for _, c := range conns {
+		c.Release()
+	}
+
 	const workers = 8
 	errs := make([]error, workers)
+	start := make(chan struct{})
 	var wg sync.WaitGroup
 	for i := 0; i < workers; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			<-start
 			_, errs[i] = svc.Create(context.Background(), demo, walletInput(fmt.Sprintf("Race %d", i)))
 		}()
 	}
+	close(start)
 	wg.Wait()
 
 	ok := 0
