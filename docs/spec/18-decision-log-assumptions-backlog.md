@@ -45,6 +45,8 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-64 | Calculator keypad, compact Add form, on-device quick text entry, offline draft, CSV export in v1.0; lent money as a tracking account; transfer fees by hand (ADR-0017) | owner, 2026-12-08 | send queue; receivables feature; fee field |
 | D-65 | Seven-step onboarding stays; demo users choose sample data or empty; credit card accounts are the first v1.1 item and need their own ADR (ADR-0017) | owner, 2026-12-08 | three-step onboarding; credit cards in v1.0 |
 | D-66 | Seven items cut now (16.6); beta 2027-05-31, public release 2027-07-31 (ADR-0017) | owner, 2026-12-08 | keep dates and drop the demo |
+| D-67 | UI term for envelope becomes Wallet (was Amplop); navigation is an icon-only five-bead pill with Add in the center; Home order is total balance (all accounts), one Free Funds sentence, active card with account sheet, Used (left) and Money in (right), budget per category, recent transactions; one header button opens Streak, Reminder, Badge; palette Amethyst without yellow (ADR-0019) | owner, 2026-12-09 | Amplop, labelled tabs, quick-action tiles |
+| D-68 | Money hierarchy Total aset > Wallet (account) > Pocket (child account) > Budget (envelope); Wallet tab shows cards; onboarding follows the hierarchy; type sizes and line heights on a 4 px scale (ADR-0020) | owner, 2026-12-10 | Wallet = envelope (ADR-0019) |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

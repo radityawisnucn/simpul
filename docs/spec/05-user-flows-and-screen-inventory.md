@@ -131,7 +131,7 @@ flowchart TD
 
 ### 5.7 Screen inventory (Flutter, shared by Android and PWA)
 
-Bottom navigation: **Home · Envelopes (Amplop) · Activity (Aktivitas) · Wealth**. A floating Add button sits beside it. More (Lainnya) opens from the avatar on Home. Accounts are reached from Wealth and from More (D-62).
+Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · Wallet (accounts as cards) · Add · Activity (Aktivitas) · Wealth**, with Add always in the center. No text labels; every button carries an accessible label. The active tab is an Amethyst circle with a white icon. The Home avatar opens the Space sheet; its last row opens More (Lainnya). Accounts are reached from Wealth and from More (D-62).
 
 | ID | Screen | Notes |
 | --- | --- | --- |

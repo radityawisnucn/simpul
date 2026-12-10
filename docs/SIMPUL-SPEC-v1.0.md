@@ -305,13 +305,14 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | --- | --- | --- |
 | User | Pengguna / User | A registered person or a demo visitor. Owns everything below. |
 | Base currency | Mata uang dasar / Base currency | IDR or USD, chosen at onboarding, locked. Budget and net worth are expressed in it. |
-| Account (`account`) | Rekening / Account | A place where money physically sits: a bank account, a bank's internal sub-pocket, an e-wallet, cash, an exchange or broker cash balance. Has one currency. |
+| Account (`account`) | Wallet (Rekening) / Wallet | A place where money physically sits: a bank account, a bank's internal sub-pocket, an e-wallet, cash, an exchange or broker cash balance. Has one currency. |
 | Institution | Institusi / Institution | The bank, e-wallet or platform an account belongs to. Display grouping only. |
 | Budgeted account | Rekening ikut budget / Budgeted account | An account in base currency with is_budgeted = true. Its money is split into envelope cells. |
 | Tracking account | Rekening tracking / Tracking account | An account in another currency, or with is_budgeted = false. No envelopes; counts in net worth only. |
-| Envelope (`envelope`) | Amplop / Envelope | A user-level purpose for money (Food, Rent). Kind NEEDS, WANTS or SAVINGS. May have a limit per period and a savings target. |
+| Pocket (`account` with a parent) | Pocket / Pocket | Proposed (ADR-0020): part of a Wallet, one level deep. Holds the cells; a Wallet with pockets holds no postings itself. |
+| Envelope (`envelope`) | Budget / Budget | A user-level purpose for money (Food, Rent). Kind NEEDS, WANTS or SAVINGS. May have a limit per period and a savings target. |
 | Free Funds | Dana Bebas / Free Funds | The system envelope. Money in a budgeted account that has no purpose yet. |
-| Cell | (Amplop di rekening) | The pair (budgeted account, envelope). Holds a balance that may be negative. An account's balance equals the sum of its cells. |
+| Cell | (Budget di pocket atau wallet) | The pair (budgeted account, envelope). Holds a balance that may be negative. An account's balance equals the sum of its cells. |
 | Overspent | Overspent / Overspent | A cell or envelope total below zero. |
 | Journal entry | Transaksi / Transaction | One business event (an expense, a transfer). Immutable. |
 | Posting | (detail) | One line of a journal hitting one account and at most one envelope with a signed amount. |
@@ -583,7 +584,7 @@ flowchart TD
 
 ### 5.7 Screen inventory (Flutter, shared by Android and PWA)
 
-Bottom navigation: **Home · Envelopes (Amplop) · Activity (Aktivitas) · Wealth**. A floating Add button sits beside it. More (Lainnya) opens from the avatar on Home. Accounts are reached from Wealth and from More (D-62).
+Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · Wallet (accounts as cards) · Add · Activity (Aktivitas) · Wealth**, with Add always in the center. No text labels; every button carries an accessible label. The active tab is an Amethyst circle with a white icon. The Home avatar opens the Space sheet; its last row opens More (Lainnya). Accounts are reached from Wealth and from More (D-62).
 
 | ID | Screen | Notes |
 | --- | --- | --- |
@@ -2256,7 +2257,7 @@ Touch targets ≥ 44 pt; Dynamic Type up to 200% with no clipped amounts (amount
 
 - ARB files `app_id.arb` and `app_en.arb`; no hard-coded strings; every API error `code` has a translation.
 - Tone: short, friendly, second person ("kamu" in Indonesian). No jargon: "Dana Bebas", not "Unallocated funds"; "Batalkan", not "Reverse".
-- Terms are fixed by the glossary (Part 3) and match code names one to one: account = Rekening, envelope = Amplop.
+- Terms are fixed by the glossary (Part 3) and match code names one to one: account = Wallet (child account = Pocket), envelope = Budget (ADR-0020).
 
 ### 12.6 Semantics identifiers (testability)
 
@@ -2567,7 +2568,7 @@ wealth, bills, member cards. Go API + Flutter (Android APK, PWA). Spec: docs/spe
 - Contract first: edit packages/contract/openapi.yaml, then regenerate. Never edit generated code.
 - Every interactive widget has Semantics(identifier: SemanticsIds.x) using screen.element.kind.
 - No hard-coded UI strings; add keys to app_id.arb and app_en.arb.
-- UI terms equal code terms: account = Rekening, envelope = Amplop, Free Funds = Dana Bebas.
+- UI terms equal code terms: UI terms equal code terms: account = Wallet (a child account = Pocket), envelope = Budget, Free Funds = Dana Bebas (ADR-0020).
 - No official bank logos.
 
 ## Workflow
@@ -2631,6 +2632,8 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-64 | Calculator keypad, compact Add form, on-device quick text entry, offline draft, CSV export in v1.0; lent money as a tracking account; transfer fees by hand (ADR-0017) | owner, 2026-12-08 | send queue; receivables feature; fee field |
 | D-65 | Seven-step onboarding stays; demo users choose sample data or empty; credit card accounts are the first v1.1 item and need their own ADR (ADR-0017) | owner, 2026-12-08 | three-step onboarding; credit cards in v1.0 |
 | D-66 | Seven items cut now (16.6); beta 2027-05-31, public release 2027-07-31 (ADR-0017) | owner, 2026-12-08 | keep dates and drop the demo |
+| D-67 | UI term for envelope becomes Wallet (was Amplop); navigation is an icon-only five-bead pill with Add in the center; Home order is total balance (all accounts), one Free Funds sentence, active card with account sheet, Used (left) and Money in (right), budget per category, recent transactions; one header button opens Streak, Reminder, Badge; palette Amethyst without yellow (ADR-0019) | owner, 2026-12-09 | Amplop, labelled tabs, quick-action tiles |
+| D-68 | Money hierarchy Total aset > Wallet (account) > Pocket (child account) > Budget (envelope); Wallet tab shows cards; onboarding follows the hierarchy; type sizes and line heights on a 4 px scale (ADR-0020) | owner, 2026-12-10 | Wallet = envelope (ADR-0019) |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

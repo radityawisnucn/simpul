@@ -36,7 +36,7 @@ Touch targets ≥ 44 pt; Dynamic Type up to 200% with no clipped amounts (amount
 
 - ARB files `app_id.arb` and `app_en.arb`; no hard-coded strings; every API error `code` has a translation.
 - Tone: short, friendly, second person ("kamu" in Indonesian). No jargon: "Dana Bebas", not "Unallocated funds"; "Batalkan", not "Reverse".
-- Terms are fixed by the glossary (Part 3) and match code names one to one: account = Rekening, envelope = Amplop.
+- Terms are fixed by the glossary (Part 3) and match code names one to one: account = Wallet (child account = Pocket), envelope = Budget (ADR-0020).
 
 ### 12.6 Semantics identifiers (testability)
 
