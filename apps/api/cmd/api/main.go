@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"net/http"
 	"os"
 	"os/signal"
@@ -70,9 +71,12 @@ func run() error {
 		jobs.Wait()
 	}()
 	jobs.Go(func() {
-		platform.Every(jobCtx, time.Hour, log, "demo-purge", func(ctx context.Context) error {
+		jitter := func() time.Duration { return rand.N(purgeJitter) } //nolint:gosec // G404: schedule jitter, not a secret
+		platform.Every(jobCtx, purgeInterval, jitter, log, "demo-purge", func(ctx context.Context) error {
 			n, err := demoSvc.PurgeExpired(ctx)
-			log.Info("demo purge", "deleted", n)
+			if err == nil {
+				log.Info("demo purge", "deleted", n)
+			}
 			return err
 		})
 	})
@@ -105,8 +109,14 @@ func run() error {
 	return nil
 }
 
-// demoStartsPerHour caps POST /auth/demo per client IP (spec 16, TKT-06).
+// demoStartsPerHour caps POST /auth/demo per client IP (FR-SYS-03).
 const demoStartsPerHour = 10
+
+// The purge gap stays at most one hour so demo data is gone within 25 h (NFR-PRIV-01).
+const (
+	purgeInterval = 55 * time.Minute
+	purgeJitter   = 5 * time.Minute
+)
 
 const googleCertsURL = "https://www.googleapis.com/oauth2/v3/certs"
 

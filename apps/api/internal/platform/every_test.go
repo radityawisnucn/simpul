@@ -15,11 +15,13 @@ import (
 
 const everyDeadline = 5 * time.Second
 
+func noJitter() time.Duration { return 0 }
+
 func startEvery(ctx context.Context, interval time.Duration, log *slog.Logger, fn func(context.Context) error) <-chan struct{} {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		platform.Every(ctx, interval, log, "job", fn)
+		platform.Every(ctx, interval, noJitter, log, "job", fn)
 	}()
 	return done
 }
@@ -51,6 +53,31 @@ func TestEvery_RunsImmediatelyThenOnTick(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	if calls.Load() != after {
 		t.Fatalf("fn kept running after Every returned")
+	}
+}
+
+func TestEvery_AddsJitterBeforeEachLaterRun(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	const jitter = 150 * time.Millisecond
+	runs := make(chan time.Time, 2)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		platform.Every(ctx, time.Millisecond, func() time.Duration { return jitter }, slog.New(slog.DiscardHandler), "job",
+			func(context.Context) error {
+				select {
+				case runs <- time.Now():
+				default:
+				}
+				return nil
+			})
+	}()
+	first, second := <-runs, <-runs
+	cancel()
+	waitClosed(t, done, "Every to return")
+	if gap := second.Sub(first); gap < jitter {
+		t.Fatalf("second run %v after the first, want at least interval plus jitter %v", gap, jitter)
 	}
 }
 

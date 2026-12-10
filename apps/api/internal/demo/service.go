@@ -48,11 +48,14 @@ func (s *Service) StartDemo(ctx context.Context, c auth.Client, ua string) (auth
 }
 
 // PurgeExpired hard-deletes every demo user past its expiry together with the rows they own
-// and returns how many users were removed (FR-SYS-04).
+// and returns how many users were removed (FR-SYS-04). It removes nothing while another run holds the lock.
 func (s *Service) PurgeExpired(ctx context.Context) (int, error) {
 	now := s.clock()
 	var n int64
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		if locked, err := q.TryDemoPurgeLock(ctx); err != nil || !locked {
+			return err
+		}
 		if err := q.AllowPurge(ctx); err != nil {
 			return err
 		}

@@ -105,3 +105,15 @@ func (q *Queries) LockUserForUpdate(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockUserForUpdate, id)
 	return err
 }
+
+const tryDemoPurgeLock = `-- name: TryDemoPurgeLock :one
+SELECT pg_try_advisory_xact_lock(hashtext('simpul.demo-purge'))
+`
+
+// One purge run at a time across API instances (spec 6.5); the lock ends with the transaction.
+func (q *Queries) TryDemoPurgeLock(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, tryDemoPurgeLock)
+	var pg_try_advisory_xact_lock bool
+	err := row.Scan(&pg_try_advisory_xact_lock)
+	return pg_try_advisory_xact_lock, err
+}

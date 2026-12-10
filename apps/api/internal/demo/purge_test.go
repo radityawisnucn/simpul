@@ -68,6 +68,35 @@ func TestPurgeExpired_DeletesOnlyExpiredDemos(t *testing.T) {
 	}
 }
 
+func TestPurgeExpired_SkipsWhileAnotherRunHoldsTheLock(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	t0 := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+
+	sess, err := newService(pool, t0).StartDemo(ctx, auth.ClientWeb, "ua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = other.Rollback(ctx) }) // pool.Close waits for this connection
+	if _, err := other.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('simpul.demo-purge'))`); err != nil {
+		t.Fatal(err)
+	}
+
+	mustPurge(t, pool, t0.Add(24*time.Hour), 0)
+	if userCount(t, pool, sess.User.ID) != 1 {
+		t.Fatal("purge ran while another run held the lock")
+	}
+
+	if err := other.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	mustPurge(t, pool, t0.Add(24*time.Hour), 1)
+}
+
 func TestPurgeExpired_RemovesAllChildRows(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
