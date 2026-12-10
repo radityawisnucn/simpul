@@ -32,6 +32,32 @@ Terakhir diperbarui: 2026-12-10.
 5. `infra/.env` harus berisi `JWT_SECRET` (minimal 32 byte, buat dengan `openssl rand -base64 48`) sebelum `make stack-up`; tanpa itu API menolak start.
 6. Kumpulkan referensi visual atau design.md sebelum design system dilanjutkan (paling lambat sebelum TKT-07, D-51).
 
+## TKT-06: yang harus kamu jalankan sendiri, dan yang ditunda
+
+Dijalankan di Mac kamu (container sesi tidak punya Flutter, Dart, Docker, atau golangci-lint yang cocok):
+
+```bash
+cd apps/mobile && flutter gen-l10n && flutter analyze && flutter test
+make generate
+make lint test
+```
+
+- `flutter gen-l10n` harus menghasilkan diff nol di `apps/mobile/lib/l10n/gen/` (file itu ditulis tangan meniru generator untuk key `demoRateLimited`).
+- `make generate` membuat ulang klien Dart untuk header `Retry-After` yang baru di `openapi.yaml`; commit hasilnya jika ada diff.
+- Review baris demi baris: transaksi purge (`apps/api/internal/demo/service.go`), aturan proxy tepercaya (`apps/api/internal/config/config.go`, `apps/api/internal/httpapi/router.go`).
+- Staging dan production (TKT-02D): isi `TRUSTED_PROXY_CIDRS` dan `CLIENT_IP_HEADER=CF-Connecting-IP` bersamaan; kosong keduanya berarti semua pengunjung berbagi satu IP dan demo ke-11 dalam sejam ditolak untuk semua orang.
+
+Ditunda dengan sengaja:
+
+| Hal | Ditunda ke | Alasan |
+| --- | --- | --- |
+| Batas demo BR-41 (20 rekening, 15 amplop, 25 kartu, 50 aset, 25 recurring, 500 jurnal) | TKT-08, 09, 10, 16, 20, 21 | Tabelnya belum ada; tiap tiket memasang batasnya sendiri (tertulis di spec 16) |
+| Tes TC-API-038 bagian "dengan jurnal" | TKT-10 | `journal_entries` belum ada |
+| Free Funds untuk user demo baru | TKT-09 | Tabel amplop belum ada (`shortcut:` di `demo.StartDemo`) |
+| Kunci rate limit IPv6 per /64, limiter di Redis atau DB untuk lebih dari satu instance API | TKT-24 atau sebelum TKT-02D publik | Satu proses API di homelab sudah cukup untuk beta |
+| `platform.Every`: recover panic, log error shutdown, alasan kegagalan di log | Saat ada job kedua | Satu job sederhana sekarang |
+| Job bersih-bersih lain di spec 8.6 (idempotency key, OTP, refresh token, audit log) | Tiket yang membuat tabelnya | Di luar TKT-06 |
+
 ## Prompt untuk memulai sesi berikutnya
 
 Buka sesi baru di folder `~/Coding/simpul`, lalu kirim:
