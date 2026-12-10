@@ -245,6 +245,21 @@ func TestAccountsHTTP_ErrorCodes(t *testing.T) {
 		wantProblem(t, u.call(e, http.MethodGet, "/accounts/nope", ""), http.StatusBadRequest, "VALIDATION_FAILED")
 		wantProblem(t, u.call(e, http.MethodPost, "/accounts/nope/archive", ""), http.StatusBadRequest, "VALIDATION_FAILED")
 	})
+	t.Run("version is required, zero is valid, non-integer is rejected", func(t *testing.T) {
+		fresh := createWallet(t, e, u, `{"name":"Dompet","type":"CASH","institutionName":"Cash","currency":"IDR","isBudgeted":false}`)
+		fid := fresh["id"].(string)
+		w := u.call(e, http.MethodPatch, "/accounts/"+fid, `{"name":"Tanpa versi"}`)
+		wantFieldError(t, wantProblem(t, w, http.StatusBadRequest, "VALIDATION_FAILED"), "version", "REQUIRED")
+		wantProblem(t, u.call(e, http.MethodPatch, "/accounts/"+fid, `{"version":null,"name":"Null"}`), http.StatusBadRequest, "VALIDATION_FAILED")
+		wantProblem(t, u.call(e, http.MethodPatch, "/accounts/"+fid, `{"version":1.5,"name":"Pecahan"}`), http.StatusBadRequest, "VALIDATION_FAILED")
+		wantProblem(t, u.call(e, http.MethodPatch, "/accounts/"+fid, `{"version":"0","name":"Teks"}`), http.StatusBadRequest, "VALIDATION_FAILED")
+		if got := decode(t, u.call(e, http.MethodGet, "/accounts/"+fid, "")); got["name"] != "Dompet" || got["version"] != float64(0) {
+			t.Fatalf("rejected patches changed the account: %v", got)
+		}
+		if w := u.call(e, http.MethodPatch, "/accounts/"+fid, `{"version":0,"name":"Dompet baru"}`); w.Code != http.StatusOK || decode(t, w)["version"] != float64(1) {
+			t.Fatalf("version 0 patch: %d %s", w.Code, w.Body)
+		}
+	})
 	t.Run("not empty", func(t *testing.T) {
 		if _, err := e.pool.Exec(context.Background(), `UPDATE accounts SET balance_minor = 100 WHERE id = $1`, id); err != nil {
 			t.Fatal(err)

@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 )
 
 type AccountService interface {
@@ -102,8 +103,11 @@ func (s *server) GetAccount(ctx context.Context, req GetAccountRequestObject) (G
 
 func (s *server) UpdateAccount(ctx context.Context, req UpdateAccountRequestObject) (UpdateAccountResponseObject, error) {
 	b := req.Body
+	if b.Version == nil { // the generated field is a pointer so absent and 0 differ
+		return nil, &auth.ValidationError{Fields: []auth.FieldError{{Field: "version", Code: "REQUIRED"}}}
+	}
 	in := account.UpdateInput{
-		Version: int64(b.Version), Name: b.Name, Color: b.Color,
+		Version: *b.Version, Name: b.Name, Color: b.Color,
 		InstitutionCode: b.InstitutionCode, InstitutionName: b.InstitutionName, IsBudgeted: b.IsBudgeted,
 	}
 	if b.SortOrder != nil {
