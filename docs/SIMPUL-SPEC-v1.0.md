@@ -1879,7 +1879,7 @@ HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 | POST /auth/register | register with email | public | no |
 | POST /auth/login | login with email | public | no |
 | POST /auth/google | sign in with Google ID token | public | no |
-| POST /auth/demo | start demo workspace (returns a session) | public | no |
+| POST /auth/demo | start demo workspace (returns a session); 429 after 10 starts per hour per client IP, `Retry-After` in seconds | public | no |
 | POST /auth/refresh | rotate refresh token | refresh | no |
 | POST /auth/logout | revoke family | refresh | no |
 | POST /auth/password/forgot | send OTP (always 202) | public | no |
@@ -2459,20 +2459,20 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | TKT-05 | Password reset and account deletion | 03 | OTP by Resend, reset, change password, delete account with purge flag | M |
 | TKT-06 | Demo workspace | 03 | demo start, limits, hourly purge, rate limit | S |
 | TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 7-step wizard, atomic complete, route guards, draft persistence | L |
-| TKT-08 | Accounts | 03 | create, list grouped, detail, update, budgeted toggle, archive | M |
-| TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells | M |
-| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries | L |
+| TKT-08 | Accounts | 03 | create, list grouped, detail, update, budgeted toggle, archive, demo limit (BR-41) | M |
+| TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells, demo limit (BR-41) | M |
+| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries, demo limit (BR-41) | L |
 | TKT-11 | Transfers | 10 | envelope transfer, same-currency account transfer, review sheet, concurrency test, property test | L |
 | TKT-12 | Corrections | 10 | void, edit (amend), adjust balance, journal detail | M |
 | TKT-13 | History | 10 | journal list, filters, search, cursor, running balance | M |
 | TKT-14 | Budget engine and Home | 10 | pure period functions, /budget/current, envelope progress, Home layout | L |
 | TKT-15 | Allocate income | 14 | allocation journal, Repeat last, Fill shortfalls, Free Funds card | M |
-| TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals | M |
+| TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals, demo limit (BR-41) | M |
 | TKT-17 | Reports and calendar | 14, 19 | summary, cashflow, by envelope, by category, ratio card, calendar tab, foreign-currency conversion per journal date | M |
 | TKT-18 | Streaks and savings targets | 14 | required contribution, streak computation and badges | S |
 | TKT-19 | FX | 11 | daily Frankfurter job with retries, 5-year backfill, /fx/latest, FX transfer, display toggle, net worth conversion | M |
-| TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, donut, PnL, debts | M |
-| TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness | L |
+| TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, donut, PnL, debts, demo limit (BR-41) | M |
+| TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness, demo limit (BR-41) | L |
 | TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |
 | TKT-23 | App lock and notifications | 16 | PIN, biometric (Android), local bill notifications | M |
 | TKT-24 | Hardening | 13, 19 | rate limits, headers, CORS, CSP, log hygiene, daily reconciliation job, depguard rules, gitleaks, govulncheck | M |
