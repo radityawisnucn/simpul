@@ -49,7 +49,7 @@ func NewRouter(deps Deps) *gin.Engine {
 	})
 	RegisterHandlersWithOptions(api, handler, GinServerOptions{
 		ErrorHandler: func(c *gin.Context, err error, _ int) { validationError(deps.Logger)(c, err) },
-		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), requireUser(deps.Tokens)},
+		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), requireUser(deps.Tokens), requireOnboarded(deps.Auth)},
 	})
 	return r
 }

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"regexp"
 	"strings"
@@ -70,6 +71,60 @@ func requireUser(tokens AccessTokens) MiddlewareFunc {
 			return
 		}
 		c.Set(userIDKey, id)
+	}
+}
+
+// onboardedRoutes lists "METHOD /api/v1/path" (gin syntax) for every operation the contract
+// marks `x-requires-onboarded: true`.
+func onboardedRoutes() map[string]bool {
+	spec, err := GetSwagger()
+	if err != nil {
+		panic(err) // see bearerRoutes
+	}
+	return onboardedRoutesOf(spec)
+}
+
+func onboardedRoutesOf(spec *openapi3.T) map[string]bool {
+	routes := map[string]bool{}
+	for path, item := range spec.Paths.Map() {
+		for method, op := range item.Operations() {
+			if extensionTrue(op.Extensions["x-requires-onboarded"]) {
+				routes[method+" "+basePath+pathParam.ReplaceAllString(path, ":$1")] = true
+			}
+		}
+	}
+	return routes
+}
+
+// extensionTrue reads a boolean vendor extension, which kin-openapi may hand over decoded or raw.
+func extensionTrue(v any) bool {
+	switch x := v.(type) {
+	case bool:
+		return x
+	case json.RawMessage:
+		var b bool
+		return json.Unmarshal(x, &b) == nil && b
+	}
+	return false
+}
+
+// requireOnboarded answers 403 ONBOARDING_REQUIRED on marked routes until the user has finished
+// onboarding. It must run after requireUser, which sets the user id.
+func requireOnboarded(users AuthService) MiddlewareFunc {
+	routes := onboardedRoutes()
+	return func(c *gin.Context) {
+		if !routes[c.Request.Method+" "+c.FullPath()] {
+			return
+		}
+		profile, err := users.Me(c.Request.Context(), userIDFrom(c))
+		if err != nil {
+			abortUnauthenticated(c)
+			return
+		}
+		if !profile.IsOnboarded {
+			writeProblem(c, http.StatusForbidden, "ONBOARDING_REQUIRED", "finish onboarding first")
+			c.Abort()
+		}
 	}
 }
 

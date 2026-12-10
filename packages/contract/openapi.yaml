@@ -15,6 +15,8 @@ tags:
     description: Health and contract
   - name: auth
     description: Sessions and demo workspace
+  - name: accounts
+    description: Wallets and Pockets
 paths:
   /health/live:
     get:
@@ -334,6 +336,164 @@ paths:
           $ref: "#/components/responses/Problem"
         "500":
           $ref: "#/components/responses/Problem"
+  /accounts:
+    get:
+      tags: [accounts]
+      operationId: listAccounts
+      summary: List Wallets grouped by institution, Pockets nested
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Accounts with subtotals and totals
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [accounts]
+      operationId: createAccount
+      summary: Create a Wallet or a Pocket
+      description: |
+        A Pocket sends only `name`, `color` and `parentAccountId`; type, institution, currency and
+        isBudgeted come from its Wallet.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountCreate"
+      responses:
+        "201":
+          description: Account created
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /accounts/{id}:
+    get:
+      tags: [accounts]
+      operationId: getAccount
+      summary: One account
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/AccountId"
+      responses:
+        "200":
+          description: Account
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [accounts]
+      operationId: updateAccount
+      summary: Update account metadata
+      description: Stale `version` answers 409 VERSION_CONFLICT. type and currency are immutable.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/AccountId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountUpdate"
+      responses:
+        "200":
+          description: Updated account
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /accounts/{id}/archive:
+    post:
+      tags: [accounts]
+      operationId: archiveAccount
+      summary: Archive an account (a Wallet archives its Pockets too)
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/AccountId"
+      responses:
+        "204":
+          description: Archived
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -357,6 +517,13 @@ components:
       schema:
         type: string
         enum: [web, android]
+    AccountId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   headers:
     XRequestId:
       description: Request id sent by the client or generated by the server.
@@ -388,6 +555,147 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    Currency:
+      type: string
+      enum: [IDR, USD]
+    AccountType:
+      type: string
+      enum: [BANK, EWALLET, CASH]
+    Money:
+      type: object
+      required: [amountMinor, currency]
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+        currency:
+          $ref: "#/components/schemas/Currency"
+    Account:
+      type: object
+      required:
+        - id
+        - parentAccountId
+        - name
+        - type
+        - institutionCode
+        - institutionName
+        - currency
+        - isBudgeted
+        - balance
+        - color
+        - sortOrder
+        - isArchived
+        - version
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        parentAccountId:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/AccountType"
+        institutionCode:
+          type: string
+          nullable: true
+        institutionName:
+          type: string
+        currency:
+          $ref: "#/components/schemas/Currency"
+        isBudgeted:
+          type: boolean
+        balance:
+          $ref: "#/components/schemas/Money"
+        color:
+          type: string
+        sortOrder:
+          type: integer
+        isArchived:
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        pockets:
+          type: array
+          description: Active Pockets of a Wallet; omitted on a Pocket and on a Wallet without Pockets.
+          items:
+            $ref: "#/components/schemas/Account"
+    AccountGroup:
+      type: object
+      required: [institutionCode, institutionName, accounts, subtotals]
+      properties:
+        institutionCode:
+          type: string
+          nullable: true
+        institutionName:
+          type: string
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+        subtotals:
+          type: array
+          description: One Money per currency, Wallets only.
+          items:
+            $ref: "#/components/schemas/Money"
+    AccountList:
+      type: object
+      required: [groups, totals]
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountGroup"
+        totals:
+          type: array
+          description: One Money per currency, Wallets only.
+          items:
+            $ref: "#/components/schemas/Money"
+    AccountCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/AccountType"
+        institutionCode:
+          type: string
+        institutionName:
+          type: string
+        currency:
+          $ref: "#/components/schemas/Currency"
+        isBudgeted:
+          type: boolean
+        parentAccountId:
+          type: string
+          format: uuid
+        color:
+          type: string
+    AccountUpdate:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        institutionCode:
+          type: string
+        institutionName:
+          type: string
+        sortOrder:
+          type: integer
+        isBudgeted:
+          type: boolean
     HealthStatus:
       type: object
       required: [status]
