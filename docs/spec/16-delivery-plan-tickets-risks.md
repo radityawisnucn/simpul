@@ -36,7 +36,7 @@ Total about 646 hours over about 30 weeks (about 600 available at 20 h/week). M3
 | TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 7-step wizard, atomic complete, route guards, draft persistence | L |
 | TKT-08 | Accounts | 03 | create, list grouped, detail, update, budgeted toggle, archive, demo limit (BR-41) | M |
 | TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells, demo limit (BR-41) | M |
-| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries, demo limit (BR-41) | L |
+| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries, demo limit (BR-41); completes TC-API-038 "with journals" (demo purge removes an expired demo user that has journals; triggers allow the purge) | L |
 | TKT-11 | Transfers | 10 | envelope transfer, same-currency account transfer, review sheet, concurrency test, property test | L |
 | TKT-12 | Corrections | 10 | void, edit (amend), adjust balance, journal detail | M |
 | TKT-13 | History | 10 | journal list, filters, search, cursor, running balance | M |
