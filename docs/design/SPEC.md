@@ -2,7 +2,7 @@
 
 Status: draft for owner review (2026-12-03). Tracker: none yet (no repository remote); this file stands in for the issue until GitHub Issues exist in TKT-01. Label: `ready-for-agent`.
 
-Parent spec: `docs/spec/` (v1.0 frozen). This spec covers only the design system deliverable. Vocabulary follows the glossary (`docs/spec/03-domain-glossary.md`): Account = Rekening, Envelope = Amplop, Free Funds = Dana Bebas, Cell, Journal, Recurring item, Member card.
+Parent spec: `docs/spec/` (v1.0 frozen). This spec covers only the design system deliverable. Vocabulary follows the glossary (`docs/spec/03-domain-glossary.md`): Account = Rekening, Envelope = Wallet, Free Funds = Dana Bebas, Cell, Journal, Recurring item, Member card.
 
 ## Problem Statement
 

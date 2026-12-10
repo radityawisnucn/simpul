@@ -17,7 +17,7 @@ Terakhir diperbarui: 2026-12-10.
 
 - Backend Go saja (Gin + oapi-codegen, pgx + sqlc, goose). Tanpa ORM, tanpa service kedua.
 - Flutter satu codebase: APK Android + PWA untuk iPhone dan desktop. Tanpa App Store.
-- Model sel: amplop per user, saldo per (rekening, amplop), jurnal + posting append-only.
+- Model sel: budget (envelope) per user, saldo per (wallet/pocket, budget), jurnal + posting append-only.
 - IDR + USD, kurs ECB otomatis harian, laporan mengonversi per tanggal transaksi.
 - Hosting (staging + production, Cloudflare Tunnel, deploy pull-based, backup ke R2) ditunda ke TKT-02D sebelum beta; host homelab atau VPS diputuskan di sana (D-54, ADR-0012).
 - Migrasi inkremental per tiket (D-52).
