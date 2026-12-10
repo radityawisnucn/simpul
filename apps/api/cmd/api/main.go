@@ -62,6 +62,8 @@ func run() error {
 		WithMailer(mailer).WithLogger(log)
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
 		Auth: authSvc, Tokens: tokens, Demo: demo.NewService(pool, authSvc, time.Now), CookieSecure: cfg.CookieSecure,
+		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
+		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}))
 	errc := make(chan error, 1)
 	go func() {
@@ -85,6 +87,9 @@ func run() error {
 	}
 	return nil
 }
+
+// demoStartsPerHour caps POST /auth/demo per client IP (spec 16, TKT-06).
+const demoStartsPerHour = 10
 
 const googleCertsURL = "https://www.googleapis.com/oauth2/v3/certs"
 

@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"strings"
 )
@@ -22,6 +23,10 @@ type Config struct {
 	// ResendAPIKey and MailFrom send password-reset mail (ADR-0016); empty only in local, where a file mailer is used.
 	ResendAPIKey string
 	MailFrom     string
+	// TrustedProxyCIDRs are the peers allowed to tell the API the client IP; empty trusts nobody.
+	TrustedProxyCIDRs []string
+	// ClientIPHeader carries the client IP from a trusted proxy (CF-Connecting-IP behind cloudflared).
+	ClientIPHeader string
 }
 
 // Load takes getenv so tests can pass a map instead of touching the process environment.
@@ -42,11 +47,21 @@ func Load(getenv func(string) string) (Config, error) {
 	c.JWTSecret = []byte(getenv("JWT_SECRET"))
 	c.ResendAPIKey = getenv("RESEND_API_KEY")
 	c.MailFrom = getenv("MAIL_FROM")
+	c.ClientIPHeader = getenv("CLIENT_IP_HEADER")
 	c.CookieSecure = c.AppEnv != "local"
 	for _, id := range strings.Split(getenv("GOOGLE_CLIENT_IDS"), ",") {
 		if id = strings.TrimSpace(id); id != "" {
 			c.GoogleClientIDs = append(c.GoogleClientIDs, id)
 		}
+	}
+	for _, cidr := range strings.Split(getenv("TRUSTED_PROXY_CIDRS"), ",") {
+		if cidr = strings.TrimSpace(cidr); cidr == "" {
+			continue
+		}
+		if _, _, err := net.ParseCIDR(cidr); err != nil {
+			return Config{}, errors.New("config: TRUSTED_PROXY_CIDRS must be comma-separated CIDRs such as 10.0.0.0/8")
+		}
+		c.TrustedProxyCIDRs = append(c.TrustedProxyCIDRs, cidr)
 	}
 	if c.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required")

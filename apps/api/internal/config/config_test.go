@@ -135,3 +135,30 @@ func TestLoad_CookieSecure(t *testing.T) {
 		}
 	}
 }
+
+func TestLoad_TrustedProxyCIDRs(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32}
+	c, err := config.Load(env(base))
+	if err != nil || c.TrustedProxyCIDRs != nil || c.ClientIPHeader != "" {
+		t.Fatalf("unset: %+v, %v", c, err)
+	}
+	base["TRUSTED_PROXY_CIDRS"] = "172.16.0.0/12, 10.0.0.0/8"
+	base["CLIENT_IP_HEADER"] = "CF-Connecting-IP"
+	c, err = config.Load(env(base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"172.16.0.0/12", "10.0.0.0/8"}; !reflect.DeepEqual(c.TrustedProxyCIDRs, want) {
+		t.Fatalf("TrustedProxyCIDRs = %v, want %v", c.TrustedProxyCIDRs, want)
+	}
+	if c.ClientIPHeader != "CF-Connecting-IP" {
+		t.Fatalf("ClientIPHeader = %q", c.ClientIPHeader)
+	}
+}
+
+func TestLoad_RejectsInvalidTrustedProxyCIDR(t *testing.T) {
+	_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "TRUSTED_PROXY_CIDRS": "10.0.0.0/8,nope"}))
+	if err == nil || !strings.Contains(err.Error(), "TRUSTED_PROXY_CIDRS") {
+		t.Fatalf("want error mentioning TRUSTED_PROXY_CIDRS, got %v", err)
+	}
+}
