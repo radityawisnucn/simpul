@@ -19,10 +19,11 @@ import (
 const template = "simpul_template"
 
 var (
-	once    sync.Once
-	baseURL func(db string) (string, error)
-	initErr error
-	counter atomic.Int64
+	once     sync.Once
+	baseURL  func(db string) (string, error)
+	initErr  error
+	external bool
+	counter  atomic.Int64
 )
 
 // New returns a pool on a fresh database cloned from a migrated template.
@@ -52,7 +53,21 @@ func create(t *testing.T, from string) *pgxpool.Pool {
 		t.Fatalf("testdb: create %s: %v", name, err)
 	}
 	admin.Close()
+	if external {
+		t.Cleanup(func() { dropExternal(name) })
+	}
 	return mustPool(t, ctx, name)
+}
+
+// dropExternal removes a per-test database from the caller's server; it runs after the test pool closed.
+func dropExternal(name string) {
+	ctx := context.Background()
+	admin, err := platform.OpenPool(ctx, mustURL(baseURL("postgres")))
+	if err != nil {
+		return
+	}
+	defer admin.Close()
+	_, _ = admin.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
 }
 
 func start(ctx context.Context) error {
@@ -87,6 +102,7 @@ func startExternal(ctx context.Context, base string) error {
 	if err != nil {
 		return err
 	}
+	external = true
 	baseURL = func(db string) (string, error) {
 		c := *u
 		c.Path = "/" + db
