@@ -1,0 +1,256 @@
+package account
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
+	"github.com/radityawisnucn/simpul/apps/api/internal/store"
+)
+
+const (
+	LimitUser    = 40
+	LimitDemo    = 20
+	DefaultColor = "#1F6FEB"
+
+	maxNameLen            = 40
+	maxInstitutionNameLen = 60
+	maxInstitutionCodeLen = 40
+)
+
+var colorRe = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+
+type Money struct {
+	AmountMinor int64
+	Currency    string
+}
+
+type Account struct {
+	ID              uuid.UUID
+	ParentID        *uuid.UUID
+	Name, Type      string
+	InstitutionCode *string
+	InstitutionName string
+	Currency        string
+	IsBudgeted      bool
+	Balance         Money
+	Color           string
+	SortOrder       int32
+	IsArchived      bool
+	Version         int64
+	CreatedAt       time.Time
+	Pockets         []Account
+}
+
+type CreateInput struct {
+	Name            string
+	ParentID        *uuid.UUID
+	Type            string
+	InstitutionCode *string
+	InstitutionName string
+	Currency        string
+	IsBudgeted      *bool
+	Color           *string
+}
+
+type Service struct {
+	pool *pgxpool.Pool
+}
+
+func NewService(pool *pgxpool.Pool) *Service {
+	return &Service{pool: pool}
+}
+
+func toAccount(row store.Account) Account {
+	return Account{
+		ID: row.ID, ParentID: row.ParentAccountID, Name: row.Name, Type: row.Type,
+		InstitutionCode: row.InstitutionCode, InstitutionName: row.InstitutionName,
+		Currency: row.Currency, IsBudgeted: row.IsBudgeted,
+		Balance: Money{AmountMinor: row.BalanceMinor, Currency: row.Currency},
+		Color:   row.Color, SortOrder: row.SortOrder, IsArchived: row.IsArchived,
+		Version: row.Version, CreatedAt: row.CreatedAt,
+	}
+}
+
+// Create adds a Wallet, or a Pocket when in.ParentID is set (BR-11, BR-41, BR-48).
+func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Account, error) {
+	in, err := validateCreate(in)
+	if err != nil {
+		return Account{}, err
+	}
+
+	var out Account
+	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		// The user row lock serialises the limit check across concurrent creates.
+		if err := q.LockUserForUpdate(ctx, userID); err != nil {
+			return fmt.Errorf("lock user: %w", err)
+		}
+		user, err := q.GetUserByID(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("get user: %w", err)
+		}
+		limit := int64(LimitUser)
+		if user.IsDemo {
+			limit = LimitDemo
+		}
+		n, err := q.CountActiveAccounts(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("count accounts: %w", err)
+		}
+		if n >= limit {
+			return ErrLimitReached
+		}
+
+		params := store.InsertAccountParams{UserID: userID, Name: in.Name}
+		if in.ParentID != nil {
+			parent, err := lockParent(ctx, q, userID, *in.ParentID)
+			if err != nil {
+				return err
+			}
+			params.ParentAccountID = in.ParentID
+			params.Type = parent.Type
+			params.InstitutionCode = parent.InstitutionCode
+			params.InstitutionName = parent.InstitutionName
+			params.Currency = parent.Currency
+			params.IsBudgeted = parent.IsBudgeted
+			params.Color = parent.Color
+		} else {
+			if *in.IsBudgeted && in.Currency != user.BaseCurrency {
+				return ErrCurrencyMismatch
+			}
+			params.Type = in.Type
+			params.InstitutionCode = in.InstitutionCode
+			params.InstitutionName = in.InstitutionName
+			params.Currency = in.Currency
+			params.IsBudgeted = *in.IsBudgeted
+			params.Color = DefaultColor
+		}
+		if in.Color != nil {
+			params.Color = *in.Color
+		}
+
+		row, err := q.InsertAccount(ctx, params)
+		if err != nil {
+			return err
+		}
+		out = toAccount(row)
+		return nil
+	})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" &&
+		(pgErr.ConstraintName == "ux_accounts_user_name" || pgErr.ConstraintName == "ux_accounts_pocket_name") {
+		return Account{}, ErrNameTaken
+	}
+	if err != nil {
+		return Account{}, fmt.Errorf("account: create: %w", err)
+	}
+	return out, nil
+}
+
+// lockParent locks the Wallet and its Pockets in id order and checks it can take a new Pocket.
+func lockParent(ctx context.Context, q *store.Queries, userID, parentID uuid.UUID) (store.Account, error) {
+	rows, err := q.LockAccountTree(ctx, store.LockAccountTreeParams{UserID: userID, ID: parentID})
+	if err != nil {
+		return store.Account{}, fmt.Errorf("lock parent: %w", err)
+	}
+	for _, r := range rows {
+		if r.ID != parentID {
+			continue
+		}
+		switch {
+		case r.ParentAccountID != nil:
+			return store.Account{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: "parentAccountId", Code: "NOT_A_WALLET"}}}
+		case r.IsArchived:
+			return store.Account{}, ErrArchived
+		case r.BalanceMinor != 0:
+			return store.Account{}, ErrAccountNotEmpty
+		}
+		return r, nil
+	}
+	return store.Account{}, ErrNotFound
+}
+
+// validateCreate checks everything that needs no database and returns the normalised input.
+func validateCreate(in CreateInput) (CreateInput, error) {
+	var fields []auth.FieldError
+	bad := func(field, code string) { fields = append(fields, auth.FieldError{Field: field, Code: code}) }
+
+	in.Name = strings.TrimSpace(in.Name)
+	switch n := utf8.RuneCountInString(in.Name); {
+	case n == 0:
+		bad("name", "REQUIRED")
+	case n > maxNameLen:
+		bad("name", "TOO_LONG")
+	}
+	if in.Color != nil && !colorRe.MatchString(*in.Color) {
+		bad("color", "INVALID")
+	}
+
+	if in.ParentID != nil {
+		if in.Type != "" {
+			bad("type", "NOT_ALLOWED")
+		}
+		if in.InstitutionCode != nil {
+			bad("institutionCode", "NOT_ALLOWED")
+		}
+		if in.InstitutionName != "" {
+			bad("institutionName", "NOT_ALLOWED")
+		}
+		if in.Currency != "" {
+			bad("currency", "NOT_ALLOWED")
+		}
+		if in.IsBudgeted != nil {
+			bad("isBudgeted", "NOT_ALLOWED")
+		}
+	} else {
+		switch in.Type {
+		case "":
+			bad("type", "REQUIRED")
+		case "BANK", "EWALLET", "CASH":
+		default:
+			bad("type", "INVALID")
+		}
+		in.InstitutionName = strings.TrimSpace(in.InstitutionName)
+		switch n := utf8.RuneCountInString(in.InstitutionName); {
+		case n == 0:
+			bad("institutionName", "REQUIRED")
+		case n > maxInstitutionNameLen:
+			bad("institutionName", "TOO_LONG")
+		}
+		if in.InstitutionCode != nil {
+			code := strings.TrimSpace(*in.InstitutionCode)
+			in.InstitutionCode = &code
+			switch n := utf8.RuneCountInString(code); {
+			case n == 0:
+				bad("institutionCode", "INVALID")
+			case n > maxInstitutionCodeLen:
+				bad("institutionCode", "TOO_LONG")
+			}
+		}
+		switch in.Currency {
+		case "":
+			bad("currency", "REQUIRED")
+		case "IDR", "USD":
+		default:
+			bad("currency", "INVALID")
+		}
+		if in.IsBudgeted == nil {
+			bad("isBudgeted", "REQUIRED")
+		}
+	}
+
+	if len(fields) > 0 {
+		return in, &auth.ValidationError{Fields: fields}
+	}
+	return in, nil
+}
