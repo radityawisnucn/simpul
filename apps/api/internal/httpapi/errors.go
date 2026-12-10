@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 )
 
@@ -36,6 +37,20 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusUnauthorized, "OTP_INVALID", "code is wrong or expired")
 		case errors.Is(err, auth.ErrEmailTaken):
 			writeProblem(c, http.StatusConflict, "EMAIL_TAKEN", "email is already registered")
+		case errors.Is(err, account.ErrNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "account not found")
+		case errors.Is(err, account.ErrNameTaken):
+			writeProblem(c, http.StatusConflict, "NAME_TAKEN", "an account with this name already exists")
+		case errors.Is(err, account.ErrLimitReached):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "account limit reached")
+		case errors.Is(err, account.ErrVersionConflict):
+			writeProblem(c, http.StatusConflict, "VERSION_CONFLICT", "account was changed; reload and retry")
+		case errors.Is(err, account.ErrAccountNotEmpty):
+			writeProblem(c, http.StatusConflict, "ACCOUNT_NOT_EMPTY", "account still holds a balance")
+		case errors.Is(err, account.ErrArchived):
+			writeProblem(c, http.StatusConflict, "ARCHIVED", "account is archived")
+		case errors.Is(err, account.ErrCurrencyMismatch):
+			writeProblem(c, http.StatusBadRequest, "CURRENCY_MISMATCH", "a budgeted account must use the base currency")
 		default:
 			writeInternal(c, log, "handler failed", "err", err)
 		}

@@ -3,6 +3,8 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -110,15 +112,20 @@ func extensionTrue(v any) bool {
 
 // requireOnboarded answers 403 ONBOARDING_REQUIRED on marked routes until the user has finished
 // onboarding. It must run after requireUser, which sets the user id.
-func requireOnboarded(users AuthService) MiddlewareFunc {
+func requireOnboarded(users AuthService, log *slog.Logger) MiddlewareFunc {
 	routes := onboardedRoutes()
 	return func(c *gin.Context) {
 		if !routes[c.Request.Method+" "+c.FullPath()] {
 			return
 		}
 		profile, err := users.Me(c.Request.Context(), userIDFrom(c))
-		if err != nil {
+		if errors.Is(err, auth.ErrUnauthenticated) {
 			abortUnauthenticated(c)
+			return
+		}
+		if err != nil {
+			writeInternal(c, log, "onboarding check failed", "err", err)
+			c.Abort()
 			return
 		}
 		if !profile.IsOnboarded {

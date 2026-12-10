@@ -128,7 +128,8 @@ func TestRequireOnboarded(t *testing.T) {
 		wantProb string
 	}{
 		{"not onboarded", &meStub{}, "/api/v1/accounts", http.StatusForbidden, "ONBOARDING_REQUIRED"},
-		{"me fails", &meStub{err: errors.New("gone")}, "/api/v1/accounts", http.StatusUnauthorized, "UNAUTHENTICATED"},
+		{"user gone", &meStub{err: auth.ErrUnauthenticated}, "/api/v1/accounts", http.StatusUnauthorized, "UNAUTHENTICATED"},
+		{"me fails", &meStub{err: errors.New("db down")}, "/api/v1/accounts", http.StatusInternalServerError, "INTERNAL"},
 		{"onboarded", &meStub{profile: auth.Profile{IsOnboarded: true}}, "/api/v1/accounts", http.StatusOK, ""},
 		{"unmarked route", &meStub{}, "/api/v1/auth/me", http.StatusOK, ""},
 	}
@@ -137,7 +138,7 @@ func TestRequireOnboarded(t *testing.T) {
 			gin.SetMode(gin.TestMode)
 			r := gin.New()
 			r.ContextWithFallback = true
-			r.Use(func(c *gin.Context) { c.Set(userIDKey, uid) }, gin.HandlerFunc(requireOnboarded(tc.stub)))
+			r.Use(func(c *gin.Context) { c.Set(userIDKey, uid) }, gin.HandlerFunc(requireOnboarded(tc.stub, slog.New(slog.NewJSONHandler(io.Discard, nil)))))
 			r.GET("/api/v1/accounts", func(c *gin.Context) { c.Status(http.StatusOK) })
 			r.GET("/api/v1/auth/me", func(c *gin.Context) { c.Status(http.StatusOK) })
 			w := httptest.NewRecorder()
