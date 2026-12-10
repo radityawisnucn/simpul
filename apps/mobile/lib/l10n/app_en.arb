@@ -4,6 +4,7 @@
   "welcomeTryDemo": "Try without an account",
   "welcomeNotice": "Personal finance tracker. Not a bank. No real money moves.",
   "errorGeneric": "Could not reach the server. Try again.",
+  "demoRateLimited": "Too many demo starts from this network. Try again in a while.",
   "login": "Log in",
   "register": "Sign up",
   "back": "Back",

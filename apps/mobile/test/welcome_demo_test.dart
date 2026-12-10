@@ -72,4 +72,30 @@ void main() {
       reason: 'button must not stay disabled after an error',
     );
   });
+
+  testWidgets('demo button shows the rate limit message on 429', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      FakeAuthRepository(() async => throw problemError(429, 'RATE_LIMITED')),
+    );
+
+    await tester.tap(
+      find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
+    );
+    await tester.pumpAndSettle();
+
+    final error = find.bySemanticsIdentifier(SemanticsIds.welcomeErrorText);
+    expect(
+      find.descendant(
+        of: error,
+        matching: find.text(
+          'Terlalu banyak percobaan demo dari jaringan ini. Coba lagi nanti.',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsNothing);
+  });
 }

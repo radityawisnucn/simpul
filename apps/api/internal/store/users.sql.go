@@ -51,6 +51,19 @@ func (q *Queries) CreateDemoUser(ctx context.Context, arg CreateDemoUserParams) 
 	return i, err
 }
 
+const deleteExpiredDemoUsers = `-- name: DeleteExpiredDemoUsers :execrows
+DELETE FROM users WHERE is_demo AND demo_expires_at <= $1
+`
+
+// The one deliberate cross-user query: the purge job removes every expired demo user (FR-SYS-04).
+func (q *Queries) DeleteExpiredDemoUsers(ctx context.Context, demoExpiresAt *time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredDemoUsers, demoExpiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at FROM users WHERE id = $1
 `
@@ -91,4 +104,16 @@ SELECT id FROM users WHERE id = $1 FOR UPDATE
 func (q *Queries) LockUserForUpdate(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockUserForUpdate, id)
 	return err
+}
+
+const tryDemoPurgeLock = `-- name: TryDemoPurgeLock :one
+SELECT pg_try_advisory_xact_lock(hashtext('simpul.demo-purge'))
+`
+
+// One purge run at a time across API instances (spec 6.5); the lock ends with the transaction.
+func (q *Queries) TryDemoPurgeLock(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, tryDemoPurgeLock)
+	var pg_try_advisory_xact_lock bool
+	err := row.Scan(&pg_try_advisory_xact_lock)
+	return pg_try_advisory_xact_lock, err
 }

@@ -8,6 +8,8 @@ generate:
 lint:
 	golangci-lint run ./...
 
+# Without Docker, set SIMPUL_TEST_PG_URL (superuser URL of a running local PostgreSQL, e.g.
+# postgres://simpul:simpul@localhost:5432/postgres?sslmode=disable) and tests use it instead of testcontainers.
 test:
 	go test -race ./...
 
