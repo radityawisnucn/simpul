@@ -147,7 +147,7 @@
   "totals": [ { "amountMinor": 0, "currency": "IDR" } ] }
 // subtotals and totals hold one Money per currency, Wallets only (a Pocket is already inside its Wallet). Conversion to the base currency (FR-ACC-02) arrives with TKT-19.
 // Groups are keyed by lower(institutionName) and ordered by their first Wallet (sortOrder, then creation time). Wallets and Pockets use the same order.
-// PATCH /accounts/{id}   (version required; 200 Account; 409 VERSION_CONFLICT when stale)
+// PATCH /accounts/{id}   (version required: a missing, null or non-integer version is 400 VALIDATION_FAILED with field `version` code REQUIRED; 0 is a valid version; 200 Account; 409 VERSION_CONFLICT when stale)
 { "version": 0, "name": "Tabungan utama", "color": "#34C759", "institutionCode": "JAGO", "institutionName": "Bank Jago", "sortOrder": 1, "isBudgeted": false }
 // All fields except version are optional. type and currency are immutable and not part of the body. A Pocket accepts name, color and sortOrder only.
 // isBudgeted: 409 ACCOUNT_NOT_EMPTY unless the balance is zero (BR-11, cells from TKT-09); true on a non-base-currency account: 400 CURRENCY_MISMATCH.

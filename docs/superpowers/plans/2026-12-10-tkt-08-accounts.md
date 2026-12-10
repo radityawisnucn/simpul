@@ -74,16 +74,16 @@ If the server is down: `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /va
   - `SyncPocketsInstitution(ctx, SyncPocketsInstitutionParams{UserID, ParentAccountID, InstitutionCode, InstitutionName}) error`
   - `ArchiveAccountTree(ctx, ArchiveAccountTreeParams{UserID, ID}) error`: archives the account and its non-archived children, `version = version + 1`
 
-- [ ] **Step 1: Write the failing tests** in `accounts_schema_test.go`, using raw `INSERT`s through a small `insertUser`/`insertAccount` helper (the users CHECKs need `email` and `password_hash`). Assertions use `*pgconn.PgError` code and constraint name:
+- [x] **Step 1: Write the failing tests** in `accounts_schema_test.go`, using raw `INSERT`s through a small `insertUser`/`insertAccount` helper (the users CHECKs need `email` and `password_hash`). Assertions use `*pgconn.PgError` code and constraint name:
   - `TestAccountsSchema_PocketMustMatchWallet`: Wallet (IDR, budgeted) then Pocket with currency USD, or `is_budgeted` false, or another user's `user_id` all fail with `23503`; the matching Pocket succeeds.
   - `TestAccountsSchema_WalletFlagCascadesToPockets`: `UPDATE accounts SET is_budgeted = false WHERE id = <wallet>` also flips the Pocket.
   - `TestAccountsSchema_NamesUnique`: same user, same institution, names `Tabungan` and `tabungan` collide (`23505`, `ux_accounts_user_name`); same name at another institution is fine; the same Pocket name under two Wallets is fine, under one Wallet collides (`ux_accounts_pocket_name`); an archived account's name can be reused.
   - `TestAccountsSchema_Checks`: negative `balance_minor`, archived with non-zero balance, malformed `color`, currency `EUR`, type `CARD`, blank name, and `parent_account_id = id` are all rejected.
   - `TestAccountsSchema_DeleteUserWithPockets`: `DELETE FROM users` for a user with a Wallet and two Pockets succeeds and leaves zero `accounts` rows for that user, other users untouched.
-- [ ] **Step 2: Run** `cd apps/api && go test ./internal/store -run AccountsSchema`. Expected: FAIL (relation "accounts" does not exist).
-- [ ] **Step 3: Write `00004_accounts.sql`** by copying the accounts block from spec 08.3 (the spec is the source; do not paraphrase), and `accounts.sql` with the queries above (`sqlc.arg`/`sqlc.narg` names chosen so the generated params match the Interfaces block). Run `make -C apps/api generate`.
-- [ ] **Step 4: Run** the same command plus `go build ./...`. Expected: PASS and clean build.
-- [ ] **Step 5: Commit** `feat(api): accounts table with pockets and queries (TKT-08)`; add only the five paths above.
+- [x] **Step 2: Run** `cd apps/api && go test ./internal/store -run AccountsSchema`. Expected: FAIL (relation "accounts" does not exist).
+- [x] **Step 3: Write `00004_accounts.sql`** by copying the accounts block from spec 08.3 (the spec is the source; do not paraphrase), and `accounts.sql` with the queries above (`sqlc.arg`/`sqlc.narg` names chosen so the generated params match the Interfaces block). Run `make -C apps/api generate`.
+- [x] **Step 4: Run** the same command plus `go build ./...`. Expected: PASS and clean build.
+- [x] **Step 5: Commit** `feat(api): accounts table with pockets and queries (TKT-08)`; add only the five paths above.
 
 ---
 
@@ -101,13 +101,13 @@ If the server is down: `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /va
 - Produces contract paths (tag `accounts`, `security: [bearerAuth: []]`, `x-requires-onboarded: true` on each, parameter `XClient` is not needed): `listAccounts` GET `/accounts?includeArchived`, `createAccount` POST `/accounts` (201), `getAccount` GET `/accounts/{id}`, `updateAccount` PATCH `/accounts/{id}`, `archiveAccount` POST `/accounts/{id}/archive` (204). Responses 400/401/403/404/409 reference `#/components/responses/Problem`. Schemas: `Money`, `Account`, `AccountList`, `AccountGroup`, `AccountCreate`, `AccountUpdate`, enums `AccountType` (BANK, EWALLET, CASH) and `Currency` (IDR, USD) reusing an existing currency enum if the contract has one. Shapes exactly as the spec 09 accounts block: `Account.pockets` is optional, `parentAccountId` nullable, `institutionCode` nullable.
 - Produces: `onboardedRoutesOf(spec *openapi3.T) map[string]bool` (keys `"METHOD /api/v1/path/:param"`, like `bearerRoutesOf`) and `requireOnboarded(auth AuthService) MiddlewareFunc`: for a marked route it calls `auth.Me(ctx, userIDFrom(ctx))`; `!IsOnboarded` aborts with `writeProblem(c, 403, "ONBOARDING_REQUIRED", "finish onboarding first")`; an error from `Me` aborts with 401 `UNAUTHENTICATED`.
 
-- [ ] **Step 1: Write the failing tests** in `authmw_internal_test.go`:
+- [x] **Step 1: Write the failing tests** in `authmw_internal_test.go`:
   - `TestOnboardedRoutes_FromContract`: `onboardedRoutes()` (wrapper over the embedded spec like `bearerRoutes()`) contains `GET /api/v1/accounts`, `POST /api/v1/accounts`, `GET /api/v1/accounts/:id`, `PATCH /api/v1/accounts/:id`, `POST /api/v1/accounts/:id/archive`, and does not contain `GET /api/v1/auth/me`.
   - `TestOnboardedRoutes_AreRegisteredAndBearer`: every key is a registered gin route and is also in `bearerRoutes()` (a guard without authentication would run with a zero user id).
-- [ ] **Step 2: Run** `go test ./internal/httpapi -run OnboardedRoutes`. Expected: FAIL (undefined).
-- [ ] **Step 3: Edit `openapi.yaml`**, then `make -C apps/api generate`, then add stub methods on `*server` for the five operations returning `nil, errors.New("not implemented")` so the strict interface compiles; implement `onboardedRoutesOf` reading `op.Extensions["x-requires-onboarded"]` (the value may arrive as a decoded bool or as `json.RawMessage`; handle both) and the middleware; register it in `NewRouter` after `requireUser` in `Middlewares`.
-- [ ] **Step 4: Run** `go test ./internal/httpapi` and `cd packages/contract && npm ci --no-fund --no-audit --silent && npm run -s lint`. Expected: PASS (if `npm ci` cannot reach the registry here, say so in the report and leave contract lint to the owner).
-- [ ] **Step 5: Commit** `feat(api): accounts contract and onboarded route guard (TKT-08)`; add only the files above.
+- [x] **Step 2: Run** `go test ./internal/httpapi -run OnboardedRoutes`. Expected: FAIL (undefined).
+- [x] **Step 3: Edit `openapi.yaml`**, then `make -C apps/api generate`, then add stub methods on `*server` for the five operations returning `nil, errors.New("not implemented")` so the strict interface compiles; implement `onboardedRoutesOf` reading `op.Extensions["x-requires-onboarded"]` (the value may arrive as a decoded bool or as `json.RawMessage`; handle both) and the middleware; register it in `NewRouter` after `requireUser` in `Middlewares`.
+- [x] **Step 4: Run** `go test ./internal/httpapi` and `cd packages/contract && npm ci --no-fund --no-audit --silent && npm run -s lint`. Expected: PASS (if `npm ci` cannot reach the registry here, say so in the report and leave contract lint to the owner).
+- [x] **Step 5: Commit** `feat(api): accounts contract and onboarded route guard (TKT-08)`; add only the files above.
 
 ---
 
@@ -127,7 +127,7 @@ If the server is down: `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /va
   - `func NewService(pool *pgxpool.Pool) *Service`; `func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Account, error)`
 - Validation errors are `*auth.ValidationError`.
 
-- [ ] **Step 1: Write the failing tests** (each name states the rule; use `errors.Is` / `errors.As`):
+- [x] **Step 1: Write the failing tests** (each name states the rule; use `errors.Is` / `errors.As`):
   - `TestCreate_Wallet`: returns an Account with balance 0 in the input currency, version 0, color default, not archived, `ParentID` nil.
   - `TestCreate_TrimsAndValidates`: name `"  Tabungan  "` is stored as `Tabungan`; blank name, 41-rune name, institution name blank or 61 runes, type `CARD`, currency `EUR`, color `red`, missing `IsBudgeted`, over-long institution code each give `ValidationError` with the right field (`name`, `institutionName`, `type`, `currency`, `color`, `isBudgeted`, `institutionCode`) and code (`REQUIRED`, `TOO_LONG`, `INVALID`); a 40-rune Indonesian name with multibyte characters is accepted.
   - `TestCreate_BudgetedNeedsBaseCurrency` (TC-API-011): IDR user, USD budgeted: `ErrCurrencyMismatch`; USD tracking (`IsBudgeted` false) succeeds; USD user can have a budgeted USD account.
@@ -137,10 +137,10 @@ If the server is down: `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /va
   - `TestCreate_ForeignParentIs404`: user B with user A's Wallet id: `ErrNotFound`; nothing inserted.
   - `TestCreate_Limit`: a regular user holds 40 active accounts, the 41st is `ErrLimitReached`; a demo user (`is_demo`, `demo_expires_at` set by SQL) holds 20, the 21st is `ErrLimitReached`; archiving one frees a slot; Pockets count.
   - `TestCreate_ConcurrentAtLimit` (Review Focus 1): demo user with 19, 8 goroutines create at once: exactly one succeeds and the rest return `ErrLimitReached`; `CountActiveAccounts` is 20. Run with `-race`.
-- [ ] **Step 2: Run** `go test -race ./internal/account`. Expected: FAIL (package missing).
-- [ ] **Step 3: Implement** `Create`: validate input without the database (collect all field errors, then return one `ValidationError`); then one `platform.WithTx` that calls `LockUserForUpdate`, `GetUserByID` (base currency, `IsDemo`), `CountActiveAccounts` against the limit, and for a Pocket `LockAccountTree(user, parent)` to read and lock the parent (empty result: `ErrNotFound`); insert with `InsertAccount`; map a `23505` on `ux_accounts_user_name` or `ux_accounts_pocket_name` to `ErrNameTaken`. A helper `toAccount(row store.Account) Account` (balance as `Money`) is shared with later tasks.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): account service create with limits and pockets (TKT-08)`.
+- [x] **Step 2: Run** `go test -race ./internal/account`. Expected: FAIL (package missing).
+- [x] **Step 3: Implement** `Create`: validate input without the database (collect all field errors, then return one `ValidationError`); then one `platform.WithTx` that calls `LockUserForUpdate`, `GetUserByID` (base currency, `IsDemo`), `CountActiveAccounts` against the limit, and for a Pocket `LockAccountTree(user, parent)` to read and lock the parent (empty result: `ErrNotFound`); insert with `InsertAccount`; map a `23505` on `ux_accounts_user_name` or `ux_accounts_pocket_name` to `ErrNameTaken`. A helper `toAccount(row store.Account) Account` (balance as `Money`) is shared with later tasks.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): account service create with limits and pockets (TKT-08)`.
 
 ---
 
@@ -154,17 +154,17 @@ If the server is down: `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /va
 - Consumes: Task 3 types, `toAccount`.
 - Produces: `type Group struct { InstitutionCode *string; InstitutionName string; Accounts []Account; Subtotals []Money }`, `type List struct { Groups []Group; Totals []Money }`, `func (s *Service) List(ctx context.Context, userID uuid.UUID, includeArchived bool) (List, error)`, `func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (Account, error)`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `TestList_GroupsByInstitutionCaseInsensitive`: `Bank Jago` and `bank jago` wallets share one group (display name and code of the first Wallet); a second institution forms its own group; group order follows the first Wallet's `sort_order`, then creation order.
   - `TestList_PocketsNestedAndWalletBalanceIsSum`: Wallet with two Pockets whose `balance_minor` are set by SQL to 1000 and 2500: the list shows the Wallet balance 3500, `Pockets` has two entries, and top-level `Accounts` has only the Wallet; the Wallet without Pockets shows its own balance; an archived Pocket is excluded unless `includeArchived`.
   - `TestList_TotalsPerCurrencyWalletsOnly`: IDR Wallet 3500 (with Pockets) plus IDR Wallet 100 plus USD Wallet 700: group subtotals and `Totals` hold one `Money` per currency, sorted by currency code (IDR then USD), and the Pocket amounts are not counted twice.
   - `TestList_OnlyOwnAccounts`: another user's accounts never appear.
   - `TestGet_WalletWithPockets_And_Pocket`: Wallet returns `Pockets`; a Pocket returns `ParentID` and no `Pockets`; archived accounts are still readable by id.
   - `TestGet_ForeignOrUnknownIs404`: `ErrNotFound`.
-- [ ] **Step 2: Run** `go test -race ./internal/account -run 'List|Get'`. Expected: FAIL.
-- [ ] **Step 3: Implement** with `ListAccounts` / `ListAccountTree`; grouping, nesting, Wallet balance and totals are plain Go (maps keyed by `lower(institutionName)` and currency; deterministic order as above). Wallet balance = sum of its non-archived Pockets when it has any, else its own `balance_minor`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): account list grouped by institution and detail (TKT-08)`.
+- [x] **Step 2: Run** `go test -race ./internal/account -run 'List|Get'`. Expected: FAIL.
+- [x] **Step 3: Implement** with `ListAccounts` / `ListAccountTree`; grouping, nesting, Wallet balance and totals are plain Go (maps keyed by `lower(institutionName)` and currency; deterministic order as above). Wallet balance = sum of its non-archived Pockets when it has any, else its own `balance_minor`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): account list grouped by institution and detail (TKT-08)`.
 
 ---
 
@@ -180,7 +180,7 @@ If the server is down: `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /va
 
 Rules: `InstitutionName` set means the institution is replaced (`InstitutionCode` nil then clears the code); `InstitutionCode` without a name is a validation error (`institutionName`, `REQUIRED`). A Pocket may change only name, color and sort order; institution or `IsBudgeted` on a Pocket is `ValidationError` code `NOT_ALLOWED`. An archived account answers `ErrArchived`. A stale version is `ErrVersionConflict`. `IsBudgeted` differing from the current value needs the Wallet and all its Pockets at balance 0 (`ErrAccountNotEmpty`), and `true` needs currency equal to the user's base currency (`ErrCurrencyMismatch`); an unchanged value is a no-op. The toggle reaches Pockets through the foreign key's `ON UPDATE CASCADE`; an institution change goes through `SyncPocketsInstitution` in the same transaction.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `TestUpdate_NameColorSort`: fields change, `Version` becomes 1, `UpdatedAt` moves, untouched fields stay.
   - `TestUpdate_VersionConflict` (Review Focus 5): old version returns `ErrVersionConflict` and the row is unchanged; two goroutines with the same version: one succeeds, one `ErrVersionConflict`.
   - `TestUpdate_ForeignIs404`: `ErrNotFound`, other user's row unchanged.
@@ -189,10 +189,10 @@ Rules: `InstitutionName` set means the institution is replaced (`InstitutionCode
   - `TestUpdate_InstitutionCascadesToPockets`: changing the Wallet's institution name and code updates both Pockets' copies; clearing the code (name sent, code nil) sets it to NULL on all three rows; `institutionCode` alone is `REQUIRED` on `institutionName`.
   - `TestUpdate_PocketOnlyBasics`: institution or `IsBudgeted` on a Pocket gives `NOT_ALLOWED`; rename works.
   - `TestUpdate_BudgetedToggle`: at zero balance false then true works and the Pockets follow; a Wallet whose Pocket has `balance_minor = 1` gives `ErrAccountNotEmpty` and nothing changes; a USD account for an IDR user cannot become budgeted (`ErrCurrencyMismatch`); sending the current value changes nothing but the version still increments (PATCH always bumps `version`).
-- [ ] **Step 2: Run** `go test -race ./internal/account -run Update`. Expected: FAIL.
-- [ ] **Step 3: Implement** in one `WithTx`: `LockAccountTree(user, id)` (empty: `ErrNotFound`), checks in the order archived, version, validation, toggle rules, then `UpdateAccount` (`pgx.ErrNoRows` here means a concurrent change: `ErrVersionConflict`), institution sync, re-read with `ListAccountTree`. Map `23505` to `ErrNameTaken`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): account update and budgeted toggle (TKT-08)`.
+- [x] **Step 2: Run** `go test -race ./internal/account -run Update`. Expected: FAIL.
+- [x] **Step 3: Implement** in one `WithTx`: `LockAccountTree(user, id)` (empty: `ErrNotFound`), checks in the order archived, version, validation, toggle rules, then `UpdateAccount` (`pgx.ErrNoRows` here means a concurrent change: `ErrVersionConflict`), institution sync, re-read with `ListAccountTree`. Map `23505` to `ErrNameTaken`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): account update and budgeted toggle (TKT-08)`.
 
 ---
 
@@ -205,7 +205,7 @@ Rules: `InstitutionName` set means the institution is replaced (`InstitutionCode
 **Interfaces:**
 - Produces: `func (s *Service) Archive(ctx context.Context, userID, id uuid.UUID) error`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `TestArchive_ZeroBalance`: Wallet with two zero Pockets: all three archived, versions bumped, `Get` shows `IsArchived`; `List` hides them, `includeArchived` shows them.
   - `TestArchive_NotEmpty`: Wallet with a Pocket at `balance_minor = 100`: `ErrAccountNotEmpty` and none of the three is archived; a Wallet without Pockets at 100: same.
   - `TestArchive_PocketOnly`: archiving one Pocket leaves its Wallet and sibling active.
@@ -213,10 +213,10 @@ Rules: `InstitutionName` set means the institution is replaced (`InstitutionCode
   - `TestArchive_ForeignIs404`: `ErrNotFound`, nothing changed.
   - `TestArchive_WaitsForRowLock` (Review Focus 3): a second transaction holds `SELECT … FOR UPDATE` on the account row and sets `balance_minor = 100` before committing 300 ms later; `Archive` started meanwhile returns only after the commit, with `ErrAccountNotEmpty`; the same flow with the other transaction rolling back archives successfully. Use `pool.Begin` directly for the second transaction.
   - `TestArchive_FreesTheName`: after archive, a new account with the same name and institution can be created.
-- [ ] **Step 2: Run** `go test -race ./internal/account -run Archive`. Expected: FAIL.
-- [ ] **Step 3: Implement** in one `WithTx`: `LockAccountTree`, then `ErrNotFound` / `ErrArchived` / `ErrAccountNotEmpty` (any non-archived row in the tree with `balance_minor <> 0`; a TKT-09 follow-up adds the per-cell check), then `ArchiveAccountTree`.
-- [ ] **Step 4: Run** `go test -race ./internal/account`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): archive accounts with their pockets (TKT-08)`.
+- [x] **Step 2: Run** `go test -race ./internal/account -run Archive`. Expected: FAIL.
+- [x] **Step 3: Implement** in one `WithTx`: `LockAccountTree`, then `ErrNotFound` / `ErrArchived` / `ErrAccountNotEmpty` (any non-archived row in the tree with `balance_minor <> 0`; a TKT-09 follow-up adds the per-cell check), then `ArchiveAccountTree`.
+- [x] **Step 4: Run** `go test -race ./internal/account`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): archive accounts with their pockets (TKT-08)`.
 
 ---
 
@@ -231,16 +231,16 @@ Rules: `InstitutionName` set means the institution is replaced (`InstitutionCode
 - Produces: `type AccountService interface { Create(ctx, uuid.UUID, account.CreateInput) (account.Account, error); List(ctx, uuid.UUID, bool) (account.List, error); Get(ctx, uuid.UUID, uuid.UUID) (account.Account, error); Update(ctx, uuid.UUID, uuid.UUID, account.UpdateInput) (account.Account, error); Archive(ctx, uuid.UUID, uuid.UUID) error }`.
 - Error map (status, code): `ErrNotFound` 404 `NOT_FOUND`; `ErrNameTaken` 409 `NAME_TAKEN`; `ErrLimitReached` 409 `LIMIT_REACHED`; `ErrVersionConflict` 409 `VERSION_CONFLICT`; `ErrAccountNotEmpty` 409 `ACCOUNT_NOT_EMPTY`; `ErrArchived` 409 `ARCHIVED`; `ErrCurrencyMismatch` 400 `CURRENCY_MISMATCH`; `*auth.ValidationError` is already mapped.
 
-- [ ] **Step 1: Write the failing tests** with an env like `newAuthEnv` plus the account service on the same pool (extend or copy its builder; set `is_onboarded = true, income_frequency = 'DAILY'` by SQL after registering):
+- [x] **Step 1: Write the failing tests** with an env like `newAuthEnv` plus the account service on the same pool (extend or copy its builder; set `is_onboarded = true, income_frequency = 'DAILY'` by SQL after registering):
   - `TestAccountsHTTP_RequireAuthAndOnboarding` (TC-API-008): without a token each of the five routes answers 401 `UNAUTHENTICATED`; with a token of a user who is not onboarded, 403 `ONBOARDING_REQUIRED`, and the body is `application/problem+json` with `requestId`.
   - `TestAccountsHTTP_CreateGetListUpdateArchive`: the happy path with the spec 09 payloads: 201 body fields (`balance.amountMinor` 0, `version` 0, `parentAccountId` null), list groups and `totals`, PATCH with `version`, then archive 204 and the list is empty.
   - `TestAccountsHTTP_PocketFlow`: create Wallet, create Pocket with `parentAccountId`, list nests it, PATCH on the Pocket with `institutionName` answers 400 `VALIDATION_FAILED` with `errors[].code = NOT_ALLOWED`.
   - `TestAccountsHTTP_ErrorCodes`: 400 `CURRENCY_MISMATCH` (budgeted USD for an IDR user, TC-API-011), 409 `NAME_TAKEN`, 409 `LIMIT_REACHED` (demo user with 20, inserted by SQL), 409 `VERSION_CONFLICT`, 409 `ACCOUNT_NOT_EMPTY`, 409 `ARCHIVED`, 400 `VALIDATION_FAILED` for malformed JSON and a non-UUID id.
   - `TestAccountsHTTP_ForeignIdsAre404` (TC-API-025, Review Focus 2): user B on GET, PATCH, archive and on POST with A's `parentAccountId`: 404 `NOT_FOUND`, and A's account is unchanged afterwards.
-- [ ] **Step 2: Run** `go test -race ./internal/httpapi -run AccountsHTTP`. Expected: FAIL (stubs return 500).
-- [ ] **Step 3: Implement** the five handlers: read `userIDFrom(ctx)`, map request DTOs to service inputs and `account.Account` to the generated `Account` (including nested `pockets` and `Money`), keep rules out of the handler. Add `Deps.Accounts` and the error cases.
-- [ ] **Step 4: Run** `go test -race ./internal/httpapi`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): accounts endpoints (TKT-08)`.
+- [x] **Step 2: Run** `go test -race ./internal/httpapi -run AccountsHTTP`. Expected: FAIL (stubs return 500).
+- [x] **Step 3: Implement** the five handlers: read `userIDFrom(ctx)`, map request DTOs to service inputs and `account.Account` to the generated `Account` (including nested `pockets` and `Money`), keep rules out of the handler. Add `Deps.Accounts` and the error cases.
+- [x] **Step 4: Run** `go test -race ./internal/httpapi`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): accounts endpoints (TKT-08)`.
 
 ---
 
@@ -252,11 +252,11 @@ Rules: `InstitutionName` set means the institution is replaced (`InstitutionCode
 - Modify: `docs/superpowers/plans/2026-12-10-tkt-08-accounts.md` (tick the boxes)
 - Modify if a task found a gap: the spec part and `docs/SIMPUL-SPEC-v1.0.md`
 
-- [ ] **Step 1:** Wire the service in `main.go`; `go build ./...`.
-- [ ] **Step 2: Run the whole suite and linters available here:** `cd apps/api && go test -race ./... && golangci-lint run ./...`. Expected: PASS. If `golangci-lint` is a different version than CI and reports unrelated findings, list them and fix only those in changed files.
-- [ ] **Step 3: Check generated code is current:** `make -C apps/api generate && git status --short`. Expected: no diff.
-- [ ] **Step 4: Write the HANDOFF section.** Must contain: commands the owner runs on the Mac (`make generate` for the Dart client, `make lint test`, `cd apps/mobile && flutter analyze && flutter test` if Task 9 ran); line-by-line review list (migration `00004_accounts.sql` composite FK and indexes, `Create` lock order and limit, `Archive` and `Update` locking, `requireOnboarded`); the deferred table below; the note that no real user can reach these endpoints until TKT-07 sets `is_onboarded`, so the first real exercise is TKT-07.
-- [ ] **Step 5: Commit** `docs: TKT-08 handoff` and the wiring; do not open a PR (owner asks).
+- [x] **Step 1:** Wire the service in `main.go`; `go build ./...`.
+- [x] **Step 2: Run the whole suite and linters available here:** `cd apps/api && go test -race ./... && golangci-lint run ./...`. Expected: PASS. If `golangci-lint` is a different version than CI and reports unrelated findings, list them and fix only those in changed files.
+- [x] **Step 3: Check generated code is current:** `make -C apps/api generate && git status --short`. Expected: no diff.
+- [x] **Step 4: Write the HANDOFF section.** Must contain: commands the owner runs on the Mac (`make generate` for the Dart client, `make lint test`, `cd apps/mobile && flutter analyze && flutter test` if Task 9 ran); line-by-line review list (migration `00004_accounts.sql` composite FK and indexes, `Create` lock order and limit, `Archive` and `Update` locking, `requireOnboarded`); the deferred table below; the note that no real user can reach these endpoints until TKT-07 sets `is_onboarded`, so the first real exercise is TKT-07.
+- [x] **Step 5: Commit** `docs: TKT-08 handoff` and the wiring; do not open a PR (owner asks).
 
 **Deferred, to record in the HANDOFF section**
 
