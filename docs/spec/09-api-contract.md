@@ -139,7 +139,7 @@
 { "id": "uuid", "parentAccountId": null, "name": "Tabungan", "type": "BANK", "institutionCode": "JAGO", "institutionName": "Bank Jago",
   "currency": "IDR", "isBudgeted": true, "balance": { "amountMinor": 0, "currency": "IDR" }, "color": "#1F6FEB", "sortOrder": 0,
   "isArchived": false, "version": 0, "createdAt": "2026-12-10T10:00:00Z",
-  "pockets": [ /* Account[] on a Wallet that has active Pockets; omitted on a Pocket */ ] }
+  "pockets": [ /* Account[] on a Wallet that has Pockets (active only, except a list with includeArchived=true); omitted on a Pocket */ ] }
 // balance of a Wallet with Pockets is the sum of its active Pockets (INV-9). Pockets are never nested deeper.
 // GET /accounts?includeArchived=false   (200)
 { "groups": [ { "institutionCode": "JAGO", "institutionName": "Bank Jago", "accounts": [ /* Wallets, Pockets nested */ ],

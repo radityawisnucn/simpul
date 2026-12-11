@@ -92,25 +92,13 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	var out Account
 	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
 		// The user row lock serialises the limit check across concurrent creates.
-		if err := q.LockUserForUpdate(ctx, userID); err != nil {
+		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
 			return fmt.Errorf("lock user: %w", err)
 		}
 		user, err := q.GetUserByID(ctx, userID)
 		if err != nil {
 			return fmt.Errorf("get user: %w", err)
 		}
-		limit := int64(LimitUser)
-		if user.IsDemo {
-			limit = LimitDemo
-		}
-		n, err := q.CountActiveAccounts(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("count accounts: %w", err)
-		}
-		if n >= limit {
-			return ErrLimitReached
-		}
-
 		params := store.InsertAccountParams{UserID: userID, Name: in.Name}
 		if in.ParentID != nil {
 			parent, err := lockParent(ctx, q, userID, *in.ParentID)
@@ -137,6 +125,19 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 		}
 		if in.Color != nil {
 			params.Color = *in.Color
+		}
+
+		// Counted after the parent lookup, so another user's parent id answers 404, not 409.
+		limit := int64(LimitUser)
+		if user.IsDemo {
+			limit = LimitDemo
+		}
+		n, err := q.CountActiveAccounts(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("count accounts: %w", err)
+		}
+		if n >= limit {
+			return ErrLimitReached
 		}
 
 		row, err := q.InsertAccount(ctx, params)

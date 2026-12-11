@@ -638,7 +638,7 @@ components:
           format: date-time
         pockets:
           type: array
-          description: Active Pockets of a Wallet; omitted on a Pocket and on a Wallet without Pockets.
+          description: Pockets of a Wallet, active only unless the list is asked with includeArchived; omitted on a Pocket and on a Wallet without Pockets.
           items:
             $ref: "#/components/schemas/Account"
     AccountGroup:

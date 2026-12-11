@@ -85,7 +85,7 @@ Catatan review kecil yang sengaja ditunda:
 Catatan untuk TKT-10 (urutan kunci):
 
 - Baris akun dikunci urut naik menurut id. Baris user tidak boleh dikunci setelah baris akun.
-- `LockUserForUpdate` (`FOR UPDATE` biasa, dipakai pembuatan akun untuk cek batas dan oleh reset password) bentrok dengan `FOR KEY SHARE` yang diambil setiap insert dengan foreign key `user_id`. Saat ledger masuk, pakai varian `FOR NO KEY UPDATE` untuk kunci batas (`TestCreate_WaitsForUserLock` sudah menahan `NO KEY UPDATE`). Kalau tidak, `Create` (kunci user, lalu pohon parent) dan ledger (kunci akun, lalu insert jurnal) bisa deadlock (40P01, muncul sebagai 500 yang jarang).
+- Pembuatan akun mengunci baris user dengan `LockUserForAccountLimit` (`FOR NO KEY UPDATE`), supaya tidak bentrok dengan `FOR KEY SHARE` dari cek foreign key `user_id`. Sebelumnya `FOR UPDATE`, dan PATCH Wallet (institusi dan `isBudgeted` sekaligus) bisa deadlock dengan pembuatan Pocket. Jangan kembalikan ke `LockUserForUpdate`; kunci itu tetap dipakai auth.
 - Penghapusan akun (`auth/delete.go`: user dulu, lalu cascade ke akun) punya inversi yang sama.
 
 Ditunda dengan sengaja:

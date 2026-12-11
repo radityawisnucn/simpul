@@ -2014,7 +2014,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 { "id": "uuid", "parentAccountId": null, "name": "Tabungan", "type": "BANK", "institutionCode": "JAGO", "institutionName": "Bank Jago",
   "currency": "IDR", "isBudgeted": true, "balance": { "amountMinor": 0, "currency": "IDR" }, "color": "#1F6FEB", "sortOrder": 0,
   "isArchived": false, "version": 0, "createdAt": "2026-12-10T10:00:00Z",
-  "pockets": [ /* Account[] on a Wallet that has active Pockets; omitted on a Pocket */ ] }
+  "pockets": [ /* Account[] on a Wallet that has Pockets (active only, except a list with includeArchived=true); omitted on a Pocket */ ] }
 // balance of a Wallet with Pockets is the sum of its active Pockets (INV-9). Pockets are never nested deeper.
 // GET /accounts?includeArchived=false   (200)
 { "groups": [ { "institutionCode": "JAGO", "institutionName": "Bank Jago", "accounts": [ /* Wallets, Pockets nested */ ],
@@ -2220,7 +2220,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-45 | Journal list order is occurred_at desc then id desc, which keeps the cursor stable. Running balance per account = window sum over postings ordered by occurred_at, id. |
 | BR-46 | (ADR-0017) Safe to spend per day = floor(max(pool, 0) / days). pool = Free Funds total + sum of positive cells of NEEDS and WANTS envelopes in budgeted accounts − active recurring EXPENSE occurrences on budgeted accounts that are overdue or due by the end of the income period. days = days from today to the period end, counting today. |
 | BR-47 | Quick text entry reads: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`), an account name, an envelope or category name, and `hari ini`, `kemarin`, `today` or `yesterday`; the remaining words become the note. One transaction per line; anything not matched is left for the user to choose. |
-| BR-48 | (ADR-0020, D-69) Pockets: one level (a Pocket's parent has no parent); the parent must be active, belong to the user and have `balance_minor = 0`; a Pocket takes `type`, institution, `currency` and `is_budgeted` from its Wallet. A Wallet's balance is the sum of its active Pockets when it has any. Archiving a Wallet archives its Pockets in the same transaction and needs every balance to be zero (BR-12). Wallet names are unique per user and institution, Pocket names per Wallet, among active accounts. The limit check (BR-41) runs under a lock on the user row so two concurrent creates cannot pass the limit together. |
+| BR-48 | (ADR-0020, D-69) Pockets: one level (a Pocket's parent has no parent); the parent must be active, belong to the user and have `balance_minor = 0`; a Pocket takes `type`, institution, `currency` and `is_budgeted` from its Wallet. A Wallet's balance is the sum of its active Pockets when it has any. Archiving a Wallet archives its Pockets in the same transaction and needs every balance to be zero (BR-12). Wallet names are unique per user and institution, Pocket names per Wallet, among active accounts. The limit check (BR-41) runs under a `FOR NO KEY UPDATE` lock on the user row so two concurrent creates cannot pass the limit together; a plain `FOR UPDATE` would deadlock with foreign key checks of a transaction that holds account locks. |
 
 ---
 

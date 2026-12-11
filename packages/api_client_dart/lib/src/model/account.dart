@@ -29,7 +29,7 @@ part 'account.g.dart';
 /// * [isArchived] 
 /// * [version] 
 /// * [createdAt] 
-/// * [pockets] - Active Pockets of a Wallet; omitted on a Pocket and on a Wallet without Pockets.
+/// * [pockets] - Pockets of a Wallet, active only unless the list is asked with includeArchived; omitted on a Pocket and on a Wallet without Pockets.
 @BuiltValue()
 abstract class Account implements Built<Account, AccountBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -76,7 +76,7 @@ abstract class Account implements Built<Account, AccountBuilder> {
   @BuiltValueField(wireName: r'createdAt')
   DateTime get createdAt;
 
-  /// Active Pockets of a Wallet; omitted on a Pocket and on a Wallet without Pockets.
+  /// Pockets of a Wallet, active only unless the list is asked with includeArchived; omitted on a Pocket and on a Wallet without Pockets.
   @BuiltValueField(wireName: r'pockets')
   BuiltList<Account>? get pockets;
 

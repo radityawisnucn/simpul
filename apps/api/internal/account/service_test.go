@@ -485,3 +485,41 @@ func TestCreate_ConcurrentAtLimit(t *testing.T) {
 		t.Errorf("count = %d, %v", n, err)
 	}
 }
+
+// A PATCH that rewrites a Pocket takes KEY SHARE on the user row (FK recheck) while holding the account locks.
+// Create's user lock must allow that, or the two deadlock.
+func TestCreate_UserLockAllowsForeignKeyChecks(t *testing.T) {
+	svc, pool := setup(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	uid := newUser(t, pool, false, "IDR")
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(context.Background()) //nolint:errcheck
+	if _, err := tx.Exec(ctx, `SELECT id FROM users WHERE id = $1 FOR KEY SHARE`, uid); err != nil {
+		t.Fatal(err)
+	}
+
+	createCtx, stop := context.WithTimeout(ctx, 3*time.Second)
+	defer stop()
+	if _, err := svc.Create(createCtx, uid, walletInput("Tabungan")); err != nil {
+		t.Fatalf("Create blocked behind a foreign key check: %v", err)
+	}
+}
+
+// Ownership is checked before the limit: another user's id never answers 409.
+func TestCreate_AtLimitForeignParentIs404(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, true, "IDR")
+	other := newUser(t, pool, false, "IDR")
+	foreign := mustWallet(t, svc, other, "Utama", "BCA", "IDR")
+	fill(t, svc, uid, account.LimitDemo)
+
+	_, err := svc.Create(context.Background(), uid, account.CreateInput{Name: "Saku", ParentID: &foreign.ID})
+	if !errors.Is(err, account.ErrNotFound) {
+		t.Fatalf("Create = %v, want ErrNotFound", err)
+	}
+}
