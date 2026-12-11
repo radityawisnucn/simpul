@@ -34,16 +34,8 @@ Terakhir diperbarui: 2026-12-10.
 
 ## TKT-06: yang harus kamu jalankan sendiri, dan yang ditunda
 
-Dijalankan di Mac kamu (container sesi tidak punya Flutter, Dart, Docker, atau golangci-lint yang cocok):
+Sudah dijalankan di Mac pada 2026-12-11 (`flutter gen-l10n` diff nol, `make generate`, `make lint test` lulus). Sisanya:
 
-```bash
-cd apps/mobile && flutter gen-l10n && flutter analyze && flutter test
-make generate
-make lint test
-```
-
-- `flutter gen-l10n` harus menghasilkan diff nol di `apps/mobile/lib/l10n/gen/` (file itu ditulis tangan meniru generator untuk key `demoRateLimited`).
-- `make generate` membuat ulang klien Dart untuk header `Retry-After` yang baru di `openapi.yaml`; commit hasilnya jika ada diff.
 - Review baris demi baris: transaksi purge (`apps/api/internal/demo/service.go`), aturan proxy tepercaya (`apps/api/internal/config/config.go`, `apps/api/internal/httpapi/router.go`).
 - Staging dan production (TKT-02D): isi `TRUSTED_PROXY_CIDRS` dan `CLIENT_IP_HEADER=CF-Connecting-IP` bersamaan; kosong keduanya berarti semua pengunjung berbagi satu IP dan demo ke-11 dalam sejam ditolak untuk semua orang.
 
@@ -60,21 +52,7 @@ Ditunda dengan sengaja:
 
 ## TKT-08: yang harus kamu jalankan sendiri, dan yang ditunda
 
-Dijalankan di Mac kamu (container sesi tidak punya Flutter, Dart, atau golangci-lint yang cocok):
-
-```bash
-make generate
-```
-
-- `make generate` membuat ulang klien Dart untuk endpoint accounts yang baru; commit hasilnya jika ada diff. Pastikan `AccountUpdate.version` tetap `int` wajib di model Dart: kontrak membawa petunjuk khusus Go `x-go-type: "*int64"` supaya server bisa membedakan `version` hilang dari `version: 0`. Klien Dart di branch ini sengaja belum dibuat ulang (build_runner butuh Dart, tidak ada di container), jadi job CI `contract` akan merah sampai kamu menjalankan perintah ini dan meng-commit hasilnya.
-
-```bash
-make lint test
-```
-
-```bash
-cd apps/mobile && flutter analyze && flutter test
-```
+Sudah dijalankan di Mac pada 2026-12-11, setelah merge `main` (TKT-06): `make generate` (klien Dart ikut di-commit, `AccountUpdate.version` tetap `int` wajib) dan `make lint test` (golangci-lint, `go test -race`, `flutter analyze`, tes Flutter) lulus.
 
 Review baris demi baris:
 
@@ -86,8 +64,6 @@ Review baris demi baris:
 Yang perlu kamu tahu soal verifikasi:
 
 - Belum ada user nyata yang bisa memanggil endpoint ini sampai TKT-07 mengisi `is_onboarded`; tes mengisinya lewat SQL. Pemakaian nyata pertama adalah TKT-07.
-- Tes database di sini dijalankan ke Postgres lokal lewat patch `SIMPUL_TEST_PG_URL` dari PR #9 (`apps/api/Makefile` dan `apps/api/internal/testdb/testdb.go`, tidak di-commit di branch ini). CI memakai Docker.
-- `golangci-lint` tidak bisa dijalankan di container: versi 2.5.0 dibangun dengan go1.25 dan menolak `go.mod` (`can't load config: the Go language version (go1.25) used to build golangci-lint is lower than the targeted Go version (1.27)`). Yang berjalan: `go build`, `go vet`, `gofmt -l` (kosong), dan `go test -race -count=1 ./...` (lulus), plus `make -C apps/api generate` tanpa diff.
 
 Pilihan default yang saya ambil (koreksi kalau tidak cocok):
 
