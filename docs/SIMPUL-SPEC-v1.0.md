@@ -1900,7 +1900,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | POST /auth/register | register with email | public | no |
 | POST /auth/login | login with email | public | no |
 | POST /auth/google | sign in with Google ID token | public | no |
-| POST /auth/demo | start demo workspace (returns a session) | public | no |
+| POST /auth/demo | start demo workspace (returns a session); 429 after 10 starts per hour per client IP, `Retry-After` in seconds | public | no |
 | POST /onboarding/sample | seed sample data for a demo user (FR-ONB-14); contract added by TKT-31 | demo | yes |
 | GET /export/journals.csv | CSV export (FR-SYS-08); contract added by TKT-33 | user | no |
 | POST /auth/refresh | rotate refresh token | refresh | no |
@@ -2441,7 +2441,9 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS`, `ADMIN_EMAILS`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (TKT-24), `ADMIN_EMAILS`, `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+
+Demo start limit (FR-SYS-03): 10 per hour per client IP, fixed in code for v1.0 and not part of `RATE_LIMITS`. The client IP comes from `CLIENT_IP_HEADER` only when the direct peer is inside `TRUSTED_PROXY_CIDRS`: set both or neither. Behind cloudflared use `CLIENT_IP_HEADER=CF-Connecting-IP` and the compose network CIDR in `TRUSTED_PROXY_CIDRS`. If both are empty every visitor shares the proxy IP and the 11th demo start of the hour is refused for everyone.
 
 Google sign-in: the web client ID is also passed to the Flutter build with `--dart-define=GOOGLE_WEB_CLIENT_ID=<web id>` (web uses it as `clientId`; Android uses it as `serverClientId`, so both platforms produce tokens whose audience is the web client). Locally the web client must list `http://localhost:5050` as an authorized JavaScript origin. Setup steps: `docs/runbooks/google-oauth.md`.
 
@@ -2514,22 +2516,22 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-03 | Email auth | 02 | register, login, refresh rotation, logout, me; secure storage (Android) and cookie flow (web) | L |
 | TKT-04 | Google Sign-In | 03 | Google on Android and web, automatic linking, set password | M |
 | TKT-05 | Password reset and account deletion | 03 | OTP by Resend, reset, change password, delete account with purge flag | M |
-| TKT-06 | Demo workspace | 03 | demo start, limits, hourly purge, rate limit | S |
+| TKT-06 | Demo workspace | 03 | demo start, hourly purge, demo start rate limit (BR-41 limits land with each table's ticket) | S |
 | TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 7-step wizard, atomic complete, route guards, draft persistence; checks `institutionCode` against the catalog on account create | L |
 | TKT-08 | Accounts | 03 | Wallet and Pocket (ADR-0020, D-69): create, list grouped with Pockets nested, detail, update, budgeted toggle, archive, onboarded guard (403 ONBOARDING_REQUIRED), demo limit of 20 accounts (BR-41). Not here: opening balance (TKT-10), cells in detail (TKT-09), history (TKT-13), converted totals (TKT-19), institution catalog check (TKT-07) | M |
 | TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells; account detail gains `cells`; archive and budgeted toggle also require every cell to be zero (INV-7, BR-11); demo limit of 15 envelopes (BR-41) | M |
-| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries; opening balance on account create; LedgerService rejects a posting to a Wallet that has Pockets (INV-9); turning a funded Wallet into one with Pockets moves its balance in one journal; demo limit of 500 journals | L |
+| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries; opening balance on account create; LedgerService rejects a posting to a Wallet that has Pockets (INV-9); turning a funded Wallet into one with Pockets moves its balance in one journal; demo limit of 500 journals; completes TC-API-038 "with journals" (demo purge removes an expired demo user that has journals; triggers allow the purge) | L |
 | TKT-11 | Transfers | 10 | envelope transfer, same-currency account transfer, review sheet, concurrency test, property test | L |
 | TKT-12 | Corrections | 10 | void, edit (amend), adjust balance, journal detail | M |
 | TKT-13 | History | 10 | journal list, filters, search, cursor, running balance | M |
 | TKT-14 | Budget engine and Home | 10 | pure period functions, /budget/current, envelope progress, Home layout | L |
 | TKT-15 | Allocate income | 14 | allocation journal, Repeat last, Fill shortfalls, Free Funds card | M |
-| TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals | M |
+| TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals, demo limit (BR-41) | M |
 | TKT-17 | Reports (calendar cut, D-66) | 14, 19 | summary, cashflow, ratio card, foreign-currency conversion per journal date | M |
 | TKT-18 | Savings targets (streaks cut, D-66) | 14 | required contribution | S |
 | TKT-19 | FX | 11 | daily Frankfurter job with retries, 5-year backfill, /fx/latest, FX transfer, display toggle, net worth conversion, converted grand total on `GET /accounts` (FR-ACC-02) | M |
-| TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, PnL, debts | M |
-| TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness | L |
+| TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, PnL, debts, demo limit (BR-41) | M |
+| TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness, demo limit (BR-41) | L |
 | TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |
 | TKT-23 | ~~App lock and notifications~~ cut (D-66) | - | - | - |
 | TKT-24 | Hardening | 13, 19 | rate limits, headers, CORS, CSP, log hygiene, daily reconciliation job, depguard rules, gitleaks, govulncheck | M |

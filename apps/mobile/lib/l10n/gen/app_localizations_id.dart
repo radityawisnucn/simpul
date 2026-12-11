@@ -22,6 +22,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get errorGeneric => 'Gagal terhubung ke server. Coba lagi.';
 
   @override
+  String get demoRateLimited =>
+      'Terlalu banyak percobaan demo dari jaringan ini. Coba lagi nanti.';
+
+  @override
   String get login => 'Masuk';
 
   @override

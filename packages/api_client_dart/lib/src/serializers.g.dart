@@ -7,6 +7,13 @@ part of 'serializers.dart';
 // **************************************************************************
 
 Serializers _$serializers = (Serializers().toBuilder()
+      ..add(Account.serializer)
+      ..add(AccountCreate.serializer)
+      ..add(AccountGroup.serializer)
+      ..add(AccountList.serializer)
+      ..add(AccountType.serializer)
+      ..add(AccountUpdate.serializer)
+      ..add(Currency.serializer)
       ..add(DeleteAccountRequest.serializer)
       ..add(FieldError.serializer)
       ..add(GoogleRequest.serializer)
@@ -18,6 +25,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(MeIncomeFrequencyEnum.serializer)
       ..add(MeLocaleEnum.serializer)
       ..add(MeRoleEnum.serializer)
+      ..add(Money.serializer)
       ..add(PasswordChangeRequest.serializer)
       ..add(PasswordForgotRequest.serializer)
       ..add(PasswordResetRequest.serializer)
@@ -26,6 +34,21 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(RefreshRequest.serializer)
       ..add(RegisterRequest.serializer)
       ..add(Session.serializer)
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Account)]),
+          () => ListBuilder<Account>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Account)]),
+          () => ListBuilder<Account>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Money)]),
+          () => ListBuilder<Money>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AccountGroup)]),
+          () => ListBuilder<AccountGroup>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Money)]),
+          () => ListBuilder<Money>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
           () => ListBuilder<FieldError>()))

@@ -135,3 +135,65 @@ func TestLoad_CookieSecure(t *testing.T) {
 		}
 	}
 }
+
+func TestLoad_TrustedProxyCIDRs(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32}
+	c, err := config.Load(env(base))
+	if err != nil || c.TrustedProxyCIDRs != nil || c.ClientIPHeader != "" {
+		t.Fatalf("unset: %+v, %v", c, err)
+	}
+	base["TRUSTED_PROXY_CIDRS"] = "172.16.0.0/12, 10.0.0.0/8"
+	base["CLIENT_IP_HEADER"] = "CF-Connecting-IP"
+	c, err = config.Load(env(base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"172.16.0.0/12", "10.0.0.0/8"}; !reflect.DeepEqual(c.TrustedProxyCIDRs, want) {
+		t.Fatalf("TrustedProxyCIDRs = %v, want %v", c.TrustedProxyCIDRs, want)
+	}
+	if c.ClientIPHeader != "CF-Connecting-IP" {
+		t.Fatalf("ClientIPHeader = %q", c.ClientIPHeader)
+	}
+}
+
+func TestLoad_RejectsInvalidTrustedProxyCIDR(t *testing.T) {
+	_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "TRUSTED_PROXY_CIDRS": "10.0.0.0/8,nope"}))
+	if err == nil || !strings.Contains(err.Error(), "TRUSTED_PROXY_CIDRS") {
+		t.Fatalf("want error mentioning TRUSTED_PROXY_CIDRS, got %v", err)
+	}
+}
+
+func TestLoad_TrustedProxiesAndClientIPHeaderGoTogether(t *testing.T) {
+	for name, extra := range map[string]map[string]string{
+		"cidrs without header": {"TRUSTED_PROXY_CIDRS": "10.0.0.0/8"},
+		"header without cidrs": {"CLIENT_IP_HEADER": "CF-Connecting-IP"},
+	} {
+		m := map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32}
+		for k, v := range extra {
+			m[k] = v
+		}
+		_, err := config.Load(env(m))
+		if err == nil || !strings.Contains(err.Error(), "TRUSTED_PROXY_CIDRS") || !strings.Contains(err.Error(), "CLIENT_IP_HEADER") {
+			t.Errorf("%s: want error naming both keys, got %v", name, err)
+		}
+	}
+}
+
+func TestLoad_TrimsClientIPHeader(t *testing.T) {
+	c, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "TRUSTED_PROXY_CIDRS": "10.0.0.0/8", "CLIENT_IP_HEADER": "  CF-Connecting-IP "}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ClientIPHeader != "CF-Connecting-IP" {
+		t.Fatalf("ClientIPHeader = %q", c.ClientIPHeader)
+	}
+}
+
+func TestLoad_RejectsMatchAllTrustedProxyCIDR(t *testing.T) {
+	for _, cidr := range []string{"0.0.0.0/0", "::/0"} {
+		_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "TRUSTED_PROXY_CIDRS": cidr, "CLIENT_IP_HEADER": "X-Forwarded-For"}))
+		if err == nil || !strings.Contains(err.Error(), "TRUSTED_PROXY_CIDRS") {
+			t.Errorf("%s: want error mentioning TRUSTED_PROXY_CIDRS, got %v", cidr, err)
+		}
+	}
+}

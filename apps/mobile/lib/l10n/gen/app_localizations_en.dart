@@ -22,6 +22,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorGeneric => 'Could not reach the server. Try again.';
 
   @override
+  String get demoRateLimited =>
+      'Too many demo starts from this network. Try again in a while.';
+
+  @override
   String get login => 'Log in';
 
   @override
