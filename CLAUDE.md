@@ -34,7 +34,7 @@ Design work is mockups and docs only (ADR-0014, ADR-0019): product screens stay 
 - Every interactive widget has `Semantics(identifier: SemanticsIds.x)` using `screen.element.kind`.
 - No hard-coded UI strings; add keys to `app_id.arb` and `app_en.arb`.
 - UI terms equal code terms: account = Wallet (a child account = Pocket), envelope = Budget, Free Funds = Dana Bebas (ADR-0020).
-- No official bank logos; institutions use colored monograms.
+- Bank card art only as listed in `apps/mobile/assets/cards/SOURCES.md` (ADR-0021, owner's risk; repo stays private while committed). No other bank logos; institutions without art use colored monograms.
 - Staging never holds real user data.
 
 ## Workflow

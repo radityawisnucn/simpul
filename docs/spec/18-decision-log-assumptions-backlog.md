@@ -47,6 +47,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-66 | Seven items cut now (16.6); beta 2027-05-31, public release 2027-07-31 (ADR-0017) | owner, 2026-12-08 | keep dates and drop the demo |
 | D-67 | UI term for envelope becomes Wallet (was Amplop); navigation is an icon-only five-bead pill with Add in the center; Home order is total balance (all accounts), one Free Funds sentence, active card with account sheet, Used (left) and Money in (right), budget per category, recent transactions; one header button opens Streak, Reminder, Badge; palette Amethyst without yellow (ADR-0019) | owner, 2026-12-09 | Amplop, labelled tabs, quick-action tiles |
 | D-68 | Money hierarchy Total aset > Wallet (account) > Pocket (child account) > Budget (envelope); Wallet tab shows cards; onboarding follows the hierarchy; type sizes and line heights on a 4 px scale (ADR-0020) | owner, 2026-12-10 | Wallet = envelope (ADR-0019) |
+| D-70 | Real bank card art may ship in the app, sourced from bank pages and listed in SOURCES.md; owner accepts the risk; repo stays private while the files are committed (ADR-0021) | owner, 2026-12-11 | logo-free skins only (ADR-0020) |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

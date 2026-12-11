@@ -38,4 +38,4 @@ Atas persetujuan pemilik, mockup FigCraft memakai gambar kartu asli untuk BCA (P
 
 - Sumber: halaman produk resmi tiap bank. BNI dan BRI menolak unduhan langsung, jadi diambil dengan screenshot browser (resolusi asli hanya sekitar 470 sampai 490 px). Gambar Jago dipotong dari mockup ponsel di situs Jago (258×146).
 - SeaBank, blu, BSI dan e-wallet tidak punya gambar kartu datar di situs resminya; mereka tetap memakai skin.
-- Tidak ada bank yang memberi lisensi untuk gambar ini. Untuk rilis, aplikasi tetap memakai skin tanpa logo sampai ada izin tertulis dari bank.
+- Tidak ada bank yang memberi lisensi untuk gambar ini. Per ADR-0021 (2026-12-11) pemilik menerima risikonya dan gambar kartu boleh dipakai di aplikasi; skin tanpa logo menjadi cadangan.
