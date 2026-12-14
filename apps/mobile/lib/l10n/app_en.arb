@@ -269,5 +269,16 @@
   "activityYesterday": "Yesterday",
   "activityDaysAgo": "{days} days ago",
   "@activityDaysAgo": {"placeholders": {"days": {"type": "int"}}},
-  "seeAll": "See all"
+  "seeAll": "See all",
+  "transferFrom": "From",
+  "transferTo": "To",
+  "transferReview": "Review",
+  "transferConfirm": "Confirm",
+  "transferNotSpent": "Not counted as spending",
+  "transferAfter": "{amount} after",
+  "@transferAfter": {"placeholders": {"amount": {"type": "String"}}},
+  "transferSame": "From and to are the same.",
+  "transferTitle": "{from} to {to}",
+  "@transferTitle": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "transferCurrency": "Moving between currencies is not supported yet."
 }

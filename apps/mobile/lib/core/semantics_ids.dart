@@ -149,4 +149,11 @@ abstract final class SemanticsIds {
   static const addSaveButton = 'add.save.button';
 
   static const homeAllTransactionsButton = 'home.allTransactions.button';
+
+  static const transferFromAccountButton = 'transfer.fromAccount.button';
+  static const transferFromBudgetButton = 'transfer.fromBudget.button';
+  static const transferToAccountButton = 'transfer.toAccount.button';
+  static const transferToBudgetButton = 'transfer.toBudget.button';
+  static const transferReviewButton = 'transfer.review.button';
+  static const transferConfirmButton = 'transfer.confirm.button';
 }

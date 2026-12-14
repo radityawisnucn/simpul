@@ -224,5 +224,14 @@
   "activityToday": "Hari ini",
   "activityYesterday": "Kemarin",
   "activityDaysAgo": "{days} hari lalu",
-  "seeAll": "Lihat semua"
+  "seeAll": "Lihat semua",
+  "transferFrom": "Dari",
+  "transferTo": "Ke",
+  "transferReview": "Tinjau",
+  "transferConfirm": "Konfirmasi",
+  "transferNotSpent": "Tidak dihitung sebagai pengeluaran",
+  "transferAfter": "{amount} sesudah",
+  "transferSame": "Asal dan tujuan sama.",
+  "transferTitle": "{from} ke {to}",
+  "transferCurrency": "Beda mata uang belum bisa dipindahkan."
 }

@@ -769,4 +769,35 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get seeAll => 'Lihat semua';
+
+  @override
+  String get transferFrom => 'Dari';
+
+  @override
+  String get transferTo => 'Ke';
+
+  @override
+  String get transferReview => 'Tinjau';
+
+  @override
+  String get transferConfirm => 'Konfirmasi';
+
+  @override
+  String get transferNotSpent => 'Tidak dihitung sebagai pengeluaran';
+
+  @override
+  String transferAfter(String amount) {
+    return '$amount sesudah';
+  }
+
+  @override
+  String get transferSame => 'Asal dan tujuan sama.';
+
+  @override
+  String transferTitle(String from, String to) {
+    return '$from ke $to';
+  }
+
+  @override
+  String get transferCurrency => 'Beda mata uang belum bisa dipindahkan.';
 }

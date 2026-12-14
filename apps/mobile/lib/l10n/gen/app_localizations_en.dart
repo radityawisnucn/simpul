@@ -801,4 +801,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seeAll => 'See all';
+
+  @override
+  String get transferFrom => 'From';
+
+  @override
+  String get transferTo => 'To';
+
+  @override
+  String get transferReview => 'Review';
+
+  @override
+  String get transferConfirm => 'Confirm';
+
+  @override
+  String get transferNotSpent => 'Not counted as spending';
+
+  @override
+  String transferAfter(String amount) {
+    return '$amount after';
+  }
+
+  @override
+  String get transferSame => 'From and to are the same.';
+
+  @override
+  String transferTitle(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get transferCurrency =>
+      'Moving between currencies is not supported yet.';
 }

@@ -1447,6 +1447,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See all'**
   String get seeAll;
+
+  /// No description provided for @transferFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get transferFrom;
+
+  /// No description provided for @transferTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get transferTo;
+
+  /// No description provided for @transferReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get transferReview;
+
+  /// No description provided for @transferConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get transferConfirm;
+
+  /// No description provided for @transferNotSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted as spending'**
+  String get transferNotSpent;
+
+  /// No description provided for @transferAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} after'**
+  String transferAfter(String amount);
+
+  /// No description provided for @transferSame.
+  ///
+  /// In en, this message translates to:
+  /// **'From and to are the same.'**
+  String get transferSame;
+
+  /// No description provided for @transferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String transferTitle(String from, String to);
+
+  /// No description provided for @transferCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving between currencies is not supported yet.'**
+  String get transferCurrency;
 }
 
 class _AppLocalizationsDelegate
