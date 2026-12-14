@@ -511,6 +511,522 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nickname'**
   String get hintName;
+
+  /// No description provided for @setupStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of 5'**
+  String setupStep(int step);
+
+  /// No description provided for @setupIncomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two things first'**
+  String get setupIncomeTitle;
+
+  /// No description provided for @setupCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Main currency'**
+  String get setupCurrency;
+
+  /// No description provided for @setupPayday.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday'**
+  String get setupPayday;
+
+  /// No description provided for @freqMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get freqMonthly;
+
+  /// No description provided for @freqBiweekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 2 weeks'**
+  String get freqBiweekly;
+
+  /// No description provided for @freqWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get freqWeekly;
+
+  /// No description provided for @freqDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get freqDaily;
+
+  /// No description provided for @setupMonthDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday date'**
+  String get setupMonthDay;
+
+  /// No description provided for @setupWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday weekday'**
+  String get setupWeekday;
+
+  /// No description provided for @setupNextDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest payday'**
+  String get setupNextDate;
+
+  /// No description provided for @setupPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get setupPickDate;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get next;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @walletsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets you use'**
+  String get walletsTitle;
+
+  /// No description provided for @walletsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add them all now. Start with the ones you use most.'**
+  String get walletsSubtitle;
+
+  /// No description provided for @walletsAddFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first wallet'**
+  String get walletsAddFirst;
+
+  /// No description provided for @walletsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add wallet'**
+  String get walletsAdd;
+
+  /// No description provided for @walletsAddMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another wallet'**
+  String get walletsAddMore;
+
+  /// No description provided for @walletsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total assets'**
+  String get walletsTotal;
+
+  /// No description provided for @walletsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 wallet} other{{count} wallets}}'**
+  String walletsCount(int count);
+
+  /// No description provided for @walletsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can have at most {max} wallets and pockets.'**
+  String walletsLimit(int max);
+
+  /// No description provided for @walletPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a wallet'**
+  String get walletPickTitle;
+
+  /// No description provided for @walletSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a bank or e-wallet'**
+  String get walletSearch;
+
+  /// No description provided for @walletFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get walletFilterAll;
+
+  /// No description provided for @walletTypeBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get walletTypeBank;
+
+  /// No description provided for @walletTypeEwallet.
+  ///
+  /// In en, this message translates to:
+  /// **'E-wallet'**
+  String get walletTypeEwallet;
+
+  /// No description provided for @walletTypeCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get walletTypeCash;
+
+  /// No description provided for @walletPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Most used'**
+  String get walletPopular;
+
+  /// No description provided for @walletOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get walletOthers;
+
+  /// No description provided for @walletNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found.'**
+  String get walletNoMatch;
+
+  /// No description provided for @walletDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get walletDefaultName;
+
+  /// No description provided for @walletBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Current balance'**
+  String get walletBalance;
+
+  /// No description provided for @walletCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get walletCurrency;
+
+  /// No description provided for @walletBudgeted.
+  ///
+  /// In en, this message translates to:
+  /// **'Include in budget'**
+  String get walletBudgeted;
+
+  /// No description provided for @walletBudgetedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {currency} wallets can be budgeted.'**
+  String walletBudgetedOff(String currency);
+
+  /// No description provided for @walletNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'{institution} already has a wallet with this name.'**
+  String walletNameTaken(String institution);
+
+  /// No description provided for @walletBalanceMax.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {amount}.'**
+  String walletBalanceMax(String amount);
+
+  /// No description provided for @walletDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete wallet'**
+  String get walletDelete;
+
+  /// No description provided for @pocketsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Split wallets into pockets?'**
+  String get pocketsTitle;
+
+  /// No description provided for @pocketsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Like the pockets in banking apps. Turn it on only for wallets you really split.'**
+  String get pocketsSubtitle;
+
+  /// No description provided for @pocketsSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'One pocket. You can split it later.'**
+  String get pocketsSingle;
+
+  /// No description provided for @pocketDefaultDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get pocketDefaultDaily;
+
+  /// No description provided for @pocketDefaultSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get pocketDefaultSavings;
+
+  /// No description provided for @pocketNumbered.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket {number}'**
+  String pocketNumbered(int number);
+
+  /// No description provided for @pocketName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket name'**
+  String get pocketName;
+
+  /// No description provided for @pocketAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount in pocket'**
+  String get pocketAmount;
+
+  /// No description provided for @pocketAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Another pocket'**
+  String get pocketAdd;
+
+  /// No description provided for @pocketRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove pocket'**
+  String get pocketRemove;
+
+  /// No description provided for @pocketLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left to split.'**
+  String pocketLeft(String amount);
+
+  /// No description provided for @pocketOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} too much.'**
+  String pocketOver(String amount);
+
+  /// No description provided for @pocketNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This pocket name is already used.'**
+  String get pocketNameTaken;
+
+  /// No description provided for @budgetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the money for?'**
+  String get budgetsTitle;
+
+  /// No description provided for @budgetsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No wallet is included in budgets yet. Just continue.'**
+  String get budgetsNone;
+
+  /// No description provided for @budgetFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get budgetFood;
+
+  /// No description provided for @budgetTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get budgetTransport;
+
+  /// No description provided for @budgetInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get budgetInternet;
+
+  /// No description provided for @budgetFun.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get budgetFun;
+
+  /// No description provided for @budgetUntilPayday.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit, until payday'**
+  String get budgetUntilPayday;
+
+  /// No description provided for @budgetBillDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill, monthly on day {day}'**
+  String budgetBillDay(int day);
+
+  /// No description provided for @budgetMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit, monthly'**
+  String get budgetMonthly;
+
+  /// No description provided for @budgetOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another budget'**
+  String get budgetOther;
+
+  /// No description provided for @budgetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget name'**
+  String get budgetName;
+
+  /// No description provided for @budgetAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get budgetAmount;
+
+  /// No description provided for @budgetDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Due day, 1 to 31'**
+  String get budgetDay;
+
+  /// No description provided for @budgetDayInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a day from 1 to 31.'**
+  String get budgetDayInvalid;
+
+  /// No description provided for @budgetNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is already used.'**
+  String get budgetNameTaken;
+
+  /// No description provided for @budgetOverFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {amount} is left.'**
+  String budgetOverFree(String amount);
+
+  /// No description provided for @budgetRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove budget'**
+  String get budgetRemove;
+
+  /// No description provided for @freeFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds'**
+  String get freeFunds;
+
+  /// No description provided for @freeFundsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds in {place}'**
+  String freeFundsIn(String place);
+
+  /// No description provided for @freeFundsAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds {amount}'**
+  String freeFundsAmount(String amount);
+
+  /// No description provided for @reviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your money, laid out'**
+  String get reviewTitle;
+
+  /// No description provided for @reviewPocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket {name}'**
+  String reviewPocket(String name);
+
+  /// No description provided for @reviewNoPocket.
+  ///
+  /// In en, this message translates to:
+  /// **'no pockets'**
+  String get reviewNoPocket;
+
+  /// No description provided for @reviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this any time from the Wallet tab.'**
+  String get reviewHint;
+
+  /// No description provided for @reviewSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and start'**
+  String get reviewSave;
+
+  /// No description provided for @donePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'100%'**
+  String get donePercent;
+
+  /// No description provided for @doneReady.
+  ///
+  /// In en, this message translates to:
+  /// **'ready'**
+  String get doneReady;
+
+  /// No description provided for @doneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All set'**
+  String get doneTitle;
+
+  /// No description provided for @doneWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 wallet} other{{count} wallets}}, Total assets {amount}'**
+  String doneWallets(int count, String amount);
+
+  /// No description provided for @donePockets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pocket} other{{count} pockets}}'**
+  String donePockets(int count);
+
+  /// No description provided for @doneBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 budget} other{{count} budgets}}'**
+  String doneBudgets(int count);
+
+  /// No description provided for @doneNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved to the server yet: a page reload means filling it in again.'**
+  String get doneNotSaved;
+
+  /// No description provided for @doneHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Home'**
+  String get doneHome;
 }
 
 class _AppLocalizationsDelegate

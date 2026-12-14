@@ -224,4 +224,324 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hintName => 'Nickname';
+
+  @override
+  String setupStep(int step) {
+    return 'Step $step of 5';
+  }
+
+  @override
+  String get setupIncomeTitle => 'Two things first';
+
+  @override
+  String get setupCurrency => 'Main currency';
+
+  @override
+  String get setupPayday => 'Payday';
+
+  @override
+  String get freqMonthly => 'Monthly';
+
+  @override
+  String get freqBiweekly => 'Every 2 weeks';
+
+  @override
+  String get freqWeekly => 'Weekly';
+
+  @override
+  String get freqDaily => 'Daily';
+
+  @override
+  String get setupMonthDay => 'Payday date';
+
+  @override
+  String get setupWeekday => 'Payday weekday';
+
+  @override
+  String get setupNextDate => 'Nearest payday';
+
+  @override
+  String get setupPickDate => 'Pick a date';
+
+  @override
+  String get next => 'Continue';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get walletsTitle => 'Wallets you use';
+
+  @override
+  String get walletsSubtitle =>
+      'Add them all now. Start with the ones you use most.';
+
+  @override
+  String get walletsAddFirst => 'Add your first wallet';
+
+  @override
+  String get walletsAdd => 'Add wallet';
+
+  @override
+  String get walletsAddMore => 'Add another wallet';
+
+  @override
+  String get walletsTotal => 'Total assets';
+
+  @override
+  String walletsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wallets',
+      one: '1 wallet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String walletsLimit(int max) {
+    return 'You can have at most $max wallets and pockets.';
+  }
+
+  @override
+  String get walletPickTitle => 'Choose a wallet';
+
+  @override
+  String get walletSearch => 'Search a bank or e-wallet';
+
+  @override
+  String get walletFilterAll => 'All';
+
+  @override
+  String get walletTypeBank => 'Bank';
+
+  @override
+  String get walletTypeEwallet => 'E-wallet';
+
+  @override
+  String get walletTypeCash => 'Cash';
+
+  @override
+  String get walletPopular => 'Most used';
+
+  @override
+  String get walletOthers => 'Others';
+
+  @override
+  String get walletNoMatch => 'Nothing found.';
+
+  @override
+  String get walletDefaultName => 'Main';
+
+  @override
+  String get walletBalance => 'Current balance';
+
+  @override
+  String get walletCurrency => 'Currency';
+
+  @override
+  String get walletBudgeted => 'Include in budget';
+
+  @override
+  String walletBudgetedOff(String currency) {
+    return 'Only $currency wallets can be budgeted.';
+  }
+
+  @override
+  String walletNameTaken(String institution) {
+    return '$institution already has a wallet with this name.';
+  }
+
+  @override
+  String walletBalanceMax(String amount) {
+    return 'At most $amount.';
+  }
+
+  @override
+  String get walletDelete => 'Delete wallet';
+
+  @override
+  String get pocketsTitle => 'Split wallets into pockets?';
+
+  @override
+  String get pocketsSubtitle =>
+      'Like the pockets in banking apps. Turn it on only for wallets you really split.';
+
+  @override
+  String get pocketsSingle => 'One pocket. You can split it later.';
+
+  @override
+  String get pocketDefaultDaily => 'Daily';
+
+  @override
+  String get pocketDefaultSavings => 'Savings';
+
+  @override
+  String pocketNumbered(int number) {
+    return 'Pocket $number';
+  }
+
+  @override
+  String get pocketName => 'Pocket name';
+
+  @override
+  String get pocketAmount => 'Amount in pocket';
+
+  @override
+  String get pocketAdd => 'Another pocket';
+
+  @override
+  String get pocketRemove => 'Remove pocket';
+
+  @override
+  String pocketLeft(String amount) {
+    return '$amount left to split.';
+  }
+
+  @override
+  String pocketOver(String amount) {
+    return '$amount too much.';
+  }
+
+  @override
+  String get pocketNameTaken => 'This pocket name is already used.';
+
+  @override
+  String get budgetsTitle => 'What is the money for?';
+
+  @override
+  String get budgetsNone =>
+      'No wallet is included in budgets yet. Just continue.';
+
+  @override
+  String get budgetFood => 'Food';
+
+  @override
+  String get budgetTransport => 'Transport';
+
+  @override
+  String get budgetInternet => 'Internet';
+
+  @override
+  String get budgetFun => 'Entertainment';
+
+  @override
+  String get budgetUntilPayday => 'Limit, until payday';
+
+  @override
+  String budgetBillDay(int day) {
+    return 'Bill, monthly on day $day';
+  }
+
+  @override
+  String get budgetMonthly => 'Limit, monthly';
+
+  @override
+  String get budgetOther => 'Another budget';
+
+  @override
+  String get budgetName => 'Budget name';
+
+  @override
+  String get budgetAmount => 'Amount';
+
+  @override
+  String get budgetDay => 'Due day, 1 to 31';
+
+  @override
+  String get budgetDayInvalid => 'Enter a day from 1 to 31.';
+
+  @override
+  String get budgetNameTaken => 'This name is already used.';
+
+  @override
+  String budgetOverFree(String amount) {
+    return 'Only $amount is left.';
+  }
+
+  @override
+  String get budgetRemove => 'Remove budget';
+
+  @override
+  String get freeFunds => 'Free Funds';
+
+  @override
+  String freeFundsIn(String place) {
+    return 'Free Funds in $place';
+  }
+
+  @override
+  String freeFundsAmount(String amount) {
+    return 'Free Funds $amount';
+  }
+
+  @override
+  String get reviewTitle => 'Your money, laid out';
+
+  @override
+  String reviewPocket(String name) {
+    return 'Pocket $name';
+  }
+
+  @override
+  String get reviewNoPocket => 'no pockets';
+
+  @override
+  String get reviewHint => 'You can change this any time from the Wallet tab.';
+
+  @override
+  String get reviewSave => 'Save and start';
+
+  @override
+  String get donePercent => '100%';
+
+  @override
+  String get doneReady => 'ready';
+
+  @override
+  String get doneTitle => 'All set';
+
+  @override
+  String doneWallets(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wallets',
+      one: '1 wallet',
+    );
+    return '$_temp0, Total assets $amount';
+  }
+
+  @override
+  String donePockets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pockets',
+      one: '1 pocket',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doneBudgets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count budgets',
+      one: '1 budget',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get doneNotSaved =>
+      'Not saved to the server yet: a page reload means filling it in again.';
+
+  @override
+  String get doneHome => 'Go to Home';
 }
