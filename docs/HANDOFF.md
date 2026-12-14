@@ -130,6 +130,27 @@ Ditunda dengan sengaja:
 | Angka periode akun di header detail (ADR-0018 R5) | tiket setelah TKT-33 (belum dijadwalkan) | ADR-0018 masih Proposed |
 | Layar Flutter accounts | Bersama TKT-07 | Tidak terjangkau sebelum onboarding; container tanpa Flutter dan Dart |
 
+## TKT-09: yang perlu kamu review, dan yang ditunda
+
+Branch `tkt-09-envelopes` (dari `main`), belum di-push. `make lint test` lulus di Mac pada 2026-12-14.
+
+Review baris demi baris:
+
+- `apps/api/db/migrations/00005_envelopes.sql`: trigger `users_free_funds` (Dana Bebas untuk setiap user, jalur apa pun) dan backfill user lama.
+- `apps/api/internal/envelope/update.go`, `Archive`: mengunci semua akun user (urut id) sebelum baris envelope.
+- `apps/api/internal/account/update.go`, `checkCellsEmpty`, dan pemakaiannya di `archive.go`.
+
+Untuk TKT-10 (ledger): setelah mengunci akun, baca ulang `envelopes.is_archived`; arsip Budget mengandalkan itu.
+
+Ditunda dengan sengaja:
+
+| Hal | Ditunda ke | Alasan |
+| --- | --- | --- |
+| `default_category_id` | tiket yang membuat `categories` | Tabelnya belum ada |
+| Terpakai per periode, kontribusi wajib (BR-29), ringkasan riwayat | TKT-13 | Butuh posting dan periode pemasukan |
+| `POST /envelopes/reorder` (FR-ENV-07, prioritas C) | belum dijadwalkan | `sortOrder` sudah bisa di-PATCH |
+| Foreign key komposit sel ke user (seperti di `accounts`) | keputusan review | Skema mengikuti spec 8.3; hanya ledger yang menulis sel |
+
 ## Lingkungan lokal (Mac owner)
 
 - DB: `make dev-db` (Postgres 16 di localhost:5433). `infra/.env` butuh `JWT_SECRET` (`openssl rand -base64 48`) dan `POSTGRES_PASSWORD`.
