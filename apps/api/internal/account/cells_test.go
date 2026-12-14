@@ -73,3 +73,40 @@ func TestArchiveAndToggle_NeedZeroCells(t *testing.T) {
 		t.Errorf("toggle: %v, want ErrAccountNotEmpty", err)
 	}
 }
+
+// INV-9: a Wallet that takes its first Pocket must hold nothing, in cells too.
+func TestCreatePocket_NeedsEmptyWalletCells(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	ctx := context.Background()
+	a, err := svc.Create(ctx, uid, walletInput("Jago"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cells(t, pool, uid, a.ID)
+
+	_, err = svc.Create(ctx, uid, account.CreateInput{Name: "Harian", ParentID: &a.ID})
+	if !errors.Is(err, account.ErrAccountNotEmpty) {
+		t.Fatalf("err = %v, want ErrAccountNotEmpty", err)
+	}
+}
+
+// The money of one Pocket does not stop the next one.
+func TestCreatePocket_AllowsMoneyInSiblings(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	ctx := context.Background()
+	a, err := svc.Create(ctx, uid, walletInput("Jago"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := svc.Create(ctx, uid, account.CreateInput{Name: "Harian", ParentID: &a.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cells(t, pool, uid, first.ID)
+
+	if _, err := svc.Create(ctx, uid, account.CreateInput{Name: "Tabungan", ParentID: &a.ID}); err != nil {
+		t.Fatal(err)
+	}
+}

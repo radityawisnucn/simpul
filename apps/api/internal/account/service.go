@@ -181,6 +181,13 @@ func lockParent(ctx context.Context, q *store.Queries, userID, parentID uuid.UUI
 		case r.BalanceMinor != 0:
 			return store.Account{}, ErrAccountNotEmpty
 		}
+		used, err := q.AccountHasNonZeroCell(ctx, store.AccountHasNonZeroCellParams{UserID: userID, AccountID: parentID})
+		if err != nil {
+			return store.Account{}, fmt.Errorf("check parent cells: %w", err)
+		}
+		if used {
+			return store.Account{}, ErrAccountNotEmpty
+		}
 		return r, nil
 	}
 	return store.Account{}, ErrNotFound
