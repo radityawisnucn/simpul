@@ -15,13 +15,21 @@ import 'package:simpul_api/src/date_serializer.dart';
 import 'package:simpul_api/src/model/date.dart';
 
 import 'package:simpul_api/src/model/account.dart';
+import 'package:simpul_api/src/model/account_cell.dart';
 import 'package:simpul_api/src/model/account_create.dart';
 import 'package:simpul_api/src/model/account_group.dart';
 import 'package:simpul_api/src/model/account_list.dart';
 import 'package:simpul_api/src/model/account_type.dart';
 import 'package:simpul_api/src/model/account_update.dart';
+import 'package:simpul_api/src/model/budget_period.dart';
 import 'package:simpul_api/src/model/currency.dart';
 import 'package:simpul_api/src/model/delete_account_request.dart';
+import 'package:simpul_api/src/model/envelope.dart';
+import 'package:simpul_api/src/model/envelope_cell.dart';
+import 'package:simpul_api/src/model/envelope_create.dart';
+import 'package:simpul_api/src/model/envelope_kind.dart';
+import 'package:simpul_api/src/model/envelope_list.dart';
+import 'package:simpul_api/src/model/envelope_update.dart';
 import 'package:simpul_api/src/model/field_error.dart';
 import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
@@ -41,13 +49,21 @@ part 'serializers.g.dart';
 
 @SerializersFor([
   Account,
+  AccountCell,
   AccountCreate,
   AccountGroup,
   AccountList,
   AccountType,
   AccountUpdate,
+  BudgetPeriod,
   Currency,
   DeleteAccountRequest,
+  Envelope,
+  EnvelopeCell,
+  EnvelopeCreate,
+  EnvelopeKind,
+  EnvelopeList,
+  EnvelopeUpdate,
   FieldError,
   GoogleRequest,
   HealthStatus,
@@ -65,8 +81,20 @@ part 'serializers.g.dart';
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Envelope)]),
+        () => ListBuilder<Envelope>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(EnvelopeCell)]),
+        () => ListBuilder<EnvelopeCell>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(FieldError)]),
         () => ListBuilder<FieldError>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AccountCell)]),
+        () => ListBuilder<AccountCell>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Money)]),
