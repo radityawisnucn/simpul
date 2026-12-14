@@ -15,8 +15,9 @@ ORDER BY is_system DESC, sort_order, created_at, id;
 -- name: GetEnvelope :one
 SELECT * FROM envelopes WHERE user_id = $1 AND id = $2;
 
+-- NO KEY UPDATE lets a new cell's foreign key check through.
 -- name: LockEnvelope :one
-SELECT * FROM envelopes WHERE user_id = $1 AND id = $2 FOR UPDATE;
+SELECT * FROM envelopes WHERE user_id = $1 AND id = $2 FOR NO KEY UPDATE;
 
 -- The caller holds the row lock and has checked the version.
 -- name: UpdateEnvelope :one

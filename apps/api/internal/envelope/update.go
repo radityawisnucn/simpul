@@ -120,11 +120,14 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 	return out[0], nil
 }
 
-// Archive needs every cell at zero (BR-12). It locks the user's accounts first, in the
-// ledger's order, so a posting in flight is seen. The ledger must re-read is_archived
-// after it has its account locks.
+// Archive needs every cell at zero (BR-12). It locks the user row, so no account appears
+// meanwhile, then every account in the ledger's order, so a posting in flight is seen.
+// The ledger must re-read is_archived after it has its account locks.
 func (s *Service) Archive(ctx context.Context, userID, id uuid.UUID) error {
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
+			return fmt.Errorf("lock user: %w", err)
+		}
 		if _, err := q.LockUserAccounts(ctx, userID); err != nil {
 			return fmt.Errorf("lock accounts: %w", err)
 		}

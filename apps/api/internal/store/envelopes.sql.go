@@ -233,7 +233,7 @@ func (q *Queries) ListEnvelopes(ctx context.Context, arg ListEnvelopesParams) ([
 }
 
 const lockEnvelope = `-- name: LockEnvelope :one
-SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at FROM envelopes WHERE user_id = $1 AND id = $2 FOR UPDATE
+SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at FROM envelopes WHERE user_id = $1 AND id = $2 FOR NO KEY UPDATE
 `
 
 type LockEnvelopeParams struct {
@@ -241,6 +241,7 @@ type LockEnvelopeParams struct {
 	ID     uuid.UUID
 }
 
+// NO KEY UPDATE lets a new cell's foreign key check through.
 func (q *Queries) LockEnvelope(ctx context.Context, arg LockEnvelopeParams) (Envelope, error) {
 	row := q.db.QueryRow(ctx, lockEnvelope, arg.UserID, arg.ID)
 	var i Envelope

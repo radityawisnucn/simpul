@@ -100,7 +100,8 @@ const lockUserForAccountLimit = `-- name: LockUserForAccountLimit :exec
 SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE
 `
 
-// Serialises the account limit check. NO KEY UPDATE lets foreign key checks (KEY SHARE) through,
+// Serialises the per-user limit checks and envelope archive against account creation.
+// NO KEY UPDATE lets foreign key checks (KEY SHARE) through,
 // so a transaction already holding account locks cannot deadlock with it.
 func (q *Queries) LockUserForAccountLimit(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockUserForAccountLimit, id)

@@ -387,3 +387,58 @@ func TestArchive_WaitsForAPostingInFlight(t *testing.T) {
 		t.Fatalf("after commit: %v, want ErrNotEmpty", err)
 	}
 }
+
+// An account created after archive locked the others could still take money: archive must hold
+// the user lock that account creation takes.
+func TestArchive_WaitsForAnAccountBeingCreated(t *testing.T) {
+	s, pool := setup(t)
+	uid := newUser(t, pool, false)
+	ctx := context.Background()
+	e := mustCreate(t, s, uid, limitInput("Makan"))
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE`, uid); err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- s.Archive(ctx, uid, e.ID) }()
+	select {
+	case err := <-done:
+		t.Fatalf("archive did not wait for the user lock: %v", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A new cell takes a key share lock on its envelope; renaming must not queue behind it.
+func TestUpdate_DoesNotBlockNewCells(t *testing.T) {
+	s, pool := setup(t)
+	uid := newUser(t, pool, false)
+	ctx := context.Background()
+	e := mustCreate(t, s, uid, limitInput("Makan"))
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT id FROM envelopes WHERE id = $1 FOR KEY SHARE`, e.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	soon, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if _, err := s.Update(soon, uid, e.ID, envelope.UpdateInput{Version: e.Version, Name: ptr("Jajan")}); err != nil {
+		t.Fatalf("update waited behind a key share lock: %v", err)
+	}
+}
