@@ -24,6 +24,45 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AccountType.
+const (
+	BANK    AccountType = "BANK"
+	CASH    AccountType = "CASH"
+	EWALLET AccountType = "EWALLET"
+)
+
+// Valid indicates whether the value is a known member of the AccountType enum.
+func (e AccountType) Valid() bool {
+	switch e {
+	case BANK:
+		return true
+	case CASH:
+		return true
+	case EWALLET:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Currency.
+const (
+	CurrencyIDR Currency = "IDR"
+	CurrencyUSD Currency = "USD"
+)
+
+// Valid indicates whether the value is a known member of the Currency enum.
+func (e Currency) Valid() bool {
+	switch e {
+	case CurrencyIDR:
+		return true
+	case CurrencyUSD:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatusStatus.
 const (
 	Ok HealthStatusStatus = "ok"
@@ -41,16 +80,16 @@ func (e HealthStatusStatus) Valid() bool {
 
 // Defines values for MeBaseCurrency.
 const (
-	IDR MeBaseCurrency = "IDR"
-	USD MeBaseCurrency = "USD"
+	MeBaseCurrencyIDR MeBaseCurrency = "IDR"
+	MeBaseCurrencyUSD MeBaseCurrency = "USD"
 )
 
 // Valid indicates whether the value is a known member of the MeBaseCurrency enum.
 func (e MeBaseCurrency) Valid() bool {
 	switch e {
-	case IDR:
+	case MeBaseCurrencyIDR:
 		return true
-	case USD:
+	case MeBaseCurrencyUSD:
 		return true
 	default:
 		return false
@@ -150,6 +189,96 @@ func (e XClientRequired) Valid() bool {
 	case XClientRequiredAndroid:
 		return true
 	case XClientRequiredWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListAccountsParamsXClient.
+const (
+	ListAccountsParamsXClientAndroid ListAccountsParamsXClient = "android"
+	ListAccountsParamsXClientWeb     ListAccountsParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the ListAccountsParamsXClient enum.
+func (e ListAccountsParamsXClient) Valid() bool {
+	switch e {
+	case ListAccountsParamsXClientAndroid:
+		return true
+	case ListAccountsParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateAccountParamsXClient.
+const (
+	CreateAccountParamsXClientAndroid CreateAccountParamsXClient = "android"
+	CreateAccountParamsXClientWeb     CreateAccountParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateAccountParamsXClient enum.
+func (e CreateAccountParamsXClient) Valid() bool {
+	switch e {
+	case CreateAccountParamsXClientAndroid:
+		return true
+	case CreateAccountParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetAccountParamsXClient.
+const (
+	GetAccountParamsXClientAndroid GetAccountParamsXClient = "android"
+	GetAccountParamsXClientWeb     GetAccountParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the GetAccountParamsXClient enum.
+func (e GetAccountParamsXClient) Valid() bool {
+	switch e {
+	case GetAccountParamsXClientAndroid:
+		return true
+	case GetAccountParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateAccountParamsXClient.
+const (
+	UpdateAccountParamsXClientAndroid UpdateAccountParamsXClient = "android"
+	UpdateAccountParamsXClientWeb     UpdateAccountParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateAccountParamsXClient enum.
+func (e UpdateAccountParamsXClient) Valid() bool {
+	switch e {
+	case UpdateAccountParamsXClientAndroid:
+		return true
+	case UpdateAccountParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ArchiveAccountParamsXClient.
+const (
+	ArchiveAccountParamsXClientAndroid ArchiveAccountParamsXClient = "android"
+	ArchiveAccountParamsXClientWeb     ArchiveAccountParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the ArchiveAccountParamsXClient enum.
+func (e ArchiveAccountParamsXClient) Valid() bool {
+	switch e {
+	case ArchiveAccountParamsXClientAndroid:
+		return true
+	case ArchiveAccountParamsXClientWeb:
 		return true
 	default:
 		return false
@@ -354,6 +483,74 @@ func (e DeleteMeParamsXClient) Valid() bool {
 	}
 }
 
+// Account defines model for Account.
+type Account struct {
+	Balance         Money               `json:"balance"`
+	Color           string              `json:"color"`
+	CreatedAt       time.Time           `json:"createdAt"`
+	Currency        Currency            `json:"currency"`
+	Id              openapi_types.UUID  `json:"id"`
+	InstitutionCode *string             `json:"institutionCode"`
+	InstitutionName string              `json:"institutionName"`
+	IsArchived      bool                `json:"isArchived"`
+	IsBudgeted      bool                `json:"isBudgeted"`
+	Name            string              `json:"name"`
+	ParentAccountId *openapi_types.UUID `json:"parentAccountId"`
+
+	// Pockets Pockets of a Wallet, active only unless the list is asked with includeArchived; omitted on a Pocket and on a Wallet without Pockets.
+	Pockets   *[]Account  `json:"pockets,omitempty"`
+	SortOrder int32       `json:"sortOrder"`
+	Type      AccountType `json:"type"`
+	Version   int         `json:"version"`
+}
+
+// AccountCreate defines model for AccountCreate.
+type AccountCreate struct {
+	Color           *string             `json:"color,omitempty"`
+	Currency        *Currency           `json:"currency,omitempty"`
+	InstitutionCode *string             `json:"institutionCode,omitempty"`
+	InstitutionName *string             `json:"institutionName,omitempty"`
+	IsBudgeted      *bool               `json:"isBudgeted,omitempty"`
+	Name            string              `json:"name"`
+	ParentAccountId *openapi_types.UUID `json:"parentAccountId,omitempty"`
+	Type            *AccountType        `json:"type,omitempty"`
+}
+
+// AccountGroup defines model for AccountGroup.
+type AccountGroup struct {
+	Accounts        []Account `json:"accounts"`
+	InstitutionCode *string   `json:"institutionCode"`
+	InstitutionName string    `json:"institutionName"`
+
+	// Subtotals One Money per currency, Wallets only.
+	Subtotals []Money `json:"subtotals"`
+}
+
+// AccountList defines model for AccountList.
+type AccountList struct {
+	Groups []AccountGroup `json:"groups"`
+
+	// Totals One Money per currency, Wallets only.
+	Totals []Money `json:"totals"`
+}
+
+// AccountType defines model for AccountType.
+type AccountType string
+
+// AccountUpdate Partial update; all fields except version are optional. institutionName without institutionCode clears the Wallet's institutionCode to null; send both to keep a code. institutionCode without institutionName is 400 REQUIRED on institutionName.
+type AccountUpdate struct {
+	Color           *string `json:"color,omitempty"`
+	InstitutionCode *string `json:"institutionCode,omitempty"`
+	InstitutionName *string `json:"institutionName,omitempty"`
+	IsBudgeted      *bool   `json:"isBudgeted,omitempty"`
+	Name            *string `json:"name,omitempty"`
+	SortOrder       *int32  `json:"sortOrder,omitempty"`
+	Version         *int64  `json:"version"`
+}
+
+// Currency defines model for Currency.
+type Currency string
+
 // DeleteAccountRequest defines model for DeleteAccountRequest.
 type DeleteAccountRequest struct {
 	GoogleIdToken *string `json:"googleIdToken,omitempty"`
@@ -362,7 +559,7 @@ type DeleteAccountRequest struct {
 
 // FieldError defines model for FieldError.
 type FieldError struct {
-	// Code Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON. Not an enum so clients keep accepting codes added later.
+	// Code Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON, NOT_ALLOWED (the field may not be sent for this resource, e.g. a Pocket's currency), NOT_A_WALLET (parentAccountId names a Pocket, not a Wallet). Not an enum so clients keep accepting codes added later.
 	Code string `json:"code"`
 
 	// Field Request field name (e.g. email, password, displayName), or the header name X-Client when that header is missing or invalid.
@@ -420,6 +617,12 @@ type MeLocale string
 
 // MeRole defines model for Me.Role.
 type MeRole string
+
+// Money defines model for Money.
+type Money struct {
+	AmountMinor int64    `json:"amountMinor"`
+	Currency    Currency `json:"currency"`
+}
 
 // PasswordChangeRequest defines model for PasswordChangeRequest.
 type PasswordChangeRequest struct {
@@ -482,11 +685,61 @@ type Session struct {
 	User         Me      `json:"user"`
 }
 
+// AccountId defines model for AccountId.
+type AccountId = openapi_types.UUID
+
 // XClient defines model for XClient.
 type XClient string
 
 // XClientRequired defines model for XClientRequired.
 type XClientRequired string
+
+// ListAccountsParams defines parameters for ListAccounts.
+type ListAccountsParams struct {
+	IncludeArchived *bool `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
+
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *ListAccountsParamsXClient `json:"X-Client,omitempty"`
+}
+
+// ListAccountsParamsXClient defines parameters for ListAccounts.
+type ListAccountsParamsXClient string
+
+// CreateAccountParams defines parameters for CreateAccount.
+type CreateAccountParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *CreateAccountParamsXClient `json:"X-Client,omitempty"`
+}
+
+// CreateAccountParamsXClient defines parameters for CreateAccount.
+type CreateAccountParamsXClient string
+
+// GetAccountParams defines parameters for GetAccount.
+type GetAccountParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *GetAccountParamsXClient `json:"X-Client,omitempty"`
+}
+
+// GetAccountParamsXClient defines parameters for GetAccount.
+type GetAccountParamsXClient string
+
+// UpdateAccountParams defines parameters for UpdateAccount.
+type UpdateAccountParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *UpdateAccountParamsXClient `json:"X-Client,omitempty"`
+}
+
+// UpdateAccountParamsXClient defines parameters for UpdateAccount.
+type UpdateAccountParamsXClient string
+
+// ArchiveAccountParams defines parameters for ArchiveAccount.
+type ArchiveAccountParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *ArchiveAccountParamsXClient `json:"X-Client,omitempty"`
+}
+
+// ArchiveAccountParamsXClient defines parameters for ArchiveAccount.
+type ArchiveAccountParamsXClient string
 
 // PostAuthDemoParams defines parameters for PostAuthDemo.
 type PostAuthDemoParams struct {
@@ -587,6 +840,12 @@ type DeleteMeParams struct {
 // DeleteMeParamsXClient defines parameters for DeleteMe.
 type DeleteMeParamsXClient string
 
+// CreateAccountJSONRequestBody defines body for CreateAccount for application/json ContentType.
+type CreateAccountJSONRequestBody = AccountCreate
+
+// UpdateAccountJSONRequestBody defines body for UpdateAccount for application/json ContentType.
+type UpdateAccountJSONRequestBody = AccountUpdate
+
 // PostAuthGoogleJSONRequestBody defines body for PostAuthGoogle for application/json ContentType.
 type PostAuthGoogleJSONRequestBody = GoogleRequest
 
@@ -616,6 +875,21 @@ type DeleteMeJSONRequestBody = DeleteAccountRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ListAccounts List Wallets grouped by institution, Pockets nested
+	// (GET /accounts)
+	ListAccounts(c *gin.Context, params ListAccountsParams)
+	// CreateAccount Create a Wallet or a Pocket
+	// (POST /accounts)
+	CreateAccount(c *gin.Context, params CreateAccountParams)
+	// GetAccount One account
+	// (GET /accounts/{id})
+	GetAccount(c *gin.Context, id AccountId, params GetAccountParams)
+	// UpdateAccount Update account metadata
+	// (PATCH /accounts/{id})
+	UpdateAccount(c *gin.Context, id AccountId, params UpdateAccountParams)
+	// ArchiveAccount Archive an account (a Wallet archives its Pockets too)
+	// (POST /accounts/{id}/archive)
+	ArchiveAccount(c *gin.Context, id AccountId, params ArchiveAccountParams)
 	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours
 	// (POST /auth/demo)
 	PostAuthDemo(c *gin.Context, params PostAuthDemoParams)
@@ -665,6 +939,241 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(c *gin.Context)
+
+// ListAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListAccounts(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAccountsParams
+
+	// ------------- Optional query parameter "includeArchived" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includeArchived", c.Request.URL.Query(), &params.IncludeArchived, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter includeArchived: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient ListAccountsParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListAccounts(c, params)
+}
+
+// CreateAccount operation middleware
+func (siw *ServerInterfaceWrapper) CreateAccount(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient CreateAccountParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateAccount(c, params)
+}
+
+// GetAccount operation middleware
+func (siw *ServerInterfaceWrapper) GetAccount(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient GetAccountParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetAccount(c, id, params)
+}
+
+// UpdateAccount operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAccount(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient UpdateAccountParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateAccount(c, id, params)
+}
+
+// ArchiveAccount operation middleware
+func (siw *ServerInterfaceWrapper) ArchiveAccount(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ArchiveAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient ArchiveAccountParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ArchiveAccount(c, id, params)
+}
 
 // PostAuthDemo operation middleware
 func (siw *ServerInterfaceWrapper) PostAuthDemo(c *gin.Context) {
@@ -1193,6 +1702,11 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/auth/me", wrapper.GetAuthMe)
 	router.DELETE(options.BaseURL+"/me", wrapper.DeleteMe)
 	router.POST(options.BaseURL+"/auth/demo", wrapper.PostAuthDemo)
+	router.GET(options.BaseURL+"/accounts", wrapper.ListAccounts)
+	router.POST(options.BaseURL+"/accounts", wrapper.CreateAccount)
+	router.GET(options.BaseURL+"/accounts/:id", wrapper.GetAccount)
+	router.PATCH(options.BaseURL+"/accounts/:id", wrapper.UpdateAccount)
+	router.POST(options.BaseURL+"/accounts/:id/archive", wrapper.ArchiveAccount)
 }
 
 type ProblemResponseHeaders struct {
@@ -1212,6 +1726,738 @@ type SessionJSONResponse struct {
 	Body Session
 
 	Headers SessionResponseHeaders
+}
+
+type ListAccountsRequestObject struct {
+	Params ListAccountsParams
+}
+
+type ListAccountsResponseObject interface {
+	VisitListAccountsResponse(w http.ResponseWriter) error
+}
+
+type ListAccounts200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ListAccounts200JSONResponse struct {
+	Body    AccountList
+	Headers ListAccounts200ResponseHeaders
+}
+
+func (response ListAccounts200JSONResponse) VisitListAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccounts401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccounts401ApplicationProblemPlusJSONResponse) VisitListAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccounts403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ListAccounts403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ListAccounts403ResponseHeaders
+}
+
+func (response ListAccounts403ApplicationProblemPlusJSONResponse) VisitListAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountRequestObject struct {
+	Params CreateAccountParams
+	Body   *CreateAccountJSONRequestBody
+}
+
+type CreateAccountResponseObject interface {
+	VisitCreateAccountResponse(w http.ResponseWriter) error
+}
+
+type CreateAccount201ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateAccount201JSONResponse struct {
+	Body    Account
+	Headers CreateAccount201ResponseHeaders
+}
+
+func (response CreateAccount201JSONResponse) VisitCreateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccount400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccount400ApplicationProblemPlusJSONResponse) VisitCreateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccount401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateAccount401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateAccount401ResponseHeaders
+}
+
+func (response CreateAccount401ApplicationProblemPlusJSONResponse) VisitCreateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccount403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateAccount403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateAccount403ResponseHeaders
+}
+
+func (response CreateAccount403ApplicationProblemPlusJSONResponse) VisitCreateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccount404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateAccount404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateAccount404ResponseHeaders
+}
+
+func (response CreateAccount404ApplicationProblemPlusJSONResponse) VisitCreateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccount409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateAccount409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateAccount409ResponseHeaders
+}
+
+func (response CreateAccount409ApplicationProblemPlusJSONResponse) VisitCreateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountRequestObject struct {
+	Id     AccountId `json:"id"`
+	Params GetAccountParams
+}
+
+type GetAccountResponseObject interface {
+	VisitGetAccountResponse(w http.ResponseWriter) error
+}
+
+type GetAccount200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetAccount200JSONResponse struct {
+	Body    Account
+	Headers GetAccount200ResponseHeaders
+}
+
+func (response GetAccount200JSONResponse) VisitGetAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccount401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccount401ApplicationProblemPlusJSONResponse) VisitGetAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccount403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetAccount403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetAccount403ResponseHeaders
+}
+
+func (response GetAccount403ApplicationProblemPlusJSONResponse) VisitGetAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccount404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetAccount404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetAccount404ResponseHeaders
+}
+
+func (response GetAccount404ApplicationProblemPlusJSONResponse) VisitGetAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAccountRequestObject struct {
+	Id     AccountId `json:"id"`
+	Params UpdateAccountParams
+	Body   *UpdateAccountJSONRequestBody
+}
+
+type UpdateAccountResponseObject interface {
+	VisitUpdateAccountResponse(w http.ResponseWriter) error
+}
+
+type UpdateAccount200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type UpdateAccount200JSONResponse struct {
+	Body    Account
+	Headers UpdateAccount200ResponseHeaders
+}
+
+func (response UpdateAccount200JSONResponse) VisitUpdateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAccount400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateAccount400ApplicationProblemPlusJSONResponse) VisitUpdateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAccount401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type UpdateAccount401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers UpdateAccount401ResponseHeaders
+}
+
+func (response UpdateAccount401ApplicationProblemPlusJSONResponse) VisitUpdateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAccount403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type UpdateAccount403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers UpdateAccount403ResponseHeaders
+}
+
+func (response UpdateAccount403ApplicationProblemPlusJSONResponse) VisitUpdateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAccount404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type UpdateAccount404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers UpdateAccount404ResponseHeaders
+}
+
+func (response UpdateAccount404ApplicationProblemPlusJSONResponse) VisitUpdateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAccount409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type UpdateAccount409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers UpdateAccount409ResponseHeaders
+}
+
+func (response UpdateAccount409ApplicationProblemPlusJSONResponse) VisitUpdateAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveAccountRequestObject struct {
+	Id     AccountId `json:"id"`
+	Params ArchiveAccountParams
+}
+
+type ArchiveAccountResponseObject interface {
+	VisitArchiveAccountResponse(w http.ResponseWriter) error
+}
+
+type ArchiveAccount204ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ArchiveAccount204Response struct {
+	Headers ArchiveAccount204ResponseHeaders
+}
+
+func (response ArchiveAccount204Response) VisitArchiveAccountResponse(w http.ResponseWriter) error {
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+type ArchiveAccount401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveAccount401ApplicationProblemPlusJSONResponse) VisitArchiveAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveAccount403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ArchiveAccount403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ArchiveAccount403ResponseHeaders
+}
+
+func (response ArchiveAccount403ApplicationProblemPlusJSONResponse) VisitArchiveAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveAccount404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ArchiveAccount404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ArchiveAccount404ResponseHeaders
+}
+
+func (response ArchiveAccount404ApplicationProblemPlusJSONResponse) VisitArchiveAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveAccount409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ArchiveAccount409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ArchiveAccount409ResponseHeaders
+}
+
+func (response ArchiveAccount409ApplicationProblemPlusJSONResponse) VisitArchiveAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type PostAuthDemoRequestObject struct {
@@ -2407,6 +3653,21 @@ func (response DeleteMe403ApplicationProblemPlusJSONResponse) VisitDeleteMeRespo
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// ListAccounts List Wallets grouped by institution, Pockets nested
+	// (GET /accounts)
+	ListAccounts(ctx context.Context, request ListAccountsRequestObject) (ListAccountsResponseObject, error)
+	// CreateAccount Create a Wallet or a Pocket
+	// (POST /accounts)
+	CreateAccount(ctx context.Context, request CreateAccountRequestObject) (CreateAccountResponseObject, error)
+	// GetAccount One account
+	// (GET /accounts/{id})
+	GetAccount(ctx context.Context, request GetAccountRequestObject) (GetAccountResponseObject, error)
+	// UpdateAccount Update account metadata
+	// (PATCH /accounts/{id})
+	UpdateAccount(ctx context.Context, request UpdateAccountRequestObject) (UpdateAccountResponseObject, error)
+	// ArchiveAccount Archive an account (a Wallet archives its Pockets too)
+	// (POST /accounts/{id}/archive)
+	ArchiveAccount(ctx context.Context, request ArchiveAccountRequestObject) (ArchiveAccountResponseObject, error)
 	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours
 	// (POST /auth/demo)
 	PostAuthDemo(ctx context.Context, request PostAuthDemoRequestObject) (PostAuthDemoResponseObject, error)
@@ -2506,6 +3767,175 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictGinServerOptions
+}
+
+// ListAccounts operation middleware
+func (sh *strictHandler) ListAccounts(ctx *gin.Context, params ListAccountsParams) {
+	var request ListAccountsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListAccounts(ctx, request.(ListAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAccounts")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListAccountsResponseObject); ok {
+		if err := validResponse.VisitListAccountsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAccount operation middleware
+func (sh *strictHandler) CreateAccount(ctx *gin.Context, params CreateAccountParams) {
+	var request CreateAccountRequestObject
+
+	request.Params = params
+
+	var body CreateAccountJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateAccount(ctx, request.(CreateAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateAccountResponseObject); ok {
+		if err := validResponse.VisitCreateAccountResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAccount operation middleware
+func (sh *strictHandler) GetAccount(ctx *gin.Context, id AccountId, params GetAccountParams) {
+	var request GetAccountRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetAccount(ctx, request.(GetAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetAccountResponseObject); ok {
+		if err := validResponse.VisitGetAccountResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAccount operation middleware
+func (sh *strictHandler) UpdateAccount(ctx *gin.Context, id AccountId, params UpdateAccountParams) {
+	var request UpdateAccountRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body UpdateAccountJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.UpdateAccount(ctx, request.(UpdateAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateAccountResponseObject); ok {
+		if err := validResponse.VisitUpdateAccountResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ArchiveAccount operation middleware
+func (sh *strictHandler) ArchiveAccount(ctx *gin.Context, id AccountId, params ArchiveAccountParams) {
+	var request ArchiveAccountRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ArchiveAccount(ctx, request.(ArchiveAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ArchiveAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ArchiveAccountResponseObject); ok {
+		if err := validResponse.VisitArchiveAccountResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // PostAuthDemo operation middleware
@@ -3015,59 +4445,77 @@ func (sh *strictHandler) DeleteMe(ctx *gin.Context, params DeleteMeParams) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"at8UfSbLL8v/GwA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

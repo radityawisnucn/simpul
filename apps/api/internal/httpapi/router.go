@@ -19,6 +19,7 @@ type Deps struct {
 	// Ready reports whether the database is reachable (pool.Ping in main).
 	Ready        func(context.Context) error
 	Auth         AuthService
+	Accounts     AccountService
 	Tokens       AccessTokens
 	Demo         DemoStarter
 	CookieSecure bool // false only for local http (config.CookieSecure)
@@ -63,7 +64,7 @@ func NewRouter(deps Deps) *gin.Engine {
 	})
 	RegisterHandlersWithOptions(api, handler, GinServerOptions{
 		ErrorHandler: func(c *gin.Context, err error, _ int) { validationError(deps.Logger)(c, err) },
-		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), demoRateLimit(deps.DemoLimiter), requireUser(deps.Tokens)},
+		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), demoRateLimit(deps.DemoLimiter), requireUser(deps.Tokens), requireOnboarded(deps.Auth, deps.Logger)},
 	})
 	return r
 }

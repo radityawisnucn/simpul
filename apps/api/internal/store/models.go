@@ -11,6 +11,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Account struct {
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	ParentAccountID *uuid.UUID
+	Name            string
+	Type            string
+	InstitutionCode *string
+	InstitutionName string
+	Currency        string
+	IsBudgeted      bool
+	BalanceMinor    int64
+	Color           string
+	SortOrder       int32
+	IsArchived      bool
+	Version         int64
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
 type AuditLog struct {
 	ID        int64
 	UserID    *uuid.UUID

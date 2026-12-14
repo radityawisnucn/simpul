@@ -33,10 +33,10 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-04 | Google Sign-In | 03 | Google on Android and web, automatic linking, set password | M |
 | TKT-05 | Password reset and account deletion | 03 | OTP by Resend, reset, change password, delete account with purge flag | M |
 | TKT-06 | Demo workspace | 03 | demo start, hourly purge, demo start rate limit (BR-41 limits land with each table's ticket) | S |
-| TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 7-step wizard, atomic complete, route guards, draft persistence | L |
-| TKT-08 | Accounts | 03 | create, list grouped, detail, update, budgeted toggle, archive, demo limit (BR-41) | M |
-| TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells, demo limit (BR-41) | M |
-| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries, demo limit (BR-41); completes TC-API-038 "with journals" (demo purge removes an expired demo user that has journals; triggers allow the purge) | L |
+| TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 7-step wizard, atomic complete, route guards, draft persistence; checks `institutionCode` against the catalog on account create | L |
+| TKT-08 | Accounts | 03 | Wallet and Pocket (ADR-0020, D-69): create, list grouped with Pockets nested, detail, update, budgeted toggle, archive, onboarded guard (403 ONBOARDING_REQUIRED), demo limit of 20 accounts (BR-41). Not here: opening balance (TKT-10), cells in detail (TKT-09), history (TKT-13), converted totals (TKT-19), institution catalog check (TKT-07) | M |
+| TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells; account detail gains `cells`; archive and budgeted toggle also require every cell to be zero (INV-7, BR-11); demo limit of 15 envelopes (BR-41) | M |
+| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries; opening balance on account create; LedgerService rejects a posting to a Wallet that has Pockets (INV-9); turning a funded Wallet into one with Pockets moves its balance in one journal; demo limit of 500 journals; completes TC-API-038 "with journals" (demo purge removes an expired demo user that has journals; triggers allow the purge) | L |
 | TKT-11 | Transfers | 10 | envelope transfer, same-currency account transfer, review sheet, concurrency test, property test | L |
 | TKT-12 | Corrections | 10 | void, edit (amend), adjust balance, journal detail | M |
 | TKT-13 | History | 10 | journal list, filters, search, cursor, running balance | M |
@@ -45,7 +45,7 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals, demo limit (BR-41) | M |
 | TKT-17 | Reports (calendar cut, D-66) | 14, 19 | summary, cashflow, ratio card, foreign-currency conversion per journal date | M |
 | TKT-18 | Savings targets (streaks cut, D-66) | 14 | required contribution | S |
-| TKT-19 | FX | 11 | daily Frankfurter job with retries, 5-year backfill, /fx/latest, FX transfer, display toggle, net worth conversion | M |
+| TKT-19 | FX | 11 | daily Frankfurter job with retries, 5-year backfill, /fx/latest, FX transfer, display toggle, net worth conversion, converted grand total on `GET /accounts` (FR-ACC-02) | M |
 | TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, PnL, debts, demo limit (BR-41) | M |
 | TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness, demo limit (BR-41) | L |
 | TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |

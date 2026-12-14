@@ -30,7 +30,7 @@ erDiagram
 
 UUID primary keys (`gen_random_uuid()`), except `postings` and `audit_log` (bigint identity). `timestamptz` in UTC. Money columns end in `_minor` and are `bigint`. Decimals are `numeric(p,s)`. Every user-owned table has `user_id` with `ON DELETE CASCADE`, and every query filters by it. Names in snake_case; API in camelCase.
 
-### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit; later tables arrive in later migrations)
+### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08); later tables arrive in later migrations)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS citext;
@@ -103,6 +103,7 @@ CREATE TABLE categories (
 CREATE TABLE accounts (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id           uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  parent_account_id uuid,  -- ADR-0020 / D-69: set on a Pocket, null on a Wallet; one level only
   name              varchar(40) NOT NULL CHECK (length(trim(name)) >= 1),
   type              text NOT NULL CHECK (type IN ('BANK','EWALLET','CASH')),
   institution_code  varchar(40),
@@ -116,10 +117,17 @@ CREATE TABLE accounts (
   version           bigint NOT NULL DEFAULT 0,
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
-  CHECK (NOT is_archived OR balance_minor = 0)
+  CHECK (NOT is_archived OR balance_minor = 0),
+  CHECK (parent_account_id IS NULL OR parent_account_id <> id),
+  UNIQUE (id, user_id, currency, is_budgeted),
+  -- a Pocket has the same owner, currency and budgeted flag as its Wallet; a Wallet's flag change cascades to its Pockets
+  FOREIGN KEY (parent_account_id, user_id, currency, is_budgeted)
+    REFERENCES accounts (id, user_id, currency, is_budgeted) ON UPDATE CASCADE
 );
-CREATE UNIQUE INDEX ux_accounts_user_name ON accounts (user_id, lower(institution_name), lower(name)) WHERE NOT is_archived;
+CREATE UNIQUE INDEX ux_accounts_user_name ON accounts (user_id, lower(institution_name), lower(name)) WHERE NOT is_archived AND parent_account_id IS NULL;
+CREATE UNIQUE INDEX ux_accounts_pocket_name ON accounts (parent_account_id, lower(name)) WHERE NOT is_archived AND parent_account_id IS NOT NULL;
 CREATE INDEX ix_accounts_user ON accounts (user_id, sort_order) WHERE NOT is_archived;
+CREATE INDEX ix_accounts_parent ON accounts (parent_account_id) WHERE parent_account_id IS NOT NULL;
 
 CREATE TABLE envelopes (
   id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -319,7 +327,7 @@ CREATE TABLE audit_log (
 CREATE INDEX ix_audit_user_time ON audit_log (user_id, created_at DESC);
 ```
 
-Rules the database cannot express alone and the service enforces (each has a test): a budgeted account's currency equals the user's base currency (BR-11); postings on tracking accounts have no envelope and postings on budgeted accounts always have one (INV-5); a posting's currency equals its account's currency (INV-8).
+Rules the database cannot express alone and the service enforces (each has a test): a budgeted account's currency equals the user's base currency (BR-11); postings on tracking accounts have no envelope and postings on budgeted accounts always have one (INV-5); a posting's currency equals its account's currency (INV-8); a Pocket's parent has no parent (one level, D-69); a Pocket copies `type`, `institution_code` and `institution_name` from its Wallet, and the service keeps them equal when the Wallet's institution changes; a Wallet that has Pockets receives no postings and keeps `balance_minor = 0` on its own row (INV-9).
 
 ### 8.4 Invariants and reconciliation
 
@@ -333,6 +341,7 @@ Rules the database cannot express alone and the service enforces (each has a tes
 | INV-6 | Postings and money fields of journals are immutable; deletion only in purge transactions | Triggers |
 | INV-7 | An archived account or envelope has every cell at zero | Service check; CHECK on accounts; verification query |
 | INV-8 | A posting's currency equals its account's currency | LedgerService; verification query |
+| INV-9 | A Wallet that has Pockets has `balance_minor = 0` and no non-zero cell; its displayed balance is the sum of its Pockets (ADR-0020). Postings, cells and Free Funds live on leaf accounts only | LedgerService (rejects a posting to an account that has children); verification query |
 
 Reconciliation queries (each must return zero rows):
 
@@ -356,6 +365,10 @@ FROM accounts a LEFT JOIN account_envelope_balances c ON c.account_id = a.id
 WHERE a.is_budgeted
 GROUP BY a.id, a.balance_minor
 HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
+
+-- INV-9: a Wallet with Pockets holds nothing itself
+SELECT w.id FROM accounts w
+WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = w.id);
 ```
 
 ### 8.5 Seed and catalog data
