@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/svg_path.dart';
 import '../../../core/design/tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
@@ -116,28 +117,6 @@ class _KnotPainter extends CustomPainter {
         '.1 33.5L25.7 32.3L29.4 31.3L33.2 30.6L37.1 30.1L41 30Z',
   );
 
-  /// Reads the absolute M, L, C and Z commands the export uses.
-  static Path _parse((Offset, String) data) {
-    final path = Path();
-    for (final command in RegExp('([MLCZ])([^MLCZ]*)').allMatches(data.$2)) {
-      final n = [
-        for (final number in RegExp(r'-?[\d.]+').allMatches(command[2]!))
-          double.parse(number[0]!),
-      ];
-      switch (command[1]) {
-        case 'M':
-          path.moveTo(n[0], n[1]);
-        case 'L':
-          path.lineTo(n[0], n[1]);
-        case 'C':
-          path.cubicTo(n[0], n[1], n[2], n[3], n[4], n[5]);
-        default:
-          path.close();
-      }
-    }
-    return path.shift(data.$1);
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     Paint stroke(Color color, double width) => Paint()
@@ -153,13 +132,16 @@ class _KnotPainter extends CustomPainter {
       (_budget, Palet.amethyst300),
       (_asset, colors.onSurfaceVariant),
     ]) {
-      final path = _parse(data);
+      final path = svgPath(data.$2).shift(data.$1);
       canvas.drawPath(path, stroke(color, 3));
       // Each thread starts at the centre of its dot.
       final start = path.computeMetrics().first.getTangentForOffset(0)!;
       canvas.drawCircle(start.position, 5, Paint()..color = color);
     }
-    canvas.drawPath(_parse(_knot), stroke(colors.primary, 4));
+    canvas.drawPath(
+      svgPath(_knot.$2).shift(_knot.$1),
+      stroke(colors.primary, 4),
+    );
   }
 
   @override
