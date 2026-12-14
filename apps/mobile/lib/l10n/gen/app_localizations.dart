@@ -293,13 +293,13 @@ abstract class AppLocalizations {
   /// No description provided for @forgotPasswordTitle.
   ///
   /// In en, this message translates to:
-  /// **'Reset password'**
+  /// **'Forgot password'**
   String get forgotPasswordTitle;
 
   /// No description provided for @forgotPasswordHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter your account email. We will send a 6-digit code to it.'**
+  /// **'We will email you a 6-digit code.'**
   String get forgotPasswordHint;
 
   /// No description provided for @sendCode.
@@ -323,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetPassword.
   ///
   /// In en, this message translates to:
-  /// **'Reset password'**
+  /// **'Save password'**
   String get resetPassword;
 
   /// No description provided for @otpInvalid.
@@ -391,6 +391,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back.'**
+  String get loginSubtitle;
+
+  /// No description provided for @hintEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'you@email.com'**
+  String get hintEmail;
+
+  /// No description provided for @registerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get registerTitle;
+
+  /// No description provided for @registerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'So your data opens on your other devices.'**
+  String get registerSubtitle;
+
+  /// No description provided for @passwordHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 10 characters.'**
+  String get passwordHelper;
+
+  /// No description provided for @resetCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get resetCodeTitle;
+
+  /// No description provided for @resetCodeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code and a new password.'**
+  String get resetCodeSubtitle;
+
+  /// No description provided for @resendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend in {time}'**
+  String resendIn(String time);
+
+  /// No description provided for @resendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend'**
+  String get resendCode;
+
+  /// No description provided for @fieldNewPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get fieldNewPasswordShort;
+
+  /// No description provided for @welcomeHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your money, tied into one knot.'**
+  String get welcomeHeadline;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You record your wallets, pockets, budgets and assets yourself. Simpul ties them into one number: Free Funds.'**
+  String get welcomeBody;
+
+  /// No description provided for @welcomeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get welcomeStart;
+
+  /// No description provided for @knotWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get knotWallet;
+
+  /// No description provided for @knotPocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket'**
+  String get knotPocket;
+
+  /// No description provided for @knotBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get knotBudget;
+
+  /// No description provided for @knotAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get knotAsset;
+
+  /// No description provided for @hintName.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname'**
+  String get hintName;
 }
 
 class _AppLocalizationsDelegate

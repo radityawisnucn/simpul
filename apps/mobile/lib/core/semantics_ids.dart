@@ -11,6 +11,7 @@ abstract final class SemanticsIds {
   static const loginPasswordInput = 'login.password.input';
   static const loginSubmitButton = 'login.submit.button';
   static const loginBackButton = 'login.back.button';
+  static const loginPasswordToggle = 'login.password.toggle';
   static const loginToRegisterButton = 'login.toRegister.button';
   static const loginErrorText = 'login.error.text';
   static const loginGoogleButton = 'login.google.button';
@@ -24,12 +25,15 @@ abstract final class SemanticsIds {
       'forgotPassword.newPassword.input';
   static const forgotPasswordResetButton = 'forgotPassword.reset.button';
   static const forgotPasswordErrorText = 'forgotPassword.error.text';
+  static const forgotPasswordPasswordToggle = 'forgotPassword.password.toggle';
+  static const forgotPasswordResendButton = 'forgotPassword.resend.button';
 
   static const registerNameInput = 'register.name.input';
   static const registerEmailInput = 'register.email.input';
   static const registerPasswordInput = 'register.password.input';
   static const registerSubmitButton = 'register.submit.button';
   static const registerBackButton = 'register.back.button';
+  static const registerPasswordToggle = 'register.password.toggle';
   static const registerToLoginButton = 'register.toLogin.button';
   static const registerErrorText = 'register.error.text';
   static const registerGoogleButton = 'register.google.button';

@@ -37,12 +37,12 @@
   "setPassword": "Save password",
   "passwordSaved": "Password saved. You can now log in with email too.",
   "forgotPassword": "Forgot password?",
-  "forgotPasswordTitle": "Reset password",
-  "forgotPasswordHint": "Enter your account email. We will send a 6-digit code to it.",
+  "forgotPasswordTitle": "Forgot password",
+  "forgotPasswordHint": "We will email you a 6-digit code.",
   "sendCode": "Send code",
   "resetCodeSent": "If the email is registered, a code has been sent to it.",
   "fieldCode": "Code",
-  "resetPassword": "Reset password",
+  "resetPassword": "Save password",
   "otpInvalid": "The code is wrong or has expired.",
   "passwordResetDone": "Password updated. Please sign in.",
   "fieldCurrentPassword": "Current password",
@@ -53,5 +53,30 @@
   "deleteAccountTitle": "Delete account?",
   "deleteAccountBody": "All your data will be deleted permanently.",
   "deleteAccountGoogleHint": "Sign in with Google again to confirm.",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "loginSubtitle": "Welcome back.",
+  "hintEmail": "you@email.com",
+  "registerTitle": "Create account",
+  "registerSubtitle": "So your data opens on your other devices.",
+  "passwordHelper": "At least 10 characters.",
+  "resetCodeTitle": "Check your email",
+  "resetCodeSubtitle": "Enter the code and a new password.",
+  "resendIn": "Resend in {time}",
+  "@resendIn": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "resendCode": "Resend",
+  "fieldNewPasswordShort": "New password",
+  "welcomeHeadline": "Your money, tied into one knot.",
+  "welcomeBody": "You record your wallets, pockets, budgets and assets yourself. Simpul ties them into one number: Free Funds.",
+  "welcomeStart": "Get started",
+  "knotWallet": "Wallet",
+  "knotPocket": "Pocket",
+  "knotBudget": "Budget",
+  "knotAsset": "Assets",
+  "hintName": "Nickname"
 }

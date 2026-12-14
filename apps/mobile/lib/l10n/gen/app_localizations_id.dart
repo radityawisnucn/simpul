@@ -112,11 +112,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get forgotPassword => 'Lupa kata sandi?';
 
   @override
-  String get forgotPasswordTitle => 'Atur ulang kata sandi';
+  String get forgotPasswordTitle => 'Lupa kata sandi';
 
   @override
-  String get forgotPasswordHint =>
-      'Masukkan email akunmu. Kami kirim kode 6 digit ke sana.';
+  String get forgotPasswordHint => 'Kami kirim kode 6 angka ke emailmu.';
 
   @override
   String get sendCode => 'Kirim kode';
@@ -129,7 +128,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get fieldCode => 'Kode';
 
   @override
-  String get resetPassword => 'Atur ulang kata sandi';
+  String get resetPassword => 'Simpan kata sandi';
 
   @override
   String get otpInvalid => 'Kode salah atau kedaluwarsa.';
@@ -164,4 +163,67 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get cancel => 'Batal';
+
+  @override
+  String get showPassword => 'Tampilkan kata sandi';
+
+  @override
+  String get hidePassword => 'Sembunyikan kata sandi';
+
+  @override
+  String get loginSubtitle => 'Selamat datang lagi.';
+
+  @override
+  String get hintEmail => 'email@kamu.com';
+
+  @override
+  String get registerTitle => 'Buat akun';
+
+  @override
+  String get registerSubtitle => 'Supaya datamu bisa dibuka di perangkat lain.';
+
+  @override
+  String get passwordHelper => 'Minimal 10 karakter.';
+
+  @override
+  String get resetCodeTitle => 'Cek emailmu';
+
+  @override
+  String get resetCodeSubtitle => 'Masukkan kode dan kata sandi baru.';
+
+  @override
+  String resendIn(String time) {
+    return 'Kirim ulang dalam $time';
+  }
+
+  @override
+  String get resendCode => 'Kirim ulang';
+
+  @override
+  String get fieldNewPasswordShort => 'Sandi baru';
+
+  @override
+  String get welcomeHeadline => 'Uangmu, diikat jadi satu simpul.';
+
+  @override
+  String get welcomeBody =>
+      'Wallet, pocket, budget, dan aset kamu catat sendiri. Simpul mengikatnya jadi satu angka: Dana Bebas.';
+
+  @override
+  String get welcomeStart => 'Mulai';
+
+  @override
+  String get knotWallet => 'Wallet';
+
+  @override
+  String get knotPocket => 'Pocket';
+
+  @override
+  String get knotBudget => 'Budget';
+
+  @override
+  String get knotAsset => 'Aset';
+
+  @override
+  String get hintName => 'Nama panggilan';
 }

@@ -111,11 +111,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgotPassword => 'Forgot password?';
 
   @override
-  String get forgotPasswordTitle => 'Reset password';
+  String get forgotPasswordTitle => 'Forgot password';
 
   @override
-  String get forgotPasswordHint =>
-      'Enter your account email. We will send a 6-digit code to it.';
+  String get forgotPasswordHint => 'We will email you a 6-digit code.';
 
   @override
   String get sendCode => 'Send code';
@@ -128,7 +127,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldCode => 'Code';
 
   @override
-  String get resetPassword => 'Reset password';
+  String get resetPassword => 'Save password';
 
   @override
   String get otpInvalid => 'The code is wrong or has expired.';
@@ -162,4 +161,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get loginSubtitle => 'Welcome back.';
+
+  @override
+  String get hintEmail => 'you@email.com';
+
+  @override
+  String get registerTitle => 'Create account';
+
+  @override
+  String get registerSubtitle => 'So your data opens on your other devices.';
+
+  @override
+  String get passwordHelper => 'At least 10 characters.';
+
+  @override
+  String get resetCodeTitle => 'Check your email';
+
+  @override
+  String get resetCodeSubtitle => 'Enter the code and a new password.';
+
+  @override
+  String resendIn(String time) {
+    return 'Resend in $time';
+  }
+
+  @override
+  String get resendCode => 'Resend';
+
+  @override
+  String get fieldNewPasswordShort => 'New password';
+
+  @override
+  String get welcomeHeadline => 'Your money, tied into one knot.';
+
+  @override
+  String get welcomeBody =>
+      'You record your wallets, pockets, budgets and assets yourself. Simpul ties them into one number: Free Funds.';
+
+  @override
+  String get welcomeStart => 'Get started';
+
+  @override
+  String get knotWallet => 'Wallet';
+
+  @override
+  String get knotPocket => 'Pocket';
+
+  @override
+  String get knotBudget => 'Budget';
+
+  @override
+  String get knotAsset => 'Assets';
+
+  @override
+  String get hintName => 'Nickname';
 }
