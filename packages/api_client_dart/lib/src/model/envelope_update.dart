@@ -11,7 +11,7 @@ import 'package:built_value/serializer.dart';
 
 part 'envelope_update.g.dart';
 
-/// Partial update; all fields except version are optional. budgetPeriod NONE removes the limit. targetMinor replaces the target date too (absent means none) and 0 removes both. A kind other than SAVINGS removes the target.
+/// Partial update; all fields except version are optional. budgetPeriod NONE removes the limit. targetMinor keeps the target date; 0 removes the target and its date. A kind other than SAVINGS removes the target.
 ///
 /// Properties:
 /// * [version] 

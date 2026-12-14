@@ -1006,8 +1006,8 @@ components:
       type: object
       description: >-
         Partial update; all fields except version are optional. budgetPeriod NONE removes the limit.
-        targetMinor replaces the target date too (absent means none) and 0 removes both. A kind other
-        than SAVINGS removes the target.
+        targetMinor keeps the target date; 0 removes the target and its date. A kind other than
+        SAVINGS removes the target.
       required: [version]
       properties:
         version:

@@ -248,11 +248,17 @@ func TestUpdate(t *testing.T) {
 		Name: "Liburan", Kind: "SAVINGS", TargetMinor: ptr(int64(100)), TargetDate: &date,
 	})
 
-	// A new target without a date drops the date.
+	// A new amount keeps the date (FR-ENV-05 lists the two apart).
 	e, err := s.Update(ctx, uid, e.ID, envelope.UpdateInput{Version: e.Version, TargetMinor: ptr(int64(200))})
-	if err != nil || *e.TargetMinor != 200 || e.TargetDate != nil {
+	if err != nil || *e.TargetMinor != 200 || e.TargetDate == nil || !e.TargetDate.Equal(date) {
 		t.Fatalf("new target: %+v, %v", e, err)
 	}
+	// Removing the target takes its date along.
+	removed, err := s.Update(ctx, uid, e.ID, envelope.UpdateInput{Version: e.Version, TargetMinor: ptr(int64(0))})
+	if err != nil || removed.TargetMinor != nil || removed.TargetDate != nil {
+		t.Fatalf("remove target: %+v, %v", removed, err)
+	}
+	e = removed
 	// Leaving SAVINGS drops the target.
 	e, err = s.Update(ctx, uid, e.ID, envelope.UpdateInput{
 		Version: e.Version, Name: ptr("Jajan"), Kind: ptr("WANTS"), Period: ptr("WEEKLY"), LimitMinor: ptr(int64(50)),

@@ -15,7 +15,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
-// UpdateInput patches the fields that are set. TargetMinor replaces the date too; 0 removes both.
+// UpdateInput patches the fields that are set. TargetMinor 0 removes the target and its date.
 type UpdateInput struct {
 	Version     int64
 	Name, Kind  *string
@@ -58,10 +58,12 @@ func (in UpdateInput) apply(row store.Envelope) fields {
 	}
 	switch {
 	case in.TargetMinor != nil && *in.TargetMinor == 0:
-		f.TargetMinor, f.TargetDate = nil, in.TargetDate
+		f.TargetMinor, f.TargetDate = nil, nil
 	case in.TargetMinor != nil:
-		f.TargetMinor, f.TargetDate = in.TargetMinor, in.TargetDate
-	case in.TargetDate != nil:
+		f.TargetMinor = in.TargetMinor
+	}
+	// A date sent without any target is rejected by validate.
+	if in.TargetDate != nil {
 		f.TargetDate = in.TargetDate
 	}
 	return f
