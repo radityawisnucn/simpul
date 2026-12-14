@@ -7,20 +7,24 @@ import '../../l10n/gen/app_localizations.dart';
 class SimpulPage extends StatelessWidget {
   const SimpulPage({
     super.key,
-    required this.title,
+    this.title,
     required this.children,
     this.subtitle,
     this.backId,
     this.onBack,
+    this.trailing,
     this.actions = const [],
   });
 
-  final String title;
+  final String? title;
   final String? subtitle;
 
   /// Semantics identifier of the back button; no [onBack] hides the header.
   final String? backId;
   final VoidCallback? onBack;
+
+  /// Sits at the end of the header, e.g. the setup progress ring.
+  final Widget? trailing;
   final List<Widget> children;
   final List<Widget> actions;
 
@@ -46,26 +50,32 @@ class SimpulPage extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (onBack != null)
+                          if (onBack != null || trailing != null)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Semantics(
-                                  identifier: backId,
-                                  child: IconButton.filled(
-                                    icon: const Icon(Icons.chevron_left),
-                                    tooltip: AppLocalizations.of(context).back,
-                                    style: IconButton.styleFrom(
-                                      fixedSize: const Size.square(44),
-                                      backgroundColor:
-                                          theme.colorScheme.surface,
-                                      foregroundColor:
-                                          theme.colorScheme.onSurface,
+                              child: Row(
+                                children: [
+                                  if (onBack != null)
+                                    Semantics(
+                                      identifier: backId,
+                                      child: IconButton.filled(
+                                        icon: const Icon(Icons.chevron_left),
+                                        tooltip: AppLocalizations.of(
+                                          context,
+                                        ).back,
+                                        style: IconButton.styleFrom(
+                                          fixedSize: const Size.square(44),
+                                          backgroundColor:
+                                              theme.colorScheme.surface,
+                                          foregroundColor:
+                                              theme.colorScheme.onSurface,
+                                        ),
+                                        onPressed: onBack,
+                                      ),
                                     ),
-                                    onPressed: onBack,
-                                  ),
-                                ),
+                                  const Spacer(),
+                                  ?trailing,
+                                ],
                               ),
                             ),
                           Padding(
@@ -73,13 +83,14 @@ class SimpulPage extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Semantics(
-                                  header: true,
-                                  child: Text(
-                                    title,
-                                    style: theme.textTheme.headlineMedium,
+                                if (title != null)
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      title!,
+                                      style: theme.textTheme.headlineMedium,
+                                    ),
                                   ),
-                                ),
                                 if (subtitle != null) ...[
                                   const SizedBox(height: 10),
                                   Text(
@@ -89,7 +100,7 @@ class SimpulPage extends StatelessWidget {
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 28),
+                                if (title != null) const SizedBox(height: 28),
                                 ...children,
                               ],
                             ),
