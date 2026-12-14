@@ -4,7 +4,7 @@ Personal finance tracker: accounts × envelopes (cell model), double-entry journ
 wealth, bills & recurring, member cards. Go API + Flutter (Android APK, PWA for iOS/desktop).
 
 Status: **TKT-01 to TKT-06 and TKT-08 merged to main.** PR #10 (docs, ADR-0021) is open. ADR-0020 is Accepted; ADR-0018/0019 are Proposed and block TKT-07 (onboarding). Next: TKT-09, then TKT-07. Hosting is deferred to TKT-02D (D-54). Start each new session by reading `docs/HANDOFF.md`.
-Design work is mockups and docs only (ADR-0014, ADR-0019): product screens stay plain Flutter widgets until the owner approves the tokens.
+UI follows the FigCraft mockups (ADR-0022, D-71): tokens from `docs/design/colors/`, shared widgets in `lib/core/design/`. Features drawn there but absent from the spec need an ADR first.
 
 ## Where things are
 - Spec (source of truth): `docs/spec/` — start at `docs/spec/README.md`. Single-file copy for reading: `docs/SIMPUL-SPEC-v1.0.md` (generated, do not edit)..
