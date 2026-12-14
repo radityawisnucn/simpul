@@ -1,0 +1,75 @@
+package account_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/radityawisnucn/simpul/apps/api/internal/account"
+)
+
+// cells puts an offsetting pair in the account: the balance stays 0, the cells do not.
+func cells(t *testing.T, pool *pgxpool.Pool, uid, accountID uuid.UUID) {
+	t.Helper()
+	ctx := context.Background()
+	var other uuid.UUID
+	if err := pool.QueryRow(ctx, `INSERT INTO envelopes (user_id, name, kind)
+		VALUES ($1, $2, 'NEEDS') RETURNING id`, uid, "b"+accountID.String()[:8]).Scan(&other); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO account_envelope_balances (account_id, envelope_id, user_id, balance_minor)
+		SELECT $1, id, user_id, CASE WHEN is_system THEN 500 ELSE -500 END
+		FROM envelopes WHERE user_id = $2 AND (is_system OR id = $3)`, accountID, uid, other); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestGet_Cells(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	ctx := context.Background()
+	wallet, err := svc.Create(ctx, uid, walletInput("Jago"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pocket, err := svc.Create(ctx, uid, account.CreateInput{Name: "Harian", ParentID: &wallet.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cells(t, pool, uid, pocket.ID)
+
+	got, err := svc.Get(ctx, uid, wallet.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Cells) != 0 || len(got.Pockets) != 1 || len(got.Pockets[0].Cells) != 2 {
+		t.Fatalf("wallet cells %+v, pockets %+v", got.Cells, got.Pockets)
+	}
+	sum := got.Pockets[0].Cells[0].Balance.AmountMinor + got.Pockets[0].Cells[1].Balance.AmountMinor
+	if sum != 0 || got.Pockets[0].Cells[0].Balance.Currency != "IDR" {
+		t.Errorf("cells = %+v", got.Pockets[0].Cells)
+	}
+}
+
+// INV-7 and BR-11: a zero balance is not enough, every cell must be zero.
+func TestArchiveAndToggle_NeedZeroCells(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	ctx := context.Background()
+	a, err := svc.Create(ctx, uid, walletInput("Jago"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cells(t, pool, uid, a.ID)
+
+	if err := svc.Archive(ctx, uid, a.ID); !errors.Is(err, account.ErrAccountNotEmpty) {
+		t.Errorf("archive: %v, want ErrAccountNotEmpty", err)
+	}
+	_, err = svc.Update(ctx, uid, a.ID, account.UpdateInput{Version: a.Version, IsBudgeted: ptr(false)})
+	if !errors.Is(err, account.ErrAccountNotEmpty) {
+		t.Errorf("toggle: %v, want ErrAccountNotEmpty", err)
+	}
+}

@@ -50,6 +50,13 @@ type Account struct {
 	Version         int64
 	CreatedAt       time.Time
 	Pockets         []Account
+	Cells           []Cell // detail only
+}
+
+// Cell is the money of one envelope in this account.
+type Cell struct {
+	EnvelopeID uuid.UUID
+	Balance    Money
 }
 
 type CreateInput struct {

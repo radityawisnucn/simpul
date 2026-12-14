@@ -65,13 +65,39 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, includeArchived bo
 	return out, nil
 }
 
-// Get returns one account by id; archived accounts stay readable.
+// Get returns one account by id with its cells; archived accounts stay readable.
 func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (Account, error) {
-	rows, err := store.New(s.pool).ListAccountTree(ctx, store.ListAccountTreeParams{UserID: userID, ID: id})
+	q := store.New(s.pool)
+	rows, err := q.ListAccountTree(ctx, store.ListAccountTreeParams{UserID: userID, ID: id})
 	if err != nil {
 		return Account{}, fmt.Errorf("account: get: %w", err)
 	}
-	return assemble(rows, id)
+	out, err := assemble(rows, id)
+	if err != nil {
+		return Account{}, err
+	}
+	cells, err := q.ListCells(ctx, userID)
+	if err != nil {
+		return Account{}, fmt.Errorf("account: get cells: %w", err)
+	}
+	addCells(&out, cells)
+	for i := range out.Pockets {
+		addCells(&out.Pockets[i], cells)
+	}
+	return out, nil
+}
+
+// addCells gives a its own cells; a Wallet with Pockets has none of its own (INV-9).
+func addCells(a *Account, all []store.ListCellsRow) {
+	a.Cells = []Cell{}
+	for _, c := range all {
+		if c.AccountID == a.ID {
+			a.Cells = append(a.Cells, Cell{
+				EnvelopeID: c.EnvelopeID,
+				Balance:    Money{AmountMinor: c.BalanceMinor, Currency: c.Currency},
+			})
+		}
+	}
 }
 
 // assemble builds the target from tree rows (the account plus its direct children).

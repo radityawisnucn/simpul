@@ -36,6 +36,9 @@ func (s *Service) Archive(ctx context.Context, userID, id uuid.UUID) error {
 				return ErrAccountNotEmpty
 			}
 		}
+		if err := checkCellsEmpty(ctx, q, userID, id); err != nil {
+			return err
+		}
 		if err := q.ArchiveAccountTree(ctx, store.ArchiveAccountTreeParams{UserID: userID, ID: id}); err != nil {
 			return fmt.Errorf("archive tree: %w", err)
 		}
