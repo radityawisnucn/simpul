@@ -64,7 +64,20 @@ class HomeBlocks extends StatelessWidget {
           ),
         ),
         if (view.budgets.isNotEmpty) ...[
-          title(l10n.budgetsByCategory),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              title(l10n.budgetsByCategory),
+              Semantics(
+                identifier: SemanticsIds.homeAllBudgetsButton,
+                child: TextButton(
+                  onPressed: () => context.push('/budgets'),
+                  child: Text(l10n.seeAll),
+                ),
+              ),
+            ],
+          ),
           SimpulCard(
             child: Column(
               children: [

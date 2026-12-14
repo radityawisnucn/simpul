@@ -8,6 +8,8 @@ import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
+import '../features/budgets/presentation/budget_detail_screen.dart';
+import '../features/budgets/presentation/budget_list_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../features/record/presentation/record_screen.dart';
@@ -132,6 +134,17 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 builder: (context, state) => const HomeScreen(),
+              ),
+              GoRoute(
+                path: '/budgets',
+                builder: (context, state) => const BudgetListScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':name',
+                    builder: (context, state) =>
+                        BudgetDetailScreen(name: state.pathParameters['name']!),
+                  ),
+                ],
               ),
             ],
           ),

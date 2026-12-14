@@ -67,7 +67,7 @@ Date and category pickers, quick text entry, undo and reversal, FX transfer, Act
 
 ### Task 6: Budgets (`/budgets`, `/budgets/:name`)
 
-**Files:** Create `lib/features/budgets/presentation/{budgets_screen,budget_detail_screen}.dart`; test `test/budgets/budgets_test.dart`.
+**Files:** Create `lib/features/budgets/presentation/{budget_list_screen,budget_detail_screen}.dart`; test `test/budgets/budgets_test.dart`.
 
 **Produces:** `List<Envelope> envelopesOf(MoneyView)`: one per Budget name, summed over its cells (BR-26).
 
