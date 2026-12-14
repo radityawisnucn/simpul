@@ -22,8 +22,13 @@ String? authRedirect({
     return _signedOutRoutes.contains(location) ? null : '/welcome';
   }
   // Spec F-01: nothing else is reachable before setup is done.
+  final me = session.value!;
   final inSetup = location.startsWith('/setup');
-  if (!session.value!.isOnboarded) return inSetup ? null : '/setup/income';
+  if (!me.isOnboarded) {
+    // A demo user first picks sample data or an empty start.
+    if (!inSetup) return me.isDemo ? '/setup/start' : '/setup/income';
+    return location == '/setup/start' && !me.isDemo ? '/setup/income' : null;
+  }
   return inSetup || location == '/' || _signedOutRoutes.contains(location)
       ? '/home'
       : null;

@@ -63,4 +63,20 @@ void main() {
       '/home',
     );
   });
+
+  test('a new demo user starts at the data choice', () {
+    final demo = AsyncData(fakeMe(isDemo: true, isOnboarded: false));
+    for (final location in ['/', '/home', '/welcome']) {
+      expect(authRedirect(session: demo, location: location), '/setup/start');
+    }
+    expect(authRedirect(session: demo, location: '/setup/start'), isNull);
+    expect(authRedirect(session: demo, location: '/setup/income'), isNull);
+    expect(
+      authRedirect(
+        session: AsyncData(fakeMe(isOnboarded: false)),
+        location: '/setup/start',
+      ),
+      '/setup/income',
+    );
+  });
 }

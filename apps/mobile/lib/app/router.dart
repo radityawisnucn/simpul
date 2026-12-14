@@ -8,17 +8,27 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/money_view/money_view_provider.dart';
+import '../features/settings/presentation/more_screen.dart';
+import '../features/settings/presentation/password_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
 import '../features/setup/domain/setup_draft.dart';
 import '../features/setup/presentation/budgets_screen.dart';
+import '../features/setup/presentation/demo_start_screen.dart';
 import '../features/setup/presentation/done_screen.dart';
 import '../features/setup/presentation/income_screen.dart';
 import '../features/setup/presentation/pockets_screen.dart';
 import '../features/setup/presentation/review_screen.dart';
 import '../features/setup/presentation/setup_controller.dart';
 import '../features/setup/presentation/wallets_screen.dart';
+import '../features/wallet/presentation/wallet_detail_screen.dart';
+import '../features/wallet/presentation/wallet_screen.dart';
 import '../features/welcome/presentation/splash_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
+import '../l10n/gen/app_localizations.dart';
 import 'auth_redirect.dart';
+import 'coming_soon_screen.dart';
+import 'tab_shell.dart';
 
 const _setupSteps = {
   '/setup/income',
@@ -31,7 +41,7 @@ const _setupSteps = {
 
 /// Sends a setup deep link or reload to a step the draft can support.
 String? _setupGate(String location, SetupDraft draft) {
-  if (!location.startsWith('/setup')) return null;
+  if (!location.startsWith('/setup') || location == '/setup/start') return null;
   if (!_setupSteps.contains(location)) return '/setup/income';
   final step = _setupSteps.toList().indexOf(location);
   if (step >= 2 && draft.wallets.isEmpty) return '/setup/wallets';
@@ -39,6 +49,13 @@ String? _setupGate(String location, SetupDraft draft) {
   if (step >= 4 && !draft.budgetsFit) return '/setup/budgets';
   return null;
 }
+
+GoRoute _soon(String path, String Function(AppLocalizations l10n) title) =>
+    GoRoute(
+      path: path,
+      builder: (context, state) =>
+          ComingSoonScreen(title: title(AppLocalizations.of(context))),
+    );
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Bridges the session into the router: every change re-runs the redirect.
@@ -77,6 +94,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
+        path: '/setup/start',
+        builder: (context, state) => const DemoStartScreen(),
+      ),
+      GoRoute(
         path: '/setup/income',
         builder: (context, state) => const IncomeScreen(),
       ),
@@ -100,7 +121,64 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/setup/done',
         builder: (context, state) => const DoneScreen(),
       ),
-      GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => TabShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/wallet',
+                builder: (context, state) => const WalletScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    redirect: (context, state) =>
+                        ref
+                            .read(moneyViewProvider)
+                            .wallets
+                            .any((w) => w.id == state.pathParameters['id'])
+                        ? null
+                        : '/wallet',
+                    builder: (context, state) =>
+                        WalletDetailScreen(id: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [_soon('/activity', (l10n) => l10n.navActivity)],
+          ),
+          StatefulShellBranch(
+            routes: [_soon('/wealth', (l10n) => l10n.navWealth)],
+          ),
+        ],
+      ),
+      _soon('/add', (l10n) => l10n.navAdd),
+      GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
+      _soon('/bills', (l10n) => l10n.moreBills),
+      _soon('/cards', (l10n) => l10n.moreCards),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: 'password',
+            // Demo users cannot change a password (BR-42).
+            redirect: (context, state) =>
+                session.value.value?.isDemo ?? false ? '/settings' : null,
+            builder: (context, state) => const PasswordScreen(),
+          ),
+        ],
+      ),
     ],
   );
   ref.onDispose(() {

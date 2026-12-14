@@ -169,8 +169,67 @@ void main() {
     'o07_done': (t) => setup(t, 'done'),
   };
 
+  Future<void> demo(WidgetTester tester) => pumpApp(
+    tester,
+    FakeAuthRepository()
+      ..restored = fakeSession(
+        displayName: 'Rani',
+        isDemo: true,
+        isOnboarded: false,
+      ),
+  );
+
+  Future<void> home(WidgetTester tester) async {
+    await demo(tester);
+    await tap(tester, SemanticsIds.demoStartNextButton);
+  }
+
+  /// Signed in with a password, so every row shows.
+  Future<void> settings(WidgetTester tester) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(displayName: 'Rani'),
+    );
+    await tap(tester, SemanticsIds.homeAvatarButton);
+    await tap(tester, SemanticsIds.moreSettingsButton);
+  }
+
+  final homeScreens = <String, Future<void> Function(WidgetTester)>{
+    's09_demo': demo,
+    's19_home': home,
+    's20_home_empty': (t) async {
+      await setup(t, 'done');
+      await tap(t, SemanticsIds.setupDoneHomeButton);
+    },
+    's86_card': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.homeSwitchCardButton);
+    },
+    's90_wallet': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.navWalletTab);
+    },
+    's91_wallet': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.navWalletTab);
+      await tap(t, '${SemanticsIds.walletCardItem}.s1');
+    },
+    's23_more': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.homeAvatarButton);
+    },
+    's63_settings': (t) => settings(t),
+    's117_password': (t) async {
+      await settings(t);
+      await tap(t, SemanticsIds.settingsPasswordButton);
+    },
+  };
+
   for (final brightness in Brightness.values) {
-    for (final MapEntry(:key, :value) in setupScreens.entries) {
+    for (final MapEntry(:key, :value) in {
+      ...setupScreens,
+      ...homeScreens,
+    }.entries) {
       testWidgets('$key ${brightness.name}', (tester) async {
         await tester.runAsync(_loadFonts);
         phone(tester, brightness);

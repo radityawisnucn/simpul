@@ -1,79 +1,253 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/design/simpul_page.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
-import '../../auth/presentation/set_password_controller.dart';
-import 'delete_account_dialog.dart';
-import 'password_form.dart';
+import '../../money_view/money_view.dart';
+import '../../money_view/money_view_provider.dart';
+import '../../setup/domain/money.dart';
+import 'active_card.dart';
+import 'home_blocks.dart';
 
-/// Placeholder until onboarding (TKT-07).
-class HomeScreen extends ConsumerWidget {
+/// S19 to S21: balance, active card, this month, budgets and transactions.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  /// A Wallet id or [totalCard]; null until the user picks one.
+  String? _card;
+
+  Future<void> _pickCard(MoneyView view) async {
+    final picked = await showCardSheet(context, view, _card);
+    if (!mounted || picked == null) return;
+    if (picked == manageWallets) return context.go('/wallet');
+    setState(() => _card = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final view = ref.watch(moneyViewProvider);
     final me = ref.watch(sessionControllerProvider).value;
-    final saved = ref.watch(setPasswordControllerProvider).value;
-    // Demo users cannot change a password or delete (BR-42, 403).
-    final ownsAccount = me != null && !me.isDemo;
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: SafeArea(
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         child: Center(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (me != null)
-                  Semantics(
-                    identifier: SemanticsIds.homeGreetingText,
-                    child: Text(l10n.homeGreeting(me.displayName)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
+            child: SingleChildScrollView(
+              // The tab bar floats over the content.
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom + 16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Hero(
+                    view: view,
+                    name: me?.displayName ?? '',
+                    card: ActiveCard(
+                      view: view,
+                      selected: _card,
+                      onTap: () => _pickCard(view),
+                    ),
+                    onSwitch: () => _pickCard(view),
                   ),
-                if (saved != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 24),
-                    child: Semantics(
-                      identifier: SemanticsIds.homePasswordSavedText,
-                      child: Text(
-                        saved == PasswordSaved.set
-                            ? l10n.passwordSaved
-                            : l10n.passwordChanged,
-                      ),
-                    ),
-                  )
-                else if (ownsAccount)
-                  PasswordForm(hasPassword: me.hasPassword),
-                const SizedBox(height: 24),
-                Semantics(
-                  identifier: SemanticsIds.homeLogoutButton,
-                  child: OutlinedButton(
-                    onPressed: () =>
-                        ref.read(sessionControllerProvider.notifier).logout(),
-                    child: Text(l10n.logout),
-                  ),
-                ),
-                if (ownsAccount) ...[
-                  const SizedBox(height: 24),
-                  Semantics(
-                    identifier: SemanticsIds.homeDeleteAccountButton,
-                    child: TextButton(
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (_) =>
-                            DeleteAccountDialog(hasPassword: me.hasPassword),
-                      ),
-                      child: Text(l10n.deleteAccount),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: HomeBlocks(view: view),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.view,
+    required this.name,
+    required this.card,
+    required this.onSwitch,
+  });
+
+  final MoneyView view;
+  final String name;
+  final Widget card;
+  final VoidCallback onSwitch;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final dark = theme.brightness == Brightness.dark;
+    final ink = dark ? WarnaDark.onHero : Warna.onHero;
+    final sub = dark ? WarnaDark.onHeroSub : Warna.onHeroSub;
+    final from = dark ? WarnaDark.heroFrom : Warna.heroFrom;
+    String money(int minor) =>
+        formatMoney(minor, view.currency, l10n.localeName);
+    final free = view.freeFundsMinor;
+    final perDay = view.safePerDayMinor;
+    final small = text.bodySmall!.copyWith(color: sub);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [from, dark ? WarnaDark.heroTo : Warna.heroTo],
+            ),
+          ),
+          child: CustomPaint(
+            painter: _Rings(ink.withValues(alpha: 0.09)),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.paddingOf(context).top + 8,
+                16,
+                20,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    spacing: 10,
+                    children: [
+                      Semantics(
+                        identifier: SemanticsIds.homeAvatarButton,
+                        child: IconButton(
+                          tooltip: l10n.navMore,
+                          onPressed: () => context.push('/more'),
+                          style: IconButton.styleFrom(
+                            backgroundColor: ink,
+                            fixedSize: const Size.square(44),
+                          ),
+                          icon: Text(
+                            name.characters.take(1).toString().toUpperCase(),
+                            textScaler: TextScaler.noScaling,
+                            style: text.titleMedium!.copyWith(color: from),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Semantics(
+                          identifier: SemanticsIds.homeGreetingText,
+                          child: Text(
+                            l10n.homeGreeting(name),
+                            style: text.titleMedium!.copyWith(color: ink),
+                          ),
+                        ),
+                      ),
+                      if (view.sample)
+                        Flexible(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: HomeChip(l10n.sampleData),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.totalBalance,
+                    textAlign: TextAlign.center,
+                    style: small,
+                  ),
+                  Semantics(
+                    identifier: SemanticsIds.homeTotalText,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        money(view.totalMinor),
+                        style: text.headlineLarge!.copyWith(color: ink),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (free < 0)
+                    Center(child: HomeChip(l10n.freeFundsShort(money(-free))))
+                  else
+                    Text(
+                      perDay == null
+                          ? l10n.freeFundsAmount(money(free))
+                          : l10n.homeFreeLine(money(free), money(perDay)),
+                      textAlign: TextAlign.center,
+                      style: small,
+                    ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        l10n.activeCard,
+                        style: text.labelMedium!.copyWith(color: sub),
+                      ),
+                      Semantics(
+                        identifier: SemanticsIds.homeSwitchCardButton,
+                        child: TextButton.icon(
+                          onPressed: onSwitch,
+                          style: TextButton.styleFrom(
+                            foregroundColor: ink,
+                            textStyle: text.labelMedium,
+                          ),
+                          iconAlignment: IconAlignment.end,
+                          icon: const Icon(Icons.expand_more),
+                          label: Text(l10n.switchCard),
+                        ),
+                      ),
+                    ],
+                  ),
+                  card,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The two rings of the mockup.
+class _Rings extends CustomPainter {
+  const _Rings(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void ring(Offset centre, double diameter) => canvas.drawCircle(
+      centre,
+      diameter * 0.45,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = diameter * 0.1,
+    );
+    ring(Offset(size.width - 32, 27), 267);
+    ring(Offset(size.width - 8, size.height - 31), 155);
+  }
+
+  @override
+  bool shouldRepaint(_Rings old) => old.color != color;
 }
