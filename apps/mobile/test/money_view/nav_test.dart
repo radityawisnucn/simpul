@@ -13,14 +13,14 @@ void main() {
   testWidgets('the bar switches tabs and Add opens above them', (tester) async {
     await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
 
-    await _tap(tester, SemanticsIds.navActivityTab);
+    await _tap(tester, SemanticsIds.navWealthTab);
     expect(byId(SemanticsIds.comingSoonText), findsOneWidget);
-    expect(find.text('Aktivitas'), findsOneWidget);
+    expect(find.text('Kekayaan'), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navAddButton);
     expect(find.text('Catat'), findsOneWidget);
     await _tap(tester, SemanticsIds.addBackButton);
-    expect(find.text('Aktivitas'), findsOneWidget);
+    expect(find.text('Kekayaan'), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navHomeTab);
     expect(byId(SemanticsIds.comingSoonText), findsNothing);
