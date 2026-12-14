@@ -1,0 +1,117 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/gen/app_localizations.dart';
+
+/// Page shell from the mockups: round back button, large title, scrolling
+/// content, and actions that sit at the bottom but scroll when space runs out.
+class SimpulPage extends StatelessWidget {
+  const SimpulPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.subtitle,
+    this.backId,
+    this.onBack,
+    this.actions = const [],
+  });
+
+  final String title;
+  final String? subtitle;
+
+  /// Semantics identifier of the back button; no [onBack] hides the header.
+  final String? backId;
+  final VoidCallback? onBack;
+  final List<Widget> children;
+  final List<Widget> actions;
+
+  /// Phone width on wide screens (spec 12.1).
+  static const maxWidth = 430.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: maxWidth),
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (onBack != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Semantics(
+                                  identifier: backId,
+                                  child: IconButton.filled(
+                                    icon: const Icon(Icons.chevron_left),
+                                    tooltip: AppLocalizations.of(context).back,
+                                    style: IconButton.styleFrom(
+                                      fixedSize: const Size.square(44),
+                                      backgroundColor:
+                                          theme.colorScheme.surface,
+                                      foregroundColor:
+                                          theme.colorScheme.onSurface,
+                                    ),
+                                    onPressed: onBack,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    title,
+                                    style: theme.textTheme.headlineMedium,
+                                  ),
+                                ),
+                                if (subtitle != null) ...[
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    subtitle!,
+                                    style: theme.textTheme.bodyLarge!.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 28),
+                                ...children,
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 8,
+                          children: actions,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
