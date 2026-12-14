@@ -19,7 +19,7 @@ void main() {
 
     await _tap(tester, SemanticsIds.navAddButton);
     expect(find.text('Catat'), findsOneWidget);
-    await _tap(tester, SemanticsIds.comingSoonBackButton);
+    await _tap(tester, SemanticsIds.addBackButton);
     expect(find.text('Aktivitas'), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navHomeTab);

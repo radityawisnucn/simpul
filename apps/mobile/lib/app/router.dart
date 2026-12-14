@@ -9,6 +9,7 @@ import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/money_view/money_view_provider.dart';
+import '../features/record/presentation/record_screen.dart';
 import '../features/settings/presentation/more_screen.dart';
 import '../features/settings/presentation/password_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -162,7 +163,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      _soon('/add', (l10n) => l10n.navAdd),
+      GoRoute(path: '/add', builder: (context, state) => const RecordScreen()),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
       _soon('/bills', (l10n) => l10n.moreBills),
       _soon('/cards', (l10n) => l10n.moreCards),

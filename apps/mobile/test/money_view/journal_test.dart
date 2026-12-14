@@ -30,7 +30,11 @@ const _view = MoneyView(
           freeFundsMinor: 400000,
           budgets: [_makan],
         ),
-        PocketView(name: 'Simpan', balanceMinor: 500000, freeFundsMinor: 500000),
+        PocketView(
+          name: 'Simpan',
+          balanceMinor: 500000,
+          freeFundsMinor: 500000,
+        ),
       ],
     ),
     WalletView(
@@ -151,10 +155,7 @@ void main() {
   });
 
   test('rejects no amount, the same place and another currency', () {
-    expect(
-      checkEntry(_view, _entry(from: _bca, amount: 0)),
-      EntryError.amount,
-    );
+    expect(checkEntry(_view, _entry(from: _bca, amount: 0)), EntryError.amount);
     expect(
       checkEntry(_view, _entry(from: _bca, to: _bca)),
       EntryError.samePlace,

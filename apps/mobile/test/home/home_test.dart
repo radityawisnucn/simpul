@@ -108,7 +108,7 @@ void main() {
     expect(find.text('0%'), findsNWidgets(2));
 
     await _tap(tester, SemanticsIds.homeRecordButton);
-    expect(byId(SemanticsIds.comingSoonText), findsOneWidget);
+    expect(byId(SemanticsIds.addSaveButton), findsOneWidget);
   });
 
   testWidgets('sample numbers fill every block', (tester) async {
