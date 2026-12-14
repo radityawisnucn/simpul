@@ -147,4 +147,6 @@ abstract final class SemanticsIds {
   static const addHintText = 'add.hint.text';
   static const addWarningText = 'add.warning.text';
   static const addSaveButton = 'add.save.button';
+
+  static const homeAllTransactionsButton = 'home.allTransactions.button';
 }

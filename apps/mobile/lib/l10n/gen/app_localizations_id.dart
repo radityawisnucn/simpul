@@ -755,4 +755,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get keyAdd => 'Tambah';
+
+  @override
+  String get activityToday => 'Hari ini';
+
+  @override
+  String get activityYesterday => 'Kemarin';
+
+  @override
+  String activityDaysAgo(int days) {
+    return '$days hari lalu';
+  }
+
+  @override
+  String get seeAll => 'Lihat semua';
 }

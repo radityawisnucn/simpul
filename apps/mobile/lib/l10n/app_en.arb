@@ -264,5 +264,10 @@
   "keyDivide": "Divide",
   "keyMultiply": "Multiply",
   "keySubtract": "Subtract",
-  "keyAdd": "Plus"
+  "keyAdd": "Plus",
+  "activityToday": "Today",
+  "activityYesterday": "Yesterday",
+  "activityDaysAgo": "{days} days ago",
+  "@activityDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+  "seeAll": "See all"
 }

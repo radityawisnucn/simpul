@@ -82,29 +82,22 @@ class HomeBlocks extends StatelessWidget {
             child: _NoTransactions(),
           )
         else ...[
-          title(l10n.recentTransactions),
-          SimpulCard(
-            child: Column(
-              children: [
-                for (final (i, t) in view.transactions.indexed) ...[
-                  if (i > 0) const Divider(height: 1),
-                  IconRow(
-                    icon: t.amountMinor < 0
-                        ? Icons.north_east
-                        : Icons.south_west,
-                    color: tileColor(context, i),
-                    amount:
-                        '${t.amountMinor > 0 ? '+' : ''}'
-                        '${money(t.amountMinor)}',
-                    children: [
-                      Text(t.title, style: theme.textTheme.titleMedium),
-                      Text(t.detail, style: _muted(context)),
-                    ],
-                  ),
-                ],
-              ],
-            ),
+          // Wraps: large text pushes the link to its own line.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              title(l10n.recentTransactions),
+              Semantics(
+                identifier: SemanticsIds.homeAllTransactionsButton,
+                child: TextButton(
+                  onPressed: () => context.go('/activity'),
+                  child: Text(l10n.seeAll),
+                ),
+              ),
+            ],
           ),
+          TransactionCard(view.transactions.take(3).toList()),
         ],
       ],
     );
@@ -260,6 +253,47 @@ class IconRow extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// [amountMinor] with its sign; a plus marks money in.
+String signedMoney(int amountMinor, String currency, String locale) =>
+    '${amountMinor > 0 ? '+' : ''}'
+    '${formatMoney(amountMinor, currency, locale)}';
+
+class TransactionCard extends StatelessWidget {
+  const TransactionCard(this.transactions, {super.key});
+
+  final List<TransactionView> transactions;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = AppLocalizations.of(context).localeName;
+    final theme = Theme.of(context);
+    return SimpulCard(
+      child: Column(
+        children: [
+          for (final (i, t) in transactions.indexed) ...[
+            if (i > 0) const Divider(height: 1),
+            IconRow(
+              icon: t.transfer
+                  ? Icons.swap_horiz
+                  : t.amountMinor < 0
+                  ? Icons.north_east
+                  : Icons.south_west,
+              color: tileColor(context, i),
+              amount: t.transfer
+                  ? formatMoney(t.amountMinor, t.currency, locale)
+                  : signedMoney(t.amountMinor, t.currency, locale),
+              children: [
+                Text(t.title, style: theme.textTheme.titleMedium),
+                Text(t.detail, style: _muted(context)),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Icons of the preset budgets, in both languages; others get a tag.

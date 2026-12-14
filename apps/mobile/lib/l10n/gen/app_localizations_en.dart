@@ -787,4 +787,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keyAdd => 'Plus';
+
+  @override
+  String get activityToday => 'Today';
+
+  @override
+  String get activityYesterday => 'Yesterday';
+
+  @override
+  String activityDaysAgo(int days) {
+    return '$days days ago';
+  }
+
+  @override
+  String get seeAll => 'See all';
 }
