@@ -10,7 +10,11 @@ class BudgetView {
     required this.remainingMinor,
     required this.limitMinor,
     this.target = false,
+    this.id,
   });
+
+  /// Tells two Budgets of one name apart; the name does when null.
+  final String? id;
 
   final String name;
 
@@ -20,6 +24,16 @@ class BudgetView {
 
   /// A savings goal: the limit is what to reach, not what may be spent.
   final bool target;
+
+  String get key => id ?? name;
+
+  BudgetView add(int delta) => BudgetView(
+    id: id,
+    name: name,
+    remainingMinor: remainingMinor + delta,
+    limitMinor: limitMinor,
+    target: target,
+  );
 }
 
 class PocketView {
@@ -66,6 +80,25 @@ class WalletView {
 
   /// Last digits of the card, when known.
   final String? digits;
+
+  WalletView copyWith({
+    required int balanceMinor,
+    required int freeFundsMinor,
+    required List<PocketView> pockets,
+    required List<BudgetView> budgets,
+  }) => WalletView(
+    id: id,
+    institutionCode: institutionCode,
+    institutionName: institutionName,
+    name: name,
+    currency: currency,
+    budgeted: budgeted,
+    balanceMinor: balanceMinor,
+    freeFundsMinor: freeFundsMinor,
+    pockets: pockets,
+    budgets: budgets,
+    digits: digits,
+  );
 }
 
 class TransactionView {
@@ -73,13 +106,19 @@ class TransactionView {
     required this.title,
     required this.detail,
     required this.amountMinor,
+    this.daysAgo = 0,
+    this.currency = 'IDR',
+    this.transfer = false,
   });
 
   final String title;
   final String detail;
 
-  /// Signed: spending is negative.
+  /// Signed: spending is negative. A transfer is positive.
   final int amountMinor;
+  final int daysAgo;
+  final String currency;
+  final bool transfer;
 }
 
 class MoneyView {
@@ -114,8 +153,30 @@ class MoneyView {
       .where((w) => w.currency == currency)
       .fold(0, (sum, w) => sum + w.balanceMinor);
 
+  MoneyView copyWith({
+    List<WalletView>? wallets,
+    List<BudgetView>? budgets,
+    int? freeFundsMinor,
+    int? spentMinor,
+    int? incomeMinor,
+    bool dropSafePerDay = false,
+    List<TransactionView>? transactions,
+  }) => MoneyView(
+    currency: currency,
+    wallets: wallets ?? this.wallets,
+    budgets: budgets ?? this.budgets,
+    freeFundsMinor: freeFundsMinor ?? this.freeFundsMinor,
+    spentMinor: spentMinor ?? this.spentMinor,
+    incomeMinor: incomeMinor ?? this.incomeMinor,
+    plannedIncomeMinor: plannedIncomeMinor,
+    safePerDayMinor: dropSafePerDay ? null : safePerDayMinor,
+    transactions: transactions ?? this.transactions,
+    sample: sample,
+  );
+
   factory MoneyView.fromDraft(SetupDraft draft) {
     BudgetView budget(SetupBudget b) => BudgetView(
+      id: b.id,
       name: b.name,
       remainingMinor: b.amountMinor,
       limitMinor: b.amountMinor,
@@ -272,6 +333,7 @@ const sampleMoneyView = MoneyView(
       title: 'Makan siang',
       detail: 'Jago · Makan',
       amountMinor: -48000,
+      daysAgo: 1,
     ),
   ],
 );
