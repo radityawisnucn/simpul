@@ -11,6 +11,7 @@ class WalletCard extends StatelessWidget {
     required this.title,
     this.name,
     this.balance,
+    this.note,
     this.minHeight = 0,
     this.stacked = false,
     this.radius = const BorderRadius.all(Radius.circular(22)),
@@ -20,6 +21,9 @@ class WalletCard extends StatelessWidget {
   final String title;
   final String? name;
   final String? balance;
+
+  /// Small line under the balance.
+  final String? note;
   final double minHeight;
 
   /// Lies on top of another card.
@@ -103,18 +107,102 @@ class WalletCard extends StatelessWidget {
                     horizontal: 10,
                     vertical: 4,
                   ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      balance!,
-                      style: text.titleMedium!.copyWith(color: Palet.putih),
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          balance!,
+                          style: text.titleMedium!.copyWith(color: Palet.putih),
+                        ),
+                      ),
+                      if (note != null)
+                        Text(
+                          note!,
+                          style: text.bodySmall!.copyWith(color: Palet.putih),
+                        ),
+                    ],
                   ),
                 ),
               ),
           ],
         ),
       ),
+    );
+  }
+}
+
+typedef StackedWallet = ({
+  /// Semantics identifier of the card.
+  String id,
+  Institution skin,
+  String title,
+  String name,
+  String balance,
+  String? note,
+  VoidCallback onTap,
+});
+
+/// Cards on top of each other; the last one lies in front, at full height.
+class WalletStack extends StatelessWidget {
+  const WalletStack({super.key, required this.cards});
+
+  final List<StackedWallet> cards;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [for (var i = 0; i < cards.length; i++) _layer(i)],
+  );
+
+  Widget _layer(int i) {
+    final card = cards[i];
+    final front = i == cards.length - 1;
+    final radius = BorderRadius.vertical(
+      top: const Radius.circular(22),
+      bottom: Radius.circular(front ? 22 : 0),
+    );
+    return Stack(
+      children: [
+        // The card above shows behind this one's round corners.
+        if (i > 0)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 22,
+            child: ColoredBox(color: Color(cards[i - 1].skin.color)),
+          ),
+        MergeSemantics(
+          child: Semantics(
+            identifier: card.id,
+            button: true,
+            child: Stack(
+              children: [
+                WalletCard(
+                  skin: card.skin,
+                  title: card.title,
+                  name: card.name,
+                  balance: card.balance,
+                  note: card.note,
+                  stacked: i > 0,
+                  minHeight: front ? 180 : 64,
+                  radius: radius,
+                ),
+                // On top of the skin, so focus and ripple show.
+                Positioned.fill(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(borderRadius: radius, onTap: card.onTap),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

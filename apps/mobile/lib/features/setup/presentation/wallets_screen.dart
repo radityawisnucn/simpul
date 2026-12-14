@@ -35,11 +35,6 @@ class WalletsScreen extends ConsumerWidget {
     }
   }
 
-  /// Only the last card of the stack is whole.
-  static BorderRadius _radius(bool last) => last
-      ? BorderRadius.circular(22)
-      : const BorderRadius.vertical(top: Radius.circular(22));
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -115,67 +110,24 @@ class WalletsScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              for (final (i, wallet) in wallets.indexed)
-                Stack(
-                  children: [
-                    // The card above shows behind this one's round corners.
-                    if (i > 0)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: 22,
-                        child: ColoredBox(
-                          color: Color(
-                            institutionFor(
-                              wallets[i - 1].institutionCode,
-                            ).color,
-                          ),
-                        ),
-                      ),
-                    MergeSemantics(
-                      child: Semantics(
-                        identifier:
-                            '${SemanticsIds.setupWalletCardItem}.${wallet.id}',
-                        button: true,
-                        child: Stack(
-                          children: [
-                            WalletCard(
-                              skin: institutionFor(wallet.institutionCode),
-                              title: wallet.institutionName,
-                              name: wallet.name,
-                              balance: money(
-                                wallet.balanceMinor,
-                                wallet.currency,
-                              ),
-                              stacked: i > 0,
-                              minHeight: i == wallets.length - 1 ? 180 : 64,
-                              radius: _radius(i == wallets.length - 1),
-                            ),
-                            // On top of the skin, so focus and ripple show.
-                            Positioned.fill(
-                              child: Material(
-                                type: MaterialType.transparency,
-                                child: InkWell(
-                                  borderRadius: _radius(
-                                    i == wallets.length - 1,
-                                  ),
-                                  onTap: () => showWalletSheet(
-                                    context,
-                                    institution: institutionFor(
-                                      wallet.institutionCode,
-                                    ),
-                                    wallet: wallet,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+              WalletStack(
+                cards: [
+                  for (final wallet in wallets)
+                    (
+                      id: '${SemanticsIds.setupWalletCardItem}.${wallet.id}',
+                      skin: institutionFor(wallet.institutionCode),
+                      title: wallet.institutionName,
+                      name: wallet.name,
+                      balance: money(wallet.balanceMinor, wallet.currency),
+                      note: null,
+                      onTap: () => showWalletSheet(
+                        context,
+                        institution: institutionFor(wallet.institutionCode),
+                        wallet: wallet,
                       ),
                     ),
-                  ],
-                ),
+                ],
+              ),
               const SizedBox(height: 16),
               DashedButton(
                 id: SemanticsIds.setupWalletMoreButton,
