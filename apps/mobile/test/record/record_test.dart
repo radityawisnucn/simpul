@@ -53,6 +53,19 @@ void main() {
     expect(find.text('Makan Rp 25.000 disimpan'), findsOneWidget);
   });
 
+  testWidgets('the next entry starts from the last used Budget', (
+    tester,
+  ) async {
+    await _add(tester);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.Makan');
+    await type(tester, '25 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    await tapId(tester, SemanticsIds.navAddButton);
+    expect(textIn(SemanticsIds.addBudgetButton, 'Makan'), findsOneWidget);
+  });
+
   testWidgets('the keypad adds up', (tester) async {
     await _add(tester);
     await type(tester, '1 000 + 2 000');

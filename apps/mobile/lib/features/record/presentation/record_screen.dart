@@ -65,7 +65,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
         accounts.first;
     final budget = _income || !account.budgeted
         ? null
-        : account.budgets.where((b) => b.name == _picked?.budget).firstOrNull;
+        : account.budgets.where((b) => b.name == wanted?.budget).firstOrNull;
     final place = (
       walletId: account.walletId,
       pocket: account.pocket,
