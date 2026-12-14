@@ -42,6 +42,8 @@ flowchart TD
 
 Every step has Back. Steps 5 and 7 have Skip. Step 6 can be finished with money left in Free Funds.
 
+The app UI follows the mockup and the ADR-0020 order in five screens (currency and payday, Wallets, Pockets, Budgets, summary), without the optional assets and bills steps. It keeps the draft in memory and sends nothing yet; this section, FR-ONB and the API contract are brought in line in TKT-07.
+
 ### 5.3 F-03 Record expense
 
 ```mermaid

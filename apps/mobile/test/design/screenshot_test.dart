@@ -6,9 +6,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:simpul/app/router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
+import 'package:simpul/features/setup/domain/setup_draft.dart';
+import 'package:simpul/features/setup/presentation/setup_controller.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';
@@ -36,6 +40,53 @@ Future<void> _loadFonts() async {
       file('$sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
     );
   await icons.load();
+}
+
+/// The sample data of the mockups.
+SetupDraft _sample(SetupDraft d) {
+  SetupWallet wallet(
+    String id,
+    String code,
+    String institution,
+    String name,
+    int balance, {
+    List<SetupPocket> pockets = const [],
+  }) => SetupWallet(
+    id: id,
+    name: name,
+    institutionCode: code,
+    institutionName: institution,
+    type: code == 'gopay' ? WalletType.ewallet : WalletType.bank,
+    currency: 'IDR',
+    budgeted: true,
+    balanceMinor: balance,
+    pockets: pockets,
+  );
+  SetupBudget budget(String id, String name, int amount) => SetupBudget(
+    id: id,
+    leafId: 'p1',
+    name: name,
+    kind: BudgetKind.limit,
+    amountMinor: amount,
+  );
+  return d
+      .saveWallet(
+        wallet(
+          'w1',
+          'jago',
+          'Jago',
+          'Utama',
+          3250000,
+          pockets: const [
+            SetupPocket(id: 'p1', name: 'Harian', amountMinor: 1250000),
+            SetupPocket(id: 'p2', name: 'Tabungan', amountMinor: 2000000),
+          ],
+        ),
+      )
+      .saveWallet(wallet('w2', 'bca', 'BCA', 'Gaji', 2350000))
+      .saveWallet(wallet('w3', 'gopay', 'GoPay', 'Harian', 150000))
+      .saveBudget(budget('b1', 'Makan', 620000))
+      .saveBudget(budget('b2', 'Transport', 220000));
 }
 
 void main() {
@@ -80,7 +131,54 @@ void main() {
     matchesGoldenFile('shots/$name.png'),
   );
 
+  Future<void> setup(
+    WidgetTester tester,
+    String step, {
+    bool sample = true,
+  }) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(isOnboarded: false),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    if (sample) {
+      container.read(setupControllerProvider.notifier).apply(_sample);
+    }
+    container.read(routerProvider).go('/setup/$step');
+    await tester.pumpAndSettle();
+  }
+
+  final setupScreens = <String, Future<void> Function(WidgetTester)>{
+    'o02_income': (t) => setup(t, 'income', sample: false),
+    'o03a_empty': (t) => setup(t, 'wallets', sample: false),
+    'o03b_pick': (t) async {
+      await setup(t, 'wallets', sample: false);
+      await tap(t, SemanticsIds.setupWalletFirstButton);
+    },
+    'o03c_detail': (t) async {
+      await setup(t, 'wallets', sample: false);
+      await tap(t, SemanticsIds.setupWalletFirstButton);
+      await tap(t, '${SemanticsIds.setupInstitutionItem}.jago');
+    },
+    'o03d_list': (t) => setup(t, 'wallets'),
+    'o04_pockets': (t) => setup(t, 'pockets'),
+    'o05_budgets': (t) => setup(t, 'budgets'),
+    'o06_review': (t) => setup(t, 'review'),
+    'o07_done': (t) => setup(t, 'done'),
+  };
+
   for (final brightness in Brightness.values) {
+    for (final MapEntry(:key, :value) in setupScreens.entries) {
+      testWidgets('$key ${brightness.name}', (tester) async {
+        await tester.runAsync(_loadFonts);
+        phone(tester, brightness);
+        await value(tester);
+        await shot('${key}_${brightness.name}');
+      }, skip: !_enabled);
+    }
+
     testWidgets('splash ${brightness.name}', (tester) async {
       await tester.runAsync(_loadFonts);
       phone(tester, brightness);

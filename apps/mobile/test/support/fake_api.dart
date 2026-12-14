@@ -70,6 +70,7 @@ Map<String, Object?> meJson({
   String displayName = 'Demo',
   bool hasPassword = true,
   bool isDemo = false,
+  bool isOnboarded = true,
 }) => {
   'id': '00000000-0000-0000-0000-000000000001',
   'displayName': displayName,
@@ -79,7 +80,7 @@ Map<String, Object?> meJson({
   'baseCurrency': 'IDR',
   'timezone': 'Asia/Jakarta',
   'ratio': {'needs': 50, 'wants': 30, 'savings': 20},
-  'isOnboarded': false,
+  'isOnboarded': isOnboarded,
   'isDemo': isDemo,
   'hasPassword': hasPassword,
   'hasGoogle': false,

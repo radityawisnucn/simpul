@@ -48,4 +48,19 @@ void main() {
       expect(authRedirect(session: session, location: location), want);
     });
   }
+
+  test('a user who is not onboarded is kept in setup', () {
+    final session = AsyncData(fakeMe(isOnboarded: false));
+    for (final location in ['/', '/home', '/welcome', '/login']) {
+      expect(
+        authRedirect(session: session, location: location),
+        '/setup/income',
+      );
+    }
+    expect(authRedirect(session: session, location: '/setup/wallets'), isNull);
+    expect(
+      authRedirect(session: AsyncData(fakeMe()), location: '/setup/wallets'),
+      '/home',
+    );
+  });
 }

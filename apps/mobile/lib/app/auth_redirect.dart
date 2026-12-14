@@ -21,7 +21,10 @@ String? authRedirect({
   if (!signedIn) {
     return _signedOutRoutes.contains(location) ? null : '/welcome';
   }
-  return location == '/' || _signedOutRoutes.contains(location)
+  // Spec F-01: nothing else is reachable before setup is done.
+  final inSetup = location.startsWith('/setup');
+  if (!session.value!.isOnboarded) return inSetup ? null : '/setup/income';
+  return inSetup || location == '/' || _signedOutRoutes.contains(location)
       ? '/home'
       : null;
 }
