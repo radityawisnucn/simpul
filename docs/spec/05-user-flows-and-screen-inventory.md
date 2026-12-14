@@ -174,6 +174,21 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
 
+#### Routes built so far (UI only)
+
+Home and Wallet read the in-memory setup draft, or sample data for a demo, until the ledger API exists. Nothing is saved: a reload asks for setup again.
+
+| Route | Screen | Note |
+| --- | --- | --- |
+| `/setup/start` | sample data or empty start | demo users only |
+| `/home`, `/wallet`, `/activity`, `/wealth` | the four tabs | Activity and Wealth are placeholders |
+| `/wallet/:id` | one Wallet with its Pockets and Budgets | unknown id goes to `/wallet` |
+| `/add` | placeholder | opens above the tabs |
+| `/more` | More, from the Home avatar | |
+| `/bills`, `/cards` | placeholders | |
+| `/settings` | Settings: log out, delete account | demo users cannot delete (BR-42) |
+| `/settings/password` | change or set a password | demo users are redirected to `/settings` |
+
 ### 5.8 State matrix (every data screen)
 
 | State | Behaviour |
