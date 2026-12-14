@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+
+/// The rounded surface of the mockups.
+class SimpulCard extends StatelessWidget {
+  const SimpulCard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    borderRadius: BorderRadius.circular(20),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+}
+
+/// Rows in one card, split by hairlines.
+class RowCard extends StatelessWidget {
+  const RowCard({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SimpulCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+          child,
+        ],
+      ],
+    ),
+  );
+}
+
+/// Label and value; with [onTap] it is a button and shows a chevron.
+class NavRow extends StatelessWidget {
+  const NavRow({
+    super.key,
+    required this.label,
+    this.value,
+    this.id,
+    this.onTap,
+  });
+
+  final String label;
+  final String? value;
+  final String? id;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 50),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 8,
+                children: [
+                  Text(label, style: theme.textTheme.bodyLarge),
+                  if (value != null)
+                    Text(value!, style: theme.textTheme.titleMedium),
+                ],
+              ),
+            ),
+            if (onTap != null)
+              Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+          ],
+        ),
+      ),
+    );
+    if (onTap == null) return MergeSemantics(child: row);
+    return MergeSemantics(
+      child: Semantics(
+        identifier: id,
+        button: true,
+        child: InkWell(onTap: onTap, child: row),
+      ),
+    );
+  }
+}

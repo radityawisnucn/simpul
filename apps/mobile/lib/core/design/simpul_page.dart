@@ -14,6 +14,7 @@ class SimpulPage extends StatelessWidget {
     this.onBack,
     this.trailing,
     this.actions = const [],
+    this.compact = false,
   });
 
   final String? title;
@@ -27,6 +28,9 @@ class SimpulPage extends StatelessWidget {
   final Widget? trailing;
   final List<Widget> children;
   final List<Widget> actions;
+
+  /// A small title beside the back button instead of the large one.
+  final bool compact;
 
   /// Phone width on wide screens (spec 12.1).
   static const maxWidth = 430.0;
@@ -50,7 +54,7 @@ class SimpulPage extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (onBack != null || trailing != null)
+                          if (onBack != null || trailing != null || compact)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
                               child: Row(
@@ -73,17 +77,34 @@ class SimpulPage extends StatelessWidget {
                                         onPressed: onBack,
                                       ),
                                     ),
-                                  const Spacer(),
+                                  Expanded(
+                                    child: compact && title != null
+                                        ? Semantics(
+                                            header: true,
+                                            child: Text(
+                                              title!,
+                                              textAlign: TextAlign.center,
+                                              style:
+                                                  theme.textTheme.titleMedium,
+                                            ),
+                                          )
+                                        : const SizedBox.shrink(),
+                                  ),
                                   ?trailing,
+                                  // Keeps the small title centred.
+                                  if (compact && trailing == null)
+                                    const SizedBox(width: 44),
                                 ],
                               ),
                             ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                            padding: compact
+                                ? const EdgeInsets.fromLTRB(16, 10, 16, 8)
+                                : const EdgeInsets.fromLTRB(20, 16, 20, 8),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                if (title != null)
+                                if (title != null && !compact)
                                   Semantics(
                                     header: true,
                                     child: Text(
@@ -100,7 +121,8 @@ class SimpulPage extends StatelessWidget {
                                     ),
                                   ),
                                 ],
-                                if (title != null) const SizedBox(height: 28),
+                                if (title != null && !compact)
+                                  const SizedBox(height: 28),
                                 ...children,
                               ],
                             ),
