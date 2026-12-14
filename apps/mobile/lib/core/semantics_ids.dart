@@ -49,6 +49,36 @@ abstract final class SemanticsIds {
   static const homeDeleteConfirmButton = 'home.deleteConfirm.button';
   static const homeDeleteCancelButton = 'home.deleteCancel.button';
   static const homeDeleteErrorText = 'home.deleteError.text';
+  static const homeAvatarButton = 'home.avatar.button';
+  static const homeTotalText = 'home.total.text';
+  static const homeSwitchCardButton = 'home.switchCard.button';
+  static const homeActiveCardButton = 'home.activeCard.button';
+  // Items end in .<wallet id> or .total.
+  static const homeCardOptionItem = 'home.cardOption.item';
+  static const homeManageWalletsButton = 'home.manageWallets.button';
+  static const homeRecordButton = 'home.record.button';
+
+  static const moreBackButton = 'more.back.button';
+  static const moreWalletButton = 'more.wallet.button';
+  static const moreBillsButton = 'more.bills.button';
+  static const moreCardsButton = 'more.cards.button';
+  static const moreSettingsButton = 'more.settings.button';
+  static const settingsBackButton = 'settings.back.button';
+  static const settingsPasswordButton = 'settings.password.button';
+  static const settingsPasswordBackButton = 'settingsPassword.back.button';
+  static const settingsPasswordCurrentToggle =
+      'settingsPassword.current.toggle';
+  static const settingsPasswordNewToggle = 'settingsPassword.new.toggle';
+
+  static const walletTotalText = 'wallet.total.text';
+  // Items end in .<wallet id>.
+  static const walletCardItem = 'wallet.card.item';
+  static const walletDetailBackButton = 'walletDetail.back.button';
+
+  static const demoStartSampleItem = 'demoStart.sample.item';
+  static const demoStartEmptyItem = 'demoStart.empty.item';
+  static const demoStartNextButton = 'demoStart.next.button';
+  static const demoStartLogoutButton = 'demoStart.logout.button';
 
   static const setupBackButton = 'setup.back.button';
   static const setupNextButton = 'setup.next.button';
@@ -95,4 +125,12 @@ abstract final class SemanticsIds {
   static const setupReviewSaveButton = 'setup.reviewSave.button';
   static const setupReviewAddWalletButton = 'setup.reviewAddWallet.button';
   static const setupDoneHomeButton = 'setup.doneHome.button';
+
+  static const navHomeTab = 'nav.home.tab';
+  static const navWalletTab = 'nav.wallet.tab';
+  static const navAddButton = 'nav.add.button';
+  static const navActivityTab = 'nav.activity.tab';
+  static const navWealthTab = 'nav.wealth.tab';
+  static const comingSoonBackButton = 'comingSoon.back.button';
+  static const comingSoonText = 'comingSoon.message.text';
 }

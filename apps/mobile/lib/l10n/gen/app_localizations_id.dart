@@ -98,11 +98,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get fieldNewPassword => 'Kata sandi baru';
 
   @override
-  String get setPasswordHint =>
-      'Tambahkan kata sandi agar bisa masuk dengan email juga.';
+  String get setPasswordHint => 'Akun Google tanpa sandi cukup isi sandi baru.';
 
   @override
-  String get setPassword => 'Simpan kata sandi';
+  String get setPassword => 'Simpan sandi';
 
   @override
   String get passwordSaved =>
@@ -137,10 +136,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get passwordResetDone => 'Kata sandi diperbarui. Silakan masuk.';
 
   @override
-  String get fieldCurrentPassword => 'Kata sandi saat ini';
+  String get fieldCurrentPassword => 'Sandi lama';
 
   @override
-  String get changePassword => 'Ganti kata sandi';
+  String get changePassword => 'Ubah kata sandi';
 
   @override
   String get passwordChanged => 'Kata sandi diperbarui.';
@@ -521,4 +520,159 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get doneHome => 'Masuk ke Home';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navWallet => 'Wallet';
+
+  @override
+  String get navAdd => 'Catat';
+
+  @override
+  String get navActivity => 'Aktivitas';
+
+  @override
+  String get navWealth => 'Kekayaan';
+
+  @override
+  String get comingSoon => 'Segera hadir.';
+
+  @override
+  String get totalBalance => 'Total saldo';
+
+  @override
+  String homeFreeLine(String free, String perDay) {
+    return 'Dana Bebas $free · aman $perDay per hari';
+  }
+
+  @override
+  String freeFundsShort(String amount) {
+    return 'Dana Bebas kurang $amount';
+  }
+
+  @override
+  String get activeCard => 'Kartu aktif';
+
+  @override
+  String get switchCard => 'Ganti';
+
+  @override
+  String get pickCardTitle => 'Pilih kartu aktif';
+
+  @override
+  String get pickCardHint =>
+      'Pilih satu wallet, atau lihat total aset dari semua wallet.';
+
+  @override
+  String combinedWallets(int count) {
+    return 'Gabungan $count wallet';
+  }
+
+  @override
+  String get manageWallets => 'Kelola wallet';
+
+  @override
+  String get spent => 'Terpakai';
+
+  @override
+  String get incomeThisMonth => 'Masuk bulan ini';
+
+  @override
+  String get ofIncome => 'dari pemasukan';
+
+  @override
+  String get ofPlan => 'dari rencana';
+
+  @override
+  String percent(int value) {
+    return '$value%';
+  }
+
+  @override
+  String get budgetsByCategory => 'Budget per kategori';
+
+  @override
+  String budgetLeftOf(String amount) {
+    return 'tersisa dari $amount';
+  }
+
+  @override
+  String budgetOverLimit(String amount) {
+    return 'Lewat limit $amount';
+  }
+
+  @override
+  String get recentTransactions => 'Transaksi terbaru';
+
+  @override
+  String get noTransactions => 'Belum ada transaksi.';
+
+  @override
+  String get recordFirst => 'Catat pengeluaran pertamamu.';
+
+  @override
+  String get recordFirstHint =>
+      'Dana Bebas dan Budget ikut berubah begitu kamu menyimpan.';
+
+  @override
+  String get sampleData => 'Data contoh';
+
+  @override
+  String get navMore => 'Lainnya';
+
+  @override
+  String get settings => 'Pengaturan';
+
+  @override
+  String get demoStartTitle => 'Mau lihat-lihat dulu?';
+
+  @override
+  String get demoStartHint => 'Akun demo dihapus otomatis setelah 24 jam.';
+
+  @override
+  String get demoSample => 'Isi data contoh';
+
+  @override
+  String get demoSampleHint => 'Langsung ke Home yang sudah terisi.';
+
+  @override
+  String get demoEmpty => 'Mulai kosong';
+
+  @override
+  String get demoEmptyHint => 'Isi sendiri lewat 5 langkah.';
+
+  @override
+  String get sampleCardName => 'Contoh';
+
+  @override
+  String get walletsNone => 'Belum ada wallet.';
+
+  @override
+  String get walletTabHint =>
+      'Ketuk kartu untuk melihat pocket dan budget di dalamnya.';
+
+  @override
+  String budgetTarget(String amount) {
+    return 'target $amount';
+  }
+
+  @override
+  String get moreBills => 'Tagihan dan rutin';
+
+  @override
+  String get moreCards => 'Kartu member';
+
+  @override
+  String get noMoneyMoves => 'Simpul bukan bank dan tidak memindahkan uangmu.';
+
+  @override
+  String get settingsYou => 'Kamu';
+
+  @override
+  String get settingsProfile => 'Profil';
+
+  @override
+  String get settingsData => 'Data';
 }

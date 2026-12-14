@@ -98,7 +98,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldNewPassword => 'New password';
 
   @override
-  String get setPasswordHint => 'Add a password to also log in with email.';
+  String get setPasswordHint =>
+      'A Google account without a password only needs a new one.';
 
   @override
   String get setPassword => 'Save password';
@@ -136,7 +137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordResetDone => 'Password updated. Please sign in.';
 
   @override
-  String get fieldCurrentPassword => 'Current password';
+  String get fieldCurrentPassword => 'Old password';
 
   @override
   String get changePassword => 'Change password';
@@ -544,4 +545,166 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get doneHome => 'Go to Home';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navWallet => 'Wallet';
+
+  @override
+  String get navAdd => 'Add';
+
+  @override
+  String get navActivity => 'Activity';
+
+  @override
+  String get navWealth => 'Wealth';
+
+  @override
+  String get comingSoon => 'Coming soon.';
+
+  @override
+  String get totalBalance => 'Total balance';
+
+  @override
+  String homeFreeLine(String free, String perDay) {
+    return 'Free Funds $free · $perDay safe per day';
+  }
+
+  @override
+  String freeFundsShort(String amount) {
+    return 'Free Funds short by $amount';
+  }
+
+  @override
+  String get activeCard => 'Active card';
+
+  @override
+  String get switchCard => 'Change';
+
+  @override
+  String get pickCardTitle => 'Choose the active card';
+
+  @override
+  String get pickCardHint =>
+      'Pick one wallet, or see the total assets of all wallets.';
+
+  @override
+  String combinedWallets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wallets combined',
+      one: '1 wallet combined',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get manageWallets => 'Manage wallets';
+
+  @override
+  String get spent => 'Spent';
+
+  @override
+  String get incomeThisMonth => 'Money in this month';
+
+  @override
+  String get ofIncome => 'of income';
+
+  @override
+  String get ofPlan => 'of plan';
+
+  @override
+  String percent(int value) {
+    return '$value%';
+  }
+
+  @override
+  String get budgetsByCategory => 'Budget by category';
+
+  @override
+  String budgetLeftOf(String amount) {
+    return 'left of $amount';
+  }
+
+  @override
+  String budgetOverLimit(String amount) {
+    return 'Over limit by $amount';
+  }
+
+  @override
+  String get recentTransactions => 'Recent transactions';
+
+  @override
+  String get noTransactions => 'No transactions yet.';
+
+  @override
+  String get recordFirst => 'Record your first expense.';
+
+  @override
+  String get recordFirstHint =>
+      'Free Funds and Budgets change as soon as you save.';
+
+  @override
+  String get sampleData => 'Sample data';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get demoStartTitle => 'Want to look around first?';
+
+  @override
+  String get demoStartHint =>
+      'Demo accounts are deleted automatically after 24 hours.';
+
+  @override
+  String get demoSample => 'Fill with sample data';
+
+  @override
+  String get demoSampleHint => 'Go straight to a filled Home.';
+
+  @override
+  String get demoEmpty => 'Start empty';
+
+  @override
+  String get demoEmptyHint => 'Fill it in yourself in 5 steps.';
+
+  @override
+  String get sampleCardName => 'Sample';
+
+  @override
+  String get walletsNone => 'No wallets yet.';
+
+  @override
+  String get walletTabHint => 'Tap a card to see its pockets and budgets.';
+
+  @override
+  String budgetTarget(String amount) {
+    return 'target $amount';
+  }
+
+  @override
+  String get moreBills => 'Bills and recurring';
+
+  @override
+  String get moreCards => 'Member cards';
+
+  @override
+  String get noMoneyMoves =>
+      'Simpul is not a bank and does not move your money.';
+
+  @override
+  String get settingsYou => 'You';
+
+  @override
+  String get settingsProfile => 'Profile';
+
+  @override
+  String get settingsData => 'Data';
 }
