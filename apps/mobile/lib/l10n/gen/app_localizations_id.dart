@@ -675,4 +675,84 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsData => 'Data';
+
+  @override
+  String get addExpense => 'Pengeluaran';
+
+  @override
+  String get addIncome => 'Pemasukan';
+
+  @override
+  String get addTransfer => 'Transfer';
+
+  @override
+  String get addNote => 'Catatan';
+
+  @override
+  String addBudgetLeft(String budget, String account, String amount) {
+    return 'Sisa $budget di $account $amount';
+  }
+
+  @override
+  String addFreeAt(String account, String amount) {
+    return 'Dana Bebas di $account $amount';
+  }
+
+  @override
+  String addBalanceAt(String account, String amount) {
+    return 'Saldo $account $amount';
+  }
+
+  @override
+  String addIntoFree(String account) {
+    return 'Masuk ke Dana Bebas di $account';
+  }
+
+  @override
+  String addInto(String account) {
+    return 'Masuk ke $account';
+  }
+
+  @override
+  String addOverBudget(String budget, String amount) {
+    return '$budget akan lewat $amount. Tetap bisa disimpan.';
+  }
+
+  @override
+  String addOverFree(String amount) {
+    return 'Dana Bebas akan minus $amount. Tetap bisa disimpan.';
+  }
+
+  @override
+  String addShort(String account, String amount) {
+    return 'Saldo $account kurang $amount.';
+  }
+
+  @override
+  String get addBadAmount => 'Jumlah ini tidak bisa dihitung.';
+
+  @override
+  String addSaved(String title, String amount) {
+    return '$title $amount disimpan';
+  }
+
+  @override
+  String addPickBudget(String account) {
+    return 'Budget di $account';
+  }
+
+  @override
+  String get addBackspace => 'Hapus angka';
+
+  @override
+  String get keyDivide => 'Bagi';
+
+  @override
+  String get keyMultiply => 'Kali';
+
+  @override
+  String get keySubtract => 'Kurang';
+
+  @override
+  String get keyAdd => 'Tambah';
 }

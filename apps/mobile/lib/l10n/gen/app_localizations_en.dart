@@ -707,4 +707,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsData => 'Data';
+
+  @override
+  String get addExpense => 'Expense';
+
+  @override
+  String get addIncome => 'Income';
+
+  @override
+  String get addTransfer => 'Transfer';
+
+  @override
+  String get addNote => 'Note';
+
+  @override
+  String addBudgetLeft(String budget, String account, String amount) {
+    return '$amount left of $budget in $account';
+  }
+
+  @override
+  String addFreeAt(String account, String amount) {
+    return 'Free Funds in $account $amount';
+  }
+
+  @override
+  String addBalanceAt(String account, String amount) {
+    return '$account balance $amount';
+  }
+
+  @override
+  String addIntoFree(String account) {
+    return 'Goes to Free Funds in $account';
+  }
+
+  @override
+  String addInto(String account) {
+    return 'Goes to $account';
+  }
+
+  @override
+  String addOverBudget(String budget, String amount) {
+    return '$budget will be over by $amount. You can still save.';
+  }
+
+  @override
+  String addOverFree(String amount) {
+    return 'Free Funds will be short by $amount. You can still save.';
+  }
+
+  @override
+  String addShort(String account, String amount) {
+    return '$account is short by $amount.';
+  }
+
+  @override
+  String get addBadAmount => 'This amount cannot be calculated.';
+
+  @override
+  String addSaved(String title, String amount) {
+    return '$title $amount saved';
+  }
+
+  @override
+  String addPickBudget(String account) {
+    return 'Budgets in $account';
+  }
+
+  @override
+  String get addBackspace => 'Delete digit';
+
+  @override
+  String get keyDivide => 'Divide';
+
+  @override
+  String get keyMultiply => 'Multiply';
+
+  @override
+  String get keySubtract => 'Subtract';
+
+  @override
+  String get keyAdd => 'Plus';
 }

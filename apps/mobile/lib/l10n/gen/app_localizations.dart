@@ -1303,6 +1303,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Data'**
   String get settingsData;
+
+  /// No description provided for @addExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get addExpense;
+
+  /// No description provided for @addIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get addIncome;
+
+  /// No description provided for @addTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get addTransfer;
+
+  /// No description provided for @addNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get addNote;
+
+  /// No description provided for @addBudgetLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left of {budget} in {account}'**
+  String addBudgetLeft(String budget, String account, String amount);
+
+  /// No description provided for @addFreeAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds in {account} {amount}'**
+  String addFreeAt(String account, String amount);
+
+  /// No description provided for @addBalanceAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} balance {amount}'**
+  String addBalanceAt(String account, String amount);
+
+  /// No description provided for @addIntoFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to Free Funds in {account}'**
+  String addIntoFree(String account);
+
+  /// No description provided for @addInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to {account}'**
+  String addInto(String account);
+
+  /// No description provided for @addOverBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'{budget} will be over by {amount}. You can still save.'**
+  String addOverBudget(String budget, String amount);
+
+  /// No description provided for @addOverFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds will be short by {amount}. You can still save.'**
+  String addOverFree(String amount);
+
+  /// No description provided for @addShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} is short by {amount}.'**
+  String addShort(String account, String amount);
+
+  /// No description provided for @addBadAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'This amount cannot be calculated.'**
+  String get addBadAmount;
+
+  /// No description provided for @addSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} {amount} saved'**
+  String addSaved(String title, String amount);
+
+  /// No description provided for @addPickBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets in {account}'**
+  String addPickBudget(String account);
+
+  /// No description provided for @addBackspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete digit'**
+  String get addBackspace;
+
+  /// No description provided for @keyDivide.
+  ///
+  /// In en, this message translates to:
+  /// **'Divide'**
+  String get keyDivide;
+
+  /// No description provided for @keyMultiply.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiply'**
+  String get keyMultiply;
+
+  /// No description provided for @keySubtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtract'**
+  String get keySubtract;
+
+  /// No description provided for @keyAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus'**
+  String get keyAdd;
 }
 
 class _AppLocalizationsDelegate

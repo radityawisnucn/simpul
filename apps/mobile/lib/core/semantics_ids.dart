@@ -133,4 +133,18 @@ abstract final class SemanticsIds {
   static const navWealthTab = 'nav.wealth.tab';
   static const comingSoonBackButton = 'comingSoon.back.button';
   static const comingSoonText = 'comingSoon.message.text';
+
+  static const addBackButton = 'add.back.button';
+  // Items end in .<value>, e.g. add.key.item.000.
+  static const addKindItem = 'add.kind.item';
+  static const addKeyItem = 'add.key.item';
+  static const addAccountOption = 'add.accountOption.item';
+  static const addBudgetOption = 'add.budgetOption.item';
+  static const addAccountButton = 'add.account.button';
+  static const addBudgetButton = 'add.budget.button';
+  static const addNoteInput = 'add.note.input';
+  static const addAmountText = 'add.amount.text';
+  static const addHintText = 'add.hint.text';
+  static const addWarningText = 'add.warning.text';
+  static const addSaveButton = 'add.save.button';
 }
