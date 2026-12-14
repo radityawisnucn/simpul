@@ -109,7 +109,11 @@ class TransactionView {
     this.daysAgo = 0,
     this.currency = 'IDR',
     this.transfer = false,
+    this.budget,
   });
+
+  /// The Budget it came out of or went into.
+  final String? budget;
 
   final String title;
   final String detail;
@@ -323,6 +327,7 @@ const sampleMoneyView = MoneyView(
       title: 'Kopi',
       detail: 'GoPay · Makan',
       amountMinor: -25000,
+      budget: 'Makan',
     ),
     TransactionView(
       title: 'Gaji',
@@ -333,6 +338,7 @@ const sampleMoneyView = MoneyView(
       title: 'Makan siang',
       detail: 'Jago · Makan',
       amountMinor: -48000,
+      budget: 'Makan',
       daysAgo: 1,
     ),
   ],

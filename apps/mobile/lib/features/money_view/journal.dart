@@ -137,6 +137,7 @@ MoneyView applyEntry(MoneyView view, Entry entry) {
         amountMinor: from != null && !transfer ? -amountMinor : amountMinor,
         currency: currency,
         transfer: transfer,
+        budget: from?.budget ?? to?.budget,
       ),
       ...next.transactions,
     ],
