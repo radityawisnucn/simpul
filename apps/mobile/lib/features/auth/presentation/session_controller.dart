@@ -22,6 +22,12 @@ class SessionController extends AsyncNotifier<Me?> {
     if (me != null) state = AsyncData(me.rebuild((b) => b..hasPassword = true));
   }
 
+  /// Local until TKT-07 posts the draft: a reload asks for setup again.
+  void setupFinished() {
+    final me = state.value;
+    if (me != null) state = AsyncData(me.rebuild((b) => b..isOnboarded = true));
+  }
+
   /// The repository already cleared the tokens; the server has no session.
   void accountDeleted() => state = const AsyncData(null);
 
