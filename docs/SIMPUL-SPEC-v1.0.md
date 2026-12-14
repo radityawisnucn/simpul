@@ -2619,7 +2619,7 @@ wealth, bills, member cards. Go API + Flutter (Android APK, PWA). Spec: docs/spe
 - Every interactive widget has Semantics(identifier: SemanticsIds.x) using screen.element.kind.
 - No hard-coded UI strings; add keys to app_id.arb and app_en.arb.
 - UI terms equal code terms: account = Wallet (a child account = Pocket), envelope = Budget, Free Funds = Dana Bebas (ADR-0020).
-- No official bank logos.
+- Bank card art only as listed in `SOURCES.md` (ADR-0021); no other bank logos.
 
 ## Workflow
 - Branch tkt-XX-name, Conventional Commits, PR template with TKT/FR/TC ids.
@@ -2685,6 +2685,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-67 | UI term for envelope becomes Wallet (was Amplop); navigation is an icon-only five-bead pill with Add in the center; Home order is total balance (all accounts), one Free Funds sentence, active card with account sheet, Used (left) and Money in (right), budget per category, recent transactions; one header button opens Streak, Reminder, Badge; palette Amethyst without yellow (ADR-0019) | owner, 2026-12-09 | Amplop, labelled tabs, quick-action tiles |
 | D-68 | Money hierarchy Total aset > Wallet (account) > Pocket (child account) > Budget (envelope); Wallet tab shows cards; onboarding follows the hierarchy; type sizes and line heights on a 4 px scale (ADR-0020) | owner, 2026-12-10 | Wallet = envelope (ADR-0019) |
 | D-69 | ADR-0020 is Accepted (owner, 2026-12-10, at the start of TKT-08). Schema: `accounts.parent_account_id` with a composite foreign key that keeps owner, currency and budgeted flag equal to the Wallet's; one level and the Pocket's copy of type and institution are enforced by the service; Wallet names are unique per institution, Pocket names per Wallet; Wallets and Pockets both count toward the account limit (BR-41); archiving a Wallet archives its Pockets; TKT-08 creates accounts at balance zero (opening balance, cell checks, converted totals and funded Wallet to Pocket conversion wait for TKT-10, 09, 19 and 10); ADR-0018 and ADR-0019 stay Proposed, ADR-0020 settles only their Wallet term | owner, 2026-12-10 | ADR-0019 Wallet = envelope |
+| D-70 | Real bank card art may ship in the app, sourced from bank pages and listed in SOURCES.md; owner accepts the risk; repo stays private while the files are committed (ADR-0021) | owner, 2026-12-11 | logo-free skins only (ADR-0020) |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

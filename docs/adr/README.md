@@ -23,3 +23,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0018](0018-account-first-setup-and-product-tour.md) | Account-first setup, budgets with deadlines, product tour (Proposed) | pending |
 | [0019](0019-amethyst-palette-wallet-term-nav-and-home-order.md) | Amethyst palette, Wallet term, icon-only navigation, Home order (Proposed) | D-67 |
 | [0020](0020-money-hierarchy-wallet-pocket-budget.md) | Money hierarchy Total aset > Wallet > Pocket > Budget | D-68, D-69 |
+| [0021](0021-real-bank-card-art-in-app.md) | Real bank card art in the app, at the owner's risk | D-70 |

@@ -1,41 +1,70 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-10.
+Terakhir diperbarui: 2026-12-10 (pindah akun Claude; repo GitHub sama).
 
 ## Status
 
 | Bagian | Status |
 | --- | --- |
-| Spec v1.0 | Frozen. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
-| ADR | 0001–0016 di `docs/adr/` (0014 ada di branch `tkt-00-design-system`, 0017 di PR #8) (0003 mencatat dependency hasil generator). |
-| Design system | **Dijeda** (D-51). Abaikan `docs/design/`. Yang tetap berlaku: font Plus Jakarta Sans, brand tenang/jujur/akrab, terang dan gelap dirancang bersama. |
-| Kode | TKT-01 sampai TKT-05 sudah di-merge ke `main`: repo dan tooling (PR #1), walking skeleton lokal (PR #2), auth email (PR #3), Google Sign-In (PR #5), lupa/reset password lewat OTP, ganti password dan hapus akun (PR #6, masuk lewat PR #5). Email lokal ditulis ke `tmp/mail/*.eml` (ADR-0016, `docs/runbooks/resend.md`). Uji manual Google menunggu web client ID dari kamu (`docs/runbooks/google-oauth.md`). TKT-06 (demo workspace) sudah di-merge (PR #9): batas 10 start demo per jam per IP (`POST /auth/demo` menjawab 429 `RATE_LIMITED` dengan `Retry-After` dalam detik), purge demo tiap jam, dan pesan 429 di layar welcome. Env baru `TRUSTED_PROXY_CIDRS` dan `CLIENT_IP_HEADER` (isi keduanya atau kosongkan keduanya); tanpa itu IP klien adalah alamat koneksi. Limiter ada di memori, jadi hanya akurat untuk satu proses API; tinjau ulang kalau instance kedua dijalankan (komentar `shortcut:` pada `RateLimiter`). File l10n hasil generate untuk `demoRateLimited` ditulis tangan: jalankan `cd apps/mobile && flutter gen-l10n && flutter analyze && flutter test` dan pastikan file di `lib/l10n/gen/` tidak berubah. TKT-08 (accounts dengan Wallet dan Pocket) sudah diimplementasi di branch `tkt-08-accounts`, belum ada PR; ADR-0020 Accepted, D-69. |
-| PR terbuka | #10 `docs-product-flow-v1.1`, #4 `tkt-00-design-system` (dijeda, D-51). |
-| Berikutnya | Review TKT-08 baris demi baris, lalu buat PR dan merge. Review transaksi purge TKT-06 dan logika OTP TKT-05 baris demi baris. Hosting (domain, homelab/VPS, Cloudflare) ditunda ke TKT-02D sebelum beta (D-54); origin staging/prod dan client Android ditambahkan ke Google Cloud saat itu. |
+| Spec v1.0 | Frozen, dengan update v1.1 dari ADR-0017 s.d. 0021. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
+| ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). **0018 dan 0019 masih Proposed** (owner sudah setuju readings-nya 2026-12-11; status dan update spec belum dikerjakan). 0014 ada di branch `tkt-00-design-system` (PR #4). |
+| Kode di `main` | TKT-01 sampai TKT-06 dan TKT-08 (PR #11: accounts dengan Wallet dan Pocket), fix auto-link Google (PR #7), docs product flow (PR #8). Semua sudah di-merge. |
+| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #4 `tkt-00-design-system` (tokens, gallery; belum berisi Amethyst, dijeda D-51). |
+| Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
+| Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
+
+## Belum selesai
+
+1. Merge PR #10 setelah dicek owner.
+2. ADR-0018 (R1–R5) dan ADR-0019: ubah ke Accepted dan update spec (FR-ONB-02 s.d. 08, flow F-02, SCR-M05 s.d. M11, US-10 s.d. 12, TKT-07, Part 9, TKT-34) dalam satu commit.
+3. Review TKT-08 baris demi baris (daftar di bagian "TKT-08" di bawah) dan putuskan sisa field skema ADR-0020 (`accounts.card_skin`).
+4. Gambar kartu bank (ADR-0021): sesi lokal di Mac mengumpulkannya ke FigCraft dan `docs/design/figcraft/card-art/`; menyalin ke `apps/mobile/assets/cards/` plus `SOURCES.md` menunggu review owner. Repo harus tetap private selama gambar ada di repo.
+5. PR #4 design system: selaraskan token ke Amethyst `#4A20D8` + netral Batu dari `docs/design/colors/`, lalu merge atau tutup.
+6. Masih perlu ADR sebelum kode: input suara (voice entry).
+7. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
+8. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
+
+## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
+
+| Tiket | Isi | Ukuran |
+| --- | --- | --- |
+| **TKT-09** (berikutnya) | Envelopes (Budget) dan cells: Dana Bebas saat registrasi, CRUD, tabel cell, list dengan total | M |
+| TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018 setelah Accepted), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini | L |
+
+TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09. Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
 ## Keputusan penting yang perlu diingat
 
 - Backend Go saja (Gin + oapi-codegen, pgx + sqlc, goose). Tanpa ORM, tanpa service kedua.
 - Flutter satu codebase: APK Android + PWA untuk iPhone dan desktop. Tanpa App Store.
 - Model sel: budget (envelope) per user, saldo per (wallet/pocket, budget), jurnal + posting append-only.
+- Istilah UI = istilah kode (ADR-0020): account = Wallet, child account = Pocket, envelope = Budget, Free Funds = Dana Bebas. Hierarki: Total aset > Wallet > Pocket (opsional) > Budget.
 - IDR + USD, kurs ECB otomatis harian, laporan mengonversi per tanggal transaksi.
-- Hosting (staging + production, Cloudflare Tunnel, deploy pull-based, backup ke R2) ditunda ke TKT-02D sebelum beta; host homelab atau VPS diputuskan di sana (D-54, ADR-0012).
 - Migrasi inkremental per tiket (D-52).
-- Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
-## Hal terbuka yang menunggu kamu
+## Keputusan desain (dari mockup, ringkas)
 
-1. ~~Docker dan gh~~ Selesai: OrbStack, gh, tool Go terpasang; lisensi Android diterima; runtime iOS Simulator terpasang.
-2. ~~Arsip v0.1~~ Selesai 2026-12-03: arsip v0.1 dipindah ke `~/Coding/simpul-private/` (di luar repo), nama perusahaan dihapus dari spec dan ADR.
-3. ~~Repo dan PR TKT-01~~ Selesai: PR #1 di-merge. Repo `simpul` sementara private atas permintaanmu; aturan repo publik (ADR-0009, CLAUDE.md: tanpa self-hosted runner) tetap berlaku karena repo akan dibuka lagi.
-4. Domain dan host (homelab atau VPS): ditunda ke TKT-02D (D-54, ADR-0012).
-5. `infra/.env` harus berisi `JWT_SECRET` (minimal 32 byte, buat dengan `openssl rand -base64 48`) sebelum `make stack-up`; tanpa itu API menolak start.
-6. Kumpulkan referensi visual atau design.md sebelum design system dilanjutkan (paling lambat sebelum TKT-07, D-51).
+- Palet Amethyst `#4A20D8` (tint/shade/tone), netral Batu, tanpa kuning. Dark mode pakai tint (primary = amethyst/400). Merah hanya untuk aksi destruktif.
+- Tipografi Plus Jakarta Sans, skala 4 px (12/16, 16/24, 20/28, 24/32, 28/36, 32/40, 40/48).
+- Navbar pill gelap, ikon saja: Home, Wallet, + (tengah), Aktivitas, Kekayaan. Aktif = lingkaran ungu, ikon putih.
+- Home: avatar + nama (buka Pindah Space), tombol api (Streak/Reminder/Badge), hero maks 3 baris (Total saldo, angka, kalimat Dana Bebas), kartu aktif, Terpakai/Masuk, Budget per kategori, transaksi terbaru.
+- Tambah item = satu kartu putus-putus dengan + di tengah.
+- Setup v4: welcome "Uangmu, diikat jadi satu simpul" (animasi garis), O02–O07 dengan back kiri atas dan progress ring kanan atas; O03a–O03d pilih wallet bergaya tumpukan kartu.
+- Skin bank tanpa logo (warna brand, motif orisinal, monogram), lihat `docs/design/skins/README.md`. Gambar kartu asli hanya untuk mockup (gitignored).
+- Audit slop: `docs/design/audit/audit-001-2026-12-10.md` (temuan 1–14 sudah diperbaiki di mockup).
 
 ## TKT-06: yang harus kamu jalankan sendiri, dan yang ditunda
 
-Sudah dijalankan di Mac pada 2026-12-11 (`flutter gen-l10n` diff nol, `make generate`, `make lint test` lulus). Sisanya:
+Dijalankan di Mac kamu (container sesi tidak punya Flutter, Dart, Docker, atau golangci-lint yang cocok):
 
+```bash
+cd apps/mobile && flutter gen-l10n && flutter analyze && flutter test
+make generate
+make lint test
+```
+
+- `flutter gen-l10n` harus menghasilkan diff nol di `apps/mobile/lib/l10n/gen/` (file itu ditulis tangan meniru generator untuk key `demoRateLimited`).
+- `make generate` membuat ulang klien Dart untuk header `Retry-After` yang baru di `openapi.yaml`; commit hasilnya jika ada diff.
 - Review baris demi baris: transaksi purge (`apps/api/internal/demo/service.go`), aturan proxy tepercaya (`apps/api/internal/config/config.go`, `apps/api/internal/httpapi/router.go`).
 - Staging dan production (TKT-02D): isi `TRUSTED_PROXY_CIDRS` dan `CLIENT_IP_HEADER=CF-Connecting-IP` bersamaan; kosong keduanya berarti semua pengunjung berbagi satu IP dan demo ke-11 dalam sejam ditolak untuk semua orang.
 
@@ -101,10 +130,20 @@ Ditunda dengan sengaja:
 | Angka periode akun di header detail (ADR-0018 R5) | tiket setelah TKT-33 (belum dijadwalkan) | ADR-0018 masih Proposed |
 | Layar Flutter accounts | Bersama TKT-07 | Tidak terjangkau sebelum onboarding; container tanpa Flutter dan Dart |
 
-## Prompt untuk memulai sesi berikutnya
+## Lingkungan lokal (Mac owner)
 
-Buka sesi baru di folder `~/Coding/simpul`, lalu kirim:
+- DB: `make dev-db` (Postgres 16 di localhost:5433). `infra/.env` butuh `JWT_SECRET` (`openssl rand -base64 48`) dan `POSTGRES_PASSWORD`.
+- Email lokal ditulis ke `tmp/mail/*.eml` (ADR-0016). Google OAuth: `docs/runbooks/google-oauth.md`.
+- MCP user-scope (ikut Mac, bukan akun Claude): `figcraft` lewat `~/.claude/mcp/figcraft-live.sh` (FigCraft 0.20.0, port 47821), `mirroir` untuk iPhone Mirroring (OCR Apple Vision sering hang: tap pakai `long_press` 100 ms + `screenshot`, jangan `swipe`).
+- Memory Claude lokal ada di `~/.claude/projects/-Users-radityawisnu-Coding-simpul/memory/`; isinya sudah diringkas di dokumen ini.
 
-```text
-Baca docs/HANDOFF.md dan docs/ARCHITECTURE-GUIDE.md. Pandu saya step by step mulai Langkah A1, satu langkah per giliran: jelaskan tujuannya, tunjukkan perintahnya, tunggu saya selesai, lalu cek bersama sebelum lanjut. Jangan buat UI custom dulu.
-```
+## Cara kerja owner
+
+- Balas dalam Bahasa Indonesia; kode dan docs dalam English.
+- Keputusan diajukan sebagai ronde bernomor dengan rekomendasi (jawab "ya" = setuju).
+- Tanya sebelum menginstal apa pun. Owner review ledger, locking, idempotency, migrasi, dan budget math baris demi baris.
+- Skill wajib per jenis kerja ada di `CLAUDE.md`.
+
+## Prompt untuk memulai sesi di akun Claude baru
+
+Buka sesi baru di folder `~/Coding/simpul`, lalu kirim prompt di `docs/NEW-ACCOUNT-SETUP.md`.
