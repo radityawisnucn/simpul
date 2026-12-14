@@ -38,12 +38,12 @@
 | DELETE /me | delete account (password or fresh Google token in body) | user | no |
 | GET /onboarding/catalog | institutions, presets, categories, asset classes | user | no |
 | POST /onboarding/complete | atomic setup | user | yes |
-| GET /accounts | list grouped, totals | onboarded | no |
-| POST /accounts | create (with optional opening balance) | onboarded | yes |
-| GET /accounts/{id} | detail with cells | onboarded | no |
+| GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
+| POST /accounts | create a Wallet or a Pocket (opening balance arrives with TKT-10) | onboarded | no |
+| GET /accounts/{id} | detail (cells arrive with TKT-09, history with TKT-13) | onboarded | no |
 | PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
-| POST /accounts/{id}/archive | archive (all cells zero) | onboarded | no |
+| POST /accounts/{id}/archive | archive; a Wallet archives its Pockets too (all balances zero) | onboarded | no |
 | GET /envelopes | list with totals and period figures | onboarded | no |
 | POST /envelopes | create | onboarded | no |
 | GET /envelopes/{id} | detail with cells and history summary | onboarded | no |
@@ -127,6 +127,37 @@
   "refreshToken": "opaque",   // Android only; web omits it and gets Set-Cookie: simpul_refresh=...
   "user": { "id": "uuid", "displayName": "Rani", "email": "rani@example.com", "isOnboarded": false, "isDemo": false }
 }
+```
+
+```json
+// POST /accounts   (Bearer, onboarded; 201 Account). Not a journal endpoint, so no Idempotency-Key until TKT-10 adds the opening balance.
+// Wallet:
+{ "name": "Tabungan", "type": "BANK", "institutionCode": "JAGO", "institutionName": "Bank Jago", "currency": "IDR", "isBudgeted": true, "color": "#1F6FEB" }
+// Pocket (D-69): only name, color and the parent; type, institution, currency and isBudgeted come from the Wallet and may not be sent:
+{ "name": "Dana darurat", "parentAccountId": "uuid", "color": "#34C759" }
+// Account (response of POST, GET one and PATCH; list items have the same shape plus pockets)
+{ "id": "uuid", "parentAccountId": null, "name": "Tabungan", "type": "BANK", "institutionCode": "JAGO", "institutionName": "Bank Jago",
+  "currency": "IDR", "isBudgeted": true, "balance": { "amountMinor": 0, "currency": "IDR" }, "color": "#1F6FEB", "sortOrder": 0,
+  "isArchived": false, "version": 0, "createdAt": "2026-12-10T10:00:00Z",
+  "pockets": [ /* Account[] on a Wallet that has Pockets (active only, except a list with includeArchived=true); omitted on a Pocket */ ] }
+// balance of a Wallet with Pockets is the sum of its active Pockets (INV-9). Pockets are never nested deeper.
+// GET /accounts?includeArchived=false   (200)
+{ "groups": [ { "institutionCode": "JAGO", "institutionName": "Bank Jago", "accounts": [ /* Wallets, Pockets nested */ ],
+                "subtotals": [ { "amountMinor": 0, "currency": "IDR" } ] } ],
+  "totals": [ { "amountMinor": 0, "currency": "IDR" } ] }
+// subtotals and totals hold one Money per currency, Wallets only (a Pocket is already inside its Wallet). Conversion to the base currency (FR-ACC-02) arrives with TKT-19.
+// Groups are keyed by lower(institutionName) and ordered by their first Wallet (sortOrder, then creation time). Wallets and Pockets use the same order.
+// PATCH /accounts/{id}   (version required: a missing or null version is 400 VALIDATION_FAILED with field `version` code REQUIRED; a non-integer version is 400 VALIDATION_FAILED without a field list, because the generated binder rejects it; 0 is a valid version; 200 Account; 409 VERSION_CONFLICT when stale)
+{ "version": 0, "name": "Tabungan utama", "color": "#34C759", "institutionCode": "JAGO", "institutionName": "Bank Jago", "sortOrder": 1, "isBudgeted": false }
+// All fields except version are optional. type and currency are immutable and not part of the body. A Pocket accepts name, color and sortOrder only.
+// sortOrder is a 32-bit integer; a value outside the int32 range is 400 VALIDATION_FAILED.
+// institutionName without institutionCode clears the Wallet's institutionCode to null; send both to keep a code. institutionCode without institutionName is 400 REQUIRED on institutionName.
+// isBudgeted: 409 ACCOUNT_NOT_EMPTY unless the balance is zero (BR-11, cells from TKT-09); true on a non-base-currency account: 400 CURRENCY_MISMATCH.
+// Changing a Wallet's institution or isBudgeted applies to its Pockets in the same transaction.
+// POST /accounts/{id}/archive   (204). 409 ACCOUNT_NOT_EMPTY if the account or any of its Pockets is not zero. Archiving twice: 409 ARCHIVED.
+// Errors on create: 400 VALIDATION_FAILED (field list), 400 CURRENCY_MISMATCH (budgeted but not base currency), 404 NOT_FOUND (parent is not yours or unknown),
+// 409 NAME_TAKEN (Wallet: same institution and name; Pocket: same Wallet and name), 409 LIMIT_REACHED (BR-41), 409 ARCHIVED (parent archived),
+// 409 ACCOUNT_NOT_EMPTY (parent has a balance; turning a funded Wallet into one with Pockets needs the ledger, TKT-10), 403 ONBOARDING_REQUIRED.
 ```
 
 ```json
@@ -222,7 +253,7 @@
 | 409 | INSUFFICIENT_FUNDS | account would go below zero |
 | 409 | ALREADY_REVERSED | journal reversed before |
 | 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
-| 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with non-zero cells |
+| 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells; a Pocket under a Wallet that holds a balance |
 | 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |
 | 409 | ARCHIVED | posting to an archived account or envelope |
 | 409 | SYSTEM_ENVELOPE | change to Free Funds that is not allowed |
@@ -238,7 +269,7 @@
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
 | 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
 
-Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`; a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
+Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`, `NOT_ALLOWED` (the field may not be sent for this resource, e.g. a Pocket's currency), `NOT_A_WALLET` (`parentAccountId` names a Pocket, not a Wallet); a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
 
 ### 9.5 Contract governance
 

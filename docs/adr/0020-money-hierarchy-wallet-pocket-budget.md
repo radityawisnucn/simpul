@@ -1,6 +1,6 @@
 # ADR-0020: Money hierarchy Total aset > Wallet > Pocket > Budget
 
-Date: 2026-12-10. Status: Proposed. Supersedes the "Wallet" term of ADR-0019 (Wallet was the envelope there). Ledger and schema parts need the owner's line-by-line review before Accepted.
+Date: 2026-12-10. Status: Accepted 2026-12-10 (owner, at the start of TKT-08; schema refinements and open points are recorded in D-69). Supersedes the "Wallet" term of ADR-0019 (Wallet was the envelope there). The owner still reviews the schema and ledger lines in the TKT-08 and TKT-10 pull requests.
 
 ## Context
 ADR-0019 renamed the envelope (Amplop) to Wallet. The owner then described the money hierarchy as **Total aset (all wallets) > Wallet > Pocket > Budget**, asked the Wallet screens to use card designs, and asked onboarding to follow that order. In that reading a Wallet is where money sits (what the spec calls an account, Rekening), a Pocket is a part of a Wallet (Jago's "Kantong", a bank sub-pocket), and a Budget is a purpose for money (the envelope). Monveo and Worthful both call the card-shaped money containers "wallet" or "cards"; neither ties budgets to a container. Simpul does, through the cell (ADR-0004).

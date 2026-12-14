@@ -12,14 +12,14 @@ part 'field_error.g.dart';
 ///
 /// Properties:
 /// * [field] - Request field name (e.g. email, password, displayName), or the header name X-Client when that header is missing or invalid.
-/// * [code] - Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON. Not an enum so clients keep accepting codes added later.
+/// * [code] - Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON, NOT_ALLOWED (the field may not be sent for this resource, e.g. a Pocket's currency), NOT_A_WALLET (parentAccountId names a Pocket, not a Wallet). Not an enum so clients keep accepting codes added later.
 @BuiltValue()
 abstract class FieldError implements Built<FieldError, FieldErrorBuilder> {
   /// Request field name (e.g. email, password, displayName), or the header name X-Client when that header is missing or invalid.
   @BuiltValueField(wireName: r'field')
   String get field;
 
-  /// Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON. Not an enum so clients keep accepting codes added later.
+  /// Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON, NOT_ALLOWED (the field may not be sent for this resource, e.g. a Pocket's currency), NOT_A_WALLET (parentAccountId names a Pocket, not a Wallet). Not an enum so clients keep accepting codes added later.
   @BuiltValueField(wireName: r'code')
   String get code;
 

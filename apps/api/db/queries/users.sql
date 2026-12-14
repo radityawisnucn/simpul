@@ -7,6 +7,11 @@ RETURNING *;
 -- name: LockUserForUpdate :exec
 SELECT id FROM users WHERE id = $1 FOR UPDATE;
 
+-- Serialises the account limit check. NO KEY UPDATE lets foreign key checks (KEY SHARE) through,
+-- so a transaction already holding account locks cannot deadlock with it.
+-- name: LockUserForAccountLimit :exec
+SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE;
+
 -- name: GetUserByID :one
 SELECT * FROM users WHERE id = $1;
 

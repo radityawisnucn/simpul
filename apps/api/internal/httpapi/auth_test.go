@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
@@ -26,6 +28,7 @@ const (
 )
 
 type authEnv struct {
+	pool   *pgxpool.Pool
 	r      http.Handler
 	tokens *auth.Tokens
 	now    *time.Time
@@ -36,7 +39,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 	t.Helper()
 	pool := testdb.New(t)
 	now := time.Now()
-	e := &authEnv{now: &now, mail: &fakeMailer{}}
+	e := &authEnv{pool: pool, now: &now, mail: &fakeMailer{}}
 	clock := func() time.Time { return *e.now }
 	e.tokens = auth.NewTokens([]byte("test-secret-test-secret-test-secret"), clock)
 	svc := auth.NewService(pool, e.tokens, clock).WithGoogle(fakeGoogle{"good": {Sub: "sub-1", Email: "g@mail.com", Name: "Gita"}}).WithMailer(e.mail)
@@ -45,6 +48,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 		AppOrigin:    appOrigin,
 		Ready:        func(context.Context) error { return nil },
 		Auth:         svc,
+		Accounts:     account.NewService(pool),
 		Tokens:       e.tokens,
 		Demo:         demo.NewService(pool, svc, clock),
 		CookieSecure: cookieSecure,

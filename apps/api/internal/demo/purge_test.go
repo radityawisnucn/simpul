@@ -124,3 +124,31 @@ func TestPurgeExpired_RemovesAllChildRows(t *testing.T) {
 		}
 	}
 }
+
+// A Pocket points at its Wallet (ADR-0020); the purge must still remove both through the users cascade.
+func TestPurgeExpired_DeletesWalletsWithPockets(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	t0 := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+
+	sess, err := newService(pool, t0).StartDemo(ctx, auth.ClientWeb, "ua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = pool.Exec(ctx, `
+		WITH wallet AS (
+			INSERT INTO accounts (user_id, name, type, institution_name, currency, is_budgeted)
+			VALUES ($1, 'Utama', 'BANK', 'Bank', 'IDR', true) RETURNING id
+		)
+		INSERT INTO accounts (user_id, parent_account_id, name, type, institution_name, currency, is_budgeted)
+		SELECT $1, id, 'Saku', 'BANK', 'Bank', 'IDR', true FROM wallet`, sess.User.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	mustPurge(t, pool, t0.Add(24*time.Hour), 1)
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM accounts WHERE user_id = $1`, sess.User.ID).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("accounts of purged demo: n=%d err=%v", n, err)
+	}
+}
