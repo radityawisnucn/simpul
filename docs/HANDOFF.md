@@ -137,7 +137,8 @@ Branch `tkt-09-envelopes` (dari `main`), belum di-push. `make lint test` lulus d
 Review baris demi baris:
 
 - `apps/api/db/migrations/00005_envelopes.sql`: trigger `users_free_funds` (Dana Bebas untuk setiap user, jalur apa pun) dan backfill user lama.
-- `apps/api/internal/envelope/update.go`, `Archive`: mengunci semua akun user (urut id) sebelum baris envelope.
+- `apps/api/internal/envelope/update.go`, `Archive`: urutan kunci baris user, semua akun (urut id), lalu envelope.
+- `apps/api/internal/account/service.go`, `lockParent`: Wallet yang selnya belum nol tidak boleh diberi Pocket pertama (INV-9).
 - `apps/api/internal/account/update.go`, `checkCellsEmpty`, dan pemakaiannya di `archive.go`.
 
 Untuk TKT-10 (ledger): setelah mengunci akun, baca ulang `envelopes.is_archived`; arsip Budget mengandalkan itu.
@@ -150,6 +151,8 @@ Ditunda dengan sengaja:
 | Terpakai per periode, kontribusi wajib (BR-29), ringkasan riwayat | TKT-13 | Butuh posting dan periode pemasukan |
 | `POST /envelopes/reorder` (FR-ENV-07, prioritas C) | belum dijadwalkan | `sortOrder` sudah bisa di-PATCH |
 | Foreign key komposit sel ke user (seperti di `accounts`) | keputusan review | Skema mengikuti spec 8.3; hanya ledger yang menulis sel |
+| PATCH Wallet (`isBudgeted` + institusi) mengubah Pocket dua kali; mungkin bisa deadlock dengan hapus akun (dugaan reviewer, belum dibuktikan, kode TKT-08) | TKT-10 | Perlu tes balapan |
+| Validator nama dan warna diduplikasi di `account` dan `envelope` | saat ada pemakai ketiga | Sepuluh baris |
 
 ## Lingkungan lokal (Mac owner)
 

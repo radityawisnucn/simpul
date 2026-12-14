@@ -141,8 +141,9 @@
 // POST /envelopes   (201 Envelope). budgetPeriod other than NONE needs budgetLimitMinor; targetMinor only on SAVINGS.
 { "name": "Liburan", "kind": "SAVINGS", "targetMinor": 8000000, "targetDate": "2027-12-01" }
 // Errors: 400 VALIDATION_FAILED, 409 NAME_TAKEN, 409 LIMIT_REACHED (BR-41).
+// Limit and target are 1 to 999,999,999,999 minor units. Target progress is total / targetMinor, computed by the client.
 // PATCH /envelopes/{id}: version required (409 VERSION_CONFLICT). budgetPeriod NONE removes the limit; targetMinor
-// replaces the date too and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
+// keeps the date and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
 // icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.
 // POST /envelopes/{id}/archive (204). 409 ENVELOPE_NOT_EMPTY if any cell is not zero, SYSTEM_ENVELOPE, ARCHIVED.
 // Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet),
@@ -273,7 +274,7 @@
 | 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
 | 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells; a Pocket under a Wallet that holds a balance |
 | 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |
-| 409 | ARCHIVED | posting to an archived account or envelope |
+| 409 | ARCHIVED | posting to, or changing, an archived account or envelope |
 | 409 | SYSTEM_ENVELOPE | change to Free Funds that is not allowed |
 | 409 | NAME_TAKEN | duplicate active name |
 | 409 | LIMIT_REACHED | per-user limit (BR-41) |
