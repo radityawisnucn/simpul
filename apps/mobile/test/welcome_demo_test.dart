@@ -18,14 +18,20 @@ Future<void> _pump(WidgetTester tester, AuthRepository repo) async {
   await tester.pumpAndSettle();
 }
 
+/// The test surface is short and wide, so the button can start below the fold.
+Future<void> _tapDemo(WidgetTester tester) async {
+  final button = find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton);
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('welcome demo signs in and lands on home', (tester) async {
     await _pump(tester, FakeAuthRepository(() async => fakeSession()));
 
-    await tester.tap(
-      find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
-    );
-    await tester.pumpAndSettle();
+    await _tapDemo(tester);
 
     final greeting = find.bySemanticsIdentifier(SemanticsIds.homeGreetingText);
     expect(
@@ -45,10 +51,7 @@ void main() {
       ),
     );
 
-    await tester.tap(
-      find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
-    );
-    await tester.pumpAndSettle();
+    await _tapDemo(tester);
 
     final error = find.bySemanticsIdentifier(SemanticsIds.welcomeErrorText);
     expect(error, findsOneWidget);
@@ -60,10 +63,10 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
-    final button = tester.widget<FilledButton>(
+    final button = tester.widget<TextButton>(
       find.descendant(
         of: find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
-        matching: find.byType(FilledButton),
+        matching: find.byType(TextButton),
       ),
     );
     expect(
@@ -81,10 +84,7 @@ void main() {
       FakeAuthRepository(() async => throw problemError(429, 'RATE_LIMITED')),
     );
 
-    await tester.tap(
-      find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
-    );
-    await tester.pumpAndSettle();
+    await _tapDemo(tester);
 
     final error = find.bySemanticsIdentifier(SemanticsIds.welcomeErrorText);
     expect(

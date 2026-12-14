@@ -8,6 +8,7 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/welcome/presentation/splash_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
 import 'auth_redirect.dart';
 
@@ -24,11 +25,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) =>
         authRedirect(session: session.value, location: state.uri.path),
     routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
-      ),
+      GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
       GoRoute(
         path: '/welcome',
         builder: (context, state) => const WelcomeScreen(),

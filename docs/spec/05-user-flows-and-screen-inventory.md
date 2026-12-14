@@ -135,10 +135,10 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 | ID | Screen | Notes |
 | --- | --- | --- |
-| SCR-M01 | Splash | logo, session check, route decision |
-| SCR-M02 | Welcome | 3 slides, Get started, Try without account, Log in, not-a-bank notice |
+| SCR-M01 | Splash | wordmark (logo when the owner supplies one), session check, route decision |
+| SCR-M02 | Welcome | one screen (ADR-0022): Log in, knot illustration, Get started (register), Try without account, not-a-bank notice |
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
-| SCR-M04 | Forgot password | email, then OTP and new password |
+| SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
 | SCR-M05 | Setup 1 Locale | language, base currency, timezone |
 | SCR-M06 | Setup 2 Income | frequency chips, payday date picker |
 | SCR-M07 | Setup 3 Institutions | searchable monogram grid, groups, Other |
