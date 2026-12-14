@@ -156,4 +156,11 @@ abstract final class SemanticsIds {
   static const transferToBudgetButton = 'transfer.toBudget.button';
   static const transferReviewButton = 'transfer.review.button';
   static const transferConfirmButton = 'transfer.confirm.button';
+
+  static const homeAllBudgetsButton = 'home.allBudgets.button';
+  static const budgetsBackButton = 'budgets.back.button';
+  static const budgetsTotalText = 'budgets.total.text';
+  // Items end in .<budget name>.
+  static const budgetsItem = 'budgets.budget.item';
+  static const budgetDetailBackButton = 'budgetDetail.back.button';
 }

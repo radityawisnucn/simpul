@@ -800,4 +800,31 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get transferCurrency => 'Beda mata uang belum bisa dipindahkan.';
+
+  @override
+  String get envelopeListTitle => 'Budget';
+
+  @override
+  String get budgetsTotal => 'Total di Budget';
+
+  @override
+  String get budgetRemaining => 'Tersisa';
+
+  @override
+  String get budgetLimit => 'Limit periode';
+
+  @override
+  String get budgetSaved => 'Terkumpul';
+
+  @override
+  String get budgetGoal => 'Target';
+
+  @override
+  String get budgetInWallets => 'Ada di wallet';
+
+  @override
+  String get budgetHistory => 'Riwayat periode ini';
+
+  @override
+  String get envelopeListEmpty => 'Belum ada Budget.';
 }

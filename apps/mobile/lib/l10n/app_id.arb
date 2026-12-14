@@ -233,5 +233,14 @@
   "transferAfter": "{amount} sesudah",
   "transferSame": "Asal dan tujuan sama.",
   "transferTitle": "{from} ke {to}",
-  "transferCurrency": "Beda mata uang belum bisa dipindahkan."
+  "transferCurrency": "Beda mata uang belum bisa dipindahkan.",
+  "envelopeListTitle": "Budget",
+  "budgetsTotal": "Total di Budget",
+  "budgetRemaining": "Tersisa",
+  "budgetLimit": "Limit periode",
+  "budgetSaved": "Terkumpul",
+  "budgetGoal": "Target",
+  "budgetInWallets": "Ada di wallet",
+  "budgetHistory": "Riwayat periode ini",
+  "envelopeListEmpty": "Belum ada Budget."
 }

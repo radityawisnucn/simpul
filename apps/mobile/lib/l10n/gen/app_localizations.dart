@@ -1501,6 +1501,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Moving between currencies is not supported yet.'**
   String get transferCurrency;
+
+  /// No description provided for @envelopeListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get envelopeListTitle;
+
+  /// No description provided for @budgetsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total in Budgets'**
+  String get budgetsTotal;
+
+  /// No description provided for @budgetRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get budgetRemaining;
+
+  /// No description provided for @budgetLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Period limit'**
+  String get budgetLimit;
+
+  /// No description provided for @budgetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get budgetSaved;
+
+  /// No description provided for @budgetGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get budgetGoal;
+
+  /// No description provided for @budgetInWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it is'**
+  String get budgetInWallets;
+
+  /// No description provided for @budgetHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'This period'**
+  String get budgetHistory;
+
+  /// No description provided for @envelopeListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No Budgets yet.'**
+  String get envelopeListEmpty;
 }
 
 class _AppLocalizationsDelegate

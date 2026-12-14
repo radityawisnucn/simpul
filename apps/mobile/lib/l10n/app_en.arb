@@ -280,5 +280,14 @@
   "transferSame": "From and to are the same.",
   "transferTitle": "{from} to {to}",
   "@transferTitle": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
-  "transferCurrency": "Moving between currencies is not supported yet."
+  "transferCurrency": "Moving between currencies is not supported yet.",
+  "envelopeListTitle": "Budgets",
+  "budgetsTotal": "Total in Budgets",
+  "budgetRemaining": "Left",
+  "budgetLimit": "Period limit",
+  "budgetSaved": "Saved",
+  "budgetGoal": "Goal",
+  "budgetInWallets": "Where it is",
+  "budgetHistory": "This period",
+  "envelopeListEmpty": "No Budgets yet."
 }

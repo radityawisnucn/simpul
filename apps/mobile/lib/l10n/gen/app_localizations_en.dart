@@ -833,4 +833,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get transferCurrency =>
       'Moving between currencies is not supported yet.';
+
+  @override
+  String get envelopeListTitle => 'Budgets';
+
+  @override
+  String get budgetsTotal => 'Total in Budgets';
+
+  @override
+  String get budgetRemaining => 'Left';
+
+  @override
+  String get budgetLimit => 'Period limit';
+
+  @override
+  String get budgetSaved => 'Saved';
+
+  @override
+  String get budgetGoal => 'Goal';
+
+  @override
+  String get budgetInWallets => 'Where it is';
+
+  @override
+  String get budgetHistory => 'This period';
+
+  @override
+  String get envelopeListEmpty => 'No Budgets yet.';
 }
