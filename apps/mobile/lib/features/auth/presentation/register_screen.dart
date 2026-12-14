@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/simpul_field.dart';
+import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/google_auth.dart';
@@ -78,97 +80,95 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ? null
         : _clientErrors[field] ?? serverFields[field];
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: Semantics(
-          identifier: SemanticsIds.registerBackButton,
-          child: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: l10n.back,
-            onPressed: () => context.go('/welcome'),
+    return SimpulPage(
+      title: l10n.registerTitle,
+      subtitle: l10n.registerSubtitle,
+      backId: SemanticsIds.registerBackButton,
+      onBack: () => context.go('/welcome'),
+      actions: [
+        Semantics(
+          identifier: SemanticsIds.registerSubmitButton,
+          child: FilledButton(
+            onPressed: state.isLoading ? null : () => _submit(l10n),
+            child: Text(l10n.register),
           ),
         ),
-        title: Text(l10n.register),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            AutofillGroup(
-              child: Column(
-                children: [
-                  Semantics(
-                    identifier: SemanticsIds.registerNameInput,
-                    child: TextField(
-                      controller: _name,
-                      onChanged: (_) => _markEdited('displayName'),
-                      textCapitalization: TextCapitalization.words,
-                      autofillHints: const [AutofillHints.name],
-                      decoration: InputDecoration(
-                        labelText: l10n.fieldName,
-                        errorText: errorFor('displayName'),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Semantics(
-                    identifier: SemanticsIds.registerEmailInput,
-                    child: TextField(
-                      controller: _email,
-                      onChanged: (_) => _markEdited('email'),
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: InputDecoration(
-                        labelText: l10n.fieldEmail,
-                        errorText: errorFor('email'),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Semantics(
-                    identifier: SemanticsIds.registerPasswordInput,
-                    child: TextField(
-                      controller: _password,
-                      onChanged: (_) => _markEdited('password'),
-                      obscureText: true,
-                      autofillHints: const [AutofillHints.newPassword],
-                      onSubmitted: (_) => _submit(l10n),
-                      decoration: InputDecoration(
-                        labelText: l10n.fieldPassword,
-                        errorText: errorFor('password'),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (errorText != null) ...[
-              const SizedBox(height: 16),
+        const GoogleButton(semanticsId: SemanticsIds.registerGoogleButton),
+        Semantics(
+          identifier: SemanticsIds.registerToLoginButton,
+          child: TextButton(
+            onPressed: () => context.go('/login'),
+            child: Text(l10n.registerToLogin),
+          ),
+        ),
+      ],
+      children: [
+        AutofillGroup(
+          child: Column(
+            spacing: 10,
+            children: [
               Semantics(
-                identifier: SemanticsIds.registerErrorText,
-                child: Text(errorText),
+                identifier: SemanticsIds.registerNameInput,
+                child: SimpulField(
+                  label: l10n.fieldName,
+                  hint: l10n.hintName,
+                  controller: _name,
+                  error: errorFor('displayName'),
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  onChanged: (_) => _markEdited('displayName'),
+                ),
+              ),
+              Semantics(
+                identifier: SemanticsIds.registerEmailInput,
+                child: SimpulField(
+                  label: l10n.fieldEmail,
+                  controller: _email,
+                  hint: l10n.hintEmail,
+                  error: errorFor('email'),
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (_) => _markEdited('email'),
+                ),
+              ),
+              Semantics(
+                identifier: SemanticsIds.registerPasswordInput,
+                child: SimpulField(
+                  label: l10n.fieldPassword,
+                  controller: _password,
+                  error: errorFor('password'),
+                  password: true,
+                  toggleId: SemanticsIds.registerPasswordToggle,
+                  autofillHints: const [AutofillHints.newPassword],
+                  onChanged: (_) => _markEdited('password'),
+                  onSubmitted: (_) => _submit(l10n),
+                ),
               ),
             ],
-            const SizedBox(height: 24),
-            Semantics(
-              identifier: SemanticsIds.registerSubmitButton,
-              child: FilledButton(
-                onPressed: state.isLoading ? null : () => _submit(l10n),
-                child: Text(l10n.register),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const GoogleButton(semanticsId: SemanticsIds.registerGoogleButton),
-            Semantics(
-              identifier: SemanticsIds.registerToLoginButton,
-              child: TextButton(
-                onPressed: () => context.go('/login'),
-                child: Text(l10n.registerToLogin),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        // Not InputDecoration.helperText: it cross-fades a cleared error.
+        if (errorFor('password') == null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              l10n.passwordHelper,
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        if (errorText != null) ...[
+          const SizedBox(height: 16),
+          Semantics(
+            identifier: SemanticsIds.registerErrorText,
+            child: Text(
+              errorText,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

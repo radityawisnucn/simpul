@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/simpul_field.dart';
+import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/google_auth.dart';
@@ -75,94 +77,90 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ? null
         : _clientErrors[field] ?? serverFields[field];
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: Semantics(
-          identifier: SemanticsIds.loginBackButton,
-          child: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: l10n.back,
-            onPressed: () => context.go('/welcome'),
+    return SimpulPage(
+      title: l10n.login,
+      subtitle: l10n.loginSubtitle,
+      backId: SemanticsIds.loginBackButton,
+      onBack: () => context.go('/welcome'),
+      actions: [
+        Semantics(
+          identifier: SemanticsIds.loginSubmitButton,
+          child: FilledButton(
+            onPressed: state.isLoading ? null : () => _submit(l10n),
+            child: Text(l10n.login),
           ),
         ),
-        title: Text(l10n.login),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (widget.passwordReset) ...[
-              Text(l10n.passwordResetDone),
-              const SizedBox(height: 16),
-            ],
-            AutofillGroup(
-              child: Column(
-                children: [
-                  Semantics(
-                    identifier: SemanticsIds.loginEmailInput,
-                    child: TextField(
-                      controller: _email,
-                      onChanged: (_) => _markEdited('email'),
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: InputDecoration(
-                        labelText: l10n.fieldEmail,
-                        errorText: errorFor('email'),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Semantics(
-                    identifier: SemanticsIds.loginPasswordInput,
-                    child: TextField(
-                      controller: _password,
-                      onChanged: (_) => _markEdited('password'),
-                      obscureText: true,
-                      autofillHints: const [AutofillHints.password],
-                      onSubmitted: (_) => _submit(l10n),
-                      decoration: InputDecoration(
-                        labelText: l10n.fieldPassword,
-                        errorText: errorFor('password'),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (errorText != null) ...[
-              const SizedBox(height: 16),
-              Semantics(
-                identifier: SemanticsIds.loginErrorText,
-                child: Text(errorText),
-              ),
-            ],
-            const SizedBox(height: 24),
-            Semantics(
-              identifier: SemanticsIds.loginSubmitButton,
-              child: FilledButton(
-                onPressed: state.isLoading ? null : () => _submit(l10n),
-                child: Text(l10n.login),
-              ),
-            ),
-            Semantics(
-              identifier: SemanticsIds.loginForgotPasswordButton,
-              child: TextButton(
-                onPressed: () => context.go('/forgot-password'),
-                child: Text(l10n.forgotPassword),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const GoogleButton(semanticsId: SemanticsIds.loginGoogleButton),
-            Semantics(
-              identifier: SemanticsIds.loginToRegisterButton,
-              child: TextButton(
-                onPressed: () => context.go('/register'),
-                child: Text(l10n.loginToRegister),
-              ),
-            ),
-          ],
+        const GoogleButton(semanticsId: SemanticsIds.loginGoogleButton),
+        Semantics(
+          identifier: SemanticsIds.loginToRegisterButton,
+          child: TextButton(
+            onPressed: () => context.go('/register'),
+            child: Text(l10n.loginToRegister),
+          ),
         ),
-      ),
+      ],
+      children: [
+        if (widget.passwordReset) ...[
+          Text(l10n.passwordResetDone),
+          const SizedBox(height: 16),
+        ],
+        AutofillGroup(
+          child: Column(
+            spacing: 10,
+            children: [
+              Semantics(
+                identifier: SemanticsIds.loginEmailInput,
+                child: SimpulField(
+                  label: l10n.fieldEmail,
+                  controller: _email,
+                  hint: l10n.hintEmail,
+                  error: errorFor('email'),
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (_) => _markEdited('email'),
+                ),
+              ),
+              Semantics(
+                identifier: SemanticsIds.loginPasswordInput,
+                child: SimpulField(
+                  label: l10n.fieldPassword,
+                  controller: _password,
+                  error: errorFor('password'),
+                  password: true,
+                  toggleId: SemanticsIds.loginPasswordToggle,
+                  autofillHints: const [AutofillHints.password],
+                  onChanged: (_) => _markEdited('password'),
+                  onSubmitted: (_) => _submit(l10n),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (errorText != null) ...[
+          const SizedBox(height: 16),
+          Semantics(
+            identifier: SemanticsIds.loginErrorText,
+            child: Text(
+              errorText,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Semantics(
+            identifier: SemanticsIds.loginForgotPasswordButton,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+              ),
+              onPressed: () => context.go('/forgot-password'),
+              child: Text(l10n.forgotPassword),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
