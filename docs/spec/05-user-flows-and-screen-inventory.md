@@ -176,14 +176,16 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 #### Routes built so far (UI only)
 
-Home and Wallet read the in-memory setup draft, or sample data for a demo, until the ledger API exists. Nothing is saved: a reload asks for setup again.
+The money screens read the in-memory setup draft, or sample data for a demo, plus the entries recorded since sign-in, until the ledger API exists. Nothing is saved: a reload asks for setup again. Not built yet: date and category pickers, quick text entry, undo, transfer between currencies, Activity summary, search and filters, Budget create, edit and cover-shortfall.
 
 | Route | Screen | Note |
 | --- | --- | --- |
 | `/setup/start` | sample data or empty start | demo users only |
-| `/home`, `/wallet`, `/activity`, `/wealth` | the four tabs | Activity and Wealth are placeholders |
+| `/home`, `/wallet`, `/activity`, `/wealth` | the four tabs | Wealth is a placeholder; Activity is the history by day |
 | `/wallet/:id` | one Wallet with its Pockets and Budgets | unknown id goes to `/wallet` |
-| `/add` | placeholder | opens above the tabs |
+| `/add` | record spending or income | opens above the tabs |
+| `/transfer` | move money between Budgets or Wallets, review, confirm | reached from `/add` |
+| `/budgets`, `/budgets/:name` | every Budget, then one | from Home, "Lihat semua" |
 | `/more` | More, from the Home avatar | |
 | `/bills`, `/cards` | placeholders | |
 | `/settings` | Settings: log out, delete account | demo users cannot delete (BR-42) |
