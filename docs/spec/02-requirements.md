@@ -24,19 +24,21 @@
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
 | FR-ONB-01 | GET /onboarding/catalog returns: institution catalog, envelope presets, recurring presets, asset classes, supported currencies. | M | B |
-| FR-ONB-02 | Step 1: locale (auto-detected id or en), base currency (IDR or USD, default from locale), timezone (IANA, from the device). | M | A P |
+| FR-ONB-02 | Step 1: language (auto-detected id or en), base currency (IDR or USD, default from locale), timezone (IANA, from the device). | M | A P |
 | FR-ONB-03 | Step 2: income frequency (DAILY, WEEKLY, BIWEEKLY, MONTHLY) and the date of the next or last payday (income anchor). DAILY needs no anchor. | M | A P |
-| FR-ONB-04 | Step 3: multi-select grid of institutions with search, grouped as Banks, E-wallets, Brokers and exchanges, Cash, Other. | M | A P |
-| FR-ONB-05 | Step 4: for each selected institution, one or more accounts with name and opening balance. Currency and budgeted flag are pre-filled from the catalog (for example Bybit: USD, tracking) and can be changed. | M | A P |
-| FR-ONB-06 | Step 5 (optional, skippable): pick asset classes owned and quick-add assets. | S | A P |
-| FR-ONB-07 | Step 6: pick envelopes from presets or create custom ones, and allocate each budgeted account's opening balance into its envelope cells. A live counter shows what remains in each account's Free Funds. The user may finish with money left in Free Funds. | M | A P |
-| FR-ONB-08 | Step 7 (optional, skippable): quick-add recurring bills from presets (Netflix, Spotify, YouTube Premium, iCloud, rent, electricity, internet) with amount, account, envelope and next due date. | C | A P |
-| FR-ONB-09 | POST /onboarding/complete runs everything in one database transaction: profile update, accounts, opening-balance journals, envelopes, allocation journals, assets, recurring items, is_onboarded = true. All or nothing. Requires Idempotency-Key. | M | B |
+| FR-ONB-04 | Step 3: add Wallets (ADR-0018, ADR-0020). Each has a type (Bank, E-wallet, Cash), an institution picked from card art or monograms, a name, an opening balance and a card design; a preview card follows the input and several Wallets can be added in a row. At least one Wallet is required. Assets are not part of onboarding (ADR-0018 R3). | M | A P |
+| FR-ONB-05 | Currency and the budgeted flag of each Wallet are pre-filled from the catalog and can be changed (for example Bybit: USD, tracking). A tracking Wallet skips budgets (step 5). | M | A P |
+| FR-ONB-06 | Step 4 (optional, skippable): split a Wallet's opening balance into Pockets (ADR-0020). A Pocket takes currency and budgeted flag from its Wallet; Pocket balances add up to the Wallet balance. | M | A P |
+| FR-ONB-07 | Step 5: say what the money in each Pocket (or Wallet without Pockets) is for. Pick Budget presets or create custom ones; each Budget is a Spending limit (end of day, week or month), a Bill (day of the month, BR-36 clamps short months) or a Saving (target date), stored as in ADR-0018. Limit, target and kind belong to the Budget and are asked once; a second Pocket using the same Budget only asks for the amount taken from it (R1). The wizard does not allow allocating more than what a Pocket holds (R2); the rest stays in Free Funds. The monthly choice reads "Until payday" when income is monthly and "Monthly" otherwise (BR-23). | M | A P |
+| FR-ONB-08 | Review shows the tree Total aset > Wallet > Pocket > Budget; confirming calls POST /onboarding/complete and ends on a done screen. Add another Wallet loops back to step 3. | M | A P |
+| FR-ONB-09 | POST /onboarding/complete runs everything in one database transaction: profile update, Wallets and Pockets, opening-balance journals, Budgets (with limit, target and date), allocation journals, recurring items for Bills, is_onboarded = true. `assets` is sent empty. All or nothing. Requires Idempotency-Key. | M | B |
 | FR-ONB-10 | A second call returns 409 ONBOARDING_ALREADY_COMPLETED and changes nothing. | M | B |
 | FR-ONB-11 | Route guard on the server (403 ONBOARDING_REQUIRED on every domain endpoint) and on the client. | M | B A P |
 | FR-ONB-12 | The wizard draft survives app backgrounding and PWA reload (local storage of the draft only, never tokens). | S | A P |
-| FR-ONB-13 | Limits: 1 to 40 accounts, 0 to 30 envelopes, opening balance 0 to 999,999,999,999 minor units. | M | B A P |
+| FR-ONB-13 | Limits: 1 to 40 accounts (Pockets count, D-69), 0 to 30 envelopes, opening balance 0 to 999,999,999,999 minor units. | M | B A P |
 | FR-ONB-14 | A demo user chooses "Use sample data" or "Start empty". Sample data is created through the ledger in one transaction, marks the user onboarded and opens Home. Not offered to registered users. Requires Idempotency-Key. | M | B A P |
+| FR-ONB-15 | Product tour of three steps on the user's own data after onboarding, or after a demo user takes sample data: record an expense, Budgets and their deadlines, Bills and "Paid". Every step can be skipped, the tour can be replayed from Settings, it never creates a journal by itself, and a step with nothing to show is left out (ADR-0018 R4). Whether it was seen is stored on the device only. | S | A P |
+| FR-ONB-16 | Before a demo starts, a sheet states that a demo is stored on the Simpul server, deleted after 24 hours (FR-AUTH-09) and cannot be turned into a permanent account (BR-42). | S | A P |
 
 **ACC (accounts)**
 
