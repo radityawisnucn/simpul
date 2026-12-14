@@ -1,0 +1,277 @@
+/// What Home and Wallet show. Until the ledger exists (TKT-10, 14) it comes
+/// from the setup draft, or from sample data for a demo.
+library;
+
+import '../setup/domain/setup_draft.dart';
+
+class BudgetView {
+  const BudgetView({
+    required this.name,
+    required this.remainingMinor,
+    required this.limitMinor,
+    this.target = false,
+  });
+
+  final String name;
+
+  /// Negative when the budget is over its limit.
+  final int remainingMinor;
+  final int limitMinor;
+
+  /// A savings goal: the limit is what to reach, not what may be spent.
+  final bool target;
+}
+
+class PocketView {
+  const PocketView({
+    required this.name,
+    required this.balanceMinor,
+    required this.freeFundsMinor,
+    this.budgets = const [],
+  });
+
+  final String name;
+  final int balanceMinor;
+  final int freeFundsMinor;
+  final List<BudgetView> budgets;
+}
+
+class WalletView {
+  const WalletView({
+    required this.id,
+    required this.institutionCode,
+    required this.institutionName,
+    required this.name,
+    required this.currency,
+    required this.budgeted,
+    required this.balanceMinor,
+    required this.freeFundsMinor,
+    this.pockets = const [],
+    this.budgets = const [],
+    this.digits,
+  });
+
+  final String id;
+  final String institutionCode;
+  final String institutionName;
+  final String name;
+  final String currency;
+  final bool budgeted;
+  final int balanceMinor;
+  final int freeFundsMinor;
+  final List<PocketView> pockets;
+
+  /// Budgets of a Wallet without Pockets.
+  final List<BudgetView> budgets;
+
+  /// Last digits of the card, when known.
+  final String? digits;
+}
+
+class TransactionView {
+  const TransactionView({
+    required this.title,
+    required this.detail,
+    required this.amountMinor,
+  });
+
+  final String title;
+  final String detail;
+
+  /// Signed: spending is negative.
+  final int amountMinor;
+}
+
+class MoneyView {
+  const MoneyView({
+    required this.currency,
+    required this.wallets,
+    required this.budgets,
+    required this.freeFundsMinor,
+    this.spentMinor = 0,
+    this.incomeMinor = 0,
+    this.plannedIncomeMinor = 0,
+    this.safePerDayMinor,
+    this.transactions = const [],
+    this.sample = false,
+  });
+
+  /// Base currency; totals only add Wallets in it (conversion is TKT-19).
+  final String currency;
+  final List<WalletView> wallets;
+  final List<BudgetView> budgets;
+  final int freeFundsMinor;
+  final int spentMinor;
+  final int incomeMinor;
+  final int plannedIncomeMinor;
+
+  /// From the server (BR-46); null hides the line.
+  final int? safePerDayMinor;
+  final List<TransactionView> transactions;
+  final bool sample;
+
+  int get totalMinor => wallets
+      .where((w) => w.currency == currency)
+      .fold(0, (sum, w) => sum + w.balanceMinor);
+
+  factory MoneyView.fromDraft(SetupDraft draft) {
+    BudgetView budget(SetupBudget b) => BudgetView(
+      name: b.name,
+      remainingMinor: b.amountMinor,
+      limitMinor: b.amountMinor,
+      target: b.kind == BudgetKind.saving,
+    );
+    final active = draft.activeBudgets;
+    List<BudgetView> of(String leafId) => [
+      for (final b in active)
+        if (b.leafId == leafId) budget(b),
+    ];
+    final leaves = draft.budgetLeaves;
+    int free(String leafId) =>
+        leaves.any((l) => l.id == leafId) ? draft.freeFunds(leafId) : 0;
+
+    return MoneyView(
+      currency: draft.currency,
+      budgets: [for (final b in active) budget(b)],
+      freeFundsMinor: leaves.fold(0, (sum, l) => sum + free(l.id)),
+      wallets: [
+        for (final w in draft.wallets)
+          WalletView(
+            id: w.id,
+            institutionCode: w.institutionCode,
+            institutionName: w.institutionName,
+            name: w.name,
+            currency: w.currency,
+            budgeted: draft.isBudgeted(w),
+            balanceMinor: w.balanceMinor,
+            freeFundsMinor: free(w.id),
+            budgets: of(w.id),
+            pockets: [
+              for (final p in w.pockets)
+                PocketView(
+                  name: p.name,
+                  balanceMinor: p.amountMinor,
+                  freeFundsMinor: free(p.id),
+                  budgets: of(p.id),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+const _makan = BudgetView(
+  name: 'Makan',
+  remainingMinor: 620000,
+  limitMinor: 1800000,
+);
+const _transport = BudgetView(
+  name: 'Transport',
+  remainingMinor: 220000,
+  limitMinor: 600000,
+);
+const _hiburan = BudgetView(
+  name: 'Hiburan',
+  remainingMinor: -85000,
+  limitMinor: 400000,
+);
+
+/// The data of the mockups (S19, S90, S91), for a demo.
+const sampleMoneyView = MoneyView(
+  sample: true,
+  currency: 'IDR',
+  freeFundsMinor: 2450000,
+  spentMinor: 5230000,
+  incomeMinor: 8500000,
+  plannedIncomeMinor: 10000000,
+  safePerDayMinor: 118000,
+  budgets: [_makan, _transport, _hiburan],
+  wallets: [
+    WalletView(
+      id: 's1',
+      institutionCode: 'jago',
+      institutionName: 'Jago',
+      name: 'Utama',
+      currency: 'IDR',
+      budgeted: true,
+      balanceMinor: 3250000,
+      freeFundsMinor: 0,
+      digits: '4821',
+      pockets: [
+        PocketView(
+          name: 'Harian',
+          balanceMinor: 1250000,
+          freeFundsMinor: 410000,
+          budgets: [_makan, _transport],
+        ),
+        PocketView(
+          name: 'Tabungan',
+          balanceMinor: 2000000,
+          freeFundsMinor: 0,
+          budgets: [
+            BudgetView(
+              name: 'Dana Darurat',
+              remainingMinor: 600000,
+              limitMinor: 6000000,
+              target: true,
+            ),
+            BudgetView(
+              name: 'Liburan Bali',
+              remainingMinor: 1400000,
+              limitMinor: 8000000,
+              target: true,
+            ),
+          ],
+        ),
+      ],
+    ),
+    WalletView(
+      id: 's2',
+      institutionCode: 'bca',
+      institutionName: 'BCA',
+      name: 'Gaji',
+      currency: 'IDR',
+      budgeted: true,
+      balanceMinor: 2350000,
+      freeFundsMinor: 2040000,
+      budgets: [
+        _hiburan,
+        BudgetView(
+          name: 'Internet',
+          remainingMinor: 395000,
+          limitMinor: 395000,
+        ),
+      ],
+      digits: '7730',
+    ),
+    WalletView(
+      id: 's3',
+      institutionCode: 'gopay',
+      institutionName: 'GoPay',
+      name: 'Harian',
+      currency: 'IDR',
+      budgeted: true,
+      balanceMinor: 0,
+      freeFundsMinor: 0,
+      digits: '0912',
+    ),
+  ],
+  transactions: [
+    TransactionView(
+      title: 'Kopi',
+      detail: 'GoPay · Makan',
+      amountMinor: -25000,
+    ),
+    TransactionView(
+      title: 'Gaji',
+      detail: 'BCA · Dana Bebas',
+      amountMinor: 7500000,
+    ),
+    TransactionView(
+      title: 'Makan siang',
+      detail: 'Jago · Makan',
+      amountMinor: -48000,
+    ),
+  ],
+);
