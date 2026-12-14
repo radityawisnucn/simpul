@@ -30,7 +30,7 @@ erDiagram
 
 UUID primary keys (`gen_random_uuid()`), except `postings` and `audit_log` (bigint identity). `timestamptz` in UTC. Money columns end in `_minor` and are `bigint`. Decimals are `numeric(p,s)`. Every user-owned table has `user_id` with `ON DELETE CASCADE`, and every query filters by it. Names in snake_case; API in camelCase.
 
-### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08); later tables arrive in later migrations)
+### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08), 00005_envelopes (TKT-09: `envelopes` without `default_category_id` until categories exist, `account_envelope_balances`, and the trigger `users_free_funds` that gives every new user Free Funds); later tables arrive in later migrations)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS citext;

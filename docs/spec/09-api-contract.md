@@ -40,13 +40,13 @@
 | POST /onboarding/complete | atomic setup | user | yes |
 | GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
 | POST /accounts | create a Wallet or a Pocket (opening balance arrives with TKT-10) | onboarded | no |
-| GET /accounts/{id} | detail (cells arrive with TKT-09, history with TKT-13) | onboarded | no |
+| GET /accounts/{id} | detail with cells (history with TKT-13) | onboarded | no |
 | PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
 | POST /accounts/{id}/archive | archive; a Wallet archives its Pockets too (all balances zero) | onboarded | no |
-| GET /envelopes | list with totals and period figures | onboarded | no |
+| GET /envelopes | list with totals, Free Funds first (period figures with TKT-13) | onboarded | no |
 | POST /envelopes | create | onboarded | no |
-| GET /envelopes/{id} | detail with cells and history summary | onboarded | no |
+| GET /envelopes/{id} | detail with cells (history summary with TKT-13) | onboarded | no |
 | PATCH /envelopes/{id} | update | onboarded | no |
 | POST /envelopes/{id}/archive | archive (all cells zero) | onboarded | no |
 | POST /envelopes/reorder | new order | onboarded | no |
@@ -130,6 +130,24 @@
 ```
 
 ```json
+// GET /envelopes?includeArchived=false   (Bearer, onboarded; 200)
+{ "items": [ { "id": "uuid", "name": "Dana Bebas", "isSystem": true, "kind": null, "icon": "wallet", "color": "#34C759",
+    "budgetPeriod": "NONE", "budgetLimitMinor": null, "targetMinor": null, "targetDate": null, "sortOrder": 0,
+    "isArchived": false, "version": 0, "createdAt": "2026-12-14T10:00:00Z",
+    "total": { "amountMinor": 0, "currency": "IDR" }, "overspent": false } ],
+  "total": { "amountMinor": 0, "currency": "IDR" } }
+// GET /envelopes/{id} adds "cells": [ { "accountId": "uuid", "balance": Money } ] of budgeted, active accounts.
+// GET /accounts/{id} likewise adds "cells": [ { "envelopeId": "uuid", "balance": Money } ] to the account and each Pocket.
+// POST /envelopes   (201 Envelope). budgetPeriod other than NONE needs budgetLimitMinor; targetMinor only on SAVINGS.
+{ "name": "Liburan", "kind": "SAVINGS", "targetMinor": 8000000, "targetDate": "2027-12-01" }
+// Errors: 400 VALIDATION_FAILED, 409 NAME_TAKEN, 409 LIMIT_REACHED (BR-41).
+// PATCH /envelopes/{id}: version required (409 VERSION_CONFLICT). budgetPeriod NONE removes the limit; targetMinor
+// replaces the date too and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
+// icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.
+// POST /envelopes/{id}/archive (204). 409 ENVELOPE_NOT_EMPTY if any cell is not zero, SYSTEM_ENVELOPE, ARCHIVED.
+// Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet),
+// spent per period and required contribution (BR-29).
+
 // POST /accounts   (Bearer, onboarded; 201 Account). Not a journal endpoint, so no Idempotency-Key until TKT-10 adds the opening balance.
 // Wallet:
 { "name": "Tabungan", "type": "BANK", "institutionCode": "JAGO", "institutionName": "Bank Jago", "currency": "IDR", "isBudgeted": true, "color": "#1F6FEB" }
