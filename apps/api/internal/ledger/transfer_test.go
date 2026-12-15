@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -320,19 +321,26 @@ func TestAccountTransfer_CrossedTransfersNeitherDeadlockNorLeak(t *testing.T) {
 	}
 	ring := [][2]int{{0, 1}, {1, 0}, {1, 2}, {2, 1}, {2, 0}, {0, 2}}
 
+	var ok atomic.Int64
 	var wg sync.WaitGroup
 	for i := range 100 {
 		wg.Go(func() {
 			p := ring[i%len(ring)]
 			amount := int64(10_000 + (i*3_900)%390_001)
 			_, err := svc.AccountTransfer(ctx, user, noKey, acctTransfer(accts[p[0]], accts[p[1]], amount))
-			if err != nil && !errors.Is(err, ledger.ErrInsufficientFunds) {
+			switch {
+			case err == nil:
+				ok.Add(1)
+			case !errors.Is(err, ledger.ErrInsufficientFunds):
 				t.Error(err)
 			}
 		})
 	}
 	wg.Wait()
 
+	if ok.Load() == 0 {
+		t.Error("no transfer succeeded")
+	}
 	var sum int64
 	for _, a := range accts {
 		b := balance(t, pool, a)

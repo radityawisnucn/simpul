@@ -504,7 +504,7 @@ func TestExpense_RereadsTheEnvelopeAfterTheAccountLock(t *testing.T) {
 	}
 }
 
-// INV-1..9 after a long random run. Allocation, reversal, amend and adjust join this test in TKT-12 and TKT-15.
+// Reconcile (INV-1, 2a, 2b, 4, 7, 8, 9) and the expected balances after 1,000 random operations (TC-API-041). Allocation, reversal, amend and adjust join this test in TKT-12 and TKT-15.
 func TestRandomOperationsReconcile(t *testing.T) {
 	for name, seed := range map[string]uint64{"fixed": 1, "random": rand.Uint64()} {
 		t.Run("seed="+name, func(t *testing.T) {
@@ -523,16 +523,18 @@ func randomOperations(t *testing.T, rng *rand.Rand) {
 	envs := []uuid.UUID{freeFunds(t, pool, user), newEnvelope(t, pool, user), newEnvelope(t, pool, user)}
 	want := map[uuid.UUID]int64{}
 
-	for range 1000 {
+	for done := 0; done < 1000; {
 		amount := rng.Int64N(50_000) + 1
 		switch op := rng.IntN(4); op {
 		case 0:
+			done++
 			a := accts[rng.IntN(len(accts))]
 			if _, err := svc.Income(ctx, user, noKey, entry(a, amount)); err != nil {
 				t.Fatal(err)
 			}
 			want[a] += amount
 		case 1:
+			done++
 			a := accts[rng.IntN(len(accts))]
 			in := entry(a, amount)
 			if a != accts[0] && rng.IntN(3) > 0 {
@@ -548,16 +550,18 @@ func randomOperations(t *testing.T, rng *rand.Rand) {
 		case 2:
 			from, to := rng.IntN(len(envs)), rng.IntN(len(envs))
 			if from == to {
-				continue
+				continue // a redraw, not an operation
 			}
+			done++
 			if _, err := svc.EnvelopeTransfer(ctx, user, noKey, envTransfer(budgeted[rng.IntN(2)], envs[from], envs[to], amount)); err != nil {
 				t.Fatal(err)
 			}
 		default:
 			from, to := rng.IntN(len(accts)), rng.IntN(len(accts))
 			if from == to {
-				continue
+				continue // a redraw, not an operation
 			}
+			done++
 			switch _, err := svc.AccountTransfer(ctx, user, noKey, acctTransfer(accts[from], accts[to], amount)); {
 			case err == nil:
 				want[accts[from]] -= amount
