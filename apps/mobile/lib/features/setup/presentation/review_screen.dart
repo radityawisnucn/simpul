@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,7 +29,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   Future<void> _save() async {
     if (_sending) return;
     final draft = ref.read(setupControllerProvider);
-    final key = ref.read(setupControllerProvider.notifier).attemptKey;
+    final controller = ref.read(setupControllerProvider.notifier);
+    final key = controller.attemptKey;
+    final now = controller.attemptNow;
     final locale = Localizations.localeOf(context).languageCode;
     setState(() {
       _sending = true;
@@ -39,9 +40,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     try {
       await ref
           .read(onboardingRepositoryProvider)
-          .complete(draft, locale: locale, idempotencyKey: key);
-    } on DioException catch (e) {
-      // The server already has this setup: same outcome as a success.
+          .complete(draft, locale: locale, idempotencyKey: key, now: now);
+    } catch (e) {
+      // Whatever it was, the button must come back. The server already
+      // having this setup is the same outcome as a success.
       if (problemCode(e) != 'ONBOARDING_ALREADY_COMPLETED') {
         if (mounted) {
           setState(() {
@@ -63,10 +65,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final colors = theme.colorScheme;
     final text = theme.textTheme;
     final draft = ref.watch(setupControllerProvider);
-    final failed = _error != null;
+    final code = _error == null ? null : problemCode(_error!);
+    // Only an edit fixes these two, so the button stays "Save and start".
+    final failed =
+        _error != null &&
+        code != 'LIMIT_REACHED' &&
+        code != 'INSUFFICIENT_FUNDS';
     final errorText = _error == null
         ? null
-        : switch (problemCode(_error!)) {
+        : switch (code) {
             'LIMIT_REACHED' => l10n.reviewErrorLimit,
             'INSUFFICIENT_FUNDS' => l10n.reviewErrorFunds,
             'VALIDATION_FAILED' => l10n.reviewErrorInvalid,

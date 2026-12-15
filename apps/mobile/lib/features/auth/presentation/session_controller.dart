@@ -22,7 +22,7 @@ class SessionController extends AsyncNotifier<Me?> {
     if (me != null) state = AsyncData(me.rebuild((b) => b..hasPassword = true));
   }
 
-  /// The server already knows setup is done; this only moves the app on.
+  /// Setup is finished (saved to the server, or the demo sample was chosen).
   void setupFinished() {
     final me = state.value;
     if (me != null) state = AsyncData(me.rebuild((b) => b..isOnboarded = true));

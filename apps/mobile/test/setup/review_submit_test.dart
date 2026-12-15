@@ -106,9 +106,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ReviewScreen), findsOneWidget);
     expect(find.textContaining('terlalu banyak'), findsOneWidget);
-    expect(byId(SemanticsIds.setupReviewSaveButton), findsNothing);
+    // Only an edit fixes it: the button keeps its label.
+    expect(byId(SemanticsIds.setupReviewRetryButton), findsNothing);
+    expect(find.text('Simpan dan mulai'), findsOneWidget);
 
-    await _tap(tester, SemanticsIds.setupReviewRetryButton);
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
     await tester.pumpAndSettle();
     expect(_repo.calls, hasLength(2));
     expect(_repo.calls[1].key, _repo.calls[0].key);
@@ -123,6 +125,7 @@ void main() {
     await _tap(tester, SemanticsIds.setupReviewSaveButton);
     await tester.pumpAndSettle();
     expect(find.textContaining('Dana Bebas'), findsWidgets);
+    expect(find.text('Simpan dan mulai'), findsOneWidget);
 
     _container
         .read(setupControllerProvider.notifier)
@@ -139,7 +142,7 @@ void main() {
         );
     await tester.pumpAndSettle();
 
-    await _tap(tester, SemanticsIds.setupReviewRetryButton);
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
     await tester.pumpAndSettle();
     expect(_repo.calls[1].key, isNot(_repo.calls[0].key));
   });
@@ -160,6 +163,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
     expect(find.byType(ReviewScreen), findsOneWidget);
+  });
+
+  testWidgets('an unexpected error ends the spinner and allows a retry', (
+    tester,
+  ) async {
+    await _open(tester);
+    _repo.script = (n) async {
+      if (n == 1) throw StateError('bad draft');
+    };
+
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget); // ring only
+    expect(find.text('Menyimpan...'), findsNothing);
+    expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
+
+    await _tap(tester, SemanticsIds.setupReviewRetryButton);
+    await tester.pumpAndSettle();
+    expect(_repo.calls, hasLength(2));
+    expect(find.byType(DoneScreen), findsOneWidget);
+  });
+
+  testWidgets('a retry sends the same key and the same request time', (
+    tester,
+  ) async {
+    await _open(tester);
+    _repo.script = (n) async {
+      if (n == 1) throw StateError('timeout');
+    };
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
+    await tester.pumpAndSettle();
+    await _tap(tester, SemanticsIds.setupReviewRetryButton);
+    await tester.pumpAndSettle();
+
+    expect(_repo.calls[0].now, isNotNull);
+    expect(_repo.calls[1].now, _repo.calls[0].now);
+  });
+
+  testWidgets('leaving while a request is in flight keeps the key', (
+    tester,
+  ) async {
+    await _open(tester);
+    final pending = Completer<void>();
+    _repo.script = (n) => n == 1 ? pending.future : Future.value();
+
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
+    _container.read(routerProvider).go('/setup/wallets');
+    await tester.pumpAndSettle();
+    _container.read(routerProvider).go('/setup/review');
+    await tester.pumpAndSettle();
+
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
+    await tester.pumpAndSettle();
+    expect(_repo.calls, hasLength(2));
+    expect(_repo.calls[1].key, _repo.calls[0].key);
+    expect(_repo.calls[1].now, _repo.calls[0].now);
+    pending.complete();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('ONBOARDING_ALREADY_COMPLETED counts as done', (tester) async {

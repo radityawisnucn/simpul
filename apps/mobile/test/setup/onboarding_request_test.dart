@@ -302,6 +302,45 @@ void main() {
     expect((sent.data as Map)['allocations'], hasLength(4));
   });
 
+  test('the same key and time send the same body on a later day', () async {
+    final api = SimpulApi(
+      basePathOverride: 'http://api.test',
+      interceptors: [],
+    );
+    final adapter = FakeAdapter(
+      (_) async => FakeReply(201, {
+        'isOnboarded': true,
+        'accounts': <Object?>[],
+        'envelopes': <Object?>[],
+      }),
+    );
+    api.dio.httpClientAdapter = adapter;
+    final repo = ApiOnboardingRepository(api);
+    const key = '11111111-1111-4111-8111-111111111111';
+
+    await repo.complete(
+      _draft,
+      locale: 'id',
+      idempotencyKey: key,
+      now: DateTime(2026, 12, 15, 23, 59),
+    );
+    await repo.complete(
+      _draft,
+      locale: 'id',
+      idempotencyKey: key,
+      now: DateTime(2026, 12, 15, 23, 59),
+    );
+    await repo.complete(
+      _draft,
+      locale: 'id',
+      idempotencyKey: key,
+      now: DateTime(2027, 3, 1),
+    );
+
+    expect(adapter.requests[1].data, adapter.requests[0].data);
+    expect(adapter.requests[2].data, isNot(adapter.requests[0].data));
+  });
+
   test('a conflict surfaces as a DioException', () async {
     final api = SimpulApi(
       basePathOverride: 'http://api.test',

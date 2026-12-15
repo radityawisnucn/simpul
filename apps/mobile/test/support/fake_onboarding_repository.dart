@@ -2,11 +2,12 @@ import 'package:simpul/features/setup/data/onboarding_repository.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
 
 class OnboardingCall {
-  OnboardingCall(this.draft, this.locale, this.key);
+  OnboardingCall(this.draft, this.locale, this.key, this.now);
 
   final SetupDraft draft;
   final String locale;
   final String key;
+  final DateTime? now;
 }
 
 class FakeOnboardingRepository implements OnboardingRepository {
@@ -18,8 +19,9 @@ class FakeOnboardingRepository implements OnboardingRepository {
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
+    DateTime? now,
   }) {
-    calls.add(OnboardingCall(draft, locale, idempotencyKey));
+    calls.add(OnboardingCall(draft, locale, idempotencyKey, now));
     return script(calls.length);
   }
 }

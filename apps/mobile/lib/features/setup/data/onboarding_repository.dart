@@ -7,11 +7,13 @@ import '../domain/setup_draft.dart';
 abstract interface class OnboardingRepository {
   /// Sends the whole draft at once. The server saves all of it or none, so a
   /// retry with the same [idempotencyKey] after a timeout cannot create twice.
-  /// Failures are the generated client's `DioException`.
+  /// [now] fixes the clock the body is built from, so a retry sends the same
+  /// body. Failures are the generated client's `DioException`.
   Future<void> complete(
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
+    DateTime? now,
   });
 }
 
@@ -25,10 +27,11 @@ class ApiOnboardingRepository implements OnboardingRepository {
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
+    DateTime? now,
   }) async {
     await _api.getOnboardingApi().completeOnboarding(
       idempotencyKey: idempotencyKey,
-      onboardingComplete: buildCompleteRequest(draft, locale: locale),
+      onboardingComplete: buildCompleteRequest(draft, locale: locale, now: now),
     );
   }
 }
