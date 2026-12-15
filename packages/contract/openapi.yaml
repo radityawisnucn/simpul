@@ -970,7 +970,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          maximum: 1000000000000000
+          maximum: 999999999999
           description: Above zero posts an OPENING_BALANCE journal on the new account.
     AccountUpdate:
       type: object
@@ -1359,7 +1359,7 @@ components:
           type: integer
           format: int64
           minimum: 1
-          maximum: 1000000000000000
+          maximum: 999999999999
         occurredAt:
           type: string
           format: date-time
@@ -1382,7 +1382,7 @@ components:
           type: integer
           format: int64
           minimum: 1
-          maximum: 1000000000000000
+          maximum: 999999999999
         occurredAt:
           type: string
           format: date-time

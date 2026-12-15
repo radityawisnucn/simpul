@@ -9,6 +9,37 @@ import (
 	"context"
 )
 
+const reconcileArchived = `-- name: ReconcileArchived :many
+SELECT a.id::text AS ref
+FROM accounts a JOIN account_envelope_balances c ON c.account_id = a.id
+WHERE a.is_archived AND c.balance_minor <> 0
+UNION
+SELECT e.id::text
+FROM envelopes e JOIN account_envelope_balances c ON c.envelope_id = e.id
+WHERE e.is_archived AND c.balance_minor <> 0
+`
+
+// INV-7: an archived account or Budget holds nothing in any cell.
+func (q *Queries) ReconcileArchived(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, reconcileArchived)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var ref string
+		if err := rows.Scan(&ref); err != nil {
+			return nil, err
+		}
+		items = append(items, ref)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const reconcileBalances = `-- name: ReconcileBalances :many
 
 SELECT a.id::text AS ref
@@ -17,8 +48,8 @@ GROUP BY a.id, a.balance_minor
 HAVING a.balance_minor <> COALESCE(SUM(p.amount_minor), 0)
 `
 
-// Reconciliation (spec 8.4). Each query returns the ids that break the invariant; zero rows is healthy.
-// INV-5 has no query: a budgeted toggle leaves history in the old shape, so only the service guards it.
+// Reconciliation (spec 8.4). Each query runs over every user on purpose and returns the ids that break the
+// invariant; zero rows is healthy. INV-5 has no query: a budgeted toggle leaves history in the old shape.
 // INV-1: account balance against its postings.
 func (q *Queries) ReconcileBalances(ctx context.Context) ([]string, error) {
 	rows, err := q.db.Query(ctx, reconcileBalances)

@@ -19,6 +19,7 @@ func Reconcile(ctx context.Context, db store.DBTX) (map[string][]string, error) 
 		{"INV-2a", q.ReconcileCells},
 		{"INV-2b", q.ReconcileBudgetedSums},
 		{"INV-4", q.ReconcileZeroSums},
+		{"INV-7", q.ReconcileArchived},
 		{"INV-8", q.ReconcileCurrencies},
 		{"INV-9", q.ReconcileWalletsWithPockets},
 	}

@@ -15,9 +15,8 @@ import (
 // DemoJournalLimit is BR-41 for demo users.
 const DemoJournalLimit = 500
 
-// begin locks a demo user's row, which has to come before any account row (ADR-0006), so that the
-// journal limit holds under concurrent requests. Other users take no user lock: their journals
-// only contend on their accounts.
+// begin locks a demo user's row before any account row (ADR-0006), so the journal limit holds under
+// concurrent requests. Other users take no user lock.
 func begin(ctx context.Context, q *store.Queries, userID uuid.UUID) (demo bool, err error) {
 	u, err := q.GetUserByID(ctx, userID)
 	if err != nil {

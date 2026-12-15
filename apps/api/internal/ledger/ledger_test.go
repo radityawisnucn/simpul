@@ -583,3 +583,25 @@ func TestReconcile_ReportsAWalletThatHoldsMoneyAndHasPockets(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// INV-7: an archived account or Budget holds nothing in any cell.
+func TestReconcile_ReportsAnArchivedAccountOrBudgetThatHoldsMoney(t *testing.T) {
+	_, pool := setup(t)
+	user := newUser(t, pool, false)
+	acc, other := newAccount(t, pool, user, true), newAccount(t, pool, user, true)
+	env, otherEnv := newEnvelope(t, pool, user), newEnvelope(t, pool, user)
+	for _, c := range [][2]uuid.UUID{{acc, otherEnv}, {other, env}} {
+		mustExec(t, pool, `INSERT INTO account_envelope_balances (account_id, envelope_id, user_id, balance_minor) VALUES ($1, $2, $3, 5)`, c[0], c[1], user)
+	}
+	mustExec(t, pool, `UPDATE accounts SET is_archived = true WHERE id = $1`, acc)
+	mustExec(t, pool, `UPDATE envelopes SET is_archived = true WHERE id = $1`, env)
+
+	got, err := ledger.Reconcile(context.Background(), pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{acc.String(): true, env.String(): true}
+	if len(got["INV-7"]) != 2 || !want[got["INV-7"][0]] || !want[got["INV-7"][1]] {
+		t.Fatalf("INV-7 = %v, want %v", got["INV-7"], want)
+	}
+}

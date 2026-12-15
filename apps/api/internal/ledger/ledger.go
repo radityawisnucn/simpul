@@ -21,10 +21,9 @@ import (
 )
 
 const (
-	// MaxAmountMinor keeps one request far from int64 overflow. shortcut: balances are not
-	// capped, so about 9,000 postings of this size would overflow a balance (Postgres then errors
-	// instead of wrapping); lower the cap or add a balance check if real amounts get near it.
-	MaxAmountMinor = 1_000_000_000_000_000
+	// MaxAmountMinor is the spec limit for an opening balance (FR-ONB-13), used for every amount.
+	// shortcut: balances are not capped (about nine million maximal postings overflow one), add a check if use nears that.
+	MaxAmountMinor = 999_999_999_999
 
 	// WarningCellOverspent is returned when an expense leaves its cell below zero (TXN-02).
 	WarningCellOverspent = "CELL_OVERSPENT"
