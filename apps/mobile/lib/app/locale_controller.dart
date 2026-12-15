@@ -14,7 +14,12 @@ final localeStorageProvider = Provider<FlutterSecureStorage>(
 class LocaleController extends AsyncNotifier<Locale?> {
   @override
   Future<Locale?> build() async {
-    final code = await ref.read(localeStorageProvider).read(key: _key);
+    String? code;
+    try {
+      code = await ref.read(localeStorageProvider).read(key: _key);
+    } on Exception {
+      // Unreadable storage: follow the device instead of failing the app.
+    }
     // An old or corrupt value falls back to the device language.
     return _supported.contains(code) ? Locale(code!) : null;
   }
@@ -29,7 +34,7 @@ class LocaleController extends AsyncNotifier<Locale?> {
       } else {
         await storage.write(key: _key, value: locale.languageCode);
       }
-    } catch (_) {
+    } on Exception {
       // Storage can fail (keystore, web); the choice still holds for this session.
     }
     state = AsyncData(locale);

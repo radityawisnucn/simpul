@@ -30,6 +30,10 @@ void main() {
     ).read(routerProvider).go('/settings');
     await tester.pumpAndSettle();
 
+    Locale? chosen() => tester
+        .widget<RadioGroup<Locale?>>(find.byType(RadioGroup<Locale?>))
+        .groupValue;
+
     Future<void> tap(String id) async {
       await tester.tap(byId(id));
       await tester.pumpAndSettle();
@@ -45,6 +49,7 @@ void main() {
     );
 
     await tap(SemanticsIds.settingsLanguageButton);
+    expect(chosen(), isNull);
     await tap(SemanticsIds.settingsLanguageEnOption);
     expect(
       textIn(SemanticsIds.settingsLanguageButton, 'Language'),
@@ -58,6 +63,7 @@ void main() {
     expect(await const FlutterSecureStorage().read(key: 'locale'), 'en');
 
     await tap(SemanticsIds.settingsLanguageButton);
+    expect(chosen(), const Locale('en'));
     await tap(SemanticsIds.settingsLanguageSystemOption);
     expect(
       textIn(SemanticsIds.settingsLanguageButton, 'Bahasa'),

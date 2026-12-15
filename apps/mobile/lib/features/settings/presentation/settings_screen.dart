@@ -19,8 +19,8 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final me = ref.watch(sessionControllerProvider).value;
-    // Demo users cannot change a password or delete (BR-42, 403).
     final chosen = ref.watch(localeControllerProvider).value;
+    // Demo users cannot change a password or delete (BR-42, 403).
     final ownsAccount = me != null && !me.isDemo;
 
     Widget section(String text) => Padding(
@@ -128,20 +128,22 @@ class _LanguageSheet extends ConsumerWidget {
           ref.read(localeControllerProvider.notifier).set(value);
           Navigator.of(context).pop();
         },
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (locale, name, id) in options)
-              Semantics(
-                container: true,
-                identifier: id,
-                child: RadioListTile<Locale?>(
-                  value: locale,
-                  title: Text(name),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (locale, name, id) in options)
+                Semantics(
+                  container: true,
+                  identifier: id,
+                  child: RadioListTile<Locale?>(
+                    value: locale,
+                    title: Text(name),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

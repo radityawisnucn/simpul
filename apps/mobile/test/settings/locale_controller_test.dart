@@ -16,6 +16,10 @@ String _localeNameOf(WidgetTester tester) =>
     AppLocalizations.of(tester.element(find.byType(Scaffold).first)).localeName;
 
 class _ThrowingStorage extends FlutterSecureStorage {
+  _ThrowingStorage({this.failRead = false});
+
+  final bool failRead;
+
   @override
   Future<String?> read({
     required String key,
@@ -25,7 +29,7 @@ class _ThrowingStorage extends FlutterSecureStorage {
     WebOptions? webOptions,
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
-  }) async => null;
+  }) async => failRead ? throw Exception('storage down') : null;
 
   @override
   Future<void> write({
@@ -87,6 +91,24 @@ void main() {
     );
     addTearDown(container.dispose);
     await container.read(localeControllerProvider.future);
+
+    await container
+        .read(localeControllerProvider.notifier)
+        .set(const Locale('en'));
+
+    expect(container.read(localeControllerProvider).value, const Locale('en'));
+  });
+
+  test('a failing read follows the device and set still applies', () async {
+    final container = ProviderContainer(
+      overrides: [
+        localeStorageProvider.overrideWithValue(
+          _ThrowingStorage(failRead: true),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    expect(await container.read(localeControllerProvider.future), isNull);
 
     await container
         .read(localeControllerProvider.notifier)
