@@ -10,6 +10,10 @@ const JournalTypeEnum _$journalTypeEnum_INCOME =
     const JournalTypeEnum._('INCOME');
 const JournalTypeEnum _$journalTypeEnum_EXPENSE =
     const JournalTypeEnum._('EXPENSE');
+const JournalTypeEnum _$journalTypeEnum_ENVELOPE_TRANSFER =
+    const JournalTypeEnum._('ENVELOPE_TRANSFER');
+const JournalTypeEnum _$journalTypeEnum_ACCOUNT_TRANSFER =
+    const JournalTypeEnum._('ACCOUNT_TRANSFER');
 
 JournalTypeEnum _$journalTypeEnumValueOf(String name) {
   switch (name) {
@@ -17,6 +21,10 @@ JournalTypeEnum _$journalTypeEnumValueOf(String name) {
       return _$journalTypeEnum_INCOME;
     case 'EXPENSE':
       return _$journalTypeEnum_EXPENSE;
+    case 'ENVELOPE_TRANSFER':
+      return _$journalTypeEnum_ENVELOPE_TRANSFER;
+    case 'ACCOUNT_TRANSFER':
+      return _$journalTypeEnum_ACCOUNT_TRANSFER;
     default:
       throw ArgumentError(name);
   }
@@ -26,6 +34,8 @@ final BuiltSet<JournalTypeEnum> _$journalTypeEnumValues =
     BuiltSet<JournalTypeEnum>(const <JournalTypeEnum>[
   _$journalTypeEnum_INCOME,
   _$journalTypeEnum_EXPENSE,
+  _$journalTypeEnum_ENVELOPE_TRANSFER,
+  _$journalTypeEnum_ACCOUNT_TRANSFER,
 ]);
 
 Serializer<JournalTypeEnum> _$journalTypeEnumSerializer =
@@ -36,10 +46,14 @@ class _$JournalTypeEnumSerializer
   static const Map<String, Object> _toWire = const <String, Object>{
     'INCOME': 'INCOME',
     'EXPENSE': 'EXPENSE',
+    'ENVELOPE_TRANSFER': 'ENVELOPE_TRANSFER',
+    'ACCOUNT_TRANSFER': 'ACCOUNT_TRANSFER',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
     'INCOME': 'INCOME',
     'EXPENSE': 'EXPENSE',
+    'ENVELOPE_TRANSFER': 'ENVELOPE_TRANSFER',
+    'ACCOUNT_TRANSFER': 'ACCOUNT_TRANSFER',
   };
 
   @override

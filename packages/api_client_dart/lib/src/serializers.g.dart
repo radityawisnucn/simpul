@@ -13,6 +13,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AccountCreate.serializer)
       ..add(AccountGroup.serializer)
       ..add(AccountList.serializer)
+      ..add(AccountTransferCreate.serializer)
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
       ..add(BudgetPeriod.serializer)
@@ -24,6 +25,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(EnvelopeCreate.serializer)
       ..add(EnvelopeKind.serializer)
       ..add(EnvelopeList.serializer)
+      ..add(EnvelopeTransferCreate.serializer)
       ..add(EnvelopeUpdate.serializer)
       ..add(ExpenseCreate.serializer)
       ..add(FieldError.serializer)
@@ -52,6 +54,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(RefreshRequest.serializer)
       ..add(RegisterRequest.serializer)
       ..add(Session.serializer)
+      ..add(TransferResult.serializer)
+      ..add(TransferResultBalances.serializer)
+      ..add(TransferResultWarningsEnum.serializer)
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Account)]),
           () => ListBuilder<Account>())
@@ -64,6 +69,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AccountBalance)]),
+          () => ListBuilder<AccountBalance>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CellBalance)]),
+          () => ListBuilder<CellBalance>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(AccountGroup)]),
           () => ListBuilder<AccountGroup>())
@@ -85,7 +96,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(JournalResultWarningsEnum)]),
-          () => ListBuilder<JournalResultWarningsEnum>()))
+          () => ListBuilder<JournalResultWarningsEnum>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(TransferResultWarningsEnum)]),
+          () => ListBuilder<TransferResultWarningsEnum>()))
     .build();
 
 // ignore_for_file: deprecated_member_use_from_same_package,type=lint

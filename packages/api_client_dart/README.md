@@ -92,6 +92,8 @@ Class | Method | HTTP request | Description
 [*JournalsApi*](doc/JournalsApi.md) | [**createIncome**](doc/JournalsApi.md#createincome) | **POST** /journals/income | Record income
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
+[*TransfersApi*](doc/TransfersApi.md) | [**createAccountTransfer**](doc/TransfersApi.md#createaccounttransfer) | **POST** /transfers/account | Move money between two accounts
+[*TransfersApi*](doc/TransfersApi.md) | [**createEnvelopeTransfer**](doc/TransfersApi.md#createenvelopetransfer) | **POST** /transfers/envelope | Move money between two envelopes of one account
 
 
 ## Documentation For Models
@@ -102,6 +104,7 @@ Class | Method | HTTP request | Description
  - [AccountCreate](doc/AccountCreate.md)
  - [AccountGroup](doc/AccountGroup.md)
  - [AccountList](doc/AccountList.md)
+ - [AccountTransferCreate](doc/AccountTransferCreate.md)
  - [AccountType](doc/AccountType.md)
  - [AccountUpdate](doc/AccountUpdate.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
@@ -113,6 +116,7 @@ Class | Method | HTTP request | Description
  - [EnvelopeCreate](doc/EnvelopeCreate.md)
  - [EnvelopeKind](doc/EnvelopeKind.md)
  - [EnvelopeList](doc/EnvelopeList.md)
+ - [EnvelopeTransferCreate](doc/EnvelopeTransferCreate.md)
  - [EnvelopeUpdate](doc/EnvelopeUpdate.md)
  - [ExpenseCreate](doc/ExpenseCreate.md)
  - [FieldError](doc/FieldError.md)
@@ -134,6 +138,8 @@ Class | Method | HTTP request | Description
  - [RefreshRequest](doc/RefreshRequest.md)
  - [RegisterRequest](doc/RegisterRequest.md)
  - [Session](doc/Session.md)
+ - [TransferResult](doc/TransferResult.md)
+ - [TransferResultBalances](doc/TransferResultBalances.md)
 
 
 ## Documentation For Authorization

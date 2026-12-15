@@ -21,6 +21,8 @@ tags:
     description: Wallets and Pockets
   - name: journals
     description: Income and expense journals
+  - name: transfers
+    description: Moving money between envelopes or accounts
 paths:
   /health/live:
     get:
@@ -752,6 +754,92 @@ paths:
           $ref: "#/components/responses/Problem"
         "428":
           $ref: "#/components/responses/Problem"
+  /transfers/envelope:
+    post:
+      tags: [transfers]
+      operationId: createEnvelopeTransfer
+      summary: Move money between two envelopes of one account
+      description: |
+        Moves money between two cells of one budgeted account; the account balance does not change. The source cell may go negative and warns. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnvelopeTransferCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /transfers/account:
+    post:
+      tags: [transfers]
+      operationId: createAccountTransfer
+      summary: Move money between two accounts
+      description: |
+        Moves money between two accounts of the same currency; a budgeted side without an envelope uses Free Funds. The source account cannot go below zero. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountTransferCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -1390,6 +1478,87 @@ components:
         note:
           type: string
           maxLength: 140
+    EnvelopeTransferCreate:
+      type: object
+      required: [accountId, fromEnvelopeId, toEnvelopeId, amountMinor, occurredAt]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        fromEnvelopeId:
+          type: string
+          format: uuid
+        toEnvelopeId:
+          type: string
+          format: uuid
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    AccountTransferCreate:
+      type: object
+      required: [fromAccountId, toAccountId, amountMinor, occurredAt]
+      properties:
+        fromAccountId:
+          type: string
+          format: uuid
+        fromEnvelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Budgeted source only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+        toAccountId:
+          type: string
+          format: uuid
+        toEnvelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Budgeted target only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    TransferResult:
+      type: object
+      required: [journal, balances, warnings]
+      properties:
+        journal:
+          $ref: "#/components/schemas/Journal"
+        balances:
+          type: object
+          description: Cells are empty when both accounts are tracking.
+          required: [accounts, cells]
+          properties:
+            accounts:
+              type: array
+              items:
+                $ref: "#/components/schemas/AccountBalance"
+            cells:
+              type: array
+              items:
+                $ref: "#/components/schemas/CellBalance"
+        warnings:
+          type: array
+          items:
+            type: string
+            enum: [CELL_OVERSPENT]
     JournalPosting:
       type: object
       required: [accountId, envelopeId, amountMinor, currency]
@@ -1416,7 +1585,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [INCOME, EXPENSE]
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER]
         occurredAt:
           type: string
           format: date-time
