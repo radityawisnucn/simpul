@@ -258,3 +258,44 @@ func TestDelete_RemovesJournalsPostingsAndKeys(t *testing.T) {
 		}
 	}
 }
+
+// The ledger takes an account lock, then needs the user row (foreign key); deleting the user must not
+// take the user row first in a way that waits for that account lock, or the two deadlock (HANDOFF, TKT-08 notes).
+func TestDelete_DoesNotDeadlockWithAPostingInFlight(t *testing.T) {
+	f := newFixture(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	u := f.register(t, "a@mail.com", auth.ClientWeb)
+	var acc uuid.UUID
+	if err := f.pool.QueryRow(ctx, `INSERT INTO accounts (user_id, name, type, institution_name, currency, is_budgeted)
+		VALUES ($1, 'Utama', 'BANK', 'Bank', 'IDR', false) RETURNING id`, u.User.ID).Scan(&acc); err != nil {
+		t.Fatal(err)
+	}
+
+	posting, err := f.pool.Begin(ctx) // a ledger write that holds the account lock
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = posting.Rollback(ctx) }()
+	if _, err := posting.Exec(ctx, `SELECT id FROM accounts WHERE id = $1 FOR UPDATE`, acc); err != nil {
+		t.Fatal(err)
+	}
+
+	deleted := make(chan error, 1)
+	go func() { deleted <- f.svc.DeleteAccount(ctx, u.User.ID, auth.DeleteInput{Password: ptr(goodPassword)}) }()
+	time.Sleep(300 * time.Millisecond) // the delete is now waiting
+
+	// The journal's foreign key to the user row is where the ledger meets the delete.
+	if _, err := posting.Exec(ctx, `INSERT INTO journal_entries (user_id, type, occurred_at) VALUES ($1, 'INCOME', now())`, u.User.ID); err != nil {
+		t.Fatalf("posting while a delete waits: %v", err)
+	}
+	if err := posting.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-deleted; err != nil {
+		t.Fatalf("DeleteAccount: %v", err)
+	}
+	if f.count(t, "users", u.User.ID) != 0 || f.count(t, "journal_entries", u.User.ID) != 0 {
+		t.Error("the user or its journal is left")
+	}
+}

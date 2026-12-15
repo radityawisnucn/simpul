@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -732,8 +733,8 @@ func TestCreate_JournalLimitRollsBackTheAccount(t *testing.T) {
 	uid := newUser(t, pool, true, "IDR")
 	in := walletInput("Jago")
 	in.OpeningBalanceMinor = 1_000
-	pool.Exec(context.Background(), `INSERT INTO journal_entries (user_id, type, occurred_at)
-		SELECT $1, 'INCOME', now() FROM generate_series(1, 500)`, uid) //nolint:errcheck
+	sql(t, pool, `INSERT INTO journal_entries (user_id, type, occurred_at)
+		SELECT $1, 'INCOME', now() FROM generate_series(1, 500)`, uid)
 
 	if _, err := svc.Create(context.Background(), uid, in); !errors.Is(err, ledger.ErrLimitReached) {
 		t.Fatalf("err = %v, want ledger.ErrLimitReached", err)
@@ -778,4 +779,42 @@ func TestCreate_SameKeyCreatesOneAccount(t *testing.T) {
 	if _, err := svc.Create(ctx, uid, other); !errors.Is(err, idempotency.ErrReused) {
 		t.Errorf("same key, other request: %v", err)
 	}
+}
+
+// Review focus: expenses on a Wallet racing its first Pocket. Each expense lands before the move or is
+// refused after it, so the Pocket ends with exactly what the successful expenses left.
+func TestCreate_FirstPocketAndExpensesAtOnceStayConsistent(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, true, 100_000)
+	led := ledger.NewService(pool, time.Now)
+
+	var spent atomic.Int64
+	var pocket account.Account
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			_, err := led.Expense(ctx, uid, idempotency.Key{}, ledger.EntryInput{AccountID: w.ID, AmountMinor: 2_000, OccurredAt: time.Now()})
+			switch {
+			case err == nil:
+				spent.Add(2_000)
+			case errors.Is(err, ledger.ErrAccountHasPockets):
+			default:
+				t.Error(err)
+			}
+		})
+	}
+	wg.Go(func() {
+		var err error
+		if pocket, err = svc.Create(ctx, uid, account.CreateInput{Name: "Harian", ParentID: &w.ID}); err != nil {
+			t.Error(err)
+		}
+	})
+	wg.Wait()
+
+	if got, want := mustBalance(t, pool, pocket.ID), 100_000-spent.Load(); got != want || mustBalance(t, pool, w.ID) != 0 {
+		t.Fatalf("pocket = %d, wallet = %d, want %d and 0", got, mustBalance(t, pool, w.ID), want)
+	}
+	wantReconciled(t, pool)
 }

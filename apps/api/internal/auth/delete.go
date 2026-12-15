@@ -41,7 +41,13 @@ func (s *Service) DeleteAccount(ctx context.Context, userID uuid.UUID, in Delete
 		return err
 	}
 	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		if err := q.LockUserForUpdate(ctx, u.ID); err != nil {
+		// Same order as every other money path: user row (NO KEY UPDATE, so a posting's foreign key
+		// check still passes), then every account in id order, then the delete. A plain FOR UPDATE
+		// on the user would deadlock with a posting that already holds an account lock.
+		if err := q.LockUserForAccountLimit(ctx, u.ID); err != nil {
+			return err
+		}
+		if _, err := q.LockUserAccounts(ctx, u.ID); err != nil {
 			return err
 		}
 		if err := q.AllowPurge(ctx); err != nil {
