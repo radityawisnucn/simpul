@@ -25,8 +25,8 @@
 | US-07 | As a user, I want to delete my account and all data. | AUTH-07 | M |
 | US-08 | As a new user, I want to pick the banks and e-wallets I use from a list. | ONB-04 | M |
 | US-09 | As a new user, I want to enter balances of each account and sub-pocket. | ONB-05 | M |
-| US-10 | As a new user, I want to split my balances into envelopes during setup. | ONB-07 | M |
-| US-11 | As a new user, I want to add my assets and bills during setup, or skip. | ONB-06, 08 | S |
+| US-10 | As a new user, I want to say what the money in each Wallet or Pocket is for during setup. | ONB-04, 06, 07 | M |
+| US-11 | As a new user, I want to set a deadline for each Budget, bills included, during setup. | ONB-07 | S |
 | US-12 | As Dina, I want setup to follow my payday on the 25th. | ONB-03, BUD-02 | M |
 | US-13 | As a user, I want my accounts grouped by bank with subtotals. | ACC-02 | M |
 | US-14 | As a user, I want to fix an account balance to match my bank app. | ACC-06 | M |
