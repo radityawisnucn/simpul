@@ -80,11 +80,12 @@ class AccountsApi {
   }
 
   /// Create a Wallet or a Pocket
-  /// A Pocket sends only &#x60;name&#x60;, &#x60;color&#x60; and &#x60;parentAccountId&#x60;; type, institution, currency and isBudgeted come from its Wallet. 
+  /// A Pocket sends only &#x60;name&#x60;, &#x60;color&#x60; and &#x60;parentAccountId&#x60;; type, institution, currency and isBudgeted come from its Wallet. &#x60;openingBalanceMinor&#x60; above zero posts an opening balance. The first Pocket of a Wallet that holds money takes that money over in one journal, so &#x60;Idempotency-Key&#x60; is always required. 
   ///
   /// Parameters:
   /// * [accountCreate] 
   /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [idempotencyKey] - UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by every endpoint that creates a journal. Declared optional here because the server answers a missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key). The same key with the same request replays the first response for 24 hours; the same key with another request is 422 IDEMPOTENCY_KEY_REUSED.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -97,6 +98,7 @@ class AccountsApi {
   Future<Response<Account>> createAccount({ 
     required AccountCreate accountCreate,
     String? xClient,
+    String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -109,6 +111,7 @@ class AccountsApi {
       method: r'POST',
       headers: <String, dynamic>{
         if (xClient != null) r'X-Client': xClient,
+        if (idempotencyKey != null) r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
       extra: <String, dynamic>{

@@ -1458,13 +1458,13 @@ components:
           $ref: "#/components/schemas/Journal"
         balances:
           type: object
+          description: The cell is absent on a tracking account.
           required: [account]
           properties:
             account:
               $ref: "#/components/schemas/AccountBalance"
             cell:
               $ref: "#/components/schemas/CellBalance"
-              description: Absent on a tracking account.
         warnings:
           type: array
           items:
