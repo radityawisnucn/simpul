@@ -181,25 +181,43 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 
 // lockLeaf locks one account and checks it can take postings: active, and no Pockets (INV-9).
 func lockLeaf(ctx context.Context, q *store.Queries, userID, id uuid.UUID) (store.Account, error) {
-	rows, err := q.LockAccountsByID(ctx, store.LockAccountsByIDParams{UserID: userID, Ids: []uuid.UUID{id}})
+	rows, err := lockLeaves(ctx, q, userID, id)
 	if err != nil {
-		return store.Account{}, fmt.Errorf("lock account: %w", err)
+		return store.Account{}, err
 	}
-	if len(rows) == 0 {
-		return store.Account{}, ErrNotFound
-	}
-	a := rows[0]
-	if a.IsArchived {
-		return store.Account{}, ErrArchived
-	}
-	has, err := q.AccountHasChildren(ctx, store.AccountHasChildrenParams{UserID: userID, ParentAccountID: &a.ID})
+	return rows[0], nil
+}
+
+// lockLeaves locks all ids in one statement, so the locks are taken in ascending id order (ADR-0006),
+// and returns the accounts in the order of ids, each checked as lockLeaf describes.
+func lockLeaves(ctx context.Context, q *store.Queries, userID uuid.UUID, ids ...uuid.UUID) ([]store.Account, error) {
+	rows, err := q.LockAccountsByID(ctx, store.LockAccountsByIDParams{UserID: userID, Ids: ids})
 	if err != nil {
-		return store.Account{}, fmt.Errorf("check pockets: %w", err)
+		return nil, fmt.Errorf("lock accounts: %w", err)
 	}
-	if has {
-		return store.Account{}, ErrAccountHasPockets
+	byID := make(map[uuid.UUID]store.Account, len(rows))
+	for _, a := range rows {
+		byID[a.ID] = a
 	}
-	return a, nil
+	out := make([]store.Account, len(ids))
+	for i, id := range ids {
+		a, ok := byID[id]
+		if !ok {
+			return nil, ErrNotFound
+		}
+		if a.IsArchived {
+			return nil, ErrArchived
+		}
+		has, err := q.AccountHasChildren(ctx, store.AccountHasChildrenParams{UserID: userID, ParentAccountID: &a.ID})
+		if err != nil {
+			return nil, fmt.Errorf("check pockets: %w", err)
+		}
+		if has {
+			return nil, ErrAccountHasPockets
+		}
+		out[i] = a
+	}
+	return out, nil
 }
 
 // envelopeFor picks the envelope of a posting (INV-5): none on a tracking account, Free Funds by

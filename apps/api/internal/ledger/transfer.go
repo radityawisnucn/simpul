@@ -1,8 +1,10 @@
 package ledger
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -85,6 +87,94 @@ func (s *Service) EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key id
 	})
 	if err != nil {
 		return TransferResult{}, fmt.Errorf("ledger: envelope transfer: %w", err)
+	}
+	return res, nil
+}
+
+// AccountTransferInput moves money between two accounts of one currency. Without ToEnvelopeID the
+// money keeps the source envelope when both accounts are budgeted (BR-14), else lands in Free Funds.
+type AccountTransferInput struct {
+	FromAccountID  uuid.UUID
+	FromEnvelopeID *uuid.UUID
+	ToAccountID    uuid.UUID
+	ToEnvelopeID   *uuid.UUID
+	AmountMinor    int64
+	OccurredAt     time.Time
+	Note           *string
+}
+
+// AccountTransfer moves money between two accounts of the same currency.
+func (s *Service) AccountTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in AccountTransferInput) (TransferResult, error) {
+	v, err := s.validate("TRANSFER", EntryInput{AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt, Note: in.Note})
+	if err != nil {
+		return TransferResult{}, err
+	}
+	in.Note = v.Note
+	if in.FromAccountID == in.ToAccountID {
+		return TransferResult{}, fmt.Errorf("ledger: account transfer: %w", ErrSameSourceAndTarget)
+	}
+	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (TransferResult, error) {
+		demo, err := begin(ctx, q, userID)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		accts, err := lockLeaves(ctx, q, userID, in.FromAccountID, in.ToAccountID)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		from, to := accts[0], accts[1]
+		if from.Currency != to.Currency {
+			return TransferResult{}, ErrCurrencyMismatch
+		}
+		fromEnv, err := envelopeFor(ctx, q, userID, from, in.FromEnvelopeID)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		toEnv := fromEnv
+		if in.ToEnvelopeID != nil || !from.IsBudgeted || !to.IsBudgeted {
+			if toEnv, err = envelopeFor(ctx, q, userID, to, in.ToEnvelopeID); err != nil {
+				return TransferResult{}, err
+			}
+		}
+		j, err := insertJournal(ctx, q, userID, demo, "ACCOUNT_TRANSFER", in.OccurredAt, in.Note)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		out, fromCell, err := post(ctx, q, j, from, fromEnv, -in.AmountMinor)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		inn, toCell, err := post(ctx, q, j, to, toEnv, in.AmountMinor)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		fromBal, err := addBalance(ctx, q, userID, from.ID, -in.AmountMinor)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		toBal, err := addBalance(ctx, q, userID, to.ID, in.AmountMinor)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		res := TransferResult{
+			Journal:  Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, Postings: []Posting{out, inn}},
+			Accounts: []AccountBalance{{ID: from.ID, BalanceMinor: fromBal}, {ID: to.ID, BalanceMinor: toBal}},
+			Warnings: []string{},
+		}
+		slices.SortFunc(res.Accounts, func(a, b AccountBalance) int { return bytes.Compare(a.ID[:], b.ID[:]) })
+		if fromCell != nil {
+			res.Cells = append(res.Cells, CellBalance{AccountID: from.ID, EnvelopeID: *fromEnv, BalanceMinor: *fromCell})
+			if *fromCell < 0 {
+				res.Warnings = append(res.Warnings, WarningCellOverspent)
+			}
+		}
+		if toCell != nil {
+			res.Cells = append(res.Cells, CellBalance{AccountID: to.ID, EnvelopeID: *toEnv, BalanceMinor: *toCell})
+		}
+		return res, nil
+	})
+	if err != nil {
+		return TransferResult{}, fmt.Errorf("ledger: account transfer: %w", err)
 	}
 	return res, nil
 }

@@ -119,3 +119,162 @@ func TestEnvelopeTransfer_Rejects(t *testing.T) {
 	}
 	wantClean(t, pool)
 }
+
+func acctTransfer(from, to uuid.UUID, amount int64) ledger.AccountTransferInput {
+	return ledger.AccountTransferInput{FromAccountID: from, ToAccountID: to, AmountMinor: amount, OccurredAt: now}
+}
+
+func TestAccountTransfer_KeepsTheEnvelope(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	jago, bca := newAccount(t, pool, user, true), newAccount(t, pool, user, true)
+	food, ff := newEnvelope(t, pool, user), freeFunds(t, pool, user)
+	if _, err := svc.Income(ctx, user, noKey, entry(jago, 600_000)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.EnvelopeTransfer(ctx, user, noKey, envTransfer(jago, ff, food, 600_000)); err != nil {
+		t.Fatal(err)
+	}
+
+	in := acctTransfer(jago, bca, 200_000)
+	in.FromEnvelopeID = &food
+	res, err := svc.AccountTransfer(ctx, user, noKey, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if res.Journal.Type != "ACCOUNT_TRANSFER" || len(res.Journal.Postings) != 2 ||
+		res.Journal.Postings[0].AmountMinor+res.Journal.Postings[1].AmountMinor != 0 {
+		t.Errorf("journal = %+v", res.Journal)
+	}
+	if cell(t, pool, jago, food) != 400_000 || cell(t, pool, bca, food) != 200_000 ||
+		cell(t, pool, jago, food)+cell(t, pool, bca, food) != 600_000 {
+		t.Error("Food cells wrong")
+	}
+	if balance(t, pool, jago) != 400_000 || balance(t, pool, bca) != 200_000 {
+		t.Error("balances wrong")
+	}
+	if len(res.Accounts) != 2 || res.Accounts[0].ID.String() > res.Accounts[1].ID.String() {
+		t.Errorf("accounts = %+v, want ascending id", res.Accounts)
+	}
+	for _, a := range res.Accounts {
+		if want := balance(t, pool, a.ID); a.BalanceMinor != want {
+			t.Errorf("account %s = %d, want %d", a.ID, a.BalanceMinor, want)
+		}
+	}
+	if len(res.Cells) != 2 || res.Cells[0].AccountID != jago || res.Cells[0].BalanceMinor != 400_000 ||
+		res.Cells[1].AccountID != bca || res.Cells[1].EnvelopeID != food || res.Cells[1].BalanceMinor != 200_000 {
+		t.Errorf("cells = %+v", res.Cells)
+	}
+	wantClean(t, pool)
+}
+
+func TestAccountTransfer_TargetEnvelopeDefaults(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name                    string
+		fromBudgeted, toBudget  bool
+		wantSourceFF, wantToEnv bool // source cell is Free Funds; target posting has an envelope (Free Funds)
+	}{
+		{"tracking to budgeted lands in Free Funds", false, true, false, true},
+		{"budgeted to tracking has no target envelope", true, false, true, false},
+		{"budgeted without source envelope takes Free Funds", true, true, true, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc, pool := setup(t)
+			user := newUser(t, pool, false)
+			from, to := newAccount(t, pool, user, tt.fromBudgeted), newAccount(t, pool, user, tt.toBudget)
+			ff := freeFunds(t, pool, user)
+			if _, err := svc.Income(ctx, user, noKey, entry(from, 100_000)); err != nil {
+				t.Fatal(err)
+			}
+
+			res, err := svc.AccountTransfer(ctx, user, noKey, acctTransfer(from, to, 30_000))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			p := res.Journal.Postings
+			if tt.wantSourceFF != (p[0].EnvelopeID != nil && *p[0].EnvelopeID == ff) {
+				t.Errorf("source posting envelope = %v", p[0].EnvelopeID)
+			}
+			if tt.wantToEnv != (p[1].EnvelopeID != nil && *p[1].EnvelopeID == ff) {
+				t.Errorf("target posting envelope = %v", p[1].EnvelopeID)
+			}
+			if balance(t, pool, from) != 70_000 || balance(t, pool, to) != 30_000 {
+				t.Error("balances wrong")
+			}
+			wantClean(t, pool)
+		})
+	}
+}
+
+func TestAccountTransfer_Rejects(t *testing.T) {
+	svc, pool := setup(t)
+	user, other := newUser(t, pool, false), newUser(t, pool, false)
+	src, dst, tracking := newAccount(t, pool, user, true), newAccount(t, pool, user, true), newAccount(t, pool, user, false)
+	usd := mustScan[uuid.UUID](t, pool, `INSERT INTO accounts (user_id, name, type, institution_name, currency, is_budgeted)
+		VALUES ($1, 'usd', 'BANK', 'BCA', 'USD', false) RETURNING id`, user)
+	archived := newAccount(t, pool, user, true)
+	mustExec(t, pool, `UPDATE accounts SET is_archived = true WHERE id = $1`, archived)
+	wallet := newAccount(t, pool, user, true)
+	newPocket(t, pool, user, wallet)
+	foreign := newAccount(t, pool, other, true)
+	food := newEnvelope(t, pool, user)
+	if _, err := svc.Income(context.Background(), user, noKey, entry(src, 100_000)); err != nil {
+		t.Fatal(err)
+	}
+	toTracking := acctTransfer(src, tracking, 1_000)
+	toTracking.ToEnvelopeID = &food
+
+	tests := []struct {
+		name string
+		in   ledger.AccountTransferInput
+		want error
+	}{
+		{"same account", acctTransfer(src, src, 1_000), ledger.ErrSameSourceAndTarget},
+		{"currency mismatch", acctTransfer(src, usd, 1_000), ledger.ErrCurrencyMismatch},
+		{"above source balance", acctTransfer(src, dst, 100_001), ledger.ErrInsufficientFunds},
+		{"envelope on tracking target", toTracking, ledger.ErrEnvelopeNotAllowed},
+		{"archived target", acctTransfer(src, archived, 1_000), ledger.ErrArchived},
+		{"wallet with pockets as source", acctTransfer(wallet, dst, 1_000), ledger.ErrAccountHasPockets},
+		{"wallet with pockets as target", acctTransfer(src, wallet, 1_000), ledger.ErrAccountHasPockets},
+		{"foreign account", acctTransfer(src, foreign, 1_000), ledger.ErrNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := svc.AccountTransfer(context.Background(), user, noKey, tt.in); !errors.Is(err, tt.want) {
+				t.Errorf("err = %v, want %v", err, tt.want)
+			}
+			if balance(t, pool, src) != 100_000 || balance(t, pool, dst) != 0 || balance(t, pool, tracking) != 0 {
+				t.Error("balances moved")
+			}
+			if n := journals(t, pool, user); n != 1 {
+				t.Errorf("journals = %d, want 1 (the income)", n)
+			}
+		})
+	}
+	wantClean(t, pool)
+}
+
+func TestAccountTransfer_PocketToPocket(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	wallet := newAccount(t, pool, user, true)
+	a, b := newPocket(t, pool, user, wallet), newPocket(t, pool, user, wallet)
+	if _, err := svc.Income(ctx, user, noKey, entry(a, 80_000)); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := svc.AccountTransfer(ctx, user, noKey, acctTransfer(a, b, 50_000)); err != nil {
+		t.Fatal(err)
+	}
+
+	if balance(t, pool, a) != 30_000 || balance(t, pool, b) != 50_000 {
+		t.Error("balances wrong")
+	}
+	wantClean(t, pool)
+}
