@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-10 (pindah akun Claude; repo GitHub sama).
+Terakhir diperbarui: 2026-12-15 (TKT-10 selesai di branch `tkt-10-ledger-core`, belum di-push).
 
 ## Status
 
@@ -9,7 +9,7 @@ Terakhir diperbarui: 2026-12-10 (pindah akun Claude; repo GitHub sama).
 | Spec v1.0 | Frozen, dengan update v1.1 dari ADR-0017 s.d. 0021. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
 | ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). **0018 dan 0019 masih Proposed** (owner sudah setuju readings-nya 2026-12-11; status dan update spec belum dikerjakan). 0014 ada di branch `tkt-00-design-system` (PR #4). |
 | Kode di `main` | TKT-01 sampai TKT-06 dan TKT-08 (PR #11: accounts dengan Wallet dan Pocket), fix auto-link Google (PR #7), docs product flow (PR #8). Semua sudah di-merge. |
-| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #4 `tkt-00-design-system` (tokens, gallery; belum berisi Amethyst, dijeda D-51). |
+| PR terbuka | #13 `tkt-09-envelopes` (TKT-09), #12 (ADR-0018 dan 0019 Accepted, spec onboarding), #4 `tkt-00-design-system` (tokens, gallery; belum berisi Amethyst, dijeda D-51). TKT-10 ada di branch `tkt-10-ledger-core`, bertumpu pada `tkt-09-envelopes` (rebase ke `main` setelah #13 di-merge). |
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
 
@@ -28,7 +28,7 @@ Terakhir diperbarui: 2026-12-10 (pindah akun Claude; repo GitHub sama).
 
 | Tiket | Isi | Ukuran |
 | --- | --- | --- |
-| **TKT-09** (berikutnya) | Envelopes (Budget) dan cells: Dana Bebas saat registrasi, CRUD, tabel cell, list dengan total | M |
+| **TKT-11** (berikutnya) | Transfers: transfer Budget, transfer antar akun satu mata uang, review sheet, tes konkurensi (100 goroutine) dan properti (1.000 operasi acak) | L |
 | TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018 setelah Accepted), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini | L |
 
 TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09. Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
@@ -73,11 +73,10 @@ Ditunda dengan sengaja:
 | Hal | Ditunda ke | Alasan |
 | --- | --- | --- |
 | Batas demo BR-41 (20 rekening, 15 amplop, 25 kartu, 50 aset, 25 recurring, 500 jurnal) | TKT-08, 09, 10, 16, 20, 21 | Tabelnya belum ada; tiap tiket memasang batasnya sendiri (tertulis di spec 16) |
-| Tes TC-API-038 bagian "dengan jurnal" | TKT-10 | `journal_entries` belum ada |
 | Free Funds untuk user demo baru | TKT-09 | Tabel amplop belum ada (`shortcut:` di `demo.StartDemo`) |
 | Kunci rate limit IPv6 per /64, limiter di Redis atau DB untuk lebih dari satu instance API | TKT-24 atau sebelum TKT-02D publik | Satu proses API di homelab sudah cukup untuk beta |
-| `platform.Every`: recover panic, log error shutdown, alasan kegagalan di log | Saat ada job kedua | Satu job sederhana sekarang |
-| Job bersih-bersih lain di spec 8.6 (idempotency key, OTP, refresh token, audit log) | Tiket yang membuat tabelnya | Di luar TKT-06 |
+| `platform.Every`: log error shutdown dan alasan kegagalan di log (panic sudah dipulihkan sejak TKT-10) | keputusan owner | Tes `ErrorIsLoggedNotFatal` sengaja menjaga detail error keluar dari log (data pengguna) |
+| Job bersih-bersih lain di spec 8.6 (OTP, refresh token, audit log) | Tiket yang membuat tabelnya, atau TKT-24 | Kunci idempotency sudah dibersihkan per jam sejak TKT-10 |
 
 ## TKT-08: yang harus kamu jalankan sendiri, dan yang ditunda
 
@@ -121,12 +120,10 @@ Ditunda dengan sengaja:
 
 | Hal | Ditunda ke | Alasan |
 | --- | --- | --- |
-| Saldo awal saat membuat akun, dan keputusan `Idempotency-Key`-nya | TKT-10 | Butuh jurnal |
 | `cells` di detail akun; arsip dan toggle juga mengecek setiap sel | TKT-09 | Tabel sel belum ada |
 | Riwayat jurnal di detail | TKT-13 | Butuh posting |
 | Total gabungan terkonversi (`totals` sekarang per mata uang) | TKT-19 | Butuh kurs |
 | Kode institusi dicek ke katalog | TKT-07 | Katalog belum ada |
-| Mengubah Wallet berisi saldo menjadi Wallet dengan Pocket (saldo pindah dalam satu jurnal) | TKT-10 | Butuh ledger; sementara membuat Pocket di Wallet berisi dijawab 409 |
 | Angka periode akun di header detail (ADR-0018 R5) | tiket setelah TKT-33 (belum dijadwalkan) | ADR-0018 masih Proposed |
 | Layar Flutter accounts | Bersama TKT-07 | Tidak terjangkau sebelum onboarding; container tanpa Flutter dan Dart |
 
@@ -141,7 +138,7 @@ Review baris demi baris:
 - `apps/api/internal/account/service.go`, `lockParent`: Wallet yang selnya belum nol tidak boleh diberi Pocket pertama (INV-9).
 - `apps/api/internal/account/update.go`, `checkCellsEmpty`, dan pemakaiannya di `archive.go`.
 
-Untuk TKT-10 (ledger): setelah mengunci akun, baca ulang `envelopes.is_archived`; arsip Budget mengandalkan itu.
+Ledger (TKT-10) membaca ulang `envelopes.is_archived` setelah mengunci akun, dan ada tesnya.
 
 Ditunda dengan sengaja:
 
@@ -151,8 +148,37 @@ Ditunda dengan sengaja:
 | Terpakai per periode, kontribusi wajib (BR-29), ringkasan riwayat | TKT-13 | Butuh posting dan periode pemasukan |
 | `POST /envelopes/reorder` (FR-ENV-07, prioritas C) | belum dijadwalkan | `sortOrder` sudah bisa di-PATCH |
 | Foreign key komposit sel ke user (seperti di `accounts`) | keputusan review | Skema mengikuti spec 8.3; hanya ledger yang menulis sel |
-| PATCH Wallet (`isBudgeted` + institusi) mengubah Pocket dua kali; mungkin bisa deadlock dengan hapus akun (dugaan reviewer, belum dibuktikan, kode TKT-08) | TKT-10 | Perlu tes balapan |
+| PATCH Wallet (`isBudgeted` + institusi) mengubah Pocket dua kali | belum dijadwalkan | Hanya efisiensi. Deadlock dengan hapus akun terbukti dan diperbaiki di TKT-10 (lihat di bawah) |
 | Validator nama dan warna diduplikasi di `account` dan `envelope` | saat ada pemakai ketiga | Sepuluh baris |
+
+## TKT-10: yang perlu kamu review, dan yang ditunda
+
+Branch `tkt-10-ledger-core` (dari `tkt-09-envelopes`), belum di-push. `make lint test` lulus di Mac pada 2026-12-15 (API dan Flutter). Rencana: `docs/superpowers/plans/2026-12-15-tkt-10-ledger-core.md`. Pilihan default ada di D-71 (koreksi kalau tidak cocok).
+
+Review baris demi baris:
+
+- `apps/api/db/migrations/00006_ledger.sql`: tabel jurnal dan posting, trigger append-only (`journal_guard`, `posting_guard`), tabel `idempotency_keys`.
+- `apps/api/internal/ledger/` (`ledger.go`, `post.go`, `open.go`): urutan kunci (kunci idempotency, baris user untuk demo, akun urut id, baru baca Budget), pengecekan saldo di SQL (`AddAccountBalance` tidak mengembalikan baris bila saldo akan negatif), `MoveToPocket` (satu jurnal ACCOUNT_TRANSFER, satu pasang posting per sel bukan nol).
+- `apps/api/internal/idempotency/idempotency.go`: `Run` (kunci advisory per `user:key`, kunci kedaluwarsa dianggap tidak ada, upsert saat menimpa).
+- `apps/api/internal/account/service.go`, `create`: Pocket pertama memindahkan isi Wallet; saldo awal; keduanya satu transaksi dengan kunci idempotency.
+- `apps/api/internal/auth/delete.go`: urutan kunci baru (user `NO KEY UPDATE`, semua akun, baru hapus). Sebelumnya `FOR UPDATE` pada user dan terbukti deadlock dengan posting yang sedang berjalan (tes `TestDelete_DoesNotDeadlockWithAPostingInFlight`).
+
+Yang perlu kamu tahu:
+
+- `POST /accounts` sekarang selalu butuh `Idempotency-Key` (428 tanpanya). Klien Dart sudah di-generate ulang; belum ada layar yang memanggilnya (layar accounts ikut TKT-07).
+- Batas jumlah 1 sampai 999.999.999.999 (FR-ONB-13), `occurredAt` wajib.
+- Purge demo (`DeleteExpiredDemoUsers`, hapus massal) punya inversi kunci yang sama dengan hapus akun terhadap posting yang sedang berjalan. Postgres menggagalkan salah satu (40P01); job purge mencatat gagal dan mengulang satu jam kemudian. Belum diperbaiki karena jarang terjadi (demo yang sudah kedaluwarsa).
+- Tidak ada query verifikasi INV-5: toggle budgeted pada saldo nol meninggalkan riwayat dalam bentuk lama, jadi query akan menandai data yang sah. Penjaganya tes layanan.
+
+Ditunda dengan sengaja:
+
+| Hal | Ditunda ke | Alasan |
+| --- | --- | --- |
+| `categoryId` pada jurnal, `recurring_item_id` | tiket yang membuat `categories` dan `recurring_items` | Tabelnya belum ada |
+| Daftar dan detail jurnal | TKT-13 dan TKT-12 | Di luar TKT-10 |
+| Transfer, alokasi, void, amend, adjust | TKT-11, 12, 15 | Tiket sendiri; tes konkurensi 100 goroutine dan tes properti 1.000 operasi ikut TKT-11 |
+| Batas saldo akun (overflow int64 setelah sekitar sembilan juta posting maksimal) | bila pemakaian mendekati | `shortcut:` di `ledger.go` |
+| Job rekonsiliasi harian | TKT-24 | `ledger.Reconcile` sudah ada dan dipakai tes |
 
 ## Lingkungan lokal (Mac owner)
 

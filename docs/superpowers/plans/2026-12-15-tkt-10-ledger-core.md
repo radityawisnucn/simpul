@@ -22,7 +22,7 @@
 1. `POST /accounts` always requires `Idempotency-Key` (428 without it). Whether it creates a journal depends on the opening balance and on a funded parent, which the client cannot know.
 2. Creating the first Pocket under a funded Wallet moves the Wallet's whole balance and every non-zero cell into the new Pocket in one `ACCOUNT_TRANSFER` journal (ADR-0020). An `openingBalanceMinor` on the same request is a second journal on the Pocket.
 3. Idempotency requests are serialised per key with `pg_advisory_xact_lock`, taken before every other lock; keys older than 24 h count as absent (BR-13) and the hourly job deletes them.
-4. `amountMinor` is 1 to 10^15 (stops int64 overflow at the boundary). `occurredAt` is required.
+4. `amountMinor` is 1 to 999,999,999,999 (the opening balance limit of FR-ONB-13, which also stops int64 overflow at the boundary). `occurredAt` is required.
 5. Not in this ticket: `categoryId` (no categories table), `recurring_item_id`, journal list and detail (TKT-12, 13), the INV-5 verification query (it would flag history after a budgeted toggle, so the service test is the guard).
 
 ## Review Focus
@@ -60,7 +60,7 @@
 
 **Produces:** `NewService(pool, clock)`, `(*Service).Income/Expense(ctx, userID uuid.UUID, key idempotency.Key, in EntryInput) (Result, error)`, `Reconcile(ctx, q) (map[string][]string, error)`; errors `ErrNotFound, ErrArchived, ErrInsufficientFunds, ErrEnvelopeNotAllowed, ErrAccountHasPockets, ErrLimitReached`.
 
-- [ ] Tests (each fails first): income on budgeted account lands in Free Funds cell; expense with envelope; expense above account balance is `ErrInsufficientFunds` and leaves nothing (TC-API-012); cell below zero gives warning `CELL_OVERSPENT` (TC-API-013); envelope on tracking account `ErrEnvelopeNotAllowed` (TC-API-014); archived account and archived envelope `ErrArchived`; foreign account or envelope `ErrNotFound`; Wallet with a Pocket `ErrAccountHasPockets`; occurredAt outside now-5y..now+5min, amount 0 or above the cap, note over 140 are validation errors; demo user at 500 journals `ErrLimitReached`; Reconcile is empty after a seeded run of 200 random income and expense (fixed seed); 50 goroutines of expenses on one account never go below zero and reconcile clean; two same-key calls make one journal.
+- [ ] Tests (each fails first): income on budgeted account lands in Free Funds cell; expense with envelope; expense above account balance is `ErrInsufficientFunds` and leaves nothing (TC-API-012); cell below zero gives warning `CELL_OVERSPENT` (TC-API-013); envelope on tracking account `ErrEnvelopeNotAllowed` (TC-API-014); archived account and archived envelope `ErrArchived`; foreign account or envelope `ErrNotFound`; Wallet with a Pocket `ErrAccountHasPockets`; occurredAt outside now-5y..now+5min, amount 0 or above 999,999,999,999, note over 140 are validation errors; demo user at 500 journals `ErrLimitReached`; Reconcile is empty after a seeded run of 200 random income and expense (fixed seed); 50 goroutines of expenses on one account never go below zero and reconcile clean; two same-key calls make one journal.
 - [ ] Implement per the lock order above. Commit.
 
 ### Task 4: Opening balance and Wallet-to-Pocket move

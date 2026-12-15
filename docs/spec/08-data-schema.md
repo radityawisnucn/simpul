@@ -30,7 +30,7 @@ erDiagram
 
 UUID primary keys (`gen_random_uuid()`), except `postings` and `audit_log` (bigint identity). `timestamptz` in UTC. Money columns end in `_minor` and are `bigint`. Decimals are `numeric(p,s)`. Every user-owned table has `user_id` with `ON DELETE CASCADE`, and every query filters by it. Names in snake_case; API in camelCase.
 
-### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08), 00005_envelopes (TKT-09: `envelopes` without `default_category_id` until categories exist, `account_envelope_balances`, and the trigger `users_free_funds` that gives every new user Free Funds); later tables arrive in later migrations)
+### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08), 00005_envelopes (TKT-09: `envelopes` without `default_category_id` until categories exist, `account_envelope_balances`, and the trigger `users_free_funds` that gives every new user Free Funds), 00006_ledger (TKT-10: `journal_entries` without `category_id` and `recurring_item_id` until their tables exist, `postings`, `idempotency_keys`, the append-only guards); later tables arrive in later migrations)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS citext;
@@ -337,13 +337,13 @@ Rules the database cannot express alone and the service enforces (each has a tes
 | INV-2 | `account_envelope_balances.balance_minor` = sum of postings for that (account, envelope); and for every budgeted account, the sum of its cells = its balance | LedgerService; reconciliation; property test |
 | INV-3 | Current account balance is never negative | CHECK constraint; service check before write |
 | INV-4 | Every same-currency transfer, allocation and envelope transfer journal sums to zero; an FX transfer has exactly one negative posting and one positive posting in different currencies | LedgerService; verification query |
-| INV-5 | Tracking accounts have no envelope postings; budgeted accounts have only envelope postings | LedgerService; verification query |
+| INV-5 | Tracking accounts have no envelope postings; budgeted accounts have only envelope postings | LedgerService and its tests. No verification query: turning `is_budgeted` on or off at zero balance leaves history in the old shape, so a query would flag valid data (D-71) |
 | INV-6 | Postings and money fields of journals are immutable; deletion only in purge transactions | Triggers |
 | INV-7 | An archived account or envelope has every cell at zero | Service check; CHECK on accounts; verification query |
 | INV-8 | A posting's currency equals its account's currency | LedgerService; verification query |
 | INV-9 | A Wallet that has Pockets has `balance_minor = 0` and no non-zero cell; its displayed balance is the sum of its Pockets (ADR-0020). Postings, cells and Free Funds live on leaf accounts only | LedgerService (rejects a posting to an account that has children); verification query |
 
-Reconciliation queries (each must return zero rows):
+Reconciliation queries (each must return zero rows). `ledger.Reconcile` runs these for INV-1, 2a, 2b and 9 and adds INV-4 (same-currency transfer, allocation and envelope transfer journals sum to zero), INV-7 (an archived account or Budget has every cell at zero) and INV-8 (posting currency equals account currency); the daily job of TKT-24 will call it:
 
 ```sql
 -- INV-1
