@@ -23,6 +23,7 @@ type Deps struct {
 	Catalog      CatalogSource
 	Envelopes    EnvelopeService
 	Journals     JournalService
+	Onboarding   OnboardingService
 	Tokens       AccessTokens
 	Demo         DemoStarter
 	CookieSecure bool // false only for local http (config.CookieSecure)

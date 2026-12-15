@@ -51,6 +51,15 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(MeUpdateIncomeFrequencyEnum.serializer)
       ..add(MeUpdateLocaleEnum.serializer)
       ..add(Money.serializer)
+      ..add(OnboardingAccount.serializer)
+      ..add(OnboardingAllocation.serializer)
+      ..add(OnboardingComplete.serializer)
+      ..add(OnboardingEnvelope.serializer)
+      ..add(OnboardingProfile.serializer)
+      ..add(OnboardingProfileIncomeFrequencyEnum.serializer)
+      ..add(OnboardingProfileLocaleEnum.serializer)
+      ..add(OnboardingRef.serializer)
+      ..add(OnboardingResult.serializer)
       ..add(PasswordChangeRequest.serializer)
       ..add(PasswordForgotRequest.serializer)
       ..add(PasswordResetRequest.serializer)
@@ -108,6 +117,28 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType(JournalResultWarningsEnum)]),
           () => ListBuilder<JournalResultWarningsEnum>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OnboardingAccount)]),
+          () => ListBuilder<OnboardingAccount>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OnboardingEnvelope)]),
+          () => ListBuilder<OnboardingEnvelope>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(OnboardingAllocation)]),
+          () => ListBuilder<OnboardingAllocation>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(JsonObject)]),
+          () => ListBuilder<JsonObject>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(JsonObject)]),
+          () => ListBuilder<JsonObject>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OnboardingRef)]),
+          () => ListBuilder<OnboardingRef>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OnboardingRef)]),
+          () => ListBuilder<OnboardingRef>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(TransferResultWarningsEnum)]),

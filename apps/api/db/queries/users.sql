@@ -34,3 +34,17 @@ UPDATE users SET
   updated_at       = now()
 WHERE id = $1
 RETURNING *;
+
+-- Onboarding sets the base currency once, before its accounts are created; a null timezone keeps the stored one.
+-- name: UpdateUserSetup :exec
+UPDATE users SET
+  locale           = @locale,
+  base_currency    = @base_currency,
+  timezone         = COALESCE(sqlc.narg('timezone'), timezone),
+  income_frequency = @income_frequency,
+  income_anchor    = @income_anchor,
+  updated_at       = now()
+WHERE id = @id;
+
+-- name: MarkUserOnboarded :exec
+UPDATE users SET is_onboarded = true, updated_at = now() WHERE id = $1;

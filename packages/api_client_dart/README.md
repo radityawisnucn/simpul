@@ -91,6 +91,7 @@ Class | Method | HTTP request | Description
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**updateEnvelope**](doc/EnvelopesApi.md#updateenvelope) | **PATCH** /envelopes/{id} | Update a Budget
 [*JournalsApi*](doc/JournalsApi.md) | [**createExpense**](doc/JournalsApi.md#createexpense) | **POST** /journals/expense | Record an expense
 [*JournalsApi*](doc/JournalsApi.md) | [**createIncome**](doc/JournalsApi.md#createincome) | **POST** /journals/income | Record income
+[*OnboardingApi*](doc/OnboardingApi.md) | [**completeOnboarding**](doc/OnboardingApi.md#completeonboarding) | **POST** /onboarding/complete | Finish setup in one transaction
 [*OnboardingApi*](doc/OnboardingApi.md) | [**getOnboardingCatalog**](doc/OnboardingApi.md#getonboardingcatalog) | **GET** /onboarding/catalog | Institutions and currencies the setup wizard offers
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
@@ -135,6 +136,13 @@ Class | Method | HTTP request | Description
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)
  - [Money](doc/Money.md)
+ - [OnboardingAccount](doc/OnboardingAccount.md)
+ - [OnboardingAllocation](doc/OnboardingAllocation.md)
+ - [OnboardingComplete](doc/OnboardingComplete.md)
+ - [OnboardingEnvelope](doc/OnboardingEnvelope.md)
+ - [OnboardingProfile](doc/OnboardingProfile.md)
+ - [OnboardingRef](doc/OnboardingRef.md)
+ - [OnboardingResult](doc/OnboardingResult.md)
  - [PasswordChangeRequest](doc/PasswordChangeRequest.md)
  - [PasswordForgotRequest](doc/PasswordForgotRequest.md)
  - [PasswordResetRequest](doc/PasswordResetRequest.md)

@@ -119,6 +119,15 @@ func (q *Queries) LockUserForUpdate(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const markUserOnboarded = `-- name: MarkUserOnboarded :exec
+UPDATE users SET is_onboarded = true, updated_at = now() WHERE id = $1
+`
+
+func (q *Queries) MarkUserOnboarded(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markUserOnboarded, id)
+	return err
+}
+
 const tryDemoPurgeLock = `-- name: TryDemoPurgeLock :one
 SELECT pg_try_advisory_xact_lock(hashtext('simpul.demo-purge'))
 `
@@ -185,4 +194,37 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateUserSetup = `-- name: UpdateUserSetup :exec
+UPDATE users SET
+  locale           = $1,
+  base_currency    = $2,
+  timezone         = COALESCE($3, timezone),
+  income_frequency = $4,
+  income_anchor    = $5,
+  updated_at       = now()
+WHERE id = $6
+`
+
+type UpdateUserSetupParams struct {
+	Locale          string
+	BaseCurrency    string
+	Timezone        *string
+	IncomeFrequency *string
+	IncomeAnchor    pgtype.Date
+	ID              uuid.UUID
+}
+
+// Onboarding sets the base currency once, before its accounts are created; a null timezone keeps the stored one.
+func (q *Queries) UpdateUserSetup(ctx context.Context, arg UpdateUserSetupParams) error {
+	_, err := q.db.Exec(ctx, updateUserSetup,
+		arg.Locale,
+		arg.BaseCurrency,
+		arg.Timezone,
+		arg.IncomeFrequency,
+		arg.IncomeAnchor,
+		arg.ID,
+	)
+	return err
 }
