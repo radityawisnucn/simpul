@@ -390,3 +390,19 @@ func TestAccountsHTTP_OpeningBalanceAndFirstPocket(t *testing.T) {
 	bad := u.call(e, http.MethodPost, "/accounts", `{"name":"X","type":"BANK","institutionName":"Y","currency":"IDR","isBudgeted":true,"openingBalanceMinor":-1}`)
 	wantFieldError(t, wantProblem(t, bad, http.StatusBadRequest, "VALIDATION_FAILED"), "openingBalanceMinor", "INVALID")
 }
+
+func TestAccountsHTTP_PatchRejectsUnknownInstitutionCode(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	wid := createWallet(t, e, u, walletBody)["id"].(string)
+	if cp := u.call(e, http.MethodPost, "/accounts", fmt.Sprintf(`{"name":"Liburan","parentAccountId":%q}`, wid)); cp.Code != http.StatusCreated {
+		t.Fatalf("create pocket: %d %s", cp.Code, cp.Body)
+	}
+	before := u.call(e, http.MethodGet, "/accounts/"+wid, "").Body.String()
+
+	w := u.call(e, http.MethodPatch, "/accounts/"+wid, `{"version":0,"institutionName":"Other","institutionCode":"nope"}`)
+	wantFieldError(t, wantProblem(t, w, http.StatusBadRequest, "VALIDATION_FAILED"), "institutionCode", "UNKNOWN")
+	if after := u.call(e, http.MethodGet, "/accounts/"+wid, "").Body.String(); after != before {
+		t.Errorf("Wallet or Pockets changed:\nbefore %s\nafter  %s", before, after)
+	}
+}

@@ -195,22 +195,22 @@ func TestUpdate_InstitutionCascadesToPockets(t *testing.T) {
 	ids := []uuid.UUID{w.ID, p1.ID, p2.ID}
 
 	got, err := svc.Update(ctx, uid, w.ID, account.UpdateInput{
-		Version: 0, InstitutionName: ptr(" Mandiri "), InstitutionCode: ptr("MDR"),
+		Version: 0, InstitutionName: ptr(" Mandiri "), InstitutionCode: ptr("mandiri"),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.InstitutionName != "Mandiri" || got.InstitutionCode == nil || *got.InstitutionCode != "MDR" {
+	if got.InstitutionName != "Mandiri" || got.InstitutionCode == nil || *got.InstitutionCode != "mandiri" {
 		t.Errorf("wallet institution: %+v", got)
 	}
 	for _, p := range got.Pockets {
-		if p.InstitutionName != "Mandiri" || p.InstitutionCode == nil || *p.InstitutionCode != "MDR" {
+		if p.InstitutionName != "Mandiri" || p.InstitutionCode == nil || *p.InstitutionCode != "mandiri" {
 			t.Errorf("returned pocket institution: %+v", p)
 		}
 	}
 	for _, id := range ids {
 		r := rowOf(t, pool, id)
-		if r.InstitutionName != "Mandiri" || r.InstitutionCode == nil || *r.InstitutionCode != "MDR" {
+		if r.InstitutionName != "Mandiri" || r.InstitutionCode == nil || *r.InstitutionCode != "mandiri" {
 			t.Errorf("row %s: %+v", id, r)
 		}
 	}
@@ -226,7 +226,7 @@ func TestUpdate_InstitutionCascadesToPockets(t *testing.T) {
 		}
 	}
 
-	_, err = svc.Update(ctx, uid, w.ID, account.UpdateInput{Version: 2, InstitutionCode: ptr("JGO")})
+	_, err = svc.Update(ctx, uid, w.ID, account.UpdateInput{Version: 2, InstitutionCode: ptr("jago")})
 	wantFields(t, err, auth.FieldError{Field: "institutionName", Code: "REQUIRED"})
 	if r := rowOf(t, pool, w.ID); r.InstitutionCode != nil || r.Version != 2 {
 		t.Errorf("rejected update changed the row: %+v", r)
@@ -241,7 +241,7 @@ func TestUpdate_PocketOnlyBasics(t *testing.T) {
 	p := mustPocket(t, svc, uid, w.ID, "Liburan")
 
 	_, err := svc.Update(ctx, uid, p.ID, account.UpdateInput{
-		Version: 0, InstitutionName: ptr("Mandiri"), InstitutionCode: ptr("MDR"), IsBudgeted: ptr(true),
+		Version: 0, InstitutionName: ptr("Mandiri"), InstitutionCode: ptr("mandiri"), IsBudgeted: ptr(true),
 	})
 	wantFields(t, err,
 		auth.FieldError{Field: "institutionName", Code: "NOT_ALLOWED"},
@@ -249,7 +249,7 @@ func TestUpdate_PocketOnlyBasics(t *testing.T) {
 		auth.FieldError{Field: "isBudgeted", Code: "NOT_ALLOWED"},
 	)
 	// A code alone gets NOT_ALLOWED too, not the Wallet-only REQUIRED on the name.
-	_, err = svc.Update(ctx, uid, p.ID, account.UpdateInput{Version: 0, InstitutionCode: ptr("MDR")})
+	_, err = svc.Update(ctx, uid, p.ID, account.UpdateInput{Version: 0, InstitutionCode: ptr("mandiri")})
 	wantFields(t, err, auth.FieldError{Field: "institutionCode", Code: "NOT_ALLOWED"})
 	if r := rowOf(t, pool, p.ID); r.Version != 0 || r.InstitutionName != "BCA" {
 		t.Errorf("pocket changed by a rejected update: %+v", r)

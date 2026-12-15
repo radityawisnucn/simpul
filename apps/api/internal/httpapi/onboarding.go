@@ -6,6 +6,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
 )
 
+// CatalogSource lists the institutions a Wallet may use.
 type CatalogSource interface {
 	Institutions() []catalog.Institution
 }

@@ -245,10 +245,6 @@ func validateCreate(in CreateInput) (CreateInput, error) {
 		}
 		in.InstitutionName = checkInstitutionName(in.InstitutionName, bad)
 		in.InstitutionCode = checkInstitutionCode(in.InstitutionCode, bad)
-		// A blank or over-long code is already reported; UNKNOWN is for well-formed strangers.
-		if c := in.InstitutionCode; c != nil && *c != "" && utf8.RuneCountInString(*c) <= maxInstitutionCodeLen && !catalog.Known(*c) {
-			bad("institutionCode", "UNKNOWN")
-		}
 		switch in.Currency {
 		case "":
 			bad("currency", "REQUIRED")
@@ -312,6 +308,8 @@ func checkInstitutionCode(code *string, bad func(field, code string)) *string {
 		bad("institutionCode", "INVALID")
 	case n > maxInstitutionCodeLen:
 		bad("institutionCode", "TOO_LONG")
+	case !catalog.Known(trimmed):
+		bad("institutionCode", "UNKNOWN")
 	}
 	return &trimmed
 }
