@@ -301,7 +301,7 @@ paths:
       operationId: patchMe
       summary: Change profile fields
       description: |
-        Only the fields present change. `baseCurrency` is set once by `POST /onboarding/complete`.
+        Only the fields present change; an explicit `null` counts as absent. `baseCurrency` is set once by `POST /onboarding/complete`.
         `incomeFrequency` other than DAILY needs an `incomeAnchor` in the request or already stored;
         DAILY clears the anchor. Allowed for demo users and before onboarding.
       security:

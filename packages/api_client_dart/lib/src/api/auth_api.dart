@@ -188,7 +188,7 @@ class AuthApi {
   }
 
   /// Change profile fields
-  /// Only the fields present change. &#x60;baseCurrency&#x60; is set once by &#x60;POST /onboarding/complete&#x60;. &#x60;incomeFrequency&#x60; other than DAILY needs an &#x60;incomeAnchor&#x60; in the request or already stored; DAILY clears the anchor. Allowed for demo users and before onboarding. 
+  /// Only the fields present change; an explicit &#x60;null&#x60; counts as absent. &#x60;baseCurrency&#x60; is set once by &#x60;POST /onboarding/complete&#x60;. &#x60;incomeFrequency&#x60; other than DAILY needs an &#x60;incomeAnchor&#x60; in the request or already stored; DAILY clears the anchor. Allowed for demo users and before onboarding. 
   ///
   /// Parameters:
   /// * [meUpdate] 

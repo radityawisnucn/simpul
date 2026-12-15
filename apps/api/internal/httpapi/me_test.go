@@ -69,3 +69,15 @@ func TestPatchMe_FrequencyNeedsAnAnchor(t *testing.T) {
 		t.Fatalf("errors = %v", p["errors"])
 	}
 }
+
+func TestPatchMe_NullCountsAsAbsent(t *testing.T) {
+	e := newAuthEnv(t, true)
+	reg := decode(t, send(e.r, http.MethodPost, "/api/v1/auth/register", registerBody, "X-Client", "android"))
+	access := reg["accessToken"].(string)
+	before := decode(t, send(e.r, http.MethodGet, "/api/v1/auth/me", "", "Authorization", "Bearer "+access))
+
+	w := send(e.r, http.MethodPatch, "/api/v1/me", `{"locale":null,"displayName":null,"incomeAnchor":null}`, "Authorization", "Bearer "+access)
+	if w.Code != http.StatusOK || !reflect.DeepEqual(decode(t, w), before) {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+}

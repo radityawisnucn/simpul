@@ -117,7 +117,7 @@
 // PATCH /me                    (Bearer; 200 Me; only the fields present change; allowed for demo users and before onboarding)
 { "displayName": "1..60 runes, trimmed", "locale": "id|en", "timezone": "IANA name", "incomeFrequency": "DAILY|WEEKLY|BIWEEKLY|MONTHLY", "incomeAnchor": "2026-12-25" }
 // Errors: 400 VALIDATION_FAILED (displayName REQUIRED or TOO_LONG, locale, timezone or incomeFrequency INVALID, incomeAnchor REQUIRED when a non-DAILY frequency has no anchor sent or stored), 401 UNAUTHENTICATED.
-// DAILY clears the anchor. baseCurrency, ratio and show ratio card are not patchable here (currency is set by onboarding/complete).
+// An explicit null counts as absent. DAILY clears the anchor. baseCurrency, ratio and show ratio card are not patchable here (currency is set by onboarding/complete).
 // DELETE /me                   (Bearer, X-Client required; 204 no body, web refresh cookie cleared)
 { "password": "for a user with a password", "googleIdToken": "fresh token (iat at most 5 minutes) for a Google-only user" }
 // Errors: 400 VALIDATION_FAILED (password REQUIRED for a password user, googleIdToken REQUIRED for a Google-only user), 401 INVALID_CREDENTIALS (wrong password or token) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).

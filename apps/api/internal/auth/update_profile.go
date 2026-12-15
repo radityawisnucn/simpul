@@ -64,8 +64,8 @@ func (s *Service) UpdateProfile(ctx context.Context, userID uuid.UUID, in Profil
 
 	var out Profile
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		// The user row lock keeps the stored anchor we read below from changing before the update.
-		if err := q.LockUserForUpdate(ctx, userID); err != nil {
+		// NO KEY UPDATE, not FOR UPDATE: it still serialises this read-merge-write and stays compatible with ledger lock order.
+		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
 			return err
 		}
 		u, err := q.GetUserByID(ctx, userID)
