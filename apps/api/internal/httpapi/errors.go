@@ -10,6 +10,8 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 )
 
 // handlerError maps service errors to stable problem codes (spec 9.4); anything unknown is a 500.
@@ -66,6 +68,22 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusConflict, "ARCHIVED", "account is archived")
 		case errors.Is(err, account.ErrCurrencyMismatch):
 			writeProblem(c, http.StatusBadRequest, "CURRENCY_MISMATCH", "a budgeted account must use the base currency")
+		case errors.Is(err, errKeyRequired):
+			writeProblem(c, http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED", "send an Idempotency-Key header with a UUID")
+		case errors.Is(err, idempotency.ErrReused):
+			writeProblem(c, http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED", "this Idempotency-Key was used for another request")
+		case errors.Is(err, ledger.ErrNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "account or envelope not found")
+		case errors.Is(err, ledger.ErrArchived):
+			writeProblem(c, http.StatusConflict, "ARCHIVED", "account or envelope is archived")
+		case errors.Is(err, ledger.ErrInsufficientFunds):
+			writeProblem(c, http.StatusConflict, "INSUFFICIENT_FUNDS", "the account balance cannot go below zero")
+		case errors.Is(err, ledger.ErrEnvelopeNotAllowed):
+			writeProblem(c, http.StatusBadRequest, "ENVELOPE_NOT_ALLOWED", "a tracking account takes no envelope")
+		case errors.Is(err, ledger.ErrAccountHasPockets):
+			writeProblem(c, http.StatusConflict, "ACCOUNT_HAS_POCKETS", "this Wallet has Pockets; use one of them")
+		case errors.Is(err, ledger.ErrLimitReached):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "journal limit reached")
 		default:
 			writeInternal(c, log, "handler failed", "err", err)
 		}

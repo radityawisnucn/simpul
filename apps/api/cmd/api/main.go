@@ -22,6 +22,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
+	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 )
@@ -84,7 +85,7 @@ func run() error {
 	})
 
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Auth: authSvc, Accounts: account.NewService(pool), Envelopes: envelope.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
+		Auth: authSvc, Accounts: account.NewService(pool), Envelopes: envelope.NewService(pool), Journals: ledger.NewService(pool, time.Now), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}))
