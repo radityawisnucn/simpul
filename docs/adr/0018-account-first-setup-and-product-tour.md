@@ -1,6 +1,6 @@
 # ADR-0018: Account-first setup, budgets with deadlines, and a product tour
 
-Date: 2026-12-08. Status: Proposed. It becomes Accepted, with `docs/spec` updated in the same change, when the owner confirms the readings marked **(R1)** to **(R5)** below.
+Date: 2026-12-08. Status: Accepted 2026-12-11 (owner confirmed readings R1 to R5 as written; `docs/spec` updated in the same change, D-71). Steps 3 and 4 below were replaced by the ADR-0020 order (Wallet, Pocket, Budget); the budget types, rules R1 to R5 and the tour stand.
 
 ## Context
 ADR-0017 kept the seven onboarding steps. The owner then walked through Worthful's first run: pick a currency, add the card used most, pick monthly bills with their due days, and land on Home. The owner asked Simpul to work the same way: choose an account first, then say what its money is for, each with a deadline, and to add a product tour.
