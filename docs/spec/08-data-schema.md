@@ -337,7 +337,7 @@ Rules the database cannot express alone and the service enforces (each has a tes
 | INV-2 | `account_envelope_balances.balance_minor` = sum of postings for that (account, envelope); and for every budgeted account, the sum of its cells = its balance | LedgerService; reconciliation; property test |
 | INV-3 | Current account balance is never negative | CHECK constraint; service check before write |
 | INV-4 | Every same-currency transfer, allocation and envelope transfer journal sums to zero; an FX transfer has exactly one negative posting and one positive posting in different currencies | LedgerService; verification query |
-| INV-5 | Tracking accounts have no envelope postings; budgeted accounts have only envelope postings | LedgerService and its tests. No verification query: turning `is_budgeted` on or off at zero balance leaves history in the old shape, so a query would flag valid data (D-71) |
+| INV-5 | Tracking accounts have no envelope postings; budgeted accounts have only envelope postings | LedgerService and its tests. No verification query: turning `is_budgeted` on or off at zero balance leaves history in the old shape, so a query would flag valid data (D-72) |
 | INV-6 | Postings and money fields of journals are immutable; deletion only in purge transactions | Triggers |
 | INV-7 | An archived account or envelope has every cell at zero | Service check; CHECK on accounts; verification query |
 | INV-8 | A posting's currency equals its account's currency | LedgerService; verification query |

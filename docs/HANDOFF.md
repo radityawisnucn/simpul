@@ -152,7 +152,7 @@ Ditunda dengan sengaja:
 
 ## TKT-10: yang perlu kamu review, dan yang ditunda
 
-Branch `tkt-10-ledger-core` (dari `tkt-09-envelopes`), belum di-push. `make lint test` lulus di Mac pada 2026-12-15 (API dan Flutter). Rencana: `docs/superpowers/plans/2026-12-15-tkt-10-ledger-core.md`. Pilihan default ada di D-71 (koreksi kalau tidak cocok).
+Branch `tkt-10-ledger-core` (dari `tkt-09-envelopes`), belum di-push. `make lint test` lulus di Mac pada 2026-12-15 (API dan Flutter). Rencana: `docs/superpowers/plans/2026-12-15-tkt-10-ledger-core.md`. Pilihan default ada di D-72 (koreksi kalau tidak cocok).
 
 Review baris demi baris:
 
