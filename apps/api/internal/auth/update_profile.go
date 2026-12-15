@@ -33,33 +33,47 @@ func validTimezone(name string) bool {
 	return err == nil
 }
 
-func (s *Service) UpdateProfile(ctx context.Context, userID uuid.UUID, in ProfileUpdate) (Profile, error) {
-	var ve ValidationError
-	var name string
+// Check returns the field errors of the fields that are set. POST /onboarding/complete shares it.
+func (in ProfileUpdate) Check() []FieldError {
+	var fields []FieldError
 	if in.DisplayName != nil {
-		name = strings.TrimSpace(*in.DisplayName)
-		switch n := utf8.RuneCountInString(name); {
+		switch n := utf8.RuneCountInString(strings.TrimSpace(*in.DisplayName)); {
 		case n == 0:
-			ve.Fields = append(ve.Fields, FieldError{"displayName", "REQUIRED"})
+			fields = append(fields, FieldError{"displayName", "REQUIRED"})
 		case n > maxDisplayNameLen:
-			ve.Fields = append(ve.Fields, FieldError{"displayName", "TOO_LONG"})
+			fields = append(fields, FieldError{"displayName", "TOO_LONG"})
 		}
 	}
 	if in.Locale != nil && *in.Locale != "id" && *in.Locale != "en" {
-		ve.Fields = append(ve.Fields, FieldError{"locale", "INVALID"})
+		fields = append(fields, FieldError{"locale", "INVALID"})
 	}
 	if in.Timezone != nil && !validTimezone(*in.Timezone) {
-		ve.Fields = append(ve.Fields, FieldError{"timezone", "INVALID"})
+		fields = append(fields, FieldError{"timezone", "INVALID"})
 	}
 	if f := in.IncomeFrequency; f != nil {
 		switch *f {
 		case "DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY":
 		default:
-			ve.Fields = append(ve.Fields, FieldError{"incomeFrequency", "INVALID"})
+			fields = append(fields, FieldError{"incomeFrequency", "INVALID"})
 		}
 	}
-	if len(ve.Fields) > 0 {
-		return Profile{}, &ve
+	return fields
+}
+
+// IncomeAnchor applies the schedule rule: DAILY has no anchor, any other frequency needs one.
+func IncomeAnchor(frequency *string, anchor pgtype.Date) (pgtype.Date, error) {
+	switch {
+	case frequency != nil && *frequency == "DAILY":
+		return pgtype.Date{}, nil
+	case frequency != nil && !anchor.Valid:
+		return anchor, &ValidationError{Fields: []FieldError{{"incomeAnchor", "REQUIRED"}}}
+	}
+	return anchor, nil
+}
+
+func (s *Service) UpdateProfile(ctx context.Context, userID uuid.UUID, in ProfileUpdate) (Profile, error) {
+	if fields := in.Check(); len(fields) > 0 {
+		return Profile{}, &ValidationError{Fields: fields}
 	}
 
 	var out Profile
@@ -77,7 +91,7 @@ func (s *Service) UpdateProfile(ctx context.Context, userID uuid.UUID, in Profil
 			IncomeFrequency: u.IncomeFrequency, IncomeAnchor: u.IncomeAnchor,
 		}
 		if in.DisplayName != nil {
-			p.DisplayName = name
+			p.DisplayName = strings.TrimSpace(*in.DisplayName)
 		}
 		if in.Locale != nil {
 			p.Locale = *in.Locale
@@ -91,11 +105,8 @@ func (s *Service) UpdateProfile(ctx context.Context, userID uuid.UUID, in Profil
 		if in.IncomeAnchor != nil {
 			p.IncomeAnchor = pgtype.Date{Time: *in.IncomeAnchor, Valid: true}
 		}
-		switch {
-		case p.IncomeFrequency != nil && *p.IncomeFrequency == "DAILY":
-			p.IncomeAnchor = pgtype.Date{}
-		case p.IncomeFrequency != nil && !p.IncomeAnchor.Valid:
-			return &ValidationError{Fields: []FieldError{{"incomeAnchor", "REQUIRED"}}}
+		if p.IncomeAnchor, err = IncomeAnchor(p.IncomeFrequency, p.IncomeAnchor); err != nil {
+			return err
 		}
 		u, err = q.UpdateUserProfile(ctx, p)
 		if err != nil {
