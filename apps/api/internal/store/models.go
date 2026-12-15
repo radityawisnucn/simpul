@@ -68,6 +68,29 @@ type Envelope struct {
 	UpdatedAt        time.Time
 }
 
+type IdempotencyKey struct {
+	UserID         uuid.UUID
+	Key            uuid.UUID
+	RequestHash    string
+	ResponseStatus int32
+	ResponseBody   []byte
+	CreatedAt      time.Time
+}
+
+type JournalEntry struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Type       string
+	OccurredAt time.Time
+	Note       *string
+	Source     string
+	FxRate     pgtype.Numeric
+	ReversalOf *uuid.UUID
+	AmendsID   *uuid.UUID
+	ReversedAt *time.Time
+	CreatedAt  time.Time
+}
+
 type PasswordResetOtp struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
@@ -76,6 +99,17 @@ type PasswordResetOtp struct {
 	ExpiresAt time.Time
 	UsedAt    *time.Time
 	CreatedAt time.Time
+}
+
+type Posting struct {
+	ID          int64
+	JournalID   uuid.UUID
+	UserID      uuid.UUID
+	AccountID   uuid.UUID
+	EnvelopeID  *uuid.UUID
+	AmountMinor int64
+	Currency    string
+	OccurredAt  time.Time
 }
 
 type RefreshToken struct {
