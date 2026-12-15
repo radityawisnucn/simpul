@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`).
+Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`; TKT-11 selesai di branch `tkt-11-transfers`).
 
 ## Status
 
@@ -22,6 +22,8 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 5. Masih perlu ADR sebelum kode: input suara (voice entry).
 6. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
 7. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
+8. Buka PR TKT-11 setelah PR #14 di-merge.
+9. Owner mereview D-73 (default TKT-11) di PR TKT-11.
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
@@ -194,7 +196,7 @@ Branch `tkt-11-transfers` (dari `tkt-10-ledger-core`, bertumpu pada PR #14). Pil
 
 Review baris demi baris:
 
-- `apps/api/internal/ledger/transfer.go`: urutan kunci (kunci idempotency, akun urut id lewat `LockAccountsByID`, baru baca Budget) dan aturan Budget (sumber tanpa `fromEnvelopeId` = Dana Bebas, target tanpa `toEnvelopeId` mengikuti BR-14, `CELL_OVERSPENT`, `ACCOUNT_HAS_POCKETS`, `ARCHIVED`).
+- `apps/api/internal/ledger/transfer.go`: urutan kunci (kunci idempotency, baris user demo lewat `begin`, akun urut id lewat `LockAccountsByID`, baru baca Budget) dan aturan Budget (sumber tanpa `fromEnvelopeId` = Dana Bebas, target tanpa `toEnvelopeId` mengikuti BR-14, `CELL_OVERSPENT`, `ACCOUNT_HAS_POCKETS`, `ARCHIVED`).
 - `lockLeaves` di `apps/api/internal/ledger/ledger.go`: mengunci akun daun yang terlibat.
 - Tes konkurensi (TC-API-040: 100 goroutine saling silang A ke B dan B ke A, tanpa deadlock, total tetap) dan tes properti (TC-API-041: 1.000 operasi acak, seed tetap dan seed acak).
 
@@ -208,7 +210,7 @@ Ditunda dengan sengaja:
 | Hal | Ditunda ke | Alasan |
 | --- | --- | --- |
 | Transfer FX (mata uang berbeda) | TKT-19 | Butuh kurs |
-| Layar review transfer di mobile belum memanggil API | jalur API mobile | Klien Dart sudah di-generate, belum ada layar yang memakainya |
+| Layar transfer beserta review sudah ada di branch lokal `tkt-14-home-ui` (data in-memory), belum terhubung ke API | TKT-14 | Klien Dart sudah di-generate; menyambungkannya ke `POST /transfers/*` ikut TKT-14 (D-73 butir 6) |
 | Alokasi, reversal, amend, adjust di tes properti | TKT-12 dan 15 | Operasinya belum ada |
 
 ## Lingkungan lokal (Mac owner)
