@@ -4,11 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/home/presentation/home_screen.dart';
+import 'package:simpul/features/setup/data/onboarding_repository.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
 import 'package:simpul/features/setup/presentation/setup_controller.dart';
 import 'package:simpul/features/setup/presentation/wallets_screen.dart';
 
 import '../support/fake_auth_repository.dart';
+import '../support/fake_onboarding_repository.dart';
 import '../support/pump_app.dart';
 
 late ProviderContainer _container;
@@ -58,6 +60,11 @@ Future<void> _open(
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(isOnboarded: false),
+    overrides: [
+      onboardingRepositoryProvider.overrideWithValue(
+        FakeOnboardingRepository(),
+      ),
+    ],
   );
   _container = ProviderScope.containerOf(
     tester.element(byId(SemanticsIds.setupNextButton)),
@@ -431,7 +438,6 @@ void main() {
       '2 pocket',
       '1 budget',
       'Dana Bebas Rp 4.980.000',
-      'Belum disimpan ke server: akan diisi ulang kalau halaman dimuat ulang.',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }

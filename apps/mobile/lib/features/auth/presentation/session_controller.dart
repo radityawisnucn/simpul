@@ -22,7 +22,7 @@ class SessionController extends AsyncNotifier<Me?> {
     if (me != null) state = AsyncData(me.rebuild((b) => b..hasPassword = true));
   }
 
-  /// Local until TKT-07 posts the draft: a reload asks for setup again.
+  /// The server already knows setup is done; this only moves the app on.
   void setupFinished() {
     final me = state.value;
     if (me != null) state = AsyncData(me.rebuild((b) => b..isOnboarded = true));

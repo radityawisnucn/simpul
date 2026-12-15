@@ -498,6 +498,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewSave => 'Save and start';
 
   @override
+  String get reviewSaving => 'Saving...';
+
+  @override
+  String get reviewRetry => 'Try again';
+
+  @override
+  String get reviewErrorLimit =>
+      'This setup has too many Wallets, Pockets or Budgets. Remove some and save again.';
+
+  @override
+  String get reviewErrorFunds =>
+      'A Budget is larger than the Free Funds of its Pocket. Lower an amount and save again.';
+
+  @override
+  String get reviewErrorInvalid =>
+      'Something in this setup is not valid. Check the names and amounts, then try again.';
+
+  @override
   String get donePercent => '100%';
 
   @override
@@ -538,10 +556,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get doneNotSaved =>
-      'Not saved to the server yet: a page reload means filling it in again.';
 
   @override
   String get doneHome => 'Go to Home';

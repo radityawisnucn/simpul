@@ -127,6 +127,7 @@ abstract final class SemanticsIds {
   static const setupBudgetRemoveButton = 'setup.budgetRemove.button';
   static const setupFreeFundsText = 'setup.freeFunds.text';
   static const setupReviewSaveButton = 'setup.reviewSave.button';
+  static const setupReviewRetryButton = 'setup.reviewRetry.button';
   static const setupReviewAddWalletButton = 'setup.reviewAddWallet.button';
   static const setupDoneHomeButton = 'setup.doneHome.button';
 

@@ -491,6 +491,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get reviewSave => 'Simpan dan mulai';
 
   @override
+  String get reviewSaving => 'Menyimpan...';
+
+  @override
+  String get reviewRetry => 'Coba lagi';
+
+  @override
+  String get reviewErrorLimit =>
+      'Setup ini punya terlalu banyak wallet, pocket, atau budget. Kurangi lalu simpan lagi.';
+
+  @override
+  String get reviewErrorFunds =>
+      'Ada budget yang lebih besar dari Dana Bebas pocket-nya. Kecilkan jumlahnya lalu simpan lagi.';
+
+  @override
+  String get reviewErrorInvalid =>
+      'Ada isian di setup ini yang tidak valid. Periksa nama dan jumlahnya, lalu coba lagi.';
+
+  @override
   String get donePercent => '100%';
 
   @override
@@ -513,10 +531,6 @@ class AppLocalizationsId extends AppLocalizations {
   String doneBudgets(int count) {
     return '$count budget';
   }
-
-  @override
-  String get doneNotSaved =>
-      'Belum disimpan ke server: akan diisi ulang kalau halaman dimuat ulang.';
 
   @override
   String get doneHome => 'Masuk ke Home';

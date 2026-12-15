@@ -64,6 +64,13 @@ void main() {
     );
   });
 
+  test('an onboarded user restarting on the done screen goes Home', () {
+    expect(
+      authRedirect(session: AsyncData(fakeMe()), location: '/setup/done'),
+      '/home',
+    );
+  });
+
   test('a new demo user starts at the data choice', () {
     final demo = AsyncData(fakeMe(isDemo: true, isOnboarded: false));
     for (final location in ['/', '/home', '/welcome']) {

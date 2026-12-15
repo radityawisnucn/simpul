@@ -115,8 +115,6 @@ class DoneScreen extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        Text(l10n.doneNotSaved, textAlign: TextAlign.center, style: muted),
       ],
     );
   }

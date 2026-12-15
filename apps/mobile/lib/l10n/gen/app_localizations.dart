@@ -980,6 +980,36 @@ abstract class AppLocalizations {
   /// **'Save and start'**
   String get reviewSave;
 
+  /// No description provided for @reviewSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get reviewSaving;
+
+  /// No description provided for @reviewRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get reviewRetry;
+
+  /// No description provided for @reviewErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'This setup has too many Wallets, Pockets or Budgets. Remove some and save again.'**
+  String get reviewErrorLimit;
+
+  /// No description provided for @reviewErrorFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'A Budget is larger than the Free Funds of its Pocket. Lower an amount and save again.'**
+  String get reviewErrorFunds;
+
+  /// No description provided for @reviewErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in this setup is not valid. Check the names and amounts, then try again.'**
+  String get reviewErrorInvalid;
+
   /// No description provided for @donePercent.
   ///
   /// In en, this message translates to:
@@ -1015,12 +1045,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 budget} other{{count} budgets}}'**
   String doneBudgets(int count);
-
-  /// No description provided for @doneNotSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Not saved to the server yet: a page reload means filling it in again.'**
-  String get doneNotSaved;
 
   /// No description provided for @doneHome.
   ///

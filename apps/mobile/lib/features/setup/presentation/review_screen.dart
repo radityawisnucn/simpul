@@ -1,10 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api_error.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../data/onboarding_repository.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
@@ -13,16 +16,62 @@ import 'step_ring.dart';
 import 'wallet_card.dart';
 
 /// O06: the whole structure before saving it (FR-ONB-13).
-class ReviewScreen extends ConsumerWidget {
+class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReviewScreen> createState() => _ReviewScreenState();
+}
+
+class _ReviewScreenState extends ConsumerState<ReviewScreen> {
+  bool _sending = false;
+  Object? _error;
+
+  Future<void> _save() async {
+    if (_sending) return;
+    final draft = ref.read(setupControllerProvider);
+    final key = ref.read(setupControllerProvider.notifier).attemptKey;
+    final locale = Localizations.localeOf(context).languageCode;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(onboardingRepositoryProvider)
+          .complete(draft, locale: locale, idempotencyKey: key);
+    } on DioException catch (e) {
+      // The server already has this setup: same outcome as a success.
+      if (problemCode(e) != 'ONBOARDING_ALREADY_COMPLETED') {
+        if (mounted) {
+          setState(() {
+            _sending = false;
+            _error = e;
+          });
+        }
+        return;
+      }
+    }
+    if (!mounted) return;
+    context.go('/setup/done');
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final text = theme.textTheme;
     final draft = ref.watch(setupControllerProvider);
+    final failed = _error != null;
+    final errorText = _error == null
+        ? null
+        : switch (problemCode(_error!)) {
+            'LIMIT_REACHED' => l10n.reviewErrorLimit,
+            'INSUFFICIENT_FUNDS' => l10n.reviewErrorFunds,
+            'VALIDATION_FAILED' => l10n.reviewErrorInvalid,
+            _ => l10n.errorGeneric,
+          };
     final muted = text.bodySmall!.copyWith(color: colors.onSurfaceVariant);
     final small = text.labelMedium!;
 
@@ -84,10 +133,24 @@ class ReviewScreen extends ConsumerWidget {
       trailing: const StepRing(step: 5),
       actions: [
         Semantics(
-          identifier: SemanticsIds.setupReviewSaveButton,
+          identifier: failed
+              ? SemanticsIds.setupReviewRetryButton
+              : SemanticsIds.setupReviewSaveButton,
           child: FilledButton(
-            onPressed: () => context.go('/setup/done'),
-            child: Text(l10n.reviewSave),
+            onPressed: _sending ? null : _save,
+            child: _sending
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 10,
+                    children: [
+                      const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      Text(l10n.reviewSaving),
+                    ],
+                  )
+                : Text(failed ? l10n.reviewRetry : l10n.reviewSave),
           ),
         ),
         Semantics(
@@ -128,6 +191,13 @@ class ReviewScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         Text(l10n.reviewHint, style: muted),
+        if (errorText != null) ...[
+          const SizedBox(height: 16),
+          Semantics(
+            liveRegion: true,
+            child: Text(errorText, style: TextStyle(color: colors.error)),
+          ),
+        ],
       ],
     );
   }
