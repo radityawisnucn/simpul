@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`; TKT-11 selesai di PR #15; UI mobile di PR #16).
+Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`; TKT-11 selesai di PR #15; UI mobile di PR #16; backend TKT-07 di branch `tkt-07-connect-api`).
 
 ## Status
 
@@ -9,7 +9,7 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 | Spec v1.0 | Frozen, dengan update v1.1 dari ADR-0017 s.d. 0021. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
 | ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). 0018 dan 0019 Accepted (D-71, owner 2026-12-11; di-merge lewat PR #12 pada 2026-12-15). 0014 tetap ada di branch `tkt-00-design-system`; PR #4 ditutup tanpa merge pada 2026-12-15. |
 | Kode di `main` | TKT-01 sampai TKT-06 dan TKT-08 (PR #11: accounts dengan Wallet dan Pocket), fix auto-link Google (PR #7), docs product flow (PR #8). Semua sudah di-merge. |
-| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #13 `tkt-09-envelopes` (TKT-09). #14 `tkt-10-ledger-core` (TKT-10, ledger, bertumpu pada #13). #15 `tkt-11-transfers` (TKT-11, bertumpu pada #14). #16 `tkt-14-home-ui` (UI mobile mengikuti FigCraft, layar setup dan tab dengan data in-memory, tombol bahasa; belum terhubung ke API). PR #12 sudah di-merge dan PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). |
+| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #13 `tkt-09-envelopes` (TKT-09). #14 `tkt-10-ledger-core` (TKT-10, ledger, bertumpu pada #13). #15 `tkt-11-transfers` (TKT-11, bertumpu pada #14). #16 `tkt-14-home-ui` (UI mobile mengikuti FigCraft, layar setup dan tab dengan data in-memory, tombol bahasa; belum terhubung ke API). Branch `tkt-07-connect-api` (belum ada PR) bertumpu pada #16: backend TKT-07 (catalog, `PATCH /me`, `POST /onboarding/complete`) sudah selesai, penyambungan Flutter ke API adalah fase kedua di branch yang sama. PR #12 sudah di-merge dan PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). |
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
 
@@ -24,6 +24,7 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 7. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
 8. Buka PR TKT-11 setelah PR #14 di-merge.
 9. Owner mereview D-73 (default TKT-11) di PR TKT-11.
+10. Owner mereview D-75 (default TKT-07) dan daftar review di bagian "TKT-07 backend" di bawah.
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
@@ -32,7 +33,7 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 | TKT-09 | Envelopes (Budget) dan cells: Dana Bebas saat registrasi, CRUD, tabel cell, list dengan total. Sudah dibangun, PR #13 (terbuka) | M |
 | TKT-10 | Ledger dan jurnal. PR #14 (terbuka) | L |
 | TKT-11 | Transfers: transfer Budget, transfer antar akun satu mata uang, tes konkurensi (100 goroutine) dan properti (1.000 operasi acak). Sudah dibangun di branch `tkt-11-transfers`, bertumpu pada PR #14 (belum ada PR) | L |
-| TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018; tur produk di TKT-34), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini | L |
+| TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018; tur produk di TKT-34), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini. Backend sudah dibangun di branch `tkt-07-connect-api` (bertumpu pada #16); penyambungan Flutter menyusul di branch yang sama | L |
 
 TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09 (PR #13). Setelah TKT-11: TKT-07 (TKT-11 sudah dibangun, menunggu PR). Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
@@ -126,7 +127,7 @@ Ditunda dengan sengaja:
 | `cells` di detail akun; arsip dan toggle juga mengecek setiap sel | TKT-09 | Tabel sel belum ada |
 | Riwayat jurnal di detail | TKT-13 | Butuh posting |
 | Total gabungan terkonversi (`totals` sekarang per mata uang) | TKT-19 | Butuh kurs |
-| Kode institusi dicek ke katalog | TKT-07 | Katalog belum ada |
+| ~~Kode institusi dicek ke katalog~~ | TKT-07 | Sudah: `catalog.Known` dipakai saat create dan update akun (branch `tkt-07-connect-api`) |
 | Angka periode akun di header detail (ADR-0018 R5) | tiket setelah TKT-33 (belum dijadwalkan) | ADR-0018 Accepted (D-71) |
 | Layar Flutter accounts | Bersama TKT-07 | Tidak terjangkau sebelum onboarding; container tanpa Flutter dan Dart |
 
@@ -212,6 +213,40 @@ Ditunda dengan sengaja:
 | Transfer FX (mata uang berbeda) | TKT-19 | Butuh kurs |
 | Layar transfer beserta review sudah ada di PR #16 `tkt-14-home-ui` (data in-memory), belum terhubung ke API | TKT-14 | Klien Dart sudah di-generate; menyambungkannya ke `POST /transfers/*` ikut TKT-14 (D-73 butir 6) |
 | Alokasi, reversal, amend, adjust di tes properti | TKT-12 dan 15 | Operasinya belum ada |
+
+## TKT-07 backend: yang perlu kamu review, dan yang ditunda
+
+Branch `tkt-07-connect-api` (dari `tkt-14-home-ui`, bertumpu pada PR #16; belum ada PR). Isinya: backend onboarding (`GET /onboarding/catalog`, `PATCH /me`, `POST /onboarding/complete`) dan, sebagai fase kedua di branch yang sama, penyambungan layar Flutter ke API. Pilihan default ada di D-75 (koreksi kalau tidak cocok). Kontraknya ada di `docs/spec/09-api-contract.md` bagian 9.3 ("TKT-07 builds"); rencananya di `docs/superpowers/plans/2026-12-15-connect-mobile-to-api.md`.
+
+Review baris demi baris:
+
+- `apps/api/internal/onboarding/service.go`: `Complete` berjalan di dalam `idempotency.Run`, jadi urutan kuncinya: kunci advisory idempotency, baris user (`LockUserForAccountLimit`, `NO KEY UPDATE`, sama dengan `PATCH /me` dan create akun), baru baris akun. Setelah kunci user: cek `is_onboarded` (409 `ONBOARDING_ALREADY_COMPLETED`), tulis profil, buat Wallet lalu Pocket, buat Budget, satu jurnal `ALLOCATION` per akun alokasi, lalu `MarkUserOnboarded`. Semuanya satu transaksi; error apa pun membatalkan semuanya.
+- Perhatikan satu hal soal urutan kunci akun: akun yang dikunci untuk alokasi (`LockAccountTree`) dikunci menurut urutan pertama muncul di request, bukan urut id naik seperti di `ledger/transfer.go`. Alasannya baris-baris itu baru di-INSERT oleh transaksi ini sendiri, jadi tidak ada transaksi lain yang bisa memegang atau menunggunya. Kalau kamu tidak setuju, ubah jadi urut id.
+- `validate` di file yang sama: semua referensi dan batas dicek sebelum ada penulisan (`parentRef` tidak dikenal, menunjuk Pocket, atau muncul belakangan; `clientRef` ganda; alokasi ke Wallet yang punya Pocket, ke akun tracking, atau ganda; Wallet yang dapat Pocket wajib `openingBalanceMinor` 0, D-75 nomor 9). Cek profil dipakai bersama dengan `PATCH /me` (`ProfileUpdate.Check` dan `auth.IncomeAnchor` di `auth/update_profile.go`).
+- `apps/api/internal/ledger/allocate.go`: `Allocate` menulis satu jurnal `ALLOCATION` (satu posting negatif ke Dana Bebas untuk totalnya, satu posting positif per baris). Dana Bebas tidak boleh negatif di sini (409 `INSUFFICIENT_FUNDS`, ditemukan setelah jurnal ditulis, jadi pemanggil wajib rollback), akun yang diarsipkan ditolak, Wallet yang punya Pocket aktif ditolak (INV-9).
+- `apps/api/internal/account/service.go` dan `apps/api/internal/envelope/service.go`: `CreateTx` (create di dalam transaksi pemanggil), `ValidateCreate` diekspor; cek `institutionCode` ke katalog di create dan update akun.
+- `apps/api/internal/auth/update_profile.go`: `PATCH /me` (nama 1 sampai 60 rune, `null` dihitung tidak dikirim, DAILY menghapus anchor). Rasio dan "show ratio card" belum bisa di-patch.
+- `apps/api/internal/catalog/` (`catalog.json`, 29 institusi; hanya kode, nama, tipe, mata uang, budgeted) dan `apps/api/internal/httpapi/onboarding.go`.
+- Tes: `onboarding/service_test.go` (hasil, dua complete bersamaan, profil bersamaan) dan `httpapi/onboarding_http_test.go` (contoh spec, kunci idempotency, 25 kasus gagal yang masing-masing tidak menyimpan apa pun, demo).
+
+Yang perlu kamu tahu:
+
+- `POST /onboarding/complete` wajib `Idempotency-Key`. Kunci yang sudah tersimpan dijawab dulu (replay 201 walau user sudah onboarded); kunci baru setelah sukses adalah 409 `ONBOARDING_ALREADY_COMPLETED`.
+- `assets` dan `recurringItems` harus kosong (400 `NOT_ALLOWED`): hari jatuh tempo Bill belum disimpan sampai TKT-16 (D-75 nomor 2).
+- Wizard tidak mengirim `timezone`; server memakai `Asia/Jakarta` (D-75 nomor 5).
+- Keypad nominal memperlakukan digit sebagai satuan minor; untuk USD "5" menjadi $0,05. Dibiarkan dan diangkat ke kamu (D-75 nomor 8).
+
+Ditunda dengan sengaja:
+
+| Hal | Ditunda ke | Alasan |
+| --- | --- | --- |
+| Hari jatuh tempo Bill dan `recurringItems` | TKT-16 | Tabel `recurring_items` belum ada (D-75 nomor 2) |
+| `assets` di complete | TKT-20 | Tabel aset belum ada |
+| Zona waktu dari wizard | ADR baru | Aplikasi belum punya sumber IANA tanpa dependensi baru (D-75 nomor 5) |
+| Preset, kategori, dan kelas aset di catalog | tiket yang membuatnya | Catalog baru berisi institusi dan mata uang |
+| Angka belanja dan pemasukan Home, Activity, daftar tiga terakhir dari server | TKT-13 dan TKT-14 | Sementara hanya sesi berjalan, tampilan saja (D-75 nomor 7) |
+| Data contoh untuk user demo | TKT-31 | Sementara tetap in-memory tanpa panggilan server (D-75 nomor 6) |
+| `PATCH /me` untuk rasio dan "show ratio card" | tiket yang membuat fiturnya | Belum ada kolom yang dipakai layar |
 
 ## Lingkungan lokal (Mac owner)
 
