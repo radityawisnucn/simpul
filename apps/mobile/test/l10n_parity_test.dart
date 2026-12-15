@@ -15,7 +15,8 @@ void main() {
     expect(
       id.difference(en).union(en.difference(id)),
       isEmpty,
-      reason: 'only in id: ${id.difference(en)}; only in en: ${en.difference(id)}',
+      reason:
+          'only in id: ${id.difference(en)}; only in en: ${en.difference(id)}',
     );
   });
 }
