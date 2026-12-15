@@ -21,6 +21,7 @@ typedef _Preset = ({
   String detail,
   BudgetKind kind,
   int? dueDay,
+  bool wants,
 });
 
 List<_Preset> _presets(AppLocalizations l10n) => [
@@ -31,6 +32,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
     detail: l10n.budgetUntilPayday,
     kind: BudgetKind.limit,
     dueDay: null,
+    wants: false,
   ),
   (
     key: 'transport',
@@ -39,6 +41,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
     detail: l10n.budgetUntilPayday,
     kind: BudgetKind.limit,
     dueDay: null,
+    wants: false,
   ),
   (
     key: 'internet',
@@ -47,6 +50,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
     detail: l10n.budgetBillDay(5),
     kind: BudgetKind.bill,
     dueDay: 5,
+    wants: false,
   ),
   (
     key: 'fun',
@@ -55,6 +59,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
     detail: l10n.budgetMonthly,
     kind: BudgetKind.limit,
     dueDay: null,
+    wants: true,
   ),
 ];
 
@@ -428,6 +433,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
       kind: widget.preset?.kind ?? BudgetKind.limit,
       amountMinor: amount!,
       dueDay: day,
+      wants: widget.preset?.wants ?? old?.wants ?? false,
     );
     controller.apply((d) => d.saveBudget(budget));
     Navigator.pop(context);

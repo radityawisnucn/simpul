@@ -86,6 +86,7 @@ class SetupBudget {
     required this.kind,
     required this.amountMinor,
     this.dueDay,
+    this.wants = false,
   });
 
   final String id;
@@ -96,6 +97,9 @@ class SetupBudget {
 
   /// Day of month, for a bill.
   final int? dueDay;
+
+  /// Discretionary spending (the "Fun" preset): a Wants Budget, not a Needs one.
+  final bool wants;
 }
 
 class SetupDraft {
@@ -257,6 +261,7 @@ class SetupDraft {
         kind: same?.kind ?? b.kind,
         amountMinor: (same?.amountMinor ?? 0) + b.amountMinor,
         dueDay: same?.dueDay ?? b.dueDay,
+        wants: (same?.wants ?? false) || b.wants,
       );
     }
     return copyWith(budgets: [...merged.values]);

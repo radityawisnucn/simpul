@@ -136,7 +136,7 @@ void main() {
           'name': 'Makan',
           'kind': 'NEEDS',
           'budgetPeriod': 'MONTHLY',
-          'budgetLimitMinor': 500000,
+          'budgetLimitMinor': 800000,
         },
         {'clientRef': 'b3', 'name': 'Internet', 'kind': 'NEEDS'},
         {
@@ -173,7 +173,16 @@ void main() {
           balanceMinor: 100000,
         ),
       ],
-      budgets: [_budget('b1', 'w1', 'Hiburan', BudgetKind.limit, 5000)],
+      budgets: [
+        SetupBudget(
+          id: 'b1',
+          leafId: 'w1',
+          name: 'Streaming',
+          kind: BudgetKind.limit,
+          amountMinor: 5000,
+          wants: true,
+        ),
+      ],
     );
     final now = DateTime(2026, 12, 15); // a Tuesday
 
@@ -207,6 +216,47 @@ void main() {
     );
     expect(profile(biweekly)['incomeAnchor'], '2026-12-30');
     expect(envelope(biweekly)['budgetPeriod'], 'WEEKLY');
+  });
+
+  test('only a Budget flagged as wants is WANTS, whatever its name', () {
+    SetupDraft draft(List<SetupBudget> budgets) => SetupDraft(
+      wallets: const [
+        SetupWallet(
+          id: 'w1',
+          name: 'A',
+          institutionCode: 'jago',
+          institutionName: 'Jago',
+          type: WalletType.bank,
+          currency: 'IDR',
+          budgeted: true,
+          balanceMinor: 100000,
+        ),
+      ],
+      budgets: budgets,
+    );
+    String kind(SetupDraft d) =>
+        (((_json(buildCompleteRequest(d, locale: 'id')) as Map)['envelopes']
+                        as List)
+                    .single
+                as Map)['kind']
+            as String;
+
+    expect(
+      kind(draft([_budget('b1', 'w1', 'Hiburan', BudgetKind.limit, 5000)])),
+      'NEEDS',
+    );
+  });
+
+  test('the language code picks id or en and never throws', () {
+    String locale(String code) =>
+        ((_json(buildCompleteRequest(const SetupDraft(), locale: code))
+                    as Map)['profile']
+                as Map)['locale']
+            as String;
+
+    expect(locale('en'), 'en');
+    expect(locale('id'), 'id');
+    expect(locale('de'), 'id');
   });
 
   test('the next month day rolls over and stays inside short months', () {

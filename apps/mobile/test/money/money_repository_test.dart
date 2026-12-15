@@ -145,7 +145,7 @@ void main() {
     expect(body['envelopeId'], 'e1');
     expect(body['amountMinor'], 25000);
     expect(body['note'], 'Kopi');
-    expect(body['occurredAt'], isNotNull);
+    expect(body['occurredAt'], matches(r'^\d{4}-\d\d-\d\dT.*Z$'));
   });
 
   test('income without a warning is not overspent', () async {
@@ -193,6 +193,8 @@ void main() {
     expect(accounts.overspent, isTrue);
     final [first, second] = adapter.requests;
     expect(first.path, '/transfers/envelope');
+    expect((first.data as Map)['accountId'], 'p1');
+    expect((first.data as Map)['amountMinor'], 1000);
     expect((first.data as Map)['fromEnvelopeId'], 'e1');
     expect((first.data as Map)['toEnvelopeId'], 'e2');
     expect(second.path, '/transfers/account');

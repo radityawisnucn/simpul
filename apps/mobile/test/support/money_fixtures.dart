@@ -9,6 +9,7 @@ Map<String, Object?> accountJson(
   String? parent,
   int balance = 0,
   bool budgeted = true,
+  bool archived = false,
   List<Map<String, Object?>>? pockets,
   List<Map<String, Object?>>? cells,
 }) => {
@@ -23,7 +24,7 @@ Map<String, Object?> accountJson(
   'balance': money(balance),
   'color': '#000000',
   'sortOrder': 0,
-  'isArchived': false,
+  'isArchived': archived,
   'version': 0,
   'createdAt': '2026-12-14T10:00:00Z',
   'pockets': ?pockets,
@@ -43,6 +44,7 @@ Map<String, Object?> envelopeJson(
   int? limit,
   int? target,
   int total = 0,
+  bool archived = false,
 }) => {
   'id': id,
   'name': name,
@@ -55,7 +57,7 @@ Map<String, Object?> envelopeJson(
   'targetMinor': target,
   'targetDate': null,
   'sortOrder': 0,
-  'isArchived': false,
+  'isArchived': archived,
   'version': 0,
   'createdAt': '2026-12-14T10:00:00Z',
   'total': money(total),

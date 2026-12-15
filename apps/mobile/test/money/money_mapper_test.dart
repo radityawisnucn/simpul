@@ -143,4 +143,35 @@ void main() {
     expect(dolar.freeFundsMinor, 0);
     expect(dolar.budgets, isEmpty);
   });
+
+  test('archived Wallets, Pockets and Budgets are left out', () {
+    final view = moneyViewOf(
+      accounts: _accounts([
+        accountJson(
+          'w1',
+          'Utama',
+          balance: 1000000,
+          pockets: [
+            accountJson('p1', 'Harian', parent: 'w1', balance: 1000000),
+            accountJson('p2', 'Lama', parent: 'w1', archived: true),
+          ],
+        ),
+        accountJson('w2', 'Lama', archived: true),
+      ]),
+      envelopes: _envelopes([
+        freeFunds,
+        makan,
+        envelopeJson('e9', 'Lama', archived: true),
+      ]),
+      cells: {
+        'p1': _cells([('e1', 100), ('e9', 5)]),
+      },
+    );
+
+    expect([for (final w in view.wallets) w.id], ['w1']);
+    final pockets = view.wallets.single.pockets;
+    expect([for (final p in pockets) p.id], ['p1']);
+    expect([for (final b in pockets.single.budgets) b.id], ['e1']);
+    expect([for (final b in view.budgets) b.id], ['e1']);
+  });
 }

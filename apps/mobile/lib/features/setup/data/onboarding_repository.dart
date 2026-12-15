@@ -35,6 +35,7 @@ class ApiOnboardingRepository implements OnboardingRepository {
 
 /// The wizard draft as `POST /onboarding/complete` (D-75 item 2).
 ///
+/// [locale] is a language code: `en` stays English, anything else is `id`.
 /// [now] is for tests; it picks the income anchor.
 OnboardingComplete buildCompleteRequest(
   SetupDraft draft, {
@@ -58,7 +59,9 @@ OnboardingComplete buildCompleteRequest(
     (b) => b
       ..profile = OnboardingProfile(
         (p) => p
-          ..locale = OnboardingProfileLocaleEnum.valueOf(locale)
+          ..locale = locale == 'en'
+              ? OnboardingProfileLocaleEnum.en
+              : OnboardingProfileLocaleEnum.id
           ..baseCurrency = Currency.valueOf(draft.currency)
           ..incomeFrequency = switch (draft.frequency) {
             Frequency.daily => OnboardingProfileIncomeFrequencyEnum.DAILY,
@@ -97,7 +100,7 @@ OnboardingComplete buildCompleteRequest(
         ],
       ])
       ..envelopes.addAll([
-        for (final group in byName.values) _envelope(group.first, period),
+        for (final group in byName.values) _envelope(group, period),
       ])
       ..allocations.addAll([
         for (final group in byName.values)
@@ -113,7 +116,10 @@ OnboardingComplete buildCompleteRequest(
   );
 }
 
-OnboardingEnvelope _envelope(SetupBudget first, BudgetPeriod period) {
+OnboardingEnvelope _envelope(List<SetupBudget> group, BudgetPeriod period) {
+  final first = group.first;
+  // The wizard asks one amount per leaf and no separate limit or goal.
+  final total = group.fold(0, (sum, b) => sum + b.amountMinor);
   return OnboardingEnvelope(
     (e) => e
       ..clientRef = first.id
@@ -122,22 +128,13 @@ OnboardingEnvelope _envelope(SetupBudget first, BudgetPeriod period) {
         BudgetKind.saving => EnvelopeKind.SAVINGS,
         BudgetKind.bill => EnvelopeKind.NEEDS,
         BudgetKind.limit =>
-          _wants.contains(first.name.toLowerCase())
-              ? EnvelopeKind.WANTS
-              : EnvelopeKind.NEEDS,
+          group.any((b) => b.wants) ? EnvelopeKind.WANTS : EnvelopeKind.NEEDS,
       }
       ..budgetPeriod = first.kind == BudgetKind.limit ? period : null
-      ..budgetLimitMinor = first.kind == BudgetKind.limit
-          ? first.amountMinor
-          : null
-      ..targetMinor = first.kind == BudgetKind.saving
-          ? first.amountMinor
-          : null,
+      ..budgetLimitMinor = first.kind == BudgetKind.limit ? total : null
+      ..targetMinor = first.kind == BudgetKind.saving ? total : null,
   );
 }
-
-/// The draft keeps no preset id, so the "Fun" preset is told by its names.
-const _wants = {'hiburan', 'entertainment'};
 
 /// What each leaf allocates; the same name twice on one leaf adds up.
 Map<String, int> _perLeaf(List<SetupBudget> group) {
@@ -163,6 +160,7 @@ Date? _anchor(SetupDraft draft, DateTime today) {
           .add(Duration(days: (draft.weekday - day.weekday) % 7))
           .toDate();
     case Frequency.biweekly:
+      // The income step needs the date before it lets the user go on.
       return (draft.biweeklyDate ?? day).toDate();
     case Frequency.monthly:
       DateTime inMonth(int offset) {
