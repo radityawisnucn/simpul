@@ -205,12 +205,18 @@
                "incomeFrequency": "MONTHLY", "incomeAnchor": "2026-12-25" },
   "accounts": [
     { "clientRef": "a1", "institutionCode": "jago", "institutionName": "Bank Jago", "type": "BANK",
-      "name": "Utama", "currency": "IDR", "isBudgeted": true, "openingBalanceMinor": 3000000 },
+      "name": "Jago", "currency": "IDR", "isBudgeted": true, "openingBalanceMinor": 0 },
+    { "clientRef": "a1p", "parentRef": "a1", "name": "Utama", "openingBalanceMinor": 3000000 },
     { "clientRef": "a2", "institutionCode": "bybit", "institutionName": "Bybit", "type": "EWALLET",
       "name": "Spot", "currency": "USD", "isBudgeted": false, "openingBalanceMinor": 25000 } ],
-  "envelopes": [ { "clientRef": "e1", "name": "Makan", "kind": "NEEDS", "icon": "fork",
-                   "budgetPeriod": "DAILY", "budgetLimitMinor": 50000 } ],
-  "allocations": [ { "accountRef": "a1", "envelopeRef": "e1", "amountMinor": 1000000 } ],
+  "envelopes": [
+    { "clientRef": "e1", "name": "Makan", "kind": "NEEDS", "icon": "fork",
+      "budgetPeriod": "DAILY", "budgetLimitMinor": 50000 },
+    { "clientRef": "e2", "name": "Dana Darurat", "kind": "SAVINGS", "icon": "shield",
+      "targetMinor": 6000000, "targetDate": "2027-06-30" } ],
+  "allocations": [
+    { "accountRef": "a1p", "envelopeRef": "e1", "amountMinor": 1000000 },
+    { "accountRef": "a1p", "envelopeRef": "e2", "amountMinor": 1500000 } ],
   "assets": [],
   "recurringItems": []
 }

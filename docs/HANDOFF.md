@@ -7,7 +7,7 @@ Terakhir diperbarui: 2026-12-10 (pindah akun Claude; repo GitHub sama).
 | Bagian | Status |
 | --- | --- |
 | Spec v1.0 | Frozen, dengan update v1.1 dari ADR-0017 s.d. 0021. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
-| ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). **0018 dan 0019 masih Proposed** (owner sudah setuju readings-nya 2026-12-11; status dan update spec belum dikerjakan). 0014 ada di branch `tkt-00-design-system` (PR #4). |
+| ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). 0018 dan 0019 Accepted (D-71, owner 2026-12-11; PR terpisah). 0014 ada di branch `tkt-00-design-system` (PR #4). |
 | Kode di `main` | TKT-01 sampai TKT-06 dan TKT-08 (PR #11: accounts dengan Wallet dan Pocket), fix auto-link Google (PR #7), docs product flow (PR #8). Semua sudah di-merge. |
 | PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #4 `tkt-00-design-system` (tokens, gallery; belum berisi Amethyst, dijeda D-51). |
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
@@ -16,20 +16,19 @@ Terakhir diperbarui: 2026-12-10 (pindah akun Claude; repo GitHub sama).
 ## Belum selesai
 
 1. Merge PR #10 setelah dicek owner.
-2. ADR-0018 (R1–R5) dan ADR-0019: ubah ke Accepted dan update spec (FR-ONB-02 s.d. 08, flow F-02, SCR-M05 s.d. M11, US-10 s.d. 12, TKT-07, Part 9, TKT-34) dalam satu commit.
-3. Review TKT-08 baris demi baris (daftar di bagian "TKT-08" di bawah) dan putuskan sisa field skema ADR-0020 (`accounts.card_skin`).
-4. Gambar kartu bank (ADR-0021): sesi lokal di Mac mengumpulkannya ke FigCraft dan `docs/design/figcraft/card-art/`; menyalin ke `apps/mobile/assets/cards/` plus `SOURCES.md` menunggu review owner. Repo harus tetap private selama gambar ada di repo.
-5. PR #4 design system: selaraskan token ke Amethyst `#4A20D8` + netral Batu dari `docs/design/colors/`, lalu merge atau tutup.
-6. Masih perlu ADR sebelum kode: input suara (voice entry).
-7. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
-8. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
+2. Review TKT-08 baris demi baris (daftar di bagian "TKT-08" di bawah) dan putuskan sisa field skema ADR-0020 (`accounts.card_skin`).
+3. Gambar kartu bank (ADR-0021): sesi lokal di Mac mengumpulkannya ke FigCraft dan `docs/design/figcraft/card-art/`; menyalin ke `apps/mobile/assets/cards/` plus `SOURCES.md` menunggu review owner. Repo harus tetap private selama gambar ada di repo.
+4. PR #4 design system: selaraskan token ke Amethyst `#4A20D8` + netral Batu dari `docs/design/colors/`, lalu merge atau tutup.
+5. Masih perlu ADR sebelum kode: input suara (voice entry).
+6. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
+7. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
 | Tiket | Isi | Ukuran |
 | --- | --- | --- |
 | **TKT-09** (berikutnya) | Envelopes (Budget) dan cells: Dana Bebas saat registrasi, CRUD, tabel cell, list dengan total | M |
-| TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018 setelah Accepted), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini | L |
+| TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018; tur produk di TKT-34), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini | L |
 
 TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09. Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 

@@ -70,7 +70,7 @@
 
 ### Task 5: Compare and verify
 
-**Files:** create `test/design/screenshot_test.dart` (skipped unless `--dart-define=SHOTS=true`); modify `docs/spec/05`, `docs/spec/18` (D-71), `docs/adr/README.md`, `CLAUDE.md`.
+**Files:** create `test/design/screenshot_test.dart` (skipped unless `--dart-define=SHOTS=true`); modify `docs/spec/05`, `docs/spec/18` (D-74), `docs/adr/README.md`, `CLAUDE.md`.
 
 - [ ] Render each screen light and dark, compare with the mockup, fix differences.
 - [ ] `dart format`, `flutter analyze`, `flutter test`, `flutter build web --release`, check in the iOS Simulator.
