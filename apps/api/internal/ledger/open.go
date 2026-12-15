@@ -28,9 +28,10 @@ func OpenBalance(ctx context.Context, q *store.Queries, userID uuid.UUID, demo b
 	return addBalance(ctx, q, userID, a.ID, amount)
 }
 
-// MoveToPocket moves a Wallet's balance and every non-zero cell into its first Pocket in one
+// MoveToPocket moves a Wallet's balance and every non-zero cell into a new Pocket in one
 // ACCOUNT_TRANSFER journal (ADR-0020, INV-9), and returns the Pocket's balance. It writes nothing
-// when the Wallet holds nothing. The caller holds the Wallet's lock.
+// when the Wallet holds nothing, as it does while it has active Pockets. The caller holds the Wallet's
+// lock.
 func MoveToPocket(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool, wallet, pocket store.Account, at time.Time) (int64, error) {
 	cells, err := q.ListNonZeroCells(ctx, store.ListNonZeroCellsParams{UserID: userID, AccountID: wallet.ID})
 	if err != nil {

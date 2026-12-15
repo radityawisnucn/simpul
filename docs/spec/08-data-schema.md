@@ -327,7 +327,7 @@ CREATE TABLE audit_log (
 CREATE INDEX ix_audit_user_time ON audit_log (user_id, created_at DESC);
 ```
 
-Rules the database cannot express alone and the service enforces (each has a test): a budgeted account's currency equals the user's base currency (BR-11); postings on tracking accounts have no envelope and postings on budgeted accounts always have one (INV-5); a posting's currency equals its account's currency (INV-8); a Pocket's parent has no parent (one level, D-69); a Pocket copies `type`, `institution_code` and `institution_name` from its Wallet, and the service keeps them equal when the Wallet's institution changes; a Wallet that has Pockets receives no postings and keeps `balance_minor = 0` on its own row (INV-9).
+Rules the database cannot express alone and the service enforces (each has a test): a budgeted account's currency equals the user's base currency (BR-11); postings on tracking accounts have no envelope and postings on budgeted accounts always have one (INV-5); a posting's currency equals its account's currency (INV-8); a Pocket's parent has no parent (one level, D-69); a Pocket copies `type`, `institution_code` and `institution_name` from its Wallet, and the service keeps them equal when the Wallet's institution changes; a Wallet that has active Pockets receives no postings and keeps `balance_minor = 0` on its own row (INV-9); archived Pockets do not count.
 
 ### 8.4 Invariants and reconciliation
 
@@ -337,11 +337,11 @@ Rules the database cannot express alone and the service enforces (each has a tes
 | INV-2 | `account_envelope_balances.balance_minor` = sum of postings for that (account, envelope); and for every budgeted account, the sum of its cells = its balance | LedgerService; reconciliation; property test |
 | INV-3 | Current account balance is never negative | CHECK constraint; service check before write |
 | INV-4 | Every same-currency transfer, allocation and envelope transfer journal sums to zero; an FX transfer has exactly one negative posting and one positive posting in different currencies | LedgerService; verification query |
-| INV-5 | Tracking accounts have no envelope postings; budgeted accounts have only envelope postings | LedgerService and its tests. No verification query: turning `is_budgeted` on or off at zero balance leaves history in the old shape, so a query would flag valid data (D-71) |
+| INV-5 | Tracking accounts have no envelope postings; budgeted accounts have only envelope postings | LedgerService and its tests. No verification query: turning `is_budgeted` on or off at zero balance leaves history in the old shape, so a query would flag valid data (D-72) |
 | INV-6 | Postings and money fields of journals are immutable; deletion only in purge transactions | Triggers |
 | INV-7 | An archived account or envelope has every cell at zero | Service check; CHECK on accounts; verification query |
 | INV-8 | A posting's currency equals its account's currency | LedgerService; verification query |
-| INV-9 | A Wallet that has Pockets has `balance_minor = 0` and no non-zero cell; its displayed balance is the sum of its Pockets (ADR-0020). Postings, cells and Free Funds live on leaf accounts only | LedgerService (rejects a posting to an account that has children); verification query |
+| INV-9 | A Wallet that has active Pockets has `balance_minor = 0` and no non-zero cell; its displayed balance is the sum of its active Pockets (ADR-0020). A Wallet whose Pockets are all archived is a leaf again. Postings, cells and Free Funds live on leaf accounts only | LedgerService (rejects a posting to an account that has active children); verification query |
 
 Reconciliation queries (each must return zero rows). `ledger.Reconcile` runs these for INV-1, 2a, 2b and 9 and adds INV-4 (same-currency transfer, allocation and envelope transfer journals sum to zero), INV-7 (an archived account or Budget has every cell at zero) and INV-8 (posting currency equals account currency); the daily job of TKT-24 will call it:
 
@@ -366,9 +366,9 @@ WHERE a.is_budgeted
 GROUP BY a.id, a.balance_minor
 HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 
--- INV-9: a Wallet with Pockets holds nothing itself
+-- INV-9: a Wallet with active Pockets holds nothing itself
 SELECT w.id FROM accounts w
-WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = w.id);
+WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = w.id AND NOT c.is_archived);
 ```
 
 ### 8.5 Seed and catalog data

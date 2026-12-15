@@ -95,15 +95,16 @@ func (s *Service) Expense(ctx context.Context, userID uuid.UUID, key idempotency
 }
 
 func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.Key, typ string, in EntryInput) (Result, error) {
-	in, err := s.validate(typ, in)
-	if err != nil {
-		return Result{}, err
-	}
 	amount := in.AmountMinor
 	if typ == "EXPENSE" {
 		amount = -amount
 	}
 	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (Result, error) {
+		// Validated inside Run, so a stored key answers first: a replay must not fail on a moved clock.
+		in, err := s.validate(typ, in)
+		if err != nil {
+			return Result{}, err
+		}
 		demo, err := begin(ctx, q, userID)
 		if err != nil {
 			return Result{}, err
@@ -179,7 +180,7 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 	return in, nil
 }
 
-// lockLeaf locks one account and checks it can take postings: active, and no Pockets (INV-9).
+// lockLeaf locks one account and checks it can take postings: active, and no active Pockets (INV-9).
 func lockLeaf(ctx context.Context, q *store.Queries, userID, id uuid.UUID) (store.Account, error) {
 	rows, err := lockLeaves(ctx, q, userID, id)
 	if err != nil {
@@ -208,7 +209,7 @@ func lockLeaves(ctx context.Context, q *store.Queries, userID uuid.UUID, ids ...
 		if a.IsArchived {
 			return nil, ErrArchived
 		}
-		has, err := q.AccountHasChildren(ctx, store.AccountHasChildrenParams{UserID: userID, ParentAccountID: &a.ID})
+		has, err := q.AccountHasActivePockets(ctx, store.AccountHasActivePocketsParams{UserID: userID, ParentAccountID: &a.ID})
 		if err != nil {
 			return nil, fmt.Errorf("check pockets: %w", err)
 		}

@@ -12,18 +12,18 @@ import (
 	"github.com/google/uuid"
 )
 
-const accountHasChildren = `-- name: AccountHasChildren :one
-SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id = $2)
+const accountHasActivePockets = `-- name: AccountHasActivePockets :one
+SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id = $2 AND NOT is_archived)
 `
 
-type AccountHasChildrenParams struct {
+type AccountHasActivePocketsParams struct {
 	UserID          uuid.UUID
 	ParentAccountID *uuid.UUID
 }
 
-// Archived Pockets count: INV-9 says a Wallet that has Pockets holds nothing itself.
-func (q *Queries) AccountHasChildren(ctx context.Context, arg AccountHasChildrenParams) (bool, error) {
-	row := q.db.QueryRow(ctx, accountHasChildren, arg.UserID, arg.ParentAccountID)
+// Only active Pockets make a Wallet a parent (INV-9, BR-48): once all are archived it takes postings again.
+func (q *Queries) AccountHasActivePockets(ctx context.Context, arg AccountHasActivePocketsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, accountHasActivePockets, arg.UserID, arg.ParentAccountID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

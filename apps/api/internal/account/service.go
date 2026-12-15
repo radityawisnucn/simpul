@@ -94,15 +94,17 @@ func toAccount(row store.Account) Account {
 	}
 }
 
-// Create adds a Wallet, or a Pocket when in.ParentID is set (BR-11, BR-41, BR-48). The first Pocket of
-// a funded Wallet takes over the Wallet's money in one journal (ADR-0020); an opening balance is a
-// journal on the new account. Both run in this transaction, so a failed journal leaves no account.
+// Create adds a Wallet, or a Pocket when in.ParentID is set (BR-11, BR-41, BR-48). A new Pocket of a
+// funded Wallet (one with no active Pockets) takes over the Wallet's money in one journal (ADR-0020); an
+// opening balance is a journal on the new account. Both run in this transaction, so a failed journal
+// leaves no account.
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Account, error) {
-	in, err := validateCreate(in)
-	if err != nil {
-		return Account{}, err
-	}
 	out, err := idempotency.Run(ctx, s.pool, userID, in.Key, func(q *store.Queries) (Account, error) {
+		// Validated inside Run, so a stored key answers first (replay or 422).
+		in, err := validateCreate(in)
+		if err != nil {
+			return Account{}, err
+		}
 		return create(ctx, q, userID, in)
 	})
 	if isNameTaken(err) {

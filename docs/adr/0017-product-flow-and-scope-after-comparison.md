@@ -1,6 +1,6 @@
 # ADR-0017: Product flow, navigation and v1.0 scope after the app comparison
 
-Date: 2026-12-08. Status: Accepted. The owner confirmed the BR-46 formula (safe to spend per day) on 2026-12-08.
+Date: 2026-12-08. Status: Accepted; the seven onboarding steps are superseded by ADR-0018 and ADR-0020 (D-71). The owner confirmed the BR-46 formula (safe to spend per day) on 2026-12-08.
 
 ## Context
 The owner compared Simpul's spec with two finance apps on their phone (Monveo and Worthful) and answered 18 questions (`docs/design/comparison/`). The comparison showed three weak points in the spec: history sat two taps deep under "Lainnya", the demo opened empty, and nothing on Home answered "how much can I still spend". Several answers add work to a plan that was already about 46 hours over capacity.

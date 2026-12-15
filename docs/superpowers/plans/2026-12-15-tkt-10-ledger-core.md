@@ -17,7 +17,7 @@
 - Contract first: edit `openapi.yaml`, then `make generate`. Never edit generated code.
 - Journals and postings are append-only; corrections are reversals (TKT-12).
 
-## Decisions taken here (recorded as D-71, owner reviews)
+## Decisions taken here (recorded as D-72, owner reviews)
 
 1. `POST /accounts` always requires `Idempotency-Key` (428 without it). Whether it creates a journal depends on the opening balance and on a funded parent, which the client cannot know.
 2. Creating the first Pocket under a funded Wallet moves the Wallet's whole balance and every non-zero cell into the new Pocket in one `ACCOUNT_TRANSFER` journal (ADR-0020). An `openingBalanceMinor` on the same request is a second journal on the Pocket.
@@ -91,4 +91,4 @@
 
 **Files:** `docs/spec/{02,08,09,10,14,16,18}`, `docs/SIMPUL-SPEC-v1.0.md` (regenerate), `docs/HANDOFF.md`, `CLAUDE.md` status line.
 
-- [ ] D-71; FR-ACC-08, BR-48, 9.2 table, 9.3 payloads, 9.4 `ACCOUNT_HAS_POCKETS`, TKT-10 row, handoff section "TKT-10". Run `make lint test`. Self-review the diff against Review Focus with `3-code-audit:mp-code-review`.
+- [ ] D-72; FR-ACC-08, BR-48, 9.2 table, 9.3 payloads, 9.4 `ACCOUNT_HAS_POCKETS`, TKT-10 row, handoff section "TKT-10". Run `make lint test`. Self-review the diff against Review Focus with `3-code-audit:mp-code-review`.

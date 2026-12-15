@@ -1,6 +1,6 @@
 # ADR-0019: Amethyst palette, Wallet as the envelope term, icon-only navigation, Home order
 
-Date: 2026-12-09, open readings answered 2026-12-10. Status: Proposed. It becomes Accepted when the owner confirms it; `docs/spec` is already updated (D-67), the design-system files on branch `tkt-00-design-system` are not.
+Date: 2026-12-09, open readings answered 2026-12-10. Status: Accepted 2026-12-11 (owner, D-71); `docs/spec` was already updated (D-67), the design-system files on branch `tkt-00-design-system` are not. The Wallet term is superseded by ADR-0020 (Wallet = account, Budget = envelope).
 
 ## Context
 After the app comparison the owner chose a single accent, purple `#4A20D8`, used with a light and a dark mode, and asked to drop yellow. The owner also gave reference shots for the navigation bar, Home and goals, and then specified the Home order and the navigation layout in detail. Mockups: FigCraft pages `1 Simpul terang`, `2 Simpul gelap`, `10 Warna` (local file, not in git).

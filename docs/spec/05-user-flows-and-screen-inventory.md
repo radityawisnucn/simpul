@@ -27,15 +27,14 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  S1[1 Locale, currency, timezone] --> S2[2 Income frequency and payday]
-  S2 --> S3[3 Pick institutions]
-  S3 --> S4[4 Accounts and opening balances]
-  S4 --> S5[5 Assets, optional]
-  S5 --> S6[6 Envelopes and allocation per account]
-  S6 --> S7[7 Bills, optional]
-  S7 --> RV[Review]
+  S1[1 Language, currency, timezone] --> S2[2 Income frequency and payday]
+  S2 --> S3[3 Add Wallets]
+  S3 --> S4[4 Pockets, optional]
+  S4 --> S5[5 Budgets per Pocket, with deadlines]
+  S5 -->|Add another Wallet| S3
+  S5 --> RV[Review: Total aset, Wallet, Pocket, Budget]
   RV -->|Confirm| API[POST onboarding complete]
-  API -->|200| H[Home]
+  API -->|200| D[Done] --> H[Home]
   API -->|network or 5xx| E[Error, draft kept, Retry with same key]
   E --> API
 ```
@@ -139,13 +138,13 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M02 | Welcome | 3 slides, Get started, Try without account, Log in, not-a-bank notice |
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP and new password |
-| SCR-M05 | Setup 1 Locale | language, base currency, timezone |
-| SCR-M06 | Setup 2 Income | frequency chips, payday date picker |
-| SCR-M07 | Setup 3 Institutions | searchable monogram grid, groups, Other |
-| SCR-M08 | Setup 4 Accounts | per institution: account rows, name, balance, currency, budgeted toggle |
-| SCR-M09 | Setup 5 Assets (optional) | class chips, quick-add rows, Skip |
-| SCR-M10 | Setup 6 Envelopes | presets, custom, allocation per account, Free Funds counter |
-| SCR-M11 | Setup 7 Bills (optional) | preset chips, amount, account, envelope, due date, Skip |
+| SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; back top left, progress ring top right |
+| SCR-M06 | Setup 2 Payday | frequency chips, payday date picker |
+| SCR-M07 | Setup 3 Add Wallets | institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
+| SCR-M08 | Setup 4 Pockets (optional) | each Wallet with its own Pocket switch, balance split, Skip |
+| SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
+| SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
+| SCR-M11 | Setup 7 Done | 100% ring and checklist, then Home and the tour |
 | SCR-M12 | Home | avatar (opens More), Free Funds with safe to spend per day and Allocate, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |

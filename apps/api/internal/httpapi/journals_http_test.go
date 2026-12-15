@@ -88,6 +88,27 @@ func TestIncomeHTTP_Created(t *testing.T) {
 	}
 }
 
+// Archived Pockets do not count (BR-48, INV-9).
+func TestIncomeHTTP_WalletWhosePocketsAreArchived(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	wallet := fundedWallet(t, e, u, 0)
+	w := u.call(e, http.MethodPost, "/accounts", fmt.Sprintf(`{"name":"Saku","parentAccountId":%q}`, wallet))
+	if w.Code != http.StatusCreated {
+		t.Fatalf("pocket: %d %s", w.Code, w.Body)
+	}
+	if w := u.call(e, http.MethodPost, "/accounts/"+decode(t, w)["id"].(string)+"/archive", ""); w.Code != http.StatusNoContent {
+		t.Fatalf("archive: %d %s", w.Code, w.Body)
+	}
+
+	if w := u.call(e, http.MethodPost, "/journals/income", journalBody(wallet, "", 3_000)); w.Code != http.StatusCreated {
+		t.Fatalf("income: %d %s", w.Code, w.Body)
+	}
+	if got := decode(t, u.call(e, http.MethodGet, "/accounts/"+wallet, ""))["balance"].(map[string]any)["amountMinor"]; got != float64(3_000) {
+		t.Errorf("balance = %v, want 3000", got)
+	}
+}
+
 func TestJournalsHTTP_IdempotencyKey(t *testing.T) {
 	e := newAuthEnv(t, true)
 	u := onboardedUser(t, e, "a@mail.com")
@@ -110,6 +131,33 @@ func TestJournalsHTTP_IdempotencyKey(t *testing.T) {
 	// Whitespace and key order do not make it a different request; another amount does.
 	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/journals/income", journalBody(acc, "", 8_000)), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
 	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/journals/expense", body), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+}
+
+// The all-zero UUID is the service's "no key"; accepting it would turn idempotency off.
+func TestJournalsHTTP_NilIdempotencyKeyIsInvalid(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	acc := fundedWallet(t, e, u, 10_000)
+
+	p := wantProblem(t, u.callWithKey(e, uuid.Nil.String(), http.MethodPost, "/journals/expense", journalBody(acc, "", 1_000)),
+		http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "Idempotency-Key", "INVALID")
+	if got := decode(t, u.call(e, http.MethodGet, "/accounts/"+acc, ""))["balance"].(map[string]any)["amountMinor"]; got != float64(10_000) {
+		t.Errorf("balance = %v, want no expense posted", got)
+	}
+}
+
+// TC-API-024: a stored key is answered before the body is validated.
+func TestJournalsHTTP_ReusedKeyWithAnInvalidBodyIs422(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	acc := fundedWallet(t, e, u, 10_000)
+	key := uuid.NewString()
+
+	if w := u.callWithKey(e, key, http.MethodPost, "/journals/expense", journalBody(acc, "", 1_000)); w.Code != http.StatusCreated {
+		t.Fatalf("first: %d %s", w.Code, w.Body)
+	}
+	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/journals/expense", journalBody(acc, "", 0)), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
 }
 
 func TestJournalsHTTP_ErrorCodes(t *testing.T) {
