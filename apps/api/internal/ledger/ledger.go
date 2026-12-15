@@ -1,0 +1,234 @@
+// Package ledger is the only writer of journals, postings, account balances and cells (BR-02).
+// Every write holds FOR UPDATE locks on its accounts in ascending id order (ADR-0006) and runs in
+// one transaction. Lock order: idempotency key, user row (demo only), accounts, then plain reads.
+package ledger
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/store"
+)
+
+const (
+	// MaxAmountMinor keeps one request far from int64 overflow. shortcut: balances are not
+	// capped, so about 9,000 postings of this size would overflow a balance (Postgres then errors
+	// instead of wrapping); lower the cap or add a balance check if real amounts get near it.
+	MaxAmountMinor = 1_000_000_000_000_000
+
+	// WarningCellOverspent is returned when an expense leaves its cell below zero (TXN-02).
+	WarningCellOverspent = "CELL_OVERSPENT"
+
+	maxNoteLen = 140
+)
+
+type Service struct {
+	pool  *pgxpool.Pool
+	clock func() time.Time
+}
+
+func NewService(pool *pgxpool.Pool, clock func() time.Time) *Service {
+	return &Service{pool: pool, clock: clock}
+}
+
+// EntryInput is an income or an expense. EnvelopeID is for expenses on a budgeted account only;
+// without it the money comes from Free Funds.
+type EntryInput struct {
+	AccountID   uuid.UUID
+	EnvelopeID  *uuid.UUID
+	AmountMinor int64
+	OccurredAt  time.Time
+	Note        *string
+}
+
+type Posting struct {
+	AccountID   uuid.UUID
+	EnvelopeID  *uuid.UUID
+	AmountMinor int64
+	Currency    string
+}
+
+type Journal struct {
+	ID         uuid.UUID
+	Type       string
+	OccurredAt time.Time
+	Note       *string
+	Postings   []Posting
+}
+
+type AccountBalance struct {
+	ID           uuid.UUID
+	BalanceMinor int64
+}
+
+type CellBalance struct {
+	AccountID    uuid.UUID
+	EnvelopeID   uuid.UUID
+	BalanceMinor int64
+}
+
+// Result is stored as the idempotent response, so it holds only what a replay must repeat.
+type Result struct {
+	Journal  Journal
+	Account  AccountBalance
+	Cell     *CellBalance // nil on a tracking account
+	Warnings []string
+}
+
+// Income adds money to the account's Free Funds cell, or to a tracking account (BR-04).
+func (s *Service) Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in EntryInput) (Result, error) {
+	return s.entry(ctx, userID, key, "INCOME", in)
+}
+
+// Expense takes money from a cell of the account, Free Funds when no envelope is given (BR-04).
+func (s *Service) Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in EntryInput) (Result, error) {
+	return s.entry(ctx, userID, key, "EXPENSE", in)
+}
+
+func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.Key, typ string, in EntryInput) (Result, error) {
+	in, err := s.validate(typ, in)
+	if err != nil {
+		return Result{}, err
+	}
+	amount := in.AmountMinor
+	if typ == "EXPENSE" {
+		amount = -amount
+	}
+	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (Result, error) {
+		demo, err := begin(ctx, q, userID)
+		if err != nil {
+			return Result{}, err
+		}
+		acct, err := lockLeaf(ctx, q, userID, in.AccountID)
+		if err != nil {
+			return Result{}, err
+		}
+		envelopeID, err := envelopeFor(ctx, q, userID, acct, in.EnvelopeID)
+		if err != nil {
+			return Result{}, err
+		}
+		j, err := insertJournal(ctx, q, userID, demo, typ, in.OccurredAt, in.Note)
+		if err != nil {
+			return Result{}, err
+		}
+		p, cell, err := post(ctx, q, j, acct, envelopeID, amount)
+		if err != nil {
+			return Result{}, err
+		}
+		bal, err := addBalance(ctx, q, userID, acct.ID, amount)
+		if err != nil {
+			return Result{}, err
+		}
+		res := Result{
+			Journal:  Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, Postings: []Posting{p}},
+			Account:  AccountBalance{ID: acct.ID, BalanceMinor: bal},
+			Warnings: []string{},
+		}
+		if cell != nil {
+			res.Cell = &CellBalance{AccountID: acct.ID, EnvelopeID: *envelopeID, BalanceMinor: *cell}
+			if *cell < 0 && amount < 0 {
+				res.Warnings = append(res.Warnings, WarningCellOverspent)
+			}
+		}
+		return res, nil
+	})
+	if err != nil {
+		return Result{}, fmt.Errorf("ledger: %s: %w", strings.ToLower(typ), err)
+	}
+	return res, nil
+}
+
+// validate checks everything that needs no database and returns the normalised input (BR-01, BR-05).
+func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
+	var fields []auth.FieldError
+	bad := func(field, code string) { fields = append(fields, auth.FieldError{Field: field, Code: code}) }
+
+	if in.AmountMinor < 1 || in.AmountMinor > MaxAmountMinor {
+		bad("amountMinor", "INVALID")
+	}
+	now := s.clock()
+	if in.OccurredAt.Before(now.AddDate(-5, 0, 0)) || in.OccurredAt.After(now.Add(5*time.Minute)) {
+		bad("occurredAt", "INVALID")
+	}
+	if in.Note != nil {
+		n := strings.TrimSpace(*in.Note)
+		switch {
+		case utf8.RuneCountInString(n) > maxNoteLen:
+			bad("note", "TOO_LONG")
+		case n == "":
+			in.Note = nil
+		default:
+			in.Note = &n
+		}
+	}
+	if typ == "INCOME" && in.EnvelopeID != nil {
+		bad("envelopeId", "NOT_ALLOWED")
+	}
+	if len(fields) > 0 {
+		return in, &auth.ValidationError{Fields: fields}
+	}
+	return in, nil
+}
+
+// lockLeaf locks one account and checks it can take postings: active, and no Pockets (INV-9).
+func lockLeaf(ctx context.Context, q *store.Queries, userID, id uuid.UUID) (store.Account, error) {
+	rows, err := q.LockAccountsByID(ctx, store.LockAccountsByIDParams{UserID: userID, Ids: []uuid.UUID{id}})
+	if err != nil {
+		return store.Account{}, fmt.Errorf("lock account: %w", err)
+	}
+	if len(rows) == 0 {
+		return store.Account{}, ErrNotFound
+	}
+	a := rows[0]
+	if a.IsArchived {
+		return store.Account{}, ErrArchived
+	}
+	has, err := q.AccountHasChildren(ctx, store.AccountHasChildrenParams{UserID: userID, ParentAccountID: &a.ID})
+	if err != nil {
+		return store.Account{}, fmt.Errorf("check pockets: %w", err)
+	}
+	if has {
+		return store.Account{}, ErrAccountHasPockets
+	}
+	return a, nil
+}
+
+// envelopeFor picks the envelope of a posting (INV-5): none on a tracking account, Free Funds by
+// default on a budgeted one. It reads is_archived after the account lock, which is what keeps a
+// Budget from being archived under a posting in flight (the archive holds every account lock).
+func envelopeFor(ctx context.Context, q *store.Queries, userID uuid.UUID, a store.Account, requested *uuid.UUID) (*uuid.UUID, error) {
+	if !a.IsBudgeted {
+		if requested != nil {
+			return nil, ErrEnvelopeNotAllowed
+		}
+		return nil, nil
+	}
+	if requested == nil {
+		id, err := q.GetFreeFundsID(ctx, userID)
+		if err != nil {
+			return nil, fmt.Errorf("get free funds: %w", err)
+		}
+		return &id, nil
+	}
+	e, err := q.GetEnvelope(ctx, store.GetEnvelopeParams{UserID: userID, ID: *requested})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get envelope: %w", err)
+	}
+	if e.IsArchived {
+		return nil, ErrArchived
+	}
+	return &e.ID, nil
+}
