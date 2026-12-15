@@ -140,9 +140,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const BudgetListScreen(),
                 routes: [
                   GoRoute(
-                    path: ':name',
-                    builder: (context, state) =>
-                        BudgetDetailScreen(name: state.pathParameters['name']!),
+                    path: ':key',
+                    builder: (context, state) => BudgetDetailScreen(
+                      budgetKey: state.pathParameters['key']!,
+                    ),
                   ),
                 ],
               ),

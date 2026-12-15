@@ -52,11 +52,11 @@ class BudgetListScreen extends ConsumerWidget {
                 children: [
                   for (final e in envelopes)
                     Semantics(
-                      identifier: '${SemanticsIds.budgetsItem}.${e.name}',
+                      identifier: '${SemanticsIds.budgetsItem}.${e.key}',
                       button: true,
                       child: InkWell(
                         onTap: () => context.go(
-                          '/budgets/${Uri.encodeComponent(e.name)}',
+                          '/budgets/${Uri.encodeComponent(e.key)}',
                         ),
                         child: BudgetRow(
                           BudgetView(

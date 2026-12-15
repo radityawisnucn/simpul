@@ -1202,6 +1202,24 @@ abstract class AppLocalizations {
   /// **'No transactions yet.'**
   String get noTransactions;
 
+  /// No description provided for @moneyLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Wallet data could not be loaded. Check your connection, then try again.'**
+  String get moneyLoadFailed;
+
+  /// No description provided for @moneyStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh. The numbers below may be out of date.'**
+  String get moneyStale;
+
+  /// No description provided for @moneyRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get moneyRetry;
+
   /// No description provided for @recordFirst.
   ///
   /// In en, this message translates to:

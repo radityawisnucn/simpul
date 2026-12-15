@@ -13,21 +13,22 @@ import '../../setup/domain/money.dart';
 
 /// S42 and S43: one Budget, where its money is and what moved it.
 class BudgetDetailScreen extends ConsumerWidget {
-  const BudgetDetailScreen({super.key, required this.name});
+  const BudgetDetailScreen({super.key, required this.budgetKey});
 
-  final String name;
+  /// The Budget's key: the server id, the name only in the sample.
+  final String budgetKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
-    final e = envelopesOf(view).where((e) => e.name == name).firstOrNull;
+    final e = envelopesOf(view).where((e) => e.key == budgetKey).firstOrNull;
     String money(int minor) =>
         formatMoney(minor, view.currency, l10n.localeName);
     final history = [
       for (final t in view.transactions)
-        if (t.budget == name) t,
+        if (t.budget == budgetKey) t,
     ];
 
     Widget section(String text) => Padding(
@@ -40,7 +41,7 @@ class BudgetDetailScreen extends ConsumerWidget {
 
     return SimpulPage(
       compact: true,
-      title: name,
+      title: e?.name,
       backId: SemanticsIds.budgetDetailBackButton,
       onBack: () => context.go('/budgets'),
       children: e == null

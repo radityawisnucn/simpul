@@ -624,6 +624,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get noTransactions => 'Belum ada transaksi.';
 
   @override
+  String get moneyLoadFailed =>
+      'Data wallet gagal dimuat. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get moneyStale =>
+      'Gagal memperbarui. Angka di bawah mungkin belum terbaru.';
+
+  @override
+  String get moneyRetry => 'Coba lagi';
+
+  @override
   String get recordFirst => 'Catat pengeluaran pertamamu.';
 
   @override

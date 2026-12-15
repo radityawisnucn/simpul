@@ -45,7 +45,7 @@ class PocketView {
     this.budgets = const [],
   });
 
-  /// The server's account id; null for the draft and the sample.
+  /// The server's account id; null for the sample.
   final String? id;
 
   final String name;
@@ -116,7 +116,7 @@ class TransactionView {
     this.budget,
   });
 
-  /// The Budget it came out of or went into.
+  /// The key of the Budget it came out of or went into.
   final String? budget;
 
   final String title;
@@ -142,6 +142,14 @@ class MoneyView {
     this.transactions = const [],
     this.sample = false,
   });
+
+  /// A user with nothing on the server yet, or whose first load failed.
+  static const empty = MoneyView(
+    currency: 'IDR',
+    wallets: [],
+    budgets: [],
+    freeFundsMinor: 0,
+  );
 
   /// Base currency; totals only add Wallets in it (conversion is TKT-19).
   final String currency;

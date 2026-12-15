@@ -655,6 +655,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noTransactions => 'No transactions yet.';
 
   @override
+  String get moneyLoadFailed =>
+      'Your Wallet data could not be loaded. Check your connection, then try again.';
+
+  @override
+  String get moneyStale =>
+      'Could not refresh. The numbers below may be out of date.';
+
+  @override
+  String get moneyRetry => 'Try again';
+
+  @override
   String get recordFirst => 'Record your first expense.';
 
   @override

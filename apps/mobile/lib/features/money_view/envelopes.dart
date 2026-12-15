@@ -2,6 +2,7 @@ import 'money_view.dart';
 
 /// A Budget across the Wallets that hold some of it.
 typedef Envelope = ({
+  String key,
   String name,
   int remainingMinor,
   int limitMinor,
@@ -9,9 +10,11 @@ typedef Envelope = ({
   List<({String label, int remainingMinor})> cells,
 });
 
-/// One per Budget name in the base currency, summed over its cells (BR-26).
+/// One per Budget in the base currency, summed over its cells (BR-26).
+/// Grouped by [BudgetView.key]: the server id, so two Budgets that share a
+/// name stay apart; the sample has no ids and groups by name.
 List<Envelope> envelopesOf(MoneyView view) {
-  final byName = <String, List<({String label, BudgetView budget})>>{};
+  final byKey = <String, List<({String label, BudgetView budget})>>{};
   for (final w in view.wallets) {
     if (w.currency != view.currency) continue;
     for (final (label, budgets) in [
@@ -20,14 +23,15 @@ List<Envelope> envelopesOf(MoneyView view) {
         ('${w.institutionName} · ${p.name}', p.budgets),
     ]) {
       for (final b in budgets) {
-        byName.putIfAbsent(b.name, () => []).add((label: label, budget: b));
+        byKey.putIfAbsent(b.key, () => []).add((label: label, budget: b));
       }
     }
   }
   return [
-    for (final MapEntry(:key, :value) in byName.entries)
+    for (final MapEntry(:key, :value) in byKey.entries)
       (
-        name: key,
+        key: key,
+        name: value.first.budget.name,
         remainingMinor: value.fold(
           0,
           (sum, c) => sum + c.budget.remainingMinor,

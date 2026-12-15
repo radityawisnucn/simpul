@@ -9,6 +9,7 @@ import 'package:simpul/features/setup/domain/setup_draft.dart';
 import 'package:simpul/features/setup/presentation/setup_controller.dart';
 
 import '../support/fake_auth_repository.dart';
+import '../support/fake_money_repository.dart';
 import '../support/pump_app.dart';
 
 Future<void> _tap(WidgetTester tester, String id) async {
@@ -70,36 +71,39 @@ const _hugeView = MoneyView(
 );
 
 void main() {
-  testWidgets('a finished draft shows its total and no transactions', (
+  testWidgets('a finished setup shows the saved total and no transactions', (
     tester,
   ) async {
+    const wallet = SetupWallet(
+      id: 'w1',
+      name: 'Utama',
+      institutionCode: 'jago',
+      institutionName: 'Jago',
+      type: WalletType.bank,
+      currency: 'IDR',
+      budgeted: true,
+      balanceMinor: 3250000,
+    );
+    // The server answers with what the wizard saved.
+    final money = FakeMoneyRepository(
+      MoneyView.fromDraft(const SetupDraft().saveWallet(wallet)),
+    );
     await pumpApp(
       tester,
       FakeAuthRepository()..restored = fakeSession(isOnboarded: false),
+      money: money,
     );
     final container = ProviderScope.containerOf(
       tester.element(find.byType(MaterialApp)),
     );
     container
         .read(setupControllerProvider.notifier)
-        .apply(
-          (d) => d.saveWallet(
-            const SetupWallet(
-              id: 'w1',
-              name: 'Utama',
-              institutionCode: 'jago',
-              institutionName: 'Jago',
-              type: WalletType.bank,
-              currency: 'IDR',
-              budgeted: true,
-              balanceMinor: 3250000,
-            ),
-          ),
-        );
+        .apply((d) => d.saveWallet(wallet));
     container.read(routerProvider).go('/setup/done');
     await tester.pumpAndSettle();
     await _tap(tester, SemanticsIds.setupDoneHomeButton);
 
+    expect(money.loads, 1);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 3.250.000'), findsOneWidget);
     // No per-day part: that number comes from the server (BR-46).
     expect(find.text('Dana Bebas Rp 3.250.000'), findsOneWidget);

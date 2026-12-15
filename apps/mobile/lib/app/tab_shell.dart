@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/design/nav_bar.dart';
 import '../core/semantics_ids.dart';
+import '../features/money_view/money_view_provider.dart';
 import '../l10n/gen/app_localizations.dart';
 
-/// The four tabs under the bead bar; Add opens above them.
-class TabShell extends StatelessWidget {
+/// The four tabs under the bead bar; Add opens above them. Until the
+/// server's money has loaded once, the tabs wait or offer a retry.
+class TabShell extends ConsumerWidget {
   const TabShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final load = ref.watch(moneyLoadProvider);
+    void retry() => ref.invalidate(serverMoneyProvider);
     final items = <NavItem>[
       (
         id: SemanticsIds.navHomeTab,
@@ -59,8 +64,33 @@ class TabShell extends StatelessWidget {
         ? shell.currentIndex + 1
         : shell.currentIndex;
 
+    final stale = load.hasValue && load.hasError;
+    final body = load.hasValue
+        // One tree with or without the banner, so the tabs keep their state.
+        ? Column(
+            children: [
+              if (stale)
+                SafeArea(bottom: false, child: _StaleBanner(onRetry: retry)),
+              Expanded(
+                // Its own container: a route's BlockSemantics would
+                // otherwise drop the banner painted before it.
+                child: Semantics(
+                  container: true,
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: stale,
+                    child: shell,
+                  ),
+                ),
+              ),
+            ],
+          )
+        : load.isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : _LoadFailed(onRetry: retry);
+
     return Scaffold(
-      body: shell,
+      body: body,
       // Content scrolls behind the bar; screens keep clear of it by SafeArea.
       extendBody: true,
       bottomNavigationBar: SafeArea(
@@ -81,6 +111,81 @@ class TabShell extends StatelessWidget {
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The first load failed: nothing to show yet.
+class _LoadFailed extends StatelessWidget {
+  const _LoadFailed({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 16,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(l10n.moneyLoadFailed, textAlign: TextAlign.center),
+            ),
+            Semantics(
+              identifier: SemanticsIds.tabsLoadRetryButton,
+              child: FilledButton(
+                onPressed: onRetry,
+                child: Text(l10n.moneyRetry),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A reload failed: the last good numbers stay usable below.
+class _StaleBanner extends StatelessWidget {
+  const _StaleBanner({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.errorContainer,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.moneyStale,
+                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                    color: colors.onErrorContainer,
+                  ),
+                ),
+              ),
+            ),
+            Semantics(
+              identifier: SemanticsIds.tabsBannerRetryButton,
+              child: TextButton(
+                onPressed: onRetry,
+                child: Text(l10n.moneyRetry),
+              ),
+            ),
+          ],
         ),
       ),
     );
