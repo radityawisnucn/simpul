@@ -162,3 +162,29 @@ func TestTransfersHTTP_ErrorCodes(t *testing.T) {
 		})
 	}
 }
+
+// TC-API-024: a stored key is answered before the body is validated.
+func TestTransfersHTTP_ReusedKeyWithAnInvalidBodyIs422(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	from, to := fundedWallet(t, e, u, 100_000), fundedWallet(t, e, u, 0)
+	food, ff := newBudget(t, e, u, "Makan"), freeFundsID(t, e, u)
+	cases := []struct {
+		path, valid string
+		invalid     []string
+	}{
+		{"/transfers/account", acctTransferBody(from, to, "", 1_000),
+			[]string{acctTransferBody(from, to, "", 0), acctTransferBody(from, from, "", 1_000)}},
+		{"/transfers/envelope", envTransferBody(from, ff, food, 1_000),
+			[]string{envTransferBody(from, ff, food, 0), envTransferBody(from, ff, ff, 1_000)}},
+	}
+	for _, c := range cases {
+		key := uuid.NewString()
+		if w := u.callWithKey(e, key, http.MethodPost, c.path, c.valid); w.Code != http.StatusCreated {
+			t.Fatalf("%s first: %d %s", c.path, w.Code, w.Body)
+		}
+		for _, body := range c.invalid {
+			wantProblem(t, u.callWithKey(e, key, http.MethodPost, c.path, body), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+		}
+	}
+}

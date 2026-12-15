@@ -12,7 +12,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
+	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
 )
 
 func envTransfer(account, from, to uuid.UUID, amount int64) ledger.EnvelopeTransferInput {
@@ -353,4 +355,71 @@ func TestAccountTransfer_CrossedTransfersNeitherDeadlockNorLeak(t *testing.T) {
 		t.Errorf("sum of balances = %d, want 3000000", sum)
 	}
 	wantClean(t, pool)
+}
+
+// A replay answers from the stored key even when occurredAt has since left the BR-05 window.
+func TestEnvelopeTransfer_ReplayIgnoresTheMovedWindow(t *testing.T) {
+	pool := testdb.New(t)
+	clock := now
+	svc := ledger.NewService(pool, func() time.Time { return clock })
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	food, ff := newEnvelope(t, pool, user), freeFunds(t, pool, user)
+	if _, err := svc.Income(ctx, user, noKey, entry(acc, 50_000)); err != nil {
+		t.Fatal(err)
+	}
+	hash, err := idempotency.Hash("POST", "/transfers/envelope", "replay")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := idempotency.Key{ID: uuid.New(), Hash: hash}
+	in := envTransfer(acc, ff, food, 7_000)
+	in.OccurredAt = now.Add(4 * time.Minute)
+
+	first, err := svc.EnvelopeTransfer(ctx, user, key, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock = now.Add(-6 * time.Minute)
+	again, err := svc.EnvelopeTransfer(ctx, user, key, in)
+	if err != nil || !reflect.DeepEqual(first, again) {
+		t.Fatalf("replay = %+v err = %v, want %+v", again, err, first)
+	}
+	if journals(t, pool, user) != 2 {
+		t.Error("the replay posted again")
+	}
+}
+
+// A replay answers from the stored key even when occurredAt has since left the BR-05 window.
+func TestAccountTransfer_ReplayIgnoresTheMovedWindow(t *testing.T) {
+	pool := testdb.New(t)
+	clock := now
+	svc := ledger.NewService(pool, func() time.Time { return clock })
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	from, to := newAccount(t, pool, user, true), newAccount(t, pool, user, true)
+	if _, err := svc.Income(ctx, user, noKey, entry(from, 50_000)); err != nil {
+		t.Fatal(err)
+	}
+	hash, err := idempotency.Hash("POST", "/transfers/account", "replay")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := idempotency.Key{ID: uuid.New(), Hash: hash}
+	in := acctTransfer(from, to, 7_000)
+	in.OccurredAt = now.Add(4 * time.Minute)
+
+	first, err := svc.AccountTransfer(ctx, user, key, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock = now.Add(-6 * time.Minute)
+	again, err := svc.AccountTransfer(ctx, user, key, in)
+	if err != nil || !reflect.DeepEqual(first, again) {
+		t.Fatalf("replay = %+v err = %v, want %+v", again, err, first)
+	}
+	if journals(t, pool, user) != 2 {
+		t.Error("the replay posted again")
+	}
 }

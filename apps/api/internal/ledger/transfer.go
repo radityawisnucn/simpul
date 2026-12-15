@@ -31,15 +31,16 @@ type TransferResult struct {
 
 // EnvelopeTransfer moves money from one cell of an account to another. The account balance does not change.
 func (s *Service) EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in EnvelopeTransferInput) (TransferResult, error) {
-	v, err := s.validate("TRANSFER", EntryInput{AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt, Note: in.Note})
-	if err != nil {
-		return TransferResult{}, err
-	}
-	in.Note = v.Note
-	if in.FromEnvelopeID == in.ToEnvelopeID {
-		return TransferResult{}, fmt.Errorf("ledger: envelope transfer: %w", ErrSameSourceAndTarget)
-	}
 	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (TransferResult, error) {
+		// Validated inside Run, so a stored key answers first: a replay must not fail on a moved clock.
+		v, err := s.validate("TRANSFER", EntryInput{AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt, Note: in.Note})
+		if err != nil {
+			return TransferResult{}, err
+		}
+		in.Note = v.Note
+		if in.FromEnvelopeID == in.ToEnvelopeID {
+			return TransferResult{}, ErrSameSourceAndTarget
+		}
 		demo, err := begin(ctx, q, userID)
 		if err != nil {
 			return TransferResult{}, err
@@ -105,15 +106,16 @@ type AccountTransferInput struct {
 
 // AccountTransfer moves money between two accounts of the same currency.
 func (s *Service) AccountTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in AccountTransferInput) (TransferResult, error) {
-	v, err := s.validate("TRANSFER", EntryInput{AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt, Note: in.Note})
-	if err != nil {
-		return TransferResult{}, err
-	}
-	in.Note = v.Note
-	if in.FromAccountID == in.ToAccountID {
-		return TransferResult{}, fmt.Errorf("ledger: account transfer: %w", ErrSameSourceAndTarget)
-	}
 	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (TransferResult, error) {
+		// Validated inside Run, so a stored key answers first: a replay must not fail on a moved clock.
+		v, err := s.validate("TRANSFER", EntryInput{AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt, Note: in.Note})
+		if err != nil {
+			return TransferResult{}, err
+		}
+		in.Note = v.Note
+		if in.FromAccountID == in.ToAccountID {
+			return TransferResult{}, ErrSameSourceAndTarget
+		}
 		demo, err := begin(ctx, q, userID)
 		if err != nil {
 			return TransferResult{}, err
