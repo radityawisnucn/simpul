@@ -52,6 +52,8 @@ class PocketView {
   final int balanceMinor;
   final int freeFundsMinor;
   final List<BudgetView> budgets;
+
+  String get key => id ?? name;
 }
 
 class WalletView {

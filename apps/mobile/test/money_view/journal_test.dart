@@ -85,6 +85,7 @@ Entry _entry({Place? from, Place? to, int amount = 100000}) => Entry(
 );
 
 void main() {
+  _byIdTests();
   test('spending lowers the Pocket, its Wallet and the Budget', () {
     final after = applyEntry(_view, _entry(from: _harianMakan));
     final jago = after.wallets.first;
@@ -174,5 +175,75 @@ void main() {
       ),
       EntryError.place,
     );
+  });
+}
+
+void _byIdTests() {
+  // Two Pockets of one name and a Budget renamed on another device: only the
+  // ids tell them apart.
+  const view = MoneyView(
+    currency: 'IDR',
+    freeFundsMinor: 0,
+    budgets: [],
+    wallets: [
+      WalletView(
+        id: 'w1',
+        institutionCode: 'jago',
+        institutionName: 'Jago',
+        name: 'Utama',
+        currency: 'IDR',
+        budgeted: true,
+        balanceMinor: 300000,
+        freeFundsMinor: 0,
+        pockets: [
+          PocketView(
+            id: 'p1',
+            name: 'Harian',
+            balanceMinor: 100000,
+            freeFundsMinor: 0,
+            budgets: [
+              BudgetView(
+                id: 'e1',
+                name: 'Makan',
+                remainingMinor: 100000,
+                limitMinor: 100000,
+              ),
+            ],
+          ),
+          PocketView(
+            id: 'p2',
+            name: 'Harian',
+            balanceMinor: 200000,
+            freeFundsMinor: 0,
+            budgets: [
+              BudgetView(
+                id: 'e1',
+                name: 'Makan',
+                remainingMinor: 200000,
+                limitMinor: 200000,
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+
+  test('a place names its Pocket and Budget by id', () {
+    final next = applyEntry(
+      view,
+      const Entry(
+        from: (walletId: 'w1', pocket: 'p2', budget: 'e1'),
+        amountMinor: 50000,
+        title: 'Kopi',
+        detail: '',
+      ),
+    );
+
+    final [p1, p2] = next.wallets.single.pockets;
+    expect(p1.balanceMinor, 100000);
+    expect(p2.balanceMinor, 150000);
+    expect(p2.budgets.single.remainingMinor, 150000);
+    expect(next.transactions.single.budget, 'e1');
   });
 }

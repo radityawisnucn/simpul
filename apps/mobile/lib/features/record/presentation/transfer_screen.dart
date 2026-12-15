@@ -57,7 +57,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
     Place placeOf(Account a, String? budget) => (
       walletId: a.walletId,
       pocket: a.pocket,
-      budget: a.budgeted && a.budgets.any((b) => b.name == budget)
+      budget: a.budgeted && a.budgets.any((b) => b.key == budget)
           ? budget
           : null,
     );
@@ -73,8 +73,11 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
 
     String money(int minor) =>
         formatMoney(minor, source.currency, l10n.localeName);
+    String budgetName(Account a, Place p) => p.budget == null
+        ? l10n.freeFunds
+        : a.budgets.firstWhere((b) => b.key == p.budget).name;
     String cellName(Account a, Place p) =>
-        a.budgeted ? p.budget ?? l10n.freeFunds : a.label;
+        a.budgeted ? budgetName(a, p) : a.label;
     final sameAccount =
         from.walletId == to.walletId && from.pocket == to.pocket;
     final amount = evaluate(_keys);
@@ -113,7 +116,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
       if (!a.budgeted) return a.balanceMinor;
       return p.budget == null
           ? a.freeFundsMinor
-          : a.budgets.firstWhere((b) => b.name == p.budget).remainingMinor;
+          : a.budgets.firstWhere((b) => b.key == p.budget).remainingMinor;
     }
 
     Widget amountText() => Semantics(
@@ -223,7 +226,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                   setState(() => onPicked(placeOf(next, p.budget)));
                 }),
                 if (a.budgeted)
-                  pick(budgetId, p.budget ?? l10n.freeFunds, () async {
+                  pick(budgetId, budgetName(a, p), () async {
                     final next = await pickBudget(context, a);
                     if (next == null || !mounted) return;
                     setState(() => onPicked(placeOf(a, next.budget)));
