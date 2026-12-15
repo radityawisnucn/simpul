@@ -77,7 +77,7 @@ Branch: `tkt-07-connect-api`, from `tkt-14-sync` (= PR #16 branch, which contain
 **Interfaces:**
 - Produces: `func (s *Service) UpdateProfile(ctx context.Context, userID uuid.UUID, in ProfileUpdate) (Profile, error)` with `ProfileUpdate{DisplayName *string; Locale *string; Timezone *string; IncomeFrequency *string; IncomeAnchor *time.Time}`; `PATCH /me` returns the `Me` body of `GET /auth/me`. Only the fields present change. `baseCurrency` is not patchable here (set by `complete`).
 
-- [ ] **Step 1: Failing tests:** locale `en` persists and `GET /auth/me` shows it; `fr` → 400 field `locale`; timezone `Asia/Jakarta` ok, `Mars/Base` → 400 field `timezone`; `incomeFrequency` DAILY clears the anchor, WEEKLY/BIWEEKLY/MONTHLY without an anchor → 400 field `incomeAnchor`; empty body → 200 unchanged; display name trimmed, 1 to 40 runes; works for a demo user and before onboarding; 401 without a token.
+- [ ] **Step 1: Failing tests:** locale `en` persists and `GET /auth/me` shows it; `fr` → 400 field `locale`; timezone `Asia/Jakarta` ok, `Mars/Base` → 400 field `timezone`; `incomeFrequency` DAILY clears the anchor, WEEKLY/BIWEEKLY/MONTHLY without an anchor → 400 field `incomeAnchor`; empty body → 200 unchanged; display name trimmed, 1 to 60 runes (same as register); works for a demo user and before onboarding; 401 without a token.
 - [ ] **Step 2: Run** the focused tests → FAIL.
 - [ ] **Step 3: Implement** (contract, `make generate`, sqlc query, service, handler).
 - [ ] **Step 4: Run** `go test ./... && golangci-lint run` → PASS.
