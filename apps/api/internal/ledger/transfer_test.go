@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -275,6 +277,72 @@ func TestAccountTransfer_PocketToPocket(t *testing.T) {
 
 	if balance(t, pool, a) != 30_000 || balance(t, pool, b) != 50_000 {
 		t.Error("balances wrong")
+	}
+	wantClean(t, pool)
+}
+
+func TestAccountTransfer_OverdrawnSourceCellWarns(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	jago, bca := newAccount(t, pool, user, true), newAccount(t, pool, user, true)
+	food := newEnvelope(t, pool, user)
+	if _, err := svc.Income(ctx, user, noKey, entry(jago, 100_000)); err != nil {
+		t.Fatal(err)
+	}
+
+	in := acctTransfer(jago, bca, 50_000)
+	in.FromEnvelopeID = &food
+	res, err := svc.AccountTransfer(ctx, user, noKey, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(res.Warnings, []string{ledger.WarningCellOverspent}) {
+		t.Errorf("warnings = %v", res.Warnings)
+	}
+	if cell(t, pool, jago, food) != -50_000 || balance(t, pool, jago) != 50_000 || cell(t, pool, bca, food) != 50_000 {
+		t.Error("cell or balance wrong")
+	}
+	wantClean(t, pool)
+}
+
+// TC-API-040: transfers that cross each other lock accounts in ascending id order and never deadlock.
+func TestAccountTransfer_CrossedTransfersNeitherDeadlockNorLeak(t *testing.T) {
+	svc, pool := setup(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	user := newUser(t, pool, false)
+	accts := []uuid.UUID{newAccount(t, pool, user, true), newAccount(t, pool, user, true), newAccount(t, pool, user, true)}
+	for _, a := range accts {
+		if _, err := svc.Income(ctx, user, noKey, entry(a, 1_000_000)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ring := [][2]int{{0, 1}, {1, 0}, {1, 2}, {2, 1}, {2, 0}, {0, 2}}
+
+	var wg sync.WaitGroup
+	for i := range 100 {
+		wg.Go(func() {
+			p := ring[i%len(ring)]
+			amount := int64(10_000 + (i*3_900)%390_001)
+			_, err := svc.AccountTransfer(ctx, user, noKey, acctTransfer(accts[p[0]], accts[p[1]], amount))
+			if err != nil && !errors.Is(err, ledger.ErrInsufficientFunds) {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+
+	var sum int64
+	for _, a := range accts {
+		b := balance(t, pool, a)
+		if b < 0 {
+			t.Errorf("account %s balance = %d", a, b)
+		}
+		sum += b
+	}
+	if sum != 3_000_000 {
+		t.Errorf("sum of balances = %d, want 3000000", sum)
 	}
 	wantClean(t, pool)
 }
