@@ -32,7 +32,7 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 | **TKT-11** (berikutnya) | Transfers: transfer Budget, transfer antar akun satu mata uang, review sheet, tes konkurensi (100 goroutine) dan properti (1.000 operasi acak). Sedang dikerjakan di branch `tkt-11-transfers` | L |
 | TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018; tur produk di TKT-34), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini | L |
 
-TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09 (PR #13). Tiket berikutnya setelah PR #13 dan #14 di-merge: TKT-07. Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
+TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09 (PR #13). Setelah TKT-11: TKT-07. Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
 ## Keputusan penting yang perlu diingat
 
@@ -154,7 +154,14 @@ Ditunda dengan sengaja:
 
 ## TKT-10: yang perlu kamu review, dan yang ditunda
 
-Branch `tkt-10-ledger-core` (dari `tkt-09-envelopes`), belum di-push. `make lint test` lulus di Mac pada 2026-12-15 (API dan Flutter). Rencana: `docs/superpowers/plans/2026-12-15-tkt-10-ledger-core.md`. Pilihan default ada di D-72 (koreksi kalau tidak cocok).
+Branch `tkt-10-ledger-core` (dari `tkt-09-envelopes`), PR #14 (terbuka). `make lint test` lulus di Mac pada 2026-12-15 (API dan Flutter). Rencana: `docs/superpowers/plans/2026-12-15-tkt-10-ledger-core.md`. Pilihan default ada di D-72 (koreksi kalau tidak cocok).
+
+Yang berubah 2026-12-15 (follow-up review PR #13/#14):
+
+- Pilihan default TKT-10 dinomori ulang menjadi D-72 setelah merge `main` (D-71 dipakai ADR-0018/0019).
+- `Idempotency-Key` berisi UUID nol (`00000000-...`) ditolak 400 `VALIDATION_FAILED`; sebelumnya dianggap "tanpa kunci" sehingga replay tidak terlindungi.
+- Validasi income, expense dan create akun pindah ke dalam `idempotency.Run`: kunci yang sudah tersimpan dijawab dulu (replay 201, atau 422 `IDEMPOTENCY_KEY_REUSED` untuk body lain walau tidak valid, TC-API-024).
+- Hanya Pocket aktif yang membuat Wallet menjadi induk (keputusan owner, D-72 nomor 9, BR-48, INV-9). Wallet yang semua Pocket-nya diarsipkan kembali menerima posting dan menampilkan saldonya sendiri; Pocket baru di Wallet itu memindahkan isinya dalam satu jurnal ACCOUNT_TRANSFER. Belum ada unarchive; kalau nanti dibuat, unarchive Pocket di bawah Wallet berisi dijawab 409 `ACCOUNT_NOT_EMPTY`.
 
 Review baris demi baris:
 
