@@ -18,25 +18,27 @@ type AllocationLine struct {
 // Allocate moves money from Free Funds into envelopes on one account in a single ALLOCATION journal
 // (BR-04): one negative Free Funds posting for the total and one positive posting per line. The
 // account balance does not change. The caller's transaction holds the account's lock (or owns the
-// row), as for OpenBalance; this helper opens none. The caller must roll back on any error:
+// row) and holds the user lock when demo is true (insertJournal's demo count relies on it), as for
+// OpenBalance; this helper opens no transaction. The caller must roll back on any error:
 // ErrInsufficientFunds is found after the journal and the Free Funds posting are written.
 // Free Funds may not go below zero here, although BR-03 lets a cell go negative in general.
 func Allocate(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool, a store.Account, lines []AllocationLine, at time.Time) error {
 	if len(lines) == 0 {
 		return nil
 	}
+	if a.IsArchived {
+		return ErrArchived
+	}
 	ff, err := q.GetFreeFundsID(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("get free funds: %w", err)
 	}
 	seen := make(map[uuid.UUID]bool, len(lines))
-	var total int64
 	for _, l := range lines {
 		if l.AmountMinor < 1 || l.AmountMinor > MaxAmountMinor || l.EnvelopeID == ff || seen[l.EnvelopeID] {
 			return ErrInvalidAllocation
 		}
 		seen[l.EnvelopeID] = true
-		total += l.AmountMinor
 	}
 	has, err := q.AccountHasActivePockets(ctx, store.AccountHasActivePocketsParams{UserID: userID, ParentAccountID: &a.ID})
 	if err != nil {
@@ -45,10 +47,13 @@ func Allocate(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool
 	if has {
 		return ErrAccountHasPockets
 	}
+	var total int64
 	for i := range lines {
 		if _, err := envelopeFor(ctx, q, userID, a, &lines[i].EnvelopeID); err != nil {
 			return err
 		}
+		// Cannot overflow: every line passed envelopeFor, so the lines are distinct live Budgets (at most 30 per user).
+		total += lines[i].AmountMinor
 	}
 	j, err := insertJournal(ctx, q, userID, demo, "ALLOCATION", at, nil)
 	if err != nil {

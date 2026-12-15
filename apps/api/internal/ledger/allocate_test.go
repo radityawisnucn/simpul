@@ -3,6 +3,7 @@ package ledger_test
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/google/uuid"
@@ -55,15 +56,31 @@ func TestAllocate_MovesFreeFundsIntoEnvelopesInOneJournal(t *testing.T) {
 	if balance(t, pool, acc) != 1_000_000 {
 		t.Errorf("balance = %d, want unchanged", balance(t, pool, acc))
 	}
-	var typ string
-	var n int
-	var sum int64
-	if err := pool.QueryRow(context.Background(), `SELECT j.type, count(p.id), sum(p.amount_minor)::bigint FROM journal_entries j
-		JOIN postings p ON p.journal_id = j.id WHERE j.user_id = $1 AND j.type = 'ALLOCATION' GROUP BY j.id, j.type`, user).Scan(&typ, &n, &sum); err != nil {
+	if n := mustScan[int](t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = 'ALLOCATION'`, user); n != 1 {
+		t.Fatalf("%d allocation journals, want 1", n)
+	}
+	rows, err := pool.Query(context.Background(), `SELECT p.envelope_id, p.amount_minor, p.currency FROM postings p
+		JOIN journal_entries j ON j.id = p.journal_id WHERE j.user_id = $1 AND j.type = 'ALLOCATION' ORDER BY p.amount_minor`, user)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if n != 3 || sum != 0 {
-		t.Errorf("journal has %d postings summing to %d, want 3 and 0", n, sum)
+	defer rows.Close()
+	type posting struct {
+		Envelope uuid.UUID
+		Amount   int64
+		Currency string
+	}
+	var got []posting
+	for rows.Next() {
+		var p posting
+		if err := rows.Scan(&p.Envelope, &p.Amount, &p.Currency); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, p)
+	}
+	want := []posting{{ff, -500_000, "IDR"}, {savings, 200_000, "IDR"}, {food, 300_000, "IDR"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("postings = %+v, want %+v", got, want)
 	}
 	wantClean(t, pool)
 }
@@ -91,6 +108,8 @@ func TestAllocate_RefusesBadInput(t *testing.T) {
 	user, other := newUser(t, pool, false), newUser(t, pool, false)
 	acc := fundedAccount(t, svc, pool, user, 1_000_000)
 	tracking := newAccount(t, pool, user, false)
+	archivedAcc := newAccount(t, pool, user, true)
+	mustExec(t, pool, `UPDATE accounts SET is_archived = true WHERE id = $1`, archivedAcc)
 	wallet := newAccount(t, pool, user, true)
 	newPocket(t, pool, user, wallet)
 	food, archived, foreign, ff := newEnvelope(t, pool, user), newEnvelope(t, pool, user), newEnvelope(t, pool, other), freeFunds(t, pool, user)
@@ -105,6 +124,7 @@ func TestAllocate_RefusesBadInput(t *testing.T) {
 		{"archived envelope", acc, []ledger.AllocationLine{line(archived, 1)}, ledger.ErrArchived},
 		{"foreign envelope", acc, []ledger.AllocationLine{line(foreign, 1)}, ledger.ErrNotFound},
 		{"unknown envelope", acc, []ledger.AllocationLine{line(uuid.New(), 1)}, ledger.ErrNotFound},
+		{"archived account", archivedAcc, []ledger.AllocationLine{line(food, 1)}, ledger.ErrArchived},
 		{"tracking account", tracking, []ledger.AllocationLine{line(food, 1)}, ledger.ErrEnvelopeNotAllowed},
 		{"wallet with pockets", wallet, []ledger.AllocationLine{line(food, 1)}, ledger.ErrAccountHasPockets},
 		{"zero amount", acc, []ledger.AllocationLine{line(food, 0)}, ledger.ErrInvalidAllocation},
