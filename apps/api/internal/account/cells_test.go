@@ -74,8 +74,8 @@ func TestArchiveAndToggle_NeedZeroCells(t *testing.T) {
 	}
 }
 
-// INV-9: a Wallet that takes its first Pocket must hold nothing, in cells too.
-func TestCreatePocket_NeedsEmptyWalletCells(t *testing.T) {
+// INV-9: a Wallet that takes its first Pocket keeps nothing, in cells too: they move even when the balance is zero.
+func TestCreatePocket_MovesWalletCellsOfZeroBalance(t *testing.T) {
 	svc, pool := setup(t)
 	uid := newUser(t, pool, false, "IDR")
 	ctx := context.Background()
@@ -85,9 +85,15 @@ func TestCreatePocket_NeedsEmptyWalletCells(t *testing.T) {
 	}
 	cells(t, pool, uid, a.ID)
 
-	_, err = svc.Create(ctx, uid, account.CreateInput{Name: "Harian", ParentID: &a.ID})
-	if !errors.Is(err, account.ErrAccountNotEmpty) {
-		t.Fatalf("err = %v, want ErrAccountNotEmpty", err)
+	p, err := svc.Create(ctx, uid, account.CreateInput{Name: "Harian", ParentID: &a.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mustScan[int](t, pool, `SELECT count(*) FROM account_envelope_balances WHERE account_id = $1 AND balance_minor <> 0`, a.ID) != 0 {
+		t.Error("the Wallet keeps a non-zero cell")
+	}
+	if mustScan[int](t, pool, `SELECT count(*) FROM account_envelope_balances WHERE account_id = $1 AND balance_minor <> 0`, p.ID) != 2 {
+		t.Error("the Pocket did not receive both cells")
 	}
 }
 

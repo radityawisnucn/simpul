@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
-	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
@@ -68,6 +69,10 @@ type CreateInput struct {
 	Currency        string
 	IsBudgeted      *bool
 	Color           *string
+	// OpeningBalanceMinor above zero posts an OPENING_BALANCE journal on the new account.
+	OpeningBalanceMinor int64
+	// Key makes the create safe to retry; the zero Key means no idempotency (internal callers).
+	Key idempotency.Key
 }
 
 type Service struct {
@@ -89,70 +94,16 @@ func toAccount(row store.Account) Account {
 	}
 }
 
-// Create adds a Wallet, or a Pocket when in.ParentID is set (BR-11, BR-41, BR-48).
+// Create adds a Wallet, or a Pocket when in.ParentID is set (BR-11, BR-41, BR-48). The first Pocket of
+// a funded Wallet takes over the Wallet's money in one journal (ADR-0020); an opening balance is a
+// journal on the new account. Both run in this transaction, so a failed journal leaves no account.
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Account, error) {
 	in, err := validateCreate(in)
 	if err != nil {
 		return Account{}, err
 	}
-
-	var out Account
-	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		// The user row lock serialises the limit check across concurrent creates.
-		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
-			return fmt.Errorf("lock user: %w", err)
-		}
-		user, err := q.GetUserByID(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("get user: %w", err)
-		}
-		params := store.InsertAccountParams{UserID: userID, Name: in.Name}
-		if in.ParentID != nil {
-			parent, err := lockParent(ctx, q, userID, *in.ParentID)
-			if err != nil {
-				return err
-			}
-			params.ParentAccountID = in.ParentID
-			params.Type = parent.Type
-			params.InstitutionCode = parent.InstitutionCode
-			params.InstitutionName = parent.InstitutionName
-			params.Currency = parent.Currency
-			params.IsBudgeted = parent.IsBudgeted
-			params.Color = parent.Color
-		} else {
-			if *in.IsBudgeted && in.Currency != user.BaseCurrency {
-				return ErrCurrencyMismatch
-			}
-			params.Type = in.Type
-			params.InstitutionCode = in.InstitutionCode
-			params.InstitutionName = in.InstitutionName
-			params.Currency = in.Currency
-			params.IsBudgeted = *in.IsBudgeted
-			params.Color = DefaultColor
-		}
-		if in.Color != nil {
-			params.Color = *in.Color
-		}
-
-		// Counted after the parent lookup, so another user's parent id answers 404, not 409.
-		limit := int64(LimitUser)
-		if user.IsDemo {
-			limit = LimitDemo
-		}
-		n, err := q.CountActiveAccounts(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("count accounts: %w", err)
-		}
-		if n >= limit {
-			return ErrLimitReached
-		}
-
-		row, err := q.InsertAccount(ctx, params)
-		if err != nil {
-			return err
-		}
-		out = toAccount(row)
-		return nil
+	out, err := idempotency.Run(ctx, s.pool, userID, in.Key, func(q *store.Queries) (Account, error) {
+		return create(ctx, q, userID, in)
 	})
 	if isNameTaken(err) {
 		return Account{}, ErrNameTaken
@@ -163,7 +114,77 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	return out, nil
 }
 
+func create(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput) (Account, error) {
+	// The user row lock serialises the limit check across concurrent creates.
+	if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
+		return Account{}, fmt.Errorf("lock user: %w", err)
+	}
+	user, err := q.GetUserByID(ctx, userID)
+	if err != nil {
+		return Account{}, fmt.Errorf("get user: %w", err)
+	}
+	params := store.InsertAccountParams{UserID: userID, Name: in.Name}
+	var parent store.Account
+	if in.ParentID != nil {
+		parent, err = lockParent(ctx, q, userID, *in.ParentID)
+		if err != nil {
+			return Account{}, err
+		}
+		params.ParentAccountID = in.ParentID
+		params.Type = parent.Type
+		params.InstitutionCode = parent.InstitutionCode
+		params.InstitutionName = parent.InstitutionName
+		params.Currency = parent.Currency
+		params.IsBudgeted = parent.IsBudgeted
+		params.Color = parent.Color
+	} else {
+		if *in.IsBudgeted && in.Currency != user.BaseCurrency {
+			return Account{}, ErrCurrencyMismatch
+		}
+		params.Type = in.Type
+		params.InstitutionCode = in.InstitutionCode
+		params.InstitutionName = in.InstitutionName
+		params.Currency = in.Currency
+		params.IsBudgeted = *in.IsBudgeted
+		params.Color = DefaultColor
+	}
+	if in.Color != nil {
+		params.Color = *in.Color
+	}
+
+	// Counted after the parent lookup, so another user's parent id answers 404, not 409.
+	limit := int64(LimitUser)
+	if user.IsDemo {
+		limit = LimitDemo
+	}
+	n, err := q.CountActiveAccounts(ctx, userID)
+	if err != nil {
+		return Account{}, fmt.Errorf("count accounts: %w", err)
+	}
+	if n >= limit {
+		return Account{}, ErrLimitReached
+	}
+
+	row, err := q.InsertAccount(ctx, params)
+	if err != nil {
+		return Account{}, err
+	}
+	at := time.Now()
+	if in.ParentID != nil {
+		if row.BalanceMinor, err = ledger.MoveToPocket(ctx, q, userID, user.IsDemo, parent, row, at); err != nil {
+			return Account{}, err
+		}
+	}
+	if in.OpeningBalanceMinor > 0 {
+		if row.BalanceMinor, err = ledger.OpenBalance(ctx, q, userID, user.IsDemo, row, in.OpeningBalanceMinor, at); err != nil {
+			return Account{}, err
+		}
+	}
+	return toAccount(row), nil
+}
+
 // lockParent locks the Wallet and its Pockets in id order and checks it can take a new Pocket.
+// What the Wallet holds is not checked here: create moves it into the new Pocket.
 func lockParent(ctx context.Context, q *store.Queries, userID, parentID uuid.UUID) (store.Account, error) {
 	rows, err := q.LockAccountTree(ctx, store.LockAccountTreeParams{UserID: userID, ID: parentID})
 	if err != nil {
@@ -178,15 +199,6 @@ func lockParent(ctx context.Context, q *store.Queries, userID, parentID uuid.UUI
 			return store.Account{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: "parentAccountId", Code: "NOT_A_WALLET"}}}
 		case r.IsArchived:
 			return store.Account{}, ErrArchived
-		case r.BalanceMinor != 0:
-			return store.Account{}, ErrAccountNotEmpty
-		}
-		used, err := q.AccountHasNonZeroCell(ctx, store.AccountHasNonZeroCellParams{UserID: userID, AccountID: parentID})
-		if err != nil {
-			return store.Account{}, fmt.Errorf("check parent cells: %w", err)
-		}
-		if used {
-			return store.Account{}, ErrAccountNotEmpty
 		}
 		return r, nil
 	}
@@ -200,6 +212,9 @@ func validateCreate(in CreateInput) (CreateInput, error) {
 
 	in.Name = checkName(in.Name, bad)
 	checkColor(in.Color, bad)
+	if in.OpeningBalanceMinor < 0 || in.OpeningBalanceMinor > ledger.MaxAmountMinor {
+		bad("openingBalanceMinor", "INVALID")
+	}
 
 	if in.ParentID != nil {
 		if in.Type != "" {

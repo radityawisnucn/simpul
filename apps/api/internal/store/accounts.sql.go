@@ -11,26 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const accountHasNonZeroCell = `-- name: AccountHasNonZeroCell :one
-SELECT EXISTS (
-  SELECT 1 FROM account_envelope_balances
-  WHERE user_id = $1 AND account_id = $2 AND balance_minor <> 0
-)
-`
-
-type AccountHasNonZeroCellParams struct {
-	UserID    uuid.UUID
-	AccountID uuid.UUID
-}
-
-// The account's own cells only: a Pocket's money does not count against its Wallet (INV-9).
-func (q *Queries) AccountHasNonZeroCell(ctx context.Context, arg AccountHasNonZeroCellParams) (bool, error) {
-	row := q.db.QueryRow(ctx, accountHasNonZeroCell, arg.UserID, arg.AccountID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
-}
-
 const accountTreeHasNonZeroCell = `-- name: AccountTreeHasNonZeroCell :one
 SELECT EXISTS (
   SELECT 1 FROM account_envelope_balances c
