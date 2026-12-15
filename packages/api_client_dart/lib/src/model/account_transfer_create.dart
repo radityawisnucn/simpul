@@ -14,7 +14,7 @@ part 'account_transfer_create.g.dart';
 /// * [fromAccountId] 
 /// * [fromEnvelopeId] - Budgeted source only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
 /// * [toAccountId] 
-/// * [toEnvelopeId] - Budgeted target only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+/// * [toEnvelopeId] - Budgeted target only (400 ENVELOPE_NOT_ALLOWED on a tracking account). When absent (BR-14, D-73) the source Budget if both accounts are budgeted, Free Funds if only the target is budgeted, none on a tracking target.
 /// * [amountMinor] 
 /// * [occurredAt] - Between five years ago and five minutes from now.
 /// * [note] 
@@ -30,7 +30,7 @@ abstract class AccountTransferCreate implements Built<AccountTransferCreate, Acc
   @BuiltValueField(wireName: r'toAccountId')
   String get toAccountId;
 
-  /// Budgeted target only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+  /// Budgeted target only (400 ENVELOPE_NOT_ALLOWED on a tracking account). When absent (BR-14, D-73) the source Budget if both accounts are budgeted, Free Funds if only the target is budgeted, none on a tracking target.
   @BuiltValueField(wireName: r'toEnvelopeId')
   String? get toEnvelopeId;
 
