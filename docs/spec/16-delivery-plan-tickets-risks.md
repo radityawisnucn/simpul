@@ -12,7 +12,7 @@ Vertical slices: each ticket cuts through database, API, app and tests and is de
 | --- | --- | --- | --- | --- |
 | M0 | Spec frozen (this pack) and design system | 00 | 30 | 2026-12-15 |
 | M1 | Walking skeleton running locally and checked in CI (hosting deferred, D-54) | 01, 02 | 30 | 2027-01-08 |
-| M2 | Auth (email, Google, OTP, delete), demo, onboarding (7 steps) | 03 to 07 | 80 | 2027-01-31 |
+| M2 | Auth (email, Google, OTP, delete), demo, onboarding (6 steps) and product tour | 03 to 07, 34 | 80 | 2027-01-31 |
 | M3 | Accounts, envelopes and cells, ledger core, transfers, edit, void, adjust, history | 08 to 13 | 110 | 2027-03-07 |
 | M4 | Budget periods, Home, allocation, recurring, reports, demo sample data, quick text, CSV export | 14 to 18, 31 to 33 | 96 | 2027-04-15 |
 | M5 | FX job and FX transfers, wealth, cards | 19 to 21 | 70 | 2027-04-30 |
@@ -33,7 +33,7 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-04 | Google Sign-In | 03 | Google on Android and web, automatic linking, set password | M |
 | TKT-05 | Password reset and account deletion | 03 | OTP by Resend, reset, change password, delete account with purge flag | M |
 | TKT-06 | Demo workspace | 03 | demo start, hourly purge, demo start rate limit (BR-41 limits land with each table's ticket) | S |
-| TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 7-step wizard, atomic complete, route guards, draft persistence; checks `institutionCode` against the catalog on account create | L |
+| TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 6-step setup wizard in the ADR-0020 order (language and currency, payday, Wallets, Pockets, Budgets per Pocket, review) with the Limit, Bill and Saving types (ADR-0018), atomic complete, route guards, draft persistence; checks `institutionCode` against the catalog on account create | L |
 | TKT-08 | Accounts | 03 | Wallet and Pocket (ADR-0020, D-69): create, list grouped with Pockets nested, detail, update, budgeted toggle, archive, onboarded guard (403 ONBOARDING_REQUIRED), demo limit of 20 accounts (BR-41). Not here: opening balance (TKT-10), cells in detail (TKT-09), history (TKT-13), converted totals (TKT-19), institution catalog check (TKT-07) | M |
 | TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells; account detail gains `cells`; archive and budgeted toggle also require every cell to be zero (INV-7, BR-11); demo limit of 15 envelopes (BR-41) | M |
 | TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries; opening balance on account create; LedgerService rejects a posting to a Wallet that has Pockets (INV-9); turning a funded Wallet into one with Pockets moves its balance in one journal; demo limit of 500 journals; completes TC-API-038 "with journals" (demo purge removes an expired demo user that has journals; triggers allow the purge) | L |
@@ -61,6 +61,7 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-31 | Demo sample data | 07, 11, 16 | sample or empty choice, seeded through the ledger | M |
 | TKT-32 | Quick text entry | 10 | on-device parser (BR-47) with table tests, quick line on Add | L |
 | TKT-33 | CSV export | 13 | export endpoint and Settings action | S |
+| TKT-34 | Product tour | 07 | three-step tour on the user's own data, replay from Settings, demo sheet before a demo starts (FR-ONB-15, FR-ONB-16); account period figures in the detail header (ADR-0018 R5) are scoped here or in a later ticket | M |
 
 Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any order.
 
