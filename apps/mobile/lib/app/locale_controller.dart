@@ -20,11 +20,17 @@ class LocaleController extends AsyncNotifier<Locale?> {
   }
 
   Future<void> set(Locale? locale) async {
+    // A late first read must not overwrite the user's choice.
+    await future;
     final storage = ref.read(localeStorageProvider);
-    if (locale == null) {
-      await storage.delete(key: _key);
-    } else {
-      await storage.write(key: _key, value: locale.languageCode);
+    try {
+      if (locale == null) {
+        await storage.delete(key: _key);
+      } else {
+        await storage.write(key: _key, value: locale.languageCode);
+      }
+    } catch (_) {
+      // Storage can fail (keystore, web); the choice still holds for this session.
     }
     state = AsyncData(locale);
   }

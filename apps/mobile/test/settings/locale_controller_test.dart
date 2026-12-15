@@ -12,9 +12,44 @@ Future<Locale?> _load() async {
   return container.read(localeControllerProvider.future);
 }
 
-String _localeNameOf(WidgetTester tester) => AppLocalizations.of(
-  tester.element(find.byType(Scaffold).first),
-).localeName;
+String _localeNameOf(WidgetTester tester) =>
+    AppLocalizations.of(tester.element(find.byType(Scaffold).first)).localeName;
+
+class _ThrowingStorage extends FlutterSecureStorage {
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => null;
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => throw Exception('storage down');
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => throw Exception('storage down');
+}
 
 void main() {
   test('stored id is loaded', () async {
@@ -40,7 +75,24 @@ void main() {
 
     await container.read(localeControllerProvider.notifier).set(null);
     expect(await _load(), isNull);
-    expect(await const FlutterSecureStorage().containsKey(key: 'locale'), false);
+    expect(
+      await const FlutterSecureStorage().containsKey(key: 'locale'),
+      false,
+    );
+  });
+
+  test('set keeps the choice for the session when storage throws', () async {
+    final container = ProviderContainer(
+      overrides: [localeStorageProvider.overrideWithValue(_ThrowingStorage())],
+    );
+    addTearDown(container.dispose);
+    await container.read(localeControllerProvider.future);
+
+    await container
+        .read(localeControllerProvider.notifier)
+        .set(const Locale('en'));
+
+    expect(container.read(localeControllerProvider).value, const Locale('en'));
   });
 
   testWidgets('SimpulApp follows the stored choice', (tester) async {
