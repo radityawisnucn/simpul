@@ -386,7 +386,7 @@ paths:
       description: |
         A Pocket sends only `name`, `color` and `parentAccountId`; type, institution, currency and
         isBudgeted come from its Wallet. `openingBalanceMinor` above zero posts an opening balance.
-        The first Pocket of a Wallet that holds money takes that money over in one journal, so
+        A new Pocket of a Wallet that holds money takes that money over in one journal, so
         `Idempotency-Key` is always required.
       security:
         - bearerAuth: []

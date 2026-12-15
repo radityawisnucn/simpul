@@ -102,7 +102,7 @@ Pilihan default yang saya ambil (koreksi kalau tidak cocok):
 - `isBudgeted` pada Pocket ditolak (mengikuti Wallet-nya).
 - Nama Wallet unik per institusi, nama Pocket unik per Wallet.
 - `totals` per mata uang, tanpa konversi.
-- Membuat Pocket di Wallet yang sudah berisi saldo dijawab 409 `ACCOUNT_NOT_EMPTY`.
+- ~~Membuat Pocket di Wallet yang sudah berisi saldo dijawab 409 `ACCOUNT_NOT_EMPTY`.~~ Digantikan TKT-10: Pocket baru mengambil alih isi Wallet dalam satu jurnal ACCOUNT_TRANSFER.
 
 Catatan review kecil yang sengaja ditunda:
 
@@ -136,7 +136,7 @@ Review baris demi baris:
 
 - `apps/api/db/migrations/00005_envelopes.sql`: trigger `users_free_funds` (Dana Bebas untuk setiap user, jalur apa pun) dan backfill user lama.
 - `apps/api/internal/envelope/update.go`, `Archive`: urutan kunci baris user, semua akun (urut id), lalu envelope.
-- `apps/api/internal/account/service.go`, `lockParent`: Wallet yang selnya belum nol tidak boleh diberi Pocket pertama (INV-9).
+- ~~`apps/api/internal/account/service.go`, `lockParent`: Wallet yang selnya belum nol tidak boleh diberi Pocket pertama (INV-9).~~ Digantikan TKT-10: Pocket baru mengambil alih saldo dan sel Wallet (`MoveToPocket`).
 - `apps/api/internal/account/update.go`, `checkCellsEmpty`, dan pemakaiannya di `archive.go`.
 
 Ledger (TKT-10) membaca ulang `envelopes.is_archived` setelah mengunci akun, dan ada tesnya.

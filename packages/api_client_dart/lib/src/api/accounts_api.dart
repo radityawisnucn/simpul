@@ -80,7 +80,7 @@ class AccountsApi {
   }
 
   /// Create a Wallet or a Pocket
-  /// A Pocket sends only &#x60;name&#x60;, &#x60;color&#x60; and &#x60;parentAccountId&#x60;; type, institution, currency and isBudgeted come from its Wallet. &#x60;openingBalanceMinor&#x60; above zero posts an opening balance. The first Pocket of a Wallet that holds money takes that money over in one journal, so &#x60;Idempotency-Key&#x60; is always required. 
+  /// A Pocket sends only &#x60;name&#x60;, &#x60;color&#x60; and &#x60;parentAccountId&#x60;; type, institution, currency and isBudgeted come from its Wallet. &#x60;openingBalanceMinor&#x60; above zero posts an opening balance. A new Pocket of a Wallet that holds money takes that money over in one journal, so &#x60;Idempotency-Key&#x60; is always required. 
   ///
   /// Parameters:
   /// * [accountCreate] 

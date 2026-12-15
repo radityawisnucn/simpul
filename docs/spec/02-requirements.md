@@ -51,7 +51,7 @@
 | FR-ACC-05 | Toggle budgeted on or off only when the account balance is zero. | S | B A P |
 | FR-ACC-06 | Adjust balance: the user types the real balance; the system posts an ADJUSTMENT journal for the difference to the account's Free Funds cell. | M | B A P |
 | FR-ACC-07 | Archive only when every cell of the account is zero. Archived accounts accept no new postings and are hidden by default. Archiving a Wallet archives its Pockets in the same transaction. | M | B A P |
-| FR-ACC-08 | Pocket (ADR-0020, D-69): a Wallet may have Pockets, one level deep. A Pocket has a name and a color; type, institution, currency and the budgeted flag are the Wallet's. A Wallet with Pockets holds no money of its own (its balance is the sum of its Pockets). Creating the first Pocket of a Wallet that holds money moves that money, balance and every non-zero cell, into the new Pocket in one journal (TKT-10). | M | B A P |
+| FR-ACC-08 | Pocket (ADR-0020, D-69): a Wallet may have Pockets, one level deep. A Pocket has a name and a color; type, institution, currency and the budgeted flag are the Wallet's. A Wallet with active Pockets holds no money of its own (its balance is the sum of its active Pockets); archived Pockets do not count. Creating a new Pocket of a Wallet that holds money moves that money, balance and every non-zero cell, into the new Pocket in one journal (TKT-10). | M | B A P |
 
 **ENV (envelopes)**
 

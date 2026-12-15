@@ -742,6 +742,38 @@ func TestCreate_PocketOnAWalletWhosePocketsAreArchivedMovesTheMoney(t *testing.T
 	wantReconciled(t, pool)
 }
 
+// One active Pocket is enough to keep the Wallet a parent; its balance is the active Pocket's only.
+func TestWalletWithAnArchivedAndAnActivePocket(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, true, 0)
+	old := mustPocket(t, svc, uid, w.ID, "Lama")
+	if err := svc.Archive(ctx, uid, old.ID); err != nil {
+		t.Fatal(err)
+	}
+	p, err := svc.Create(ctx, uid, account.CreateInput{Name: "Baru", ParentID: &w.ID, OpeningBalanceMinor: 7_000})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = ledger.NewService(pool, time.Now).Income(ctx, uid, idempotency.Key{},
+		ledger.EntryInput{AccountID: w.ID, AmountMinor: 1_000, OccurredAt: time.Now()})
+	if !errors.Is(err, ledger.ErrAccountHasPockets) {
+		t.Errorf("income on the Wallet err = %v, want ErrAccountHasPockets", err)
+	}
+	for _, includeArchived := range []bool{false, true} {
+		l, err := svc.List(ctx, uid, includeArchived)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := l.Groups[0].Accounts[0].Balance.AmountMinor; got != p.Balance.AmountMinor || got != 7_000 {
+			t.Errorf("list (archived %v): wallet balance = %d, want 7000", includeArchived, got)
+		}
+	}
+	wantReconciled(t, pool)
+}
+
 func TestCreate_PocketOnAnEmptyWalletOrASecondPocketWritesNoJournal(t *testing.T) {
 	svc, pool := setup(t)
 	ctx := context.Background()
