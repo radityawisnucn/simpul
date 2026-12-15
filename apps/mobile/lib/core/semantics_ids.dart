@@ -64,6 +64,10 @@ abstract final class SemanticsIds {
   static const moreCardsButton = 'more.cards.button';
   static const moreSettingsButton = 'more.settings.button';
   static const settingsBackButton = 'settings.back.button';
+  static const settingsLanguageButton = 'settings.language.button';
+  static const settingsLanguageSystemOption = 'settingsLanguage.system.option';
+  static const settingsLanguageIdOption = 'settingsLanguage.id.option';
+  static const settingsLanguageEnOption = 'settingsLanguage.en.option';
   static const settingsPasswordButton = 'settings.password.button';
   static const settingsPasswordBackButton = 'settingsPassword.back.button';
   static const settingsPasswordCurrentToggle =

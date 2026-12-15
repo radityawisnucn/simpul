@@ -72,6 +72,7 @@ void main() {
       'Kamu',
       'Profil',
       'Rani',
+      'Bahasa',
       'Data',
       'Ubah kata sandi',
       'Keluar',
@@ -80,7 +81,6 @@ void main() {
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
-    expect(find.text('Bahasa'), findsNothing);
   });
 
   testWidgets('a demo user cannot reach the password screen', (tester) async {

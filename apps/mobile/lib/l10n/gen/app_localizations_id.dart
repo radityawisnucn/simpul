@@ -674,6 +674,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsProfile => 'Profil';
 
   @override
+  String get settingsLanguage => 'Bahasa';
+
+  @override
+  String get languageSystem => 'Ikuti perangkat';
+
+  @override
+  String get languageIndonesian => 'Bahasa Indonesia';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
   String get settingsData => 'Data';
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/locale_controller.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -19,6 +20,7 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final me = ref.watch(sessionControllerProvider).value;
     // Demo users cannot change a password or delete (BR-42, 403).
+    final chosen = ref.watch(localeControllerProvider).value;
     final ownsAccount = me != null && !me.isDemo;
 
     Widget section(String text) => Padding(
@@ -39,6 +41,16 @@ class SettingsScreen extends ConsumerWidget {
         RowCard(
           children: [
             NavRow(label: l10n.settingsProfile, value: me?.displayName ?? ''),
+            NavRow(
+              id: SemanticsIds.settingsLanguageButton,
+              label: l10n.settingsLanguage,
+              value: _languageName(l10n, chosen),
+              onTap: () => showModalBottomSheet<void>(
+                context: context,
+                showDragHandle: true,
+                builder: (_) => const _LanguageSheet(),
+              ),
+            ),
           ],
         ),
         section(l10n.settingsData),
@@ -78,6 +90,60 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+String _languageName(AppLocalizations l10n, Locale? locale) =>
+    switch (locale?.languageCode) {
+      'id' => l10n.languageIndonesian,
+      'en' => l10n.languageEnglish,
+      _ => l10n.languageSystem,
+    };
+
+class _LanguageSheet extends ConsumerWidget {
+  const _LanguageSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final chosen = ref.watch(localeControllerProvider).value;
+    final options = [
+      (null, l10n.languageSystem, SemanticsIds.settingsLanguageSystemOption),
+      (
+        const Locale('id'),
+        l10n.languageIndonesian,
+        SemanticsIds.settingsLanguageIdOption,
+      ),
+      (
+        const Locale('en'),
+        l10n.languageEnglish,
+        SemanticsIds.settingsLanguageEnOption,
+      ),
+    ];
+    return SafeArea(
+      child: RadioGroup<Locale?>(
+        groupValue: chosen,
+        onChanged: (value) {
+          ref.read(localeControllerProvider.notifier).set(value);
+          Navigator.of(context).pop();
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (locale, name, id) in options)
+              Semantics(
+                container: true,
+                identifier: id,
+                child: RadioListTile<Locale?>(
+                  value: locale,
+                  title: Text(name),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

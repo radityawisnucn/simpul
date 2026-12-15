@@ -706,6 +706,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsProfile => 'Profile';
 
   @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get languageSystem => 'Follow device';
+
+  @override
+  String get languageIndonesian => 'Bahasa Indonesia';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
   String get settingsData => 'Data';
 
   @override
