@@ -102,19 +102,26 @@ func toAccount(row store.Account) Account {
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Account, error) {
 	out, err := idempotency.Run(ctx, s.pool, userID, in.Key, func(q *store.Queries) (Account, error) {
 		// Validated inside Run, so a stored key answers first (replay or 422).
-		in, err := validateCreate(in)
+		in, err := ValidateCreate(in)
 		if err != nil {
 			return Account{}, err
 		}
-		return create(ctx, q, userID, in)
+		return CreateTx(ctx, q, userID, in)
 	})
-	if isNameTaken(err) {
-		return Account{}, ErrNameTaken
-	}
 	if err != nil {
 		return Account{}, fmt.Errorf("account: create: %w", err)
 	}
 	return out, nil
+}
+
+// CreateTx is Create inside the caller's transaction, which must roll back on any error.
+// in must have passed ValidateCreate.
+func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput) (Account, error) {
+	a, err := create(ctx, q, userID, in)
+	if isNameTaken(err) {
+		return Account{}, ErrNameTaken
+	}
+	return a, err
 }
 
 func create(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput) (Account, error) {
@@ -208,8 +215,9 @@ func lockParent(ctx context.Context, q *store.Queries, userID, parentID uuid.UUI
 	return store.Account{}, ErrNotFound
 }
 
-// validateCreate checks everything that needs no database and returns the normalised input.
-func validateCreate(in CreateInput) (CreateInput, error) {
+// ValidateCreate checks everything that needs no database and returns the normalised input.
+// Only ParentID being set matters here, so a caller may pass a placeholder id for a Pocket.
+func ValidateCreate(in CreateInput) (CreateInput, error) {
 	var fields []auth.FieldError
 	bad := func(field, code string) { fields = append(fields, auth.FieldError{Field: field, Code: code}) }
 

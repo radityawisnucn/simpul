@@ -155,6 +155,24 @@ func fill(ctx context.Context, q *store.Queries, userID uuid.UUID, es []Envelope
 
 // Create adds an envelope (FR-ENV-02, BR-41).
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Envelope, error) {
+	in, err := ValidateCreate(in)
+	if err != nil {
+		return Envelope{}, err
+	}
+	var out Envelope
+	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		var err error
+		out, err = CreateTx(ctx, q, userID, in)
+		return err
+	})
+	if err != nil {
+		return Envelope{}, fmt.Errorf("envelope: create: %w", err)
+	}
+	return out, nil
+}
+
+// ValidateCreate checks the input and returns it normalised: defaults filled in, name and icon trimmed.
+func ValidateCreate(in CreateInput) (CreateInput, error) {
 	state := fields{
 		Name: in.Name, Kind: &in.Kind, Icon: DefaultIcon, Color: DefaultColor, Period: in.Period,
 		LimitMinor: in.LimitMinor, TargetMinor: in.TargetMinor, TargetDate: in.TargetDate,
@@ -169,47 +187,48 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 		state.Period = "NONE"
 	}
 	if err := state.validate(); err != nil {
-		return Envelope{}, err
+		return in, err
 	}
+	in.Name, in.Icon, in.Color, in.Period = state.Name, &state.Icon, &state.Color, state.Period
+	return in, nil
+}
 
-	var out []Envelope
-	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		// The user row lock serialises the limit check across concurrent creates (as for accounts).
-		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
-			return fmt.Errorf("lock user: %w", err)
-		}
-		user, err := q.GetUserByID(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("get user: %w", err)
-		}
-		limit := int64(LimitUser)
-		if user.IsDemo {
-			limit = LimitDemo
-		}
-		n, err := q.CountActiveEnvelopes(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("count envelopes: %w", err)
-		}
-		if n >= limit {
-			return ErrLimitReached
-		}
-		row, err := q.InsertEnvelope(ctx, store.InsertEnvelopeParams{
-			UserID: userID, Name: state.Name, Kind: state.Kind, Icon: state.Icon, Color: state.Color,
-			BudgetPeriod: state.Period, BudgetLimitMinor: state.LimitMinor,
-			TargetMinor: state.TargetMinor, TargetDate: toDate(state.TargetDate),
-		})
-		if err != nil {
-			return err
-		}
-		out = []Envelope{toEnvelope(row)}
-		_, err = fill(ctx, q, userID, out, false)
-		return err
+// CreateTx is Create inside the caller's transaction, which must roll back on any error.
+// in must have passed ValidateCreate.
+func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput) (Envelope, error) {
+	// The user row lock serialises the limit check across concurrent creates (as for accounts).
+	if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
+		return Envelope{}, fmt.Errorf("lock user: %w", err)
+	}
+	user, err := q.GetUserByID(ctx, userID)
+	if err != nil {
+		return Envelope{}, fmt.Errorf("get user: %w", err)
+	}
+	limit := int64(LimitUser)
+	if user.IsDemo {
+		limit = LimitDemo
+	}
+	n, err := q.CountActiveEnvelopes(ctx, userID)
+	if err != nil {
+		return Envelope{}, fmt.Errorf("count envelopes: %w", err)
+	}
+	if n >= limit {
+		return Envelope{}, ErrLimitReached
+	}
+	row, err := q.InsertEnvelope(ctx, store.InsertEnvelopeParams{
+		UserID: userID, Name: in.Name, Kind: &in.Kind, Icon: *in.Icon, Color: *in.Color,
+		BudgetPeriod: in.Period, BudgetLimitMinor: in.LimitMinor,
+		TargetMinor: in.TargetMinor, TargetDate: toDate(in.TargetDate),
 	})
 	if isNameTaken(err) {
 		return Envelope{}, ErrNameTaken
 	}
 	if err != nil {
-		return Envelope{}, fmt.Errorf("envelope: create: %w", err)
+		return Envelope{}, err
+	}
+	out := []Envelope{toEnvelope(row)}
+	if _, err := fill(ctx, q, userID, out, false); err != nil {
+		return Envelope{}, err
 	}
 	return out[0], nil
 }
