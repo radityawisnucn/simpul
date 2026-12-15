@@ -8,13 +8,16 @@ import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/auth/presentation/session_controller.dart';
+import 'package:simpul/features/money/data/money_mapper.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/envelopes.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
+import 'package:simpul_api/simpul_api.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_money_repository.dart';
+import '../support/money_fixtures.dart';
 import '../support/pump_app.dart';
 
 WalletView _wallet(
@@ -79,6 +82,45 @@ final _server = MoneyView(
     ]),
   ],
 );
+
+/// Through the real mapper: "Makan" (limit 1.000.000) has a cell in both
+/// Pockets of one Wallet.
+MoneyView _mapped() {
+  List<AccountCell> cells(List<(String, int)> cells) => [
+    for (final (envelope, balance) in cells)
+      standardSerializers.deserializeWith(
+        AccountCell.serializer,
+        cellJson(envelope, balance),
+      )!,
+  ];
+  return moneyViewOf(
+    accounts: standardSerializers.deserializeWith(
+      AccountList.serializer,
+      accountListJson([
+        accountJson(
+          'w1',
+          'Utama',
+          balance: 950000,
+          pockets: [
+            accountJson('p1', 'Harian', parent: 'w1', balance: 450000),
+            accountJson('p2', 'Belanja', parent: 'w1', balance: 500000),
+          ],
+        ),
+      ]),
+    )!,
+    envelopes: standardSerializers.deserializeWith(
+      EnvelopeList.serializer,
+      envelopeListJson([
+        envelopeJson('ff', 'Dana Bebas', system: true),
+        envelopeJson('e1', 'Makan', limit: 1000000, total: 700000),
+      ]),
+    )!,
+    cells: {
+      'p1': cells([('ff', 150000), ('e1', 300000)]),
+      'p2': cells([('ff', 100000), ('e1', 400000)]),
+    },
+  );
+}
 
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
@@ -262,6 +304,73 @@ void main() {
     await _tap(tester, '${SemanticsIds.budgetsItem}.Makan');
 
     expect(find.text('Jago · Harian'), findsOneWidget);
+    expect(money.loads, 0);
+  });
+
+  testWidgets('a Budget in two Pockets is one row on Home', (tester) async {
+    await _signedIn(tester, _mapped());
+
+    expect(find.text('Makan'), findsOneWidget);
+    expect(find.text('Rp 700.000'), findsOneWidget);
+    expect(find.text('tersisa dari Rp 1.000.000'), findsOneWidget);
+    expect(find.text('tersisa dari Rp 0'), findsNothing);
+  });
+
+  testWidgets('a cell without the limit shows only what it holds', (
+    tester,
+  ) async {
+    await _signedIn(tester, _mapped());
+    await _tap(tester, SemanticsIds.navWalletTab);
+    await _tap(tester, '${SemanticsIds.walletCardItem}.w1');
+
+    expect(find.text('Rp 300.000'), findsOneWidget);
+    expect(find.text('Rp 400.000'), findsOneWidget);
+    expect(find.text('tersisa dari Rp 1.000.000'), findsOneWidget);
+    expect(find.text('tersisa dari Rp 0'), findsNothing);
+  });
+
+  testWidgets('signing in again loads fresh, never the cached numbers', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository()..restored = fakeSession();
+    final money = FakeMoneyRepository(_server);
+    await pumpApp(tester, auth, money: money);
+    final session = _container(tester).read(sessionControllerProvider.notifier);
+    await session.logout();
+    await tester.pumpAndSettle();
+
+    money
+      ..view = MoneyView.empty
+      ..gate = Completer();
+    await session.signedIn(fakeSession());
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(money.loads, 2);
+    expect(find.text('Rp 5.250.000'), findsNothing);
+
+    money.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(textIn(SemanticsIds.homeTotalText, 'Rp 0'), findsOneWidget);
+  });
+
+  testWidgets('a demo that restarts before setup is back at the choice', (
+    tester,
+  ) async {
+    final money = FakeMoneyRepository(_server);
+    await pumpApp(
+      tester,
+      FakeAuthRepository()
+        ..restored = fakeSession(
+          isDemo: true,
+          isOnboarded: false,
+          hasPassword: false,
+        ),
+      money: money,
+    );
+
+    final router = _container(tester).read(routerProvider);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/setup/start');
     expect(money.loads, 0);
   });
 }

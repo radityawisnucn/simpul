@@ -44,13 +44,15 @@ final _serverUserProvider = Provider<String?>((ref) {
 
 /// The server's money for one user. Keyed by user id: a rebuilt provider
 /// keeps its previous value, which must never be another user's data.
-/// Refresh with `ref.invalidate(serverMoneyProvider)`; the previous value
-/// stays readable while it reloads and after it fails.
-final serverMoneyProvider = FutureProvider.family<MoneyView, String>(
-  (ref, userId) => ref.watch(moneyRepositoryProvider).load(),
-  // The tab shell offers a retry; no silent retries behind it.
-  retry: (_, _) => null,
-);
+/// Auto-disposed once nothing watches it (signed out), so signing in again
+/// loads fresh. Refresh with `ref.invalidate(serverMoneyProvider)`; the
+/// previous value stays readable while it reloads and after it fails.
+final serverMoneyProvider = FutureProvider.autoDispose
+    .family<MoneyView, String>(
+      (ref, userId) => ref.watch(moneyRepositoryProvider).load(),
+      // The tab shell offers a retry; no silent retries behind it.
+      retry: (_, _) => null,
+    );
 
 /// The load state for the tab shell; always data outside server mode.
 final moneyLoadProvider = Provider<AsyncValue<MoneyView>>((ref) {

@@ -67,14 +67,33 @@ MoneyView moneyViewOf({
   return MoneyView(
     currency: envelopes.total.currency.name,
     wallets: wallets,
-    budgets: [
+    budgets: _perBudget([
       for (final w in wallets) ...[
         ...w.budgets,
         for (final p in w.pockets) ...p.budgets,
       ],
-    ],
+    ]),
     freeFundsMinor: freeFunds?.total.amountMinor ?? 0,
   );
+}
+
+/// One row per Budget: its cells summed (BR-26). Only the first cell carries
+/// the limit, so the sum holds it once.
+List<BudgetView> _perBudget(List<BudgetView> cells) {
+  final byId = <String, BudgetView>{};
+  for (final c in cells) {
+    final seen = byId[c.key];
+    byId[c.key] = seen == null
+        ? c
+        : BudgetView(
+            id: c.id,
+            name: c.name,
+            remainingMinor: seen.remainingMinor + c.remainingMinor,
+            limitMinor: seen.limitMinor + c.limitMinor,
+            target: c.target,
+          );
+  }
+  return [...byId.values];
 }
 
 BudgetView _budget(Envelope e, int balanceMinor, bool first) {
