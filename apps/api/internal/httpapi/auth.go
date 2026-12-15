@@ -16,6 +16,7 @@ type AuthService interface {
 	Refresh(ctx context.Context, raw string, c auth.Client, ua string) (auth.Session, error)
 	Logout(ctx context.Context, raw string) error
 	Me(ctx context.Context, userID uuid.UUID) (auth.Profile, error)
+	UpdateProfile(ctx context.Context, userID uuid.UUID, in auth.ProfileUpdate) (auth.Profile, error)
 	GoogleSignIn(ctx context.Context, idToken string, c auth.Client, ua string) (auth.Session, error)
 	SetPassword(ctx context.Context, userID uuid.UUID, current *string, newPassword string) error
 	RequestPasswordReset(ctx context.Context, email string) error
@@ -195,6 +196,27 @@ func (s *server) PostAuthPasswordReset(ctx context.Context, req PostAuthPassword
 		return nil, err
 	}
 	return PostAuthPasswordReset204Response{}, nil
+}
+
+func (s *server) PatchMe(ctx context.Context, req PatchMeRequestObject) (PatchMeResponseObject, error) {
+	b := req.Body
+	in := auth.ProfileUpdate{DisplayName: b.DisplayName, Timezone: b.Timezone}
+	if b.Locale != nil {
+		l := string(*b.Locale)
+		in.Locale = &l
+	}
+	if b.IncomeFrequency != nil {
+		f := string(*b.IncomeFrequency)
+		in.IncomeFrequency = &f
+	}
+	if b.IncomeAnchor != nil {
+		in.IncomeAnchor = &b.IncomeAnchor.Time
+	}
+	p, err := s.deps.Auth.UpdateProfile(ctx, userIDFrom(ctx), in)
+	if err != nil {
+		return nil, err
+	}
+	return PatchMe200JSONResponse{Body: toMe(p)}, nil
 }
 
 func (s *server) DeleteMe(ctx context.Context, req DeleteMeRequestObject) (DeleteMeResponseObject, error) {

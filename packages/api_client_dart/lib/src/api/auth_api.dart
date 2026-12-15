@@ -12,6 +12,7 @@ import 'package:simpul_api/src/model/delete_account_request.dart';
 import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
+import 'package:simpul_api/src/model/me_update.dart';
 import 'package:simpul_api/src/model/password_change_request.dart';
 import 'package:simpul_api/src/model/password_forgot_request.dart';
 import 'package:simpul_api/src/model/password_reset_request.dart';
@@ -149,6 +150,110 @@ class AuthApi {
 
     final _response = await _dio.request<Object>(
       _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Me? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(Me),
+      ) as Me;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Me>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Change profile fields
+  /// Only the fields present change. &#x60;baseCurrency&#x60; is set once by &#x60;POST /onboarding/complete&#x60;. &#x60;incomeFrequency&#x60; other than DAILY needs an &#x60;incomeAnchor&#x60; in the request or already stored; DAILY clears the anchor. Allowed for demo users and before onboarding. 
+  ///
+  /// Parameters:
+  /// * [meUpdate] 
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Me] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Me>> patchMe({ 
+    required MeUpdate meUpdate,
+    String? xClient,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/me';
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(MeUpdate);
+      _bodyData = _serializers.serialize(meUpdate, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,

@@ -47,6 +47,7 @@ import 'package:simpul_api/src/model/journal_result.dart';
 import 'package:simpul_api/src/model/journal_result_balances.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
+import 'package:simpul_api/src/model/me_update.dart';
 import 'package:simpul_api/src/model/money.dart';
 import 'package:simpul_api/src/model/password_change_request.dart';
 import 'package:simpul_api/src/model/password_forgot_request.dart';
@@ -95,6 +96,7 @@ part 'serializers.g.dart';
   JournalResultBalances,
   LoginRequest,
   Me,
+  MeUpdate,
   Money,
   PasswordChangeRequest,
   PasswordForgotRequest,

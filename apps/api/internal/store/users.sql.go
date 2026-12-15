@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createDemoUser = `-- name: CreateDemoUser :one
@@ -128,4 +129,60 @@ func (q *Queries) TryDemoPurgeLock(ctx context.Context) (bool, error) {
 	var pg_try_advisory_xact_lock bool
 	err := row.Scan(&pg_try_advisory_xact_lock)
 	return pg_try_advisory_xact_lock, err
+}
+
+const updateUserProfile = `-- name: UpdateUserProfile :one
+UPDATE users SET
+  display_name     = $2,
+  locale           = $3,
+  timezone         = $4,
+  income_frequency = $5,
+  income_anchor    = $6,
+  updated_at       = now()
+WHERE id = $1
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at
+`
+
+type UpdateUserProfileParams struct {
+	ID              uuid.UUID
+	DisplayName     string
+	Locale          string
+	Timezone        string
+	IncomeFrequency *string
+	IncomeAnchor    pgtype.Date
+}
+
+func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateUserProfile,
+		arg.ID,
+		arg.DisplayName,
+		arg.Locale,
+		arg.Timezone,
+		arg.IncomeFrequency,
+		arg.IncomeAnchor,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.GoogleSub,
+		&i.DisplayName,
+		&i.Role,
+		&i.Locale,
+		&i.BaseCurrency,
+		&i.Timezone,
+		&i.IncomeFrequency,
+		&i.IncomeAnchor,
+		&i.RatioNeeds,
+		&i.RatioWants,
+		&i.RatioSavings,
+		&i.ShowRatioCard,
+		&i.IsOnboarded,
+		&i.IsDemo,
+		&i.DemoExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

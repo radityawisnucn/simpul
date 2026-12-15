@@ -23,3 +23,14 @@ DELETE FROM users WHERE is_demo AND demo_expires_at <= $1;
 -- One purge run at a time across API instances (spec 6.5); the lock ends with the transaction.
 -- name: TryDemoPurgeLock :one
 SELECT pg_try_advisory_xact_lock(hashtext('simpul.demo-purge'));
+
+-- name: UpdateUserProfile :one
+UPDATE users SET
+  display_name     = $2,
+  locale           = $3,
+  timezone         = $4,
+  income_frequency = $5,
+  income_anchor    = $6,
+  updated_at       = now()
+WHERE id = $1
+RETURNING *;

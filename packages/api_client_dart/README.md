@@ -74,6 +74,7 @@ Class | Method | HTTP request | Description
 [*AccountsApi*](doc/AccountsApi.md) | [**updateAccount**](doc/AccountsApi.md#updateaccount) | **PATCH** /accounts/{id} | Update account metadata
 [*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
+[*AuthApi*](doc/AuthApi.md) | [**patchMe**](doc/AuthApi.md#patchme) | **PATCH** /me | Change profile fields
 [*AuthApi*](doc/AuthApi.md) | [**postAuthDemo**](doc/AuthApi.md#postauthdemo) | **POST** /auth/demo | Start an isolated demo workspace that expires in 24 hours
 [*AuthApi*](doc/AuthApi.md) | [**postAuthGoogle**](doc/AuthApi.md#postauthgoogle) | **POST** /auth/google | Sign in with a Google ID token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthLogin**](doc/AuthApi.md#postauthlogin) | **POST** /auth/login | Log in with email and password
@@ -132,6 +133,7 @@ Class | Method | HTTP request | Description
  - [JournalResultBalances](doc/JournalResultBalances.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
+ - [MeUpdate](doc/MeUpdate.md)
  - [Money](doc/Money.md)
  - [PasswordChangeRequest](doc/PasswordChangeRequest.md)
  - [PasswordForgotRequest](doc/PasswordForgotRequest.md)

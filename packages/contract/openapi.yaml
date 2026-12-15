@@ -296,6 +296,38 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
   /me:
+    patch:
+      tags: [auth]
+      operationId: patchMe
+      summary: Change profile fields
+      description: |
+        Only the fields present change. `baseCurrency` is set once by `POST /onboarding/complete`.
+        `incomeFrequency` other than DAILY needs an `incomeAnchor` in the request or already stored;
+        DAILY clears the anchor. Allowed for demo users and before onboarding.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeUpdate"
+      responses:
+        "200":
+          description: Profile after the change
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
     delete:
       tags: [auth]
       operationId: deleteMe
@@ -1353,6 +1385,24 @@ components:
           type: string
         newPassword:
           type: string
+    MeUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+          maxLength: 60
+        locale:
+          type: string
+          enum: [id, en]
+        timezone:
+          type: string
+          description: IANA timezone name
+        incomeFrequency:
+          type: string
+          enum: [DAILY, WEEKLY, BIWEEKLY, MONTHLY]
+        incomeAnchor:
+          type: string
+          format: date
     DeleteAccountRequest:
       type: object
       properties:

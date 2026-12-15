@@ -51,6 +51,7 @@ export 'package:simpul_api/src/model/journal_result.dart';
 export 'package:simpul_api/src/model/journal_result_balances.dart';
 export 'package:simpul_api/src/model/login_request.dart';
 export 'package:simpul_api/src/model/me.dart';
+export 'package:simpul_api/src/model/me_update.dart';
 export 'package:simpul_api/src/model/money.dart';
 export 'package:simpul_api/src/model/password_change_request.dart';
 export 'package:simpul_api/src/model/password_forgot_request.dart';
