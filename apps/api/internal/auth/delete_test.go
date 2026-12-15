@@ -10,6 +10,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 )
 
 func ptr(s string) *string { return &s }
@@ -219,5 +221,40 @@ func TestDelete_ConcurrentDoubleDelete(t *testing.T) {
 	if err := f.pool.QueryRow(context.Background(),
 		`SELECT count(*) FROM audit_log WHERE action = 'ACCOUNT_DELETED'`).Scan(&rows); err != nil || rows != 1 {
 		t.Fatalf("ACCOUNT_DELETED rows = %d, %v, want 1", rows, err)
+	}
+}
+
+// Deleting a user who has journals must pass the append-only triggers (INV-6) and take every row with it.
+func TestDelete_RemovesJournalsPostingsAndKeys(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	u := f.register(t, "a@mail.com", auth.ClientWeb)
+	var acc uuid.UUID
+	if err := f.pool.QueryRow(ctx, `INSERT INTO accounts (user_id, name, type, institution_name, currency, is_budgeted)
+		VALUES ($1, 'Utama', 'BANK', 'Bank', 'IDR', true) RETURNING id`, u.User.ID).Scan(&acc); err != nil {
+		t.Fatal(err)
+	}
+	hash, err := idempotency.Hash("POST", "/journals/income", "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = ledger.NewService(f.pool, time.Now).Income(ctx, u.User.ID, idempotency.Key{ID: uuid.New(), Hash: hash},
+		ledger.EntryInput{AccountID: acc, AmountMinor: 10_000, OccurredAt: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tbl := range []string{"journal_entries", "postings", "idempotency_keys"} {
+		if f.count(t, tbl, u.User.ID) == 0 {
+			t.Fatalf("seed: no %s rows", tbl)
+		}
+	}
+
+	if err := f.svc.DeleteAccount(ctx, u.User.ID, auth.DeleteInput{Password: ptr(goodPassword)}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tbl := range []string{"journal_entries", "postings", "idempotency_keys", "accounts", "account_envelope_balances", "envelopes"} {
+		if n := f.count(t, tbl, u.User.ID); n != 0 {
+			t.Errorf("%s rows left = %d", tbl, n)
+		}
 	}
 }

@@ -141,3 +141,32 @@ func TestEvery_ErrorIsLoggedNotFatal(t *testing.T) {
 		t.Fatalf("error detail leaked into the log: %s", out)
 	}
 }
+
+// A panic in one job must not take the API down, and the panic value (which may hold request data) stays out of the log.
+func TestEvery_PanicIsLoggedNotFatal(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var buf bytes.Buffer
+	var calls atomic.Int32
+	third := make(chan struct{})
+	done := startEvery(ctx, 10*time.Millisecond, slog.New(slog.NewJSONHandler(&buf, nil)), func(context.Context) error {
+		n := calls.Add(1)
+		if n == 3 {
+			close(third)
+		}
+		if n <= 2 {
+			panic("secret detail")
+		}
+		return nil
+	})
+	waitClosed(t, third, "a run after two panics")
+	cancel()
+	waitClosed(t, done, "Every to return")
+	out := buf.String()
+	if !strings.Contains(out, `"name":"job"`) || !strings.Contains(out, `"level":"ERROR"`) {
+		t.Fatalf("panic not logged with the job name: %s", out)
+	}
+	if strings.Contains(out, "secret detail") {
+		t.Fatalf("panic value leaked into the log: %s", out)
+	}
+}

@@ -22,6 +22,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
@@ -73,12 +74,21 @@ func run() error {
 		stopJobs()
 		jobs.Wait()
 	}()
+	jitter := func() time.Duration { return rand.N(purgeJitter) } //nolint:gosec // G404: schedule jitter, not a secret
 	jobs.Go(func() {
-		jitter := func() time.Duration { return rand.N(purgeJitter) } //nolint:gosec // G404: schedule jitter, not a secret
 		platform.Every(jobCtx, purgeInterval, jitter, log, "demo-purge", func(ctx context.Context) error {
 			n, err := demoSvc.PurgeExpired(ctx)
 			if err == nil {
 				log.Info("demo purge", "deleted", n)
+			}
+			return err
+		})
+	})
+	jobs.Go(func() {
+		platform.Every(jobCtx, purgeInterval, jitter, log, "idempotency-purge", func(ctx context.Context) error {
+			n, err := idempotency.Purge(ctx, pool)
+			if err == nil {
+				log.Info("idempotency purge", "deleted", n)
 			}
 			return err
 		})
