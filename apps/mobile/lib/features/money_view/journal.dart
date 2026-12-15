@@ -103,6 +103,7 @@ MoneyView _post(MoneyView view, Place place, int delta) {
                   p
                 else
                   PocketView(
+                    id: p.id,
                     name: p.name,
                     balanceMinor: p.balanceMinor + delta,
                     freeFundsMinor: p.freeFundsMinor + free,

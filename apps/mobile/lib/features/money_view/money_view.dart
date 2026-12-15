@@ -38,11 +38,15 @@ class BudgetView {
 
 class PocketView {
   const PocketView({
+    this.id,
     required this.name,
     required this.balanceMinor,
     required this.freeFundsMinor,
     this.budgets = const [],
   });
+
+  /// The server's account id; null for the draft and the sample.
+  final String? id;
 
   final String name;
   final int balanceMinor;

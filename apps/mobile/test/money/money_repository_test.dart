@@ -1,0 +1,203 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/api_error.dart';
+import 'package:simpul/features/money/data/money_repository.dart';
+import 'package:simpul_api/simpul_api.dart';
+
+import '../support/fake_api.dart';
+import '../support/money_fixtures.dart';
+
+const _key = '11111111-1111-4111-8111-111111111111';
+
+(ApiMoneyRepository, FakeAdapter) _repo(Reply reply) {
+  final api = SimpulApi(basePathOverride: 'http://api.test', interceptors: []);
+  final adapter = FakeAdapter(reply);
+  api.dio.httpClientAdapter = adapter;
+  return (ApiMoneyRepository(api), adapter);
+}
+
+Map<String, Object?> _journalResult(List<String> warnings) => {
+  'journal': {
+    'id': 'j1',
+    'type': 'EXPENSE',
+    'occurredAt': '2026-12-15T10:00:00Z',
+    'note': null,
+    'postings': <Object?>[],
+  },
+  'balances': {
+    'account': {'id': 'p1', 'balanceMinor': 1},
+    'cell': {'accountId': 'p1', 'envelopeId': 'e1', 'balanceMinor': -5},
+  },
+  'warnings': warnings,
+};
+
+void main() {
+  test('load reads the lists and one Wallet for its cells', () async {
+    final (repo, adapter) = _repo((r) async {
+      switch (r.path) {
+        case '/accounts':
+          return FakeReply(
+            200,
+            accountListJson([
+              accountJson(
+                'w1',
+                'Utama',
+                balance: 1250000,
+                pockets: [
+                  accountJson('p1', 'Harian', parent: 'w1', balance: 1250000),
+                ],
+              ),
+              accountJson('w2', 'Dolar', balance: 70, budgeted: false),
+            ]),
+          );
+        case '/accounts/w1':
+          return FakeReply(
+            200,
+            accountJson(
+              'w1',
+              'Utama',
+              balance: 1250000,
+              pockets: [
+                accountJson(
+                  'p1',
+                  'Harian',
+                  parent: 'w1',
+                  balance: 1250000,
+                  cells: [cellJson('ff', 410000), cellJson('e1', 840000)],
+                ),
+              ],
+              cells: [],
+            ),
+          );
+        case '/envelopes':
+          return FakeReply(
+            200,
+            envelopeListJson([
+              envelopeJson('ff', 'Dana Bebas', system: true, total: 410000),
+              envelopeJson('e1', 'Makan', limit: 1800000, total: 840000),
+            ]),
+          );
+      }
+      return FakeReply.problem(404, 'NOT_FOUND');
+    });
+
+    final view = await repo.load();
+
+    expect(adapter.to('/accounts/w2'), isEmpty);
+    expect(view.freeFundsMinor, 410000);
+    final pocket = view.wallets.first.pockets.single;
+    expect(pocket.freeFundsMinor, 410000);
+    expect(pocket.budgets.single.remainingMinor, 840000);
+    expect(pocket.budgets.single.limitMinor, 1800000);
+    expect(view.wallets.last.budgeted, isFalse);
+  });
+
+  test('load of no Wallets is an empty view', () async {
+    final (repo, _) = _repo(
+      (r) async => r.path == '/accounts'
+          ? FakeReply(200, accountListJson([]))
+          : FakeReply(
+              200,
+              envelopeListJson([
+                envelopeJson('ff', 'Dana Bebas', system: true),
+              ]),
+            ),
+    );
+
+    final view = await repo.load();
+
+    expect(view.wallets, isEmpty);
+    expect(view.totalMinor, 0);
+  });
+
+  test('a failed call surfaces the problem code', () async {
+    final (repo, _) = _repo(
+      (_) async => FakeReply.problem(403, 'ONBOARDING_REQUIRED'),
+    );
+
+    await expectLater(
+      repo.load(),
+      throwsA(
+        isA<DioException>().having(problemCode, 'code', 'ONBOARDING_REQUIRED'),
+      ),
+    );
+  });
+
+  test('expense sends the key and body, and flags an overspent cell', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(201, _journalResult(['CELL_OVERSPENT'])),
+    );
+
+    final outcome = await repo.expense(
+      accountId: 'p1',
+      budgetId: 'e1',
+      amountMinor: 25000,
+      idempotencyKey: _key,
+      note: 'Kopi',
+    );
+
+    expect(outcome.overspent, isTrue);
+    final sent = adapter.requests.single;
+    expect(sent.path, '/journals/expense');
+    expect(sent.headers['Idempotency-Key'], _key);
+    final body = sent.data as Map;
+    expect(body['accountId'], 'p1');
+    expect(body['envelopeId'], 'e1');
+    expect(body['amountMinor'], 25000);
+    expect(body['note'], 'Kopi');
+    expect(body['occurredAt'], isNotNull);
+  });
+
+  test('income without a warning is not overspent', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(201, _journalResult([])),
+    );
+
+    final outcome = await repo.income(
+      accountId: 'p1',
+      amountMinor: 7500000,
+      idempotencyKey: _key,
+    );
+
+    expect(outcome.overspent, isFalse);
+    expect(adapter.requests.single.path, '/journals/income');
+    expect(adapter.requests.single.headers['Idempotency-Key'], _key);
+  });
+
+  Map<String, Object?> transferResult(List<String> warnings) => {
+    'journal': (_journalResult([])['journal'] as Map).cast<String, Object?>(),
+    'balances': {'accounts': <Object?>[], 'cells': <Object?>[]},
+    'warnings': warnings,
+  };
+
+  test('transfers post to their endpoints with the key', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(201, transferResult(['CELL_OVERSPENT'])),
+    );
+
+    final between = await repo.transferBudgets(
+      accountId: 'p1',
+      fromBudgetId: 'e1',
+      toBudgetId: 'e2',
+      amountMinor: 1000,
+      idempotencyKey: _key,
+    );
+    final accounts = await repo.transferAccounts(
+      fromAccountId: 'p1',
+      toAccountId: 'w2',
+      amountMinor: 2000,
+      idempotencyKey: _key,
+    );
+
+    expect(between.overspent, isTrue);
+    expect(accounts.overspent, isTrue);
+    final [first, second] = adapter.requests;
+    expect(first.path, '/transfers/envelope');
+    expect((first.data as Map)['fromEnvelopeId'], 'e1');
+    expect((first.data as Map)['toEnvelopeId'], 'e2');
+    expect(second.path, '/transfers/account');
+    expect((second.data as Map)['fromAccountId'], 'p1');
+    expect((second.data as Map).containsKey('fromEnvelopeId'), isFalse);
+    expect(second.headers['Idempotency-Key'], _key);
+  });
+}
