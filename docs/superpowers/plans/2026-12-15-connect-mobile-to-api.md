@@ -30,6 +30,9 @@ Branch: `tkt-07-connect-api`, from `tkt-14-sync` (= PR #16 branch, which contain
    - Saving: kind `SAVINGS`, `targetMinor` = the amount, no target date; allocation = the amount.
 3. An allocation larger than the Pocket's Free Funds cell is 409 `INSUFFICIENT_FUNDS` and nothing is saved (the wizard already prevents it, ADR-0018 R2).
 4. A demo user who picks "sample data" keeps the in-memory sample (no server calls); a demo user who picks "start empty" runs the wizard and completes like anyone else.
+6. The wizard does not send `timezone` (the app has no IANA source without a new dependency, which needs an ADR); the server default `Asia/Jakarta` stays. `profile.locale` is the active app language (FR-ONB-02 has no wizard language step in the mockups).
+7. The amount keypad keeps treating typed digits as minor units for IDR. For USD the keypad has no decimal key, so "5" is $0.05; USD entry is left as it is in this plan and raised to the owner (FR-TXN-12 does not define it).
+8. Money and Budget identity in mobile state uses server ids, not names (`BudgetView.id`); the case-insensitive same-name merge happens only in the wizard draft and in `buildCompleteRequest`.
 5. Until TKT-13 (history) and TKT-14 (budget engine) exist, Home's spent and income figures, Activity and the "last three" list show only what was recorded in this session (display only); they are not read from the server.
 
 ## Review Focus
@@ -178,7 +181,7 @@ Order inside `idempotency.Run`: validate the request shape (refs, caps, `assets`
 
 **Interfaces:** `moneyViewProvider` stays a synchronous `Provider<MoneyView>` so no screen changes: sample mode (demo + sample data) → the existing in-memory view; otherwise → the last good result of `serverMoneyProvider` (`FutureProvider<MoneyView>` calling `MoneyRepository.load`, refreshed by `ref.invalidate` after any post), falling back to `MoneyView.empty`. The tab shell shows a loading indicator on the first load and a retry banner on error (`moneyLoadProvider` exposes the `AsyncValue`).
 
-- [ ] **Step 1: Failing tests:** non-sample user: Home shows the server's Wallet and Free Funds; first load shows the indicator; a failing load shows the retry banner and a retry reloads; empty accounts → the empty Home, no crash; a demo user with sample data never calls the repository (fake records zero calls).
+- [ ] **Step 1: Failing tests:** non-sample user: Home shows the server's Wallet and Free Funds; Budgets are grouped and routed by `id` (two Budgets whose names differ only in case stay two rows only if the server returned two ids; `/budgets/<id>` opens the right one, no user text in the route or in a Semantics id); first load shows the indicator; a failing load shows the retry banner and a retry reloads; empty accounts → the empty Home, no crash; a demo user with sample data never calls the repository (fake records zero calls).
 - [ ] **Step 2: Run** the test → FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** `flutter analyze && flutter test` → PASS.
@@ -188,7 +191,7 @@ Order inside `idempotency.Run`: validate the request shape (refs, caps, `assets`
 
 **Files:** Modify `apps/mobile/lib/features/record/presentation/record_screen.dart`, `transfer_screen.dart`, `apps/mobile/lib/features/money_view/money_view_provider.dart` (session activity, display only), ARB files; Test: `apps/mobile/test/record/record_api_test.dart`, `apps/mobile/test/record/transfer_api_test.dart`.
 
-**Interfaces:** Consumes `MoneyRepository.income/expense/transferBudgets/transferAccounts`, `newIdempotencyKey`. One key per screen attempt (kept until success or the amount/accounts change). On success: `ref.invalidate(serverMoneyProvider)`, append a display-only `TransactionView` to `sessionActivityProvider` (decision 5), show the overspent notice when `JournalOutcome.overspent`. Errors map `INSUFFICIENT_FUNDS`, `ARCHIVED`, `ACCOUNT_HAS_POCKETS`, `SAME_SOURCE_AND_TARGET`, `CURRENCY_MISMATCH`, `VALIDATION_FAILED` and network errors to ARB messages. Sample mode keeps the in-memory path.
+**Interfaces:** Consumes `MoneyRepository.income/expense/transferBudgets/transferAccounts`, `newIdempotencyKey`. One key per screen attempt (kept until success or the amount/accounts change). On success: `ref.invalidate(serverMoneyProvider)`, append a display-only record to `sessionActivityProvider` (decision 5) that holds structure (kind, account id, Budget id, amount, currency, time) and no localized text, so a language switch relabels it (audit finding: `Entry.title` and `detail` hold `l10n` text today), show the overspent notice when `JournalOutcome.overspent`. Errors map `INSUFFICIENT_FUNDS`, `ARCHIVED`, `ACCOUNT_HAS_POCKETS`, `SAME_SOURCE_AND_TARGET`, `CURRENCY_MISMATCH`, `VALIDATION_FAILED` and network errors to ARB messages. Sample mode keeps the in-memory path.
 
 - [ ] **Step 1: Failing widget tests:** an expense posts once with the Budget id and amount in minor units; double-tap sends one request; failure keeps the key on retry; `CELL_OVERSPENT` shows the notice; income and both transfer kinds send the right payload; sample mode posts nothing to the API.
 - [ ] **Step 2: Run** `flutter test test/record` → FAIL.
