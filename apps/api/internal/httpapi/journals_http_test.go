@@ -112,6 +112,33 @@ func TestJournalsHTTP_IdempotencyKey(t *testing.T) {
 	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/journals/expense", body), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
 }
 
+// The all-zero UUID is the service's "no key"; accepting it would turn idempotency off.
+func TestJournalsHTTP_NilIdempotencyKeyIsInvalid(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	acc := fundedWallet(t, e, u, 10_000)
+
+	p := wantProblem(t, u.callWithKey(e, uuid.Nil.String(), http.MethodPost, "/journals/expense", journalBody(acc, "", 1_000)),
+		http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "Idempotency-Key", "INVALID")
+	if got := decode(t, u.call(e, http.MethodGet, "/accounts/"+acc, ""))["balance"].(map[string]any)["amountMinor"]; got != float64(10_000) {
+		t.Errorf("balance = %v, want no expense posted", got)
+	}
+}
+
+// TC-API-024: a stored key is answered before the body is validated.
+func TestJournalsHTTP_ReusedKeyWithAnInvalidBodyIs422(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	acc := fundedWallet(t, e, u, 10_000)
+	key := uuid.NewString()
+
+	if w := u.callWithKey(e, key, http.MethodPost, "/journals/expense", journalBody(acc, "", 1_000)); w.Code != http.StatusCreated {
+		t.Fatalf("first: %d %s", w.Code, w.Body)
+	}
+	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/journals/expense", journalBody(acc, "", 0)), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+}
+
 func TestJournalsHTTP_ErrorCodes(t *testing.T) {
 	e := newAuthEnv(t, true)
 	u := onboardedUser(t, e, "a@mail.com")

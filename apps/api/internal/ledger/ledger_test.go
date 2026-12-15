@@ -430,6 +430,38 @@ func TestEntry_SameKeyPostsOnce(t *testing.T) {
 	}
 }
 
+// A replay answers from the stored key even when occurredAt has since left the BR-05 window.
+func TestEntry_ReplayIgnoresTheMovedWindow(t *testing.T) {
+	pool := testdb.New(t)
+	clock := now
+	svc := ledger.NewService(pool, func() time.Time { return clock })
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	hash, err := idempotency.Hash("POST", "/journals/income", "replay")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := idempotency.Key{ID: uuid.New(), Hash: hash}
+	in := entry(acc, 7_000)
+	in.OccurredAt = now.Add(4 * time.Minute)
+
+	first, err := svc.Income(ctx, user, key, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, later := range []time.Time{now.Add(-6 * time.Minute), now.AddDate(5, 0, 1)} {
+		clock = later
+		again, err := svc.Income(ctx, user, key, in)
+		if err != nil || !reflect.DeepEqual(first, again) {
+			t.Fatalf("clock %v: replay = %+v err = %v, want %+v", later, again, err, first)
+		}
+	}
+	if journals(t, pool, user) != 1 {
+		t.Error("the replay posted again")
+	}
+}
+
 // Review focus: an expense may not overdraw under load.
 func TestExpense_ManyAtOnceNeverOverdraw(t *testing.T) {
 	svc, pool := setup(t)

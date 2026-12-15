@@ -353,6 +353,16 @@ func TestAccountsHTTP_CreateNeedsAnIdempotencyKey(t *testing.T) {
 	}
 	other := `{"name":"Lain","type":"BANK","institutionName":"Bank Jago","currency":"IDR","isBudgeted":true}`
 	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/accounts", other), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+	// A stored key is answered before the body is validated.
+	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/accounts", `{"name":"","type":"BANK","institutionName":"Bank Jago","currency":"IDR","isBudgeted":true}`),
+		http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+
+	p := wantProblem(t, u.callWithKey(e, uuid.Nil.String(), http.MethodPost, "/accounts", other), http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "Idempotency-Key", "INVALID")
+	groups = decode(t, u.call(e, http.MethodGet, "/accounts", ""))["groups"].([]any)
+	if len(groups[0].(map[string]any)["accounts"].([]any)) != 1 {
+		t.Errorf("the all-zero key created an account: %v", groups)
+	}
 }
 
 func TestAccountsHTTP_OpeningBalanceAndFirstPocket(t *testing.T) {

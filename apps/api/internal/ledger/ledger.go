@@ -95,15 +95,16 @@ func (s *Service) Expense(ctx context.Context, userID uuid.UUID, key idempotency
 }
 
 func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.Key, typ string, in EntryInput) (Result, error) {
-	in, err := s.validate(typ, in)
-	if err != nil {
-		return Result{}, err
-	}
 	amount := in.AmountMinor
 	if typ == "EXPENSE" {
 		amount = -amount
 	}
 	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (Result, error) {
+		// Validated inside Run, so a stored key answers first: a replay must not fail on a moved clock.
+		in, err := s.validate(typ, in)
+		if err != nil {
+			return Result{}, err
+		}
 		demo, err := begin(ctx, q, userID)
 		if err != nil {
 			return Result{}, err
