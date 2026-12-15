@@ -82,6 +82,10 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusBadRequest, "ENVELOPE_NOT_ALLOWED", "a tracking account takes no envelope")
 		case errors.Is(err, ledger.ErrAccountHasPockets):
 			writeProblem(c, http.StatusConflict, "ACCOUNT_HAS_POCKETS", "this Wallet has Pockets; use one of them")
+		case errors.Is(err, ledger.ErrSameSourceAndTarget):
+			writeProblem(c, http.StatusBadRequest, "SAME_SOURCE_AND_TARGET", "source and target must differ")
+		case errors.Is(err, ledger.ErrCurrencyMismatch):
+			writeProblem(c, http.StatusBadRequest, "CURRENCY_MISMATCH", "both accounts must use the same currency")
 		case errors.Is(err, ledger.ErrLimitReached):
 			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "journal limit reached")
 		default:

@@ -13,6 +13,8 @@ import (
 type JournalService interface {
 	Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
+	EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EnvelopeTransferInput) (ledger.TransferResult, error)
+	AccountTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.AccountTransferInput) (ledger.TransferResult, error)
 }
 
 func toJournalResult(r ledger.Result) JournalResult {
