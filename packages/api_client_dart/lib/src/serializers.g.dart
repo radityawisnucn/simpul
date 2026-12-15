@@ -8,17 +8,37 @@ part of 'serializers.dart';
 
 Serializers _$serializers = (Serializers().toBuilder()
       ..add(Account.serializer)
+      ..add(AccountBalance.serializer)
+      ..add(AccountCell.serializer)
       ..add(AccountCreate.serializer)
       ..add(AccountGroup.serializer)
       ..add(AccountList.serializer)
+      ..add(AccountTransferCreate.serializer)
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
+      ..add(BudgetPeriod.serializer)
+      ..add(CellBalance.serializer)
       ..add(Currency.serializer)
       ..add(DeleteAccountRequest.serializer)
+      ..add(Envelope.serializer)
+      ..add(EnvelopeCell.serializer)
+      ..add(EnvelopeCreate.serializer)
+      ..add(EnvelopeKind.serializer)
+      ..add(EnvelopeList.serializer)
+      ..add(EnvelopeTransferCreate.serializer)
+      ..add(EnvelopeUpdate.serializer)
+      ..add(ExpenseCreate.serializer)
       ..add(FieldError.serializer)
       ..add(GoogleRequest.serializer)
       ..add(HealthStatus.serializer)
       ..add(HealthStatusStatusEnum.serializer)
+      ..add(IncomeCreate.serializer)
+      ..add(Journal.serializer)
+      ..add(JournalPosting.serializer)
+      ..add(JournalResult.serializer)
+      ..add(JournalResultBalances.serializer)
+      ..add(JournalResultWarningsEnum.serializer)
+      ..add(JournalTypeEnum.serializer)
       ..add(LoginRequest.serializer)
       ..add(Me.serializer)
       ..add(MeBaseCurrencyEnum.serializer)
@@ -34,15 +54,27 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(RefreshRequest.serializer)
       ..add(RegisterRequest.serializer)
       ..add(Session.serializer)
+      ..add(TransferResult.serializer)
+      ..add(TransferResultBalances.serializer)
+      ..add(TransferResultWarningsEnum.serializer)
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Account)]),
           () => ListBuilder<Account>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AccountCell)]),
+          () => ListBuilder<AccountCell>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Account)]),
           () => ListBuilder<Account>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AccountBalance)]),
+          () => ListBuilder<AccountBalance>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CellBalance)]),
+          () => ListBuilder<CellBalance>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(AccountGroup)]),
           () => ListBuilder<AccountGroup>())
@@ -50,8 +82,25 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Envelope)]),
+          () => ListBuilder<Envelope>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(EnvelopeCell)]),
+          () => ListBuilder<EnvelopeCell>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
-          () => ListBuilder<FieldError>()))
+          () => ListBuilder<FieldError>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(JournalPosting)]),
+          () => ListBuilder<JournalPosting>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(JournalResultWarningsEnum)]),
+          () => ListBuilder<JournalResultWarningsEnum>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(TransferResultWarningsEnum)]),
+          () => ListBuilder<TransferResultWarningsEnum>()))
     .build();
 
 // ignore_for_file: deprecated_member_use_from_same_package,type=lint

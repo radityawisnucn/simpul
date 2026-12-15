@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:simpul_api/src/model/currency.dart';
+import 'package:simpul_api/src/model/account_cell.dart';
 import 'package:simpul_api/src/model/money.dart';
 import 'package:simpul_api/src/model/account_type.dart';
 import 'package:built_value/built_value.dart';
@@ -30,6 +31,7 @@ part 'account.g.dart';
 /// * [version] 
 /// * [createdAt] 
 /// * [pockets] - Pockets of a Wallet, active only unless the list is asked with includeArchived; omitted on a Pocket and on a Wallet without Pockets.
+/// * [cells] - Only on GET /accounts/{id}; envelope money in this account or Pocket.
 @BuiltValue()
 abstract class Account implements Built<Account, AccountBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -79,6 +81,10 @@ abstract class Account implements Built<Account, AccountBuilder> {
   /// Pockets of a Wallet, active only unless the list is asked with includeArchived; omitted on a Pocket and on a Wallet without Pockets.
   @BuiltValueField(wireName: r'pockets')
   BuiltList<Account>? get pockets;
+
+  /// Only on GET /accounts/{id}; envelope money in this account or Pocket.
+  @BuiltValueField(wireName: r'cells')
+  BuiltList<AccountCell>? get cells;
 
   Account._();
 
@@ -178,6 +184,13 @@ class _$AccountSerializer implements PrimitiveSerializer<Account> {
       yield serializers.serialize(
         object.pockets,
         specifiedType: const FullType(BuiltList, [FullType(Account)]),
+      );
+    }
+    if (object.cells != null) {
+      yield r'cells';
+      yield serializers.serialize(
+        object.cells,
+        specifiedType: const FullType(BuiltList, [FullType(AccountCell)]),
       );
     }
   }
@@ -310,6 +323,14 @@ class _$AccountSerializer implements PrimitiveSerializer<Account> {
           ) as BuiltList<Account>?;
           if (valueDes == null) continue;
           result.pockets.replace(valueDes);
+          break;
+        case r'cells':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(AccountCell)]),
+          ) as BuiltList<AccountCell>?;
+          if (valueDes == null) continue;
+          result.cells.replace(valueDes);
           break;
         default:
           unhandled.add(key);

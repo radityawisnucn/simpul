@@ -30,6 +30,14 @@ type Account struct {
 	UpdatedAt       time.Time
 }
 
+type AccountEnvelopeBalance struct {
+	AccountID    uuid.UUID
+	EnvelopeID   uuid.UUID
+	UserID       uuid.UUID
+	BalanceMinor int64
+	UpdatedAt    time.Time
+}
+
 type AuditLog struct {
 	ID        int64
 	UserID    *uuid.UUID
@@ -41,6 +49,48 @@ type AuditLog struct {
 	CreatedAt time.Time
 }
 
+type Envelope struct {
+	ID               uuid.UUID
+	UserID           uuid.UUID
+	Name             string
+	IsSystem         bool
+	Kind             *string
+	Icon             string
+	Color            string
+	BudgetPeriod     string
+	BudgetLimitMinor *int64
+	TargetMinor      *int64
+	TargetDate       pgtype.Date
+	SortOrder        int32
+	IsArchived       bool
+	Version          int64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+type IdempotencyKey struct {
+	UserID         uuid.UUID
+	Key            uuid.UUID
+	RequestHash    string
+	ResponseStatus int32
+	ResponseBody   []byte
+	CreatedAt      time.Time
+}
+
+type JournalEntry struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Type       string
+	OccurredAt time.Time
+	Note       *string
+	Source     string
+	FxRate     pgtype.Numeric
+	ReversalOf *uuid.UUID
+	AmendsID   *uuid.UUID
+	ReversedAt *time.Time
+	CreatedAt  time.Time
+}
+
 type PasswordResetOtp struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
@@ -49,6 +99,17 @@ type PasswordResetOtp struct {
 	ExpiresAt time.Time
 	UsedAt    *time.Time
 	CreatedAt time.Time
+}
+
+type Posting struct {
+	ID          int64
+	JournalID   uuid.UUID
+	UserID      uuid.UUID
+	AccountID   uuid.UUID
+	EnvelopeID  *uuid.UUID
+	AmountMinor int64
+	Currency    string
+	OccurredAt  time.Time
 }
 
 type RefreshToken struct {

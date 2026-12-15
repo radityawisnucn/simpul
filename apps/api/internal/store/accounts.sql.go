@@ -11,6 +11,27 @@ import (
 	"github.com/google/uuid"
 )
 
+const accountTreeHasNonZeroCell = `-- name: AccountTreeHasNonZeroCell :one
+SELECT EXISTS (
+  SELECT 1 FROM account_envelope_balances c
+  JOIN accounts a ON a.id = c.account_id AND a.user_id = c.user_id
+  WHERE c.user_id = $1 AND (a.id = $2 OR a.parent_account_id = $2) AND c.balance_minor <> 0
+)
+`
+
+type AccountTreeHasNonZeroCellParams struct {
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+// The account or one of its Pockets holds money in an envelope (INV-7, BR-11).
+func (q *Queries) AccountTreeHasNonZeroCell(ctx context.Context, arg AccountTreeHasNonZeroCellParams) (bool, error) {
+	row := q.db.QueryRow(ctx, accountTreeHasNonZeroCell, arg.UserID, arg.ID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const archiveAccountTree = `-- name: ArchiveAccountTree :exec
 UPDATE accounts SET is_archived = true, version = version + 1, updated_at = now()
 WHERE user_id = $1 AND (id = $2 OR parent_account_id = $2) AND NOT is_archived

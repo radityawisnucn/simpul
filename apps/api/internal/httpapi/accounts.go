@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/google/uuid"
 
@@ -36,6 +37,13 @@ func toAccountDTO(a account.Account) Account {
 		Currency: Currency(a.Currency), IsBudgeted: a.IsBudgeted, Balance: toMoney(a.Balance),
 		Color: a.Color, SortOrder: a.SortOrder, IsArchived: a.IsArchived,
 		Version: int(a.Version), CreatedAt: a.CreatedAt,
+	}
+	if a.Cells != nil {
+		cells := make([]AccountCell, len(a.Cells))
+		for i, c := range a.Cells {
+			cells[i] = AccountCell{EnvelopeId: c.EnvelopeID, Balance: toMoney(c.Balance)}
+		}
+		out.Cells = &cells
 	}
 	if a.Pockets != nil {
 		pockets := make([]Account, len(a.Pockets))
@@ -73,9 +81,16 @@ func (s *server) ListAccounts(ctx context.Context, req ListAccountsRequestObject
 
 func (s *server) CreateAccount(ctx context.Context, req CreateAccountRequestObject) (CreateAccountResponseObject, error) {
 	b := req.Body
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/accounts", b)
+	if err != nil {
+		return nil, err
+	}
 	in := account.CreateInput{
 		Name: b.Name, ParentID: b.ParentAccountId, InstitutionCode: b.InstitutionCode,
-		IsBudgeted: b.IsBudgeted, Color: b.Color,
+		IsBudgeted: b.IsBudgeted, Color: b.Color, Key: key,
+	}
+	if b.OpeningBalanceMinor != nil {
+		in.OpeningBalanceMinor = *b.OpeningBalanceMinor
 	}
 	if b.Type != nil {
 		in.Type = string(*b.Type)

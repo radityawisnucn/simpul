@@ -9,6 +9,9 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 )
 
 // handlerError maps service errors to stable problem codes (spec 9.4); anything unknown is a 500.
@@ -37,6 +40,20 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusUnauthorized, "OTP_INVALID", "code is wrong or expired")
 		case errors.Is(err, auth.ErrEmailTaken):
 			writeProblem(c, http.StatusConflict, "EMAIL_TAKEN", "email is already registered")
+		case errors.Is(err, envelope.ErrNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "envelope not found")
+		case errors.Is(err, envelope.ErrNameTaken):
+			writeProblem(c, http.StatusConflict, "NAME_TAKEN", "an envelope with this name already exists")
+		case errors.Is(err, envelope.ErrLimitReached):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "envelope limit reached")
+		case errors.Is(err, envelope.ErrVersionConflict):
+			writeProblem(c, http.StatusConflict, "VERSION_CONFLICT", "envelope was changed; reload and retry")
+		case errors.Is(err, envelope.ErrNotEmpty):
+			writeProblem(c, http.StatusConflict, "ENVELOPE_NOT_EMPTY", "envelope still holds money")
+		case errors.Is(err, envelope.ErrArchived):
+			writeProblem(c, http.StatusConflict, "ARCHIVED", "envelope is archived")
+		case errors.Is(err, envelope.ErrSystem):
+			writeProblem(c, http.StatusConflict, "SYSTEM_ENVELOPE", "Free Funds cannot be changed this way")
 		case errors.Is(err, account.ErrNotFound):
 			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "account not found")
 		case errors.Is(err, account.ErrNameTaken):
@@ -51,6 +68,26 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusConflict, "ARCHIVED", "account is archived")
 		case errors.Is(err, account.ErrCurrencyMismatch):
 			writeProblem(c, http.StatusBadRequest, "CURRENCY_MISMATCH", "a budgeted account must use the base currency")
+		case errors.Is(err, errKeyRequired):
+			writeProblem(c, http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED", "send an Idempotency-Key header with a UUID")
+		case errors.Is(err, idempotency.ErrReused):
+			writeProblem(c, http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED", "this Idempotency-Key was used for another request")
+		case errors.Is(err, ledger.ErrNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "account or envelope not found")
+		case errors.Is(err, ledger.ErrArchived):
+			writeProblem(c, http.StatusConflict, "ARCHIVED", "account or envelope is archived")
+		case errors.Is(err, ledger.ErrInsufficientFunds):
+			writeProblem(c, http.StatusConflict, "INSUFFICIENT_FUNDS", "the account balance cannot go below zero")
+		case errors.Is(err, ledger.ErrEnvelopeNotAllowed):
+			writeProblem(c, http.StatusBadRequest, "ENVELOPE_NOT_ALLOWED", "a tracking account takes no envelope")
+		case errors.Is(err, ledger.ErrAccountHasPockets):
+			writeProblem(c, http.StatusConflict, "ACCOUNT_HAS_POCKETS", "this Wallet has active Pockets; use one of them")
+		case errors.Is(err, ledger.ErrSameSourceAndTarget):
+			writeProblem(c, http.StatusBadRequest, "SAME_SOURCE_AND_TARGET", "source and target must differ")
+		case errors.Is(err, ledger.ErrCurrencyMismatch):
+			writeProblem(c, http.StatusBadRequest, "CURRENCY_MISMATCH", "both accounts must use the same currency")
+		case errors.Is(err, ledger.ErrLimitReached):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "journal limit reached")
 		default:
 			writeInternal(c, log, "handler failed", "err", err)
 		}

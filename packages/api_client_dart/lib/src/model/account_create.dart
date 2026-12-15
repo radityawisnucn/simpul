@@ -21,6 +21,7 @@ part 'account_create.g.dart';
 /// * [isBudgeted] 
 /// * [parentAccountId] 
 /// * [color] 
+/// * [openingBalanceMinor] - Above zero posts an OPENING_BALANCE journal on the new account.
 @BuiltValue()
 abstract class AccountCreate implements Built<AccountCreate, AccountCreateBuilder> {
   @BuiltValueField(wireName: r'name')
@@ -48,6 +49,10 @@ abstract class AccountCreate implements Built<AccountCreate, AccountCreateBuilde
 
   @BuiltValueField(wireName: r'color')
   String? get color;
+
+  /// Above zero posts an OPENING_BALANCE journal on the new account.
+  @BuiltValueField(wireName: r'openingBalanceMinor')
+  int? get openingBalanceMinor;
 
   AccountCreate._();
 
@@ -124,6 +129,13 @@ class _$AccountCreateSerializer implements PrimitiveSerializer<AccountCreate> {
       yield serializers.serialize(
         object.color,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.openingBalanceMinor != null) {
+      yield r'openingBalanceMinor';
+      yield serializers.serialize(
+        object.openingBalanceMinor,
+        specifiedType: const FullType(int),
       );
     }
   }
@@ -211,6 +223,14 @@ class _$AccountCreateSerializer implements PrimitiveSerializer<AccountCreate> {
           ) as String?;
           if (valueDes == null) continue;
           result.color = valueDes;
+          break;
+        case r'openingBalanceMinor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.openingBalanceMinor = valueDes;
           break;
         default:
           unhandled.add(key);

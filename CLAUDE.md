@@ -3,7 +3,7 @@
 Personal finance tracker: accounts × envelopes (cell model), double-entry journal, budget periods,
 wealth, bills & recurring, member cards. Go API + Flutter (Android APK, PWA for iOS/desktop).
 
-Status: **TKT-01 to TKT-06 and TKT-08 merged to main.** PR #10 (docs, ADR-0021) is open. ADR-0018, 0019, 0020 and 0021 are Accepted (onboarding unblocked). Next: TKT-09, then TKT-07. Hosting is deferred to TKT-02D (D-54). Start each new session by reading `docs/HANDOFF.md`.
+Status: **TKT-01 to TKT-06 and TKT-08 merged to main.** PR #10 (docs, ADR-0021) is open; PR #12 (ADR-0018/0019 Accepted) merged 2026-12-15 and PR #4 was closed without merge the same day. PR #13 (TKT-09 envelopes), #14 (TKT-10 ledger), #15 (TKT-11 transfers) and #16 (mobile UI and language switch) are open. ADR-0018, 0019, 0020 and 0021 are Accepted (onboarding unblocked). Next: connect the mobile screens to the API (TKT-07 and TKT-14 wiring) after #13 to #15 merge. Hosting is deferred to TKT-02D (D-54). Start each new session by reading `docs/HANDOFF.md`.
 UI follows the FigCraft mockups (ADR-0022, D-74): tokens from `docs/design/colors/`, shared widgets in `lib/core/design/`. Features drawn there but absent from the spec need an ADR first.
 
 ## Where things are

@@ -12,7 +12,7 @@
 - **Refresh cookie (web):** `simpul_refresh`, `HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth`, `Secure` in every environment except `APP_ENV=local`. Android never receives it; it gets `refreshToken` in the body instead.
 - **CSRF (web):** the cookie endpoints (`/auth/refresh`, `/auth/logout`) require `X-Requested-With: simpul` and an `Origin` equal to the allowed app origin, else 403 `FORBIDDEN`.
 - **Caching:** every `/auth/*` response carries `Cache-Control: no-store`.
-- **Idempotency:** `Idempotency-Key: <uuid>` required on every endpoint that creates a journal or completes onboarding.
+- **Idempotency:** `Idempotency-Key: <uuid>` required on every endpoint that creates a journal or completes onboarding. The all-zero UUID is not a key: it is 400 `VALIDATION_FAILED` on field `Idempotency-Key`.
 - **Pagination:** `?limit=20&cursor=<opaque>`; response `{ "items": [...], "nextCursor": "..." | null }`.
 - **Errors:** `application/problem+json` with `type`, `title`, `status`, `detail` (English), `code`, `requestId`, optional `errors` (field list).
 - **Warnings:** successful writes may return `"warnings": ["CELL_OVERSPENT", "FX_RATE_DEVIATION"]`.
@@ -39,14 +39,14 @@
 | GET /onboarding/catalog | institutions, presets, categories, asset classes | user | no |
 | POST /onboarding/complete | atomic setup | user | yes |
 | GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
-| POST /accounts | create a Wallet or a Pocket (opening balance arrives with TKT-10) | onboarded | no |
-| GET /accounts/{id} | detail (cells arrive with TKT-09, history with TKT-13) | onboarded | no |
+| POST /accounts | create a Wallet or a Pocket, with an optional opening balance; a new Pocket of a Wallet that holds money takes it over | onboarded | yes |
+| GET /accounts/{id} | detail with cells (history with TKT-13) | onboarded | no |
 | PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
 | POST /accounts/{id}/archive | archive; a Wallet archives its Pockets too (all balances zero) | onboarded | no |
-| GET /envelopes | list with totals and period figures | onboarded | no |
+| GET /envelopes | list with totals, Free Funds first (period figures with TKT-13) | onboarded | no |
 | POST /envelopes | create | onboarded | no |
-| GET /envelopes/{id} | detail with cells and history summary | onboarded | no |
+| GET /envelopes/{id} | detail with cells (history summary with TKT-13) | onboarded | no |
 | PATCH /envelopes/{id} | update | onboarded | no |
 | POST /envelopes/{id}/archive | archive (all cells zero) | onboarded | no |
 | POST /envelopes/reorder | new order | onboarded | no |
@@ -130,7 +130,26 @@
 ```
 
 ```json
-// POST /accounts   (Bearer, onboarded; 201 Account). Not a journal endpoint, so no Idempotency-Key until TKT-10 adds the opening balance.
+// GET /envelopes?includeArchived=false   (Bearer, onboarded; 200)
+{ "items": [ { "id": "uuid", "name": "Dana Bebas", "isSystem": true, "kind": null, "icon": "wallet", "color": "#34C759",
+    "budgetPeriod": "NONE", "budgetLimitMinor": null, "targetMinor": null, "targetDate": null, "sortOrder": 0,
+    "isArchived": false, "version": 0, "createdAt": "2026-12-14T10:00:00Z",
+    "total": { "amountMinor": 0, "currency": "IDR" }, "overspent": false } ],
+  "total": { "amountMinor": 0, "currency": "IDR" } }
+// GET /envelopes/{id} adds "cells": [ { "accountId": "uuid", "balance": Money } ] of budgeted, active accounts.
+// GET /accounts/{id} likewise adds "cells": [ { "envelopeId": "uuid", "balance": Money } ] to the account and each Pocket.
+// POST /envelopes   (201 Envelope). budgetPeriod other than NONE needs budgetLimitMinor; targetMinor only on SAVINGS.
+{ "name": "Liburan", "kind": "SAVINGS", "targetMinor": 8000000, "targetDate": "2027-12-01" }
+// Errors: 400 VALIDATION_FAILED, 409 NAME_TAKEN, 409 LIMIT_REACHED (BR-41).
+// Limit and target are 1 to 999,999,999,999 minor units. Target progress is total / targetMinor, computed by the client.
+// PATCH /envelopes/{id}: version required (409 VERSION_CONFLICT). budgetPeriod NONE removes the limit; targetMinor
+// keeps the date and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
+// icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.
+// POST /envelopes/{id}/archive (204). 409 ENVELOPE_NOT_EMPTY if any cell is not zero, SYSTEM_ENVELOPE, ARCHIVED.
+// Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet),
+// spent per period and required contribution (BR-29).
+
+// POST /accounts   (Bearer, onboarded; 201 Account). Always needs Idempotency-Key (428 without): an opening balance or the move of a Wallet that holds money into a new Pocket writes a journal, and the client cannot know beforehand. Add "openingBalanceMinor": 250000 (0 to 999,999,999,999) to post an OPENING_BALANCE journal on the new account (Free Funds on a budgeted one).
 // Wallet:
 { "name": "Tabungan", "type": "BANK", "institutionCode": "JAGO", "institutionName": "Bank Jago", "currency": "IDR", "isBudgeted": true, "color": "#1F6FEB" }
 // Pocket (D-69): only name, color and the parent; type, institution, currency and isBudgeted come from the Wallet and may not be sent:
@@ -157,7 +176,8 @@
 // POST /accounts/{id}/archive   (204). 409 ACCOUNT_NOT_EMPTY if the account or any of its Pockets is not zero. Archiving twice: 409 ARCHIVED.
 // Errors on create: 400 VALIDATION_FAILED (field list), 400 CURRENCY_MISMATCH (budgeted but not base currency), 404 NOT_FOUND (parent is not yours or unknown),
 // 409 NAME_TAKEN (Wallet: same institution and name; Pocket: same Wallet and name), 409 LIMIT_REACHED (BR-41), 409 ARCHIVED (parent archived),
-// 409 ACCOUNT_NOT_EMPTY (parent has a balance; turning a funded Wallet into one with Pockets needs the ledger, TKT-10), 403 ONBOARDING_REQUIRED.
+// 422 IDEMPOTENCY_KEY_REUSED, 428 IDEMPOTENCY_KEY_REQUIRED, 403 ONBOARDING_REQUIRED.
+// A Pocket under a Wallet that holds money (balance or any non-zero cell) takes all of it over in one ACCOUNT_TRANSFER journal (INV-9); the response shows the Pocket's balance.
 ```
 
 ```json
@@ -180,6 +200,8 @@
 }
 ```
 
+TKT-10 builds `POST /journals/expense` and `POST /journals/income` (the same body without `envelopeId`; income always lands in the account's Free Funds cell, or on a tracking account). Both need `Idempotency-Key`: the same key with the same request within 24 hours replays the first 201, the same key with another request is 422 `IDEMPOTENCY_KEY_REUSED`, and a missing key is 428. A stored key is answered (replay or 422) before the body is validated, so a replay still succeeds after `occurredAt` has left the BR-05 window, and another request with an invalid body is 422, not 400 (TC-API-024). What differs from the example above: `categoryId` is not accepted yet (no categories table; BR-10 arrives with it); `occurredAt` is required and lies between five years ago and five minutes ahead (BR-05); `amountMinor` is 1 to 999,999,999,999; `note` is trimmed, 140 characters at most, and null when empty; `envelopeId` on a tracking account is 400 `ENVELOPE_NOT_ALLOWED`; an expense without `envelopeId` on a budgeted account is taken from Free Funds; `balances.cell` is absent for a tracking account and `warnings` is always a list. Also 409 `INSUFFICIENT_FUNDS`, `ARCHIVED` and `ACCOUNT_HAS_POCKETS`, 404 `NOT_FOUND` (account or envelope is not the user's), 409 `LIMIT_REACHED` (demo user at 500 journals, BR-41).
+
 ```json
 // POST /transfers/account (same currency)
 { "fromAccountId": "uuid", "fromEnvelopeId": "uuid|null", "toAccountId": "uuid", "toEnvelopeId": "uuid|null",
@@ -190,6 +212,8 @@
   "amountOutMinor": 1850000, "amountInMinor": 10000, "occurredAt": "...", "note": "Top up Bybit" }
 // 201 includes "impliedRate": "18500.0000000000", "referenceRate": "18412.0000000000", "warnings": []
 ```
+
+TKT-11 builds `POST /transfers/envelope` (`accountId`, `fromEnvelopeId`, `toEnvelopeId`, `amountMinor`, `occurredAt`, `note`) and the same-currency form of `POST /transfers/account`; the different-currency form above arrives with TKT-19, and until then two currencies are 400 `CURRENCY_MISMATCH`. Both need `Idempotency-Key` and behave as in TKT-10 (428, replay, 422 `IDEMPOTENCY_KEY_REUSED`; a stored key is answered before validation). Validation of `amountMinor`, `occurredAt` and `note` is the same as for income and expense. Defaults (D-73): the same account on both sides of `/transfers/account` is 400 `SAME_SOURCE_AND_TARGET` (moving between Budgets of one account is `/transfers/envelope`; the same Budget on both sides of that one is also `SAME_SOURCE_AND_TARGET`); a budgeted source without `fromEnvelopeId` takes from Free Funds; a missing `toEnvelopeId` (BR-14) lands in the source Budget when both accounts are budgeted, in Free Funds when only the target is budgeted, and nowhere on a tracking target; an envelope id on a tracking side is 400 `ENVELOPE_NOT_ALLOWED`. The response is 201 `TransferResult`: `journal` (type `ENVELOPE_TRANSFER` or `ACCOUNT_TRANSFER`), `balances` with `accounts` and `cells` (every touched row, never null) and `warnings`, which holds `CELL_OVERSPENT` when the source cell ends below zero (cells may go negative, BR-03). Other errors: 409 `INSUFFICIENT_FUNDS` (a source account would go below zero), `ARCHIVED` (either Budget or either account), `ACCOUNT_HAS_POCKETS` (a Wallet with active Pockets on either side, INV-9), 404 `NOT_FOUND` (account or Budget is not the user's), 409 `LIMIT_REACHED` (demo user at 500 journals), 400 `VALIDATION_FAILED`.
 
 ```json
 // POST /allocations
@@ -242,7 +266,7 @@
 | HTTP | code | When |
 | --- | --- | --- |
 | 400 | VALIDATION_FAILED | field errors |
-| 400 | SAME_SOURCE_AND_TARGET | transfer to the same account and envelope |
+| 400 | SAME_SOURCE_AND_TARGET | same account on `/transfers/account`, or the same Budget on `/transfers/envelope` |
 | 400 | ENVELOPE_NOT_ALLOWED | envelope given for a tracking account |
 | 400 | ENVELOPE_REQUIRED | allocation line or transfer side on a budgeted account without envelope where one is needed |
 | 400 | CURRENCY_MISMATCH | same-currency transfer with different currencies, or budgeted account not in base currency |
@@ -259,9 +283,10 @@
 | 409 | INSUFFICIENT_FUNDS | account would go below zero |
 | 409 | ALREADY_REVERSED | journal reversed before |
 | 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
-| 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells; a Pocket under a Wallet that holds a balance |
+| 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells |
+| 409 | ACCOUNT_HAS_POCKETS | income or expense on a Wallet that has active Pockets; post to one of them (INV-9) |
 | 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |
-| 409 | ARCHIVED | posting to an archived account or envelope |
+| 409 | ARCHIVED | posting to, or changing, an archived account or envelope |
 | 409 | SYSTEM_ENVELOPE | change to Free Funds that is not allowed |
 | 409 | NAME_TAKEN | duplicate active name |
 | 409 | LIMIT_REACHED | per-user limit (BR-41) |

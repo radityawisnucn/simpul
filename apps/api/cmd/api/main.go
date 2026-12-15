@@ -20,7 +20,10 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
+	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 )
@@ -71,8 +74,8 @@ func run() error {
 		stopJobs()
 		jobs.Wait()
 	}()
+	jitter := func() time.Duration { return rand.N(purgeJitter) } //nolint:gosec // G404: schedule jitter, not a secret
 	jobs.Go(func() {
-		jitter := func() time.Duration { return rand.N(purgeJitter) } //nolint:gosec // G404: schedule jitter, not a secret
 		platform.Every(jobCtx, purgeInterval, jitter, log, "demo-purge", func(ctx context.Context) error {
 			n, err := demoSvc.PurgeExpired(ctx)
 			if err == nil {
@@ -81,9 +84,18 @@ func run() error {
 			return err
 		})
 	})
+	jobs.Go(func() {
+		platform.Every(jobCtx, purgeInterval, jitter, log, "idempotency-purge", func(ctx context.Context) error {
+			n, err := idempotency.Purge(ctx, pool)
+			if err == nil {
+				log.Info("idempotency purge", "deleted", n)
+			}
+			return err
+		})
+	})
 
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Auth: authSvc, Accounts: account.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
+		Auth: authSvc, Accounts: account.NewService(pool), Envelopes: envelope.NewService(pool), Journals: ledger.NewService(pool, time.Now), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}))

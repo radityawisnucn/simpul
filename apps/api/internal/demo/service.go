@@ -29,7 +29,6 @@ func NewService(pool *pgxpool.Pool, sessions *auth.Service, clock func() time.Ti
 }
 
 // StartDemo creates a fresh, not onboarded demo user and its session; there is no sample data (D-44).
-// shortcut: the Free Funds envelope (FR-ENV-01) is added here once the envelopes table exists.
 func (s *Service) StartDemo(ctx context.Context, c auth.Client, ua string) (auth.Session, error) {
 	expires := s.clock().Add(Lifetime)
 	var sess auth.Session

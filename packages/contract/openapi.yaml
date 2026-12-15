@@ -15,8 +15,14 @@ tags:
     description: Health and contract
   - name: auth
     description: Sessions and demo workspace
+  - name: envelopes
+    description: Budgets and their cells
   - name: accounts
     description: Wallets and Pockets
+  - name: journals
+    description: Income and expense journals
+  - name: transfers
+    description: Moving money between envelopes or accounts
 paths:
   /health/live:
     get:
@@ -381,12 +387,15 @@ paths:
       summary: Create a Wallet or a Pocket
       description: |
         A Pocket sends only `name`, `color` and `parentAccountId`; type, institution, currency and
-        isBudgeted come from its Wallet.
+        isBudgeted come from its Wallet. `openingBalanceMinor` above zero posts an opening balance.
+        A new Pocket of a Wallet that holds money takes that money over in one journal, so
+        `Idempotency-Key` is always required.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
       parameters:
         - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -412,6 +421,10 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
           $ref: "#/components/responses/Problem"
   /accounts/{id}:
     get:
@@ -502,7 +515,331 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /envelopes:
+    get:
+      tags: [envelopes]
+      operationId: listEnvelopes
+      summary: List Budgets with their totals, Free Funds first
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Envelopes and the total of all cells
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [envelopes]
+      operationId: createEnvelope
+      summary: Create a Budget
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnvelopeCreate"
+      responses:
+        "201":
+          description: Envelope created
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /envelopes/{id}:
+    get:
+      tags: [envelopes]
+      operationId: getEnvelope
+      summary: One Budget with its cells
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/EnvelopeId"
+      responses:
+        "200":
+          description: Envelope
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [envelopes]
+      operationId: updateEnvelope
+      summary: Update a Budget
+      description: Stale `version` answers 409 VERSION_CONFLICT. Free Funds takes only icon, color and sortOrder (409 SYSTEM_ENVELOPE).
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/EnvelopeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnvelopeUpdate"
+      responses:
+        "200":
+          description: Updated envelope
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /envelopes/{id}/archive:
+    post:
+      tags: [envelopes]
+      operationId: archiveEnvelope
+      summary: Archive a Budget (every cell zero)
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/EnvelopeId"
+      responses:
+        "204":
+          description: Archived
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
 
+  /journals/income:
+    post:
+      tags: [journals]
+      operationId: createIncome
+      summary: Record income
+      description: |
+        Adds money to the account's Free Funds cell, or to a tracking account. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncomeCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /journals/expense:
+    post:
+      tags: [journals]
+      operationId: createExpense
+      summary: Record an expense
+      description: |
+        Takes money from a cell of the account (Free Funds when `envelopeId` is absent); an overspent cell is allowed and warns. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /transfers/envelope:
+    post:
+      tags: [transfers]
+      operationId: createEnvelopeTransfer
+      summary: Move money between two envelopes of one account
+      description: |
+        Moves money between two cells of one budgeted account; the account balance does not change. The source cell may go negative and warns. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnvelopeTransferCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /transfers/account:
+    post:
+      tags: [transfers]
+      operationId: createAccountTransfer
+      summary: Move money between two accounts
+      description: |
+        Moves money between two accounts of the same currency; a budgeted side without an envelope uses Free Funds. The source account cannot go below zero. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountTransferCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -533,6 +870,25 @@ components:
       schema:
         type: string
         format: uuid
+    EnvelopeId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: >-
+        UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by
+        every endpoint that creates a journal. Declared optional here because the server answers a
+        missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key).
+        The same key with the same request replays the first response for 24 hours; the same key with
+        another request is 422 IDEMPOTENCY_KEY_REUSED.
+      schema:
+        type: string
   headers:
     XRequestId:
       description: Request id sent by the client or generated by the server.
@@ -641,6 +997,11 @@ components:
           description: Pockets of a Wallet, active only unless the list is asked with includeArchived; omitted on a Pocket and on a Wallet without Pockets.
           items:
             $ref: "#/components/schemas/Account"
+        cells:
+          type: array
+          description: Only on GET /accounts/{id}; envelope money in this account or Pocket.
+          items:
+            $ref: "#/components/schemas/AccountCell"
     AccountGroup:
       type: object
       required: [institutionCode, institutionName, accounts, subtotals]
@@ -693,6 +1054,12 @@ components:
           format: uuid
         color:
           type: string
+        openingBalanceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 999999999999
+          description: Above zero posts an OPENING_BALANCE journal on the new account.
     AccountUpdate:
       type: object
       description: >-
@@ -718,6 +1085,167 @@ components:
           format: int32
         isBudgeted:
           type: boolean
+    EnvelopeKind:
+      type: string
+      enum: [NEEDS, WANTS, SAVINGS]
+    BudgetPeriod:
+      type: string
+      enum: [NONE, DAILY, WEEKLY, MONTHLY]
+    Envelope:
+      type: object
+      required:
+        - id
+        - name
+        - isSystem
+        - kind
+        - icon
+        - color
+        - budgetPeriod
+        - budgetLimitMinor
+        - targetMinor
+        - targetDate
+        - sortOrder
+        - isArchived
+        - version
+        - createdAt
+        - total
+        - overspent
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        isSystem:
+          type: boolean
+          description: True on Free Funds; clients show their own localized name for it.
+        kind:
+          type: string
+          description: NEEDS, WANTS or SAVINGS; null on Free Funds.
+          nullable: true
+        icon:
+          type: string
+        color:
+          type: string
+        budgetPeriod:
+          $ref: "#/components/schemas/BudgetPeriod"
+        budgetLimitMinor:
+          type: integer
+          format: int64
+          nullable: true
+        targetMinor:
+          type: integer
+          format: int64
+          nullable: true
+        targetDate:
+          type: string
+          format: date
+          nullable: true
+        sortOrder:
+          type: integer
+          format: int32
+        isArchived:
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        total:
+          $ref: "#/components/schemas/Money"
+        overspent:
+          type: boolean
+          description: True when any cell is below zero.
+        cells:
+          type: array
+          description: Only on GET /envelopes/{id}; budgeted, active accounts.
+          items:
+            $ref: "#/components/schemas/EnvelopeCell"
+    EnvelopeCell:
+      type: object
+      required: [accountId, balance]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        balance:
+          $ref: "#/components/schemas/Money"
+    EnvelopeList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Envelope"
+        total:
+          $ref: "#/components/schemas/Money"
+    EnvelopeCreate:
+      type: object
+      required: [name, kind]
+      properties:
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/EnvelopeKind"
+        icon:
+          type: string
+        color:
+          type: string
+        budgetPeriod:
+          $ref: "#/components/schemas/BudgetPeriod"
+        budgetLimitMinor:
+          type: integer
+          format: int64
+        targetMinor:
+          type: integer
+          format: int64
+        targetDate:
+          type: string
+          format: date
+    EnvelopeUpdate:
+      type: object
+      description: >-
+        Partial update; all fields except version are optional. budgetPeriod NONE removes the limit.
+        targetMinor keeps the target date; 0 removes the target and its date. A kind other than
+        SAVINGS removes the target.
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+          x-go-type: "*int64" # pointer so the handler can tell an absent version from 0
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/EnvelopeKind"
+        icon:
+          type: string
+        color:
+          type: string
+        budgetPeriod:
+          $ref: "#/components/schemas/BudgetPeriod"
+        budgetLimitMinor:
+          type: integer
+          format: int64
+        targetMinor:
+          type: integer
+          format: int64
+        targetDate:
+          type: string
+          format: date
+        sortOrder:
+          type: integer
+          format: int32
+    AccountCell:
+      type: object
+      required: [envelopeId, balance]
+      properties:
+        envelopeId:
+          type: string
+          format: uuid
+        balance:
+          $ref: "#/components/schemas/Money"
     HealthStatus:
       type: object
       required: [status]
@@ -879,7 +1407,7 @@ components:
       properties:
         field:
           type: string
-          description: Request field name (e.g. email, password, displayName), or the header name X-Client when that header is missing or invalid.
+          description: Request field name (e.g. email, password, displayName), or the header name X-Client or Idempotency-Key when that header is missing or invalid.
         code:
           type: string
           description: >-
@@ -908,3 +1436,206 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FieldError"
+    IncomeCreate:
+      type: object
+      required: [accountId, amountMinor, occurredAt]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    ExpenseCreate:
+      type: object
+      required: [accountId, amountMinor, occurredAt]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          description: Budgeted account only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    EnvelopeTransferCreate:
+      type: object
+      required: [accountId, fromEnvelopeId, toEnvelopeId, amountMinor, occurredAt]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        fromEnvelopeId:
+          type: string
+          format: uuid
+        toEnvelopeId:
+          type: string
+          format: uuid
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    AccountTransferCreate:
+      type: object
+      required: [fromAccountId, toAccountId, amountMinor, occurredAt]
+      properties:
+        fromAccountId:
+          type: string
+          format: uuid
+        fromEnvelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Budgeted source only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+        toAccountId:
+          type: string
+          format: uuid
+        toEnvelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Budgeted target only (400 ENVELOPE_NOT_ALLOWED on a tracking account). When absent (BR-14, D-73) the source Budget if both accounts are budgeted, Free Funds if only the target is budgeted, none on a tracking target.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    TransferResult:
+      type: object
+      required: [journal, balances, warnings]
+      properties:
+        journal:
+          $ref: "#/components/schemas/Journal"
+        balances:
+          type: object
+          description: Cells are empty when both accounts are tracking.
+          required: [accounts, cells]
+          properties:
+            accounts:
+              type: array
+              items:
+                $ref: "#/components/schemas/AccountBalance"
+            cells:
+              type: array
+              items:
+                $ref: "#/components/schemas/CellBalance"
+        warnings:
+          type: array
+          items:
+            type: string
+            enum: [CELL_OVERSPENT]
+    JournalPosting:
+      type: object
+      required: [accountId, envelopeId, amountMinor, currency]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          nullable: true
+        amountMinor:
+          type: integer
+          format: int64
+          description: Signed.
+        currency:
+          $ref: "#/components/schemas/Currency"
+    Journal:
+      type: object
+      required: [id, type, occurredAt, note, postings]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER]
+        occurredAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+          nullable: true
+        postings:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalPosting"
+    AccountBalance:
+      type: object
+      required: [id, balanceMinor]
+      properties:
+        id:
+          type: string
+          format: uuid
+        balanceMinor:
+          type: integer
+          format: int64
+    CellBalance:
+      type: object
+      required: [accountId, envelopeId, balanceMinor]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+        balanceMinor:
+          type: integer
+          format: int64
+    JournalResult:
+      type: object
+      required: [journal, balances, warnings]
+      properties:
+        journal:
+          $ref: "#/components/schemas/Journal"
+        balances:
+          type: object
+          description: The cell is absent on a tracking account.
+          required: [account]
+          properties:
+            account:
+              $ref: "#/components/schemas/AccountBalance"
+            cell:
+              $ref: "#/components/schemas/CellBalance"
+        warnings:
+          type: array
+          items:
+            type: string
+            enum: [CELL_OVERSPENT]

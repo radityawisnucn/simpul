@@ -15,16 +15,34 @@ import 'package:simpul_api/src/date_serializer.dart';
 import 'package:simpul_api/src/model/date.dart';
 
 import 'package:simpul_api/src/model/account.dart';
+import 'package:simpul_api/src/model/account_balance.dart';
+import 'package:simpul_api/src/model/account_cell.dart';
 import 'package:simpul_api/src/model/account_create.dart';
 import 'package:simpul_api/src/model/account_group.dart';
 import 'package:simpul_api/src/model/account_list.dart';
+import 'package:simpul_api/src/model/account_transfer_create.dart';
 import 'package:simpul_api/src/model/account_type.dart';
 import 'package:simpul_api/src/model/account_update.dart';
+import 'package:simpul_api/src/model/budget_period.dart';
+import 'package:simpul_api/src/model/cell_balance.dart';
 import 'package:simpul_api/src/model/currency.dart';
 import 'package:simpul_api/src/model/delete_account_request.dart';
+import 'package:simpul_api/src/model/envelope.dart';
+import 'package:simpul_api/src/model/envelope_cell.dart';
+import 'package:simpul_api/src/model/envelope_create.dart';
+import 'package:simpul_api/src/model/envelope_kind.dart';
+import 'package:simpul_api/src/model/envelope_list.dart';
+import 'package:simpul_api/src/model/envelope_transfer_create.dart';
+import 'package:simpul_api/src/model/envelope_update.dart';
+import 'package:simpul_api/src/model/expense_create.dart';
 import 'package:simpul_api/src/model/field_error.dart';
 import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
+import 'package:simpul_api/src/model/income_create.dart';
+import 'package:simpul_api/src/model/journal.dart';
+import 'package:simpul_api/src/model/journal_posting.dart';
+import 'package:simpul_api/src/model/journal_result.dart';
+import 'package:simpul_api/src/model/journal_result_balances.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
 import 'package:simpul_api/src/model/money.dart';
@@ -36,21 +54,41 @@ import 'package:simpul_api/src/model/ratio.dart';
 import 'package:simpul_api/src/model/refresh_request.dart';
 import 'package:simpul_api/src/model/register_request.dart';
 import 'package:simpul_api/src/model/session.dart';
+import 'package:simpul_api/src/model/transfer_result.dart';
+import 'package:simpul_api/src/model/transfer_result_balances.dart';
 
 part 'serializers.g.dart';
 
 @SerializersFor([
   Account,
+  AccountBalance,
+  AccountCell,
   AccountCreate,
   AccountGroup,
   AccountList,
+  AccountTransferCreate,
   AccountType,
   AccountUpdate,
+  BudgetPeriod,
+  CellBalance,
   Currency,
   DeleteAccountRequest,
+  Envelope,
+  EnvelopeCell,
+  EnvelopeCreate,
+  EnvelopeKind,
+  EnvelopeList,
+  EnvelopeTransferCreate,
+  EnvelopeUpdate,
+  ExpenseCreate,
   FieldError,
   GoogleRequest,
   HealthStatus,
+  IncomeCreate,
+  Journal,
+  JournalPosting,
+  JournalResult,
+  JournalResultBalances,
   LoginRequest,
   Me,
   Money,
@@ -62,11 +100,33 @@ part 'serializers.g.dart';
   RefreshRequest,
   RegisterRequest,
   Session,
+  TransferResult,
+  TransferResultBalances,
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Envelope)]),
+        () => ListBuilder<Envelope>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(JournalPosting)]),
+        () => ListBuilder<JournalPosting>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CellBalance)]),
+        () => ListBuilder<CellBalance>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(EnvelopeCell)]),
+        () => ListBuilder<EnvelopeCell>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(FieldError)]),
         () => ListBuilder<FieldError>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AccountCell)]),
+        () => ListBuilder<AccountCell>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Money)]),
@@ -75,6 +135,14 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountGroup)]),
         () => ListBuilder<AccountGroup>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(String)]),
+        () => ListBuilder<String>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AccountBalance)]),
+        () => ListBuilder<AccountBalance>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Account)]),

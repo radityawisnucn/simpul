@@ -11,7 +11,10 @@ import 'package:simpul_api/src/auth/bearer_auth.dart';
 import 'package:simpul_api/src/auth/oauth.dart';
 import 'package:simpul_api/src/api/accounts_api.dart';
 import 'package:simpul_api/src/api/auth_api.dart';
+import 'package:simpul_api/src/api/envelopes_api.dart';
+import 'package:simpul_api/src/api/journals_api.dart';
 import 'package:simpul_api/src/api/system_api.dart';
+import 'package:simpul_api/src/api/transfers_api.dart';
 
 class SimpulApi {
   static const String basePath = r'/api/v1';
@@ -119,9 +122,27 @@ class SimpulApi {
     return AuthApi(dio, serializers);
   }
 
+  /// Get EnvelopesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  EnvelopesApi getEnvelopesApi() {
+    return EnvelopesApi(dio, serializers);
+  }
+
+  /// Get JournalsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  JournalsApi getJournalsApi() {
+    return JournalsApi(dio, serializers);
+  }
+
   /// Get SystemApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   SystemApi getSystemApi() {
     return SystemApi(dio, serializers);
+  }
+
+  /// Get TransfersApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TransfersApi getTransfersApi() {
+    return TransfersApi(dio, serializers);
   }
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,6 +15,8 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
 )
@@ -256,13 +259,6 @@ func TestCreate_PocketRules(t *testing.T) {
 		t.Errorf("other wallet: %v", err)
 	}
 
-	if _, err := pool.Exec(ctx, `UPDATE accounts SET balance_minor = 5000 WHERE id = $1`, w2.ID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := svc.Create(ctx, uid, account.CreateInput{Name: "Baru", ParentID: &w2.ID}); !errors.Is(err, account.ErrAccountNotEmpty) {
-		t.Errorf("non-empty parent: %v", err)
-	}
-
 	w3, _ := svc.Create(ctx, uid, walletInput("Ketiga"))
 	if _, err := pool.Exec(ctx, `UPDATE accounts SET is_archived = true WHERE id = $1`, w3.ID); err != nil {
 		t.Fatal(err)
@@ -375,12 +371,13 @@ func TestCreate_WaitsForUserLock(t *testing.T) {
 
 // The holder locks the Wallet row (not the user row), so only Create's parent tree lock can make a Pocket
 // create wait there. The commit sub-case is the real guard: without the lock Create would read the stale zero
-// balance and succeed (the FK key-share on the parent would still delay the insert, so the wait alone proves nothing).
+// balance, move nothing, and leave 100 on a Wallet that now has a Pocket (the FK key-share on the parent would
+// still delay the insert, so the wait alone proves nothing).
 func TestCreate_PocketWaitsForParentLock(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		commit bool
-	}{{"commit makes the parent non-empty", true}, {"rollback lets it create", false}} {
+	}{{"commit funds the parent, so its money moves", true}, {"rollback leaves it empty", false}} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc, pool := setup(t)
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -399,15 +396,23 @@ func TestCreate_PocketWaitsForParentLock(t *testing.T) {
 			if _, err := tx.Exec(ctx, `UPDATE accounts SET balance_minor = 100 WHERE id = $1`, w.ID); err != nil {
 				t.Fatal(err)
 			}
+			if _, err := tx.Exec(ctx, `INSERT INTO account_envelope_balances (account_id, envelope_id, user_id, balance_minor)
+				SELECT $1, id, user_id, 100 FROM envelopes WHERE user_id = $2 AND is_system`, w.ID, uid); err != nil {
+				t.Fatal(err)
+			}
 
-			done := make(chan error, 1)
+			type created struct {
+				pocket account.Account
+				err    error
+			}
+			done := make(chan created, 1)
 			go func() {
-				_, err := svc.Create(ctx, uid, account.CreateInput{Name: "Liburan", ParentID: &w.ID})
-				done <- err
+				p, err := svc.Create(ctx, uid, account.CreateInput{Name: "Liburan", ParentID: &w.ID})
+				done <- created{p, err}
 			}()
 			select {
-			case err := <-done:
-				t.Fatalf("Create returned while the parent row was locked: %v", err)
+			case got := <-done:
+				t.Fatalf("Create returned while the parent row was locked: %v", got.err)
 			case <-time.After(200 * time.Millisecond):
 			}
 
@@ -421,12 +426,16 @@ func TestCreate_PocketWaitsForParentLock(t *testing.T) {
 			}
 
 			select {
-			case err := <-done:
-				if tc.commit && !errors.Is(err, account.ErrAccountNotEmpty) {
-					t.Fatalf("Create after commit: err = %v, want ErrAccountNotEmpty", err)
+			case got := <-done:
+				if got.err != nil {
+					t.Fatalf("Create after the lock was released: %v", got.err)
 				}
-				if !tc.commit && err != nil {
-					t.Fatalf("Create after rollback: %v", err)
+				want := int64(0)
+				if tc.commit {
+					want = 100
+				}
+				if got.pocket.Balance.AmountMinor != want || mustBalance(t, pool, w.ID) != 0 {
+					t.Fatalf("pocket balance = %d, wallet = %d, want %d and 0", got.pocket.Balance.AmountMinor, mustBalance(t, pool, w.ID), want)
 				}
 			case <-time.After(5 * time.Second):
 				t.Fatal("Create did not complete after the lock was released")
@@ -522,4 +531,368 @@ func TestCreate_AtLimitForeignParentIs404(t *testing.T) {
 	if !errors.Is(err, account.ErrNotFound) {
 		t.Fatalf("Create = %v, want ErrNotFound", err)
 	}
+}
+
+func mustScan[T any](t *testing.T, pool *pgxpool.Pool, q string, args ...any) T {
+	t.Helper()
+	var v T
+	if err := pool.QueryRow(context.Background(), q, args...).Scan(&v); err != nil {
+		t.Fatalf("%s: %v", q, err)
+	}
+	return v
+}
+
+func mustBalance(t *testing.T, pool *pgxpool.Pool, id uuid.UUID) int64 {
+	t.Helper()
+	return mustScan[int64](t, pool, `SELECT balance_minor FROM accounts WHERE id = $1`, id)
+}
+
+func wantReconciled(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	got, err := ledger.Reconcile(context.Background(), pool)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("reconciliation: %v %v", got, err)
+	}
+}
+
+func journalsOfType(t *testing.T, pool *pgxpool.Pool, uid uuid.UUID, typ string) int {
+	t.Helper()
+	return mustScan[int](t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = $2`, uid, typ)
+}
+
+// fundedWallet creates a Wallet and puts income into it through the ledger.
+func fundedWallet(t *testing.T, svc *account.Service, pool *pgxpool.Pool, uid uuid.UUID, budgeted bool, income int64) account.Account {
+	t.Helper()
+	in := walletInput(uuid.NewString())
+	in.IsBudgeted = ptr(budgeted)
+	w, err := svc.Create(context.Background(), uid, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if income > 0 {
+		_, err := ledger.NewService(pool, time.Now).Income(context.Background(), uid, idempotency.Key{},
+			ledger.EntryInput{AccountID: w.ID, AmountMinor: income, OccurredAt: time.Now()})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return w
+}
+
+func TestCreate_OpeningBalance(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		budgeted bool
+		amount   int64
+		journals int
+		cells    int
+	}{
+		{"budgeted wallet puts it in Free Funds", true, 250_000, 1, 1},
+		{"tracking wallet has no cell", false, 500, 1, 0},
+		{"zero writes no journal", true, 0, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc, pool := setup(t)
+			uid := newUser(t, pool, false, "IDR")
+			in := walletInput("Jago")
+			in.IsBudgeted = ptr(tc.budgeted)
+			in.OpeningBalanceMinor = tc.amount
+
+			a, err := svc.Create(context.Background(), uid, in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if a.Balance.AmountMinor != tc.amount || mustBalance(t, pool, a.ID) != tc.amount {
+				t.Errorf("balance = %d (db %d), want %d", a.Balance.AmountMinor, mustBalance(t, pool, a.ID), tc.amount)
+			}
+			if n := journalsOfType(t, pool, uid, "OPENING_BALANCE"); n != tc.journals {
+				t.Errorf("opening journals = %d, want %d", n, tc.journals)
+			}
+			if n := mustScan[int](t, pool, `SELECT count(*) FROM account_envelope_balances WHERE account_id = $1 AND balance_minor <> 0`, a.ID); n != tc.cells {
+				t.Errorf("non-zero cells = %d, want %d", n, tc.cells)
+			}
+			wantReconciled(t, pool)
+		})
+	}
+}
+
+func TestCreate_OpeningBalanceMustBeInRange(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	for _, amount := range []int64{-1, ledger.MaxAmountMinor + 1} {
+		in := walletInput("Jago")
+		in.OpeningBalanceMinor = amount
+		_, err := svc.Create(context.Background(), uid, in)
+		wantFields(t, err, auth.FieldError{Field: "openingBalanceMinor", Code: "INVALID"})
+	}
+}
+
+func TestCreate_OpeningBalanceOnAPocket(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, true, 0)
+
+	p, err := svc.Create(context.Background(), uid, account.CreateInput{Name: "Harian", ParentID: &w.ID, OpeningBalanceMinor: 40_000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Balance.AmountMinor != 40_000 || mustBalance(t, pool, w.ID) != 0 {
+		t.Errorf("pocket %d, wallet %d", p.Balance.AmountMinor, mustBalance(t, pool, w.ID))
+	}
+	wantReconciled(t, pool)
+}
+
+// ADR-0020: the first Pocket takes over everything the Wallet holds, in one journal that nets to zero.
+func TestCreate_FirstPocketMovesTheMoneyOfABudgetedWallet(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, true, 100_000)
+	food := mustScan[uuid.UUID](t, pool, `INSERT INTO envelopes (user_id, name, kind) VALUES ($1, 'Makan', 'NEEDS') RETURNING id`, uid)
+	_, err := ledger.NewService(pool, time.Now).Expense(ctx, uid, idempotency.Key{},
+		ledger.EntryInput{AccountID: w.ID, EnvelopeID: &food, AmountMinor: 30_000, OccurredAt: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := svc.Create(ctx, uid, account.CreateInput{Name: "Harian", ParentID: &w.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if p.Balance.AmountMinor != 70_000 || mustBalance(t, pool, p.ID) != 70_000 || mustBalance(t, pool, w.ID) != 0 {
+		t.Errorf("pocket %d, wallet %d", p.Balance.AmountMinor, mustBalance(t, pool, w.ID))
+	}
+	if n := mustScan[int](t, pool, `SELECT count(*) FROM account_envelope_balances WHERE account_id = $1 AND balance_minor <> 0`, w.ID); n != 0 {
+		t.Errorf("the Wallet keeps %d non-zero cells", n)
+	}
+	if got := mustScan[int64](t, pool, `SELECT balance_minor FROM account_envelope_balances WHERE account_id = $1 AND envelope_id = $2`, p.ID, food); got != -30_000 {
+		t.Errorf("the Pocket's Makan cell = %d, want -30000 (a negative cell moves too)", got)
+	}
+	if n := journalsOfType(t, pool, uid, "ACCOUNT_TRANSFER"); n != 1 {
+		t.Fatalf("ACCOUNT_TRANSFER journals = %d, want 1", n)
+	}
+	var postings int
+	var sum int64
+	if err := pool.QueryRow(ctx, `SELECT count(*), sum(p.amount_minor) FROM postings p JOIN journal_entries j ON j.id = p.journal_id
+		WHERE j.type = 'ACCOUNT_TRANSFER'`).Scan(&postings, &sum); err != nil || postings != 4 || sum != 0 {
+		t.Errorf("transfer postings = %d, sum = %d, err = %v, want 4 and 0", postings, sum, err)
+	}
+	wantReconciled(t, pool)
+}
+
+func TestCreate_FirstPocketMovesTheMoneyOfATrackingWallet(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, false, 5_000)
+
+	p, err := svc.Create(context.Background(), uid, account.CreateInput{Name: "Harian", ParentID: &w.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Balance.AmountMinor != 5_000 || mustBalance(t, pool, w.ID) != 0 || journalsOfType(t, pool, uid, "ACCOUNT_TRANSFER") != 1 {
+		t.Errorf("pocket %d, wallet %d", p.Balance.AmountMinor, mustBalance(t, pool, w.ID))
+	}
+	wantReconciled(t, pool)
+}
+
+// Archived Pockets do not count (BR-48, INV-9): the Wallet is a leaf again, shows its own balance, and
+// a new Pocket takes that money over like a first Pocket.
+func TestCreate_PocketOnAWalletWhosePocketsAreArchivedMovesTheMoney(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, true, 0)
+	old := mustPocket(t, svc, uid, w.ID, "Lama")
+	if err := svc.Archive(ctx, uid, old.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, err := ledger.NewService(pool, time.Now).Income(ctx, uid, idempotency.Key{},
+		ledger.EntryInput{AccountID: w.ID, AmountMinor: 50_000, OccurredAt: time.Now()})
+	if err != nil {
+		t.Fatalf("income on the Wallet: %v", err)
+	}
+
+	for _, includeArchived := range []bool{false, true} {
+		l, err := svc.List(ctx, uid, includeArchived)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := l.Groups[0].Accounts[0].Balance.AmountMinor; got != 50_000 {
+			t.Errorf("list (archived %v): wallet balance = %d, want 50000", includeArchived, got)
+		}
+	}
+	if g, err := svc.Get(ctx, uid, w.ID); err != nil || g.Balance.AmountMinor != 50_000 || len(g.Pockets) != 0 {
+		t.Errorf("get: %+v %v", g, err)
+	}
+	if err := svc.Archive(ctx, uid, w.ID); !errors.Is(err, account.ErrAccountNotEmpty) {
+		t.Errorf("archive funded Wallet err = %v, want ErrAccountNotEmpty", err)
+	}
+
+	p, err := svc.Create(ctx, uid, account.CreateInput{Name: "Baru", ParentID: &w.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Balance.AmountMinor != 50_000 || mustBalance(t, pool, w.ID) != 0 || journalsOfType(t, pool, uid, "ACCOUNT_TRANSFER") != 1 {
+		t.Errorf("pocket %d, wallet %d", p.Balance.AmountMinor, mustBalance(t, pool, w.ID))
+	}
+	if g, err := svc.Get(ctx, uid, w.ID); err != nil || g.Balance.AmountMinor != 50_000 {
+		t.Errorf("get after the new Pocket: %+v %v", g, err)
+	}
+	wantReconciled(t, pool)
+}
+
+// One active Pocket is enough to keep the Wallet a parent; its balance is the active Pocket's only.
+func TestWalletWithAnArchivedAndAnActivePocket(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, true, 0)
+	old := mustPocket(t, svc, uid, w.ID, "Lama")
+	if err := svc.Archive(ctx, uid, old.ID); err != nil {
+		t.Fatal(err)
+	}
+	p, err := svc.Create(ctx, uid, account.CreateInput{Name: "Baru", ParentID: &w.ID, OpeningBalanceMinor: 7_000})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = ledger.NewService(pool, time.Now).Income(ctx, uid, idempotency.Key{},
+		ledger.EntryInput{AccountID: w.ID, AmountMinor: 1_000, OccurredAt: time.Now()})
+	if !errors.Is(err, ledger.ErrAccountHasPockets) {
+		t.Errorf("income on the Wallet err = %v, want ErrAccountHasPockets", err)
+	}
+	for _, includeArchived := range []bool{false, true} {
+		l, err := svc.List(ctx, uid, includeArchived)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := l.Groups[0].Accounts[0].Balance.AmountMinor; got != p.Balance.AmountMinor || got != 7_000 {
+			t.Errorf("list (archived %v): wallet balance = %d, want 7000", includeArchived, got)
+		}
+	}
+	wantReconciled(t, pool)
+}
+
+func TestCreate_PocketOnAnEmptyWalletOrASecondPocketWritesNoJournal(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, true, 0)
+
+	for _, name := range []string{"Satu", "Dua"} {
+		if _, err := svc.Create(ctx, uid, account.CreateInput{Name: name, ParentID: &w.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := mustScan[int](t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1`, uid); n != 0 {
+		t.Errorf("journals = %d, want 0", n)
+	}
+}
+
+func TestCreate_PocketWithOpeningBalanceOnAFundedWalletMakesTwoJournals(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, true, 100_000)
+
+	p, err := svc.Create(context.Background(), uid, account.CreateInput{Name: "Harian", ParentID: &w.ID, OpeningBalanceMinor: 5_000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Balance.AmountMinor != 105_000 || journalsOfType(t, pool, uid, "ACCOUNT_TRANSFER") != 1 || journalsOfType(t, pool, uid, "OPENING_BALANCE") != 1 {
+		t.Errorf("pocket %d", p.Balance.AmountMinor)
+	}
+	wantReconciled(t, pool)
+}
+
+// The journal limit of a demo user counts the opening balance and the move (BR-41); nothing is left behind.
+func TestCreate_JournalLimitRollsBackTheAccount(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, true, "IDR")
+	in := walletInput("Jago")
+	in.OpeningBalanceMinor = 1_000
+	sql(t, pool, `INSERT INTO journal_entries (user_id, type, occurred_at)
+		SELECT $1, 'INCOME', now() FROM generate_series(1, 500)`, uid)
+
+	if _, err := svc.Create(context.Background(), uid, in); !errors.Is(err, ledger.ErrLimitReached) {
+		t.Fatalf("err = %v, want ledger.ErrLimitReached", err)
+	}
+	if n := mustScan[int](t, pool, `SELECT count(*) FROM accounts WHERE user_id = $1`, uid); n != 0 {
+		t.Errorf("accounts = %d, want 0 after the rollback", n)
+	}
+}
+
+func TestCreate_SameKeyCreatesOneAccount(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+	hash := func(s string) string {
+		h, err := idempotency.Hash("POST", "/accounts", s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	in := walletInput("Jago")
+	in.OpeningBalanceMinor = 1_000
+	in.Key = idempotency.Key{ID: uuid.New(), Hash: hash("a")}
+
+	first, err := svc.Create(ctx, uid, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := svc.Create(ctx, uid, in)
+	if err != nil {
+		t.Fatalf("replay: %v", err)
+	}
+	if again.ID != first.ID || again.Balance != first.Balance || !again.CreatedAt.Equal(first.CreatedAt) {
+		t.Errorf("replay = %+v, want %+v", again, first)
+	}
+	if mustScan[int](t, pool, `SELECT count(*) FROM accounts WHERE user_id = $1`, uid) != 1 || journalsOfType(t, pool, uid, "OPENING_BALANCE") != 1 {
+		t.Error("the replay created again")
+	}
+
+	other := in
+	other.Key.Hash = hash("b")
+	if _, err := svc.Create(ctx, uid, other); !errors.Is(err, idempotency.ErrReused) {
+		t.Errorf("same key, other request: %v", err)
+	}
+}
+
+// Review focus: expenses on a Wallet racing its first Pocket. Each expense lands before the move or is
+// refused after it, so the Pocket ends with exactly what the successful expenses left.
+func TestCreate_FirstPocketAndExpensesAtOnceStayConsistent(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+	w := fundedWallet(t, svc, pool, uid, true, 100_000)
+	led := ledger.NewService(pool, time.Now)
+
+	var spent atomic.Int64
+	var pocket account.Account
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			_, err := led.Expense(ctx, uid, idempotency.Key{}, ledger.EntryInput{AccountID: w.ID, AmountMinor: 2_000, OccurredAt: time.Now()})
+			switch {
+			case err == nil:
+				spent.Add(2_000)
+			case errors.Is(err, ledger.ErrAccountHasPockets):
+			default:
+				t.Error(err)
+			}
+		})
+	}
+	wg.Go(func() {
+		var err error
+		if pocket, err = svc.Create(ctx, uid, account.CreateInput{Name: "Harian", ParentID: &w.ID}); err != nil {
+			t.Error(err)
+		}
+	})
+	wg.Wait()
+
+	if got, want := mustBalance(t, pool, pocket.ID), 100_000-spent.Load(); got != want || mustBalance(t, pool, w.ID) != 0 {
+		t.Fatalf("pocket = %d, wallet = %d, want %d and 0", got, mustBalance(t, pool, w.ID), want)
+	}
+	wantReconciled(t, pool)
 }

@@ -146,12 +146,27 @@ func pocketRestrictions(in UpdateInput) error {
 	return nil
 }
 
-// checkToggle guards a real is_budgeted change; cells arrive in TKT-09, so balances stand in for them.
+// checkCellsEmpty runs under the tree lock, which every cell write needs too.
+func checkCellsEmpty(ctx context.Context, q *store.Queries, userID, id uuid.UUID) error {
+	used, err := q.AccountTreeHasNonZeroCell(ctx, store.AccountTreeHasNonZeroCellParams{UserID: userID, ID: id})
+	if err != nil {
+		return fmt.Errorf("check cells: %w", err)
+	}
+	if used {
+		return ErrAccountNotEmpty
+	}
+	return nil
+}
+
+// checkToggle guards a real is_budgeted change: balances and cells must be zero (BR-11).
 func checkToggle(ctx context.Context, q *store.Queries, userID uuid.UUID, tree []store.Account, wallet *store.Account, on bool) error {
 	for _, r := range tree {
 		if !r.IsArchived && r.BalanceMinor != 0 {
 			return ErrAccountNotEmpty
 		}
+	}
+	if err := checkCellsEmpty(ctx, q, userID, wallet.ID); err != nil {
+		return err
 	}
 	if !on {
 		return nil
