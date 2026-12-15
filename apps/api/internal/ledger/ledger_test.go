@@ -615,7 +615,14 @@ func randomOperations(t *testing.T, rng *rand.Rand) {
 				continue // a redraw, not an operation
 			}
 			done++
-			switch _, err := svc.AccountTransfer(ctx, user, noKey, acctTransfer(accts[from], accts[to], amount)); {
+			in := acctTransfer(accts[from], accts[to], amount)
+			if accts[from] != accts[0] && rng.IntN(2) == 0 {
+				in.FromEnvelopeID = ptr(envs[rng.IntN(len(envs))])
+			}
+			if accts[to] != accts[0] && rng.IntN(2) == 0 {
+				in.ToEnvelopeID = ptr(envs[rng.IntN(len(envs))])
+			}
+			switch _, err := svc.AccountTransfer(ctx, user, noKey, in); {
 			case err == nil:
 				want[accts[from]] -= amount
 				want[accts[to]] += amount
