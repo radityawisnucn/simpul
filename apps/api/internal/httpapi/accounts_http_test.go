@@ -51,7 +51,7 @@ func (u acctUser) callWithoutKey(e *authEnv, method, path, body string) *httptes
 	return send(e.r, method, "/api/v1"+path, body, "Authorization", "Bearer "+u.token, "X-Client", "android")
 }
 
-const walletBody = `{"name":"Tabungan","type":"BANK","institutionCode":"JAGO","institutionName":"Bank Jago","currency":"IDR","isBudgeted":true}`
+const walletBody = `{"name":"Tabungan","type":"BANK","institutionCode":"jago","institutionName":"Bank Jago","currency":"IDR","isBudgeted":true}`
 
 func createWallet(t *testing.T, e *authEnv, u acctUser, body string) map[string]any {
 	t.Helper()
@@ -141,7 +141,7 @@ func TestAccountsHTTP_CreateGetListUpdateArchive(t *testing.T) {
 	if _, ok := a["pockets"]; ok {
 		t.Fatalf("a Wallet without Pockets has no pockets key: %v", a)
 	}
-	if a["name"] != "Tabungan" || a["type"] != "BANK" || a["institutionCode"] != "JAGO" || a["institutionName"] != "Bank Jago" ||
+	if a["name"] != "Tabungan" || a["type"] != "BANK" || a["institutionCode"] != "jago" || a["institutionName"] != "Bank Jago" ||
 		a["isBudgeted"] != true || a["isArchived"] != false || a["color"] != "#1F6FEB" || a["sortOrder"] != float64(0) || a["createdAt"] == nil {
 		t.Fatalf("body = %v", a)
 	}
@@ -158,7 +158,7 @@ func TestAccountsHTTP_CreateGetListUpdateArchive(t *testing.T) {
 		t.Fatalf("list = %v", l)
 	}
 	grp := groups[0].(map[string]any)
-	if grp["institutionCode"] != "JAGO" || grp["institutionName"] != "Bank Jago" || len(grp["accounts"].([]any)) != 1 {
+	if grp["institutionCode"] != "jago" || grp["institutionName"] != "Bank Jago" || len(grp["accounts"].([]any)) != 1 {
 		t.Fatalf("group = %v", grp)
 	}
 	wantMoney := func(name string, v any) {

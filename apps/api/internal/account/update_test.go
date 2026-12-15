@@ -52,7 +52,7 @@ func TestUpdate_NameColorSort(t *testing.T) {
 	if got.Name != "Dana Darurat" || got.Color != "#00ff00" || got.SortOrder != 7 || got.Version != 1 {
 		t.Errorf("unexpected account %+v", got)
 	}
-	if got.InstitutionName != "BCA" || got.InstitutionCode == nil || *got.InstitutionCode != "code-Tabungan" ||
+	if got.InstitutionName != "BCA" || got.InstitutionCode == nil || *got.InstitutionCode != "jago" ||
 		got.IsBudgeted != before.IsBudgeted || got.Type != "BANK" || got.Currency != "IDR" {
 		t.Errorf("untouched fields changed: %+v", got)
 	}

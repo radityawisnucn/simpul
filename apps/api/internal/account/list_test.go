@@ -14,7 +14,7 @@ import (
 func mustWallet(t *testing.T, svc *account.Service, uid uuid.UUID, name, inst, cur string) account.Account {
 	t.Helper()
 	w, err := svc.Create(context.Background(), uid, account.CreateInput{
-		Name: name, Type: "BANK", InstitutionName: inst, InstitutionCode: ptr("code-" + name),
+		Name: name, Type: "BANK", InstitutionName: inst, InstitutionCode: ptr("jago"),
 		Currency: cur, IsBudgeted: ptr(false),
 	})
 	if err != nil {
@@ -61,7 +61,7 @@ func TestList_GroupsByInstitutionCaseInsensitive(t *testing.T) {
 		t.Errorf("group 0 = %+v", l.Groups[0])
 	}
 	g := l.Groups[1]
-	if g.InstitutionName != "Bank Jago" || g.InstitutionCode == nil || *g.InstitutionCode != "code-A" {
+	if g.InstitutionName != "Bank Jago" || g.InstitutionCode == nil || *g.InstitutionCode != "jago" {
 		t.Errorf("group 1 display = %q %v", g.InstitutionName, g.InstitutionCode)
 	}
 	if len(g.Accounts) != 2 || g.Accounts[0].ID != a.ID || g.Accounts[1].ID != c.ID {

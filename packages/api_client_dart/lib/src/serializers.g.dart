@@ -17,6 +17,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
       ..add(BudgetPeriod.serializer)
+      ..add(Catalog.serializer)
+      ..add(CatalogInstitution.serializer)
       ..add(CellBalance.serializer)
       ..add(Currency.serializer)
       ..add(DeleteAccountRequest.serializer)
@@ -81,6 +83,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CatalogInstitution)]),
+          () => ListBuilder<CatalogInstitution>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Currency)]),
+          () => ListBuilder<Currency>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Envelope)]),
           () => ListBuilder<Envelope>())

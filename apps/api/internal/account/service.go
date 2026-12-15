@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
@@ -244,6 +245,10 @@ func validateCreate(in CreateInput) (CreateInput, error) {
 		}
 		in.InstitutionName = checkInstitutionName(in.InstitutionName, bad)
 		in.InstitutionCode = checkInstitutionCode(in.InstitutionCode, bad)
+		// A blank or over-long code is already reported; UNKNOWN is for well-formed strangers.
+		if c := in.InstitutionCode; c != nil && *c != "" && utf8.RuneCountInString(*c) <= maxInstitutionCodeLen && !catalog.Known(*c) {
+			bad("institutionCode", "UNKNOWN")
+		}
 		switch in.Currency {
 		case "":
 			bad("currency", "REQUIRED")

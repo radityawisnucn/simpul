@@ -19,6 +19,8 @@ tags:
     description: Budgets and their cells
   - name: accounts
     description: Wallets and Pockets
+  - name: onboarding
+    description: First-run setup
   - name: journals
     description: Income and expense journals
   - name: transfers
@@ -350,6 +352,28 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "500":
+          $ref: "#/components/responses/Problem"
+  /onboarding/catalog:
+    get:
+      tags: [onboarding]
+      operationId: getOnboardingCatalog
+      summary: Institutions and currencies the setup wizard offers
+      description: Open to a user who has not finished setup.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Catalog
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalog"
+        "401":
           $ref: "#/components/responses/Problem"
   /accounts:
     get:
@@ -1020,6 +1044,34 @@ components:
           description: One Money per currency, Wallets only.
           items:
             $ref: "#/components/schemas/Money"
+    CatalogInstitution:
+      type: object
+      required: [code, name, type, currency, budgeted]
+      properties:
+        code:
+          type: string
+          description: Lower-case [a-z0-9]+, the value of `institutionCode` on a Wallet.
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/AccountType"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        budgeted:
+          type: boolean
+          description: False for brokers and exchanges, which take no Budgets.
+    Catalog:
+      type: object
+      required: [institutions, currencies]
+      properties:
+        institutions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogInstitution"
+        currencies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Currency"
     AccountList:
       type: object
       required: [groups, totals]

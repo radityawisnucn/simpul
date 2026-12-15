@@ -14,6 +14,7 @@ export 'package:simpul_api/src/api/accounts_api.dart';
 export 'package:simpul_api/src/api/auth_api.dart';
 export 'package:simpul_api/src/api/envelopes_api.dart';
 export 'package:simpul_api/src/api/journals_api.dart';
+export 'package:simpul_api/src/api/onboarding_api.dart';
 export 'package:simpul_api/src/api/system_api.dart';
 export 'package:simpul_api/src/api/transfers_api.dart';
 
@@ -27,6 +28,8 @@ export 'package:simpul_api/src/model/account_transfer_create.dart';
 export 'package:simpul_api/src/model/account_type.dart';
 export 'package:simpul_api/src/model/account_update.dart';
 export 'package:simpul_api/src/model/budget_period.dart';
+export 'package:simpul_api/src/model/catalog.dart';
+export 'package:simpul_api/src/model/catalog_institution.dart';
 export 'package:simpul_api/src/model/cell_balance.dart';
 export 'package:simpul_api/src/model/currency.dart';
 export 'package:simpul_api/src/model/delete_account_request.dart';

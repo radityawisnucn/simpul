@@ -896,3 +896,30 @@ func TestCreate_FirstPocketAndExpensesAtOnceStayConsistent(t *testing.T) {
 	}
 	wantReconciled(t, pool)
 }
+
+func TestCreate_RejectsUnknownInstitutionCode(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	ctx := context.Background()
+
+	in := walletInput("Tabungan")
+	in.InstitutionCode = ptr("nope")
+	_, err := svc.Create(ctx, uid, in)
+	wantFields(t, err, auth.FieldError{Field: "institutionCode", Code: "UNKNOWN"})
+
+	// A nil code and a Pocket (which inherits the code) are unaffected.
+	w, err := svc.Create(ctx, uid, walletInput("Tanpa kode"))
+	if err != nil {
+		t.Fatalf("nil code: %v", err)
+	}
+	in.InstitutionCode = ptr("jago")
+	jago, err := svc.Create(ctx, uid, in)
+	if err != nil {
+		t.Fatalf("known code: %v", err)
+	}
+	for _, parent := range []uuid.UUID{w.ID, jago.ID} {
+		if _, err := svc.Create(ctx, uid, account.CreateInput{Name: "Liburan", ParentID: &parent}); err != nil {
+			t.Fatalf("pocket of %s: %v", parent, err)
+		}
+	}
+}
