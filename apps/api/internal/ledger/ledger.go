@@ -180,7 +180,7 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 	return in, nil
 }
 
-// lockLeaf locks one account and checks it can take postings: active, and no Pockets (INV-9).
+// lockLeaf locks one account and checks it can take postings: active, and no active Pockets (INV-9).
 func lockLeaf(ctx context.Context, q *store.Queries, userID, id uuid.UUID) (store.Account, error) {
 	rows, err := q.LockAccountsByID(ctx, store.LockAccountsByIDParams{UserID: userID, Ids: []uuid.UUID{id}})
 	if err != nil {
@@ -193,7 +193,7 @@ func lockLeaf(ctx context.Context, q *store.Queries, userID, id uuid.UUID) (stor
 	if a.IsArchived {
 		return store.Account{}, ErrArchived
 	}
-	has, err := q.AccountHasChildren(ctx, store.AccountHasChildrenParams{UserID: userID, ParentAccountID: &a.ID})
+	has, err := q.AccountHasActivePockets(ctx, store.AccountHasActivePocketsParams{UserID: userID, ParentAccountID: &a.ID})
 	if err != nil {
 		return store.Account{}, fmt.Errorf("check pockets: %w", err)
 	}

@@ -88,6 +88,27 @@ func TestIncomeHTTP_Created(t *testing.T) {
 	}
 }
 
+// Archived Pockets do not count (BR-48, INV-9).
+func TestIncomeHTTP_WalletWhosePocketsAreArchived(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	wallet := fundedWallet(t, e, u, 0)
+	w := u.call(e, http.MethodPost, "/accounts", fmt.Sprintf(`{"name":"Saku","parentAccountId":%q}`, wallet))
+	if w.Code != http.StatusCreated {
+		t.Fatalf("pocket: %d %s", w.Code, w.Body)
+	}
+	if w := u.call(e, http.MethodPost, "/accounts/"+decode(t, w)["id"].(string)+"/archive", ""); w.Code != http.StatusNoContent {
+		t.Fatalf("archive: %d %s", w.Code, w.Body)
+	}
+
+	if w := u.call(e, http.MethodPost, "/journals/income", journalBody(wallet, "", 3_000)); w.Code != http.StatusCreated {
+		t.Fatalf("income: %d %s", w.Code, w.Body)
+	}
+	if got := decode(t, u.call(e, http.MethodGet, "/accounts/"+wallet, ""))["balance"].(map[string]any)["amountMinor"]; got != float64(3_000) {
+		t.Errorf("balance = %v, want 3000", got)
+	}
+}
+
 func TestJournalsHTTP_IdempotencyKey(t *testing.T) {
 	e := newAuthEnv(t, true)
 	u := onboardedUser(t, e, "a@mail.com")

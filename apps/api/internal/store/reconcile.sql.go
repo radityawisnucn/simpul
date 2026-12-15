@@ -159,12 +159,12 @@ func (q *Queries) ReconcileCurrencies(ctx context.Context) ([]string, error) {
 const reconcileWalletsWithPockets = `-- name: ReconcileWalletsWithPockets :many
 SELECT w.id::text AS ref
 FROM accounts w
-WHERE EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = w.id)
+WHERE EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = w.id AND NOT c.is_archived)
   AND (w.balance_minor <> 0
        OR EXISTS (SELECT 1 FROM account_envelope_balances b WHERE b.account_id = w.id AND b.balance_minor <> 0))
 `
 
-// INV-9: a Wallet with Pockets holds nothing itself, in its balance or in a cell.
+// INV-9: a Wallet with active Pockets holds nothing itself, in its balance or in a cell.
 func (q *Queries) ReconcileWalletsWithPockets(ctx context.Context) ([]string, error) {
 	rows, err := q.db.Query(ctx, reconcileWalletsWithPockets)
 	if err != nil {

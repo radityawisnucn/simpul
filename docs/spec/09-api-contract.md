@@ -282,7 +282,7 @@ TKT-10 builds `POST /journals/expense` and `POST /journals/income` (the same bod
 | 409 | ALREADY_REVERSED | journal reversed before |
 | 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
 | 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells |
-| 409 | ACCOUNT_HAS_POCKETS | income or expense on a Wallet that has Pockets; post to one of them (INV-9) |
+| 409 | ACCOUNT_HAS_POCKETS | income or expense on a Wallet that has active Pockets; post to one of them (INV-9) |
 | 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |
 | 409 | ARCHIVED | posting to, or changing, an archived account or envelope |
 | 409 | SYSTEM_ENVELOPE | change to Free Funds that is not allowed |

@@ -7,9 +7,9 @@ WHERE user_id = @user_id AND id = ANY(@ids::uuid[])
 ORDER BY id
 FOR UPDATE;
 
--- Archived Pockets count: INV-9 says a Wallet that has Pockets holds nothing itself.
--- name: AccountHasChildren :one
-SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id = $2);
+-- Only active Pockets make a Wallet a parent (INV-9, BR-48): once all are archived it takes postings again.
+-- name: AccountHasActivePockets :one
+SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id = $2 AND NOT is_archived);
 
 -- name: GetFreeFundsID :one
 SELECT id FROM envelopes WHERE user_id = $1 AND is_system;

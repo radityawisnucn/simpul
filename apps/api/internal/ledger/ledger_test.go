@@ -294,6 +294,27 @@ func TestEntry_RejectsWhatCannotTakePostings(t *testing.T) {
 	wantClean(t, pool)
 }
 
+// Archived Pockets do not count (BR-48, INV-9): a Wallet whose Pockets are all archived is a leaf again.
+func TestEntry_WalletWithOnlyArchivedPocketsTakesPostings(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	wallet := newAccount(t, pool, user, true)
+	pocket := newPocket(t, pool, user, wallet)
+	mustExec(t, pool, `UPDATE accounts SET is_archived = true WHERE id = $1`, pocket)
+
+	if _, err := svc.Income(ctx, user, noKey, entry(wallet, 5_000)); err != nil {
+		t.Fatalf("income: %v", err)
+	}
+	if _, err := svc.Expense(ctx, user, noKey, entry(wallet, 1_000)); err != nil {
+		t.Fatalf("expense: %v", err)
+	}
+	if got := balance(t, pool, wallet); got != 4_000 {
+		t.Errorf("wallet balance = %d, want 4000", got)
+	}
+	wantClean(t, pool)
+}
+
 func TestEntry_ValidatesTheRequest(t *testing.T) {
 	svc, pool := setup(t)
 	user := newUser(t, pool, false)
