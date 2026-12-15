@@ -78,17 +78,35 @@ func TestComplete_Result(t *testing.T) {
 	}
 }
 
-// Two devices finishing setup at once: exactly one wins, the other learns it is done.
+// holdUserLock locks the user row from another transaction until release is called.
+func holdUserLock(t *testing.T, pool *pgxpool.Pool, uid uuid.UUID) (release func()) {
+	t.Helper()
+	tx, err := pool.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(context.Background(), `SELECT id FROM users WHERE id = $1 FOR UPDATE`, uid); err != nil {
+		t.Fatal(err)
+	}
+	return func() { _ = tx.Rollback(context.Background()) }
+}
+
+// Two devices finishing setup at once: exactly one wins, the other learns it is done. Both start while
+// the user row is held, so without Complete's own user lock both would read is_onboarded = false
+// before queueing on the profile UPDATE, and the second would fail on NAME_TAKEN instead.
 func TestComplete_ConcurrentCompletesOneWins(t *testing.T) {
 	pool := testdb.New(t)
 	svc := onboarding.NewService(pool)
 	uid := newUser(t, pool)
 
+	release := holdUserLock(t, pool, uid)
 	errs := make([]error, 2)
 	var wg sync.WaitGroup
 	for i := range errs {
 		wg.Go(func() { _, errs[i] = svc.Complete(context.Background(), uid, key(t), input()) })
 	}
+	time.Sleep(200 * time.Millisecond) // both requests reach the lock
+	release()
 	wg.Wait()
 	var ok, done int
 	for _, err := range errs {
@@ -110,8 +128,35 @@ func TestComplete_ConcurrentCompletesOneWins(t *testing.T) {
 	}
 }
 
-// PATCH /me and complete take the same user lock, so neither overwrites the other's fields.
-func TestComplete_ConcurrentProfilePatchKeepsBoth(t *testing.T) {
+// A direct caller cannot skip idempotency with the zero Key.
+func TestComplete_ZeroKeyRefused(t *testing.T) {
+	pool := testdb.New(t)
+	uid := newUser(t, pool)
+	_, err := onboarding.NewService(pool).Complete(context.Background(), uid, idempotency.Key{}, input())
+	var ve *auth.ValidationError
+	if !errors.As(err, &ve) || ve.Fields[0].Field != "Idempotency-Key" {
+		t.Fatalf("err = %v, want a validation error on Idempotency-Key", err)
+	}
+	var onboarded bool
+	if err := pool.QueryRow(context.Background(), `SELECT is_onboarded FROM users WHERE id = $1`, uid).Scan(&onboarded); err != nil || onboarded {
+		t.Errorf("onboarded = %v, %v", onboarded, err)
+	}
+}
+
+func TestComplete_BadFrequencyIsTheOnlyProfileError(t *testing.T) {
+	pool := testdb.New(t)
+	in := input()
+	in.Profile.IncomeFrequency, in.Profile.IncomeAnchor = "YEARLY", nil
+	_, err := onboarding.NewService(pool).Complete(context.Background(), newUser(t, pool), key(t), in)
+	var ve *auth.ValidationError
+	if !errors.As(err, &ve) || len(ve.Fields) != 1 || ve.Fields[0] != (auth.FieldError{Field: "profile.incomeFrequency", Code: "INVALID"}) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// PATCH /me racing complete loses neither write. It holds without the lock too (complete writes
+// only its own columns); TestComplete_ConcurrentCompletesOneWins is the one that proves the lock.
+func TestComplete_ConcurrentProfilePatchLosesNoWrite(t *testing.T) {
 	pool := testdb.New(t)
 	svc := onboarding.NewService(pool)
 	authSvc := auth.NewService(pool, auth.NewTokens([]byte("test-secret-test-secret-test-secret"), time.Now), time.Now)

@@ -71,6 +71,9 @@ func TestOnboardedRoutes_FromContract(t *testing.T) {
 	if routes["GET "+basePath+"/onboarding/catalog"] {
 		t.Error("GET /onboarding/catalog must not require onboarding")
 	}
+	if routes["POST "+basePath+"/onboarding/complete"] {
+		t.Error("POST /onboarding/complete must not require onboarding")
+	}
 }
 
 // A guard on a route without bearer auth would run with a zero user id.

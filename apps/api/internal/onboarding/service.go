@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,6 +21,9 @@ import (
 )
 
 var ErrAlreadyCompleted = errors.New("onboarding already completed")
+
+// ErrKeyRequired guards direct callers: the zero Key would make idempotency.Run skip the replay.
+var ErrKeyRequired = &auth.ValidationError{Fields: []auth.FieldError{{Field: "Idempotency-Key", Code: "INVALID"}}}
 
 type Profile struct {
 	Locale, BaseCurrency string
@@ -74,6 +78,9 @@ func NewService(pool *pgxpool.Pool) *Service {
 // Complete sets the profile, creates the accounts and Budgets, allocates and marks the user onboarded,
 // all in the transaction idempotency.Run opens: any error leaves nothing behind.
 func (s *Service) Complete(ctx context.Context, userID uuid.UUID, key idempotency.Key, in Input) (Result, error) {
+	if key.ID == uuid.Nil {
+		return Result{}, ErrKeyRequired
+	}
 	out, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (Result, error) {
 		// Validated inside Run, so a stored key answers first (replay or 422).
 		p, err := validate(in)
@@ -115,8 +122,10 @@ func validate(in Input) (plan, error) {
 	if pr.IncomeAnchor != nil {
 		p.anchor = pgtype.Date{Time: *pr.IncomeAnchor, Valid: true}
 	}
-	prefixed("profile.", &auth.ValidationError{Fields: prof.Check()})
-	if _, err := auth.IncomeAnchor(&pr.IncomeFrequency, p.anchor); err != nil {
+	profFields := prof.Check()
+	prefixed("profile.", &auth.ValidationError{Fields: profFields})
+	freqBad := slices.ContainsFunc(profFields, func(f auth.FieldError) bool { return f.Field == "incomeFrequency" })
+	if _, err := auth.IncomeAnchor(&pr.IncomeFrequency, p.anchor); err != nil && !freqBad {
 		prefixed("profile.", err)
 	}
 	if pr.IncomeFrequency == "DAILY" {
@@ -293,17 +302,20 @@ func complete(ctx context.Context, q *store.Queries, userID uuid.UUID, p plan) (
 		if err != nil {
 			return Result{}, fmt.Errorf("lock account: %w", err)
 		}
-		var acc store.Account
-		for _, r := range rows {
-			if r.ID == ids[ref] {
-				acc = r
+		var acc *store.Account
+		for i := range rows {
+			if rows[i].ID == ids[ref] {
+				acc = &rows[i]
 			}
+		}
+		if acc == nil {
+			return Result{}, fmt.Errorf("allocation account %q not found in its tree", ref)
 		}
 		lines := make([]ledger.AllocationLine, len(p.lines[ref]))
 		for i, l := range p.lines[ref] {
 			lines[i] = ledger.AllocationLine{EnvelopeID: envIDs[l.EnvelopeRef], AmountMinor: l.AmountMinor}
 		}
-		if err := ledger.Allocate(ctx, q, userID, user.IsDemo, acc, lines, at); err != nil {
+		if err := ledger.Allocate(ctx, q, userID, user.IsDemo, *acc, lines, at); err != nil {
 			return Result{}, err
 		}
 	}

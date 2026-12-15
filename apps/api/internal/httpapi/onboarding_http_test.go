@@ -291,7 +291,7 @@ func TestCompleteHTTP_FailuresSaveNothing(t *testing.T) {
 	reconcileClean(t, e)
 }
 
-// BR-41: a demo user who starts empty completes like anyone else, capped at 20 accounts.
+// BR-41: a demo user who starts empty completes like anyone else, capped at 20 accounts and 15 Budgets.
 func TestCompleteHTTP_DemoUser(t *testing.T) {
 	e := newAuthEnv(t, true)
 	demoUser := func() acctUser {
@@ -307,11 +307,16 @@ func TestCompleteHTTP_DemoUser(t *testing.T) {
 	if s := stateOf(t, e, over); s != (setupState{}) {
 		t.Errorf("saved %+v", s)
 	}
+	overBudgets := demoUser()
+	wantProblem(t, overBudgets.call(e, http.MethodPost, "/onboarding/complete", setupBody(wallets(1), budgets(16), "")), http.StatusConflict, "LIMIT_REACHED")
+	if s := stateOf(t, e, overBudgets); s != (setupState{}) {
+		t.Errorf("saved %+v", s)
+	}
 	ok := demoUser()
-	if w := ok.call(e, http.MethodPost, "/onboarding/complete", setupBody(wallets(20), budgets(1), "")); w.Code != http.StatusCreated {
+	if w := ok.call(e, http.MethodPost, "/onboarding/complete", setupBody(wallets(20), budgets(15), "")); w.Code != http.StatusCreated {
 		t.Fatalf("demo complete: %d %s", w.Code, w.Body)
 	}
-	if s := stateOf(t, e, ok); s != (setupState{accounts: 20, envelopes: 1, onboarded: true}) {
+	if s := stateOf(t, e, ok); s != (setupState{accounts: 20, envelopes: 15, onboarded: true}) {
 		t.Errorf("state = %+v", s)
 	}
 }
