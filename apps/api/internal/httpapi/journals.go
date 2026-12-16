@@ -18,6 +18,7 @@ type JournalService interface {
 	Reverse(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID) (ledger.TransferResult, error)
 	Get(ctx context.Context, userID, id uuid.UUID) (ledger.JournalDetail, error)
 	SetNote(ctx context.Context, userID, id uuid.UUID, note *string) (ledger.JournalDetail, error)
+	List(ctx context.Context, userID uuid.UUID, f ledger.HistoryFilter) (ledger.HistoryPage, error)
 	Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EnvelopeTransferInput) (ledger.TransferResult, error)
@@ -46,6 +47,39 @@ func toJournalResult(r ledger.Result) JournalResult {
 		out.Balances.Cell = &CellBalance{AccountId: r.Cell.AccountID, EnvelopeId: r.Cell.EnvelopeID, BalanceMinor: r.Cell.BalanceMinor}
 	}
 	return out
+}
+
+func (s *server) ListJournals(ctx context.Context, req ListJournalsRequestObject) (ListJournalsResponseObject, error) {
+	p := req.Params
+	f := ledger.HistoryFilter{AccountID: p.AccountId, EnvelopeID: p.EnvelopeId, Limit: p.Limit}
+	if p.Type != nil {
+		f.Type = *p.Type
+	}
+	if p.From != nil {
+		f.From = &p.From.Time
+	}
+	if p.To != nil {
+		f.To = &p.To.Time
+	}
+	if p.Q != nil {
+		f.Search = *p.Q
+	}
+	if p.Cursor != nil {
+		f.Cursor = *p.Cursor
+	}
+	page, err := s.deps.Journals.List(ctx, userIDFrom(ctx), f)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]JournalListItem, len(page.Items))
+	for i, it := range page.Items {
+		items[i] = JournalListItem{
+			Id: it.ID, Type: JournalListItemType(it.Type), OccurredAt: it.OccurredAt, Note: it.Note, Postings: toPostings(it.Postings),
+			ReversedAt: it.ReversedAt, ReversalOf: it.ReversalOf, RunningBalanceMinor: it.RunningBalanceMinor,
+			OriginalAmountMinor: it.OriginalAmountMinor, OriginalCurrency: it.OriginalCurrency,
+		}
+	}
+	return ListJournals200JSONResponse{Body: JournalList{Items: items, NextCursor: page.NextCursor}}, nil
 }
 
 func (s *server) GetJournal(ctx context.Context, req GetJournalRequestObject) (GetJournalResponseObject, error) {
