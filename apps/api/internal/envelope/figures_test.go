@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
@@ -284,4 +285,36 @@ func TestFigures_OnUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantFigures(t, e, "2026-12-14", "2026-12-20", 10_000, 90_000)
+}
+
+// BR-29: an archived account is still part of the start-of-period total. Its saving leaves in this
+// period, so the total is the 1,000,000 saved last period and 200,000 is left over three periods.
+func TestFigures_RequiredKeepsMovedSavingFromArchivedAccount(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	a := wallet(t, w.pool, w.uid, "A")
+	b := wallet(t, w.pool, w.uid, "B")
+	target, date := int64(1_200_000), at(t, "2027-02-01T00:00:00Z")
+	saving := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Pajak", Kind: "SAVINGS", TargetMinor: &target, TargetDate: &date})
+	w.income(t, a, 1_000_000, "2026-11-20T09:00:00+08:00")
+	if _, err := w.ledger.EnvelopeTransfer(ctx, w.uid, idempotency.Key{}, ledger.EnvelopeTransferInput{
+		AccountID: a, FromEnvelopeID: freeFunds(t, w.budgets, w.uid).ID, ToEnvelopeID: saving.ID,
+		AmountMinor: 1_000_000, OccurredAt: at(t, "2026-11-24T12:00:00+08:00"),
+	}); err != nil {
+		t.Fatalf("save last period: %v", err)
+	}
+
+	if _, err := w.ledger.AccountTransfer(ctx, w.uid, idempotency.Key{}, ledger.AccountTransferInput{
+		FromAccountID: a, FromEnvelopeID: &saving.ID, ToAccountID: b, ToEnvelopeID: &saving.ID,
+		AmountMinor: 1_000_000, OccurredAt: w.now,
+	}); err != nil {
+		t.Fatalf("move saving to B: %v", err)
+	}
+	if err := account.NewService(w.pool).Archive(ctx, w.uid, a); err != nil {
+		t.Fatalf("archive A: %v", err)
+	}
+
+	if got := w.get(t, saving.ID).RequiredPerPeriodMinor; got == nil || *got != 66_667 {
+		t.Errorf("required %v, want 66667", got)
+	}
 }

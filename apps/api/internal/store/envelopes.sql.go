@@ -291,9 +291,7 @@ func (q *Queries) ListEnvelopes(ctx context.Context, arg ListEnvelopesParams) ([
 const listNetSince = `-- name: ListNetSince :many
 SELECT p.envelope_id::uuid AS envelope_id, sum(p.amount_minor)::bigint AS net_minor
 FROM postings p
-JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
 WHERE p.user_id = $1 AND p.envelope_id = ANY($2::uuid[])
-  AND a.is_budgeted AND NOT a.is_archived
   AND p.occurred_at >= $4::date::timestamp AT TIME ZONE $3::text
 GROUP BY 1
 `

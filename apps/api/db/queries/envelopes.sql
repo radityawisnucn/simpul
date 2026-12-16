@@ -70,8 +70,6 @@ GROUP BY 1, 2;
 -- name: ListNetSince :many
 SELECT p.envelope_id::uuid AS envelope_id, sum(p.amount_minor)::bigint AS net_minor
 FROM postings p
-JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
 WHERE p.user_id = sqlc.arg('user_id') AND p.envelope_id = ANY(sqlc.arg('envelope_ids')::uuid[])
-  AND a.is_budgeted AND NOT a.is_archived
   AND p.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
 GROUP BY 1;
