@@ -121,6 +121,7 @@ Class | Method | HTTP request | Description
  - [AccountType](doc/AccountType.md)
  - [AccountUpdate](doc/AccountUpdate.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
+ - [BudgetWindow](doc/BudgetWindow.md)
  - [Catalog](doc/Catalog.md)
  - [CatalogInstitution](doc/CatalogInstitution.md)
  - [CellBalance](doc/CellBalance.md)

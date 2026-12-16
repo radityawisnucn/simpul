@@ -25,6 +25,7 @@ import 'package:simpul_api/src/model/account_transfer_create.dart';
 import 'package:simpul_api/src/model/account_type.dart';
 import 'package:simpul_api/src/model/account_update.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
+import 'package:simpul_api/src/model/budget_window.dart';
 import 'package:simpul_api/src/model/catalog.dart';
 import 'package:simpul_api/src/model/catalog_institution.dart';
 import 'package:simpul_api/src/model/cell_balance.dart';
@@ -87,6 +88,7 @@ part 'serializers.g.dart';
   AccountType,
   AccountUpdate,
   BudgetPeriod,
+  BudgetWindow,
   Catalog,
   CatalogInstitution,
   CellBalance,

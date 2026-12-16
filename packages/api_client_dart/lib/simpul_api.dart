@@ -29,6 +29,7 @@ export 'package:simpul_api/src/model/account_transfer_create.dart';
 export 'package:simpul_api/src/model/account_type.dart';
 export 'package:simpul_api/src/model/account_update.dart';
 export 'package:simpul_api/src/model/budget_period.dart';
+export 'package:simpul_api/src/model/budget_window.dart';
 export 'package:simpul_api/src/model/catalog.dart';
 export 'package:simpul_api/src/model/catalog_institution.dart';
 export 'package:simpul_api/src/model/cell_balance.dart';

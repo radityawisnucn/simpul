@@ -28,6 +28,7 @@ lib/src/model/account_transfer_create.dart
 lib/src/model/account_type.dart
 lib/src/model/account_update.dart
 lib/src/model/budget_period.dart
+lib/src/model/budget_window.dart
 lib/src/model/catalog.dart
 lib/src/model/catalog_institution.dart
 lib/src/model/cell_balance.dart
