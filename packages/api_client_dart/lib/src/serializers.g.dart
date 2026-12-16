@@ -17,12 +17,15 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AccountTransferCreate.serializer)
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
+      ..add(BudgetEnvelope.serializer)
       ..add(BudgetPeriod.serializer)
+      ..add(BudgetProjection.serializer)
       ..add(BudgetWindow.serializer)
       ..add(Catalog.serializer)
       ..add(CatalogInstitution.serializer)
       ..add(CellBalance.serializer)
       ..add(Currency.serializer)
+      ..add(CurrentBudget.serializer)
       ..add(DeleteAccountRequest.serializer)
       ..add(Envelope.serializer)
       ..add(EnvelopeCell.serializer)
@@ -37,6 +40,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(HealthStatus.serializer)
       ..add(HealthStatusStatusEnum.serializer)
       ..add(IncomeCreate.serializer)
+      ..add(IncomePeriod.serializer)
+      ..add(IncomePeriodFrequencyEnum.serializer)
       ..add(Journal.serializer)
       ..add(JournalAmend.serializer)
       ..add(JournalDetail.serializer)
@@ -69,6 +74,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(OnboardingProfileLocaleEnum.serializer)
       ..add(OnboardingRef.serializer)
       ..add(OnboardingResult.serializer)
+      ..add(OverspentCell.serializer)
       ..add(PasswordChangeRequest.serializer)
       ..add(PasswordForgotRequest.serializer)
       ..add(PasswordResetRequest.serializer)
@@ -104,6 +110,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(BudgetEnvelope)]),
+          () => ListBuilder<BudgetEnvelope>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(CatalogInstitution)]),
           () => ListBuilder<CatalogInstitution>())
@@ -157,6 +166,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(OnboardingRef)]),
           () => ListBuilder<OnboardingRef>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OverspentCell)]),
+          () => ListBuilder<OverspentCell>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(TransferResultWarningsEnum)]),

@@ -5,6 +5,7 @@ lib/simpul_api.dart
 lib/src/api.dart
 lib/src/api/accounts_api.dart
 lib/src/api/auth_api.dart
+lib/src/api/budget_api.dart
 lib/src/api/envelopes_api.dart
 lib/src/api/journals_api.dart
 lib/src/api/onboarding_api.dart
@@ -27,12 +28,15 @@ lib/src/model/account_list.dart
 lib/src/model/account_transfer_create.dart
 lib/src/model/account_type.dart
 lib/src/model/account_update.dart
+lib/src/model/budget_envelope.dart
 lib/src/model/budget_period.dart
+lib/src/model/budget_projection.dart
 lib/src/model/budget_window.dart
 lib/src/model/catalog.dart
 lib/src/model/catalog_institution.dart
 lib/src/model/cell_balance.dart
 lib/src/model/currency.dart
+lib/src/model/current_budget.dart
 lib/src/model/date.dart
 lib/src/model/delete_account_request.dart
 lib/src/model/envelope.dart
@@ -47,6 +51,7 @@ lib/src/model/field_error.dart
 lib/src/model/google_request.dart
 lib/src/model/health_status.dart
 lib/src/model/income_create.dart
+lib/src/model/income_period.dart
 lib/src/model/journal.dart
 lib/src/model/journal_amend.dart
 lib/src/model/journal_detail.dart
@@ -67,6 +72,7 @@ lib/src/model/onboarding_envelope.dart
 lib/src/model/onboarding_profile.dart
 lib/src/model/onboarding_ref.dart
 lib/src/model/onboarding_result.dart
+lib/src/model/overspent_cell.dart
 lib/src/model/password_change_request.dart
 lib/src/model/password_forgot_request.dart
 lib/src/model/password_reset_request.dart

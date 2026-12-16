@@ -88,6 +88,7 @@ Class | Method | HTTP request | Description
 [*AuthApi*](doc/AuthApi.md) | [**postAuthPasswordReset**](doc/AuthApi.md#postauthpasswordreset) | **POST** /auth/password/reset | Set a new password with the mailed code
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRefresh**](doc/AuthApi.md#postauthrefresh) | **POST** /auth/refresh | Rotate the refresh token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRegister**](doc/AuthApi.md#postauthregister) | **POST** /auth/register | Register with email and password
+[*BudgetApi*](doc/BudgetApi.md) | [**getCurrentBudget**](doc/BudgetApi.md#getcurrentbudget) | **GET** /budget/current | The current income period with every Budget
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**archiveEnvelope**](doc/EnvelopesApi.md#archiveenvelope) | **POST** /envelopes/{id}/archive | Archive a Budget (every cell zero)
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**createEnvelope**](doc/EnvelopesApi.md#createenvelope) | **POST** /envelopes | Create a Budget
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**getEnvelope**](doc/EnvelopesApi.md#getenvelope) | **GET** /envelopes/{id} | One Budget with its cells
@@ -120,12 +121,15 @@ Class | Method | HTTP request | Description
  - [AccountTransferCreate](doc/AccountTransferCreate.md)
  - [AccountType](doc/AccountType.md)
  - [AccountUpdate](doc/AccountUpdate.md)
+ - [BudgetEnvelope](doc/BudgetEnvelope.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
+ - [BudgetProjection](doc/BudgetProjection.md)
  - [BudgetWindow](doc/BudgetWindow.md)
  - [Catalog](doc/Catalog.md)
  - [CatalogInstitution](doc/CatalogInstitution.md)
  - [CellBalance](doc/CellBalance.md)
  - [Currency](doc/Currency.md)
+ - [CurrentBudget](doc/CurrentBudget.md)
  - [DeleteAccountRequest](doc/DeleteAccountRequest.md)
  - [Envelope](doc/Envelope.md)
  - [EnvelopeCell](doc/EnvelopeCell.md)
@@ -139,6 +143,7 @@ Class | Method | HTTP request | Description
  - [GoogleRequest](doc/GoogleRequest.md)
  - [HealthStatus](doc/HealthStatus.md)
  - [IncomeCreate](doc/IncomeCreate.md)
+ - [IncomePeriod](doc/IncomePeriod.md)
  - [Journal](doc/Journal.md)
  - [JournalAmend](doc/JournalAmend.md)
  - [JournalDetail](doc/JournalDetail.md)
@@ -159,6 +164,7 @@ Class | Method | HTTP request | Description
  - [OnboardingProfile](doc/OnboardingProfile.md)
  - [OnboardingRef](doc/OnboardingRef.md)
  - [OnboardingResult](doc/OnboardingResult.md)
+ - [OverspentCell](doc/OverspentCell.md)
  - [PasswordChangeRequest](doc/PasswordChangeRequest.md)
  - [PasswordForgotRequest](doc/PasswordForgotRequest.md)
  - [PasswordResetRequest](doc/PasswordResetRequest.md)
