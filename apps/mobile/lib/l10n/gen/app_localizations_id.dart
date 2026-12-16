@@ -774,6 +774,31 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String addSavedOverspent(String title, String amount, String cell) {
+    return '$title $amount disimpan. $cell sekarang di bawah nol.';
+  }
+
+  @override
+  String get journalErrorFunds =>
+      'Saldo Wallet tidak cukup. Kecilkan nominal, lalu coba lagi.';
+
+  @override
+  String get journalErrorArchived =>
+      'Wallet atau Budget ini sudah diarsipkan. Pilih yang lain.';
+
+  @override
+  String get journalErrorHasPockets =>
+      'Wallet ini punya Pocket. Pilih salah satu Pocket-nya.';
+
+  @override
+  String get journalErrorNotFound =>
+      'Wallet atau Budget ini sudah tidak ada. Pilih yang lain.';
+
+  @override
+  String get journalErrorInvalid =>
+      'Ada isian yang tidak valid. Periksa, lalu coba lagi.';
+
+  @override
   String addPickBudget(String account) {
     return 'Budget di $account';
   }

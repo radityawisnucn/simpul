@@ -7,6 +7,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../activity/presentation/session_transactions.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
@@ -65,7 +66,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: HomeBlocks(view: view),
+                    child: HomeBlocks(
+                      view: view.copyWith(
+                        transactions: transactionsOf(
+                          ref,
+                          AppLocalizations.of(context),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),

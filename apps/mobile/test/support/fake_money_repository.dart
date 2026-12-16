@@ -3,7 +3,12 @@ import 'dart:async';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 
+/// One journal call as the screen sent it.
+typedef JournalCall = ({String method, Map<String, Object?> args, String key});
+
 /// Answers [load] with [view], or throws [error]; [gate] holds the answer.
+/// Journal calls are kept in [calls]; they throw [journalError] when set,
+/// wait for [journalGate], and report [overspent].
 class FakeMoneyRepository implements MoneyRepository {
   FakeMoneyRepository([this.view = MoneyView.empty]);
 
@@ -11,6 +16,11 @@ class FakeMoneyRepository implements MoneyRepository {
   Object? error;
   Completer<void>? gate;
   var loads = 0;
+
+  final calls = <JournalCall>[];
+  Object? journalError;
+  Completer<void>? journalGate;
+  var overspent = false;
 
   @override
   Future<MoneyView> load() async {
@@ -20,13 +30,28 @@ class FakeMoneyRepository implements MoneyRepository {
     return view;
   }
 
+  Future<JournalOutcome> _record(
+    String method,
+    String key,
+    Map<String, Object?> args,
+  ) async {
+    calls.add((method: method, args: args, key: key));
+    await journalGate?.future;
+    if (journalError case final e?) throw e;
+    return JournalOutcome(overspent: overspent);
+  }
+
   @override
   Future<JournalOutcome> income({
     required String accountId,
     required int amountMinor,
     required String idempotencyKey,
     String? note,
-  }) => throw UnimplementedError();
+  }) => _record('income', idempotencyKey, {
+    'accountId': accountId,
+    'amountMinor': amountMinor,
+    'note': note,
+  });
 
   @override
   Future<JournalOutcome> expense({
@@ -35,7 +60,12 @@ class FakeMoneyRepository implements MoneyRepository {
     required int amountMinor,
     required String idempotencyKey,
     String? note,
-  }) => throw UnimplementedError();
+  }) => _record('expense', idempotencyKey, {
+    'accountId': accountId,
+    'budgetId': budgetId,
+    'amountMinor': amountMinor,
+    'note': note,
+  });
 
   @override
   Future<JournalOutcome> transferBudgets({
@@ -45,7 +75,13 @@ class FakeMoneyRepository implements MoneyRepository {
     required int amountMinor,
     required String idempotencyKey,
     String? note,
-  }) => throw UnimplementedError();
+  }) => _record('transferBudgets', idempotencyKey, {
+    'accountId': accountId,
+    'fromBudgetId': fromBudgetId,
+    'toBudgetId': toBudgetId,
+    'amountMinor': amountMinor,
+    'note': note,
+  });
 
   @override
   Future<JournalOutcome> transferAccounts({
@@ -56,5 +92,12 @@ class FakeMoneyRepository implements MoneyRepository {
     required int amountMinor,
     required String idempotencyKey,
     String? note,
-  }) => throw UnimplementedError();
+  }) => _record('transferAccounts', idempotencyKey, {
+    'fromAccountId': fromAccountId,
+    'fromBudgetId': fromBudgetId,
+    'toAccountId': toAccountId,
+    'toBudgetId': toBudgetId,
+    'amountMinor': amountMinor,
+    'note': note,
+  });
 }

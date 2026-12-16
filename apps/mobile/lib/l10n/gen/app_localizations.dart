@@ -1454,6 +1454,42 @@ abstract class AppLocalizations {
   /// **'{title} {amount} saved'**
   String addSaved(String title, String amount);
 
+  /// No description provided for @addSavedOverspent.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} {amount} saved. {cell} is now below zero.'**
+  String addSavedOverspent(String title, String amount, String cell);
+
+  /// No description provided for @journalErrorFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough balance in this Wallet. Lower the amount and try again.'**
+  String get journalErrorFunds;
+
+  /// No description provided for @journalErrorArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet or Budget is archived. Pick another one.'**
+  String get journalErrorArchived;
+
+  /// No description provided for @journalErrorHasPockets.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet has Pockets. Pick one of its Pockets.'**
+  String get journalErrorHasPockets;
+
+  /// No description provided for @journalErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet or Budget no longer exists. Pick another one.'**
+  String get journalErrorNotFound;
+
+  /// No description provided for @journalErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in this entry is not valid. Check it, then try again.'**
+  String get journalErrorInvalid;
+
   /// No description provided for @addPickBudget.
   ///
   /// In en, this message translates to:

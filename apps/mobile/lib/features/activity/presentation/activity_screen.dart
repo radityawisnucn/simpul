@@ -6,6 +6,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../home/presentation/home_blocks.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
+import 'session_transactions.dart';
 
 /// S47: the history, a card per day with what the day came to.
 class ActivityScreen extends ConsumerWidget {
@@ -17,7 +18,7 @@ class ActivityScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
     final days = <int, List<TransactionView>>{};
-    for (final t in view.transactions) {
+    for (final t in transactionsOf(ref, l10n)) {
       days.putIfAbsent(t.daysAgo, () => []).add(t);
     }
 

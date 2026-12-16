@@ -151,6 +151,7 @@ abstract final class SemanticsIds {
   static const addAmountText = 'add.amount.text';
   static const addHintText = 'add.hint.text';
   static const addWarningText = 'add.warning.text';
+  static const addErrorText = 'add.error.text';
   static const addSaveButton = 'add.save.button';
 
   static const homeAllTransactionsButton = 'home.allTransactions.button';

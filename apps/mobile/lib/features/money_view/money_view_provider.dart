@@ -32,9 +32,58 @@ class Journal extends Notifier<List<Entry>> {
 
 final journalProvider = NotifierProvider<Journal, List<Entry>>(Journal.new);
 
+enum ActivityKind { expense, income, transferBudgets, transferAccounts }
+
+/// One side of a recorded move: where, and the names it had then. A null
+/// [budget] is Dana Bebas on a [budgeted] account.
+typedef ActivitySide = ({
+  Place place,
+  String account,
+  String? budget,
+  bool budgeted,
+});
+
+/// A move the server accepted, kept for display only (D-75 decision 5). It
+/// holds no localized text, so a language switch relabels it.
+class ActivityRecord {
+  const ActivityRecord({
+    required this.kind,
+    this.from,
+    this.to,
+    required this.amountMinor,
+    required this.currency,
+    required this.occurredAt,
+    this.note,
+  });
+
+  final ActivityKind kind;
+  final ActivitySide? from;
+  final ActivitySide? to;
+  final int amountMinor;
+  final String currency;
+  final DateTime occurredAt;
+  final String? note;
+}
+
+/// What the server accepted since sign-in, until history exists (TKT-13).
+class SessionActivity extends Notifier<List<ActivityRecord>> {
+  @override
+  List<ActivityRecord> build() {
+    ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+    return const [];
+  }
+
+  void add(ActivityRecord record) => state = [...state, record];
+}
+
+final sessionActivityProvider =
+    NotifierProvider<SessionActivity, List<ActivityRecord>>(
+      SessionActivity.new,
+    );
+
 /// The user whose money is on the server, or null: signed out, still in
 /// setup, or a demo on sample data, which never calls the server (D-75).
-final _serverUserProvider = Provider<String?>((ref) {
+final serverUserProvider = Provider<String?>((ref) {
   final me = ref.watch(sessionControllerProvider.select((s) => s.value));
   if (me == null || !me.isOnboarded || ref.watch(sampleDataProvider)) {
     return null;
@@ -56,7 +105,7 @@ final serverMoneyProvider = FutureProvider.autoDispose
 
 /// The load state for the tab shell; always data outside server mode.
 final moneyLoadProvider = Provider<AsyncValue<MoneyView>>((ref) {
-  final user = ref.watch(_serverUserProvider);
+  final user = ref.watch(serverUserProvider);
   return user == null
       ? AsyncData(ref.watch(moneyViewProvider))
       : ref.watch(serverMoneyProvider(user));
@@ -66,7 +115,7 @@ final moneyLoadProvider = Provider<AsyncValue<MoneyView>>((ref) {
 /// setup fold the in-memory journal; server data never does, or a recorded
 /// move would count twice once the server has it.
 final moneyViewProvider = Provider<MoneyView>((ref) {
-  final user = ref.watch(_serverUserProvider);
+  final user = ref.watch(serverUserProvider);
   if (user != null) {
     return ref.watch(serverMoneyProvider(user)).value ?? MoneyView.empty;
   }

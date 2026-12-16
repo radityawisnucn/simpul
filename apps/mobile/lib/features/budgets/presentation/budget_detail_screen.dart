@@ -6,6 +6,7 @@ import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../activity/presentation/session_transactions.dart';
 import '../../home/presentation/home_blocks.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
@@ -27,7 +28,7 @@ class BudgetDetailScreen extends ConsumerWidget {
     String money(int minor) =>
         formatMoney(minor, view.currency, l10n.localeName);
     final history = [
-      for (final t in view.transactions)
+      for (final t in transactionsOf(ref, l10n))
         if (t.budget == budgetKey) t,
     ];
 

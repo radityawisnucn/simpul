@@ -806,6 +806,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String addSavedOverspent(String title, String amount, String cell) {
+    return '$title $amount saved. $cell is now below zero.';
+  }
+
+  @override
+  String get journalErrorFunds =>
+      'Not enough balance in this Wallet. Lower the amount and try again.';
+
+  @override
+  String get journalErrorArchived =>
+      'This Wallet or Budget is archived. Pick another one.';
+
+  @override
+  String get journalErrorHasPockets =>
+      'This Wallet has Pockets. Pick one of its Pockets.';
+
+  @override
+  String get journalErrorNotFound =>
+      'This Wallet or Budget no longer exists. Pick another one.';
+
+  @override
+  String get journalErrorInvalid =>
+      'Something in this entry is not valid. Check it, then try again.';
+
+  @override
   String addPickBudget(String account) {
     return 'Budgets in $account';
   }

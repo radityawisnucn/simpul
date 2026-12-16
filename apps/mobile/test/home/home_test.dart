@@ -22,7 +22,14 @@ Future<void> _tap(WidgetTester tester, String id) async {
 Future<void> _home(WidgetTester tester, [MoneyView? view]) => pumpApp(
   tester,
   FakeAuthRepository()..restored = fakeSession(displayName: 'Rani'),
-  overrides: [if (view != null) moneyViewProvider.overrideWithValue(view)],
+  overrides: [
+    if (view != null) ...[
+      moneyViewProvider.overrideWithValue(view),
+      // An injected view is not the server's: its transactions show, as in
+      // the sample (server mode lists only this session's activity).
+      serverUserProvider.overrideWithValue(null),
+    ],
+  ],
 );
 
 String _card(String id) => '${SemanticsIds.homeCardOptionItem}.$id';
