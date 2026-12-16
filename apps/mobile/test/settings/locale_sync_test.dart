@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/app.dart';
@@ -7,7 +10,9 @@ import 'package:simpul/app/locale_controller.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
+import 'package:simpul/features/auth/presentation/session_controller.dart';
 import 'package:simpul/features/settings/data/profile_repository.dart';
+import 'package:simpul/l10n/gen/app_localizations.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_profile_repository.dart';
@@ -21,6 +26,7 @@ Future<FakeProfileRepository> _open(
   String device = 'id',
   Map<String, String> stored = const {},
   Object? patchError,
+  List<Override> overrides = const [],
 }) async {
   FlutterSecureStorage.setMockInitialValues(Map.of(stored));
   tester.platformDispatcher.localesTestValue = [Locale(device)];
@@ -33,6 +39,7 @@ Future<FakeProfileRepository> _open(
           FakeAuthRepository()..restored = session,
         ),
         profileRepositoryProvider.overrideWithValue(profile),
+        ...overrides,
       ],
       child: const SimpulApp(),
     ),
@@ -52,8 +59,48 @@ Future<void> _pick(WidgetTester tester, String optionId) async {
   await tester.pumpAndSettle();
 }
 
-String _title(WidgetTester tester) =>
-    find.text('Settings').evaluate().isEmpty ? 'id' : 'en';
+String _title(WidgetTester tester) {
+  if (find.text('Settings').evaluate().isNotEmpty) return 'en';
+  if (find.text('Pengaturan').evaluate().isNotEmpty) return 'id';
+  throw StateError('the Settings title is on screen in neither language');
+}
+
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+
+String _appLanguage(WidgetTester tester) =>
+    AppLocalizations.of(tester.element(find.byType(Scaffold).first)).localeName;
+
+class _BrokenStorage extends FlutterSecureStorage {
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => throw Exception('storage down');
+}
+
+class _SlowStorage extends FlutterSecureStorage {
+  final gate = Completer<void>();
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    await gate.future;
+    return null;
+  }
+}
 
 void main() {
   testWidgets('picking English sends one PATCH with the language', (
@@ -139,5 +186,84 @@ void main() {
     await tester.pumpAndSettle();
     expect(profile.sent, isEmpty);
     expect(await const FlutterSecureStorage().read(key: 'locale'), 'en');
+  });
+
+  testWidgets(
+    'a refresh in the middle of the PATCH does not bring the old language back',
+    (tester) async {
+      final profile = await _open(
+        tester,
+        session: fakeSession(locale: 'id'),
+        device: 'en',
+        stored: {'locale': 'id'},
+      );
+      // The refresh answers with the account as it was before the PATCH.
+      profile.during = () => _container(
+        tester,
+      ).read(sessionControllerProvider.notifier).refreshAccess();
+      await _pick(tester, SemanticsIds.settingsLanguageSystemOption);
+      expect(profile.sent, ['en']);
+      expect(_title(tester), 'en');
+    },
+  );
+
+  testWidgets('unreadable storage shows the account language', (tester) async {
+    await _open(
+      tester,
+      session: fakeSession(locale: 'en'),
+      overrides: [localeStorageProvider.overrideWithValue(_BrokenStorage())],
+    );
+    expect(_appLanguage(tester), 'en');
+  });
+
+  testWidgets('an invalid stored value shows the account language', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      session: fakeSession(locale: 'en'),
+      stored: {'locale': 'xx'},
+    );
+    expect(_appLanguage(tester), 'en');
+  });
+
+  testWidgets('while storage is still loading the device language shows', (
+    tester,
+  ) async {
+    final storage = _SlowStorage();
+    FlutterSecureStorage.setMockInitialValues({});
+    tester.platformDispatcher.localesTestValue = const [Locale('id')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(
+            FakeAuthRepository()..restored = fakeSession(locale: 'en'),
+          ),
+          profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+          localeStorageProvider.overrideWithValue(storage),
+        ],
+        child: const SimpulApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(_appLanguage(tester), 'id');
+    storage.gate.complete();
+    await tester.pumpAndSettle();
+    expect(_appLanguage(tester), 'en');
+  });
+
+  testWidgets('a demo user choosing a language sends the PATCH', (
+    tester,
+  ) async {
+    final profile = await _open(
+      tester,
+      session: fakeSession(isDemo: true, isOnboarded: false),
+    );
+    await _container(
+      tester,
+    ).read(localeControllerProvider.notifier).choose(const Locale('en'));
+    expect(profile.sent, ['en']);
   });
 }

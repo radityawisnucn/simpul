@@ -1,7 +1,6 @@
 import 'dart:ui' show Locale;
 
 import 'package:flutter/widgets.dart' show WidgetsBinding;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -58,6 +57,9 @@ class LocaleController extends AsyncNotifier<Locale?> {
     session.localeChanged(code);
     try {
       await ref.read(profileRepositoryProvider).setLocale(code);
+      // A refresh during the call may have restored the account as it was
+      // before the PATCH landed; the server now has [code].
+      session.localeChanged(code);
     } on Exception {
       // The device choice stands; the account catches up on the next pick.
     }
