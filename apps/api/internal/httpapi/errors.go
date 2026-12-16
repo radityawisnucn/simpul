@@ -75,6 +75,8 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED", "send an Idempotency-Key header with a UUID")
 		case errors.Is(err, idempotency.ErrReused):
 			writeProblem(c, http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED", "this Idempotency-Key was used for another request")
+		case errors.Is(err, ledger.ErrJournalNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "journal not found")
 		case errors.Is(err, ledger.ErrNotFound):
 			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "account or envelope not found")
 		case errors.Is(err, ledger.ErrArchived):

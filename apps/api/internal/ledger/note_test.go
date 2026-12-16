@@ -91,8 +91,8 @@ func TestSetNote_Refused(t *testing.T) {
 		t.Errorf("NUL: %v", err)
 	}
 	for name, c := range map[string]struct{ user, id uuid.UUID }{"foreign": {other, id}, "unknown": {user, uuid.New()}} {
-		if _, err := svc.SetNote(ctx, c.user, c.id, ptr("x")); !errors.Is(err, ledger.ErrNotFound) {
-			t.Errorf("%s: err = %v, want ErrNotFound", name, err)
+		if _, err := svc.SetNote(ctx, c.user, c.id, ptr("x")); !errors.Is(err, ledger.ErrJournalNotFound) {
+			t.Errorf("%s: err = %v, want ErrJournalNotFound", name, err)
 		}
 	}
 	if got, err := svc.Get(ctx, user, id); err != nil || got.Note == nil || *got.Note != "asli" {

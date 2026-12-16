@@ -61,7 +61,7 @@ func (s *Service) SetNote(ctx context.Context, userID, id uuid.UUID, note *strin
 		return JournalDetail{}, fmt.Errorf("ledger: set note: %w", err)
 	}
 	if n == 0 {
-		return JournalDetail{}, fmt.Errorf("ledger: set note: %w", ErrNotFound)
+		return JournalDetail{}, fmt.Errorf("ledger: set note: %w", ErrJournalNotFound)
 	}
 	return s.Get(ctx, userID, id)
 }
@@ -336,7 +336,7 @@ func reversal(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool
 func readJournal(ctx context.Context, q *store.Queries, userID, id uuid.UUID) (store.JournalEntry, []Posting, error) {
 	j, err := q.GetJournal(ctx, store.GetJournalParams{UserID: userID, ID: id})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return store.JournalEntry{}, nil, ErrNotFound
+		return store.JournalEntry{}, nil, ErrJournalNotFound
 	}
 	if err != nil {
 		return store.JournalEntry{}, nil, fmt.Errorf("get journal: %w", err)

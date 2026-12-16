@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -161,4 +162,33 @@ func TestAdjustRequiresBalanceHTTP(t *testing.T) {
 	if p := decode(t, w)["journal"].(map[string]any)["postings"].([]any); p[0].(map[string]any)["amountMinor"] != float64(-100_000) {
 		t.Errorf("postings = %v", p)
 	}
+}
+
+// A missing journal is named as such; a missing account or Budget keeps its own message.
+func TestNotFoundDetailHTTP(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u, other := onboardedUser(t, e, "a@mail.com"), onboardedUser(t, e, "b@mail.com")
+	acc := fundedWallet(t, e, u, 10_000)
+	id := postJournal(t, e, u, "/journals/expense", journalBody(acc, "", 4_000))
+	missing := uuid.NewString()
+	wantDetail := func(w *httptest.ResponseRecorder, want string) {
+		t.Helper()
+		if got := wantProblem(t, w, http.StatusNotFound, "NOT_FOUND")["detail"]; got != want {
+			t.Errorf("detail = %v, want %q", got, want)
+		}
+	}
+
+	for _, c := range []struct {
+		u  acctUser
+		id string
+	}{{other, id}, {u, missing}} {
+		wantDetail(c.u.call(e, http.MethodGet, "/journals/"+c.id, ""), "journal not found")
+		wantDetail(c.u.call(e, http.MethodPatch, "/journals/"+c.id, `{"note":"x"}`), "journal not found")
+		wantDetail(c.u.call(e, http.MethodPost, "/journals/"+c.id+"/reverse", ""), "journal not found")
+		wantDetail(c.u.call(e, http.MethodPost, "/journals/"+c.id+"/amend", journalBody(acc, "", 1_000)), "journal not found")
+	}
+	const ledgerDetail = "account or envelope not found"
+	wantDetail(u.call(e, http.MethodPost, "/journals/expense", journalBody(missing, "", 1_000)), ledgerDetail)
+	wantDetail(u.call(e, http.MethodPost, "/journals/"+id+"/amend", journalBody(missing, "", 1_000)), ledgerDetail)
+	wantDetail(u.call(e, http.MethodPost, "/accounts/"+missing+"/adjust", `{"balanceMinor":1}`), ledgerDetail)
 }

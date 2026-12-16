@@ -38,8 +38,8 @@ func TestGet_ReturnsPostingsAndNoLinks(t *testing.T) {
 		t.Errorf("links = %+v, want none", got)
 	}
 	for name, ids := range map[string][2]uuid.UUID{"foreign": {other, res.Journal.ID}, "unknown": {user, uuid.New()}} {
-		if _, err := svc.Get(ctx, ids[0], ids[1]); !errors.Is(err, ledger.ErrNotFound) {
-			t.Errorf("%s: err = %v, want ErrNotFound", name, err)
+		if _, err := svc.Get(ctx, ids[0], ids[1]); !errors.Is(err, ledger.ErrJournalNotFound) {
+			t.Errorf("%s: err = %v, want ErrJournalNotFound", name, err)
 		}
 	}
 }
@@ -226,8 +226,8 @@ func TestReverse_Rejects(t *testing.T) {
 		{"archived envelope", user, onArchivedEnv.Journal.ID, ledger.ErrArchived},
 		{"wallet with pockets", user, onWallet, ledger.ErrAccountHasPockets},
 		{"budgeted toggled since", user, beforeToggle, ledger.ErrNotReversible},
-		{"foreign journal", other, spent, ledger.ErrNotFound},
-		{"unknown journal", user, uuid.New(), ledger.ErrNotFound},
+		{"foreign journal", other, spent, ledger.ErrJournalNotFound},
+		{"unknown journal", user, uuid.New(), ledger.ErrJournalNotFound},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if _, err := svc.Reverse(ctx, tt.user, noKey, tt.id); !errors.Is(err, tt.want) {
@@ -431,7 +431,7 @@ func TestAmend_Rejects(t *testing.T) {
 		in   ledger.AmendInput
 		want error
 	}{
-		"foreign journal": {other, income, amend(foreign, 1), ledger.ErrNotFound},
+		"foreign journal": {other, income, amend(foreign, 1), ledger.ErrJournalNotFound},
 		"foreign account": {user, income, amend(foreign, 1), ledger.ErrNotFound},
 		"adjustment":      {user, adjusted, amend(acc, 1), ledger.ErrNotReversible},
 	} {
