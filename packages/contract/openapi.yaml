@@ -836,6 +836,50 @@ paths:
           $ref: "#/components/responses/Problem"
         "428":
           $ref: "#/components/responses/Problem"
+  /journals/{id}/amend:
+    post:
+      tags: [journals]
+      operationId: amendJournal
+      summary: Edit a journal
+      description: |
+        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER and ACCOUNT_TRANSFER; other types answer 409 NOT_REVERSIBLE. Balances are checked on the net result. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/JournalId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JournalAmend"
+      responses:
+        "201":
+          description: Corrected journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
   /journals/income:
     post:
       tags: [journals]
@@ -1880,6 +1924,44 @@ components:
           format: uuid
           nullable: true
           description: Budgeted target only (400 ENVELOPE_NOT_ALLOWED on a tracking account). When absent (BR-14, D-73) the source Budget if both accounts are budgeted, Free Funds if only the target is budgeted, none on a tracking target.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    JournalAmend:
+      type: object
+      description: >-
+        The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and
+        optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId,
+        toAccountId and optionally fromEnvelopeId and toEnvelopeId. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
+      required: [amountMinor, occurredAt]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+        fromAccountId:
+          type: string
+          format: uuid
+        fromEnvelopeId:
+          type: string
+          format: uuid
+        toAccountId:
+          type: string
+          format: uuid
+        toEnvelopeId:
+          type: string
+          format: uuid
         amountMinor:
           type: integer
           format: int64

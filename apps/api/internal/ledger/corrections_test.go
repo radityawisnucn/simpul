@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 )
 
@@ -274,4 +275,208 @@ func TestReverse_ConcurrentRequestsReverseOnce(t *testing.T) {
 		t.Errorf("reversals = %d, balance = %d", ok.Load(), balance(t, pool, acc))
 	}
 	wantClean(t, pool)
+}
+
+// amend is the body of an income or expense amendment.
+func amend(account uuid.UUID, amount int64) ledger.AmendInput {
+	return ledger.AmendInput{AccountID: &account, AmountMinor: amount, OccurredAt: now}
+}
+
+func TestAmend_ExpenseReplacesAmountAndEnvelope(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	food, fun := newEnvelope(t, pool, user), newEnvelope(t, pool, user)
+	if _, err := svc.Income(ctx, user, noKey, entry(acc, 100_000)); err != nil {
+		t.Fatal(err)
+	}
+	spent, err := svc.Expense(ctx, user, noKey, withEnvelope(entry(acc, 15_000), food))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	in := amend(acc, 51_000)
+	in.EnvelopeID, in.OccurredAt = &fun, now.AddDate(0, -1, 0)
+	res, err := svc.Amend(ctx, user, noKey, spent.Journal.ID, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []ledger.Posting{{AccountID: acc, EnvelopeID: &fun, AmountMinor: -51_000, Currency: "IDR"}}
+	if res.Journal.Type != "EXPENSE" || !res.Journal.OccurredAt.Equal(in.OccurredAt) || !reflect.DeepEqual(res.Journal.Postings, want) {
+		t.Errorf("journal = %+v", res.Journal)
+	}
+	if balance(t, pool, acc) != 49_000 || cell(t, pool, acc, food) != 0 || cell(t, pool, acc, fun) != -51_000 {
+		t.Error("balances are not those of the corrected expense")
+	}
+	if len(res.Cells) != 2 || !reflect.DeepEqual(res.Warnings, []string{ledger.WarningCellOverspent}) {
+		t.Errorf("result = %+v", res)
+	}
+	orig, err := svc.Get(ctx, user, spent.Journal.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixed, err := svc.Get(ctx, user, res.Journal.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if orig.ReversedAt == nil || orig.ReversedBy == nil || orig.AmendedBy == nil || *orig.AmendedBy != fixed.ID {
+		t.Errorf("original = %+v", orig)
+	}
+	if fixed.AmendsID == nil || *fixed.AmendsID != orig.ID {
+		t.Errorf("amendment = %+v", fixed)
+	}
+	if _, err := svc.Amend(ctx, user, noKey, orig.ID, in); !errors.Is(err, ledger.ErrAlreadyReversed) {
+		t.Errorf("second amend: %v, want ErrAlreadyReversed", err)
+	}
+	wantClean(t, pool)
+}
+
+// The account may dip below zero between the reversal and the replacement: only the end counts.
+func TestAmend_JudgesTheNetBalance(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	in, err := svc.Income(ctx, user, noKey, entry(acc, 1_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Expense(ctx, user, noKey, entry(acc, 900)); err != nil {
+		t.Fatal(err)
+	}
+
+	before := journals(t, pool, user)
+	if _, err := svc.Amend(ctx, user, noKey, in.Journal.ID, amend(acc, 899)); !errors.Is(err, ledger.ErrInsufficientFunds) {
+		t.Errorf("err = %v, want ErrInsufficientFunds", err)
+	}
+	if d, err := svc.Get(ctx, user, in.Journal.ID); err != nil || d.ReversedAt != nil || journals(t, pool, user) != before {
+		t.Errorf("a failed amend wrote: %+v %v", d, err)
+	}
+	if _, err := svc.Amend(ctx, user, noKey, in.Journal.ID, amend(acc, 950)); err != nil {
+		t.Fatal(err)
+	}
+	if balance(t, pool, acc) != 50 {
+		t.Errorf("balance = %d, want 50", balance(t, pool, acc))
+	}
+	wantClean(t, pool)
+}
+
+func TestAmend_IncomeAndTransfersMoveToOtherAccounts(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	a, b, c := newAccount(t, pool, user, true), newAccount(t, pool, user, true), newAccount(t, pool, user, false)
+	food, ff := newEnvelope(t, pool, user), freeFunds(t, pool, user)
+	in, err := svc.Income(ctx, user, noKey, entry(a, 1_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixed, err := svc.Amend(ctx, user, noKey, in.Journal.ID, amend(b, 1_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fixed.Accounts) != 2 || balance(t, pool, a) != 0 || balance(t, pool, b) != 1_000 {
+		t.Errorf("income not moved: %+v", fixed)
+	}
+
+	env, err := svc.EnvelopeTransfer(ctx, user, noKey, envTransfer(b, ff, food, 600))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := svc.Amend(ctx, user, noKey, env.Journal.ID,
+		ledger.AmendInput{AccountID: &b, FromEnvelopeID: &ff, ToEnvelopeID: &food, AmountMinor: 250, OccurredAt: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Journal.Type != "ENVELOPE_TRANSFER" || cell(t, pool, b, food) != 250 || cell(t, pool, b, ff) != 750 {
+		t.Errorf("envelope transfer = %+v", res)
+	}
+
+	moved, err := svc.AccountTransfer(ctx, user, noKey, acctTransfer(b, a, 100))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err = svc.Amend(ctx, user, noKey, moved.Journal.ID,
+		ledger.AmendInput{FromAccountID: &b, FromEnvelopeID: &food, ToAccountID: &c, AmountMinor: 200, OccurredAt: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Journal.Type != "ACCOUNT_TRANSFER" || len(res.Accounts) != 3 || balance(t, pool, a) != 0 || balance(t, pool, b) != 800 ||
+		balance(t, pool, c) != 200 || cell(t, pool, b, food) != 50 || cell(t, pool, b, ff) != 750 {
+		t.Errorf("account transfer = %+v", res)
+	}
+	wantClean(t, pool)
+}
+
+func TestAmend_Rejects(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user, other := newUser(t, pool, false), newUser(t, pool, false)
+	acc, foreign := newAccount(t, pool, user, true), newAccount(t, pool, other, true)
+	res, err := svc.Income(ctx, user, noKey, entry(acc, 1_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	income := res.Journal.ID
+	adjusted := mustScan[uuid.UUID](t, pool,
+		`INSERT INTO journal_entries (user_id, type, occurred_at) VALUES ($1, 'ADJUSTMENT', now()) RETURNING id`, user)
+	ff := freeFunds(t, pool, user)
+
+	before := journals(t, pool, user)
+	for name, tt := range map[string]struct {
+		user uuid.UUID
+		id   uuid.UUID
+		in   ledger.AmendInput
+		want error
+	}{
+		"foreign journal": {other, income, amend(foreign, 1), ledger.ErrNotFound},
+		"foreign account": {user, income, amend(foreign, 1), ledger.ErrNotFound},
+		"adjustment":      {user, adjusted, amend(acc, 1), ledger.ErrNotReversible},
+	} {
+		if _, err := svc.Amend(ctx, tt.user, noKey, tt.id, tt.in); !errors.Is(err, tt.want) {
+			t.Errorf("%s: err = %v, want %v", name, err, tt.want)
+		}
+	}
+	for name, tt := range map[string]struct {
+		in   ledger.AmendInput
+		want []auth.FieldError
+	}{
+		"no account": {ledger.AmendInput{AmountMinor: 1, OccurredAt: now}, []auth.FieldError{{Field: "accountId", Code: "REQUIRED"}}},
+		"ids of another type": {
+			ledger.AmendInput{AccountID: &acc, EnvelopeID: &ff, ToAccountID: &acc, AmountMinor: 1, OccurredAt: now},
+			[]auth.FieldError{{Field: "envelopeId", Code: "NOT_ALLOWED"}, {Field: "toAccountId", Code: "NOT_ALLOWED"}},
+		},
+		"amount": {amend(acc, 0), []auth.FieldError{{Field: "amountMinor", Code: "INVALID"}}},
+	} {
+		_, err := svc.Amend(ctx, user, noKey, income, tt.in)
+		var ve *auth.ValidationError
+		if !errors.As(err, &ve) || !reflect.DeepEqual(ve.Fields, tt.want) {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+	if got := journals(t, pool, user); got != before {
+		t.Errorf("journals = %d, want %d", got, before)
+	}
+}
+
+// A replacement over the demo limit takes its reversal down with it (BR-41).
+func TestAmend_DemoLimitCountsBothJournals(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, true)
+	acc := newAccount(t, pool, user, true)
+	res, err := svc.Income(ctx, user, noKey, entry(acc, 1_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, `INSERT INTO journal_entries (user_id, type, occurred_at)
+		SELECT $1, 'ADJUSTMENT', now() FROM generate_series(1, $2)`, user, ledger.DemoJournalLimit-2)
+
+	if _, err := svc.Amend(ctx, user, noKey, res.Journal.ID, amend(acc, 2_000)); !errors.Is(err, ledger.ErrLimitReached) {
+		t.Errorf("err = %v, want ErrLimitReached", err)
+	}
+	if got := journals(t, pool, user); got != ledger.DemoJournalLimit-1 || balance(t, pool, acc) != 1_000 {
+		t.Errorf("journals = %d, balance = %d", got, balance(t, pool, acc))
+	}
 }

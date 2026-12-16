@@ -46,6 +46,7 @@ export 'package:simpul_api/src/model/google_request.dart';
 export 'package:simpul_api/src/model/health_status.dart';
 export 'package:simpul_api/src/model/income_create.dart';
 export 'package:simpul_api/src/model/journal.dart';
+export 'package:simpul_api/src/model/journal_amend.dart';
 export 'package:simpul_api/src/model/journal_detail.dart';
 export 'package:simpul_api/src/model/journal_posting.dart';
 export 'package:simpul_api/src/model/journal_result.dart';

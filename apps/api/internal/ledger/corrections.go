@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
@@ -75,6 +77,131 @@ func (s *Service) Reverse(ctx context.Context, userID uuid.UUID, key idempotency
 		return TransferResult{}, fmt.Errorf("ledger: reverse: %w", err)
 	}
 	return res, nil
+}
+
+// AmendInput is the corrected journal in full. Its type is the original's, which decides the ids.
+type AmendInput struct {
+	AccountID, EnvelopeID         *uuid.UUID // INCOME and EXPENSE; AccountID also ENVELOPE_TRANSFER
+	FromAccountID, FromEnvelopeID *uuid.UUID // transfers
+	ToAccountID, ToEnvelopeID     *uuid.UUID
+	AmountMinor                   int64
+	OccurredAt                    time.Time
+	Note                          *string
+}
+
+// amendIDs lists, per amendable type, the ids it needs and the ones it may also take.
+// shortcut: BR-07 also allows ALLOCATION and FX_TRANSFER, add them with TKT-15 and TKT-19 which create them.
+var amendIDs = map[string]struct{ required, optional []string }{
+	"INCOME":            {required: []string{"accountId"}},
+	"EXPENSE":           {required: []string{"accountId"}, optional: []string{"envelopeId"}},
+	"ENVELOPE_TRANSFER": {required: []string{"accountId", "fromEnvelopeId", "toEnvelopeId"}},
+	"ACCOUNT_TRANSFER":  {required: []string{"fromAccountId", "toAccountId"}, optional: []string{"fromEnvelopeId", "toEnvelopeId"}},
+}
+
+// Amend corrects a journal: its reversal and a new journal with amends_id, in one transaction (BR-07).
+// Balances are judged on the net of the two.
+func (s *Service) Amend(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID, in AmendInput) (TransferResult, error) {
+	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (TransferResult, error) {
+		orig, postings, err := readJournal(ctx, q, userID, id)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		if err := reversible(orig); err != nil {
+			return TransferResult{}, err
+		}
+		if _, ok := amendIDs[orig.Type]; !ok {
+			return TransferResult{}, ErrNotReversible
+		}
+		in, err := s.validateAmend(orig.Type, in)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		demo, err := begin(ctx, q, userID)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		// One lock statement for the old and the new accounts keeps the ascending id order (ADR-0006).
+		ids := accountIDs(postings)
+		for _, p := range []*uuid.UUID{in.AccountID, in.FromAccountID, in.ToAccountID} {
+			if p != nil {
+				ids = append(ids, *p)
+			}
+		}
+		accts, err := lockByID(ctx, q, userID, ids)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		rev, err := reversal(ctx, q, userID, demo, orig, postings, accts)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		lines, err := amendLines(ctx, q, userID, orig.Type, accts, in)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: orig.Type, OccurredAt: in.OccurredAt, Note: in.Note, AmendsID: &orig.ID})
+		if err != nil {
+			return TransferResult{}, err
+		}
+		return write(ctx, q, userID, rev, draft{j, lines})
+	})
+	if err != nil {
+		return TransferResult{}, fmt.Errorf("ledger: amend: %w", err)
+	}
+	return res, nil
+}
+
+// validateAmend checks which ids the type takes, then the fields every journal shares.
+func (s *Service) validateAmend(typ string, in AmendInput) (AmendInput, error) {
+	var fields []auth.FieldError
+	want := amendIDs[typ]
+	for _, f := range []struct {
+		name string
+		id   *uuid.UUID
+	}{
+		{"accountId", in.AccountID}, {"envelopeId", in.EnvelopeID},
+		{"fromAccountId", in.FromAccountID}, {"fromEnvelopeId", in.FromEnvelopeID},
+		{"toAccountId", in.ToAccountID}, {"toEnvelopeId", in.ToEnvelopeID},
+	} {
+		switch required := slices.Contains(want.required, f.name); {
+		case f.id == nil && required:
+			fields = append(fields, auth.FieldError{Field: f.name, Code: "REQUIRED"})
+		case f.id != nil && !required && !slices.Contains(want.optional, f.name):
+			fields = append(fields, auth.FieldError{Field: f.name, Code: "NOT_ALLOWED"})
+		}
+	}
+	if len(fields) > 0 {
+		return in, &auth.ValidationError{Fields: fields}
+	}
+	v, err := s.validate(typ, EntryInput{AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt, Note: in.Note})
+	if err != nil {
+		return in, err
+	}
+	in.Note = v.Note
+	return in, nil
+}
+
+// amendLines builds the replacement with the posting rules of its type. validateAmend has checked
+// that the ids it dereferences are there, and accts holds every account named.
+func amendLines(ctx context.Context, q *store.Queries, userID uuid.UUID, typ string, accts map[uuid.UUID]store.Account, in AmendInput) ([]line, error) {
+	switch typ {
+	case "ENVELOPE_TRANSFER":
+		if *in.FromEnvelopeID == *in.ToEnvelopeID {
+			return nil, ErrSameSourceAndTarget
+		}
+		return envelopeTransferLines(ctx, q, userID, accts[*in.AccountID], EnvelopeTransferInput{
+			FromEnvelopeID: *in.FromEnvelopeID, ToEnvelopeID: *in.ToEnvelopeID, AmountMinor: in.AmountMinor,
+		})
+	case "ACCOUNT_TRANSFER":
+		if *in.FromAccountID == *in.ToAccountID {
+			return nil, ErrSameSourceAndTarget
+		}
+		return accountTransferLines(ctx, q, userID, accts[*in.FromAccountID], accts[*in.ToAccountID], AccountTransferInput{
+			FromEnvelopeID: in.FromEnvelopeID, ToEnvelopeID: in.ToEnvelopeID, AmountMinor: in.AmountMinor,
+		})
+	default:
+		return entryLines(ctx, q, userID, typ, accts[*in.AccountID], EntryInput{EnvelopeID: in.EnvelopeID, AmountMinor: in.AmountMinor})
+	}
 }
 
 // reversible refuses what BR-06 excludes. MarkJournalReversed settles the race between two requests.

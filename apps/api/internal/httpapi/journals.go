@@ -11,6 +11,7 @@ import (
 )
 
 type JournalService interface {
+	Amend(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID, in ledger.AmendInput) (ledger.TransferResult, error)
 	Reverse(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID) (ledger.TransferResult, error)
 	Get(ctx context.Context, userID, id uuid.UUID) (ledger.JournalDetail, error)
 	Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
@@ -65,6 +66,22 @@ func (s *server) ReverseJournal(ctx context.Context, req ReverseJournalRequestOb
 		return nil, err
 	}
 	return ReverseJournal201JSONResponse{Body: toTransferResult(res)}, nil
+}
+
+func (s *server) AmendJournal(ctx context.Context, req AmendJournalRequestObject) (AmendJournalResponseObject, error) {
+	b := req.Body
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/journals/"+req.Id.String()+"/amend", b)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.deps.Journals.Amend(ctx, userIDFrom(ctx), key, req.Id, ledger.AmendInput{
+		AccountID: b.AccountId, EnvelopeID: b.EnvelopeId, FromAccountID: b.FromAccountId, FromEnvelopeID: b.FromEnvelopeId,
+		ToAccountID: b.ToAccountId, ToEnvelopeID: b.ToEnvelopeId, AmountMinor: b.AmountMinor, OccurredAt: b.OccurredAt, Note: b.Note,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return AmendJournal201JSONResponse{Body: toTransferResult(res)}, nil
 }
 
 func (s *server) CreateIncome(ctx context.Context, req CreateIncomeRequestObject) (CreateIncomeResponseObject, error) {

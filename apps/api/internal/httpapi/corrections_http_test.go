@@ -81,3 +81,35 @@ func TestReverseHTTP(t *testing.T) {
 	mirror := got["journal"].(map[string]any)["id"].(string)
 	wantProblem(t, u.call(e, http.MethodPost, "/journals/"+mirror+"/reverse", ""), http.StatusConflict, "NOT_REVERSIBLE")
 }
+
+func TestAmendHTTP(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u, other := onboardedUser(t, e, "a@mail.com"), onboardedUser(t, e, "b@mail.com")
+	acc := fundedWallet(t, e, u, 10_000)
+	id := postJournal(t, e, u, "/journals/expense", journalBody(acc, "", 4_000))
+	path, body := "/journals/"+id+"/amend", journalBody(acc, `,"note":"teh"`, 6_000)
+
+	wantProblem(t, u.callWithKey(e, "", http.MethodPost, path, body), http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED")
+	wantProblem(t, other.call(e, http.MethodPost, path, body), http.StatusNotFound, "NOT_FOUND")
+	wantProblem(t, u.call(e, http.MethodPost, path, journalBody(acc, `,"toAccountId":"`+acc+`"`, 6_000)), http.StatusBadRequest, "VALIDATION_FAILED")
+
+	key := uuid.NewString()
+	first := u.callWithKey(e, key, http.MethodPost, path, body)
+	if first.Code != http.StatusCreated {
+		t.Fatalf("amend: %d %s", first.Code, first.Body)
+	}
+	got := decode(t, first)
+	journal := got["journal"].(map[string]any)
+	accounts := got["balances"].(map[string]any)["accounts"].([]any)
+	if journal["type"] != "EXPENSE" || journal["note"] != "teh" || accounts[0].(map[string]any)["balanceMinor"] != float64(4_000) {
+		t.Errorf("result = %v", got)
+	}
+	if again := u.callWithKey(e, key, http.MethodPost, path, body); again.Code != http.StatusCreated || again.Body.String() != first.Body.String() {
+		t.Errorf("replay: %d %s", again.Code, again.Body)
+	}
+	wantProblem(t, u.callWithKey(e, key, http.MethodPost, path, journalBody(acc, "", 7_000)), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+	wantProblem(t, u.call(e, http.MethodPost, path, body), http.StatusConflict, "ALREADY_REVERSED")
+	if v := getJournal(t, e, u, id)["amendedBy"]; v != journal["id"] {
+		t.Errorf("amendedBy = %v, want %v", v, journal["id"])
+	}
+}
