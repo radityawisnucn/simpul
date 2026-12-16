@@ -18,6 +18,7 @@ lib/src/auth/bearer_auth.dart
 lib/src/auth/oauth.dart
 lib/src/date_serializer.dart
 lib/src/model/account.dart
+lib/src/model/account_adjust.dart
 lib/src/model/account_balance.dart
 lib/src/model/account_cell.dart
 lib/src/model/account_create.dart

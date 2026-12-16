@@ -158,17 +158,11 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 	if in.OccurredAt.Before(now.AddDate(-5, 0, 0)) || in.OccurredAt.After(now.Add(5*time.Minute)) {
 		bad("occurredAt", "INVALID")
 	}
-	if in.Note != nil {
-		n := strings.TrimSpace(*in.Note)
-		switch {
-		case utf8.RuneCountInString(n) > maxNoteLen:
-			bad("note", "TOO_LONG")
-		case n == "":
-			in.Note = nil
-		default:
-			in.Note = &n
-		}
+	note, ok := trimNote(in.Note)
+	if !ok {
+		bad("note", "TOO_LONG")
 	}
+	in.Note = note
 	if typ == "INCOME" && in.EnvelopeID != nil {
 		bad("envelopeId", "NOT_ALLOWED")
 	}
@@ -176,6 +170,21 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 		return in, &auth.ValidationError{Fields: fields}
 	}
 	return in, nil
+}
+
+// trimNote trims a note and drops an empty one. ok is false when it is too long (BR-05).
+func trimNote(note *string) (trimmed *string, ok bool) {
+	if note == nil {
+		return nil, true
+	}
+	n := strings.TrimSpace(*note)
+	switch {
+	case utf8.RuneCountInString(n) > maxNoteLen:
+		return note, false
+	case n == "":
+		return nil, true
+	}
+	return &n, true
 }
 
 // lockLeaf locks one account and checks it can take postings: active, and no active Pockets (INV-9).

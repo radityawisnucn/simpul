@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -479,4 +480,113 @@ func TestAmend_DemoLimitCountsBothJournals(t *testing.T) {
 	if got := journals(t, pool, user); got != ledger.DemoJournalLimit-1 || balance(t, pool, acc) != 1_000 {
 		t.Errorf("journals = %d, balance = %d", got, balance(t, pool, acc))
 	}
+}
+
+func TestAdjust_PostsTheDifferenceToFreeFunds(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	food, ff := newEnvelope(t, pool, user), freeFunds(t, pool, user)
+	if _, err := svc.Income(ctx, user, noKey, entry(acc, 100_000)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.EnvelopeTransfer(ctx, user, noKey, envTransfer(acc, ff, food, 90_000)); err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := svc.Adjust(ctx, user, noKey, acc, ledger.AdjustInput{BalanceMinor: 34_500})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []ledger.Posting{{AccountID: acc, EnvelopeID: &ff, AmountMinor: -65_500, Currency: "IDR"}}
+	if res.Journal.Type != "ADJUSTMENT" || !res.Journal.OccurredAt.Equal(now) || !reflect.DeepEqual(res.Journal.Postings, want) {
+		t.Errorf("journal = %+v", res.Journal)
+	}
+	if balance(t, pool, acc) != 34_500 || cell(t, pool, acc, ff) != -55_500 || cell(t, pool, acc, food) != 90_000 ||
+		!reflect.DeepEqual(res.Warnings, []string{ledger.WarningCellOverspent}) {
+		t.Errorf("result = %+v", res)
+	}
+	if _, err := svc.Adjust(ctx, user, noKey, acc, ledger.AdjustInput{BalanceMinor: 0}); err != nil || balance(t, pool, acc) != 0 {
+		t.Errorf("adjust to zero: %v", err)
+	}
+	wantClean(t, pool)
+}
+
+func TestAdjust_TrackingAccountHasNoCell(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, false)
+	res, err := svc.Adjust(ctx, user, noKey, acc, ledger.AdjustInput{BalanceMinor: 500})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Cells) != 0 || res.Journal.Postings[0].EnvelopeID != nil || balance(t, pool, acc) != 500 {
+		t.Errorf("result = %+v", res)
+	}
+	wantClean(t, pool)
+}
+
+func TestAdjust_Rejects(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user, other := newUser(t, pool, false), newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	long := strings.Repeat("a", 141)
+	for name, tt := range map[string]struct {
+		in   ledger.AdjustInput
+		want auth.FieldError
+	}{
+		"no difference": {ledger.AdjustInput{}, auth.FieldError{Field: "balanceMinor", Code: "UNCHANGED"}},
+		"negative":      {ledger.AdjustInput{BalanceMinor: -1}, auth.FieldError{Field: "balanceMinor", Code: "INVALID"}},
+		"too large":     {ledger.AdjustInput{BalanceMinor: ledger.MaxAmountMinor + 1}, auth.FieldError{Field: "balanceMinor", Code: "INVALID"}},
+		"long note":     {ledger.AdjustInput{BalanceMinor: 1, Note: &long}, auth.FieldError{Field: "note", Code: "TOO_LONG"}},
+	} {
+		_, err := svc.Adjust(ctx, user, noKey, acc, tt.in)
+		var ve *auth.ValidationError
+		if !errors.As(err, &ve) || !reflect.DeepEqual(ve.Fields, []auth.FieldError{tt.want}) {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+	if _, err := svc.Adjust(ctx, other, noKey, acc, ledger.AdjustInput{BalanceMinor: 1}); !errors.Is(err, ledger.ErrNotFound) {
+		t.Errorf("foreign: err = %v, want ErrNotFound", err)
+	}
+	newPocket(t, pool, user, acc)
+	if _, err := svc.Adjust(ctx, user, noKey, acc, ledger.AdjustInput{BalanceMinor: 1}); !errors.Is(err, ledger.ErrAccountHasPockets) {
+		t.Errorf("pockets: err = %v, want ErrAccountHasPockets", err)
+	}
+	if got := journals(t, pool, user); got != 0 {
+		t.Errorf("journals = %d, want 0", got)
+	}
+}
+
+// The difference is taken under the account lock, so the same target is reached only once.
+func TestAdjust_ConcurrentRequestsPostOnce(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+
+	var ok atomic.Int32
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := svc.Adjust(ctx, user, noKey, acc, ledger.AdjustInput{BalanceMinor: 700})
+			var ve *auth.ValidationError
+			switch {
+			case err == nil:
+				ok.Add(1)
+			case !errors.As(err, &ve):
+				t.Errorf("err = %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+	if ok.Load() != 1 || balance(t, pool, acc) != 700 {
+		t.Errorf("adjustments = %d, balance = %d", ok.Load(), balance(t, pool, acc))
+	}
+	wantClean(t, pool)
 }

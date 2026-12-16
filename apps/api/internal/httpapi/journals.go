@@ -12,6 +12,7 @@ import (
 
 type JournalService interface {
 	Amend(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID, in ledger.AmendInput) (ledger.TransferResult, error)
+	Adjust(ctx context.Context, userID uuid.UUID, key idempotency.Key, accountID uuid.UUID, in ledger.AdjustInput) (ledger.TransferResult, error)
 	Reverse(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID) (ledger.TransferResult, error)
 	Get(ctx context.Context, userID, id uuid.UUID) (ledger.JournalDetail, error)
 	Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
@@ -82,6 +83,19 @@ func (s *server) AmendJournal(ctx context.Context, req AmendJournalRequestObject
 		return nil, err
 	}
 	return AmendJournal201JSONResponse{Body: toTransferResult(res)}, nil
+}
+
+func (s *server) AdjustAccount(ctx context.Context, req AdjustAccountRequestObject) (AdjustAccountResponseObject, error) {
+	b := req.Body
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/accounts/"+req.Id.String()+"/adjust", b)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.deps.Journals.Adjust(ctx, userIDFrom(ctx), key, req.Id, ledger.AdjustInput{BalanceMinor: b.BalanceMinor, Note: b.Note})
+	if err != nil {
+		return nil, err
+	}
+	return AdjustAccount201JSONResponse{Body: toTransferResult(res)}, nil
 }
 
 func (s *server) CreateIncome(ctx context.Context, req CreateIncomeRequestObject) (CreateIncomeResponseObject, error) {

@@ -591,6 +591,50 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /accounts/{id}/adjust:
+    post:
+      tags: [accounts]
+      operationId: adjustAccount
+      summary: Adjust a balance to the real one
+      description: |
+        Records an ADJUSTMENT for the difference between the given balance and the current one, at the time of the request, on the Free Funds cell of a budgeted account or on a tracking account (BR-08). Free Funds may go negative and warns. No difference answers 400 VALIDATION_FAILED. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountAdjust"
+      responses:
+        "201":
+          description: Adjustment recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
   /accounts/{id}/archive:
     post:
       tags: [accounts]
@@ -1971,6 +2015,19 @@ components:
           type: string
           format: date-time
           description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    AccountAdjust:
+      type: object
+      required: [balanceMinor]
+      properties:
+        balanceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 999999999999
+          description: What the account really holds.
         note:
           type: string
           maxLength: 140

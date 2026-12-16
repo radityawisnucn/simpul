@@ -51,12 +51,15 @@ import 'package:simpul_api/simpul_api.dart';
 
 final api = SimpulApi().getAccountsApi();
 final String id = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final AccountAdjust accountAdjust = ; // AccountAdjust | 
 final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+final String idempotencyKey = idempotencyKey_example; // String | UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by every endpoint that creates a journal. Declared optional here because the server answers a missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key). The same key with the same request replays the first response for 24 hours; the same key with another request is 422 IDEMPOTENCY_KEY_REUSED.
 
 try {
-    api.archiveAccount(id, xClient);
+    final response = await api.adjustAccount(id, accountAdjust, xClient, idempotencyKey);
+    print(response);
 } on DioException catch (e) {
-    print("Exception when calling AccountsApi->archiveAccount: $e\n");
+    print("Exception when calling AccountsApi->adjustAccount: $e\n");
 }
 
 ```
@@ -67,6 +70,7 @@ All URIs are relative to */api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+[*AccountsApi*](doc/AccountsApi.md) | [**adjustAccount**](doc/AccountsApi.md#adjustaccount) | **POST** /accounts/{id}/adjust | Adjust a balance to the real one
 [*AccountsApi*](doc/AccountsApi.md) | [**archiveAccount**](doc/AccountsApi.md#archiveaccount) | **POST** /accounts/{id}/archive | Archive an account (a Wallet archives its Pockets too)
 [*AccountsApi*](doc/AccountsApi.md) | [**createAccount**](doc/AccountsApi.md#createaccount) | **POST** /accounts | Create a Wallet or a Pocket
 [*AccountsApi*](doc/AccountsApi.md) | [**getAccount**](doc/AccountsApi.md#getaccount) | **GET** /accounts/{id} | One account
@@ -105,6 +109,7 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [Account](doc/Account.md)
+ - [AccountAdjust](doc/AccountAdjust.md)
  - [AccountBalance](doc/AccountBalance.md)
  - [AccountCell](doc/AccountCell.md)
  - [AccountCreate](doc/AccountCreate.md)

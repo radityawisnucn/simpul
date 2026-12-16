@@ -19,6 +19,7 @@ export 'package:simpul_api/src/api/system_api.dart';
 export 'package:simpul_api/src/api/transfers_api.dart';
 
 export 'package:simpul_api/src/model/account.dart';
+export 'package:simpul_api/src/model/account_adjust.dart';
 export 'package:simpul_api/src/model/account_balance.dart';
 export 'package:simpul_api/src/model/account_cell.dart';
 export 'package:simpul_api/src/model/account_create.dart';

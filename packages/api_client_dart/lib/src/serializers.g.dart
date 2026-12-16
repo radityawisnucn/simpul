@@ -8,6 +8,7 @@ part of 'serializers.dart';
 
 Serializers _$serializers = (Serializers().toBuilder()
       ..add(Account.serializer)
+      ..add(AccountAdjust.serializer)
       ..add(AccountBalance.serializer)
       ..add(AccountCell.serializer)
       ..add(AccountCreate.serializer)

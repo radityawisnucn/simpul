@@ -204,6 +204,55 @@ func amendLines(ctx context.Context, q *store.Queries, userID uuid.UUID, typ str
 	}
 }
 
+// AdjustInput is what the account really holds.
+type AdjustInput struct {
+	BalanceMinor int64
+	Note         *string
+}
+
+// Adjust posts the difference to the real balance as an ADJUSTMENT, on Free Funds or the tracking
+// account (BR-08). The difference is taken under the account lock, at the time of the request.
+func (s *Service) Adjust(ctx context.Context, userID uuid.UUID, key idempotency.Key, accountID uuid.UUID, in AdjustInput) (TransferResult, error) {
+	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (TransferResult, error) {
+		var fields []auth.FieldError
+		if in.BalanceMinor < 0 || in.BalanceMinor > MaxAmountMinor {
+			fields = append(fields, auth.FieldError{Field: "balanceMinor", Code: "INVALID"})
+		}
+		note, ok := trimNote(in.Note)
+		if !ok {
+			fields = append(fields, auth.FieldError{Field: "note", Code: "TOO_LONG"})
+		}
+		if len(fields) > 0 {
+			return TransferResult{}, &auth.ValidationError{Fields: fields}
+		}
+		demo, err := begin(ctx, q, userID)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		acct, err := lockLeaf(ctx, q, userID, accountID)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		diff := in.BalanceMinor - acct.BalanceMinor
+		if diff == 0 {
+			return TransferResult{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: "balanceMinor", Code: "UNCHANGED"}}}
+		}
+		envelopeID, err := envelopeFor(ctx, q, userID, acct, nil)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "ADJUSTMENT", OccurredAt: s.clock(), Note: note})
+		if err != nil {
+			return TransferResult{}, err
+		}
+		return write(ctx, q, userID, draft{j, []line{{acct, envelopeID, diff}}})
+	})
+	if err != nil {
+		return TransferResult{}, fmt.Errorf("ledger: adjust: %w", err)
+	}
+	return res, nil
+}
+
 // reversible refuses what BR-06 excludes. MarkJournalReversed settles the race between two requests.
 func reversible(j store.JournalEntry) error {
 	if j.Type == "REVERSAL" || j.Type == "OPENING_BALANCE" {

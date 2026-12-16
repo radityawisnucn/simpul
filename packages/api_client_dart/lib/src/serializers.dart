@@ -15,6 +15,7 @@ import 'package:simpul_api/src/date_serializer.dart';
 import 'package:simpul_api/src/model/date.dart';
 
 import 'package:simpul_api/src/model/account.dart';
+import 'package:simpul_api/src/model/account_adjust.dart';
 import 'package:simpul_api/src/model/account_balance.dart';
 import 'package:simpul_api/src/model/account_cell.dart';
 import 'package:simpul_api/src/model/account_create.dart';
@@ -73,6 +74,7 @@ part 'serializers.g.dart';
 
 @SerializersFor([
   Account,
+  AccountAdjust,
   AccountBalance,
   AccountCell,
   AccountCreate,
