@@ -1634,6 +1634,19 @@ components:
     BudgetPeriod:
       type: string
       enum: [NONE, DAILY, WEEKLY, MONTHLY]
+    BudgetWindow:
+      type: object
+      description: Calendar days in the user's timezone, both included (BR-21, BR-23).
+      required: [period, start, end]
+      properties:
+        period:
+          $ref: "#/components/schemas/BudgetPeriod"
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
     Envelope:
       type: object
       required:
@@ -1653,6 +1666,10 @@ components:
         - createdAt
         - total
         - overspent
+        - window
+        - spentMinor
+        - remainingMinor
+        - requiredPerPeriodMinor
       properties:
         id:
           type: string
@@ -1699,6 +1716,22 @@ components:
         overspent:
           type: boolean
           description: True when any cell is below zero.
+        window:
+          $ref: "#/components/schemas/BudgetWindow"
+        spentMinor:
+          type: integer
+          format: int64
+          description: Expenses from this Budget in `window`, voided ones left out (BR-24).
+        remainingMinor:
+          type: integer
+          format: int64
+          nullable: true
+          description: Limit minus spent, negative when over; null without a limit (BR-25).
+        requiredPerPeriodMinor:
+          type: integer
+          format: int64
+          nullable: true
+          description: To set aside each income period to reach the target; null without a target date (BR-29).
         cells:
           type: array
           description: Only on GET /envelopes/{id}; budgeted, active accounts.

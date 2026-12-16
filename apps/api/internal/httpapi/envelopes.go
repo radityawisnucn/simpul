@@ -25,6 +25,8 @@ func toEnvelopeDTO(e envelope.Envelope) Envelope {
 		BudgetPeriod: BudgetPeriod(e.Period), BudgetLimitMinor: e.LimitMinor, TargetMinor: e.TargetMinor,
 		SortOrder: e.SortOrder, IsArchived: e.IsArchived, Version: int(e.Version), CreatedAt: e.CreatedAt,
 		Total: toMoney(e.Total), Overspent: e.Overspent,
+		Window: toWindow(e), SpentMinor: e.SpentMinor, RemainingMinor: e.RemainingMinor,
+		RequiredPerPeriodMinor: e.RequiredPerPeriodMinor,
 	}
 	if e.TargetDate != nil {
 		out.TargetDate = &openapi_types.Date{Time: *e.TargetDate}
@@ -37,6 +39,14 @@ func toEnvelopeDTO(e envelope.Envelope) Envelope {
 		out.Cells = &cells
 	}
 	return out
+}
+
+func toWindow(e envelope.Envelope) BudgetWindow {
+	return BudgetWindow{
+		Period: BudgetPeriod(e.Period),
+		Start:  openapi_types.Date{Time: e.Window.Start},
+		End:    openapi_types.Date{Time: e.Window.End},
+	}
 }
 
 func dateOf(d *openapi_types.Date) *time.Time {

@@ -1,0 +1,244 @@
+package envelope_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
+	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
+)
+
+// world is one user with a funded account and a clock shared by the ledger and the envelope reads.
+type world struct {
+	pool    *pgxpool.Pool
+	budgets *envelope.Service
+	ledger  *ledger.Service
+	now     time.Time
+	uid     uuid.UUID
+	account uuid.UUID
+}
+
+func at(t *testing.T, s string) time.Time {
+	t.Helper()
+	v, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func dateOf(t time.Time) string { return t.Format("2006-01-02") }
+
+// newWorld is on Wednesday 2026-12-16 10:00 in Makassar (UTC+8), paid monthly on the 25th,
+// with 10,000,000 in Free Funds.
+func newWorld(t *testing.T) *world {
+	t.Helper()
+	w := &world{pool: testdb.New(t), now: at(t, "2026-12-16T10:00:00+08:00")}
+	clock := func() time.Time { return w.now }
+	w.budgets = envelope.NewService(w.pool, clock)
+	w.ledger = ledger.NewService(w.pool, clock)
+	w.uid = newUser(t, w.pool, false)
+	w.exec(t, `UPDATE users SET timezone = 'Asia/Makassar', income_frequency = 'MONTHLY', income_anchor = '2026-12-25' WHERE id = $1`, w.uid)
+	w.account = wallet(t, w.pool, w.uid, "Utama")
+	w.income(t, w.account, 10_000_000, "2026-12-01T09:00:00+08:00")
+	return w
+}
+
+func (w *world) exec(t *testing.T, sql string, args ...any) {
+	t.Helper()
+	if _, err := w.pool.Exec(context.Background(), sql, args...); err != nil {
+		t.Fatalf("%s: %v", sql, err)
+	}
+}
+
+func (w *world) income(t *testing.T, account uuid.UUID, amount int64, when string) {
+	t.Helper()
+	_, err := w.ledger.Income(context.Background(), w.uid, idempotency.Key{},
+		ledger.EntryInput{AccountID: account, AmountMinor: amount, OccurredAt: at(t, when)})
+	if err != nil {
+		t.Fatalf("income: %v", err)
+	}
+}
+
+// spend records an expense from envelope, or from Free Funds when it is uuid.Nil.
+func (w *world) spend(t *testing.T, envelopeID uuid.UUID, amount int64, when string) uuid.UUID {
+	t.Helper()
+	in := ledger.EntryInput{AccountID: w.account, AmountMinor: amount, OccurredAt: at(t, when)}
+	if envelopeID != uuid.Nil {
+		in.EnvelopeID = &envelopeID
+	}
+	res, err := w.ledger.Expense(context.Background(), w.uid, idempotency.Key{}, in)
+	if err != nil {
+		t.Fatalf("expense: %v", err)
+	}
+	return res.Journal.ID
+}
+
+func (w *world) budget(t *testing.T, name, period string, limit int64) uuid.UUID {
+	t.Helper()
+	in := envelope.CreateInput{Name: name, Kind: "NEEDS", Period: period}
+	if period != "NONE" {
+		in.LimitMinor = &limit
+	}
+	return mustCreate(t, w.budgets, w.uid, in).ID
+}
+
+func (w *world) get(t *testing.T, id uuid.UUID) envelope.Envelope {
+	t.Helper()
+	e, err := w.budgets.Get(context.Background(), w.uid, id)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	return e
+}
+
+func wantFigures(t *testing.T, e envelope.Envelope, start, end string, spent, remaining int64) {
+	t.Helper()
+	if dateOf(e.Window.Start) != start || dateOf(e.Window.End) != end || e.SpentMinor != spent {
+		t.Errorf("%s: window %s..%s spent %d, want %s..%s spent %d",
+			e.Name, dateOf(e.Window.Start), dateOf(e.Window.End), e.SpentMinor, start, end, spent)
+	}
+	if e.RemainingMinor == nil || *e.RemainingMinor != remaining {
+		t.Errorf("%s: remaining %v, want %d", e.Name, e.RemainingMinor, remaining)
+	}
+}
+
+// TC-API-028, US-25: a daily limit resets at the user's midnight, not at UTC midnight.
+func TestFigures_DailyLimitResetsAtLocalMidnight(t *testing.T) {
+	w := newWorld(t)
+	food := w.budget(t, "Makan", "DAILY", 50_000)
+
+	w.now = at(t, "2026-12-16T23:45:00+08:00")
+	w.spend(t, food, 45_000, "2026-12-16T23:30:00+08:00")
+	wantFigures(t, w.get(t, food), "2026-12-16", "2026-12-16", 45_000, 5_000)
+
+	w.now = at(t, "2026-12-17T00:15:00+08:00") // still 2026-12-16 in UTC
+	w.spend(t, food, 20_000, "2026-12-17T00:10:00+08:00")
+	wantFigures(t, w.get(t, food), "2026-12-17", "2026-12-17", 20_000, 30_000)
+
+	// Yesterday keeps its own figure.
+	w.now = at(t, "2026-12-16T12:00:00+08:00")
+	wantFigures(t, w.get(t, food), "2026-12-16", "2026-12-16", 45_000, 5_000)
+}
+
+// TC-API-029, BR-24: a voided expense leaves its period, an amended one counts once, and moving
+// money between Budgets is not spending.
+func TestFigures_SpentIsExpensesNetOfCorrections(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	food := w.budget(t, "Makan", "MONTHLY", 100_000)
+	fun := w.budget(t, "Hiburan", "MONTHLY", 100_000)
+
+	voided := w.spend(t, food, 30_000, "2026-12-10T12:00:00+08:00")
+	wrong := w.spend(t, food, 40_000, "2026-12-11T12:00:00+08:00")
+	w.spend(t, fun, 150_000, "2026-12-12T12:00:00+08:00")
+	if _, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, voided); err != nil {
+		t.Fatalf("void: %v", err)
+	}
+	if _, err := w.ledger.Amend(ctx, w.uid, idempotency.Key{}, wrong, ledger.AmendInput{
+		AccountID: &w.account, EnvelopeID: &food, AmountMinor: 25_000, OccurredAt: at(t, "2026-12-11T12:00:00+08:00"),
+	}); err != nil {
+		t.Fatalf("amend: %v", err)
+	}
+	_, err := w.ledger.EnvelopeTransfer(ctx, w.uid, idempotency.Key{}, ledger.EnvelopeTransferInput{
+		AccountID: w.account, FromEnvelopeID: freeFunds(t, w.budgets, w.uid).ID, ToEnvelopeID: food,
+		AmountMinor: 500_000, OccurredAt: w.now,
+	})
+	if err != nil {
+		t.Fatalf("transfer: %v", err)
+	}
+
+	wantFigures(t, w.get(t, food), "2026-11-25", "2026-12-24", 25_000, 75_000)
+	// BR-25: over the limit.
+	wantFigures(t, w.get(t, fun), "2026-11-25", "2026-12-24", 150_000, -50_000)
+}
+
+// BR-23: each Budget sums over its own window, both ends included.
+func TestFigures_Windows(t *testing.T) {
+	w := newWorld(t)
+	daily := w.budget(t, "Harian", "DAILY", 1_000)
+	weekly := w.budget(t, "Mingguan", "WEEKLY", 1_000)
+	monthly := w.budget(t, "Bulanan", "MONTHLY", 1_000)
+	none := w.budget(t, "Tagihan", "NONE", 0)
+	for _, id := range []uuid.UUID{daily, weekly, monthly, none, uuid.Nil} {
+		w.spend(t, id, 1, "2026-11-24T23:59:59+08:00") // before the pay cycle
+		w.spend(t, id, 2, "2026-11-25T00:00:00+08:00") // its first instant
+		w.spend(t, id, 4, "2026-12-13T23:59:59+08:00") // Sunday of last week
+		w.spend(t, id, 8, "2026-12-14T00:00:00+08:00") // Monday of this week
+		w.spend(t, id, 16, "2026-12-16T09:00:00+08:00")
+	}
+
+	wantFigures(t, w.get(t, daily), "2026-12-16", "2026-12-16", 16, 984)
+	wantFigures(t, w.get(t, weekly), "2026-12-14", "2026-12-20", 24, 976)
+	wantFigures(t, w.get(t, monthly), "2026-11-25", "2026-12-24", 30, 970)
+
+	// A list reads all windows in one query, so each must still keep only its own days.
+	// Without a limit the income period counts and nothing remains to show.
+	l, err := w.budgets.List(context.Background(), w.uid, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[uuid.UUID]int64{daily: 16, weekly: 24, monthly: 30, none: 30, freeFunds(t, w.budgets, w.uid).ID: 30}
+	if len(l.Items) != len(want) {
+		t.Fatalf("listed %d Budgets, want %d", len(l.Items), len(want))
+	}
+	for _, e := range l.Items {
+		if e.SpentMinor != want[e.ID] {
+			t.Errorf("%s: listed spent %d, want %d", e.Name, e.SpentMinor, want[e.ID])
+		}
+		if limited := e.ID != none && !e.IsSystem; limited != (e.RemainingMinor != nil) {
+			t.Errorf("%s: remaining %v", e.Name, e.RemainingMinor)
+		}
+	}
+}
+
+// BR-29 through the service: the total is what the cells hold.
+func TestFigures_RequiredPerPeriod(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	target, date := int64(1_000_000), at(t, "2027-02-01T00:00:00Z")
+	saving := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Pajak", Kind: "SAVINGS", TargetMinor: &target, TargetDate: &date})
+	if saving.RequiredPerPeriodMinor == nil || *saving.RequiredPerPeriodMinor != 333_334 {
+		t.Fatalf("on create: %v, want 333334", saving.RequiredPerPeriodMinor)
+	}
+	_, err := w.ledger.EnvelopeTransfer(ctx, w.uid, idempotency.Key{}, ledger.EnvelopeTransferInput{
+		AccountID: w.account, FromEnvelopeID: freeFunds(t, w.budgets, w.uid).ID, ToEnvelopeID: saving.ID,
+		AmountMinor: 400_000, OccurredAt: w.now,
+	})
+	if err != nil {
+		t.Fatalf("transfer: %v", err)
+	}
+	if got := w.get(t, saving.ID).RequiredPerPeriodMinor; got == nil || *got != 200_000 {
+		t.Errorf("after saving 400,000: %v, want 200000", got)
+	}
+
+	open := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Liburan", Kind: "SAVINGS", TargetMinor: &target})
+	if open.RequiredPerPeriodMinor != nil {
+		t.Errorf("no target date: %v", open.RequiredPerPeriodMinor)
+	}
+	empty := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Lama", Kind: "SAVINGS", TargetMinor: &target, TargetDate: &date})
+	if err := w.budgets.Archive(ctx, w.uid, empty.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.get(t, empty.ID).RequiredPerPeriodMinor; got != nil {
+		t.Errorf("archived: %v", got)
+	}
+}
+
+// PATCH answers with figures too.
+func TestFigures_OnUpdate(t *testing.T) {
+	w := newWorld(t)
+	food := w.budget(t, "Makan", "MONTHLY", 100_000)
+	w.spend(t, food, 10_000, "2026-12-15T12:00:00+08:00")
+	e, err := w.budgets.Update(context.Background(), w.uid, food, envelope.UpdateInput{Version: 0, Period: ptr("WEEKLY")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantFigures(t, e, "2026-12-14", "2026-12-20", 10_000, 90_000)
+}

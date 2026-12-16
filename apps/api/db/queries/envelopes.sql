@@ -50,3 +50,18 @@ FROM account_envelope_balances c
 JOIN accounts a ON a.id = c.account_id AND a.user_id = c.user_id
 WHERE c.user_id = $1 AND a.is_budgeted AND NOT a.is_archived
 ORDER BY a.sort_order, a.created_at, a.id;
+
+-- BR-24: expenses per Budget and local day. A reversal keeps the original occurred_at, so a voided
+-- expense cancels out on its own day. Transfers, allocations and adjustments are not spending.
+-- name: ListDailySpent :many
+SELECT p.envelope_id::uuid AS envelope_id,
+  (p.occurred_at AT TIME ZONE sqlc.arg('timezone')::text)::date AS day,
+  (-sum(p.amount_minor))::bigint AS spent_minor
+FROM postings p
+JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
+LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
+WHERE p.user_id = sqlc.arg('user_id') AND p.envelope_id = ANY(sqlc.arg('envelope_ids')::uuid[])
+  AND p.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
+  AND p.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
+  AND COALESCE(o.type, j.type) = 'EXPENSE'
+GROUP BY 1, 2;

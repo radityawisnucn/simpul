@@ -184,6 +184,62 @@ func (q *Queries) ListCells(ctx context.Context, userID uuid.UUID) ([]ListCellsR
 	return items, nil
 }
 
+const listDailySpent = `-- name: ListDailySpent :many
+SELECT p.envelope_id::uuid AS envelope_id,
+  (p.occurred_at AT TIME ZONE $1::text)::date AS day,
+  (-sum(p.amount_minor))::bigint AS spent_minor
+FROM postings p
+JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
+LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
+WHERE p.user_id = $2 AND p.envelope_id = ANY($3::uuid[])
+  AND p.occurred_at >= $4::date::timestamp AT TIME ZONE $1::text
+  AND p.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $1::text
+  AND COALESCE(o.type, j.type) = 'EXPENSE'
+GROUP BY 1, 2
+`
+
+type ListDailySpentParams struct {
+	Timezone    string
+	UserID      uuid.UUID
+	EnvelopeIds []uuid.UUID
+	FromDate    pgtype.Date
+	ToDate      pgtype.Date
+}
+
+type ListDailySpentRow struct {
+	EnvelopeID uuid.UUID
+	Day        pgtype.Date
+	SpentMinor int64
+}
+
+// BR-24: expenses per Budget and local day. A reversal keeps the original occurred_at, so a voided
+// expense cancels out on its own day. Transfers, allocations and adjustments are not spending.
+func (q *Queries) ListDailySpent(ctx context.Context, arg ListDailySpentParams) ([]ListDailySpentRow, error) {
+	rows, err := q.db.Query(ctx, listDailySpent,
+		arg.Timezone,
+		arg.UserID,
+		arg.EnvelopeIds,
+		arg.FromDate,
+		arg.ToDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDailySpentRow
+	for rows.Next() {
+		var i ListDailySpentRow
+		if err := rows.Scan(&i.EnvelopeID, &i.Day, &i.SpentMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEnvelopes = `-- name: ListEnvelopes :many
 SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at FROM envelopes
 WHERE user_id = $1 AND ($2::boolean OR NOT is_archived)

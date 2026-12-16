@@ -108,7 +108,7 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 			return err
 		}
 		out = []Envelope{toEnvelope(row)}
-		_, err = fill(ctx, q, userID, out, false)
+		_, err = s.fill(ctx, q, userID, out, false)
 		return err
 	})
 	if isNameTaken(err) {
