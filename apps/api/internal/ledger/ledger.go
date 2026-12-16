@@ -158,9 +158,9 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 	if in.OccurredAt.Before(now.AddDate(-5, 0, 0)) || in.OccurredAt.After(now.Add(5*time.Minute)) {
 		bad("occurredAt", "INVALID")
 	}
-	note, ok := trimNote(in.Note)
-	if !ok {
-		bad("note", "TOO_LONG")
+	note, code := trimNote(in.Note)
+	if code != "" {
+		bad("note", code)
 	}
 	in.Note = note
 	if typ == "INCOME" && in.EnvelopeID != nil {
@@ -172,19 +172,22 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 	return in, nil
 }
 
-// trimNote trims a note and drops an empty one. ok is false when it is too long (BR-05).
-func trimNote(note *string) (trimmed *string, ok bool) {
+// trimNote trims a note and drops an empty one. code is the field error when the note is refused:
+// too long (BR-05), or a NUL byte, which Postgres cannot store in text.
+func trimNote(note *string) (trimmed *string, code string) {
 	if note == nil {
-		return nil, true
+		return nil, ""
 	}
 	n := strings.TrimSpace(*note)
 	switch {
+	case strings.ContainsRune(n, 0):
+		return note, "INVALID"
 	case utf8.RuneCountInString(n) > maxNoteLen:
-		return note, false
+		return note, "TOO_LONG"
 	case n == "":
-		return nil, true
+		return nil, ""
 	}
-	return &n, true
+	return &n, ""
 }
 
 // lockLeaf locks one account and checks it can take postings: active, and no active Pockets (INV-9).

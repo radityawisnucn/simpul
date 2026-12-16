@@ -73,6 +73,11 @@ func TestSetNote_Refused(t *testing.T) {
 	if !errors.As(err, &ve) || len(ve.Fields) != 1 || ve.Fields[0] != (auth.FieldError{Field: "note", Code: "TOO_LONG"}) {
 		t.Errorf("too long: %v", err)
 	}
+	// Postgres rejects a NUL byte in text, so it must be refused as a validation error, not a 500.
+	_, err = svc.SetNote(ctx, user, id, ptr("a\x00b"))
+	if !errors.As(err, &ve) || len(ve.Fields) != 1 || ve.Fields[0] != (auth.FieldError{Field: "note", Code: "INVALID"}) {
+		t.Errorf("NUL: %v", err)
+	}
 	for name, c := range map[string]struct{ user, id uuid.UUID }{"foreign": {other, id}, "unknown": {user, uuid.New()}} {
 		if _, err := svc.SetNote(ctx, c.user, c.id, ptr("x")); !errors.Is(err, ledger.ErrNotFound) {
 			t.Errorf("%s: err = %v, want ErrNotFound", name, err)

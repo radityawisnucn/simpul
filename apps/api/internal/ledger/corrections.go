@@ -52,9 +52,9 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (JournalDetail,
 // SetNote edits the note of a journal in place (FR-TXN-05); an empty or nil note clears it. One
 // statement on a column no balance depends on, so it takes no account lock.
 func (s *Service) SetNote(ctx context.Context, userID, id uuid.UUID, note *string) (JournalDetail, error) {
-	note, ok := trimNote(note)
-	if !ok {
-		return JournalDetail{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: "note", Code: "TOO_LONG"}}}
+	note, code := trimNote(note)
+	if code != "" {
+		return JournalDetail{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: "note", Code: code}}}
 	}
 	n, err := store.New(s.pool).SetJournalNote(ctx, store.SetJournalNoteParams{UserID: userID, ID: id, Note: note})
 	if err != nil {
@@ -235,9 +235,9 @@ func (s *Service) Adjust(ctx context.Context, userID uuid.UUID, key idempotency.
 		if in.BalanceMinor < 0 || in.BalanceMinor > MaxAmountMinor {
 			fields = append(fields, auth.FieldError{Field: "balanceMinor", Code: "INVALID"})
 		}
-		note, ok := trimNote(in.Note)
-		if !ok {
-			fields = append(fields, auth.FieldError{Field: "note", Code: "TOO_LONG"})
+		note, code := trimNote(in.Note)
+		if code != "" {
+			fields = append(fields, auth.FieldError{Field: "note", Code: code})
 		}
 		if len(fields) > 0 {
 			return TransferResult{}, &auth.ValidationError{Fields: fields}
