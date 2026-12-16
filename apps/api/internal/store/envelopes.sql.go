@@ -288,6 +288,54 @@ func (q *Queries) ListEnvelopes(ctx context.Context, arg ListEnvelopesParams) ([
 	return items, nil
 }
 
+const listNetSince = `-- name: ListNetSince :many
+SELECT p.envelope_id::uuid AS envelope_id, sum(p.amount_minor)::bigint AS net_minor
+FROM postings p
+JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
+WHERE p.user_id = $1 AND p.envelope_id = ANY($2::uuid[])
+  AND a.is_budgeted AND NOT a.is_archived
+  AND p.occurred_at >= $4::date::timestamp AT TIME ZONE $3::text
+GROUP BY 1
+`
+
+type ListNetSinceParams struct {
+	UserID      uuid.UUID
+	EnvelopeIds []uuid.UUID
+	Timezone    string
+	FromDate    pgtype.Date
+}
+
+type ListNetSinceRow struct {
+	EnvelopeID uuid.UUID
+	NetMinor   int64
+}
+
+// BR-29: net movement per Budget since a local day, on the same accounts as ListCells.
+func (q *Queries) ListNetSince(ctx context.Context, arg ListNetSinceParams) ([]ListNetSinceRow, error) {
+	rows, err := q.db.Query(ctx, listNetSince,
+		arg.UserID,
+		arg.EnvelopeIds,
+		arg.Timezone,
+		arg.FromDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListNetSinceRow
+	for rows.Next() {
+		var i ListNetSinceRow
+		if err := rows.Scan(&i.EnvelopeID, &i.NetMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockEnvelope = `-- name: LockEnvelope :one
 SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at FROM envelopes WHERE user_id = $1 AND id = $2 FOR NO KEY UPDATE
 `

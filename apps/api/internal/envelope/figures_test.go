@@ -214,8 +214,8 @@ func TestFigures_RequiredPerPeriod(t *testing.T) {
 	if err != nil {
 		t.Fatalf("transfer: %v", err)
 	}
-	if got := w.get(t, saving.ID).RequiredPerPeriodMinor; got == nil || *got != 200_000 {
-		t.Errorf("after saving 400,000: %v, want 200000", got)
+	if got := w.get(t, saving.ID).RequiredPerPeriodMinor; got == nil || *got != 333_334 {
+		t.Errorf("after saving 400,000 this period: %v, want 333334", got)
 	}
 
 	open := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Liburan", Kind: "SAVINGS", TargetMinor: &target})
@@ -229,6 +229,49 @@ func TestFigures_RequiredPerPeriod(t *testing.T) {
 	if got := w.get(t, empty.ID).RequiredPerPeriodMinor; got != nil {
 		t.Errorf("archived: %v", got)
 	}
+}
+
+// BR-29 counts from the total at the start of the income period, by the user's local day, so saving or
+// spending during the period does not move the figure.
+func TestFigures_RequiredCountsFromThePeriodStart(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	target, date := int64(1_000_000), at(t, "2027-02-01T00:00:00Z")
+	saving := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Pajak", Kind: "SAVINGS", TargetMinor: &target, TargetDate: &date})
+	ff := freeFunds(t, w.budgets, w.uid).ID
+	save := func(amount int64, when string) {
+		t.Helper()
+		_, err := w.ledger.EnvelopeTransfer(ctx, w.uid, idempotency.Key{}, ledger.EnvelopeTransferInput{
+			AccountID: w.account, FromEnvelopeID: ff, ToEnvelopeID: saving.ID, AmountMinor: amount, OccurredAt: at(t, when),
+		})
+		if err != nil {
+			t.Fatalf("transfer: %v", err)
+		}
+	}
+	want := func(when string, v int64) {
+		t.Helper()
+		if got := w.get(t, saving.ID).RequiredPerPeriodMinor; got == nil || *got != v {
+			t.Errorf("%s: required %v, want %d", when, got, v)
+		}
+	}
+
+	save(100_000, "2026-11-24T23:59:59+08:00") // last instant of the previous period
+	save(200_000, "2026-11-25T00:00:00+08:00") // still 2026-11-24 in UTC
+	want("900,000 left over 3 periods", 300_000)
+	save(400_000, "2026-12-16T09:00:00+08:00")
+	w.spend(t, saving.ID, 50_000, "2026-12-16T09:30:00+08:00")
+	want("after saving and spending", 300_000)
+
+	l, err := w.budgets.Current(ctx, w.uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := l.Budgets[0].RequiredPerPeriodMinor; got == nil || *got != 300_000 {
+		t.Errorf("current budget: required %v, want 300000", got)
+	}
+
+	w.now = at(t, "2026-12-25T08:00:00+08:00") // the next period starts with 650,000 saved
+	want("350,000 left over 2 periods", 175_000)
 }
 
 // PATCH answers with figures too.

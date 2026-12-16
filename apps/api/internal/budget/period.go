@@ -68,7 +68,8 @@ func (s Schedule) LimitWindow(budgetPeriod string, day time.Time) Window {
 }
 
 // RequiredPerPeriod is what to set aside each income period, this one included, to reach target by
-// targetDate (BR-29). A target date in the past leaves one period.
+// targetDate (BR-29). total is what was saved when the period started. A target date in the past
+// leaves one period.
 func (s Schedule) RequiredPerPeriod(total, target int64, targetDate, day time.Time) int64 {
 	remaining := max(target-total, 0)
 	from, to := s.Period(day).Start, s.Period(targetDate).Start

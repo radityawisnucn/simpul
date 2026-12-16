@@ -299,7 +299,7 @@ TKT-14 builds `GET /budget/current` and the period figures of every Envelope. No
 - `envelopes` holds the active Budgets without Free Funds, in the order of `GET /envelopes`. `overspentCells` is a list of `{ "accountId", "balanceMinor" }` below zero. `totalMinor` counts budgeted, active accounts (BR-26).
 - `window` is the limit window (BR-23). A Budget without a limit (`period` `NONE`), Free Funds included, counts its spending over the income period and has null `limitMinor` and `remainingMinor`.
 - `spentMinor` is BR-24: expenses by the local day of `occurredAt`; a voided expense cancels out, an amended one counts once, transfers do not count.
-- `requiredPerPeriodMinor` is BR-29, set on active Budgets with a target date.
+- `requiredPerPeriodMinor` is BR-29, set on active Budgets with a target date. It is computed from the total at the start of the income period, so it stays the same while money is moved in or out during the period.
 - `safeToSpendPerDayMinor` is BR-46 and `projection.expectedLeftMinor` is BR-31, both without recurring items: there are none yet. TKT-16 counts them and adds `incomeDueMinor` and `billsDueMinor` to `projection`.
 
 ### 9.4 Error codes

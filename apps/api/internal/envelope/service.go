@@ -213,12 +213,45 @@ func (s *Service) fill(ctx context.Context, q *store.Queries, userID uuid.UUID, 
 			remaining := *e.LimitMinor - e.SpentMinor
 			e.RemainingMinor = &remaining
 		}
+	}
+	if err := fillRequired(ctx, q, userID, es, cal); err != nil {
+		return calendar{}, err
+	}
+	return cal, nil
+}
+
+// fillRequired sets BR-29 on active Budgets with a target date. It counts from the total at the start
+// of the income period, so es must already hold the current totals.
+func fillRequired(ctx context.Context, q *store.Queries, userID uuid.UUID, es []Envelope, cal calendar) error {
+	start := map[uuid.UUID]int64{}
+	var ids []uuid.UUID
+	for _, e := range es {
 		if e.TargetMinor != nil && e.TargetDate != nil && !e.IsArchived {
-			required := cal.schedule.RequiredPerPeriod(e.Total.AmountMinor, *e.TargetMinor, *e.TargetDate, cal.today)
+			start[e.ID] = e.Total.AmountMinor
+			ids = append(ids, e.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	from := cal.schedule.Period(cal.today).Start
+	net, err := q.ListNetSince(ctx, store.ListNetSinceParams{
+		UserID: userID, EnvelopeIds: ids, FromDate: toDate(&from), Timezone: cal.timezone,
+	})
+	if err != nil {
+		return fmt.Errorf("list net since period start: %w", err)
+	}
+	for _, n := range net {
+		start[n.EnvelopeID] -= n.NetMinor
+	}
+	for i := range es {
+		e := &es[i]
+		if total, ok := start[e.ID]; ok {
+			required := cal.schedule.RequiredPerPeriod(total, *e.TargetMinor, *e.TargetDate, cal.today)
 			e.RequiredPerPeriodMinor = &required
 		}
 	}
-	return cal, nil
+	return nil
 }
 
 // Create adds an envelope (FR-ENV-02, BR-41).
