@@ -45,17 +45,6 @@ func runnings(t *testing.T, p ledger.HistoryPage) []int64 {
 	return out
 }
 
-func incomeAt(t *testing.T, svc *ledger.Service, user, acc uuid.UUID, amount int64, at time.Time) uuid.UUID {
-	t.Helper()
-	in := entry(acc, amount)
-	in.OccurredAt = at
-	res, err := svc.Income(context.Background(), user, noKey, in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return res.Journal.ID
-}
-
 func expenseAt(t *testing.T, svc *ledger.Service, user, acc uuid.UUID, amount int64, at time.Time) uuid.UUID {
 	t.Helper()
 	in := entry(acc, amount)
