@@ -42,7 +42,7 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-13 | History | 10 | journal list, filters, search, cursor, running balance | M |
 | TKT-14 | Budget engine and Home | 10 | pure period functions, /budget/current, envelope progress, Home layout, transfer review screen wired to `POST /transfers/*` (screen built in the mobile UI branch, in-memory data until then) | L |
 | TKT-15 | Allocate income | 14 | allocation journal, Repeat last, Fill shortfalls, Free Funds card | M |
-| TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals, demo limit (BR-41) | M |
+| TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals, demo limit (BR-41); counts bills in `/budget/current` (BR-31, BR-46) | M |
 | TKT-17 | Reports (calendar cut, D-66) | 14, 19 | summary, cashflow, ratio card, foreign-currency conversion per journal date | M |
 | TKT-18 | Savings targets (streaks cut, D-66) | 14 | required contribution | S |
 | TKT-19 | FX | 11 | daily Frankfurter job with retries, 5-year backfill, /fx/latest, FX transfer, display toggle, net worth conversion, converted grand total on `GET /accounts` (FR-ACC-02) | M |

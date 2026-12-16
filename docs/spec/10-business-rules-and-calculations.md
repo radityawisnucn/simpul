@@ -28,7 +28,7 @@
 | BR-20 | All calendar logic uses the user's IANA timezone. A journal's local date is `occurred_at` converted to that timezone. |
 | BR-21 | Income period containing local date `t`: DAILY: \[t, t\]. WEEKLY: start = latest date ≤ t with the anchor's weekday; end = start + 6. BIWEEKLY: k = floor((t − anchor) / 14 days); start = anchor + 14k; end = start + 13. MONTHLY: d = day of month of the anchor; s(m) = min(d, last day of month m); start = s(this month) if t ≥ s(this month) else s(previous month); end = s(next month after start) − 1 day. |
 | BR-22 | Changing frequency or anchor takes effect immediately; periods are recomputed, nothing is migrated. |
-| BR-23 | Envelope limit windows: DAILY = local day; WEEKLY = Monday to Sunday; MONTHLY = the income period when frequency is MONTHLY, otherwise the calendar month. |
+| BR-23 | Envelope limit windows: DAILY = local day; WEEKLY = Monday to Sunday; MONTHLY = the income period when frequency is MONTHLY, otherwise the calendar month. A Budget without a limit counts its spending over the income period. |
 | BR-24 | Spent(envelope, window) = −(sum of EXPENSE postings of the envelope with local date in the window) − (sum of REVERSAL postings mirroring those EXPENSE postings with local date in the window). Because reversals keep the original date, a voided expense disappears from its period. |
 | BR-25 | Remaining = limit − spent (may be negative; UI shows "over by"). Limits are soft: warnings only. |
 | BR-26 | Envelope total = sum of its cells in budgeted, non-archived accounts. Overspent cells = cells below zero. |
@@ -39,7 +39,7 @@
 | --- | --- |
 | BR-27 | Currency exponents: IDR 0, USD 2 (a deliberate deviation from ISO 4217 for IDR; ADR-0005). |
 | BR-28 | Conversion of an amount: `to_minor = round_half_even(from_minor × 10^(e_to − e_from) × r)` where r is the USD→IDR reference rate for USD→IDR and 1/r for IDR→USD, computed with 20 significant digits before rounding. |
-| BR-29 | Required contribution for a SAVINGS envelope with target and target date: remaining = max(target − total, 0); n = number of income periods from the current period start to the period containing the target date, at least 1; required = ceil(remaining / n). Null when no target date. |
+| BR-29 | Required contribution for a SAVINGS envelope with target and target date: remaining = max(target − total, 0); n = number of income periods from the current period start to the period containing the target date, both counted, at least 1; required = ceil(remaining / n). Null when no target date. |
 | BR-30 | Asset value in its quote currency: `round_half_even(quantity × current_price × 10^e_quote)` minor. Cost = same with avg_buy_price. Unrealized PnL = value − cost; PnL % = PnL / cost with one decimal; both null without avg_buy_price. Stocks: quantity in shares; UI lots = shares / 100. |
 | BR-31 | Projection ("expected left until payday") = sum of budgeted account balances + sum of expected INCOME occurrences of active recurring items on budgeted accounts with due date ≤ period end − sum of expected EXPENSE occurrences (overdue included) with due date ≤ period end. A weekly bill inside a monthly period counts every occurrence. |
 | BR-32 | Net worth (display currency X) = Σ convert(account balances) + Σ convert(value of non-debt assets) − Σ convert(value of DEBT assets). Each item is converted and rounded, then summed. |
