@@ -436,7 +436,7 @@ class JournalsApi {
   }
 
   /// History, newest first
-  /// Ordered by &#x60;occurredAt&#x60; then id, both descending (BR-45). Filters combine; with both &#x60;accountId&#x60; and &#x60;envelopeId&#x60; one posting must match both. &#x60;accountId&#x60; also covers the Pockets of a Wallet and adds &#x60;runningBalanceMinor&#x60;, so this is the account history (FR-ACC-03). Amended journals and the reversals the amendments posted are left out; the newest journal of the chain carries the original amount (BR-07). A voided journal and its REVERSAL are both listed. Repeat the same filters when following &#x60;nextCursor&#x60;. 
+  /// Newest first: by &#x60;occurredAt&#x60;, then the time recorded, then reversals below the rest of that instant, then id (BR-45). Filters combine; with both &#x60;accountId&#x60; and &#x60;envelopeId&#x60; one posting must match both. &#x60;accountId&#x60; also covers the Pockets of a Wallet and adds &#x60;runningBalanceMinor&#x60;, so this is the account history (FR-ACC-03). Amended journals and the reversals the amendments posted are left out; the newest journal of the chain carries the original amount (BR-07). A voided journal and its REVERSAL are both listed. Repeat the same filters when following &#x60;nextCursor&#x60;. 
   ///
   /// Parameters:
   /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
