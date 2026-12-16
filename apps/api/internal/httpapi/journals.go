@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 )
@@ -91,7 +92,10 @@ func (s *server) AdjustAccount(ctx context.Context, req AdjustAccountRequestObje
 	if err != nil {
 		return nil, err
 	}
-	res, err := s.deps.Journals.Adjust(ctx, userIDFrom(ctx), key, req.Id, ledger.AdjustInput{BalanceMinor: b.BalanceMinor, Note: b.Note})
+	if b.BalanceMinor == nil { // the generated field is a pointer so absent and 0 differ
+		return nil, &auth.ValidationError{Fields: []auth.FieldError{{Field: "balanceMinor", Code: "REQUIRED"}}}
+	}
+	res, err := s.deps.Journals.Adjust(ctx, userIDFrom(ctx), key, req.Id, ledger.AdjustInput{BalanceMinor: *b.BalanceMinor, Note: b.Note})
 	if err != nil {
 		return nil, err
 	}

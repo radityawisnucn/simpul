@@ -2025,6 +2025,7 @@ components:
         balanceMinor:
           type: integer
           format: int64
+          x-go-type: "*int64" # pointer so the handler can tell an absent balance from 0
           minimum: 0
           maximum: 999999999999
           description: What the account really holds.

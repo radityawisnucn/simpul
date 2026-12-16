@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -137,4 +138,27 @@ func TestAdjustHTTP(t *testing.T) {
 		t.Errorf("replay: %d %s", again.Code, again.Body)
 	}
 	wantProblem(t, u.call(e, http.MethodPost, path, body), http.StatusBadRequest, "VALIDATION_FAILED")
+}
+
+func TestAdjustRequiresBalanceHTTP(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	acc := fundedWallet(t, e, u, 100_000)
+	path := "/accounts/" + acc + "/adjust"
+
+	for _, body := range []string{`{}`, `{"balance":5000}`, `{"balanceMinor":null}`} {
+		w := u.call(e, http.MethodPost, path, body)
+		wantProblem(t, w, http.StatusBadRequest, "VALIDATION_FAILED")
+		if s := w.Body.String(); !strings.Contains(s, `"field":"balanceMinor"`) || !strings.Contains(s, `"code":"REQUIRED"`) {
+			t.Errorf("%s: %s", body, s)
+		}
+	}
+	// An explicit 0 is a real balance. The difference proves the rejected calls wrote nothing.
+	w := u.call(e, http.MethodPost, path, `{"balanceMinor":0}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("adjust to 0: %d %s", w.Code, w.Body)
+	}
+	if p := decode(t, w)["journal"].(map[string]any)["postings"].([]any); p[0].(map[string]any)["amountMinor"] != float64(-100_000) {
+		t.Errorf("postings = %v", p)
+	}
 }
