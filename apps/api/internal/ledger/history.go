@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -72,7 +73,7 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, f HistoryFilter) (
 	if len(rows) > limit { // one row more than asked says there is a next page
 		rows = rows[:limit]
 		last := rows[limit-1]
-		c := encodeCursor(last.OccurredAt, last.ID)
+		c := encodeCursor(position{last.OccurredAt, last.CreatedAt, last.Type != "REVERSAL", last.ID})
 		page.NextCursor = &c
 	}
 	ids := make([]uuid.UUID, len(rows))
@@ -151,11 +152,11 @@ func historyParams(userID uuid.UUID, f HistoryFilter) (store.ListJournalsParams,
 		p.Search = &search
 	}
 	if f.Cursor != "" {
-		at, id, ok := decodeCursor(f.Cursor)
+		at, ok := decodeCursor(f.Cursor)
 		if !ok {
 			bad("cursor")
 		}
-		p.BeforeAt, p.BeforeID = &at, &id
+		p.BeforeAt, p.BeforeCreatedAt, p.BeforeNotReversal, p.BeforeID = &at.occurred, &at.created, &at.notReversal, &at.id
 	}
 	if len(fields) > 0 {
 		return p, 0, &auth.ValidationError{Fields: fields}
@@ -186,21 +187,36 @@ func ownsFilters(ctx context.Context, q *store.Queries, userID uuid.UUID, f Hist
 	return nil
 }
 
-// A cursor is the position of the last row of a page. Every query filters by user, so a forged one
-// only moves the start inside the caller's own history.
-func encodeCursor(at time.Time, id uuid.UUID) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(at.UTC().Format(time.RFC3339Nano) + " " + id.String()))
+// position is the history order key of one journal (BR-45), newest first.
+type position struct {
+	occurred, created time.Time
+	notReversal       bool // at one instant a reversal comes before the rest
+	id                uuid.UUID
 }
 
-func decodeCursor(cursor string) (at time.Time, id uuid.UUID, ok bool) {
+// A cursor is the position of the last row of a page. Every query filters by user, so a forged one
+// only moves the start inside the caller's own history.
+func encodeCursor(p position) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(strings.Join([]string{
+		p.occurred.UTC().Format(time.RFC3339Nano), p.created.UTC().Format(time.RFC3339Nano),
+		strconv.FormatBool(p.notReversal), p.id.String(),
+	}, " ")))
+}
+
+func decodeCursor(cursor string) (position, bool) {
 	raw, err := base64.RawURLEncoding.DecodeString(cursor)
 	if err != nil {
-		return at, id, false
+		return position{}, false
 	}
-	when, which, _ := strings.Cut(string(raw), " ")
-	if at, err = time.Parse(time.RFC3339Nano, when); err != nil {
-		return at, id, false
+	part := strings.Split(string(raw), " ")
+	if len(part) != 4 {
+		return position{}, false
 	}
-	id, err = uuid.Parse(which)
-	return at, id, err == nil
+	var p position
+	var errs [4]error
+	p.occurred, errs[0] = time.Parse(time.RFC3339Nano, part[0])
+	p.created, errs[1] = time.Parse(time.RFC3339Nano, part[1])
+	p.notReversal, errs[2] = strconv.ParseBool(part[2])
+	p.id, errs[3] = uuid.Parse(part[3])
+	return p, errors.Join(errs[:]...) == nil
 }

@@ -819,7 +819,7 @@ paths:
       operationId: listJournals
       summary: History, newest first
       description: |
-        Ordered by `occurredAt` then id, both descending (BR-45). Filters combine; with both `accountId` and `envelopeId` one posting must match both. `accountId` also covers the Pockets of a Wallet and adds `runningBalanceMinor`, so this is the account history (FR-ACC-03). Amended journals and the reversals the amendments posted are left out; the newest journal of the chain carries the original amount (BR-07). A voided journal and its REVERSAL are both listed. Repeat the same filters when following `nextCursor`.
+        Newest first: by `occurredAt`, then the time recorded, then reversals below the rest of that instant, then id (BR-45). Filters combine; with both `accountId` and `envelopeId` one posting must match both. `accountId` also covers the Pockets of a Wallet and adds `runningBalanceMinor`, so this is the account history (FR-ACC-03). Amended journals and the reversals the amendments posted are left out; the newest journal of the chain carries the original amount (BR-07). A voided journal and its REVERSAL are both listed. Repeat the same filters when following `nextCursor`.
       security:
         - bearerAuth: []
       x-requires-onboarded: true

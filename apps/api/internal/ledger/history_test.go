@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
@@ -66,7 +67,38 @@ func expenseAt(t *testing.T, svc *ledger.Service, user, acc uuid.UUID, amount in
 	return res.Journal.ID
 }
 
-// BR-45: occurred_at desc then id desc, and the cursor walks it without gaps or repeats.
+// walk reads the history page by page.
+func walk(t *testing.T, svc *ledger.Service, user uuid.UUID, f ledger.HistoryFilter, limit int) []ledger.HistoryItem {
+	t.Helper()
+	f.Limit = &limit
+	got := []ledger.HistoryItem{}
+	for range 100 {
+		p := history(t, svc, user, f)
+		if len(p.Items) == 0 || len(p.Items) > limit {
+			t.Fatalf("limit %d: page of %d", limit, len(p.Items))
+		}
+		got = append(got, p.Items...)
+		if p.NextCursor == nil {
+			return got
+		}
+		f.Cursor = *p.NextCursor
+	}
+	t.Fatalf("limit %d: the cursor does not end", limit)
+	return nil
+}
+
+// rawJournal writes a journal with one Free Funds posting and a chosen created_at; the service takes now().
+func rawJournal(t *testing.T, pool *pgxpool.Pool, user, acc uuid.UUID, typ string, amount int64, at, created time.Time, reversalOf *uuid.UUID) uuid.UUID {
+	t.Helper()
+	return mustScan[uuid.UUID](t, pool, `WITH j AS (
+		INSERT INTO journal_entries (user_id, type, occurred_at, created_at, reversal_of) VALUES ($1, $2, $3, $4, $5)
+		RETURNING id, user_id, occurred_at)
+		INSERT INTO postings (journal_id, user_id, account_id, envelope_id, amount_minor, currency, occurred_at)
+		SELECT id, user_id, $6, (SELECT e.id FROM envelopes e WHERE e.user_id = j.user_id AND e.is_system), $7, 'IDR', occurred_at FROM j
+		RETURNING journal_id`, user, typ, at, created, reversalOf, acc, amount)
+}
+
+// BR-45: at one instant the latest recorded comes first, and the cursor walks it without gaps or repeats.
 func TestList_OrderAndCursorWithTies(t *testing.T) {
 	svc, pool := setup(t)
 	user := newUser(t, pool, false)
@@ -78,7 +110,7 @@ func TestList_OrderAndCursorWithTies(t *testing.T) {
 		tied = append(tied, incomeAt(t, svc, user, acc, 1, now.Add(-time.Minute)))
 	}
 	newest := incomeAt(t, svc, user, acc, 1, now)
-	slices.SortFunc(tied, func(a, b uuid.UUID) int { return slices.Compare(b[:], a[:]) })
+	slices.Reverse(tied)
 	want := append(append([]uuid.UUID{newest}, tied...), older)
 
 	all := history(t, svc, user, ledger.HistoryFilter{})
@@ -90,22 +122,85 @@ func TestList_OrderAndCursorWithTies(t *testing.T) {
 	}
 
 	for _, limit := range []int{1, 2, 3, 4} {
-		got := []uuid.UUID{}
-		f := ledger.HistoryFilter{Limit: &limit}
-		for range len(want) + 1 {
-			p := history(t, svc, user, f)
-			if len(p.Items) == 0 || len(p.Items) > limit {
-				t.Fatalf("limit %d: page of %d", limit, len(p.Items))
-			}
-			got = append(got, ids(p)...)
-			if p.NextCursor == nil {
-				break
-			}
-			f.Cursor = *p.NextCursor
-		}
-		if !slices.Equal(got, want) {
+		if got := ids(ledger.HistoryPage{Items: walk(t, svc, user, ledger.HistoryFilter{}, limit)}); !slices.Equal(got, want) {
 			t.Errorf("limit %d: got %v, want %v", limit, got, want)
 		}
+	}
+}
+
+// BR-45: a void shares its original's occurred_at and must follow it, or the running balance shows a
+// value the account never had.
+func TestList_VoidFollowsItsOriginal(t *testing.T) {
+	svc, pool := setup(t)
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	incomeAt(t, svc, user, acc, 1_000, now.Add(-time.Hour))
+	want := []uuid.UUID{}
+	for range 4 {
+		spent := expenseAt(t, svc, user, acc, 100, now)
+		res, err := svc.Reverse(context.Background(), user, noKey, spent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want = append([]uuid.UUID{res.Journal.ID, spent}, want...)
+	}
+
+	got := history(t, svc, user, ledger.HistoryFilter{AccountID: &acc})
+	if !slices.Equal(ids(got)[:len(want)], want) {
+		t.Errorf("order = %v, want %v", ids(got)[:len(want)], want)
+	}
+	if r := runnings(t, got); !slices.Equal(r, []int64{1_000, 900, 1_000, 900, 1_000, 900, 1_000, 900, 1_000}) {
+		t.Errorf("running = %v", r)
+	}
+}
+
+// An amend that keeps occurredAt is the latest recording at that instant.
+func TestList_AmendAtTheSameInstant(t *testing.T) {
+	svc, pool := setup(t)
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	opening := incomeAt(t, svc, user, acc, 1_000, now.Add(-time.Hour))
+	first := expenseAt(t, svc, user, acc, 100, now)
+	b, c, d := expenseAt(t, svc, user, acc, 10, now), expenseAt(t, svc, user, acc, 20, now), expenseAt(t, svc, user, acc, 30, now)
+	res, err := svc.Amend(context.Background(), user, noKey, first, ledger.AmendInput{AccountID: &acc, AmountMinor: 200, OccurredAt: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := history(t, svc, user, ledger.HistoryFilter{AccountID: &acc})
+	want := []uuid.UUID{res.Journal.ID, d, c, b, opening}
+	if !slices.Equal(ids(got), want) || !slices.Equal(runnings(t, got), []int64{740, 940, 970, 990, 1_000}) {
+		t.Errorf("got %v %v, want %v", ids(got), runnings(t, got), want)
+	}
+}
+
+// With occurred_at and created_at both equal, reversals come first in time (so last in the list), then
+// id decides. One item per page crosses every kind of tie.
+func TestList_CursorAcrossFullTies(t *testing.T) {
+	svc, pool := setup(t)
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	at, created := now.Add(-time.Minute), now
+
+	originals, plain, reversals := []uuid.UUID{}, []uuid.UUID{}, []uuid.UUID{}
+	for i := range 3 {
+		old := now.Add(-time.Hour)
+		originals = append(originals, rawJournal(t, pool, user, acc, "INCOME", 100, old, old.Add(time.Duration(i)*time.Second), nil))
+	}
+	for _, o := range originals {
+		plain = append(plain, rawJournal(t, pool, user, acc, "INCOME", 10, at, created, nil))
+		reversals = append(reversals, rawJournal(t, pool, user, acc, "REVERSAL", -100, at, created, &o))
+	}
+	byIDDesc := func(a, b uuid.UUID) int { return slices.Compare(b[:], a[:]) }
+	slices.SortFunc(plain, byIDDesc)
+	slices.SortFunc(reversals, byIDDesc)
+	slices.Reverse(originals)
+	want := slices.Concat(plain, reversals, originals)
+	balances := []int64{30, 20, 10, 0, 100, 200, 300, 200, 100}
+
+	got := walk(t, svc, user, ledger.HistoryFilter{AccountID: &acc}, 1)
+	if !slices.Equal(ids(ledger.HistoryPage{Items: got}), want) || !slices.Equal(runnings(t, ledger.HistoryPage{Items: got}), balances) {
+		t.Errorf("got %v %v, want %v %v", ids(ledger.HistoryPage{Items: got}), runnings(t, ledger.HistoryPage{Items: got}), want, balances)
 	}
 }
 
@@ -334,8 +429,11 @@ func TestList_Validation(t *testing.T) {
 		{"NUL in search", "q", ledger.HistoryFilter{Search: "a\x00"}},
 		{"invalid UTF-8 in search", "q", ledger.HistoryFilter{Search: "\xff"}},
 		{"cursor not base64", "cursor", ledger.HistoryFilter{Cursor: "***"}},
-		{"cursor without a time", "cursor", ledger.HistoryFilter{Cursor: b64("x " + uuid.NewString())}},
-		{"cursor without an id", "cursor", ledger.HistoryFilter{Cursor: b64("2026-12-10T10:00:00Z x")}},
+		{"cursor too short", "cursor", ledger.HistoryFilter{Cursor: b64("2026-12-10T10:00:00Z " + uuid.NewString())}},
+		{"cursor without a time", "cursor", ledger.HistoryFilter{Cursor: b64("x 2026-12-10T10:00:00Z true " + uuid.NewString())}},
+		{"cursor without a recording time", "cursor", ledger.HistoryFilter{Cursor: b64("2026-12-10T10:00:00Z x true " + uuid.NewString())}},
+		{"cursor without a rank", "cursor", ledger.HistoryFilter{Cursor: b64("2026-12-10T10:00:00Z 2026-12-10T10:00:00Z x " + uuid.NewString())}},
+		{"cursor without an id", "cursor", ledger.HistoryFilter{Cursor: b64("2026-12-10T10:00:00Z 2026-12-10T10:00:00Z true x")}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

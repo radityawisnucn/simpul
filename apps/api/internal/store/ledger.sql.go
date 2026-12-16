@@ -252,15 +252,15 @@ WITH visible AS NOT MATERIALIZED (
   WHERE j.user_id = $3 AND NOT EXISTS (
     SELECT 1 FROM journal_entries n WHERE n.user_id = $3 AND n.amends_id = COALESCE(j.reversal_of, j.id))
 ), running AS (
-  SELECT v.id, sum(sum(p.amount_minor)) OVER (ORDER BY v.occurred_at, v.id) AS balance_minor
+  SELECT v.id, sum(sum(p.amount_minor)) OVER (ORDER BY v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) AS balance_minor
   FROM visible v
   JOIN postings p ON p.journal_id = v.id AND p.user_id = $3
   WHERE p.account_id IN (
     SELECT a.id FROM accounts a
     WHERE a.user_id = $3 AND (a.id = $1::uuid OR a.parent_account_id = $1::uuid))
-  GROUP BY v.id, v.occurred_at
+  GROUP BY v.id, v.occurred_at, v.created_at, v.type
 )
-SELECT v.id, v.type, v.occurred_at, v.note, v.reversed_at, v.reversal_of, v.amends_id,
+SELECT v.id, v.type, v.occurred_at, v.created_at, v.note, v.reversed_at, v.reversal_of, v.amends_id,
   COALESCE(r.balance_minor, 0)::bigint AS running_balance_minor
 FROM visible v
 LEFT JOIN running r ON r.id = v.id
@@ -278,28 +278,32 @@ WHERE ($1::uuid IS NULL OR r.id IS NOT NULL)
     ($6::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $3))
   AND ($7::text IS NULL OR strpos(lower(v.note), lower($7::text)) > 0)
   AND ($8::timestamptz IS NULL
-    OR (v.occurred_at, v.id) < ($8::timestamptz, $9::uuid))
-ORDER BY v.occurred_at DESC, v.id DESC
-LIMIT $10
+    OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < ($8::timestamptz,
+      $9::timestamptz, $10::boolean, $11::uuid))
+ORDER BY v.occurred_at DESC, v.created_at DESC, v.type <> 'REVERSAL' DESC, v.id DESC
+LIMIT $12
 `
 
 type ListJournalsParams struct {
-	AccountID  *uuid.UUID
-	EnvelopeID *uuid.UUID
-	UserID     uuid.UUID
-	Type       *string
-	FromDate   pgtype.Date
-	ToDate     pgtype.Date
-	Search     *string
-	BeforeAt   *time.Time
-	BeforeID   *uuid.UUID
-	MaxRows    int32
+	AccountID         *uuid.UUID
+	EnvelopeID        *uuid.UUID
+	UserID            uuid.UUID
+	Type              *string
+	FromDate          pgtype.Date
+	ToDate            pgtype.Date
+	Search            *string
+	BeforeAt          *time.Time
+	BeforeCreatedAt   *time.Time
+	BeforeNotReversal *bool
+	BeforeID          *uuid.UUID
+	MaxRows           int32
 }
 
 type ListJournalsRow struct {
 	ID                  uuid.UUID
 	Type                string
 	OccurredAt          time.Time
+	CreatedAt           time.Time
 	Note                *string
 	ReversedAt          *time.Time
 	ReversalOf          *uuid.UUID
@@ -308,6 +312,7 @@ type ListJournalsRow struct {
 }
 
 // History (FR-TXN-04), newest first (BR-45). Amended journals and their amendment reversals are left out (BR-07).
+// The order key (occurred_at, created_at, not a reversal, id) is the same in the window, ORDER BY and cursor.
 // running_balance_minor needs account_id (covers Pockets). shortcut: it re-sums postings per page; store it if slow.
 func (q *Queries) ListJournals(ctx context.Context, arg ListJournalsParams) ([]ListJournalsRow, error) {
 	rows, err := q.db.Query(ctx, listJournals,
@@ -319,6 +324,8 @@ func (q *Queries) ListJournals(ctx context.Context, arg ListJournalsParams) ([]L
 		arg.ToDate,
 		arg.Search,
 		arg.BeforeAt,
+		arg.BeforeCreatedAt,
+		arg.BeforeNotReversal,
 		arg.BeforeID,
 		arg.MaxRows,
 	)
@@ -333,6 +340,7 @@ func (q *Queries) ListJournals(ctx context.Context, arg ListJournalsParams) ([]L
 			&i.ID,
 			&i.Type,
 			&i.OccurredAt,
+			&i.CreatedAt,
 			&i.Note,
 			&i.ReversedAt,
 			&i.ReversalOf,

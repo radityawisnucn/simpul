@@ -66,6 +66,7 @@ WHERE user_id = @user_id AND (reversal_of = @id::uuid OR amends_id = @id::uuid);
 UPDATE journal_entries SET reversed_at = now() WHERE user_id = $1 AND id = $2 AND reversed_at IS NULL;
 
 -- History (FR-TXN-04), newest first (BR-45). Amended journals and their amendment reversals are left out (BR-07).
+-- The order key (occurred_at, created_at, not a reversal, id) is the same in the window, ORDER BY and cursor.
 -- running_balance_minor needs account_id (covers Pockets). shortcut: it re-sums postings per page; store it if slow.
 -- name: ListJournals :many
 WITH visible AS NOT MATERIALIZED (
@@ -73,15 +74,15 @@ WITH visible AS NOT MATERIALIZED (
   WHERE j.user_id = @user_id AND NOT EXISTS (
     SELECT 1 FROM journal_entries n WHERE n.user_id = @user_id AND n.amends_id = COALESCE(j.reversal_of, j.id))
 ), running AS (
-  SELECT v.id, sum(sum(p.amount_minor)) OVER (ORDER BY v.occurred_at, v.id) AS balance_minor
+  SELECT v.id, sum(sum(p.amount_minor)) OVER (ORDER BY v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) AS balance_minor
   FROM visible v
   JOIN postings p ON p.journal_id = v.id AND p.user_id = @user_id
   WHERE p.account_id IN (
     SELECT a.id FROM accounts a
     WHERE a.user_id = @user_id AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid))
-  GROUP BY v.id, v.occurred_at
+  GROUP BY v.id, v.occurred_at, v.created_at, v.type
 )
-SELECT v.id, v.type, v.occurred_at, v.note, v.reversed_at, v.reversal_of, v.amends_id,
+SELECT v.id, v.type, v.occurred_at, v.created_at, v.note, v.reversed_at, v.reversal_of, v.amends_id,
   COALESCE(r.balance_minor, 0)::bigint AS running_balance_minor
 FROM visible v
 LEFT JOIN running r ON r.id = v.id
@@ -99,8 +100,9 @@ WHERE (sqlc.narg('account_id')::uuid IS NULL OR r.id IS NOT NULL)
     (sqlc.narg('to_date')::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
   AND (sqlc.narg('search')::text IS NULL OR strpos(lower(v.note), lower(sqlc.narg('search')::text)) > 0)
   AND (sqlc.narg('before_at')::timestamptz IS NULL
-    OR (v.occurred_at, v.id) < (sqlc.narg('before_at')::timestamptz, sqlc.narg('before_id')::uuid))
-ORDER BY v.occurred_at DESC, v.id DESC
+    OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < (sqlc.narg('before_at')::timestamptz,
+      sqlc.narg('before_created_at')::timestamptz, sqlc.narg('before_not_reversal')::boolean, sqlc.narg('before_id')::uuid))
+ORDER BY v.occurred_at DESC, v.created_at DESC, v.type <> 'REVERSAL' DESC, v.id DESC
 LIMIT @max_rows;
 
 -- name: ListPostingsByJournals :many
