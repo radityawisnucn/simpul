@@ -307,10 +307,8 @@ type ListJournalsRow struct {
 	RunningBalanceMinor int64
 }
 
-// History (FR-TXN-04), newest first (BR-45). An amended journal and the reversal its amendment posted
-// are left out (BR-07); the pair nets to zero at one occurred_at, so running balances stay exact.
-// running_balance_minor is meaningful only with account_id, which also covers a Wallet's Pockets.
-// shortcut: it sums every posting of the account on each page; store it if history gets slow.
+// History (FR-TXN-04), newest first (BR-45). Amended journals and their amendment reversals are left out (BR-07).
+// running_balance_minor needs account_id (covers Pockets). shortcut: it re-sums postings per page; store it if slow.
 func (q *Queries) ListJournals(ctx context.Context, arg ListJournalsParams) ([]ListJournalsRow, error) {
 	rows, err := q.db.Query(ctx, listJournals,
 		arg.AccountID,

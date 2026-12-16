@@ -113,7 +113,7 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, f HistoryFilter) (
 	return page, nil
 }
 
-// historyParams checks everything that needs no database (limit is returned as the page size).
+// historyParams checks everything that needs no database. It also returns the page size.
 func historyParams(userID uuid.UUID, f HistoryFilter) (store.ListJournalsParams, int, error) {
 	var fields []auth.FieldError
 	bad := func(field string) { fields = append(fields, auth.FieldError{Field: field, Code: "INVALID"}) }

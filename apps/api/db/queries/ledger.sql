@@ -65,10 +65,8 @@ WHERE user_id = @user_id AND (reversal_of = @id::uuid OR amends_id = @id::uuid);
 -- name: MarkJournalReversed :execrows
 UPDATE journal_entries SET reversed_at = now() WHERE user_id = $1 AND id = $2 AND reversed_at IS NULL;
 
--- History (FR-TXN-04), newest first (BR-45). An amended journal and the reversal its amendment posted
--- are left out (BR-07); the pair nets to zero at one occurred_at, so running balances stay exact.
--- running_balance_minor is meaningful only with account_id, which also covers a Wallet's Pockets.
--- shortcut: it sums every posting of the account on each page; store it if history gets slow.
+-- History (FR-TXN-04), newest first (BR-45). Amended journals and their amendment reversals are left out (BR-07).
+-- running_balance_minor needs account_id (covers Pockets). shortcut: it re-sums postings per page; store it if slow.
 -- name: ListJournals :many
 WITH visible AS NOT MATERIALIZED (
   SELECT j.* FROM journal_entries j
