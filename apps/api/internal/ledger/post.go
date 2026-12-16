@@ -85,8 +85,8 @@ type draft struct {
 }
 
 // write posts the lines of every draft and then moves each account once by its net amount, so that a
-// correction is judged on where it ends and not on the reversal halfway (BR-03, BR-07). The result
-// describes the last draft: accounts in ascending id order, cells in posting order.
+// correction is judged on where it ends and not on the reversal halfway (BR-03, BR-07). Only Journal
+// describes the last draft; accounts, cells and warnings cover all drafts.
 func write(ctx context.Context, q *store.Queries, userID uuid.UUID, drafts ...draft) (TransferResult, error) {
 	type cellKey struct{ account, envelope uuid.UUID }
 	res := TransferResult{Warnings: []string{}}
