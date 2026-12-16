@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -115,4 +116,47 @@ func TestCreatePocket_AllowsMoneyInSiblings(t *testing.T) {
 	if _, err := svc.Create(ctx, uid, account.CreateInput{Name: "Tabungan", ParentID: &a.ID}); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// A Pocket created while archive or toggle waits on its Wallet would be missed by the tree lock,
+// so both must take the user lock that account creation takes.
+func TestArchiveAndToggle_WaitForAnAccountBeingCreated(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	ctx := context.Background()
+	a, err := svc.Create(ctx, uid, walletInput("Jago"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	waits := func(name string, op func() error) {
+		t.Helper()
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if _, err := tx.Exec(ctx, `SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE`, uid); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- op() }()
+		select {
+		case err := <-done:
+			t.Errorf("%s did not wait for the user lock: %v", name, err)
+			return
+		case <-time.After(300 * time.Millisecond):
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-done; err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	waits("toggle", func() error {
+		_, err := svc.Update(ctx, uid, a.ID, account.UpdateInput{Version: a.Version, IsBudgeted: ptr(false)})
+		return err
+	})
+	waits("archive", func() error { return svc.Archive(ctx, uid, a.ID) })
 }
