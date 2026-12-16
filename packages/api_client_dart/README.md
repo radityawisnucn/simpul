@@ -98,6 +98,7 @@ Class | Method | HTTP request | Description
 [*JournalsApi*](doc/JournalsApi.md) | [**createIncome**](doc/JournalsApi.md#createincome) | **POST** /journals/income | Record income
 [*JournalsApi*](doc/JournalsApi.md) | [**getJournal**](doc/JournalsApi.md#getjournal) | **GET** /journals/{id} | One journal with its postings and correction links
 [*JournalsApi*](doc/JournalsApi.md) | [**reverseJournal**](doc/JournalsApi.md#reversejournal) | **POST** /journals/{id}/reverse | Void a journal
+[*JournalsApi*](doc/JournalsApi.md) | [**updateJournal**](doc/JournalsApi.md#updatejournal) | **PATCH** /journals/{id} | Edit the note of a journal
 [*OnboardingApi*](doc/OnboardingApi.md) | [**completeOnboarding**](doc/OnboardingApi.md#completeonboarding) | **POST** /onboarding/complete | Finish setup in one transaction
 [*OnboardingApi*](doc/OnboardingApi.md) | [**getOnboardingCatalog**](doc/OnboardingApi.md#getonboardingcatalog) | **GET** /onboarding/catalog | Institutions and currencies the setup wizard offers
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
@@ -142,6 +143,7 @@ Class | Method | HTTP request | Description
  - [JournalPosting](doc/JournalPosting.md)
  - [JournalResult](doc/JournalResult.md)
  - [JournalResultBalances](doc/JournalResultBalances.md)
+ - [JournalUpdate](doc/JournalUpdate.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)

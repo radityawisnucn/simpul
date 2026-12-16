@@ -52,6 +52,7 @@ lib/src/model/journal_detail.dart
 lib/src/model/journal_posting.dart
 lib/src/model/journal_result.dart
 lib/src/model/journal_result_balances.dart
+lib/src/model/journal_update.dart
 lib/src/model/login_request.dart
 lib/src/model/me.dart
 lib/src/model/me_update.dart

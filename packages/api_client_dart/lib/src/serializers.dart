@@ -48,6 +48,7 @@ import 'package:simpul_api/src/model/journal_detail.dart';
 import 'package:simpul_api/src/model/journal_posting.dart';
 import 'package:simpul_api/src/model/journal_result.dart';
 import 'package:simpul_api/src/model/journal_result_balances.dart';
+import 'package:simpul_api/src/model/journal_update.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
 import 'package:simpul_api/src/model/me_update.dart';
@@ -107,6 +108,7 @@ part 'serializers.g.dart';
   JournalPosting,
   JournalResult,
   JournalResultBalances,
+  JournalUpdate,
   LoginRequest,
   Me,
   MeUpdate,
