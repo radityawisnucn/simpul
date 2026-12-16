@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -226,6 +228,59 @@ func TestCompleteHTTP_Timezone(t *testing.T) {
 	}
 	if got := tz(sent); got != "Asia/Jayapura" {
 		t.Errorf("sent timezone: %v, want Asia/Jayapura", got)
+	}
+}
+
+// The Dart builder's body (apps/mobile/test/setup/onboarding_request_test.dart
+// expects the same file), posted as it is: either side changing the shape breaks a test.
+func TestCompleteHTTP_SharedFixture(t *testing.T) {
+	raw, err := os.ReadFile("../../../../packages/contract/fixtures/onboarding_complete.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(raw)
+	e := newAuthEnv(t, true)
+	u := registerUser(t, e, "fixture@mail.com")
+	key := uuid.NewString()
+	w := u.callWithKey(e, key, http.MethodPost, "/onboarding/complete", body)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("complete: %d %s", w.Code, w.Body)
+	}
+	first := w.Body.String()
+
+	var names []string
+	for _, g := range decode(t, u.call(e, http.MethodGet, "/accounts", ""))["groups"].([]any) {
+		for _, it := range g.(map[string]any)["accounts"].([]any) {
+			a := it.(map[string]any)
+			names = append(names, a["name"].(string))
+			pockets, _ := a["pockets"].([]any)
+			for _, p := range pockets {
+				names = append(names, a["name"].(string)+"/"+p.(map[string]any)["name"].(string))
+			}
+		}
+	}
+	slices.Sort(names)
+	if want := []string{"Dolar", "Dompet", "Utama", "Utama/Harian", "Utama/Tabungan"}; !slices.Equal(names, want) {
+		t.Errorf("accounts = %v, want %v", names, want)
+	}
+
+	totals := map[string]float64{}
+	for _, it := range decode(t, u.call(e, http.MethodGet, "/envelopes", ""))["items"].([]any) {
+		m := it.(map[string]any)
+		totals[m["name"].(string)] = m["total"].(map[string]any)["amountMinor"].(float64)
+	}
+	if totals["Makan"] != 800_000 || totals["Internet"] != 395_000 || totals["Dana Darurat"] != 600_000 || len(totals) != 4 {
+		t.Errorf("envelope totals = %v", totals)
+	}
+	reconcileClean(t, e)
+
+	before := stateOf(t, e, u)
+	w = u.callWithKey(e, key, http.MethodPost, "/onboarding/complete", body)
+	if w.Code != http.StatusCreated || w.Body.String() != first {
+		t.Errorf("replay: %d %s", w.Code, w.Body)
+	}
+	if after := stateOf(t, e, u); after != before {
+		t.Errorf("replay changed the state from %+v to %+v", before, after)
 	}
 }
 

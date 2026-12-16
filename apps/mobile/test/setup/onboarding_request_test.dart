@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/features/setup/data/onboarding_repository.dart';
@@ -51,11 +54,11 @@ final _draft = SetupDraft(
     SetupWallet(
       id: 'w3',
       name: 'Dolar',
-      institutionCode: 'wise',
-      institutionName: 'Wise',
+      institutionCode: 'bybit',
+      institutionName: 'Bybit',
       type: WalletType.ewallet,
       currency: 'USD',
-      budgeted: true,
+      budgeted: false,
       balanceMinor: 5000,
     ),
   ],
@@ -81,81 +84,12 @@ void main() {
       now: DateTime(2026, 12, 15),
     );
 
-    expect(_json(request), {
-      'profile': {
-        'locale': 'id',
-        'baseCurrency': 'IDR',
-        'incomeFrequency': 'MONTHLY',
-        'incomeAnchor': '2026-12-25',
-      },
-      'accounts': [
-        {
-          'clientRef': 'w1',
-          'type': 'BANK',
-          'institutionCode': 'jago',
-          'institutionName': 'Jago',
-          'name': 'Utama',
-          'currency': 'IDR',
-          'isBudgeted': true,
-          'openingBalanceMinor': 0,
-        },
-        {
-          'clientRef': 'p1',
-          'parentRef': 'w1',
-          'name': 'Harian',
-          'openingBalanceMinor': 1250000,
-        },
-        {
-          'clientRef': 'p2',
-          'parentRef': 'w1',
-          'name': 'Tabungan',
-          'openingBalanceMinor': 2000000,
-        },
-        {
-          'clientRef': 'w2',
-          'type': 'CASH',
-          'institutionCode': 'cash',
-          'institutionName': 'Tunai',
-          'name': 'Dompet',
-          'currency': 'IDR',
-          'isBudgeted': true,
-          'openingBalanceMinor': 100000,
-        },
-        {
-          'clientRef': 'w3',
-          'type': 'EWALLET',
-          'institutionCode': 'wise',
-          'institutionName': 'Wise',
-          'name': 'Dolar',
-          'currency': 'USD',
-          'isBudgeted': false,
-          'openingBalanceMinor': 5000,
-        },
-      ],
-      'envelopes': [
-        {
-          'clientRef': 'b1',
-          'name': 'Makan',
-          'kind': 'NEEDS',
-          'budgetPeriod': 'MONTHLY',
-          'budgetLimitMinor': 800000,
-        },
-        {'clientRef': 'b3', 'name': 'Internet', 'kind': 'NEEDS'},
-        {
-          'clientRef': 'b4',
-          'name': 'Dana Darurat',
-          'kind': 'SAVINGS',
-          'targetMinor': 600000,
-        },
-      ],
-      'allocations': [
-        {'accountRef': 'p1', 'envelopeRef': 'b1', 'amountMinor': 500000},
-        {'accountRef': 'p2', 'envelopeRef': 'b1', 'amountMinor': 300000},
-        {'accountRef': 'p1', 'envelopeRef': 'b3', 'amountMinor': 395000},
-        {'accountRef': 'p2', 'envelopeRef': 'b4', 'amountMinor': 600000},
-      ],
-      'recurringItems': <Object?>[],
-    });
+    // The Go server posts this same file (onboarding_http_test.go), so
+    // either side changing the shape breaks a test.
+    final fixture = File(
+      '../../packages/contract/fixtures/onboarding_complete.json',
+    ).readAsStringSync();
+    expect(_json(request), jsonDecode(fixture));
   });
 
   test('the period follows the income frequency, Fun is a want', () {
