@@ -7,6 +7,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../activity/presentation/session_transactions.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
@@ -37,6 +38,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final view = ref.watch(moneyViewProvider);
     final me = ref.watch(sessionControllerProvider).value;
+    // Server mode: the figures this session recorded (D-75 decision 7).
+    final flows = ref.watch(serverUserProvider) == null
+        ? null
+        : sessionFlows(ref.watch(sessionActivityProvider), view.currency);
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -65,7 +70,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: HomeBlocks(view: view),
+                    child: HomeBlocks(
+                      view: view.copyWith(
+                        spentMinor: flows?.spentMinor,
+                        incomeMinor: flows?.incomeMinor,
+                        transactions: transactionsOf(
+                          ref,
+                          AppLocalizations.of(context),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -74,6 +74,7 @@ Class | Method | HTTP request | Description
 [*AccountsApi*](doc/AccountsApi.md) | [**updateAccount**](doc/AccountsApi.md#updateaccount) | **PATCH** /accounts/{id} | Update account metadata
 [*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
+[*AuthApi*](doc/AuthApi.md) | [**patchMe**](doc/AuthApi.md#patchme) | **PATCH** /me | Change profile fields
 [*AuthApi*](doc/AuthApi.md) | [**postAuthDemo**](doc/AuthApi.md#postauthdemo) | **POST** /auth/demo | Start an isolated demo workspace that expires in 24 hours
 [*AuthApi*](doc/AuthApi.md) | [**postAuthGoogle**](doc/AuthApi.md#postauthgoogle) | **POST** /auth/google | Sign in with a Google ID token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthLogin**](doc/AuthApi.md#postauthlogin) | **POST** /auth/login | Log in with email and password
@@ -90,6 +91,8 @@ Class | Method | HTTP request | Description
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**updateEnvelope**](doc/EnvelopesApi.md#updateenvelope) | **PATCH** /envelopes/{id} | Update a Budget
 [*JournalsApi*](doc/JournalsApi.md) | [**createExpense**](doc/JournalsApi.md#createexpense) | **POST** /journals/expense | Record an expense
 [*JournalsApi*](doc/JournalsApi.md) | [**createIncome**](doc/JournalsApi.md#createincome) | **POST** /journals/income | Record income
+[*OnboardingApi*](doc/OnboardingApi.md) | [**completeOnboarding**](doc/OnboardingApi.md#completeonboarding) | **POST** /onboarding/complete | Finish setup in one transaction
+[*OnboardingApi*](doc/OnboardingApi.md) | [**getOnboardingCatalog**](doc/OnboardingApi.md#getonboardingcatalog) | **GET** /onboarding/catalog | Institutions and currencies the setup wizard offers
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
 [*TransfersApi*](doc/TransfersApi.md) | [**createAccountTransfer**](doc/TransfersApi.md#createaccounttransfer) | **POST** /transfers/account | Move money between two accounts
@@ -108,6 +111,8 @@ Class | Method | HTTP request | Description
  - [AccountType](doc/AccountType.md)
  - [AccountUpdate](doc/AccountUpdate.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
+ - [Catalog](doc/Catalog.md)
+ - [CatalogInstitution](doc/CatalogInstitution.md)
  - [CellBalance](doc/CellBalance.md)
  - [Currency](doc/Currency.md)
  - [DeleteAccountRequest](doc/DeleteAccountRequest.md)
@@ -129,7 +134,15 @@ Class | Method | HTTP request | Description
  - [JournalResultBalances](doc/JournalResultBalances.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
+ - [MeUpdate](doc/MeUpdate.md)
  - [Money](doc/Money.md)
+ - [OnboardingAccount](doc/OnboardingAccount.md)
+ - [OnboardingAllocation](doc/OnboardingAllocation.md)
+ - [OnboardingComplete](doc/OnboardingComplete.md)
+ - [OnboardingEnvelope](doc/OnboardingEnvelope.md)
+ - [OnboardingProfile](doc/OnboardingProfile.md)
+ - [OnboardingRef](doc/OnboardingRef.md)
+ - [OnboardingResult](doc/OnboardingResult.md)
  - [PasswordChangeRequest](doc/PasswordChangeRequest.md)
  - [PasswordForgotRequest](doc/PasswordForgotRequest.md)
  - [PasswordResetRequest](doc/PasswordResetRequest.md)

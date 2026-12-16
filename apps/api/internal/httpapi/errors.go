@@ -12,6 +12,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
+	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
 )
 
 // handlerError maps service errors to stable problem codes (spec 9.4); anything unknown is a 500.
@@ -38,6 +39,8 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusUnauthorized, "REFRESH_REUSED", "refresh token reused; session revoked")
 		case errors.Is(err, auth.ErrOTPInvalid):
 			writeProblem(c, http.StatusUnauthorized, "OTP_INVALID", "code is wrong or expired")
+		case errors.Is(err, onboarding.ErrAlreadyCompleted):
+			writeProblem(c, http.StatusConflict, "ONBOARDING_ALREADY_COMPLETED", "setup is already finished")
 		case errors.Is(err, auth.ErrEmailTaken):
 			writeProblem(c, http.StatusConflict, "EMAIL_TAKEN", "email is already registered")
 		case errors.Is(err, envelope.ErrNotFound):

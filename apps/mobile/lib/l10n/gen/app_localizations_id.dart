@@ -491,6 +491,28 @@ class AppLocalizationsId extends AppLocalizations {
   String get reviewSave => 'Simpan dan mulai';
 
   @override
+  String get reviewSaving => 'Menyimpan...';
+
+  @override
+  String get reviewRetry => 'Coba lagi';
+
+  @override
+  String get reviewErrorLimit =>
+      'Setup ini punya terlalu banyak wallet, pocket, atau budget. Kurangi lalu simpan lagi.';
+
+  @override
+  String get reviewErrorFunds =>
+      'Ada budget yang lebih besar dari Dana Bebas pocket-nya. Kecilkan jumlahnya lalu simpan lagi.';
+
+  @override
+  String get reviewErrorName =>
+      'Ada dua wallet, pocket, atau budget dengan nama yang sama. Ganti salah satu nama lalu simpan lagi.';
+
+  @override
+  String get reviewErrorInvalid =>
+      'Ada isian di setup ini yang tidak valid. Periksa nama dan jumlahnya, lalu coba lagi.';
+
+  @override
   String get donePercent => '100%';
 
   @override
@@ -513,10 +535,6 @@ class AppLocalizationsId extends AppLocalizations {
   String doneBudgets(int count) {
     return '$count budget';
   }
-
-  @override
-  String get doneNotSaved =>
-      'Belum disimpan ke server: akan diisi ulang kalau halaman dimuat ulang.';
 
   @override
   String get doneHome => 'Masuk ke Home';
@@ -608,6 +626,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get noTransactions => 'Belum ada transaksi.';
+
+  @override
+  String get moneyLoadFailed =>
+      'Data wallet gagal dimuat. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get moneyStale =>
+      'Gagal memperbarui. Angka di bawah mungkin belum terbaru.';
+
+  @override
+  String get moneyRetry => 'Coba lagi';
 
   @override
   String get recordFirst => 'Catat pengeluaran pertamamu.';
@@ -747,6 +776,31 @@ class AppLocalizationsId extends AppLocalizations {
   String addSaved(String title, String amount) {
     return '$title $amount disimpan';
   }
+
+  @override
+  String addSavedOverspent(String title, String amount, String cell) {
+    return '$title $amount disimpan. $cell sekarang di bawah nol.';
+  }
+
+  @override
+  String get journalErrorFunds =>
+      'Saldo Wallet tidak cukup. Kecilkan nominal, lalu coba lagi.';
+
+  @override
+  String get journalErrorArchived =>
+      'Wallet atau Budget ini sudah diarsipkan. Pilih yang lain.';
+
+  @override
+  String get journalErrorHasPockets =>
+      'Wallet ini punya Pocket. Pilih salah satu Pocket-nya.';
+
+  @override
+  String get journalErrorNotFound =>
+      'Wallet atau Budget ini sudah tidak ada. Pilih yang lain.';
+
+  @override
+  String get journalErrorInvalid =>
+      'Ada isian yang tidak valid. Periksa, lalu coba lagi.';
 
   @override
   String addPickBudget(String account) {

@@ -1,0 +1,82 @@
+Map<String, Object?> money(int minor, [String currency = 'IDR']) => {
+  'amountMinor': minor,
+  'currency': currency,
+};
+
+Map<String, Object?> accountJson(
+  String id,
+  String name, {
+  String? parent,
+  int balance = 0,
+  bool budgeted = true,
+  bool archived = false,
+  List<Map<String, Object?>>? pockets,
+  List<Map<String, Object?>>? cells,
+}) => {
+  'id': id,
+  'parentAccountId': parent,
+  'name': name,
+  'type': 'BANK',
+  'institutionCode': 'jago',
+  'institutionName': 'Jago',
+  'currency': 'IDR',
+  'isBudgeted': budgeted,
+  'balance': money(balance),
+  'color': '#000000',
+  'sortOrder': 0,
+  'isArchived': archived,
+  'version': 0,
+  'createdAt': '2026-12-14T10:00:00Z',
+  'pockets': ?pockets,
+  'cells': ?cells,
+};
+
+Map<String, Object?> cellJson(String envelopeId, int balance) => {
+  'envelopeId': envelopeId,
+  'balance': money(balance),
+};
+
+Map<String, Object?> envelopeJson(
+  String id,
+  String name, {
+  bool system = false,
+  String? kind = 'NEEDS',
+  int? limit,
+  int? target,
+  int total = 0,
+  bool archived = false,
+}) => {
+  'id': id,
+  'name': name,
+  'isSystem': system,
+  'kind': system ? null : kind,
+  'icon': 'wallet',
+  'color': '#34C759',
+  'budgetPeriod': limit == null ? 'NONE' : 'MONTHLY',
+  'budgetLimitMinor': limit,
+  'targetMinor': target,
+  'targetDate': null,
+  'sortOrder': 0,
+  'isArchived': archived,
+  'version': 0,
+  'createdAt': '2026-12-14T10:00:00Z',
+  'total': money(total),
+  'overspent': false,
+};
+
+Map<String, Object?> accountListJson(List<Map<String, Object?>> wallets) => {
+  'groups': [
+    {
+      'institutionCode': 'jago',
+      'institutionName': 'Jago',
+      'accounts': wallets,
+      'subtotals': <Object?>[],
+    },
+  ],
+  'totals': <Object?>[],
+};
+
+Map<String, Object?> envelopeListJson(
+  List<Map<String, Object?>> items, {
+  int total = 0,
+}) => {'items': items, 'total': money(total)};

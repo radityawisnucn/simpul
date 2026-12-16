@@ -7,10 +7,13 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/calc.dart';
+import '../../money/data/money_repository.dart';
 import '../../money_view/journal.dart';
+import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import 'accounts.dart';
+import 'journal_attempt.dart';
 import 'keypad.dart';
 
 /// S37, S38 and S40: move money between Budgets or Wallets, review, confirm.
@@ -21,7 +24,8 @@ class TransferScreen extends ConsumerStatefulWidget {
   ConsumerState<TransferScreen> createState() => _TransferScreenState();
 }
 
-class _TransferScreenState extends ConsumerState<TransferScreen> {
+class _TransferScreenState extends ConsumerState<TransferScreen>
+    with JournalAttempt<TransferScreen> {
   var _keys = '';
   var _reviewing = false;
 
@@ -31,11 +35,74 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
 
   void _close() => context.canPop() ? context.pop() : context.go('/home');
 
+  /// Inside one account the server moves between two cells, Dana Bebas by
+  /// its id; across accounts a budgeted target names Dana Bebas too, so the
+  /// server does not pick another Budget (BR-14).
+  Future<JournalOutcome?> _post(
+    MoneyView view,
+    Place from,
+    Place to,
+    int amount,
+  ) {
+    final all = accountsOf(view);
+    Account of(Place p) =>
+        all.firstWhere((a) => a.walletId == p.walletId && a.pocket == p.pocket);
+    ActivitySide side(Place p) {
+      final a = of(p);
+      return (
+        place: p,
+        account: a.label,
+        budget: a.budgets.where((b) => b.key == p.budget).firstOrNull?.name,
+        budgeted: a.budgeted,
+      );
+    }
+
+    final source = of(from);
+    final target = of(to);
+    final sameAccount =
+        from.walletId == to.walletId && from.pocket == to.pocket;
+    final fromId = source.pocket ?? source.walletId;
+    final toId = target.pocket ?? target.walletId;
+    final free = view.freeFundsId;
+    return post(
+      (from, to, amount),
+      (at) => ActivityRecord(
+        kind: sameAccount
+            ? ActivityKind.transferBudgets
+            : ActivityKind.transferAccounts,
+        from: side(from),
+        to: side(to),
+        amountMinor: amount,
+        currency: source.currency,
+        occurredAt: at,
+      ),
+      (repo, key, at) => sameAccount
+          ? repo.transferBudgets(
+              accountId: fromId,
+              fromBudgetId: from.budget ?? free!,
+              toBudgetId: to.budget ?? free!,
+              amountMinor: amount,
+              idempotencyKey: key,
+              occurredAt: at,
+            )
+          : repo.transferAccounts(
+              fromAccountId: fromId,
+              fromBudgetId: from.budget,
+              toAccountId: toId,
+              toBudgetId: to.budget ?? (target.budgeted ? free : null),
+              amountMinor: amount,
+              idempotencyKey: key,
+              occurredAt: at,
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
+    final server = serverMode;
     final accounts = accountsOf(view);
     if (accounts.isEmpty) {
       return SimpulPage(
@@ -57,7 +124,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
     Place placeOf(Account a, String? budget) => (
       walletId: a.walletId,
       pocket: a.pocket,
-      budget: a.budgeted && a.budgets.any((b) => b.name == budget)
+      budget: a.budgeted && a.budgets.any((b) => b.key == budget)
           ? budget
           : null,
     );
@@ -73,8 +140,11 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
 
     String money(int minor) =>
         formatMoney(minor, source.currency, l10n.localeName);
+    String budgetName(Account a, Place p) => p.budget == null
+        ? l10n.freeFunds
+        : a.budgets.firstWhere((b) => b.key == p.budget).name;
     String cellName(Account a, Place p) =>
-        a.budgeted ? p.budget ?? l10n.freeFunds : a.label;
+        a.budgeted ? budgetName(a, p) : a.label;
     final sameAccount =
         from.walletId == to.walletId && from.pocket == to.pocket;
     final amount = evaluate(_keys);
@@ -113,7 +183,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
       if (!a.budgeted) return a.balanceMinor;
       return p.budget == null
           ? a.freeFundsMinor
-          : a.budgets.firstWhere((b) => b.name == p.budget).remainingMinor;
+          : a.budgets.firstWhere((b) => b.key == p.budget).remainingMinor;
     }
 
     Widget amountText() => Semantics(
@@ -154,26 +224,35 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
           Semantics(
             identifier: SemanticsIds.transferConfirmButton,
             child: FilledButton(
-              onPressed: error != null
+              onPressed: error != null || sending
                   ? null
-                  : () {
+                  : () async {
                       final messenger = ScaffoldMessenger.of(context);
-                      ref.read(journalProvider.notifier).add(entry);
-                      _close();
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            l10n.addSaved(l10n.addTransfer, money(amount!)),
-                          ),
-                        ),
-                      );
+                      final value = amount!;
+                      var saved = l10n.addSaved(l10n.addTransfer, money(value));
+                      if (server) {
+                        final outcome = await _post(view, from, to, value);
+                        if (outcome == null) return;
+                        if (outcome.overspent) {
+                          saved = l10n.addSavedOverspent(
+                            l10n.addTransfer,
+                            money(value),
+                            cellName(source, from),
+                          );
+                        }
+                      } else {
+                        ref.read(journalProvider.notifier).add(entry);
+                      }
+                      if (mounted) _close();
+                      messenger.showSnackBar(SnackBar(content: Text(saved)));
                     },
-              child: Text(l10n.transferConfirm),
+              child: saveLabel(l10n.transferConfirm),
             ),
           ),
         ],
         children: [
           amountText(),
+          ?failureText((from, to, amount)),
           const SizedBox(height: 16),
           side(l10n.transferFrom, source, from),
           const SizedBox(height: 8),
@@ -223,7 +302,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                   setState(() => onPicked(placeOf(next, p.budget)));
                 }),
                 if (a.budgeted)
-                  pick(budgetId, p.budget ?? l10n.freeFunds, () async {
+                  pick(budgetId, budgetName(a, p), () async {
                     final next = await pickBudget(context, a);
                     if (next == null || !mounted) return;
                     setState(() => onPicked(placeOf(a, next.budget)));

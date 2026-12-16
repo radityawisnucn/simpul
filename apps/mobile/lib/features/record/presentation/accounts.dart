@@ -9,6 +9,8 @@ import '../../setup/domain/money.dart';
 /// Where money can be posted: a Pocket, or a Wallet without Pockets.
 typedef Account = ({
   String walletId,
+
+  /// The Pocket's key: the server id, the name only in the sample.
   String? pocket,
   String label,
   String currency,
@@ -36,7 +38,7 @@ List<Account> accountsOf(MoneyView view) {
         for (final p in w.pockets)
           (
             walletId: w.id,
-            pocket: p.name,
+            pocket: p.key,
             label: '${w.institutionName} · ${p.name}',
             currency: w.currency,
             budgeted: w.budgeted,
@@ -68,7 +70,7 @@ Future<Account?> pickAccount(
   ]);
 }
 
-/// Resolves to (budget name, or null for Dana Bebas), or null when dismissed.
+/// Resolves to (budget key, or null for Dana Bebas), or null when dismissed.
 Future<({String? budget})?> pickBudget(BuildContext context, Account account) {
   final l10n = AppLocalizations.of(context);
   String money(int minor) =>
@@ -82,10 +84,10 @@ Future<({String? budget})?> pickBudget(BuildContext context, Account account) {
     ),
     for (final b in account.budgets)
       (
-        id: '${SemanticsIds.addBudgetOption}.${b.name}',
+        id: '${SemanticsIds.addBudgetOption}.${b.key}',
         label: b.name,
         value: money(b.remainingMinor),
-        result: (budget: b.name),
+        result: (budget: b.key),
       ),
   ]);
 }

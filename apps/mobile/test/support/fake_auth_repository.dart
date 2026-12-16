@@ -9,6 +9,7 @@ Me fakeMe({
   bool hasPassword = true,
   bool isDemo = false,
   bool isOnboarded = true,
+  String locale = 'id',
 }) => standardSerializers.deserializeWith(
   Me.serializer,
   meJson(
@@ -16,6 +17,7 @@ Me fakeMe({
     hasPassword: hasPassword,
     isDemo: isDemo,
     isOnboarded: isOnboarded,
+    locale: locale,
   ),
 )!;
 
@@ -24,6 +26,7 @@ AuthSession fakeSession({
   bool hasPassword = true,
   bool isDemo = false,
   bool isOnboarded = true,
+  String locale = 'id',
 }) => AuthSession(
   accessToken: 'a',
   user: fakeMe(
@@ -31,6 +34,7 @@ AuthSession fakeSession({
     hasPassword: hasPassword,
     isDemo: isDemo,
     isOnboarded: isOnboarded,
+    locale: locale,
   ),
 );
 

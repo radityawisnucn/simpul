@@ -24,6 +24,8 @@ import 'package:simpul_api/src/model/account_transfer_create.dart';
 import 'package:simpul_api/src/model/account_type.dart';
 import 'package:simpul_api/src/model/account_update.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
+import 'package:simpul_api/src/model/catalog.dart';
+import 'package:simpul_api/src/model/catalog_institution.dart';
 import 'package:simpul_api/src/model/cell_balance.dart';
 import 'package:simpul_api/src/model/currency.dart';
 import 'package:simpul_api/src/model/delete_account_request.dart';
@@ -45,7 +47,15 @@ import 'package:simpul_api/src/model/journal_result.dart';
 import 'package:simpul_api/src/model/journal_result_balances.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
+import 'package:simpul_api/src/model/me_update.dart';
 import 'package:simpul_api/src/model/money.dart';
+import 'package:simpul_api/src/model/onboarding_account.dart';
+import 'package:simpul_api/src/model/onboarding_allocation.dart';
+import 'package:simpul_api/src/model/onboarding_complete.dart';
+import 'package:simpul_api/src/model/onboarding_envelope.dart';
+import 'package:simpul_api/src/model/onboarding_profile.dart';
+import 'package:simpul_api/src/model/onboarding_ref.dart';
+import 'package:simpul_api/src/model/onboarding_result.dart';
 import 'package:simpul_api/src/model/password_change_request.dart';
 import 'package:simpul_api/src/model/password_forgot_request.dart';
 import 'package:simpul_api/src/model/password_reset_request.dart';
@@ -70,6 +80,8 @@ part 'serializers.g.dart';
   AccountType,
   AccountUpdate,
   BudgetPeriod,
+  Catalog,
+  CatalogInstitution,
   CellBalance,
   Currency,
   DeleteAccountRequest,
@@ -91,7 +103,15 @@ part 'serializers.g.dart';
   JournalResultBalances,
   LoginRequest,
   Me,
+  MeUpdate,
   Money,
+  OnboardingAccount,
+  OnboardingAllocation,
+  OnboardingComplete,
+  OnboardingEnvelope,
+  OnboardingProfile,
+  OnboardingRef,
+  OnboardingResult,
   PasswordChangeRequest,
   PasswordForgotRequest,
   PasswordResetRequest,
@@ -105,6 +125,46 @@ part 'serializers.g.dart';
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(OnboardingRef)]),
+        () => ListBuilder<OnboardingRef>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CellBalance)]),
+        () => ListBuilder<CellBalance>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(OnboardingEnvelope)]),
+        () => ListBuilder<OnboardingEnvelope>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(FieldError)]),
+        () => ListBuilder<FieldError>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AccountGroup)]),
+        () => ListBuilder<AccountGroup>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CatalogInstitution)]),
+        () => ListBuilder<CatalogInstitution>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Currency)]),
+        () => ListBuilder<Currency>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(OnboardingAccount)]),
+        () => ListBuilder<OnboardingAccount>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(JsonObject)]),
+        () => ListBuilder<JsonObject>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Account)]),
+        () => ListBuilder<Account>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Envelope)]),
         () => ListBuilder<Envelope>(),
       )
@@ -113,16 +173,8 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<JournalPosting>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(CellBalance)]),
-        () => ListBuilder<CellBalance>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EnvelopeCell)]),
         () => ListBuilder<EnvelopeCell>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(FieldError)]),
-        () => ListBuilder<FieldError>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountCell)]),
@@ -133,10 +185,6 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<Money>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(AccountGroup)]),
-        () => ListBuilder<AccountGroup>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(String)]),
         () => ListBuilder<String>(),
       )
@@ -145,8 +193,8 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<AccountBalance>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Account)]),
-        () => ListBuilder<Account>(),
+        const FullType(BuiltList, [FullType(OnboardingAllocation)]),
+        () => ListBuilder<OnboardingAllocation>(),
       )
       ..add(const OneOfSerializer())
       ..add(const AnyOfSerializer())

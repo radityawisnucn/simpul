@@ -17,6 +17,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
       ..add(BudgetPeriod.serializer)
+      ..add(Catalog.serializer)
+      ..add(CatalogInstitution.serializer)
       ..add(CellBalance.serializer)
       ..add(Currency.serializer)
       ..add(DeleteAccountRequest.serializer)
@@ -45,7 +47,19 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(MeIncomeFrequencyEnum.serializer)
       ..add(MeLocaleEnum.serializer)
       ..add(MeRoleEnum.serializer)
+      ..add(MeUpdate.serializer)
+      ..add(MeUpdateIncomeFrequencyEnum.serializer)
+      ..add(MeUpdateLocaleEnum.serializer)
       ..add(Money.serializer)
+      ..add(OnboardingAccount.serializer)
+      ..add(OnboardingAllocation.serializer)
+      ..add(OnboardingComplete.serializer)
+      ..add(OnboardingEnvelope.serializer)
+      ..add(OnboardingProfile.serializer)
+      ..add(OnboardingProfileIncomeFrequencyEnum.serializer)
+      ..add(OnboardingProfileLocaleEnum.serializer)
+      ..add(OnboardingRef.serializer)
+      ..add(OnboardingResult.serializer)
       ..add(PasswordChangeRequest.serializer)
       ..add(PasswordForgotRequest.serializer)
       ..add(PasswordResetRequest.serializer)
@@ -82,6 +96,12 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CatalogInstitution)]),
+          () => ListBuilder<CatalogInstitution>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Currency)]),
+          () => ListBuilder<Currency>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Envelope)]),
           () => ListBuilder<Envelope>())
       ..addBuilderFactory(
@@ -97,6 +117,28 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType(JournalResultWarningsEnum)]),
           () => ListBuilder<JournalResultWarningsEnum>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OnboardingAccount)]),
+          () => ListBuilder<OnboardingAccount>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OnboardingEnvelope)]),
+          () => ListBuilder<OnboardingEnvelope>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(OnboardingAllocation)]),
+          () => ListBuilder<OnboardingAllocation>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(JsonObject)]),
+          () => ListBuilder<JsonObject>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(JsonObject)]),
+          () => ListBuilder<JsonObject>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OnboardingRef)]),
+          () => ListBuilder<OnboardingRef>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OnboardingRef)]),
+          () => ListBuilder<OnboardingRef>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(TransferResultWarningsEnum)]),

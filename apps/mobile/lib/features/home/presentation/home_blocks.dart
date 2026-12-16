@@ -346,13 +346,16 @@ class BudgetRow extends StatelessWidget {
       amount: money(left),
       children: [
         Text(budget.name, style: theme.textTheme.titleMedium),
-        _Bar(
-          over ? 1 : (limit <= 0 ? 0 : done / limit),
-          color: over ? theme.colorScheme.onSurface : color,
-        ),
+        // A cell in a second Pocket holds no share of the limit (the first
+        // cell carries it): it shows only what it holds.
+        if (over || limit != 0)
+          _Bar(
+            over ? 1 : (limit < 0 ? 0 : done / limit),
+            color: over ? theme.colorScheme.onSurface : color,
+          ),
         if (over)
           HomeChip(l10n.budgetOverLimit(money(-left)))
-        else
+        else if (limit != 0)
           Text(
             budget.target
                 ? l10n.budgetTarget(money(limit))

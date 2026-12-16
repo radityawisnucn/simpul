@@ -21,6 +21,7 @@ typedef _Preset = ({
   String detail,
   BudgetKind kind,
   int? dueDay,
+  bool wants,
 });
 
 List<_Preset> _presets(AppLocalizations l10n) => [
@@ -31,6 +32,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
     detail: l10n.budgetUntilPayday,
     kind: BudgetKind.limit,
     dueDay: null,
+    wants: false,
   ),
   (
     key: 'transport',
@@ -39,6 +41,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
     detail: l10n.budgetUntilPayday,
     kind: BudgetKind.limit,
     dueDay: null,
+    wants: false,
   ),
   (
     key: 'internet',
@@ -47,6 +50,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
     detail: l10n.budgetBillDay(5),
     kind: BudgetKind.bill,
     dueDay: 5,
+    wants: false,
   ),
   (
     key: 'fun',
@@ -55,6 +59,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
     detail: l10n.budgetMonthly,
     kind: BudgetKind.limit,
     dueDay: null,
+    wants: true,
   ),
 ];
 
@@ -393,11 +398,14 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
     final amount = parseMoney(_amount!.text, _currency);
     final day = _bill ? int.tryParse(_day.text) : null;
     String money(int minor) => formatMoney(minor, _currency, l10n.localeName);
-    // Preset names are taken: the cards tell budgets apart by name.
+    // Preset names are taken: the cards tell budgets apart by name. So is
+    // Free Funds: the server's system Budget is called Dana Bebas.
     final taken =
         widget.preset == null &&
         [
           for (final p in _presets(l10n)) p.name,
+          l10n.freeFunds,
+          'Dana Bebas',
           for (final b in draft.budgets)
             if (b.leafId == leaf.id && b.id != old?.id) b.name,
         ].any((n) => n.toLowerCase() == name.toLowerCase());
@@ -428,6 +436,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
       kind: widget.preset?.kind ?? BudgetKind.limit,
       amountMinor: amount!,
       dueDay: day,
+      wants: widget.preset?.wants ?? old?.wants ?? false,
     );
     controller.apply((d) => d.saveBudget(budget));
     Navigator.pop(context);

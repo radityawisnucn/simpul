@@ -100,4 +100,38 @@ void main() {
     expect(draft.budgetLeaves, isEmpty);
     expect(draft.totalMinor('USD'), 4000);
   });
+
+  test('a Wants Budget stays Wants when its Pocket goes and it merges', () {
+    SetupWallet split(List<String> ids) => _wallet(
+      pockets: [
+        for (final id in ids)
+          SetupPocket(id: id, name: id, amountMinor: 1000000),
+      ],
+      balance: ids.length * 1000000,
+    );
+    final fun = SetupBudget(
+      id: 'b2',
+      leafId: 'p1',
+      name: 'Hiburan',
+      kind: BudgetKind.limit,
+      amountMinor: 1000,
+      wants: true,
+    );
+    final draft = const SetupDraft()
+        .saveWallet(split(['p1', 'p2']))
+        .saveBudget(fun)
+        .saveBudget(
+          SetupBudget(
+            id: 'b3',
+            leafId: 'p2',
+            name: 'hiburan',
+            kind: BudgetKind.limit,
+            amountMinor: 2000,
+          ),
+        )
+        .saveWallet(split(['p3']));
+
+    expect(draft.budgets.single.wants, isTrue);
+    expect(draft.budgets.single.amountMinor, 3000);
+  });
 }

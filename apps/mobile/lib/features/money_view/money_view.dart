@@ -38,16 +38,22 @@ class BudgetView {
 
 class PocketView {
   const PocketView({
+    this.id,
     required this.name,
     required this.balanceMinor,
     required this.freeFundsMinor,
     this.budgets = const [],
   });
 
+  /// The server's account id; null for the sample.
+  final String? id;
+
   final String name;
   final int balanceMinor;
   final int freeFundsMinor;
   final List<BudgetView> budgets;
+
+  String get key => id ?? name;
 }
 
 class WalletView {
@@ -112,7 +118,7 @@ class TransactionView {
     this.budget,
   });
 
-  /// The Budget it came out of or went into.
+  /// The key of the Budget it came out of or went into.
   final String? budget;
 
   final String title;
@@ -131,6 +137,7 @@ class MoneyView {
     required this.wallets,
     required this.budgets,
     required this.freeFundsMinor,
+    this.freeFundsId,
     this.spentMinor = 0,
     this.incomeMinor = 0,
     this.plannedIncomeMinor = 0,
@@ -139,11 +146,23 @@ class MoneyView {
     this.sample = false,
   });
 
+  /// A user with nothing on the server yet, or whose first load failed.
+  static const empty = MoneyView(
+    currency: 'IDR',
+    wallets: [],
+    budgets: [],
+    freeFundsMinor: 0,
+  );
+
   /// Base currency; totals only add Wallets in it (conversion is TKT-19).
   final String currency;
   final List<WalletView> wallets;
   final List<BudgetView> budgets;
   final int freeFundsMinor;
+
+  /// The server's Dana Bebas envelope; a Budget transfer names it (null in
+  /// the sample and a draft).
+  final String? freeFundsId;
   final int spentMinor;
   final int incomeMinor;
   final int plannedIncomeMinor;
@@ -170,6 +189,7 @@ class MoneyView {
     wallets: wallets ?? this.wallets,
     budgets: budgets ?? this.budgets,
     freeFundsMinor: freeFundsMinor ?? this.freeFundsMinor,
+    freeFundsId: freeFundsId,
     spentMinor: spentMinor ?? this.spentMinor,
     incomeMinor: incomeMinor ?? this.incomeMinor,
     plannedIncomeMinor: plannedIncomeMinor,

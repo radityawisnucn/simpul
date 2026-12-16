@@ -6,9 +6,9 @@ import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
-import 'package:simpul/features/setup/presentation/setup_controller.dart';
 
 import '../support/fake_auth_repository.dart';
+import '../support/fake_money_repository.dart';
 import '../support/pump_app.dart';
 
 Future<void> _tap(WidgetTester tester, String id) async {
@@ -128,10 +128,13 @@ void main() {
     );
   });
 
-  testWidgets('a draft fills the Wallet tab', (tester) async {
-    final container = await _wallet(tester);
-    container.read(setupControllerProvider.notifier).apply((_) => _draft);
-    await tester.pumpAndSettle();
+  testWidgets('the server fills the Wallet tab', (tester) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      money: FakeMoneyRepository(MoneyView.fromDraft(_draft)),
+    );
+    await _tap(tester, SemanticsIds.navWalletTab);
 
     expect(
       textIn(SemanticsIds.walletTotalText, 'Rp 3.250.000'),

@@ -198,14 +198,15 @@ sequenceDiagram
   participant L as LedgerService
   participant DB as PostgreSQL
   App->>O: POST /onboarding/complete (full draft, key K)
-  O->>DB: BEGIN, SELECT user FOR UPDATE
-  O->>O: is_onboarded false? validate whole draft
+  O->>DB: BEGIN, advisory lock on key K
+  O->>O: K stored? replay the first 201 (same body) or 422 IDEMPOTENCY_KEY_REUSED
+  O->>O: validate whole draft (assets and recurringItems must be empty)
+  O->>DB: LockUserForAccountLimit (SELECT user FOR NO KEY UPDATE, never FOR UPDATE, BR-48)
+  O->>O: is_onboarded already true? 409 ONBOARDING_ALREADY_COMPLETED
   O->>DB: UPDATE users (locale, currency, timezone, income)
-  O->>DB: INSERT accounts
+  O->>DB: INSERT Wallets, then Pockets, each with its OpeningBalance journal when balance > 0
   O->>DB: INSERT envelopes (Free Funds exists since registration)
-  O->>L: OpeningBalance per account with balance > 0 (to Free Funds cell or tracking)
-  O->>L: Allocation per budgeted account with allocations
-  O->>DB: INSERT assets, recurring_items
+  O->>L: one ALLOCATION journal per allocation account (lock its account tree first)
   O->>DB: UPDATE users SET is_onboarded = true
   O->>DB: INSERT idempotency row, COMMIT
 ```

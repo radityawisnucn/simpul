@@ -19,6 +19,8 @@ tags:
     description: Budgets and their cells
   - name: accounts
     description: Wallets and Pockets
+  - name: onboarding
+    description: First-run setup
   - name: journals
     description: Income and expense journals
   - name: transfers
@@ -294,6 +296,38 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
   /me:
+    patch:
+      tags: [auth]
+      operationId: patchMe
+      summary: Change profile fields
+      description: |
+        Only the fields present change; an explicit `null` counts as absent. `baseCurrency` is set once by `POST /onboarding/complete`.
+        `incomeFrequency` other than DAILY needs an `incomeAnchor` in the request or already stored;
+        DAILY clears the anchor. Allowed for demo users and before onboarding.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeUpdate"
+      responses:
+        "200":
+          description: Profile after the change
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
     delete:
       tags: [auth]
       operationId: deleteMe
@@ -350,6 +384,73 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "500":
+          $ref: "#/components/responses/Problem"
+  /onboarding/catalog:
+    get:
+      tags: [onboarding]
+      operationId: getOnboardingCatalog
+      summary: Institutions and currencies the setup wizard offers
+      description: Open to a user who has not finished setup.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Catalog
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalog"
+        "401":
+          $ref: "#/components/responses/Problem"
+  /onboarding/complete:
+    post:
+      tags: [onboarding]
+      operationId: completeOnboarding
+      summary: Finish setup in one transaction
+      description: |
+        Sets the profile, creates the Wallets, Pockets and Budgets, allocates Free Funds into Budgets and marks the user
+        onboarded, all or nothing. `clientRef` names an item inside this request; `parentRef` names an earlier Wallet
+        entry, and a Pocket entry sends only `name` and `openingBalanceMinor` (a Wallet with Pockets sends 0).
+        Each allocation account must be a budgeted Pocket, or a budgeted Wallet without Pockets. `assets` and
+        `recurringItems` must be empty until their tickets ship. Field errors name the item, e.g. `accounts[2].parentRef`.
+        A second call after success is 409 ONBOARDING_ALREADY_COMPLETED. Open to a user who has not finished setup.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingComplete"
+      responses:
+        "201":
+          description: Setup finished
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
           $ref: "#/components/responses/Problem"
   /accounts:
     get:
@@ -1020,6 +1121,168 @@ components:
           description: One Money per currency, Wallets only.
           items:
             $ref: "#/components/schemas/Money"
+    CatalogInstitution:
+      type: object
+      required: [code, name, type, currency, budgeted]
+      properties:
+        code:
+          type: string
+          description: Lower-case [a-z0-9]+, the value of `institutionCode` on a Wallet.
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/AccountType"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        budgeted:
+          type: boolean
+          description: False for brokers and exchanges, which take no Budgets.
+    Catalog:
+      type: object
+      required: [institutions, currencies]
+      properties:
+        institutions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogInstitution"
+        currencies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Currency"
+    OnboardingComplete:
+      type: object
+      required: [profile, accounts, envelopes, allocations]
+      properties:
+        profile:
+          $ref: "#/components/schemas/OnboardingProfile"
+        accounts:
+          type: array
+          description: 1 to 40 entries, Pockets included (BR-41; 20 for demo users). Over the limit is 409 LIMIT_REACHED.
+          items:
+            $ref: "#/components/schemas/OnboardingAccount"
+        envelopes:
+          type: array
+          description: Up to 30 Budgets (15 for demo users). Over the limit is 409 LIMIT_REACHED.
+          items:
+            $ref: "#/components/schemas/OnboardingEnvelope"
+        allocations:
+          type: array
+          items:
+            $ref: "#/components/schemas/OnboardingAllocation"
+        assets:
+          type: array
+          description: Must be empty for now.
+          items:
+            type: object
+        recurringItems:
+          type: array
+          description: Must be empty for now.
+          items:
+            type: object
+    OnboardingProfile:
+      type: object
+      required: [locale, baseCurrency, incomeFrequency]
+      properties:
+        locale:
+          type: string
+          enum: [id, en]
+        baseCurrency:
+          $ref: "#/components/schemas/Currency"
+        timezone:
+          type: string
+          description: IANA timezone name; absent keeps the stored one.
+        incomeFrequency:
+          type: string
+          enum: [DAILY, WEEKLY, BIWEEKLY, MONTHLY]
+        incomeAnchor:
+          type: string
+          format: date
+          description: Required unless incomeFrequency is DAILY.
+    OnboardingAccount:
+      type: object
+      required: [clientRef, name]
+      properties:
+        clientRef:
+          type: string
+        parentRef:
+          type: string
+          description: clientRef of an earlier Wallet entry; makes this entry a Pocket.
+        type:
+          $ref: "#/components/schemas/AccountType"
+        institutionCode:
+          type: string
+        institutionName:
+          type: string
+        name:
+          type: string
+        currency:
+          $ref: "#/components/schemas/Currency"
+        isBudgeted:
+          type: boolean
+        openingBalanceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 999999999999
+    OnboardingEnvelope:
+      type: object
+      required: [clientRef, name, kind]
+      properties:
+        clientRef:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/EnvelopeKind"
+        icon:
+          type: string
+        budgetPeriod:
+          $ref: "#/components/schemas/BudgetPeriod"
+        budgetLimitMinor:
+          type: integer
+          format: int64
+        targetMinor:
+          type: integer
+          format: int64
+        targetDate:
+          type: string
+          format: date
+    OnboardingAllocation:
+      type: object
+      required: [accountRef, envelopeRef, amountMinor]
+      properties:
+        accountRef:
+          type: string
+        envelopeRef:
+          type: string
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+    OnboardingRef:
+      type: object
+      required: [clientRef, id]
+      properties:
+        clientRef:
+          type: string
+        id:
+          type: string
+          format: uuid
+    OnboardingResult:
+      type: object
+      required: [isOnboarded, accounts, envelopes]
+      properties:
+        isOnboarded:
+          type: boolean
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/OnboardingRef"
+        envelopes:
+          type: array
+          items:
+            $ref: "#/components/schemas/OnboardingRef"
     AccountList:
       type: object
       required: [groups, totals]
@@ -1301,6 +1564,24 @@ components:
           type: string
         newPassword:
           type: string
+    MeUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+          maxLength: 60
+        locale:
+          type: string
+          enum: [id, en]
+        timezone:
+          type: string
+          description: IANA timezone name
+        incomeFrequency:
+          type: string
+          enum: [DAILY, WEEKLY, BIWEEKLY, MONTHLY]
+        incomeAnchor:
+          type: string
+          format: date
     DeleteAccountRequest:
       type: object
       properties:
@@ -1413,7 +1694,9 @@ components:
           description: >-
             Machine-readable reason. Emitted today: REQUIRED, INVALID, TOO_SHORT, TOO_LONG, TOO_COMMON,
             NOT_ALLOWED (the field may not be sent for this resource, e.g. a Pocket's currency),
-            NOT_A_WALLET (parentAccountId names a Pocket, not a Wallet).
+            NOT_A_WALLET (parentAccountId or parentRef names a Pocket, not a Wallet), UNKNOWN (an institutionCode
+            or a reference that names nothing), DUPLICATE (a clientRef, or an allocation, sent twice),
+            NOT_BUDGETED (an allocation to a tracking account), HAS_POCKETS (an allocation to a Wallet with Pockets).
             Not an enum so clients keep accepting codes added later.
     Problem:
       type: object

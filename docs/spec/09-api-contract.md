@@ -34,9 +34,9 @@
 | POST /auth/password/reset | reset with OTP | public | no |
 | POST /auth/password/change | change or set password | user | no |
 | GET /auth/me | profile | user | no |
-| PATCH /me | locale, timezone, income frequency and anchor, ratio, show ratio card, display name | user | no |
+| PATCH /me | display name, locale, timezone, income frequency and anchor (ratio and show ratio card are not patchable yet) | user | no |
 | DELETE /me | delete account (password or fresh Google token in body) | user | no |
-| GET /onboarding/catalog | institutions, presets, categories, asset classes | user | no |
+| GET /onboarding/catalog | institutions and currencies (presets, categories and asset classes arrive with their tickets) | user | no |
 | POST /onboarding/complete | atomic setup | user | yes |
 | GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
 | POST /accounts | create a Wallet or a Pocket, with an optional opening balance; a new Pocket of a Wallet that holds money takes it over | onboarded | yes |
@@ -114,6 +114,10 @@
 { "email": "rani@example.com", "code": "6 digits from the mail", "newPassword": "min 10 chars" }
 // Errors: 400 VALIDATION_FAILED (weak password or missing field), 401 OTP_INVALID (wrong, expired, used or locked code, and unknown email: same body).
 // The code is valid 10 minutes, locks after 5 wrong attempts, and at most 3 codes are issued per email per hour.
+// PATCH /me                    (Bearer; 200 Me; only the fields present change; allowed for demo users and before onboarding)
+{ "displayName": "1..60 runes, trimmed", "locale": "id|en", "timezone": "IANA name", "incomeFrequency": "DAILY|WEEKLY|BIWEEKLY|MONTHLY", "incomeAnchor": "2026-12-25" }
+// Errors: 400 VALIDATION_FAILED (displayName REQUIRED or TOO_LONG, locale, timezone or incomeFrequency INVALID, incomeAnchor REQUIRED when a non-DAILY frequency has no anchor sent or stored), 401 UNAUTHENTICATED.
+// An explicit null counts as absent. DAILY clears the anchor. baseCurrency, ratio and show ratio card are not patchable here (currency is set by onboarding/complete).
 // DELETE /me                   (Bearer, X-Client required; 204 no body, web refresh cookie cleared)
 { "password": "for a user with a password", "googleIdToken": "fresh token (iat at most 5 minutes) for a Google-only user" }
 // Errors: 400 VALIDATION_FAILED (password REQUIRED for a password user, googleIdToken REQUIRED for a Google-only user), 401 INVALID_CREDENTIALS (wrong password or token) or UNAUTHENTICATED, 403 DEMO_RESTRICTED (demo user).
@@ -246,6 +250,17 @@ TKT-11 builds `POST /transfers/envelope` (`accountId`, `fromEnvelopeId`, `toEnve
 }
 ```
 
+TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institutionCode` check, `PATCH /me` and `POST /onboarding/complete`. The three endpoints are open to a user who has not finished setup (no `ONBOARDING_REQUIRED`).
+
+- **Catalog.** `GET /onboarding/catalog` returns `institutions` (`code`, `name`, `type` BANK, EWALLET or CASH, default `currency`, default `budgeted`; 29 entries from `apps/api/internal/catalog/catalog.json`) and `currencies` (`IDR`, `USD`). It carries no card art, colours or monograms; the app keeps those locally (D-75 item 1). Brokers and exchanges are `budgeted: false`. An `institutionCode` on `POST /accounts`, on `PATCH /accounts/{id}` and in `POST /onboarding/complete` must be a catalog code (exact, lower-case); anything else is 400 `VALIDATION_FAILED` with `institutionCode` `UNKNOWN`. A custom institution sends `institutionName` without a code.
+- **`PATCH /me`.** The fields are `displayName`, `locale`, `timezone`, `incomeFrequency` and `incomeAnchor`; only the fields present change and an explicit `null` counts as absent. `displayName` is trimmed and has 1 to 60 runes (`REQUIRED` or `TOO_LONG`); `locale` is `id` or `en`; `timezone` is an IANA name; a frequency other than DAILY needs an anchor in the request or already stored (`incomeAnchor` `REQUIRED`), and DAILY clears the anchor. The base currency, the ratio and show ratio card are not patchable here. It takes the user-row lock `NO KEY UPDATE`, as account create does, so it serialises with `complete` and loses no write.
+- **`POST /onboarding/complete`.** All or nothing in the transaction `Idempotency-Key` opens: a missing key is 428 `IDEMPOTENCY_KEY_REQUIRED`, the all-zero UUID is 400 `VALIDATION_FAILED` on `Idempotency-Key`, a stored key is answered before the body is validated (replaying the first 201, even though the user is onboarded by then), and the same key with another body is 422 `IDEMPOTENCY_KEY_REUSED`. Order inside the transaction: lock the user row; a user who is already onboarded gets 409 `ONBOARDING_ALREADY_COMPLETED` and nothing changes; write the profile (locale, base currency, timezone, income schedule); create Wallets, then Pockets, in request order, each with its own `OPENING_BALANCE` journal when `openingBalanceMinor` is above zero; create Budgets; one `ALLOCATION` journal per allocation account, moving Free Funds into the Budget cells; set `is_onboarded`.
+  - **Request.** `profile` needs `locale`, `baseCurrency` (`IDR` or `USD`) and `incomeFrequency`, plus `incomeAnchor` unless DAILY. `timezone` is optional; when absent the stored value (default `Asia/Jakarta`) stays (D-75 item 5). `clientRef` names an entry inside this request and must be unique among accounts and, separately, among Budgets. A Pocket entry has `parentRef`, the `clientRef` of an earlier Wallet entry, and sends only `name` and `openingBalanceMinor`; the other Wallet fields on a Pocket are `NOT_ALLOWED`. A Wallet that gets Pockets in the same request sends `openingBalanceMinor` 0; any other value is 400 `NOT_ALLOWED` on `accounts[i].openingBalanceMinor`, because the Pocket takes over its Wallet's money (D-75 item 9). Amounts are 0 to 999,999,999,999 (opening balance) and 1 to 999,999,999,999 (allocation). `assets` and `recurringItems` must be empty or absent: anything in them is 400 `NOT_ALLOWED` (a Bill's due day is not stored until TKT-16, D-75 item 2). An allocation account is a budgeted Pocket, or a budgeted Wallet without Pockets; an allocation larger than the account's Free Funds cell is 409 `INSUFFICIENT_FUNDS` (D-75 item 4).
+  - **Response.** 201 `OnboardingResult`: `isOnboarded` true, `accounts` and `envelopes`, each a list of `{clientRef, id}` in request order, so the client maps its drafts to server ids.
+  - **Field errors.** 400 `VALIDATION_FAILED` lists every problem at once, and `field` points into the request (`accounts[2].parentRef`, `allocations[0].envelopeRef`, `profile.incomeAnchor`, `envelopes[1].budgetLimitMinor`). The codes added by this endpoint: `UNKNOWN` (an `institutionCode` that is not in the catalog, a `parentRef` or `accountRef` or `envelopeRef` that names nothing earlier or listed, a `parentRef` that comes later in the list), `DUPLICATE` (a `clientRef` used twice, or the same account and Budget pair in two allocations), `NOT_A_WALLET` (`parentRef` names a Pocket), `NOT_BUDGETED` (an allocation to a tracking account), `HAS_POCKETS` (an allocation to a Wallet that has Pockets, INV-9) and `NOT_ALLOWED` (a Wallet field on a Pocket, an opening balance on a Wallet that gets Pockets, non-empty `assets` or `recurringItems`). `REQUIRED`, `INVALID`, `TOO_SHORT` and `TOO_LONG` keep their meaning from the other endpoints.
+  - **Other errors.** 409 `LIMIT_REACHED` (more than 40 accounts, Pockets included, or 30 Budgets; demo users 20 and 15, BR-41), 409 `NAME_TAKEN` (two active Wallets with one name, two Pockets with one name under one Wallet, or a duplicate Budget name), 400 `CURRENCY_MISMATCH` (a budgeted Wallet not in the base currency), 409 `INSUFFICIENT_FUNDS`, 409 `ONBOARDING_ALREADY_COMPLETED`, 401 `UNAUTHENTICATED`. Whatever the error, no account, Budget, journal or profile change is saved and `is_onboarded` stays false.
+  - **Locks.** Idempotency key (advisory), the user row, then the account rows; Budgets are read after the accounts and cells are never locked on their own. The accounts of one request are rows this transaction inserted, so locking them waits for no one.
+
 ```json
 // GET /budget/current
 {
@@ -291,7 +306,7 @@ TKT-11 builds `POST /transfers/envelope` (`accountId`, `fromEnvelopeId`, `toEnve
 | 409 | NAME_TAKEN | duplicate active name |
 | 409 | LIMIT_REACHED | per-user limit (BR-41) |
 | 409 | VERSION_CONFLICT | stale version |
-| 409 | ONBOARDING_ALREADY_COMPLETED | second complete |
+| 409 | ONBOARDING_ALREADY_COMPLETED | `POST /onboarding/complete` for a user who is already onboarded (a replay with the stored key is the first 201 instead); nothing changes |
 | 409 | EMAIL_TAKEN | register with an existing email (shown generically in UI) |
 | 422 | IDEMPOTENCY_KEY_REUSED | same key, different payload |
 | 428 | IDEMPOTENCY_KEY_REQUIRED | missing header |

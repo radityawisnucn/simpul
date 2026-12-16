@@ -6,6 +6,7 @@ import 'money_view.dart';
 
 /// One side of a move. [pocket] is set exactly when the Wallet has Pockets;
 /// a null [budget] means Dana Bebas, or nothing for a tracking Wallet.
+/// Both hold keys: the server id, the name only in the sample.
 typedef Place = ({String walletId, String? pocket, String? budget});
 
 /// Spending has only [from], income only [to], a transfer both.
@@ -34,15 +35,13 @@ enum EntryError { amount, place, samePlace, currency, insufficient }
 ) {
   final wallet = view.wallets.where((w) => w.id == place.walletId).firstOrNull;
   if (wallet == null) return null;
-  final pocket = wallet.pockets
-      .where((p) => p.name == place.pocket)
-      .firstOrNull;
+  final pocket = wallet.pockets.where((p) => p.key == place.pocket).firstOrNull;
   if (wallet.pockets.isEmpty ? place.pocket != null : pocket == null) {
     return null;
   }
   final budgets = pocket?.budgets ?? wallet.budgets;
   if (place.budget != null &&
-      !(wallet.budgeted && budgets.any((b) => b.name == place.budget))) {
+      !(wallet.budgeted && budgets.any((b) => b.key == place.budget))) {
     return null;
   }
   return (wallet: wallet, pocket: pocket);
@@ -76,10 +75,7 @@ EntryError? checkEntry(MoneyView view, Entry entry) {
 MoneyView _post(MoneyView view, Place place, int delta) {
   final (:wallet, :pocket) = _account(view, place)!;
   final free = wallet.budgeted && place.budget == null ? delta : 0;
-  final key = (pocket?.budgets ?? wallet.budgets)
-      .where((b) => b.name == place.budget)
-      .firstOrNull
-      ?.key;
+  final key = place.budget;
   List<BudgetView> bump(List<BudgetView> budgets) => [
     for (final b in budgets) b.key == key ? b.add(delta) : b,
   ];
@@ -99,10 +95,11 @@ MoneyView _post(MoneyView view, Place place, int delta) {
             budgets: pocket == null ? bump(w.budgets) : w.budgets,
             pockets: [
               for (final p in w.pockets)
-                if (p.name != pocket?.name)
+                if (p.key != pocket?.key)
                   p
                 else
                   PocketView(
+                    id: p.id,
                     name: p.name,
                     balanceMinor: p.balanceMinor + delta,
                     freeFundsMinor: p.freeFundsMinor + free,

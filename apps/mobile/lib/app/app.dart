@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/design/simpul_theme.dart';
+import '../features/money_view/money_view_provider.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'locale_controller.dart';
 import 'router.dart';
@@ -14,9 +15,13 @@ class SimpulApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Keeps the money chain listened across sign-out and sign-in: resumed
+    // inside the tab shell's build, it would refresh the scope mid-build.
+    // Server data still loads only for an onboarded user off the sample.
+    ref.listen(moneyLoadProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      locale: locale ?? ref.watch(localeControllerProvider).value,
+      locale: locale ?? ref.watch(effectiveLocaleProvider),
       theme: simpulTheme(Brightness.light),
       darkTheme: simpulTheme(Brightness.dark),
       localizationsDelegates: AppLocalizations.localizationsDelegates,

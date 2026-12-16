@@ -11,6 +11,7 @@ import '../../money_view/journal.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import 'accounts.dart';
+import 'journal_attempt.dart';
 import 'keypad.dart';
 
 /// S24 to S27 and S34: record spending or income.
@@ -21,7 +22,8 @@ class RecordScreen extends ConsumerStatefulWidget {
   ConsumerState<RecordScreen> createState() => _RecordScreenState();
 }
 
-class _RecordScreenState extends ConsumerState<RecordScreen> {
+class _RecordScreenState extends ConsumerState<RecordScreen>
+    with JournalAttempt<RecordScreen> {
   final _note = TextEditingController();
   var _income = false;
   var _keys = '';
@@ -42,6 +44,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
+    final server = serverMode;
     final accounts = accountsOf(view);
     if (accounts.isEmpty) {
       return SimpulPage(
@@ -53,8 +56,15 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
       );
     }
 
-    final last = ref.watch(journalProvider).lastOrNull;
-    final wanted = _picked ?? last?.from ?? last?.to;
+    final Place? last;
+    if (server) {
+      final r = ref.watch(sessionActivityProvider).lastOrNull;
+      last = (r?.from ?? r?.to)?.place;
+    } else {
+      final e = ref.watch(journalProvider).lastOrNull;
+      last = e?.from ?? e?.to;
+    }
+    final wanted = _picked ?? last;
     final account =
         accounts
             .where(
@@ -65,11 +75,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
         accounts.first;
     final budget = _income || !account.budgeted
         ? null
-        : account.budgets.where((b) => b.name == wanted?.budget).firstOrNull;
+        : account.budgets.where((b) => b.key == wanted?.budget).firstOrNull;
     final place = (
       walletId: account.walletId,
       pocket: account.pocket,
-      budget: budget?.name,
+      budget: budget?.key,
     );
 
     String money(int minor) =>
@@ -77,9 +87,16 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
     final amount = evaluate(_keys);
     final value = amount ?? 0;
 
-    final title = _note.text.trim().isNotEmpty
-        ? _note.text.trim()
-        : budget?.name ?? (_income ? l10n.addIncome : l10n.freeFunds);
+    final note = _note.text.trim().isEmpty ? null : _note.text.trim();
+    final title =
+        note ??
+        budget?.name ??
+        (_income
+            ? l10n.addIncome
+            : account.budgeted
+            ? l10n.freeFunds
+            : account.label);
+    final request = (_income, place, value, note);
     final entry = Entry(
       from: _income ? null : place,
       to: _income ? place : null,
@@ -150,19 +167,64 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
         Semantics(
           identifier: SemanticsIds.addSaveButton,
           child: FilledButton(
-            onPressed: amount == null || error != null
+            onPressed: amount == null || error != null || sending
                 ? null
-                : () {
+                : () async {
                     final messenger = ScaffoldMessenger.of(context);
-                    ref.read(journalProvider.notifier).add(entry);
-                    _close();
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(l10n.addSaved(title, money(value))),
-                      ),
-                    );
+                    var saved = l10n.addSaved(title, money(value));
+                    if (server) {
+                      final side = (
+                        place: place,
+                        account: account.label,
+                        budget: budget?.name,
+                        budgeted: account.budgeted,
+                      );
+                      final accountId = account.pocket ?? account.walletId;
+                      final outcome = await post(
+                        request,
+                        (at) => ActivityRecord(
+                          kind: _income
+                              ? ActivityKind.income
+                              : ActivityKind.expense,
+                          from: _income ? null : side,
+                          to: _income ? side : null,
+                          amountMinor: value,
+                          currency: account.currency,
+                          occurredAt: at,
+                          note: note,
+                        ),
+                        (repo, key, at) => _income
+                            ? repo.income(
+                                accountId: accountId,
+                                amountMinor: value,
+                                idempotencyKey: key,
+                                occurredAt: at,
+                                note: note,
+                              )
+                            : repo.expense(
+                                accountId: accountId,
+                                budgetId: budget?.key,
+                                amountMinor: value,
+                                idempotencyKey: key,
+                                occurredAt: at,
+                                note: note,
+                              ),
+                      );
+                      if (outcome == null) return;
+                      if (outcome.overspent) {
+                        saved = l10n.addSavedOverspent(
+                          title,
+                          money(value),
+                          budget?.name ?? l10n.freeFunds,
+                        );
+                      }
+                    } else {
+                      ref.read(journalProvider.notifier).add(entry);
+                    }
+                    if (mounted) _close();
+                    messenger.showSnackBar(SnackBar(content: Text(saved)));
                   },
-            child: Text(l10n.save),
+            child: saveLabel(l10n.save),
           ),
         ),
       ],
@@ -226,6 +288,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
             ),
           ),
         ],
+        ?failureText(request),
         const SizedBox(height: 12),
         Wrap(
           alignment: WrapAlignment.center,

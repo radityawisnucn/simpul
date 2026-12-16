@@ -1,0 +1,27 @@
+import 'package:simpul/features/setup/data/onboarding_repository.dart';
+import 'package:simpul/features/setup/domain/setup_draft.dart';
+
+class OnboardingCall {
+  OnboardingCall(this.draft, this.locale, this.key, this.now);
+
+  final SetupDraft draft;
+  final String locale;
+  final String key;
+  final DateTime now;
+}
+
+class FakeOnboardingRepository implements OnboardingRepository {
+  final calls = <OnboardingCall>[];
+  Future<void> Function(int call) script = (_) async {};
+
+  @override
+  Future<void> complete(
+    SetupDraft draft, {
+    required String locale,
+    required String idempotencyKey,
+    required DateTime now,
+  }) {
+    calls.add(OnboardingCall(draft, locale, idempotencyKey, now));
+    return script(calls.length);
+  }
+}

@@ -1,0 +1,110 @@
+import 'package:simpul_api/simpul_api.dart';
+
+import '../../money_view/money_view.dart';
+
+/// Maps the account and Budget lists into what the screens show.
+///
+/// [cells] holds the cells of each Pocket, and of each Wallet without
+/// Pockets, by account id: the list endpoints carry none.
+MoneyView moneyViewOf({
+  required AccountList accounts,
+  required EnvelopeList envelopes,
+  required Map<String, Iterable<AccountCell>> cells,
+}) {
+  final freeFunds = envelopes.items.where((e) => e.isSystem).firstOrNull;
+  final budgets = {
+    for (final e in envelopes.items)
+      if (!e.isSystem && !e.isArchived) e.id: e,
+  };
+  // A Budget's limit belongs to the Budget, not to one account: the first
+  // cell carries it so that summing the cells (BR-26) gives it once.
+  final limitTaken = <String>{};
+
+  int free(String accountId) => (cells[accountId] ?? const <AccountCell>[])
+      .where((c) => c.envelopeId == freeFunds?.id)
+      .fold(0, (sum, c) => sum + c.balance.amountMinor);
+
+  List<BudgetView> budgetsOf(String accountId) => [
+    for (final e in budgets.values)
+      for (final c in cells[accountId] ?? const <AccountCell>[])
+        if (c.envelopeId == e.id)
+          _budget(e, c.balance.amountMinor, limitTaken.add(e.id)),
+  ];
+
+  PocketView pocket(Account p) => PocketView(
+    id: p.id,
+    name: p.name,
+    balanceMinor: p.balance.amountMinor,
+    freeFundsMinor: free(p.id),
+    budgets: budgetsOf(p.id),
+  );
+
+  final wallets = [
+    for (final group in accounts.groups)
+      for (final a in group.accounts)
+        if (!a.isArchived)
+          () {
+            final pockets = [
+              for (final p in a.pockets ?? const <Account>[])
+                if (!p.isArchived) p,
+            ];
+            return WalletView(
+              id: a.id,
+              institutionCode: a.institutionCode ?? '',
+              institutionName: a.institutionName,
+              name: a.name,
+              currency: a.currency.name,
+              budgeted: a.isBudgeted,
+              balanceMinor: a.balance.amountMinor,
+              // A Wallet with Pockets holds nothing of its own (INV-9).
+              freeFundsMinor: pockets.isEmpty ? free(a.id) : 0,
+              budgets: pockets.isEmpty ? budgetsOf(a.id) : const [],
+              pockets: [for (final p in pockets) pocket(p)],
+            );
+          }(),
+  ];
+
+  return MoneyView(
+    currency: envelopes.total.currency.name,
+    wallets: wallets,
+    budgets: _perBudget([
+      for (final w in wallets) ...[
+        ...w.budgets,
+        for (final p in w.pockets) ...p.budgets,
+      ],
+    ]),
+    freeFundsMinor: freeFunds?.total.amountMinor ?? 0,
+    freeFundsId: freeFunds?.id,
+  );
+}
+
+/// One row per Budget: its cells summed (BR-26). Only the first cell carries
+/// the limit, so the sum holds it once.
+List<BudgetView> _perBudget(List<BudgetView> cells) {
+  final byId = <String, BudgetView>{};
+  for (final c in cells) {
+    final seen = byId[c.key];
+    byId[c.key] = seen == null
+        ? c
+        : BudgetView(
+            id: c.id,
+            name: c.name,
+            remainingMinor: seen.remainingMinor + c.remainingMinor,
+            limitMinor: seen.limitMinor + c.limitMinor,
+            target: c.target,
+          );
+  }
+  return [...byId.values];
+}
+
+BudgetView _budget(Envelope e, int balanceMinor, bool first) {
+  final goal = e.targetMinor ?? e.budgetLimitMinor;
+  return BudgetView(
+    id: e.id,
+    name: e.name,
+    remainingMinor: balanceMinor,
+    // Without a limit, what it holds is all there is to spend.
+    limitMinor: goal == null ? balanceMinor : (first ? goal : 0),
+    target: e.kind == 'SAVINGS',
+  );
+}

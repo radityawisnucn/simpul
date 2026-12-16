@@ -127,6 +127,7 @@ abstract final class SemanticsIds {
   static const setupBudgetRemoveButton = 'setup.budgetRemove.button';
   static const setupFreeFundsText = 'setup.freeFunds.text';
   static const setupReviewSaveButton = 'setup.reviewSave.button';
+  static const setupReviewRetryButton = 'setup.reviewRetry.button';
   static const setupReviewAddWalletButton = 'setup.reviewAddWallet.button';
   static const setupDoneHomeButton = 'setup.doneHome.button';
 
@@ -150,6 +151,7 @@ abstract final class SemanticsIds {
   static const addAmountText = 'add.amount.text';
   static const addHintText = 'add.hint.text';
   static const addWarningText = 'add.warning.text';
+  static const addErrorText = 'add.error.text';
   static const addSaveButton = 'add.save.button';
 
   static const homeAllTransactionsButton = 'home.allTransactions.button';
@@ -164,7 +166,10 @@ abstract final class SemanticsIds {
   static const homeAllBudgetsButton = 'home.allBudgets.button';
   static const budgetsBackButton = 'budgets.back.button';
   static const budgetsTotalText = 'budgets.total.text';
-  // Items end in .<budget name>.
+  // Items end in .<budget key>: the server id, the name only in the sample.
   static const budgetsItem = 'budgets.budget.item';
   static const budgetDetailBackButton = 'budgetDetail.back.button';
+
+  static const tabsLoadRetryButton = 'tabs.loadRetry.button';
+  static const tabsBannerRetryButton = 'tabs.bannerRetry.button';
 }

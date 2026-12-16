@@ -1,0 +1,205 @@
+[
+  {
+    "code": "bca",
+    "name": "BCA",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "mandiri",
+    "name": "Mandiri",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "bri",
+    "name": "BRI",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "bni",
+    "name": "BNI",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "jago",
+    "name": "Jago",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "bsi",
+    "name": "BSI",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "cimb",
+    "name": "CIMB Niaga",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "permata",
+    "name": "Permata",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "seabank",
+    "name": "SeaBank",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "blu",
+    "name": "blu by BCA Digital",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "jenius",
+    "name": "Jenius",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "allo",
+    "name": "Allo Bank",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "superbank",
+    "name": "Superbank",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "neo",
+    "name": "Bank Neo Commerce",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "gopay",
+    "name": "GoPay",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "ovo",
+    "name": "OVO",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "dana",
+    "name": "DANA",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "shopeepay",
+    "name": "ShopeePay",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "linkaja",
+    "name": "LinkAja",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "cash",
+    "name": "Tunai",
+    "type": "CASH",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "bibit",
+    "name": "Bibit",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": false
+  },
+  {
+    "code": "stockbit",
+    "name": "Stockbit",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": false
+  },
+  {
+    "code": "ajaib",
+    "name": "Ajaib",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": false
+  },
+  {
+    "code": "pluang",
+    "name": "Pluang",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": false
+  },
+  {
+    "code": "indodax",
+    "name": "Indodax",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": false
+  },
+  {
+    "code": "pintu",
+    "name": "Pintu",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": false
+  },
+  {
+    "code": "tokocrypto",
+    "name": "Tokocrypto",
+    "type": "EWALLET",
+    "currency": "IDR",
+    "budgeted": false
+  },
+  {
+    "code": "bybit",
+    "name": "Bybit",
+    "type": "EWALLET",
+    "currency": "USD",
+    "budgeted": false
+  },
+  {
+    "code": "binance",
+    "name": "Binance",
+    "type": "EWALLET",
+    "currency": "USD",
+    "budgeted": false
+  }
+]

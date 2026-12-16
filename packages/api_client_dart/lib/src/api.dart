@@ -13,6 +13,7 @@ import 'package:simpul_api/src/api/accounts_api.dart';
 import 'package:simpul_api/src/api/auth_api.dart';
 import 'package:simpul_api/src/api/envelopes_api.dart';
 import 'package:simpul_api/src/api/journals_api.dart';
+import 'package:simpul_api/src/api/onboarding_api.dart';
 import 'package:simpul_api/src/api/system_api.dart';
 import 'package:simpul_api/src/api/transfers_api.dart';
 
@@ -132,6 +133,12 @@ class SimpulApi {
   /// by doing that all interceptors will not be executed
   JournalsApi getJournalsApi() {
     return JournalsApi(dio, serializers);
+  }
+
+  /// Get OnboardingApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  OnboardingApi getOnboardingApi() {
+    return OnboardingApi(dio, serializers);
   }
 
   /// Get SystemApi instance, base route and serializer can be overridden by a given but be careful,

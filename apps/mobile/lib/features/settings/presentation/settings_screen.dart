@@ -125,7 +125,7 @@ class _LanguageSheet extends ConsumerWidget {
       child: RadioGroup<Locale?>(
         groupValue: chosen,
         onChanged: (value) {
-          ref.read(localeControllerProvider.notifier).set(value);
+          ref.read(localeControllerProvider.notifier).choose(value);
           Navigator.of(context).pop();
         },
         child: SingleChildScrollView(

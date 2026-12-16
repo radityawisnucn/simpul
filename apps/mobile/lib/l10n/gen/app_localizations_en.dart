@@ -498,6 +498,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewSave => 'Save and start';
 
   @override
+  String get reviewSaving => 'Saving...';
+
+  @override
+  String get reviewRetry => 'Try again';
+
+  @override
+  String get reviewErrorLimit =>
+      'This setup has too many Wallets, Pockets or Budgets. Remove some and save again.';
+
+  @override
+  String get reviewErrorFunds =>
+      'A Budget is larger than the Free Funds of its Pocket. Lower an amount and save again.';
+
+  @override
+  String get reviewErrorName =>
+      'Two Wallets, Pockets or Budgets share a name. Change one of the names and save again.';
+
+  @override
+  String get reviewErrorInvalid =>
+      'Something in this setup is not valid. Check the names and amounts, then try again.';
+
+  @override
   String get donePercent => '100%';
 
   @override
@@ -538,10 +560,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get doneNotSaved =>
-      'Not saved to the server yet: a page reload means filling it in again.';
 
   @override
   String get doneHome => 'Go to Home';
@@ -639,6 +657,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noTransactions => 'No transactions yet.';
+
+  @override
+  String get moneyLoadFailed =>
+      'Your Wallet data could not be loaded. Check your connection, then try again.';
+
+  @override
+  String get moneyStale =>
+      'Could not refresh. The numbers below may be out of date.';
+
+  @override
+  String get moneyRetry => 'Try again';
 
   @override
   String get recordFirst => 'Record your first expense.';
@@ -779,6 +808,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String addSaved(String title, String amount) {
     return '$title $amount saved';
   }
+
+  @override
+  String addSavedOverspent(String title, String amount, String cell) {
+    return '$title $amount saved. $cell is now below zero.';
+  }
+
+  @override
+  String get journalErrorFunds =>
+      'Not enough balance in this Wallet. Lower the amount and try again.';
+
+  @override
+  String get journalErrorArchived =>
+      'This Wallet or Budget is archived. Pick another one.';
+
+  @override
+  String get journalErrorHasPockets =>
+      'This Wallet has Pockets. Pick one of its Pockets.';
+
+  @override
+  String get journalErrorNotFound =>
+      'This Wallet or Budget no longer exists. Pick another one.';
+
+  @override
+  String get journalErrorInvalid =>
+      'Something in this entry is not valid. Check it, then try again.';
 
   @override
   String addPickBudget(String account) {

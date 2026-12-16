@@ -22,7 +22,17 @@ class SessionController extends AsyncNotifier<Me?> {
     if (me != null) state = AsyncData(me.rebuild((b) => b..hasPassword = true));
   }
 
-  /// Local until TKT-07 posts the draft: a reload asks for setup again.
+  /// The language was changed in Settings; keeps `me` in step with the account.
+  void localeChanged(String code) {
+    final me = state.value;
+    if (me != null) {
+      state = AsyncData(
+        me.rebuild((b) => b..locale = MeLocaleEnum.valueOf(code)),
+      );
+    }
+  }
+
+  /// Setup is finished (saved to the server, or the demo sample was chosen).
   void setupFinished() {
     final me = state.value;
     if (me != null) state = AsyncData(me.rebuild((b) => b..isOnboarded = true));

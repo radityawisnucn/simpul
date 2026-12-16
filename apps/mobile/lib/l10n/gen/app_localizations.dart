@@ -980,6 +980,42 @@ abstract class AppLocalizations {
   /// **'Save and start'**
   String get reviewSave;
 
+  /// No description provided for @reviewSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get reviewSaving;
+
+  /// No description provided for @reviewRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get reviewRetry;
+
+  /// No description provided for @reviewErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'This setup has too many Wallets, Pockets or Budgets. Remove some and save again.'**
+  String get reviewErrorLimit;
+
+  /// No description provided for @reviewErrorFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'A Budget is larger than the Free Funds of its Pocket. Lower an amount and save again.'**
+  String get reviewErrorFunds;
+
+  /// No description provided for @reviewErrorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Two Wallets, Pockets or Budgets share a name. Change one of the names and save again.'**
+  String get reviewErrorName;
+
+  /// No description provided for @reviewErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in this setup is not valid. Check the names and amounts, then try again.'**
+  String get reviewErrorInvalid;
+
   /// No description provided for @donePercent.
   ///
   /// In en, this message translates to:
@@ -1015,12 +1051,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 budget} other{{count} budgets}}'**
   String doneBudgets(int count);
-
-  /// No description provided for @doneNotSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Not saved to the server yet: a page reload means filling it in again.'**
-  String get doneNotSaved;
 
   /// No description provided for @doneHome.
   ///
@@ -1177,6 +1207,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No transactions yet.'**
   String get noTransactions;
+
+  /// No description provided for @moneyLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Wallet data could not be loaded. Check your connection, then try again.'**
+  String get moneyLoadFailed;
+
+  /// No description provided for @moneyStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh. The numbers below may be out of date.'**
+  String get moneyStale;
+
+  /// No description provided for @moneyRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get moneyRetry;
 
   /// No description provided for @recordFirst.
   ///
@@ -1411,6 +1459,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{title} {amount} saved'**
   String addSaved(String title, String amount);
+
+  /// No description provided for @addSavedOverspent.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} {amount} saved. {cell} is now below zero.'**
+  String addSavedOverspent(String title, String amount, String cell);
+
+  /// No description provided for @journalErrorFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough balance in this Wallet. Lower the amount and try again.'**
+  String get journalErrorFunds;
+
+  /// No description provided for @journalErrorArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet or Budget is archived. Pick another one.'**
+  String get journalErrorArchived;
+
+  /// No description provided for @journalErrorHasPockets.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet has Pockets. Pick one of its Pockets.'**
+  String get journalErrorHasPockets;
+
+  /// No description provided for @journalErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet or Budget no longer exists. Pick another one.'**
+  String get journalErrorNotFound;
+
+  /// No description provided for @journalErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in this entry is not valid. Check it, then try again.'**
+  String get journalErrorInvalid;
 
   /// No description provided for @addPickBudget.
   ///

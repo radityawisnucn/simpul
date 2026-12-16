@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/money_view/money_view.dart';
+
+import '../support/fake_auth_repository.dart';
+import '../support/fake_money_repository.dart';
+import '../support/pump_app.dart';
+
+const _makan = BudgetView(
+  id: 'e1',
+  name: 'Makan',
+  remainingMinor: 300000,
+  limitMinor: 300000,
+);
+
+/// A Wallet without Pockets (a1), one with two Pockets (w2: p1, p2) and a
+/// tracking Wallet (t1).
+const serverView = MoneyView(
+  currency: 'IDR',
+  freeFundsId: 'ff',
+  freeFundsMinor: 400000,
+  budgets: [_makan],
+  wallets: [
+    WalletView(
+      id: 'a1',
+      institutionCode: 'jago',
+      institutionName: 'Jago',
+      name: 'Utama',
+      currency: 'IDR',
+      budgeted: true,
+      balanceMinor: 500000,
+      freeFundsMinor: 200000,
+      budgets: [_makan],
+    ),
+    WalletView(
+      id: 'w2',
+      institutionCode: 'bca',
+      institutionName: 'BCA',
+      name: 'Tabungan',
+      currency: 'IDR',
+      budgeted: true,
+      balanceMinor: 500000,
+      freeFundsMinor: 0,
+      pockets: [
+        PocketView(
+          id: 'p1',
+          name: 'Harian',
+          balanceMinor: 400000,
+          freeFundsMinor: 100000,
+          budgets: [_makan],
+        ),
+        PocketView(
+          id: 'p2',
+          name: 'Belanja',
+          balanceMinor: 100000,
+          freeFundsMinor: 100000,
+        ),
+      ],
+    ),
+    WalletView(
+      id: 't1',
+      institutionCode: 'cash',
+      institutionName: 'Tunai',
+      name: 'Dompet',
+      currency: 'IDR',
+      budgeted: false,
+      balanceMinor: 50000,
+      freeFundsMinor: 0,
+    ),
+  ],
+);
+
+/// Signed in and onboarded on [serverView]; [before] runs before the
+/// first frame settles (e.g. to pick the sample).
+Future<(FakeMoneyRepository, ProviderContainer)> signedIn(
+  WidgetTester tester, {
+  void Function(ProviderContainer)? before,
+}) async {
+  final money = FakeMoneyRepository(serverView);
+  await pumpApp(
+    tester,
+    FakeAuthRepository()..restored = fakeSession(),
+    money: money,
+  );
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(MaterialApp)),
+  );
+  before?.call(container);
+  await tester.pumpAndSettle();
+  return (money, container);
+}
+
+bool canPress(WidgetTester tester, String id) =>
+    tester
+        .widget<FilledButton>(
+          find.descendant(of: byId(id), matching: find.byType(FilledButton)),
+        )
+        .onPressed !=
+    null;
+
+/// Taps [id] without settling: a save in flight keeps a spinner going.
+Future<void> tapNow(WidgetTester tester, String id) async {
+  await tester.tap(byId(id));
+  await tester.pump();
+}
+
+String errorText(WidgetTester tester) => tester
+    .widget<Text>(
+      find.descendant(
+        of: byId(SemanticsIds.addErrorText),
+        matching: find.byType(Text),
+      ),
+    )
+    .data!;
