@@ -6,12 +6,24 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 )
+
+func incomeAt(t *testing.T, svc *ledger.Service, user, acc uuid.UUID, amount int64, at time.Time) uuid.UUID {
+	t.Helper()
+	in := entry(acc, amount)
+	in.OccurredAt = at
+	res, err := svc.Income(context.Background(), user, noKey, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.Journal.ID
+}
 
 // FR-TXN-05: the note changes in place; nothing else about the journal moves.
 func TestSetNote(t *testing.T) {
