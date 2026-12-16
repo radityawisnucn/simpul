@@ -40,13 +40,13 @@
 | POST /onboarding/complete | atomic setup | user | yes |
 | GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
 | POST /accounts | create a Wallet or a Pocket, with an optional opening balance; a new Pocket of a Wallet that holds money takes it over | onboarded | yes |
-| GET /accounts/{id} | detail with cells (history with TKT-13) | onboarded | no |
+| GET /accounts/{id} | detail with cells; history is `GET /journals?accountId=` | onboarded | no |
 | PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
 | POST /accounts/{id}/archive | archive; a Wallet archives its Pockets too (all balances zero) | onboarded | no |
-| GET /envelopes | list with totals, Free Funds first (period figures with TKT-13) | onboarded | no |
+| GET /envelopes | list with totals, Free Funds first (period figures with TKT-14) | onboarded | no |
 | POST /envelopes | create | onboarded | no |
-| GET /envelopes/{id} | detail with cells (history summary with TKT-13) | onboarded | no |
+| GET /envelopes/{id} | detail with cells; history is `GET /journals?envelopeId=` (period figures with TKT-14) | onboarded | no |
 | PATCH /envelopes/{id} | update | onboarded | no |
 | POST /envelopes/{id}/archive | archive (all cells zero) | onboarded | no |
 | POST /envelopes/reorder | new order | onboarded | no |
@@ -226,6 +226,13 @@ TKT-12 builds the corrections. Both need `Idempotency-Key`, answer 201 with the 
 - `POST /accounts/{id}/adjust` takes `{ "balanceMinor": 34500, "note": null }`: what the account really holds, 0 to 999,999,999,999. It records an ADJUSTMENT for the difference, at the time of the request, on the Free Funds cell of a budgeted account (which may go negative and warns) or on a tracking account (BR-08). A missing or null `balanceMinor` is 400 `REQUIRED` (0 is valid); no difference is 400 `UNCHANGED` on `balanceMinor`.
 
 `PATCH /journals/{id}` (FR-TXN-05) takes `{ "note": "..." }` and answers 200 with the journal detail of `GET /journals/{id}`. It changes the note in place, on any journal of the user; category is added when categories exist. `note` must be present: without it (`{}` or a misspelled field) the answer is 400 `REQUIRED` on `note` and nothing changes; null or an empty string clears it. It is validated as on the other journal endpoints (trimmed, 140 characters at most, 400 `TOO_LONG`); a value that is not a string is 400 `INVALID`. No `Idempotency-Key`. A journal that is not the user's is 404 `NOT_FOUND`.
+
+TKT-13 builds `GET /journals?accountId&envelopeId&type&from&to&q&limit&cursor`. The response is `{ "items": [...], "nextCursor": "..." | null }`; each item has `id`, `type`, `occurredAt`, `note`, `postings`, `reversedAt`, `reversalOf`, `originalAmountMinor`, `originalCurrency` and `runningBalanceMinor`.
+
+- Filters combine. With both `accountId` and `envelopeId`, one posting must match both. An `accountId` or `envelopeId` that is not the user's is 404 `NOT_FOUND`; archived ones can be listed. There is no category filter until categories exist.
+- `from` and `to` are calendar dates in the user's timezone, both inclusive; `to` before `from` is 400. `q` is trimmed and matched anywhere in the note, ignoring case. `limit` is 1 to 100 (default 20); another value, an unknown `type` or an unreadable `cursor` is 400 `INVALID` on that field. The cursor holds only a position, so the client repeats the filters with it.
+- `accountId` on a Wallet covers its Pockets too, and each item then has `runningBalanceMinor`: the balance after that journal in list order, over the whole history and not only the filtered rows (BR-45). A backdated entry older than the money it spends shows a negative figure. Without `accountId` it is null. This is the account history of FR-ACC-03.
+- Amended journals and the reversals their amendments posted are not listed; the newest journal of the chain carries the amount and currency of the first one (BR-07), otherwise both fields are null. A voided journal and its REVERSAL are both listed.
 
 ```json
 // POST /allocations
