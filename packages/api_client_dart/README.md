@@ -97,6 +97,7 @@ Class | Method | HTTP request | Description
 [*JournalsApi*](doc/JournalsApi.md) | [**createExpense**](doc/JournalsApi.md#createexpense) | **POST** /journals/expense | Record an expense
 [*JournalsApi*](doc/JournalsApi.md) | [**createIncome**](doc/JournalsApi.md#createincome) | **POST** /journals/income | Record income
 [*JournalsApi*](doc/JournalsApi.md) | [**getJournal**](doc/JournalsApi.md#getjournal) | **GET** /journals/{id} | One journal with its postings and correction links
+[*JournalsApi*](doc/JournalsApi.md) | [**listJournals**](doc/JournalsApi.md#listjournals) | **GET** /journals | History, newest first
 [*JournalsApi*](doc/JournalsApi.md) | [**reverseJournal**](doc/JournalsApi.md#reversejournal) | **POST** /journals/{id}/reverse | Void a journal
 [*JournalsApi*](doc/JournalsApi.md) | [**updateJournal**](doc/JournalsApi.md#updatejournal) | **PATCH** /journals/{id} | Edit the note of a journal
 [*OnboardingApi*](doc/OnboardingApi.md) | [**completeOnboarding**](doc/OnboardingApi.md#completeonboarding) | **POST** /onboarding/complete | Finish setup in one transaction
@@ -140,6 +141,8 @@ Class | Method | HTTP request | Description
  - [Journal](doc/Journal.md)
  - [JournalAmend](doc/JournalAmend.md)
  - [JournalDetail](doc/JournalDetail.md)
+ - [JournalList](doc/JournalList.md)
+ - [JournalListItem](doc/JournalListItem.md)
  - [JournalPosting](doc/JournalPosting.md)
  - [JournalResult](doc/JournalResult.md)
  - [JournalResultBalances](doc/JournalResultBalances.md)

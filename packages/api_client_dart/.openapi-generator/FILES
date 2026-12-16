@@ -49,6 +49,8 @@ lib/src/model/income_create.dart
 lib/src/model/journal.dart
 lib/src/model/journal_amend.dart
 lib/src/model/journal_detail.dart
+lib/src/model/journal_list.dart
+lib/src/model/journal_list_item.dart
 lib/src/model/journal_posting.dart
 lib/src/model/journal_result.dart
 lib/src/model/journal_result_balances.dart

@@ -9,10 +9,12 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:simpul_api/src/api_util.dart';
+import 'package:simpul_api/src/model/date.dart';
 import 'package:simpul_api/src/model/expense_create.dart';
 import 'package:simpul_api/src/model/income_create.dart';
 import 'package:simpul_api/src/model/journal_amend.dart';
 import 'package:simpul_api/src/model/journal_detail.dart';
+import 'package:simpul_api/src/model/journal_list.dart';
 import 'package:simpul_api/src/model/journal_result.dart';
 import 'package:simpul_api/src/model/journal_update.dart';
 import 'package:simpul_api/src/model/problem.dart';
@@ -422,6 +424,116 @@ class JournalsApi {
     }
 
     return Response<JournalDetail>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// History, newest first
+  /// Ordered by &#x60;occurredAt&#x60; then id, both descending (BR-45). Filters combine; with both &#x60;accountId&#x60; and &#x60;envelopeId&#x60; one posting must match both. &#x60;accountId&#x60; also covers the Pockets of a Wallet and adds &#x60;runningBalanceMinor&#x60;, so this is the account history (FR-ACC-03). Amended journals and the reversals the amendments posted are left out; the newest journal of the chain carries the original amount (BR-07). A voided journal and its REVERSAL are both listed. Repeat the same filters when following &#x60;nextCursor&#x60;. 
+  ///
+  /// Parameters:
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [accountId] 
+  /// * [envelopeId] 
+  /// * [type] - A journal type, as `Journal.type`; another value is 400 VALIDATION_FAILED.
+  /// * [from] - First day of `occurredAt` in the user's timezone, inclusive.
+  /// * [to] - Last day of `occurredAt` in the user's timezone, inclusive; not before `from`.
+  /// * [q] - Text contained in the note, ignoring case.
+  /// * [limit] 
+  /// * [cursor] - `nextCursor` of the previous page; opaque.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [JournalList] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<JournalList>> listJournals({ 
+    String? xClient,
+    String? accountId,
+    String? envelopeId,
+    String? type,
+    Date? from,
+    Date? to,
+    String? q,
+    int? limit = 20,
+    String? cursor,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/journals';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (accountId != null) r'accountId': encodeQueryParameter(_serializers, accountId, const FullType(String)),
+      if (envelopeId != null) r'envelopeId': encodeQueryParameter(_serializers, envelopeId, const FullType(String)),
+      if (type != null) r'type': encodeQueryParameter(_serializers, type, const FullType(String)),
+      if (from != null) r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
+      if (to != null) r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+      if (q != null) r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
+      if (limit != null) r'limit': encodeQueryParameter(_serializers, limit, const FullType(int)),
+      if (cursor != null) r'cursor': encodeQueryParameter(_serializers, cursor, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    JournalList? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(JournalList),
+      ) as JournalList;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<JournalList>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
