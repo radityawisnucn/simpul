@@ -175,6 +175,7 @@
   "reviewRetry": "Try again",
   "reviewErrorLimit": "This setup has too many Wallets, Pockets or Budgets. Remove some and save again.",
   "reviewErrorFunds": "A Budget is larger than the Free Funds of its Pocket. Lower an amount and save again.",
+  "reviewErrorName": "Two Wallets, Pockets or Budgets share a name. Change one of the names and save again.",
   "reviewErrorInvalid": "Something in this setup is not valid. Check the names and amounts, then try again.",
   "donePercent": "100%",
   "doneReady": "ready",

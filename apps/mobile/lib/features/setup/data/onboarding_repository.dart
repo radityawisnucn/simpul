@@ -13,7 +13,7 @@ abstract interface class OnboardingRepository {
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
-    DateTime? now,
+    required DateTime now,
   });
 }
 
@@ -27,7 +27,7 @@ class ApiOnboardingRepository implements OnboardingRepository {
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
-    DateTime? now,
+    required DateTime now,
   }) async {
     await _api.getOnboardingApi().completeOnboarding(
       idempotencyKey: idempotencyKey,
@@ -39,13 +39,12 @@ class ApiOnboardingRepository implements OnboardingRepository {
 /// The wizard draft as `POST /onboarding/complete` (D-75 item 2).
 ///
 /// [locale] is a language code: `en` stays English, anything else is `id`.
-/// [now] is for tests; it picks the income anchor.
+/// [now] picks the income anchor; the caller fixes it per attempt.
 OnboardingComplete buildCompleteRequest(
   SetupDraft draft, {
   required String locale,
-  DateTime? now,
+  required DateTime now,
 }) {
-  final today = now ?? DateTime.now();
   final period = switch (draft.frequency) {
     Frequency.daily => BudgetPeriod.DAILY,
     Frequency.weekly || Frequency.biweekly => BudgetPeriod.WEEKLY,
@@ -72,7 +71,7 @@ OnboardingComplete buildCompleteRequest(
             Frequency.biweekly => OnboardingProfileIncomeFrequencyEnum.BIWEEKLY,
             Frequency.monthly => OnboardingProfileIncomeFrequencyEnum.MONTHLY,
           }
-          ..incomeAnchor = _anchor(draft, today),
+          ..incomeAnchor = _anchor(draft, now),
       ).toBuilder()
       ..accounts.addAll([
         for (final w in draft.wallets) ...[

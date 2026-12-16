@@ -11,6 +11,7 @@ import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/auth/presentation/session_controller.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/settings/data/profile_repository.dart';
 import 'package:simpul/l10n/gen/app_localizations.dart';
 
@@ -265,5 +266,22 @@ void main() {
       tester,
     ).read(localeControllerProvider.notifier).choose(const Locale('en'));
     expect(profile.sent, ['en']);
+  });
+
+  testWidgets('a demo user on the sample data sends no PATCH', (tester) async {
+    final profile = await _open(
+      tester,
+      session: fakeSession(isDemo: true, isOnboarded: false),
+    );
+    final container = _container(tester);
+    // A refresh after the PATCH would reset isOnboarded and send the demo
+    // back to /setup/start.
+    container.read(sampleDataProvider.notifier).use();
+    await container
+        .read(localeControllerProvider.notifier)
+        .choose(const Locale('en'));
+    await tester.pumpAndSettle();
+    expect(profile.sent, isEmpty);
+    expect(await const FlutterSecureStorage().read(key: 'locale'), 'en');
   });
 }

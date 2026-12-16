@@ -1004,6 +1004,12 @@ abstract class AppLocalizations {
   /// **'A Budget is larger than the Free Funds of its Pocket. Lower an amount and save again.'**
   String get reviewErrorFunds;
 
+  /// No description provided for @reviewErrorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Two Wallets, Pockets or Budgets share a name. Change one of the names and save again.'**
+  String get reviewErrorName;
+
   /// No description provided for @reviewErrorInvalid.
   ///
   /// In en, this message translates to:

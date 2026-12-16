@@ -398,11 +398,14 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
     final amount = parseMoney(_amount!.text, _currency);
     final day = _bill ? int.tryParse(_day.text) : null;
     String money(int minor) => formatMoney(minor, _currency, l10n.localeName);
-    // Preset names are taken: the cards tell budgets apart by name.
+    // Preset names are taken: the cards tell budgets apart by name. So is
+    // Free Funds: the server's system Budget is called Dana Bebas.
     final taken =
         widget.preset == null &&
         [
           for (final p in _presets(l10n)) p.name,
+          l10n.freeFunds,
+          'Dana Bebas',
           for (final b in draft.budgets)
             if (b.leafId == leaf.id && b.id != old?.id) b.name,
         ].any((n) => n.toLowerCase() == name.toLowerCase());

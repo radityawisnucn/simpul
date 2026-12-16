@@ -4,43 +4,35 @@ import '../../../core/idempotency_key.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../domain/setup_draft.dart';
 
+typedef SetupAttempt = ({String key, DateTime now, String locale});
+
 /// Holds the draft for the signed-in user; another user starts empty.
 class SetupController extends Notifier<SetupDraft> {
   var _ids = 0;
-  String? _attemptKey;
-  DateTime? _attemptNow;
+  SetupAttempt? _attempt;
 
   @override
   SetupDraft build() {
     ref.watch(sessionControllerProvider.select((s) => s.value?.id));
-    _attemptKey = null;
-    _attemptNow = null;
+    _attempt = null;
     return const SetupDraft();
   }
 
   /// Every change goes through a rule on [SetupDraft].
   void apply(SetupDraft Function(SetupDraft draft) change) {
-    _attemptKey = null;
-    _attemptNow = null;
+    _attempt = null;
     state = change(state);
   }
 
-  /// The `Idempotency-Key` of saving this draft: the same until the draft
-  /// changes, so a retry after a timeout replays instead of saving twice.
-  String get attemptKey {
-    if (_attemptKey == null) {
-      _attemptKey = newIdempotencyKey();
-      _attemptNow = DateTime.now();
-    }
-    return _attemptKey!;
-  }
-
-  /// The clock of this attempt: the request body (income date) is built from
-  /// it, so a retry after midnight sends the same body under the same key.
-  DateTime get attemptNow {
-    attemptKey;
-    return _attemptNow!;
-  }
+  /// What saving this draft sends besides the draft: the `Idempotency-Key`,
+  /// the clock (income date) and the language, fixed by the first call until
+  /// the draft changes. A retry after a timeout, past midnight or after a
+  /// language switch sends the same body under the same key and replays.
+  SetupAttempt attempt(String locale) => _attempt ??= (
+    key: newIdempotencyKey(),
+    now: DateTime.now(),
+    locale: locale,
+  );
 
   String newId() => 'd${_ids++}';
 }

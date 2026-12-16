@@ -117,6 +117,34 @@ void main() {
     expect(find.byType(DoneScreen), findsOneWidget);
   });
 
+  testWidgets('a taken name asks for an edit, not a retry', (tester) async {
+    await _open(tester);
+    _repo.script = (n) async {
+      if (n == 1) throw problemError(409, 'NAME_TAKEN');
+    };
+
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(ReviewScreen), findsOneWidget);
+    expect(find.textContaining('Ganti salah satu nama'), findsOneWidget);
+    expect(byId(SemanticsIds.setupReviewRetryButton), findsNothing);
+    expect(find.text('Simpan dan mulai'), findsOneWidget);
+  });
+
+  testWidgets('a retry sends the body of the first attempt', (tester) async {
+    await _open(tester);
+    final controller = _container.read(setupControllerProvider.notifier);
+    final first = controller.attempt('id');
+    // A language switch between the timeout and the retry: same key, so the
+    // same body, or the server answers 422 IDEMPOTENCY_KEY_REUSED.
+    expect(controller.attempt('en'), first);
+
+    controller.apply((d) => d);
+    final next = controller.attempt('en');
+    expect(next.locale, 'en');
+    expect(next.key, isNot(first.key));
+  });
+
   testWidgets('a changed draft gets a new key', (tester) async {
     await _open(tester);
     _repo.script = (n) async {

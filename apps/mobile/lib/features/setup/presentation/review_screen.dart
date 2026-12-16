@@ -30,9 +30,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     if (_sending) return;
     final draft = ref.read(setupControllerProvider);
     final controller = ref.read(setupControllerProvider.notifier);
-    final key = controller.attemptKey;
-    final now = controller.attemptNow;
-    final locale = Localizations.localeOf(context).languageCode;
+    final attempt = controller.attempt(
+      Localizations.localeOf(context).languageCode,
+    );
     setState(() {
       _sending = true;
       _error = null;
@@ -40,7 +40,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     try {
       await ref
           .read(onboardingRepositoryProvider)
-          .complete(draft, locale: locale, idempotencyKey: key, now: now);
+          .complete(
+            draft,
+            locale: attempt.locale,
+            idempotencyKey: attempt.key,
+            now: attempt.now,
+          );
     } catch (e) {
       // Whatever it was, the button must come back. The server already
       // having this setup is the same outcome as a success.
@@ -66,16 +71,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final text = theme.textTheme;
     final draft = ref.watch(setupControllerProvider);
     final code = _error == null ? null : problemCode(_error!);
-    // Only an edit fixes these two, so the button stays "Save and start".
+    // Only an edit fixes these, so the button stays "Save and start".
     final failed =
         _error != null &&
         code != 'LIMIT_REACHED' &&
-        code != 'INSUFFICIENT_FUNDS';
+        code != 'INSUFFICIENT_FUNDS' &&
+        code != 'NAME_TAKEN';
     final errorText = _error == null
         ? null
         : switch (code) {
             'LIMIT_REACHED' => l10n.reviewErrorLimit,
             'INSUFFICIENT_FUNDS' => l10n.reviewErrorFunds,
+            'NAME_TAKEN' => l10n.reviewErrorName,
             'VALIDATION_FAILED' => l10n.reviewErrorInvalid,
             _ => l10n.errorGeneric,
           };

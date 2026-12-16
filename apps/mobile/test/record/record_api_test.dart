@@ -276,6 +276,46 @@ void main() {
     });
   });
 
+  testWidgets('Home sums this session\'s income and spending (D-75 item 7)', (
+    tester,
+  ) async {
+    await signedIn(tester);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, '${SemanticsIds.addKindItem}.income');
+    await type(tester, '100 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
+    await type(tester, '25 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+    await tapId(tester, SemanticsIds.navHomeTab);
+
+    expect(find.text('Rp 100.000'), findsOneWidget);
+    expect(find.text('Rp 25.000'), findsOneWidget);
+    expect(find.text('25%'), findsOneWidget, reason: 'spent of income');
+  });
+
+  test('session flows count base-currency income and expenses only', () {
+    ActivityRecord r(ActivityKind kind, int amount, [String cur = 'IDR']) =>
+        ActivityRecord(
+          kind: kind,
+          amountMinor: amount,
+          currency: cur,
+          occurredAt: DateTime.now(),
+        );
+    final flows = sessionFlows([
+      r(ActivityKind.income, 100000),
+      r(ActivityKind.income, 500, 'USD'),
+      r(ActivityKind.expense, 25000),
+      r(ActivityKind.expense, 300, 'USD'),
+      r(ActivityKind.transferBudgets, 7000),
+      r(ActivityKind.transferAccounts, 9000),
+    ], 'IDR');
+
+    expect(flows, (spentMinor: 25000, incomeMinor: 100000));
+  });
+
   testWidgets('sample mode posts nothing to the API', (tester) async {
     final (money, container) = await signedIn(
       tester,

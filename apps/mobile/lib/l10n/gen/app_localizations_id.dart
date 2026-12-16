@@ -505,6 +505,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Ada budget yang lebih besar dari Dana Bebas pocket-nya. Kecilkan jumlahnya lalu simpan lagi.';
 
   @override
+  String get reviewErrorName =>
+      'Ada dua wallet, pocket, atau budget dengan nama yang sama. Ganti salah satu nama lalu simpan lagi.';
+
+  @override
   String get reviewErrorInvalid =>
       'Ada isian di setup ini yang tidak valid. Periksa nama dan jumlahnya, lalu coba lagi.';
 

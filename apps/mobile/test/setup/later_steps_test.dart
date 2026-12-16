@@ -344,6 +344,10 @@ void main() {
     await _type(tester, name, 'makan');
     await _tap(tester, save);
     expect(find.text('Nama ini sudah dipakai.'), findsOneWidget);
+    // The server's Free Funds envelope already has this name (NAME_TAKEN).
+    await _type(tester, name, 'dana BEBAS');
+    await _tap(tester, save);
+    expect(find.text('Nama ini sudah dipakai.'), findsOneWidget);
     await _type(tester, name, 'Kos');
     await _tap(tester, save);
     final custom = _draft().budgets.last;

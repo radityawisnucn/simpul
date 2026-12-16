@@ -7,7 +7,7 @@ class OnboardingCall {
   final SetupDraft draft;
   final String locale;
   final String key;
-  final DateTime? now;
+  final DateTime now;
 }
 
 class FakeOnboardingRepository implements OnboardingRepository {
@@ -19,7 +19,7 @@ class FakeOnboardingRepository implements OnboardingRepository {
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
-    DateTime? now,
+    required DateTime now,
   }) {
     calls.add(OnboardingCall(draft, locale, idempotencyKey, now));
     return script(calls.length);

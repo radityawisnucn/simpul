@@ -512,6 +512,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'A Budget is larger than the Free Funds of its Pocket. Lower an amount and save again.';
 
   @override
+  String get reviewErrorName =>
+      'Two Wallets, Pockets or Budgets share a name. Change one of the names and save again.';
+
+  @override
   String get reviewErrorInvalid =>
       'Something in this setup is not valid. Check the names and amounts, then try again.';
 

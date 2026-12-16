@@ -68,6 +68,8 @@ final _draft = SetupDraft(
   ],
 );
 
+final _now = DateTime(2026, 12, 15);
+
 Object? _json(OnboardingComplete r) =>
     standardSerializers.serializeWith(OnboardingComplete.serializer, r);
 
@@ -235,7 +237,8 @@ void main() {
       budgets: budgets,
     );
     String kind(SetupDraft d) =>
-        (((_json(buildCompleteRequest(d, locale: 'id')) as Map)['envelopes']
+        (((_json(buildCompleteRequest(d, locale: 'id', now: _now))
+                            as Map)['envelopes']
                         as List)
                     .single
                 as Map)['kind']
@@ -249,7 +252,13 @@ void main() {
 
   test('the language code picks id or en and never throws', () {
     String locale(String code) =>
-        ((_json(buildCompleteRequest(const SetupDraft(), locale: code))
+        ((_json(
+                      buildCompleteRequest(
+                        const SetupDraft(),
+                        locale: code,
+                        now: _now,
+                      ),
+                    )
                     as Map)['profile']
                 as Map)['locale']
             as String;
@@ -291,6 +300,7 @@ void main() {
       _draft,
       locale: 'id',
       idempotencyKey: '11111111-1111-4111-8111-111111111111',
+      now: _now,
     );
 
     final sent = adapter.requests.single;
@@ -355,6 +365,7 @@ void main() {
         _draft,
         locale: 'id',
         idempotencyKey: '11111111-1111-4111-8111-111111111111',
+        now: _now,
       ),
       throwsA(isA<DioException>()),
     );
