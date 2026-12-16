@@ -24,9 +24,8 @@ Terakhir diperbarui: 2026-12-16 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 7. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
 8. Buka PR TKT-11 setelah PR #14 di-merge.
 9. Owner mereview D-73 (default TKT-11) di PR TKT-11.
-10. Owner mereview D-75 (default TKT-07) dan daftar review di bagian "TKT-07 backend" dan "Sambungan API mobile" di bawah.
+10. D-75 (default TKT-07) sudah disetujui owner 2026-12-16; yang tersisa hanya review kode baris demi baris di bagian "TKT-07 backend" dan "Sambungan API mobile" di bawah.
 11. Buka PR untuk branch `tkt-07-connect-api` setelah #13 sampai #16 di-merge (branch ini bertumpu pada #16).
-12. Jawab pertanyaan keypad USD (D-75 nomor 8): digit yang diketik dibaca sebagai satuan minor, jadi "5" menjadi $0,05.
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
@@ -218,7 +217,7 @@ Ditunda dengan sengaja:
 
 ## TKT-07 backend: yang perlu kamu review, dan yang ditunda
 
-Branch `tkt-07-connect-api` (dari `tkt-14-home-ui`, bertumpu pada PR #16; belum ada PR). Isinya: backend onboarding (`GET /onboarding/catalog`, `PATCH /me`, `POST /onboarding/complete`) dan, sebagai fase kedua di branch yang sama, penyambungan layar Flutter ke API. Pilihan default ada di D-75 (koreksi kalau tidak cocok). Kontraknya ada di `docs/spec/09-api-contract.md` bagian 9.3 ("TKT-07 builds"); rencananya di `docs/superpowers/plans/2026-12-15-connect-mobile-to-api.md`.
+Branch `tkt-07-connect-api` (dari `tkt-14-home-ui`, bertumpu pada PR #16; belum ada PR). Isinya: backend onboarding (`GET /onboarding/catalog`, `PATCH /me`, `POST /onboarding/complete`) dan, sebagai fase kedua di branch yang sama, penyambungan layar Flutter ke API. Pilihan default ada di D-75 (disetujui owner 2026-12-16). Kontraknya ada di `docs/spec/09-api-contract.md` bagian 9.3 ("TKT-07 builds"); rencananya di `docs/superpowers/plans/2026-12-15-connect-mobile-to-api.md`.
 
 Review baris demi baris:
 
@@ -236,7 +235,7 @@ Yang perlu kamu tahu:
 - `POST /onboarding/complete` wajib `Idempotency-Key`. Kunci yang sudah tersimpan dijawab dulu (replay 201 walau user sudah onboarded); kunci baru setelah sukses adalah 409 `ONBOARDING_ALREADY_COMPLETED`.
 - `assets` dan `recurringItems` harus kosong (400 `NOT_ALLOWED`): hari jatuh tempo Bill belum disimpan sampai TKT-16 (D-75 nomor 2).
 - Wizard tidak mengirim `timezone`; server memakai `Asia/Jakarta` (D-75 nomor 5).
-- Keypad nominal memperlakukan digit sebagai satuan minor; untuk USD "5" menjadi $0,05. Dibiarkan dan diangkat ke kamu (D-75 nomor 8).
+- Keypad nominal memperlakukan digit sebagai satuan minor; untuk USD "5" menjadi $0,05. Owner memutuskan 2026-12-16: dibiarkan, diperbaiki di tiket berikutnya (D-75 nomor 8).
 
 Ditunda dengan sengaja:
 
@@ -252,7 +251,7 @@ Ditunda dengan sengaja:
 
 ## Sambungan API mobile: yang perlu kamu review, dan yang ditunda
 
-Branch `tkt-07-connect-api`, fase kedua (bertumpu pada PR #16). Rencana: `docs/superpowers/plans/2026-12-15-connect-mobile-to-api.md`. Pilihan default ada di D-75 (koreksi kalau tidak cocok).
+Branch `tkt-07-connect-api`, fase kedua (bertumpu pada PR #16). Rencana: `docs/superpowers/plans/2026-12-15-connect-mobile-to-api.md`. Pilihan default ada di D-75 (disetujui owner 2026-12-16).
 
 Sudah tersambung:
 
@@ -267,11 +266,13 @@ Belum tersambung, dan alasannya:
 | Hal | Menunggu | Alasan |
 | --- | --- | --- |
 | Activity dan daftar tiga terakhir | TKT-13 | Belum ada endpoint riwayat; sementara hanya yang dicatat di sesi berjalan, tampilan saja (D-75 nomor 7) |
-| Angka Spent dan Income di Home | TKT-14 (backend) | Butuh budget engine; sementara sama seperti di atas |
+| Angka Spent dan Income di Home dari server | TKT-14 (backend) | Butuh budget engine; sementara dihitung dari catatan sesi berjalan dalam mata uang dasar (pengeluaran dan pemasukan, transfer tidak dihitung; D-75 nomor 7) |
 | Data contoh untuk user demo | TKT-31 | Pilihan "data contoh" tetap in-memory tanpa panggilan server (D-75 nomor 6) |
 | Hari jatuh tempo Bill | TKT-16 | Tabel `recurring_items` belum ada; `recurringItems` dikirim kosong (D-75 nomor 2) |
-| Keypad USD | Keputusan owner | Digit yang diketik adalah satuan minor, jadi "5" menjadi $0,05; FR-TXN-12 tidak mengaturnya (D-75 nomor 8) |
-| 2 + N request per load | `GET /budget/current` (TKT-14 backend) | `load()` meminta akun, Budget, lalu sel per Budget karena endpoint daftar tidak membawa sel (D-75 nomor 10) |
+| Keypad USD | Backlog, tiket berikutnya (owner 2026-12-16) | Digit yang diketik adalah satuan minor, jadi "5" menjadi $0,05; FR-TXN-12 tidak mengaturnya; owner memutuskan membiarkannya dulu (D-75 nomor 8) |
+| 2 + N request per load | `GET /budget/current` (TKT-14 backend) | `load()` meminta akun, Budget, lalu satu `GET /accounts/{id}` per Wallet utama yang di-budget, karena endpoint daftar tidak membawa sel (D-75 nomor 10) |
+| Muat ulang uang saat aplikasi kembali aktif (lifecycle resume) | Backlog | Sekarang data uang hanya dimuat saat layar dibuka, login, atau setelah mencatat |
+| `ErrInvalidAllocation` dipetakan ke 400 | Saat ada pemanggil kedua `ledger.Allocate` | Sekarang hanya onboarding yang memanggilnya dan `validate` sudah menolak alokasi tidak sah lebih dulu |
 | Nama institusi berbahasa lokal | Catalog dengan nama terlokalisasi | Nama kas "Tunai" sama di kedua sisi (daftar Flutter dan `catalog.json`), jadi masih teks tetap yang terlihat user; ditunda |
 
 Review baris demi baris:
