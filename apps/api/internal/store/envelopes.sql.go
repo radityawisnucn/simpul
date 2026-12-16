@@ -308,7 +308,8 @@ type ListNetSinceRow struct {
 	NetMinor   int64
 }
 
-// BR-29: net movement per Budget since a local day, on the same accounts as ListCells.
+// BR-29: net movement per Budget since a local day. No account filter on purpose: money moved
+// out of an archived account still counts (archiving requires zero cells).
 func (q *Queries) ListNetSince(ctx context.Context, arg ListNetSinceParams) ([]ListNetSinceRow, error) {
 	rows, err := q.db.Query(ctx, listNetSince,
 		arg.UserID,

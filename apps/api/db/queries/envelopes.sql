@@ -66,7 +66,8 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.envelope_id = ANY(sqlc.arg('envelope
   AND COALESCE(o.type, j.type) = 'EXPENSE'
 GROUP BY 1, 2;
 
--- BR-29: net movement per Budget since a local day, on the same accounts as ListCells.
+-- BR-29: net movement per Budget since a local day. No account filter on purpose: money moved
+-- out of an archived account still counts (archiving requires zero cells).
 -- name: ListNetSince :many
 SELECT p.envelope_id::uuid AS envelope_id, sum(p.amount_minor)::bigint AS net_minor
 FROM postings p
