@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`; TKT-11 selesai di PR #15; UI mobile di PR #16; backend TKT-07 di branch `tkt-07-connect-api`).
+Terakhir diperbarui: 2026-12-16 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`; TKT-11 selesai di PR #15; UI mobile di PR #16; backend dan penyambungan mobile TKT-07 selesai di branch `tkt-07-connect-api`, bertumpu pada #16).
 
 ## Status
 
@@ -9,7 +9,7 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 | Spec v1.0 | Frozen, dengan update v1.1 dari ADR-0017 s.d. 0021. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
 | ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). 0018 dan 0019 Accepted (D-71, owner 2026-12-11; di-merge lewat PR #12 pada 2026-12-15). 0014 tetap ada di branch `tkt-00-design-system`; PR #4 ditutup tanpa merge pada 2026-12-15. |
 | Kode di `main` | TKT-01 sampai TKT-06 dan TKT-08 (PR #11: accounts dengan Wallet dan Pocket), fix auto-link Google (PR #7), docs product flow (PR #8). Semua sudah di-merge. |
-| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #13 `tkt-09-envelopes` (TKT-09). #14 `tkt-10-ledger-core` (TKT-10, ledger, bertumpu pada #13). #15 `tkt-11-transfers` (TKT-11, bertumpu pada #14). #16 `tkt-14-home-ui` (UI mobile mengikuti FigCraft, layar setup dan tab dengan data in-memory, tombol bahasa; belum terhubung ke API). Branch `tkt-07-connect-api` (belum ada PR) bertumpu pada #16: backend TKT-07 (catalog, `PATCH /me`, `POST /onboarding/complete`) sudah selesai, penyambungan Flutter ke API adalah fase kedua di branch yang sama. PR #12 sudah di-merge dan PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). |
+| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #13 `tkt-09-envelopes` (TKT-09). #14 `tkt-10-ledger-core` (TKT-10, ledger, bertumpu pada #13). #15 `tkt-11-transfers` (TKT-11, bertumpu pada #14). #16 `tkt-14-home-ui` (UI mobile mengikuti FigCraft, layar setup dan tab dengan data in-memory, tombol bahasa; belum terhubung ke API). Branch `tkt-07-connect-api` (belum ada PR) bertumpu pada #16 (jadi PR ini baru bisa dibuka setelah #13 sampai #16 di-merge): backend TKT-07 (catalog, `PATCH /me`, `POST /onboarding/complete`) dan penyambungan Flutter ke API sudah selesai di branch ini. PR #12 sudah di-merge dan PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). |
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
 
@@ -24,7 +24,9 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 7. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
 8. Buka PR TKT-11 setelah PR #14 di-merge.
 9. Owner mereview D-73 (default TKT-11) di PR TKT-11.
-10. Owner mereview D-75 (default TKT-07) dan daftar review di bagian "TKT-07 backend" di bawah.
+10. Owner mereview D-75 (default TKT-07) dan daftar review di bagian "TKT-07 backend" dan "Sambungan API mobile" di bawah.
+11. Buka PR untuk branch `tkt-07-connect-api` setelah #13 sampai #16 di-merge (branch ini bertumpu pada #16).
+12. Jawab pertanyaan keypad USD (D-75 nomor 8): digit yang diketik dibaca sebagai satuan minor, jadi "5" menjadi $0,05.
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
@@ -247,6 +249,38 @@ Ditunda dengan sengaja:
 | Angka belanja dan pemasukan Home, Activity, daftar tiga terakhir dari server | TKT-13 dan TKT-14 | Sementara hanya sesi berjalan, tampilan saja (D-75 nomor 7) |
 | Data contoh untuk user demo | TKT-31 | Sementara tetap in-memory tanpa panggilan server (D-75 nomor 6) |
 | `PATCH /me` untuk rasio dan "show ratio card" | tiket yang membuat fiturnya | Belum ada kolom yang dipakai layar |
+
+## Sambungan API mobile: yang perlu kamu review, dan yang ditunda
+
+Branch `tkt-07-connect-api`, fase kedua (bertumpu pada PR #16). Rencana: `docs/superpowers/plans/2026-12-15-connect-mobile-to-api.md`. Pilihan default ada di D-75 (koreksi kalau tidak cocok).
+
+Sudah tersambung:
+
+- Wizard setup selesai lewat `POST /onboarding/complete` (satu `Idempotency-Key` per percobaan konfirmasi).
+- Home, Wallet, dan Budget membaca server (daftar Wallet dan Pocket, Budget, sel).
+- Catat dan Transfer menulis ke ledger (`POST /journals/income`, `/journals/expense`, `/transfers/envelope`, `/transfers/account`).
+- Bahasa pilihan disimpan di akun (`PATCH /me`).
+- Tes `apps/mobile/test/setup/catalog_parity_test.dart` gagal kalau daftar institusi di `institutions.dart` dan `apps/api/internal/catalog/catalog.json` berbeda (kode, nama, tipe, mata uang, budgeted, urutan) atau ada kode ganda. Daftar Flutter tetap lokal karena memuat gambar kartu dan warna (D-75 nomor 1).
+
+Belum tersambung, dan alasannya:
+
+| Hal | Menunggu | Alasan |
+| --- | --- | --- |
+| Activity dan daftar tiga terakhir | TKT-13 | Belum ada endpoint riwayat; sementara hanya yang dicatat di sesi berjalan, tampilan saja (D-75 nomor 7) |
+| Angka Spent dan Income di Home | TKT-14 (backend) | Butuh budget engine; sementara sama seperti di atas |
+| Data contoh untuk user demo | TKT-31 | Pilihan "data contoh" tetap in-memory tanpa panggilan server (D-75 nomor 6) |
+| Hari jatuh tempo Bill | TKT-16 | Tabel `recurring_items` belum ada; `recurringItems` dikirim kosong (D-75 nomor 2) |
+| Keypad USD | Keputusan owner | Digit yang diketik adalah satuan minor, jadi "5" menjadi $0,05; FR-TXN-12 tidak mengaturnya (D-75 nomor 8) |
+| 2 + N request per load | `GET /budget/current` (TKT-14 backend) | `load()` meminta akun, Budget, lalu sel per Budget karena endpoint daftar tidak membawa sel (D-75 nomor 10) |
+| Nama institusi berbahasa lokal | Catalog dengan nama terlokalisasi | Nama kas "Tunai" sama di kedua sisi (daftar Flutter dan `catalog.json`), jadi masih teks tetap yang terlihat user; ditunda |
+
+Review baris demi baris:
+
+- `apps/mobile/lib/features/money/data/` (`money_repository.dart`, `money_mapper.dart`) dan `apps/mobile/lib/features/setup/data/` (`onboarding_repository.dart`): pemetaan DTO ke tampilan, aturan jumlah Budget gabungan (Limit dan target Saving adalah JUMLAH nominal tiap leaf, alokasi tetap per leaf; D-75 nomor 3), dan pemetaan draft wizard ke request complete.
+- `JournalAttempt` (`apps/mobile/lib/features/record/presentation/journal_attempt.dart`): satu `Idempotency-Key` dan satu `occurredAt` per percobaan, dipakai ulang sampai berhasil atau request berubah, supaya retry setelah timeout (atau refresh token) di-replay server dan tidak mencatat dua kali.
+- Perilaku idempotency dan replay: kunci yang sama dengan body sama menjawab 201 yang pertama; body lain 422 `IDEMPOTENCY_KEY_REUSED`; kunci baru setelah onboarding sukses 409 `ONBOARDING_ALREADY_COMPLETED`.
+- `serverMoneyProvider` (`apps/mobile/lib/features/money_view/money_view_provider.dart`): family `autoDispose` per user id; nilai lama tetap terbaca saat reload dan saat gagal, tidak pernah data user lain, dan login ulang memuat baru.
+- Aturan prioritas bahasa (`apps/mobile/lib/app/locale_controller.dart`): pilihan di perangkat, lalu bahasa akun setelah login, lalu bahasa perangkat. Bahasa akun tidak pernah ditulis ke perangkat. Memilih di Settings menyimpan ke perangkat dan ke akun; PATCH yang berhasil tidak dibatalkan oleh refresh sesi.
 
 ## Lingkungan lokal (Mac owner)
 
