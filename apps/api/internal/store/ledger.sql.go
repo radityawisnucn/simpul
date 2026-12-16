@@ -99,6 +99,34 @@ func (q *Queries) GetFreeFundsID(ctx context.Context, userID uuid.UUID) (uuid.UU
 	return id, err
 }
 
+const getJournal = `-- name: GetJournal :one
+SELECT id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at FROM journal_entries WHERE user_id = $1 AND id = $2
+`
+
+type GetJournalParams struct {
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+func (q *Queries) GetJournal(ctx context.Context, arg GetJournalParams) (JournalEntry, error) {
+	row := q.db.QueryRow(ctx, getJournal, arg.UserID, arg.ID)
+	var i JournalEntry
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Type,
+		&i.OccurredAt,
+		&i.Note,
+		&i.Source,
+		&i.FxRate,
+		&i.ReversalOf,
+		&i.AmendsID,
+		&i.ReversedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const insertJournal = `-- name: InsertJournal :one
 INSERT INTO journal_entries (user_id, type, occurred_at, note)
 VALUES ($1, $2, $3, $4)
@@ -176,6 +204,43 @@ func (q *Queries) InsertPosting(ctx context.Context, arg InsertPostingParams) (P
 	return i, err
 }
 
+const listCorrections = `-- name: ListCorrections :many
+SELECT id, reversal_of, amends_id FROM journal_entries
+WHERE user_id = $1 AND (reversal_of = $2::uuid OR amends_id = $2::uuid)
+`
+
+type ListCorrectionsParams struct {
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+type ListCorrectionsRow struct {
+	ID         uuid.UUID
+	ReversalOf *uuid.UUID
+	AmendsID   *uuid.UUID
+}
+
+// The reversal and the replacement of one journal (both columns are unique, so two rows at most).
+func (q *Queries) ListCorrections(ctx context.Context, arg ListCorrectionsParams) ([]ListCorrectionsRow, error) {
+	rows, err := q.db.Query(ctx, listCorrections, arg.UserID, arg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCorrectionsRow
+	for rows.Next() {
+		var i ListCorrectionsRow
+		if err := rows.Scan(&i.ID, &i.ReversalOf, &i.AmendsID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNonZeroCells = `-- name: ListNonZeroCells :many
 SELECT envelope_id, balance_minor FROM account_envelope_balances
 WHERE user_id = $1 AND account_id = $2 AND balance_minor <> 0
@@ -202,6 +267,44 @@ func (q *Queries) ListNonZeroCells(ctx context.Context, arg ListNonZeroCellsPara
 	for rows.Next() {
 		var i ListNonZeroCellsRow
 		if err := rows.Scan(&i.EnvelopeID, &i.BalanceMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPostings = `-- name: ListPostings :many
+SELECT id, journal_id, user_id, account_id, envelope_id, amount_minor, currency, occurred_at FROM postings WHERE user_id = $1 AND journal_id = $2 ORDER BY id
+`
+
+type ListPostingsParams struct {
+	UserID    uuid.UUID
+	JournalID uuid.UUID
+}
+
+func (q *Queries) ListPostings(ctx context.Context, arg ListPostingsParams) ([]Posting, error) {
+	rows, err := q.db.Query(ctx, listPostings, arg.UserID, arg.JournalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Posting
+	for rows.Next() {
+		var i Posting
+		if err := rows.Scan(
+			&i.ID,
+			&i.JournalID,
+			&i.UserID,
+			&i.AccountID,
+			&i.EnvelopeID,
+			&i.AmountMinor,
+			&i.Currency,
+			&i.OccurredAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

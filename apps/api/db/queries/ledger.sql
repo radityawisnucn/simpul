@@ -45,3 +45,14 @@ ORDER BY balance_minor, envelope_id;
 
 -- name: CountJournals :one
 SELECT count(*) FROM journal_entries WHERE user_id = $1;
+
+-- name: GetJournal :one
+SELECT * FROM journal_entries WHERE user_id = $1 AND id = $2;
+
+-- name: ListPostings :many
+SELECT * FROM postings WHERE user_id = $1 AND journal_id = $2 ORDER BY id;
+
+-- The reversal and the replacement of one journal (both columns are unique, so two rows at most).
+-- name: ListCorrections :many
+SELECT id, reversal_of, amends_id FROM journal_entries
+WHERE user_id = @user_id AND (reversal_of = @id::uuid OR amends_id = @id::uuid);

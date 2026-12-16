@@ -36,6 +36,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(HealthStatusStatusEnum.serializer)
       ..add(IncomeCreate.serializer)
       ..add(Journal.serializer)
+      ..add(JournalDetail.serializer)
+      ..add(JournalDetailTypeEnum.serializer)
       ..add(JournalPosting.serializer)
       ..add(JournalResult.serializer)
       ..add(JournalResultBalances.serializer)
@@ -110,6 +112,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
           () => ListBuilder<FieldError>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(JournalPosting)]),
+          () => ListBuilder<JournalPosting>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(JournalPosting)]),
           () => ListBuilder<JournalPosting>())

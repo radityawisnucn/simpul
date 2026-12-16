@@ -42,6 +42,7 @@ import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
 import 'package:simpul_api/src/model/income_create.dart';
 import 'package:simpul_api/src/model/journal.dart';
+import 'package:simpul_api/src/model/journal_detail.dart';
 import 'package:simpul_api/src/model/journal_posting.dart';
 import 'package:simpul_api/src/model/journal_result.dart';
 import 'package:simpul_api/src/model/journal_result_balances.dart';
@@ -98,6 +99,7 @@ part 'serializers.g.dart';
   HealthStatus,
   IncomeCreate,
   Journal,
+  JournalDetail,
   JournalPosting,
   JournalResult,
   JournalResultBalances,

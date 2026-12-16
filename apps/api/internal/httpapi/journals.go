@@ -11,23 +11,28 @@ import (
 )
 
 type JournalService interface {
+	Get(ctx context.Context, userID, id uuid.UUID) (ledger.JournalDetail, error)
 	Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EnvelopeTransferInput) (ledger.TransferResult, error)
 	AccountTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.AccountTransferInput) (ledger.TransferResult, error)
 }
 
-func toJournalResult(r ledger.Result) JournalResult {
-	postings := make([]JournalPosting, len(r.Journal.Postings))
-	for i, p := range r.Journal.Postings {
-		postings[i] = JournalPosting{AccountId: p.AccountID, EnvelopeId: p.EnvelopeID, AmountMinor: p.AmountMinor, Currency: Currency(p.Currency)}
+func toPostings(in []ledger.Posting) []JournalPosting {
+	out := make([]JournalPosting, len(in))
+	for i, p := range in {
+		out[i] = JournalPosting{AccountId: p.AccountID, EnvelopeId: p.EnvelopeID, AmountMinor: p.AmountMinor, Currency: Currency(p.Currency)}
 	}
+	return out
+}
+
+func toJournalResult(r ledger.Result) JournalResult {
 	warnings := make([]JournalResultWarnings, len(r.Warnings))
 	for i, w := range r.Warnings {
 		warnings[i] = JournalResultWarnings(w)
 	}
 	out := JournalResult{
-		Journal:  Journal{Id: r.Journal.ID, Type: JournalType(r.Journal.Type), OccurredAt: r.Journal.OccurredAt, Note: r.Journal.Note, Postings: postings},
+		Journal:  Journal{Id: r.Journal.ID, Type: JournalType(r.Journal.Type), OccurredAt: r.Journal.OccurredAt, Note: r.Journal.Note, Postings: toPostings(r.Journal.Postings)},
 		Warnings: warnings,
 	}
 	out.Balances.Account = AccountBalance{Id: r.Account.ID, BalanceMinor: r.Account.BalanceMinor}
@@ -35,6 +40,18 @@ func toJournalResult(r ledger.Result) JournalResult {
 		out.Balances.Cell = &CellBalance{AccountId: r.Cell.AccountID, EnvelopeId: r.Cell.EnvelopeID, BalanceMinor: r.Cell.BalanceMinor}
 	}
 	return out
+}
+
+func (s *server) GetJournal(ctx context.Context, req GetJournalRequestObject) (GetJournalResponseObject, error) {
+	d, err := s.deps.Journals.Get(ctx, userIDFrom(ctx), req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return GetJournal200JSONResponse{Body: JournalDetail{
+		Id: d.ID, Type: JournalDetailType(d.Type), OccurredAt: d.OccurredAt, Note: d.Note, Postings: toPostings(d.Postings),
+		CreatedAt: d.CreatedAt, ReversedAt: d.ReversedAt, ReversalOf: d.ReversalOf, ReversedBy: d.ReversedBy,
+		AmendsId: d.AmendsID, AmendedBy: d.AmendedBy,
+	}}, nil
 }
 
 func (s *server) CreateIncome(ctx context.Context, req CreateIncomeRequestObject) (CreateIncomeResponseObject, error) {

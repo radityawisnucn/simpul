@@ -46,6 +46,7 @@ lib/src/model/google_request.dart
 lib/src/model/health_status.dart
 lib/src/model/income_create.dart
 lib/src/model/journal.dart
+lib/src/model/journal_detail.dart
 lib/src/model/journal_posting.dart
 lib/src/model/journal_result.dart
 lib/src/model/journal_result_balances.dart

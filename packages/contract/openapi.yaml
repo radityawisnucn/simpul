@@ -769,6 +769,35 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
 
+  /journals/{id}:
+    get:
+      tags: [journals]
+      operationId: getJournal
+      summary: One journal with its postings and correction links
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/JournalId"
+      responses:
+        "200":
+          description: Journal
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /journals/income:
     post:
       tags: [journals]
@@ -965,6 +994,13 @@ components:
         type: string
         enum: [web, android]
     AccountId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    JournalId:
       name: id
       in: path
       required: true
@@ -1868,7 +1904,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER]
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
         occurredAt:
           type: string
           format: date-time
@@ -1879,6 +1915,55 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/JournalPosting"
+    JournalDetail:
+      type: object
+      description: A Journal plus its links to the corrections around it (FR-TXN-08).
+      required: [id, type, occurredAt, note, postings, createdAt, reversedAt, reversalOf, reversedBy, amendsId, amendedBy]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
+        occurredAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+          nullable: true
+        postings:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalPosting"
+        createdAt:
+          type: string
+          format: date-time
+        reversedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set once, when the journal is voided or amended.
+        reversalOf:
+          type: string
+          format: uuid
+          nullable: true
+          description: On a REVERSAL, the journal it mirrors.
+        reversedBy:
+          type: string
+          format: uuid
+          nullable: true
+          description: The REVERSAL that mirrors this journal.
+        amendsId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The journal this one replaces.
+        amendedBy:
+          type: string
+          format: uuid
+          nullable: true
+          description: The journal that replaces this one.
     AccountBalance:
       type: object
       required: [id, balanceMinor]
