@@ -16,6 +16,8 @@ class JournalOutcome {
 
 /// The money screens depend on this only. Failures are the generated
 /// client's `DioException`; read them with `problemCode` and `fieldErrors`.
+/// [occurredAt] is part of the body the server hashes with the
+/// `Idempotency-Key`: a retry must send the same instant to replay.
 abstract interface class MoneyRepository {
   Future<MoneyView> load();
 
@@ -23,6 +25,7 @@ abstract interface class MoneyRepository {
     required String accountId,
     required int amountMinor,
     required String idempotencyKey,
+    required DateTime occurredAt,
     String? note,
   });
 
@@ -32,6 +35,7 @@ abstract interface class MoneyRepository {
     String? budgetId,
     required int amountMinor,
     required String idempotencyKey,
+    required DateTime occurredAt,
     String? note,
   });
 
@@ -41,6 +45,7 @@ abstract interface class MoneyRepository {
     required String toBudgetId,
     required int amountMinor,
     required String idempotencyKey,
+    required DateTime occurredAt,
     String? note,
   });
 
@@ -53,6 +58,7 @@ abstract interface class MoneyRepository {
     String? toBudgetId,
     required int amountMinor,
     required String idempotencyKey,
+    required DateTime occurredAt,
     String? note,
   });
 }
@@ -104,6 +110,7 @@ class ApiMoneyRepository implements MoneyRepository {
     required String accountId,
     required int amountMinor,
     required String idempotencyKey,
+    required DateTime occurredAt,
     String? note,
   }) async {
     final response = await _api.getJournalsApi().createIncome(
@@ -112,7 +119,7 @@ class ApiMoneyRepository implements MoneyRepository {
         (b) => b
           ..accountId = accountId
           ..amountMinor = amountMinor
-          ..occurredAt = DateTime.now().toUtc()
+          ..occurredAt = occurredAt.toUtc()
           ..note = note,
       ),
     );
@@ -129,6 +136,7 @@ class ApiMoneyRepository implements MoneyRepository {
     String? budgetId,
     required int amountMinor,
     required String idempotencyKey,
+    required DateTime occurredAt,
     String? note,
   }) async {
     final response = await _api.getJournalsApi().createExpense(
@@ -138,7 +146,7 @@ class ApiMoneyRepository implements MoneyRepository {
           ..accountId = accountId
           ..envelopeId = budgetId
           ..amountMinor = amountMinor
-          ..occurredAt = DateTime.now().toUtc()
+          ..occurredAt = occurredAt.toUtc()
           ..note = note,
       ),
     );
@@ -156,6 +164,7 @@ class ApiMoneyRepository implements MoneyRepository {
     required String toBudgetId,
     required int amountMinor,
     required String idempotencyKey,
+    required DateTime occurredAt,
     String? note,
   }) async {
     final response = await _api.getTransfersApi().createEnvelopeTransfer(
@@ -166,7 +175,7 @@ class ApiMoneyRepository implements MoneyRepository {
           ..fromEnvelopeId = fromBudgetId
           ..toEnvelopeId = toBudgetId
           ..amountMinor = amountMinor
-          ..occurredAt = DateTime.now().toUtc()
+          ..occurredAt = occurredAt.toUtc()
           ..note = note,
       ),
     );
@@ -185,6 +194,7 @@ class ApiMoneyRepository implements MoneyRepository {
     String? toBudgetId,
     required int amountMinor,
     required String idempotencyKey,
+    required DateTime occurredAt,
     String? note,
   }) async {
     final response = await _api.getTransfersApi().createAccountTransfer(
@@ -196,7 +206,7 @@ class ApiMoneyRepository implements MoneyRepository {
           ..toAccountId = toAccountId
           ..toEnvelopeId = toBudgetId
           ..amountMinor = amountMinor
-          ..occurredAt = DateTime.now().toUtc()
+          ..occurredAt = occurredAt.toUtc()
           ..note = note,
       ),
     );

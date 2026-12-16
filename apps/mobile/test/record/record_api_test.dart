@@ -4,11 +4,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/auth/presentation/session_controller.dart';
 import 'package:simpul/features/activity/presentation/session_transactions.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/l10n/gen/app_localizations.dart';
 
 import '../support/fake_auth_repository.dart';
+import '../support/fake_money_repository.dart';
 import '../support/pump_app.dart';
 import 'record_robot.dart';
 import 'server_fixture.dart';
@@ -86,6 +88,7 @@ void main() {
     await tapId(tester, SemanticsIds.addSaveButton);
     expect(money.calls, hasLength(2));
     expect(money.calls[1].key, money.calls[0].key);
+    expect(money.calls[1].at, money.calls[0].at);
   });
 
   testWidgets('a changed amount gets a new key', (tester) async {
@@ -100,6 +103,109 @@ void main() {
     expect(money.calls, hasLength(2));
     expect(money.calls[1].key, isNot(money.calls[0].key));
     expect(money.calls[1].args['amountMinor'], 50000);
+    expect(money.calls[1].at, isNot(money.calls[0].at));
+  });
+
+  Future<FakeMoneyRepository> failOnce(WidgetTester tester) async {
+    final (money, _) = await signedIn(tester);
+    money.journalError = _timeout;
+    await tapId(tester, SemanticsIds.navAddButton);
+    await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+    return money;
+  }
+
+  testWidgets('a changed note gets a new key', (tester) async {
+    final money = await failOnce(tester);
+    await enter(tester, SemanticsIds.addNoteInput, 'Kopi');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    expect(money.calls[1].key, isNot(money.calls[0].key));
+  });
+
+  testWidgets('a changed account gets a new key', (tester) async {
+    final money = await failOnce(tester);
+    await tapId(tester, SemanticsIds.addAccountButton);
+    await tapId(tester, '${SemanticsIds.addAccountOption}.w2.p2');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    expect(money.calls[1].args['accountId'], 'p2');
+    expect(money.calls[1].key, isNot(money.calls[0].key));
+  });
+
+  testWidgets('a changed Budget gets a new key', (tester) async {
+    final money = await failOnce(tester);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    expect(money.calls[1].args['budgetId'], 'e1');
+    expect(money.calls[1].key, isNot(money.calls[0].key));
+  });
+
+  testWidgets('an archived Budget reloads and the message stays', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
+    await type(tester, '5 000');
+    // The reload no longer has the Budget, so the picked place changes.
+    final [a1, ...rest] = serverView.wallets;
+    money
+      ..journalError = problemError(409, 'ARCHIVED')
+      ..view = serverView.copyWith(
+        wallets: [
+          a1.copyWith(
+            balanceMinor: a1.balanceMinor,
+            freeFundsMinor: a1.freeFundsMinor,
+            pockets: a1.pockets,
+            budgets: const [],
+          ),
+          ...rest,
+        ],
+      );
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    expect(money.loads, 2);
+    expect(textIn(SemanticsIds.addBudgetButton, 'Dana Bebas'), findsOneWidget);
+    expect(
+      errorText(tester),
+      'Wallet atau Budget ini sudah diarsipkan. Pilih yang lain.',
+    );
+  });
+
+  testWidgets('a tracking Wallet expense is titled with the Wallet', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addAccountButton);
+    await tapId(tester, '${SemanticsIds.addAccountOption}.t1');
+    await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    expect(money.calls.single.args['accountId'], 't1');
+    expect(find.text('Tunai · Dompet Rp 5.000 disimpan'), findsOneWidget);
+    await tapId(tester, SemanticsIds.navActivityTab);
+    expect(find.text('Tunai · Dompet'), findsNWidgets(2));
+    expect(find.text('Dana Bebas'), findsNothing);
+  });
+
+  testWidgets('a reply after sign-out records nothing', (tester) async {
+    final (money, container) = await signedIn(tester);
+    money.journalGate = Completer();
+    await tapId(tester, SemanticsIds.navAddButton);
+    await type(tester, '5 000');
+    await tapNow(tester, SemanticsIds.addSaveButton);
+    await container.read(sessionControllerProvider.notifier).logout();
+    await tester.pump();
+
+    money.journalGate!.complete();
+    await tester.pumpAndSettle();
+    expect(money.calls, hasLength(1));
+    expect(container.read(sessionActivityProvider), isEmpty);
   });
 
   testWidgets('an unexpected error brings the button back', (tester) async {

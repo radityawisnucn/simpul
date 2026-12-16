@@ -67,6 +67,19 @@ void main() {
     });
   });
 
+  testWidgets('a tracking target gets no Budget', (tester) async {
+    final (money, _) = await signedIn(tester);
+    await _open(tester);
+    await tapId(tester, SemanticsIds.transferToAccountButton);
+    await tapId(tester, '${SemanticsIds.addAccountOption}.t1');
+    await type(tester, '1 000');
+    await tapId(tester, SemanticsIds.transferReviewButton);
+    await tapId(tester, SemanticsIds.transferConfirmButton);
+
+    expect(money.calls.single.args['toAccountId'], 't1');
+    expect(money.calls.single.args['toBudgetId'], isNull);
+  });
+
   testWidgets('a refused transfer stays on the review with a message', (
     tester,
   ) async {

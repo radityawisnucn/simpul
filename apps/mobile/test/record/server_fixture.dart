@@ -15,7 +15,8 @@ const _makan = BudgetView(
   limitMinor: 300000,
 );
 
-/// A Wallet without Pockets (a1) and one with two Pockets (w2: p1, p2).
+/// A Wallet without Pockets (a1), one with two Pockets (w2: p1, p2) and a
+/// tracking Wallet (t1).
 const serverView = MoneyView(
   currency: 'IDR',
   freeFundsId: 'ff',
@@ -57,6 +58,16 @@ const serverView = MoneyView(
           freeFundsMinor: 100000,
         ),
       ],
+    ),
+    WalletView(
+      id: 't1',
+      institutionCode: 'cash',
+      institutionName: 'Tunai',
+      name: 'Dompet',
+      currency: 'IDR',
+      budgeted: false,
+      balanceMinor: 50000,
+      freeFundsMinor: 0,
     ),
   ],
 );

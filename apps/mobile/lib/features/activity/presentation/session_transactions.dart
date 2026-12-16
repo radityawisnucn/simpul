@@ -24,10 +24,7 @@ List<TransactionView> sessionTransactions(
       () {
         final at = r.occurredAt.toLocal();
         final (title, info) = switch (r.kind) {
-          ActivityKind.expense => (
-            r.note ?? r.from!.budget ?? l10n.freeFunds,
-            detail(r.from!),
-          ),
+          ActivityKind.expense => (r.note ?? cell(r.from!), detail(r.from!)),
           ActivityKind.income => (r.note ?? l10n.addIncome, detail(r.to!)),
           ActivityKind.transferBudgets => (
             l10n.transferTitle(cell(r.from!), cell(r.to!)),

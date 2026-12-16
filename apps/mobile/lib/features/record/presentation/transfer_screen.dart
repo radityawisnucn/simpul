@@ -66,7 +66,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
     final free = view.freeFundsId;
     return post(
       (from, to, amount),
-      ActivityRecord(
+      (at) => ActivityRecord(
         kind: sameAccount
             ? ActivityKind.transferBudgets
             : ActivityKind.transferAccounts,
@@ -74,15 +74,16 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         to: side(to),
         amountMinor: amount,
         currency: source.currency,
-        occurredAt: DateTime.now(),
+        occurredAt: at,
       ),
-      (repo, key) => sameAccount
+      (repo, key, at) => sameAccount
           ? repo.transferBudgets(
               accountId: fromId,
               fromBudgetId: from.budget ?? free!,
               toBudgetId: to.budget ?? free!,
               amountMinor: amount,
               idempotencyKey: key,
+              occurredAt: at,
             )
           : repo.transferAccounts(
               fromAccountId: fromId,
@@ -91,6 +92,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               toBudgetId: to.budget ?? (target.budgeted ? free : null),
               amountMinor: amount,
               idempotencyKey: key,
+              occurredAt: at,
             ),
     );
   }
@@ -100,6 +102,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
+    final server = serverMode;
     final accounts = accountsOf(view);
     if (accounts.isEmpty) {
       return SimpulPage(
@@ -227,7 +230,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
                       final messenger = ScaffoldMessenger.of(context);
                       final value = amount!;
                       var saved = l10n.addSaved(l10n.addTransfer, money(value));
-                      if (serverMode) {
+                      if (server) {
                         final outcome = await _post(view, from, to, value);
                         if (outcome == null) return;
                         if (outcome.overspent) {

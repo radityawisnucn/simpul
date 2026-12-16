@@ -44,6 +44,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
+    final server = serverMode;
     final accounts = accountsOf(view);
     if (accounts.isEmpty) {
       return SimpulPage(
@@ -56,7 +57,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     }
 
     final Place? last;
-    if (serverMode) {
+    if (server) {
       final r = ref.watch(sessionActivityProvider).lastOrNull;
       last = (r?.from ?? r?.to)?.place;
     } else {
@@ -88,7 +89,13 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
     final note = _note.text.trim().isEmpty ? null : _note.text.trim();
     final title =
-        note ?? budget?.name ?? (_income ? l10n.addIncome : l10n.freeFunds);
+        note ??
+        budget?.name ??
+        (_income
+            ? l10n.addIncome
+            : account.budgeted
+            ? l10n.freeFunds
+            : account.label);
     final request = (_income, place, value, note);
     final entry = Entry(
       from: _income ? null : place,
@@ -165,7 +172,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 : () async {
                     final messenger = ScaffoldMessenger.of(context);
                     var saved = l10n.addSaved(title, money(value));
-                    if (serverMode) {
+                    if (server) {
                       final side = (
                         place: place,
                         account: account.label,
@@ -175,7 +182,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                       final accountId = account.pocket ?? account.walletId;
                       final outcome = await post(
                         request,
-                        ActivityRecord(
+                        (at) => ActivityRecord(
                           kind: _income
                               ? ActivityKind.income
                               : ActivityKind.expense,
@@ -183,14 +190,15 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                           to: _income ? side : null,
                           amountMinor: value,
                           currency: account.currency,
-                          occurredAt: DateTime.now(),
+                          occurredAt: at,
                           note: note,
                         ),
-                        (repo, key) => _income
+                        (repo, key, at) => _income
                             ? repo.income(
                                 accountId: accountId,
                                 amountMinor: value,
                                 idempotencyKey: key,
+                                occurredAt: at,
                                 note: note,
                               )
                             : repo.expense(
@@ -198,6 +206,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                                 budgetId: budget?.key,
                                 amountMinor: value,
                                 idempotencyKey: key,
+                                occurredAt: at,
                                 note: note,
                               ),
                       );

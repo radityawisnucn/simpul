@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/api_error.dart';
@@ -8,6 +10,7 @@ import '../support/fake_api.dart';
 import '../support/money_fixtures.dart';
 
 const _key = '11111111-1111-4111-8111-111111111111';
+final _at = DateTime.utc(2026, 12, 15, 10);
 
 (ApiMoneyRepository, FakeAdapter) _repo(Reply reply) {
   final api = SimpulApi(basePathOverride: 'http://api.test', interceptors: []);
@@ -134,6 +137,7 @@ void main() {
       amountMinor: 25000,
       idempotencyKey: _key,
       note: 'Kopi',
+      occurredAt: _at,
     );
 
     expect(outcome.overspent, isTrue);
@@ -145,7 +149,7 @@ void main() {
     expect(body['envelopeId'], 'e1');
     expect(body['amountMinor'], 25000);
     expect(body['note'], 'Kopi');
-    expect(body['occurredAt'], matches(r'^\d{4}-\d\d-\d\dT.*Z$'));
+    expect(body['occurredAt'], '2026-12-15T10:00:00.000Z');
   });
 
   test('income without a warning is not overspent', () async {
@@ -157,6 +161,7 @@ void main() {
       accountId: 'p1',
       amountMinor: 7500000,
       idempotencyKey: _key,
+      occurredAt: _at,
     );
 
     expect(outcome.overspent, isFalse);
@@ -181,12 +186,14 @@ void main() {
       toBudgetId: 'e2',
       amountMinor: 1000,
       idempotencyKey: _key,
+      occurredAt: _at,
     );
     final accounts = await repo.transferAccounts(
       fromAccountId: 'p1',
       toAccountId: 'w2',
       amountMinor: 2000,
       idempotencyKey: _key,
+      occurredAt: _at,
     );
 
     expect(between.overspent, isTrue);
@@ -201,5 +208,52 @@ void main() {
     expect((second.data as Map)['fromAccountId'], 'p1');
     expect((second.data as Map).containsKey('fromEnvelopeId'), isFalse);
     expect(second.headers['Idempotency-Key'], _key);
+  });
+
+  test('a retry with the same inputs sends the same bytes', () async {
+    final (repo, adapter) = _repo((r) async {
+      return FakeReply(
+        201,
+        r.path.startsWith('/journals')
+            ? _journalResult([])
+            : transferResult([]),
+      );
+    });
+    // A local time: the body carries it as UTC either way.
+    final at = DateTime(2026, 12, 15, 17, 30);
+
+    for (var i = 0; i < 2; i++) {
+      await repo.income(
+        accountId: 'p1',
+        amountMinor: 1,
+        idempotencyKey: _key,
+        occurredAt: at,
+      );
+      await repo.expense(
+        accountId: 'p1',
+        amountMinor: 1,
+        idempotencyKey: _key,
+        occurredAt: at,
+      );
+      await repo.transferBudgets(
+        accountId: 'p1',
+        fromBudgetId: 'e1',
+        toBudgetId: 'e2',
+        amountMinor: 1,
+        idempotencyKey: _key,
+        occurredAt: at,
+      );
+      await repo.transferAccounts(
+        fromAccountId: 'p1',
+        toAccountId: 'w2',
+        amountMinor: 1,
+        idempotencyKey: _key,
+        occurredAt: at,
+      );
+    }
+
+    final bodies = [for (final r in adapter.requests) jsonEncode(r.data)];
+    expect(bodies.sublist(4), bodies.sublist(0, 4));
+    expect(bodies.first, contains(at.toUtc().toIso8601String()));
   });
 }
