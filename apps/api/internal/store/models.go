@@ -30,6 +30,14 @@ type Account struct {
 	UpdatedAt       time.Time
 }
 
+type AccountEnvelopeBalance struct {
+	AccountID    uuid.UUID
+	EnvelopeID   uuid.UUID
+	UserID       uuid.UUID
+	BalanceMinor int64
+	UpdatedAt    time.Time
+}
+
 type AuditLog struct {
 	ID        int64
 	UserID    *uuid.UUID
@@ -39,6 +47,25 @@ type AuditLog struct {
 	Meta      []byte
 	RequestID *string
 	CreatedAt time.Time
+}
+
+type Envelope struct {
+	ID               uuid.UUID
+	UserID           uuid.UUID
+	Name             string
+	IsSystem         bool
+	Kind             *string
+	Icon             string
+	Color            string
+	BudgetPeriod     string
+	BudgetLimitMinor *int64
+	TargetMinor      *int64
+	TargetDate       pgtype.Date
+	SortOrder        int32
+	IsArchived       bool
+	Version          int64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }
 
 type PasswordResetOtp struct {

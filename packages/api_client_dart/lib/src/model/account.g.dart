@@ -37,6 +37,8 @@ class _$Account extends Account {
   final DateTime createdAt;
   @override
   final BuiltList<Account>? pockets;
+  @override
+  final BuiltList<AccountCell>? cells;
 
   factory _$Account([void Function(AccountBuilder)? updates]) =>
       (AccountBuilder()..update(updates))._build();
@@ -56,7 +58,8 @@ class _$Account extends Account {
       required this.isArchived,
       required this.version,
       required this.createdAt,
-      this.pockets})
+      this.pockets,
+      this.cells})
       : super._();
   @override
   Account rebuild(void Function(AccountBuilder) updates) =>
@@ -83,7 +86,8 @@ class _$Account extends Account {
         isArchived == other.isArchived &&
         version == other.version &&
         createdAt == other.createdAt &&
-        pockets == other.pockets;
+        pockets == other.pockets &&
+        cells == other.cells;
   }
 
   @override
@@ -104,6 +108,7 @@ class _$Account extends Account {
     _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
     _$hash = $jc(_$hash, pockets.hashCode);
+    _$hash = $jc(_$hash, cells.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -125,7 +130,8 @@ class _$Account extends Account {
           ..add('isArchived', isArchived)
           ..add('version', version)
           ..add('createdAt', createdAt)
-          ..add('pockets', pockets))
+          ..add('pockets', pockets)
+          ..add('cells', cells))
         .toString();
   }
 }
@@ -197,6 +203,11 @@ class AccountBuilder implements Builder<Account, AccountBuilder> {
       _$this._pockets ??= ListBuilder<Account>();
   set pockets(ListBuilder<Account>? pockets) => _$this._pockets = pockets;
 
+  ListBuilder<AccountCell>? _cells;
+  ListBuilder<AccountCell> get cells =>
+      _$this._cells ??= ListBuilder<AccountCell>();
+  set cells(ListBuilder<AccountCell>? cells) => _$this._cells = cells;
+
   AccountBuilder() {
     Account._defaults(this);
   }
@@ -219,6 +230,7 @@ class AccountBuilder implements Builder<Account, AccountBuilder> {
       _version = $v.version;
       _createdAt = $v.createdAt;
       _pockets = $v.pockets?.toBuilder();
+      _cells = $v.cells?.toBuilder();
       _$v = null;
     }
     return this;
@@ -267,6 +279,7 @@ class AccountBuilder implements Builder<Account, AccountBuilder> {
             createdAt: BuiltValueNullFieldError.checkNotNull(
                 createdAt, r'Account', 'createdAt'),
             pockets: _pockets?.build(),
+            cells: _cells?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -276,6 +289,8 @@ class AccountBuilder implements Builder<Account, AccountBuilder> {
 
         _$failedField = 'pockets';
         _pockets?.build();
+        _$failedField = 'cells';
+        _cells?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'Account', _$failedField, e.toString());

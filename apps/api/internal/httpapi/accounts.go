@@ -37,6 +37,13 @@ func toAccountDTO(a account.Account) Account {
 		Color: a.Color, SortOrder: a.SortOrder, IsArchived: a.IsArchived,
 		Version: int(a.Version), CreatedAt: a.CreatedAt,
 	}
+	if a.Cells != nil {
+		cells := make([]AccountCell, len(a.Cells))
+		for i, c := range a.Cells {
+			cells[i] = AccountCell{EnvelopeId: c.EnvelopeID, Balance: toMoney(c.Balance)}
+		}
+		out.Cells = &cells
+	}
 	if a.Pockets != nil {
 		pockets := make([]Account, len(a.Pockets))
 		for i, p := range a.Pockets {

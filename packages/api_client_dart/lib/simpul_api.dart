@@ -12,16 +12,25 @@ export 'package:simpul_api/src/model/date.dart';
 
 export 'package:simpul_api/src/api/accounts_api.dart';
 export 'package:simpul_api/src/api/auth_api.dart';
+export 'package:simpul_api/src/api/envelopes_api.dart';
 export 'package:simpul_api/src/api/system_api.dart';
 
 export 'package:simpul_api/src/model/account.dart';
+export 'package:simpul_api/src/model/account_cell.dart';
 export 'package:simpul_api/src/model/account_create.dart';
 export 'package:simpul_api/src/model/account_group.dart';
 export 'package:simpul_api/src/model/account_list.dart';
 export 'package:simpul_api/src/model/account_type.dart';
 export 'package:simpul_api/src/model/account_update.dart';
+export 'package:simpul_api/src/model/budget_period.dart';
 export 'package:simpul_api/src/model/currency.dart';
 export 'package:simpul_api/src/model/delete_account_request.dart';
+export 'package:simpul_api/src/model/envelope.dart';
+export 'package:simpul_api/src/model/envelope_cell.dart';
+export 'package:simpul_api/src/model/envelope_create.dart';
+export 'package:simpul_api/src/model/envelope_kind.dart';
+export 'package:simpul_api/src/model/envelope_list.dart';
+export 'package:simpul_api/src/model/envelope_update.dart';
 export 'package:simpul_api/src/model/field_error.dart';
 export 'package:simpul_api/src/model/google_request.dart';
 export 'package:simpul_api/src/model/health_status.dart';

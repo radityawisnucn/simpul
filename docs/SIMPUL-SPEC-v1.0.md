@@ -1514,7 +1514,7 @@ erDiagram
 
 UUID primary keys (`gen_random_uuid()`), except `postings` and `audit_log` (bigint identity). `timestamptz` in UTC. Money columns end in `_minor` and are `bigint`. Decimals are `numeric(p,s)`. Every user-owned table has `user_id` with `ON DELETE CASCADE`, and every query filters by it. Names in snake_case; API in camelCase.
 
-### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08); later tables arrive in later migrations)
+### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08), 00005_envelopes (TKT-09: `envelopes` without `default_category_id` until categories exist, `account_envelope_balances`, and the trigger `users_free_funds` that gives every new user Free Funds); later tables arrive in later migrations)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS citext;
@@ -1916,13 +1916,13 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | POST /onboarding/complete | atomic setup | user | yes |
 | GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
 | POST /accounts | create a Wallet or a Pocket (opening balance arrives with TKT-10) | onboarded | no |
-| GET /accounts/{id} | detail (cells arrive with TKT-09, history with TKT-13) | onboarded | no |
+| GET /accounts/{id} | detail with cells (history with TKT-13) | onboarded | no |
 | PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
 | POST /accounts/{id}/archive | archive; a Wallet archives its Pockets too (all balances zero) | onboarded | no |
-| GET /envelopes | list with totals and period figures | onboarded | no |
+| GET /envelopes | list with totals, Free Funds first (period figures with TKT-13) | onboarded | no |
 | POST /envelopes | create | onboarded | no |
-| GET /envelopes/{id} | detail with cells and history summary | onboarded | no |
+| GET /envelopes/{id} | detail with cells (history summary with TKT-13) | onboarded | no |
 | PATCH /envelopes/{id} | update | onboarded | no |
 | POST /envelopes/{id}/archive | archive (all cells zero) | onboarded | no |
 | POST /envelopes/reorder | new order | onboarded | no |
@@ -2006,6 +2006,25 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 ```
 
 ```json
+// GET /envelopes?includeArchived=false   (Bearer, onboarded; 200)
+{ "items": [ { "id": "uuid", "name": "Dana Bebas", "isSystem": true, "kind": null, "icon": "wallet", "color": "#34C759",
+    "budgetPeriod": "NONE", "budgetLimitMinor": null, "targetMinor": null, "targetDate": null, "sortOrder": 0,
+    "isArchived": false, "version": 0, "createdAt": "2026-12-14T10:00:00Z",
+    "total": { "amountMinor": 0, "currency": "IDR" }, "overspent": false } ],
+  "total": { "amountMinor": 0, "currency": "IDR" } }
+// GET /envelopes/{id} adds "cells": [ { "accountId": "uuid", "balance": Money } ] of budgeted, active accounts.
+// GET /accounts/{id} likewise adds "cells": [ { "envelopeId": "uuid", "balance": Money } ] to the account and each Pocket.
+// POST /envelopes   (201 Envelope). budgetPeriod other than NONE needs budgetLimitMinor; targetMinor only on SAVINGS.
+{ "name": "Liburan", "kind": "SAVINGS", "targetMinor": 8000000, "targetDate": "2027-12-01" }
+// Errors: 400 VALIDATION_FAILED, 409 NAME_TAKEN, 409 LIMIT_REACHED (BR-41).
+// Limit and target are 1 to 999,999,999,999 minor units. Target progress is total / targetMinor, computed by the client.
+// PATCH /envelopes/{id}: version required (409 VERSION_CONFLICT). budgetPeriod NONE removes the limit; targetMinor
+// keeps the date and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
+// icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.
+// POST /envelopes/{id}/archive (204). 409 ENVELOPE_NOT_EMPTY if any cell is not zero, SYSTEM_ENVELOPE, ARCHIVED.
+// Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet),
+// spent per period and required contribution (BR-29).
+
 // POST /accounts   (Bearer, onboarded; 201 Account). Not a journal endpoint, so no Idempotency-Key until TKT-10 adds the opening balance.
 // Wallet:
 { "name": "Tabungan", "type": "BANK", "institutionCode": "JAGO", "institutionName": "Bank Jago", "currency": "IDR", "isBudgeted": true, "color": "#1F6FEB" }
@@ -2033,7 +2052,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 // POST /accounts/{id}/archive   (204). 409 ACCOUNT_NOT_EMPTY if the account or any of its Pockets is not zero. Archiving twice: 409 ARCHIVED.
 // Errors on create: 400 VALIDATION_FAILED (field list), 400 CURRENCY_MISMATCH (budgeted but not base currency), 404 NOT_FOUND (parent is not yours or unknown),
 // 409 NAME_TAKEN (Wallet: same institution and name; Pocket: same Wallet and name), 409 LIMIT_REACHED (BR-41), 409 ARCHIVED (parent archived),
-// 409 ACCOUNT_NOT_EMPTY (parent has a balance; turning a funded Wallet into one with Pockets needs the ledger, TKT-10), 403 ONBOARDING_REQUIRED.
+// 409 ACCOUNT_NOT_EMPTY (parent has a balance or a non-zero cell; turning a funded Wallet into one with Pockets needs the ledger, TKT-10), 403 ONBOARDING_REQUIRED.
 ```
 
 ```json
@@ -2135,9 +2154,9 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | 409 | INSUFFICIENT_FUNDS | account would go below zero |
 | 409 | ALREADY_REVERSED | journal reversed before |
 | 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
-| 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells; a Pocket under a Wallet that holds a balance |
+| 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells; a Pocket under a Wallet that holds a balance or non-zero cells |
 | 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |
-| 409 | ARCHIVED | posting to an archived account or envelope |
+| 409 | ARCHIVED | posting to, or changing, an archived account or envelope |
 | 409 | SYSTEM_ENVELOPE | change to Free Funds that is not allowed |
 | 409 | NAME_TAKEN | duplicate active name |
 | 409 | LIMIT_REACHED | per-user limit (BR-41) |

@@ -9,6 +9,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 )
 
 // handlerError maps service errors to stable problem codes (spec 9.4); anything unknown is a 500.
@@ -37,6 +38,20 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusUnauthorized, "OTP_INVALID", "code is wrong or expired")
 		case errors.Is(err, auth.ErrEmailTaken):
 			writeProblem(c, http.StatusConflict, "EMAIL_TAKEN", "email is already registered")
+		case errors.Is(err, envelope.ErrNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "envelope not found")
+		case errors.Is(err, envelope.ErrNameTaken):
+			writeProblem(c, http.StatusConflict, "NAME_TAKEN", "an envelope with this name already exists")
+		case errors.Is(err, envelope.ErrLimitReached):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "envelope limit reached")
+		case errors.Is(err, envelope.ErrVersionConflict):
+			writeProblem(c, http.StatusConflict, "VERSION_CONFLICT", "envelope was changed; reload and retry")
+		case errors.Is(err, envelope.ErrNotEmpty):
+			writeProblem(c, http.StatusConflict, "ENVELOPE_NOT_EMPTY", "envelope still holds money")
+		case errors.Is(err, envelope.ErrArchived):
+			writeProblem(c, http.StatusConflict, "ARCHIVED", "envelope is archived")
+		case errors.Is(err, envelope.ErrSystem):
+			writeProblem(c, http.StatusConflict, "SYSTEM_ENVELOPE", "Free Funds cannot be changed this way")
 		case errors.Is(err, account.ErrNotFound):
 			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "account not found")
 		case errors.Is(err, account.ErrNameTaken):

@@ -1,15 +1,15 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-10 (pindah akun Claude; repo GitHub sama).
+Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup).
 
 ## Status
 
 | Bagian | Status |
 | --- | --- |
 | Spec v1.0 | Frozen, dengan update v1.1 dari ADR-0017 s.d. 0021. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
-| ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). 0018 dan 0019 Accepted (D-71, owner 2026-12-11; PR terpisah). 0014 ada di branch `tkt-00-design-system` (PR #4). |
+| ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). 0018 dan 0019 Accepted (D-71, owner 2026-12-11; di-merge lewat PR #12 pada 2026-12-15). 0014 tetap ada di branch `tkt-00-design-system`; PR #4 ditutup tanpa merge pada 2026-12-15. |
 | Kode di `main` | TKT-01 sampai TKT-06 dan TKT-08 (PR #11: accounts dengan Wallet dan Pocket), fix auto-link Google (PR #7), docs product flow (PR #8). Semua sudah di-merge. |
-| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #4 `tkt-00-design-system` (tokens, gallery; belum berisi Amethyst, dijeda D-51). |
+| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #13 `tkt-09-envelopes` (TKT-09). #14 (TKT-10, ledger). TKT-11 sedang dikerjakan di branch `tkt-11-transfers`. PR #12 sudah di-merge dan PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). |
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
 
@@ -18,7 +18,7 @@ Terakhir diperbarui: 2026-12-10 (pindah akun Claude; repo GitHub sama).
 1. Merge PR #10 setelah dicek owner.
 2. Review TKT-08 baris demi baris (daftar di bagian "TKT-08" di bawah) dan putuskan sisa field skema ADR-0020 (`accounts.card_skin`).
 3. Gambar kartu bank (ADR-0021): sesi lokal di Mac mengumpulkannya ke FigCraft dan `docs/design/figcraft/card-art/`; menyalin ke `apps/mobile/assets/cards/` plus `SOURCES.md` menunggu review owner. Repo harus tetap private selama gambar ada di repo.
-4. PR #4 design system: selaraskan token ke Amethyst `#4A20D8` + netral Batu dari `docs/design/colors/`, lalu merge atau tutup.
+4. PR #4 design system ditutup tanpa merge (2026-12-15). Token Amethyst `#4A20D8` + netral Batu dari `docs/design/colors/` dibangun ulang saat design disetujui owner.
 5. Masih perlu ADR sebelum kode: input suara (voice entry).
 6. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
 7. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
@@ -27,10 +27,12 @@ Terakhir diperbarui: 2026-12-10 (pindah akun Claude; repo GitHub sama).
 
 | Tiket | Isi | Ukuran |
 | --- | --- | --- |
-| **TKT-09** (berikutnya) | Envelopes (Budget) dan cells: Dana Bebas saat registrasi, CRUD, tabel cell, list dengan total | M |
+| TKT-09 | Envelopes (Budget) dan cells: Dana Bebas saat registrasi, CRUD, tabel cell, list dengan total. Sudah dibangun, PR #13 (terbuka) | M |
+| TKT-10 | Ledger dan jurnal. PR #14 (terbuka) | L |
+| TKT-11 | Transfer. Sedang dikerjakan di branch `tkt-11-transfers` | M |
 | TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018; tur produk di TKT-34), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini | L |
 
-TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09. Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
+TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09 (PR #13). Tiket berikutnya setelah PR #13 dan #14 di-merge: TKT-07. Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
 ## Keputusan penting yang perlu diingat
 
@@ -115,6 +117,7 @@ Catatan untuk TKT-10 (urutan kunci):
 - Baris akun dikunci urut naik menurut id. Baris user tidak boleh dikunci setelah baris akun.
 - Pembuatan akun mengunci baris user dengan `LockUserForAccountLimit` (`FOR NO KEY UPDATE`), supaya tidak bentrok dengan `FOR KEY SHARE` dari cek foreign key `user_id`. Sebelumnya `FOR UPDATE`, dan PATCH Wallet (institusi dan `isBudgeted` sekaligus) bisa deadlock dengan pembuatan Pocket. Jangan kembalikan ke `LockUserForUpdate`; kunci itu tetap dipakai auth.
 - Penghapusan akun (`auth/delete.go`: user dulu, lalu cascade ke akun) punya inversi yang sama.
+- Arsip akun dan PATCH yang membawa `isBudgeted` juga mengunci baris user lebih dulu (TKT-09), supaya Pocket yang sedang dibuat tidak lolos dari kunci pohon.
 
 Ditunda dengan sengaja:
 
@@ -126,8 +129,31 @@ Ditunda dengan sengaja:
 | Total gabungan terkonversi (`totals` sekarang per mata uang) | TKT-19 | Butuh kurs |
 | Kode institusi dicek ke katalog | TKT-07 | Katalog belum ada |
 | Mengubah Wallet berisi saldo menjadi Wallet dengan Pocket (saldo pindah dalam satu jurnal) | TKT-10 | Butuh ledger; sementara membuat Pocket di Wallet berisi dijawab 409 |
-| Angka periode akun di header detail (ADR-0018 R5) | tiket setelah TKT-33 (belum dijadwalkan) | ADR-0018 masih Proposed |
+| Angka periode akun di header detail (ADR-0018 R5) | tiket setelah TKT-33 (belum dijadwalkan) | ADR-0018 Accepted (D-71) |
 | Layar Flutter accounts | Bersama TKT-07 | Tidak terjangkau sebelum onboarding; container tanpa Flutter dan Dart |
+
+## TKT-09: yang perlu kamu review, dan yang ditunda
+
+Branch `tkt-09-envelopes` (dari `main`), belum di-push. `make lint test` lulus di Mac pada 2026-12-14.
+
+Review baris demi baris:
+
+- `apps/api/db/migrations/00005_envelopes.sql`: trigger `users_free_funds` (Dana Bebas untuk setiap user, jalur apa pun) dan backfill user lama.
+- `apps/api/internal/envelope/update.go`, `Archive`: urutan kunci baris user, semua akun (urut id), lalu envelope.
+- `apps/api/internal/account/service.go`, `lockParent`: Wallet yang selnya belum nol tidak boleh diberi Pocket pertama (INV-9).
+- `apps/api/internal/account/update.go`, `checkCellsEmpty`, dan pemakaiannya di `archive.go`.
+
+Untuk TKT-10 (ledger): setelah mengunci akun, baca ulang `envelopes.is_archived`; arsip Budget mengandalkan itu.
+
+Ditunda dengan sengaja:
+
+| Hal | Ditunda ke | Alasan |
+| --- | --- | --- |
+| `default_category_id` | tiket yang membuat `categories` | Tabelnya belum ada |
+| Terpakai per periode, kontribusi wajib (BR-29), ringkasan riwayat | TKT-13 | Butuh posting dan periode pemasukan |
+| `POST /envelopes/reorder` (FR-ENV-07, prioritas C) | belum dijadwalkan | `sortOrder` sudah bisa di-PATCH |
+| Foreign key komposit sel ke user (seperti di `accounts`) | keputusan review | Skema mengikuti spec 8.3; hanya ledger yang menulis sel |
+| Validator nama dan warna diduplikasi di `account` dan `envelope` | saat ada pemakai ketiga | Sepuluh baris |
 
 ## Lingkungan lokal (Mac owner)
 

@@ -50,6 +50,13 @@ type Account struct {
 	Version         int64
 	CreatedAt       time.Time
 	Pockets         []Account
+	Cells           []Cell // detail only
+}
+
+// Cell is the money of one envelope in this account.
+type Cell struct {
+	EnvelopeID uuid.UUID
+	Balance    Money
 }
 
 type CreateInput struct {
@@ -172,6 +179,13 @@ func lockParent(ctx context.Context, q *store.Queries, userID, parentID uuid.UUI
 		case r.IsArchived:
 			return store.Account{}, ErrArchived
 		case r.BalanceMinor != 0:
+			return store.Account{}, ErrAccountNotEmpty
+		}
+		used, err := q.AccountHasNonZeroCell(ctx, store.AccountHasNonZeroCellParams{UserID: userID, AccountID: parentID})
+		if err != nil {
+			return store.Account{}, fmt.Errorf("check parent cells: %w", err)
+		}
+		if used {
 			return store.Account{}, ErrAccountNotEmpty
 		}
 		return r, nil

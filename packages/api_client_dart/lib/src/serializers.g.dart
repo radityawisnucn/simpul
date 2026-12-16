@@ -8,13 +8,21 @@ part of 'serializers.dart';
 
 Serializers _$serializers = (Serializers().toBuilder()
       ..add(Account.serializer)
+      ..add(AccountCell.serializer)
       ..add(AccountCreate.serializer)
       ..add(AccountGroup.serializer)
       ..add(AccountList.serializer)
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
+      ..add(BudgetPeriod.serializer)
       ..add(Currency.serializer)
       ..add(DeleteAccountRequest.serializer)
+      ..add(Envelope.serializer)
+      ..add(EnvelopeCell.serializer)
+      ..add(EnvelopeCreate.serializer)
+      ..add(EnvelopeKind.serializer)
+      ..add(EnvelopeList.serializer)
+      ..add(EnvelopeUpdate.serializer)
       ..add(FieldError.serializer)
       ..add(GoogleRequest.serializer)
       ..add(HealthStatus.serializer)
@@ -38,6 +46,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Account)]),
           () => ListBuilder<Account>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AccountCell)]),
+          () => ListBuilder<AccountCell>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Account)]),
           () => ListBuilder<Account>())
       ..addBuilderFactory(
@@ -49,6 +60,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Envelope)]),
+          () => ListBuilder<Envelope>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(EnvelopeCell)]),
+          () => ListBuilder<EnvelopeCell>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
           () => ListBuilder<FieldError>()))

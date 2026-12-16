@@ -1,0 +1,116 @@
+package httpapi
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
+)
+
+type EnvelopeService interface {
+	Create(ctx context.Context, userID uuid.UUID, in envelope.CreateInput) (envelope.Envelope, error)
+	List(ctx context.Context, userID uuid.UUID, includeArchived bool) (envelope.List, error)
+	Get(ctx context.Context, userID, id uuid.UUID) (envelope.Envelope, error)
+	Update(ctx context.Context, userID, id uuid.UUID, in envelope.UpdateInput) (envelope.Envelope, error)
+	Archive(ctx context.Context, userID, id uuid.UUID) error
+}
+
+func toEnvelopeDTO(e envelope.Envelope) Envelope {
+	out := Envelope{
+		Id: e.ID, Name: e.Name, IsSystem: e.IsSystem, Kind: e.Kind, Icon: e.Icon, Color: e.Color,
+		BudgetPeriod: BudgetPeriod(e.Period), BudgetLimitMinor: e.LimitMinor, TargetMinor: e.TargetMinor,
+		SortOrder: e.SortOrder, IsArchived: e.IsArchived, Version: int(e.Version), CreatedAt: e.CreatedAt,
+		Total: toMoney(e.Total), Overspent: e.Overspent,
+	}
+	if e.TargetDate != nil {
+		out.TargetDate = &openapi_types.Date{Time: *e.TargetDate}
+	}
+	if e.Cells != nil {
+		cells := make([]EnvelopeCell, len(e.Cells))
+		for i, c := range e.Cells {
+			cells[i] = EnvelopeCell{AccountId: c.AccountID, Balance: toMoney(c.Balance)}
+		}
+		out.Cells = &cells
+	}
+	return out
+}
+
+func dateOf(d *openapi_types.Date) *time.Time {
+	if d == nil {
+		return nil
+	}
+	return &d.Time
+}
+
+func (s *server) ListEnvelopes(ctx context.Context, req ListEnvelopesRequestObject) (ListEnvelopesResponseObject, error) {
+	includeArchived := req.Params.IncludeArchived != nil && *req.Params.IncludeArchived
+	l, err := s.deps.Envelopes.List(ctx, userIDFrom(ctx), includeArchived)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]Envelope, len(l.Items))
+	for i, e := range l.Items {
+		items[i] = toEnvelopeDTO(e)
+	}
+	return ListEnvelopes200JSONResponse{Body: EnvelopeList{Items: items, Total: toMoney(l.Total)}}, nil
+}
+
+func (s *server) CreateEnvelope(ctx context.Context, req CreateEnvelopeRequestObject) (CreateEnvelopeResponseObject, error) {
+	b := req.Body
+	in := envelope.CreateInput{
+		Name: b.Name, Kind: string(b.Kind), Icon: b.Icon, Color: b.Color,
+		LimitMinor: b.BudgetLimitMinor, TargetMinor: b.TargetMinor, TargetDate: dateOf(b.TargetDate),
+	}
+	if b.BudgetPeriod != nil {
+		in.Period = string(*b.BudgetPeriod)
+	}
+	e, err := s.deps.Envelopes.Create(ctx, userIDFrom(ctx), in)
+	if err != nil {
+		return nil, err
+	}
+	return CreateEnvelope201JSONResponse{Body: toEnvelopeDTO(e)}, nil
+}
+
+func (s *server) GetEnvelope(ctx context.Context, req GetEnvelopeRequestObject) (GetEnvelopeResponseObject, error) {
+	e, err := s.deps.Envelopes.Get(ctx, userIDFrom(ctx), req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return GetEnvelope200JSONResponse{Body: toEnvelopeDTO(e)}, nil
+}
+
+func (s *server) UpdateEnvelope(ctx context.Context, req UpdateEnvelopeRequestObject) (UpdateEnvelopeResponseObject, error) {
+	b := req.Body
+	if b.Version == nil {
+		return nil, &auth.ValidationError{Fields: []auth.FieldError{{Field: "version", Code: "REQUIRED"}}}
+	}
+	in := envelope.UpdateInput{
+		Version: *b.Version, Name: b.Name, Icon: b.Icon, Color: b.Color,
+		LimitMinor: b.BudgetLimitMinor, TargetMinor: b.TargetMinor, TargetDate: dateOf(b.TargetDate),
+		SortOrder: b.SortOrder,
+	}
+	if b.Kind != nil {
+		kind := string(*b.Kind)
+		in.Kind = &kind
+	}
+	if b.BudgetPeriod != nil {
+		period := string(*b.BudgetPeriod)
+		in.Period = &period
+	}
+	e, err := s.deps.Envelopes.Update(ctx, userIDFrom(ctx), req.Id, in)
+	if err != nil {
+		return nil, err
+	}
+	return UpdateEnvelope200JSONResponse{Body: toEnvelopeDTO(e)}, nil
+}
+
+func (s *server) ArchiveEnvelope(ctx context.Context, req ArchiveEnvelopeRequestObject) (ArchiveEnvelopeResponseObject, error) {
+	if err := s.deps.Envelopes.Archive(ctx, userIDFrom(ctx), req.Id); err != nil {
+		return nil, err
+	}
+	return ArchiveEnvelope204Response{}, nil
+}
