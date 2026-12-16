@@ -15,6 +15,10 @@ import (
 // would otherwise surface as a raw error).
 func (s *Service) Archive(ctx context.Context, userID, id uuid.UUID) error {
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		// Holds back account creation, so no Pocket appears that the tree lock misses.
+		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
+			return fmt.Errorf("lock user: %w", err)
+		}
 		rows, err := q.LockAccountTree(ctx, store.LockAccountTreeParams{UserID: userID, ID: id})
 		if err != nil {
 			return fmt.Errorf("lock tree: %w", err)

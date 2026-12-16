@@ -116,6 +116,7 @@ Catatan untuk TKT-10 (urutan kunci):
 - Baris akun dikunci urut naik menurut id. Baris user tidak boleh dikunci setelah baris akun.
 - Pembuatan akun mengunci baris user dengan `LockUserForAccountLimit` (`FOR NO KEY UPDATE`), supaya tidak bentrok dengan `FOR KEY SHARE` dari cek foreign key `user_id`. Sebelumnya `FOR UPDATE`, dan PATCH Wallet (institusi dan `isBudgeted` sekaligus) bisa deadlock dengan pembuatan Pocket. Jangan kembalikan ke `LockUserForUpdate`; kunci itu tetap dipakai auth.
 - Penghapusan akun (`auth/delete.go`: user dulu, lalu cascade ke akun) punya inversi yang sama.
+- Arsip akun dan PATCH yang membawa `isBudgeted` juga mengunci baris user lebih dulu (TKT-09), supaya Pocket yang sedang dibuat tidak lolos dari kunci pohon.
 
 Ditunda dengan sengaja:
 
