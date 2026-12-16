@@ -21,6 +21,7 @@ type Deps struct {
 	Auth         AuthService
 	Accounts     AccountService
 	Envelopes    EnvelopeService
+	Journals     JournalService
 	Tokens       AccessTokens
 	Demo         DemoStarter
 	CookieSecure bool // false only for local http (config.CookieSecure)

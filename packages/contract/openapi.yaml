@@ -19,6 +19,8 @@ tags:
     description: Budgets and their cells
   - name: accounts
     description: Wallets and Pockets
+  - name: journals
+    description: Income and expense journals
 paths:
   /health/live:
     get:
@@ -383,12 +385,15 @@ paths:
       summary: Create a Wallet or a Pocket
       description: |
         A Pocket sends only `name`, `color` and `parentAccountId`; type, institution, currency and
-        isBudgeted come from its Wallet.
+        isBudgeted come from its Wallet. `openingBalanceMinor` above zero posts an opening balance.
+        A new Pocket of a Wallet that holds money takes that money over in one journal, so
+        `Idempotency-Key` is always required.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
       parameters:
         - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -414,6 +419,10 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
           $ref: "#/components/responses/Problem"
   /accounts/{id}:
     get:
@@ -657,6 +666,92 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
 
+  /journals/income:
+    post:
+      tags: [journals]
+      operationId: createIncome
+      summary: Record income
+      description: |
+        Adds money to the account's Free Funds cell, or to a tracking account. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncomeCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /journals/expense:
+    post:
+      tags: [journals]
+      operationId: createExpense
+      summary: Record an expense
+      description: |
+        Takes money from a cell of the account (Free Funds when `envelopeId` is absent); an overspent cell is allowed and warns. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -694,6 +789,18 @@ components:
       schema:
         type: string
         format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: >-
+        UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by
+        every endpoint that creates a journal. Declared optional here because the server answers a
+        missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key).
+        The same key with the same request replays the first response for 24 hours; the same key with
+        another request is 422 IDEMPOTENCY_KEY_REUSED.
+      schema:
+        type: string
   headers:
     XRequestId:
       description: Request id sent by the client or generated by the server.
@@ -859,6 +966,12 @@ components:
           format: uuid
         color:
           type: string
+        openingBalanceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 999999999999
+          description: Above zero posts an OPENING_BALANCE journal on the new account.
     AccountUpdate:
       type: object
       description: >-
@@ -1206,7 +1319,7 @@ components:
       properties:
         field:
           type: string
-          description: Request field name (e.g. email, password, displayName), or the header name X-Client when that header is missing or invalid.
+          description: Request field name (e.g. email, password, displayName), or the header name X-Client or Idempotency-Key when that header is missing or invalid.
         code:
           type: string
           description: >-
@@ -1235,3 +1348,125 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FieldError"
+    IncomeCreate:
+      type: object
+      required: [accountId, amountMinor, occurredAt]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    ExpenseCreate:
+      type: object
+      required: [accountId, amountMinor, occurredAt]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          description: Budgeted account only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    JournalPosting:
+      type: object
+      required: [accountId, envelopeId, amountMinor, currency]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          nullable: true
+        amountMinor:
+          type: integer
+          format: int64
+          description: Signed.
+        currency:
+          $ref: "#/components/schemas/Currency"
+    Journal:
+      type: object
+      required: [id, type, occurredAt, note, postings]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [INCOME, EXPENSE]
+        occurredAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+          nullable: true
+        postings:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalPosting"
+    AccountBalance:
+      type: object
+      required: [id, balanceMinor]
+      properties:
+        id:
+          type: string
+          format: uuid
+        balanceMinor:
+          type: integer
+          format: int64
+    CellBalance:
+      type: object
+      required: [accountId, envelopeId, balanceMinor]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+        balanceMinor:
+          type: integer
+          format: int64
+    JournalResult:
+      type: object
+      required: [journal, balances, warnings]
+      properties:
+        journal:
+          $ref: "#/components/schemas/Journal"
+        balances:
+          type: object
+          description: The cell is absent on a tracking account.
+          required: [account]
+          properties:
+            account:
+              $ref: "#/components/schemas/AccountBalance"
+            cell:
+              $ref: "#/components/schemas/CellBalance"
+        warnings:
+          type: array
+          items:
+            type: string
+            enum: [CELL_OVERSPENT]

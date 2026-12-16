@@ -88,6 +88,8 @@ Class | Method | HTTP request | Description
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**getEnvelope**](doc/EnvelopesApi.md#getenvelope) | **GET** /envelopes/{id} | One Budget with its cells
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**listEnvelopes**](doc/EnvelopesApi.md#listenvelopes) | **GET** /envelopes | List Budgets with their totals, Free Funds first
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**updateEnvelope**](doc/EnvelopesApi.md#updateenvelope) | **PATCH** /envelopes/{id} | Update a Budget
+[*JournalsApi*](doc/JournalsApi.md) | [**createExpense**](doc/JournalsApi.md#createexpense) | **POST** /journals/expense | Record an expense
+[*JournalsApi*](doc/JournalsApi.md) | [**createIncome**](doc/JournalsApi.md#createincome) | **POST** /journals/income | Record income
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
 
@@ -95,6 +97,7 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [Account](doc/Account.md)
+ - [AccountBalance](doc/AccountBalance.md)
  - [AccountCell](doc/AccountCell.md)
  - [AccountCreate](doc/AccountCreate.md)
  - [AccountGroup](doc/AccountGroup.md)
@@ -102,6 +105,7 @@ Class | Method | HTTP request | Description
  - [AccountType](doc/AccountType.md)
  - [AccountUpdate](doc/AccountUpdate.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
+ - [CellBalance](doc/CellBalance.md)
  - [Currency](doc/Currency.md)
  - [DeleteAccountRequest](doc/DeleteAccountRequest.md)
  - [Envelope](doc/Envelope.md)
@@ -110,9 +114,15 @@ Class | Method | HTTP request | Description
  - [EnvelopeKind](doc/EnvelopeKind.md)
  - [EnvelopeList](doc/EnvelopeList.md)
  - [EnvelopeUpdate](doc/EnvelopeUpdate.md)
+ - [ExpenseCreate](doc/ExpenseCreate.md)
  - [FieldError](doc/FieldError.md)
  - [GoogleRequest](doc/GoogleRequest.md)
  - [HealthStatus](doc/HealthStatus.md)
+ - [IncomeCreate](doc/IncomeCreate.md)
+ - [Journal](doc/Journal.md)
+ - [JournalPosting](doc/JournalPosting.md)
+ - [JournalResult](doc/JournalResult.md)
+ - [JournalResultBalances](doc/JournalResultBalances.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [Money](doc/Money.md)

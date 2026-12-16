@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
 )
 
@@ -150,5 +152,56 @@ func TestPurgeExpired_DeletesWalletsWithPockets(t *testing.T) {
 	var n int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM accounts WHERE user_id = $1`, sess.User.ID).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("accounts of purged demo: n=%d err=%v", n, err)
+	}
+}
+
+// TC-API-038: the purge removes a demo user's journals, postings, cells and idempotency keys, and the
+// append-only triggers let it (the purge transaction sets simpul.allow_purge).
+func TestPurgeExpired_RemovesJournalsPostingsAndKeys(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	t0 := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	svc := ledger.NewService(pool, func() time.Time { return t0 })
+	hash, err := idempotency.Hash("POST", "/journals/income", "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sess, err := newService(pool, t0).StartDemo(ctx, auth.ClientWeb, "ua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var other uuid.UUID
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, password_hash, display_name) VALUES ('keep@mail.com', 'x', 'Keep') RETURNING id`).Scan(&other); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range []uuid.UUID{sess.User.ID, other} {
+		var acc uuid.UUID
+		if err := pool.QueryRow(ctx, `INSERT INTO accounts (user_id, name, type, institution_name, currency, is_budgeted)
+			VALUES ($1, 'Utama', 'BANK', 'Bank', 'IDR', true) RETURNING id`, u).Scan(&acc); err != nil {
+			t.Fatal(err)
+		}
+		key := idempotency.Key{ID: uuid.New(), Hash: hash}
+		in := ledger.EntryInput{AccountID: acc, AmountMinor: 10_000, OccurredAt: t0}
+		if _, err := svc.Income(ctx, u, key, in); err != nil {
+			t.Fatal(err)
+		}
+		in.AmountMinor = 2_500
+		if _, err := svc.Expense(ctx, u, idempotency.Key{}, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	mustPurge(t, pool, t0.Add(24*time.Hour), 1)
+
+	for _, table := range []string{"journal_entries", "postings", "account_envelope_balances", "envelopes", "accounts", "idempotency_keys"} {
+		var gone, kept int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE user_id = $1), count(*) FILTER (WHERE user_id = $2) FROM `+table,
+			sess.User.ID, other).Scan(&gone, &kept); err != nil {
+			t.Fatal(err)
+		}
+		if gone != 0 || kept == 0 {
+			t.Errorf("%s: demo rows left = %d, other user's rows = %d, want 0 and some", table, gone, kept)
+		}
 	}
 }

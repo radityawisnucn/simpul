@@ -23,6 +23,8 @@ class _$AccountCreate extends AccountCreate {
   final String? parentAccountId;
   @override
   final String? color;
+  @override
+  final int? openingBalanceMinor;
 
   factory _$AccountCreate([void Function(AccountCreateBuilder)? updates]) =>
       (AccountCreateBuilder()..update(updates))._build();
@@ -35,7 +37,8 @@ class _$AccountCreate extends AccountCreate {
       this.currency,
       this.isBudgeted,
       this.parentAccountId,
-      this.color})
+      this.color,
+      this.openingBalanceMinor})
       : super._();
   @override
   AccountCreate rebuild(void Function(AccountCreateBuilder) updates) =>
@@ -55,7 +58,8 @@ class _$AccountCreate extends AccountCreate {
         currency == other.currency &&
         isBudgeted == other.isBudgeted &&
         parentAccountId == other.parentAccountId &&
-        color == other.color;
+        color == other.color &&
+        openingBalanceMinor == other.openingBalanceMinor;
   }
 
   @override
@@ -69,6 +73,7 @@ class _$AccountCreate extends AccountCreate {
     _$hash = $jc(_$hash, isBudgeted.hashCode);
     _$hash = $jc(_$hash, parentAccountId.hashCode);
     _$hash = $jc(_$hash, color.hashCode);
+    _$hash = $jc(_$hash, openingBalanceMinor.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -83,7 +88,8 @@ class _$AccountCreate extends AccountCreate {
           ..add('currency', currency)
           ..add('isBudgeted', isBudgeted)
           ..add('parentAccountId', parentAccountId)
-          ..add('color', color))
+          ..add('color', color)
+          ..add('openingBalanceMinor', openingBalanceMinor))
         .toString();
   }
 }
@@ -127,6 +133,11 @@ class AccountCreateBuilder
   String? get color => _$this._color;
   set color(String? color) => _$this._color = color;
 
+  int? _openingBalanceMinor;
+  int? get openingBalanceMinor => _$this._openingBalanceMinor;
+  set openingBalanceMinor(int? openingBalanceMinor) =>
+      _$this._openingBalanceMinor = openingBalanceMinor;
+
   AccountCreateBuilder() {
     AccountCreate._defaults(this);
   }
@@ -142,6 +153,7 @@ class AccountCreateBuilder
       _isBudgeted = $v.isBudgeted;
       _parentAccountId = $v.parentAccountId;
       _color = $v.color;
+      _openingBalanceMinor = $v.openingBalanceMinor;
       _$v = null;
     }
     return this;
@@ -172,6 +184,7 @@ class AccountCreateBuilder
           isBudgeted: isBudgeted,
           parentAccountId: parentAccountId,
           color: color,
+          openingBalanceMinor: openingBalanceMinor,
         );
     replace(_$result);
     return _$result;

@@ -8,6 +8,7 @@ part of 'serializers.dart';
 
 Serializers _$serializers = (Serializers().toBuilder()
       ..add(Account.serializer)
+      ..add(AccountBalance.serializer)
       ..add(AccountCell.serializer)
       ..add(AccountCreate.serializer)
       ..add(AccountGroup.serializer)
@@ -15,6 +16,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
       ..add(BudgetPeriod.serializer)
+      ..add(CellBalance.serializer)
       ..add(Currency.serializer)
       ..add(DeleteAccountRequest.serializer)
       ..add(Envelope.serializer)
@@ -23,10 +25,18 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(EnvelopeKind.serializer)
       ..add(EnvelopeList.serializer)
       ..add(EnvelopeUpdate.serializer)
+      ..add(ExpenseCreate.serializer)
       ..add(FieldError.serializer)
       ..add(GoogleRequest.serializer)
       ..add(HealthStatus.serializer)
       ..add(HealthStatusStatusEnum.serializer)
+      ..add(IncomeCreate.serializer)
+      ..add(Journal.serializer)
+      ..add(JournalPosting.serializer)
+      ..add(JournalResult.serializer)
+      ..add(JournalResultBalances.serializer)
+      ..add(JournalResultWarningsEnum.serializer)
+      ..add(JournalTypeEnum.serializer)
       ..add(LoginRequest.serializer)
       ..add(Me.serializer)
       ..add(MeBaseCurrencyEnum.serializer)
@@ -68,7 +78,14 @@ Serializers _$serializers = (Serializers().toBuilder()
           () => ListBuilder<EnvelopeCell>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
-          () => ListBuilder<FieldError>()))
+          () => ListBuilder<FieldError>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(JournalPosting)]),
+          () => ListBuilder<JournalPosting>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(JournalResultWarningsEnum)]),
+          () => ListBuilder<JournalResultWarningsEnum>()))
     .build();
 
 // ignore_for_file: deprecated_member_use_from_same_package,type=lint

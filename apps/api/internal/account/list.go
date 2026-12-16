@@ -120,18 +120,23 @@ func assemble(rows []store.Account, id uuid.UUID) (Account, error) {
 	return withPockets(*target, children, false), nil
 }
 
-// withPockets nests the children under a Wallet and sets its balance to their sum when it has any.
+// withPockets nests the children under a Wallet and sets its balance to the sum of its active Pockets
+// when it has any (BR-48); with only archived ones it keeps its own balance.
 func withPockets(wallet store.Account, children []store.Account, keepArchived bool) Account {
 	a := toAccount(wallet)
 	var sum int64
+	active := false
 	for _, c := range children {
 		if c.IsArchived && !keepArchived {
 			continue
 		}
 		a.Pockets = append(a.Pockets, toAccount(c))
-		sum += c.BalanceMinor
+		if !c.IsArchived {
+			active = true
+			sum += c.BalanceMinor
+		}
 	}
-	if len(a.Pockets) > 0 {
+	if active {
 		a.Balance.AmountMinor = sum
 	}
 	return a

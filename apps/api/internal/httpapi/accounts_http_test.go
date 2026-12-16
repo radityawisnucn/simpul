@@ -38,7 +38,16 @@ func registerUser(t *testing.T, e *authEnv, email string) acctUser {
 	return acctUser{id: uuid.MustParse(b["user"].(map[string]any)["id"].(string)), token: b["accessToken"].(string)}
 }
 
+// call sends a fresh Idempotency-Key, which every endpoint that creates a journal needs and others ignore.
 func (u acctUser) call(e *authEnv, method, path, body string) *httptest.ResponseRecorder {
+	return u.callWithKey(e, uuid.NewString(), method, path, body)
+}
+
+func (u acctUser) callWithKey(e *authEnv, key, method, path, body string) *httptest.ResponseRecorder {
+	return send(e.r, method, "/api/v1"+path, body, "Authorization", "Bearer "+u.token, "X-Client", "android", "Idempotency-Key", key)
+}
+
+func (u acctUser) callWithoutKey(e *authEnv, method, path, body string) *httptest.ResponseRecorder {
 	return send(e.r, method, "/api/v1"+path, body, "Authorization", "Bearer "+u.token, "X-Client", "android")
 }
 
@@ -325,4 +334,59 @@ func TestAccountsHTTP_ForeignIdsAre404(t *testing.T) {
 	if _, ok := got["pockets"]; ok {
 		t.Fatalf("a foreign Pocket was created: %v", got)
 	}
+}
+
+func TestAccountsHTTP_CreateNeedsAnIdempotencyKey(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	key := uuid.NewString()
+
+	wantProblem(t, u.callWithoutKey(e, http.MethodPost, "/accounts", walletBody), http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED")
+	first := u.callWithKey(e, key, http.MethodPost, "/accounts", walletBody)
+	again := u.callWithKey(e, key, http.MethodPost, "/accounts", walletBody)
+	if first.Code != http.StatusCreated || again.Code != http.StatusCreated || first.Body.String() != again.Body.String() {
+		t.Fatalf("replay: %d %s / %d %s", first.Code, first.Body, again.Code, again.Body)
+	}
+	groups := decode(t, u.call(e, http.MethodGet, "/accounts", ""))["groups"].([]any)
+	if len(groups) != 1 || len(groups[0].(map[string]any)["accounts"].([]any)) != 1 {
+		t.Errorf("the replay created a second account: %v", groups)
+	}
+	other := `{"name":"Lain","type":"BANK","institutionName":"Bank Jago","currency":"IDR","isBudgeted":true}`
+	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/accounts", other), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+	// A stored key is answered before the body is validated.
+	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/accounts", `{"name":"","type":"BANK","institutionName":"Bank Jago","currency":"IDR","isBudgeted":true}`),
+		http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+
+	p := wantProblem(t, u.callWithKey(e, uuid.Nil.String(), http.MethodPost, "/accounts", other), http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "Idempotency-Key", "INVALID")
+	groups = decode(t, u.call(e, http.MethodGet, "/accounts", ""))["groups"].([]any)
+	if len(groups[0].(map[string]any)["accounts"].([]any)) != 1 {
+		t.Errorf("the all-zero key created an account: %v", groups)
+	}
+}
+
+func TestAccountsHTTP_OpeningBalanceAndFirstPocket(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	money := func(a map[string]any) float64 { return a["balance"].(map[string]any)["amountMinor"].(float64) }
+
+	wallet := fundedWallet(t, e, u, 500_000)
+	if got := money(decode(t, u.call(e, http.MethodGet, "/accounts/"+wallet, ""))); got != 500_000 {
+		t.Fatalf("wallet balance = %v, want the opening balance", got)
+	}
+
+	w := u.call(e, http.MethodPost, "/accounts", fmt.Sprintf(`{"name":"Harian","parentAccountId":%q}`, wallet))
+	if w.Code != http.StatusCreated {
+		t.Fatalf("pocket: %d %s", w.Code, w.Body)
+	}
+	if got := money(decode(t, w)); got != 500_000 {
+		t.Errorf("pocket balance = %v, want the Wallet's money moved in", got)
+	}
+	detail := decode(t, u.call(e, http.MethodGet, "/accounts/"+wallet, ""))
+	if money(detail) != 500_000 || money(detail["pockets"].([]any)[0].(map[string]any)) != 500_000 {
+		t.Errorf("wallet detail = %v", detail)
+	}
+
+	bad := u.call(e, http.MethodPost, "/accounts", `{"name":"X","type":"BANK","institutionName":"Y","currency":"IDR","isBudgeted":true,"openingBalanceMinor":-1}`)
+	wantFieldError(t, wantProblem(t, bad, http.StatusBadRequest, "VALIDATION_FAILED"), "openingBalanceMinor", "INVALID")
 }

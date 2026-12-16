@@ -151,7 +151,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-ACC-05 | Toggle budgeted on or off only when the account balance is zero. | S | B A P |
 | FR-ACC-06 | Adjust balance: the user types the real balance; the system posts an ADJUSTMENT journal for the difference to the account's Free Funds cell. | M | B A P |
 | FR-ACC-07 | Archive only when every cell of the account is zero. Archived accounts accept no new postings and are hidden by default. Archiving a Wallet archives its Pockets in the same transaction. | M | B A P |
-| FR-ACC-08 | Pocket (ADR-0020, D-69): a Wallet may have Pockets, one level deep. A Pocket has a name and a color; type, institution, currency and the budgeted flag are the Wallet's. A Wallet with Pockets holds no money of its own (its balance is the sum of its Pockets). Creating the first Pocket needs a Wallet balance of zero; moving a balance into a Pocket arrives with TKT-10. | M | B A P |
+| FR-ACC-08 | Pocket (ADR-0020, D-69): a Wallet may have Pockets, one level deep. A Pocket has a name and a color; type, institution, currency and the budgeted flag are the Wallet's. A Wallet with active Pockets holds no money of its own (its balance is the sum of its active Pockets); archived Pockets do not count. Creating a new Pocket of a Wallet that holds money moves that money, balance and every non-zero cell, into the new Pocket in one journal (TKT-10). | M | B A P |
 
 **ENV (envelopes)**
 
@@ -1514,7 +1514,7 @@ erDiagram
 
 UUID primary keys (`gen_random_uuid()`), except `postings` and `audit_log` (bigint identity). `timestamptz` in UTC. Money columns end in `_minor` and are `bigint`. Decimals are `numeric(p,s)`. Every user-owned table has `user_id` with `ON DELETE CASCADE`, and every query filters by it. Names in snake_case; API in camelCase.
 
-### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08), 00005_envelopes (TKT-09: `envelopes` without `default_category_id` until categories exist, `account_envelope_balances`, and the trigger `users_free_funds` that gives every new user Free Funds); later tables arrive in later migrations)
+### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08), 00005_envelopes (TKT-09: `envelopes` without `default_category_id` until categories exist, `account_envelope_balances`, and the trigger `users_free_funds` that gives every new user Free Funds), 00006_ledger (TKT-10: `journal_entries` without `category_id` and `recurring_item_id` until their tables exist, `postings`, `idempotency_keys`, the append-only guards); later tables arrive in later migrations)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS citext;
@@ -1811,7 +1811,7 @@ CREATE TABLE audit_log (
 CREATE INDEX ix_audit_user_time ON audit_log (user_id, created_at DESC);
 ```
 
-Rules the database cannot express alone and the service enforces (each has a test): a budgeted account's currency equals the user's base currency (BR-11); postings on tracking accounts have no envelope and postings on budgeted accounts always have one (INV-5); a posting's currency equals its account's currency (INV-8); a Pocket's parent has no parent (one level, D-69); a Pocket copies `type`, `institution_code` and `institution_name` from its Wallet, and the service keeps them equal when the Wallet's institution changes; a Wallet that has Pockets receives no postings and keeps `balance_minor = 0` on its own row (INV-9).
+Rules the database cannot express alone and the service enforces (each has a test): a budgeted account's currency equals the user's base currency (BR-11); postings on tracking accounts have no envelope and postings on budgeted accounts always have one (INV-5); a posting's currency equals its account's currency (INV-8); a Pocket's parent has no parent (one level, D-69); a Pocket copies `type`, `institution_code` and `institution_name` from its Wallet, and the service keeps them equal when the Wallet's institution changes; a Wallet that has active Pockets receives no postings and keeps `balance_minor = 0` on its own row (INV-9); archived Pockets do not count.
 
 ### 8.4 Invariants and reconciliation
 
@@ -1821,13 +1821,13 @@ Rules the database cannot express alone and the service enforces (each has a tes
 | INV-2 | `account_envelope_balances.balance_minor` = sum of postings for that (account, envelope); and for every budgeted account, the sum of its cells = its balance | LedgerService; reconciliation; property test |
 | INV-3 | Current account balance is never negative | CHECK constraint; service check before write |
 | INV-4 | Every same-currency transfer, allocation and envelope transfer journal sums to zero; an FX transfer has exactly one negative posting and one positive posting in different currencies | LedgerService; verification query |
-| INV-5 | Tracking accounts have no envelope postings; budgeted accounts have only envelope postings | LedgerService; verification query |
+| INV-5 | Tracking accounts have no envelope postings; budgeted accounts have only envelope postings | LedgerService and its tests. No verification query: turning `is_budgeted` on or off at zero balance leaves history in the old shape, so a query would flag valid data (D-72) |
 | INV-6 | Postings and money fields of journals are immutable; deletion only in purge transactions | Triggers |
 | INV-7 | An archived account or envelope has every cell at zero | Service check; CHECK on accounts; verification query |
 | INV-8 | A posting's currency equals its account's currency | LedgerService; verification query |
-| INV-9 | A Wallet that has Pockets has `balance_minor = 0` and no non-zero cell; its displayed balance is the sum of its Pockets (ADR-0020). Postings, cells and Free Funds live on leaf accounts only | LedgerService (rejects a posting to an account that has children); verification query |
+| INV-9 | A Wallet that has active Pockets has `balance_minor = 0` and no non-zero cell; its displayed balance is the sum of its active Pockets (ADR-0020). A Wallet whose Pockets are all archived is a leaf again. Postings, cells and Free Funds live on leaf accounts only | LedgerService (rejects a posting to an account that has active children); verification query |
 
-Reconciliation queries (each must return zero rows):
+Reconciliation queries (each must return zero rows). `ledger.Reconcile` runs these for INV-1, 2a, 2b and 9 and adds INV-4 (same-currency transfer, allocation and envelope transfer journals sum to zero), INV-7 (an archived account or Budget has every cell at zero) and INV-8 (posting currency equals account currency); the daily job of TKT-24 will call it:
 
 ```sql
 -- INV-1
@@ -1850,9 +1850,9 @@ WHERE a.is_budgeted
 GROUP BY a.id, a.balance_minor
 HAVING a.balance_minor <> COALESCE(SUM(c.balance_minor), 0);
 
--- INV-9: a Wallet with Pockets holds nothing itself
+-- INV-9: a Wallet with active Pockets holds nothing itself
 SELECT w.id FROM accounts w
-WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = w.id);
+WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = w.id AND NOT c.is_archived);
 ```
 
 ### 8.5 Seed and catalog data
@@ -1888,7 +1888,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 - **Refresh cookie (web):** `simpul_refresh`, `HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth`, `Secure` in every environment except `APP_ENV=local`. Android never receives it; it gets `refreshToken` in the body instead.
 - **CSRF (web):** the cookie endpoints (`/auth/refresh`, `/auth/logout`) require `X-Requested-With: simpul` and an `Origin` equal to the allowed app origin, else 403 `FORBIDDEN`.
 - **Caching:** every `/auth/*` response carries `Cache-Control: no-store`.
-- **Idempotency:** `Idempotency-Key: <uuid>` required on every endpoint that creates a journal or completes onboarding.
+- **Idempotency:** `Idempotency-Key: <uuid>` required on every endpoint that creates a journal or completes onboarding. The all-zero UUID is not a key: it is 400 `VALIDATION_FAILED` on field `Idempotency-Key`.
 - **Pagination:** `?limit=20&cursor=<opaque>`; response `{ "items": [...], "nextCursor": "..." | null }`.
 - **Errors:** `application/problem+json` with `type`, `title`, `status`, `detail` (English), `code`, `requestId`, optional `errors` (field list).
 - **Warnings:** successful writes may return `"warnings": ["CELL_OVERSPENT", "FX_RATE_DEVIATION"]`.
@@ -1915,7 +1915,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | GET /onboarding/catalog | institutions, presets, categories, asset classes | user | no |
 | POST /onboarding/complete | atomic setup | user | yes |
 | GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
-| POST /accounts | create a Wallet or a Pocket (opening balance arrives with TKT-10) | onboarded | no |
+| POST /accounts | create a Wallet or a Pocket, with an optional opening balance; a new Pocket of a Wallet that holds money takes it over | onboarded | yes |
 | GET /accounts/{id} | detail with cells (history with TKT-13) | onboarded | no |
 | PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
@@ -2025,7 +2025,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 // Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet),
 // spent per period and required contribution (BR-29).
 
-// POST /accounts   (Bearer, onboarded; 201 Account). Not a journal endpoint, so no Idempotency-Key until TKT-10 adds the opening balance.
+// POST /accounts   (Bearer, onboarded; 201 Account). Always needs Idempotency-Key (428 without): an opening balance or the move of a Wallet that holds money into a new Pocket writes a journal, and the client cannot know beforehand. Add "openingBalanceMinor": 250000 (0 to 999,999,999,999) to post an OPENING_BALANCE journal on the new account (Free Funds on a budgeted one).
 // Wallet:
 { "name": "Tabungan", "type": "BANK", "institutionCode": "JAGO", "institutionName": "Bank Jago", "currency": "IDR", "isBudgeted": true, "color": "#1F6FEB" }
 // Pocket (D-69): only name, color and the parent; type, institution, currency and isBudgeted come from the Wallet and may not be sent:
@@ -2052,7 +2052,8 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 // POST /accounts/{id}/archive   (204). 409 ACCOUNT_NOT_EMPTY if the account or any of its Pockets is not zero. Archiving twice: 409 ARCHIVED.
 // Errors on create: 400 VALIDATION_FAILED (field list), 400 CURRENCY_MISMATCH (budgeted but not base currency), 404 NOT_FOUND (parent is not yours or unknown),
 // 409 NAME_TAKEN (Wallet: same institution and name; Pocket: same Wallet and name), 409 LIMIT_REACHED (BR-41), 409 ARCHIVED (parent archived),
-// 409 ACCOUNT_NOT_EMPTY (parent has a balance or a non-zero cell; turning a funded Wallet into one with Pockets needs the ledger, TKT-10), 403 ONBOARDING_REQUIRED.
+// 422 IDEMPOTENCY_KEY_REUSED, 428 IDEMPOTENCY_KEY_REQUIRED, 403 ONBOARDING_REQUIRED.
+// A Pocket under a Wallet that holds money (balance or any non-zero cell) takes all of it over in one ACCOUNT_TRANSFER journal (INV-9); the response shows the Pocket's balance.
 ```
 
 ```json
@@ -2074,6 +2075,8 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
   "warnings": ["CELL_OVERSPENT"]
 }
 ```
+
+TKT-10 builds `POST /journals/expense` and `POST /journals/income` (the same body without `envelopeId`; income always lands in the account's Free Funds cell, or on a tracking account). Both need `Idempotency-Key`: the same key with the same request within 24 hours replays the first 201, the same key with another request is 422 `IDEMPOTENCY_KEY_REUSED`, and a missing key is 428. A stored key is answered (replay or 422) before the body is validated, so a replay still succeeds after `occurredAt` has left the BR-05 window, and another request with an invalid body is 422, not 400 (TC-API-024). What differs from the example above: `categoryId` is not accepted yet (no categories table; BR-10 arrives with it); `occurredAt` is required and lies between five years ago and five minutes ahead (BR-05); `amountMinor` is 1 to 999,999,999,999; `note` is trimmed, 140 characters at most, and null when empty; `envelopeId` on a tracking account is 400 `ENVELOPE_NOT_ALLOWED`; an expense without `envelopeId` on a budgeted account is taken from Free Funds; `balances.cell` is absent for a tracking account and `warnings` is always a list. Also 409 `INSUFFICIENT_FUNDS`, `ARCHIVED` and `ACCOUNT_HAS_POCKETS`, 404 `NOT_FOUND` (account or envelope is not the user's), 409 `LIMIT_REACHED` (demo user at 500 journals, BR-41).
 
 ```json
 // POST /transfers/account (same currency)
@@ -2154,7 +2157,8 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | 409 | INSUFFICIENT_FUNDS | account would go below zero |
 | 409 | ALREADY_REVERSED | journal reversed before |
 | 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
-| 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells; a Pocket under a Wallet that holds a balance or non-zero cells |
+| 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells |
+| 409 | ACCOUNT_HAS_POCKETS | income or expense on a Wallet that has active Pockets; post to one of them (INV-9) |
 | 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |
 | 409 | ARCHIVED | posting to, or changing, an archived account or envelope |
 | 409 | SYSTEM_ENVELOPE | change to Free Funds that is not allowed |
@@ -2187,7 +2191,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-01 | Request amounts are integers above 0; signs exist only on postings. |
 | BR-02 | Only LedgerService inserts postings or changes `accounts.balance_minor` and cells, always inside a transaction that holds `FOR UPDATE` locks on every involved account row, taken in ascending id order. Cells are never locked separately. |
 | BR-03 | An operation is rejected with INSUFFICIENT_FUNDS if any involved account's current balance would go below zero. Cells may go negative. |
-| BR-04 | Posting shape per journal type: INCOME 1 posting (+) to the account's Free Funds cell or tracking account; EXPENSE 1 posting (−) to (account, envelope or Free Funds) or tracking account; ENVELOPE_TRANSFER 2 postings on one account; ALLOCATION 1 negative Free Funds posting and N positive envelope postings on one account; ACCOUNT_TRANSFER 2 postings, one per account, same currency; FX_TRANSFER 2 postings, different currencies, `fx_rate` = implied rate; ADJUSTMENT 1 posting (+ or −) to Free Funds or tracking account; OPENING_BALANCE 1 posting (+) to Free Funds or tracking account; REVERSAL mirrors every posting of the original. |
+| BR-04 | Posting shape per journal type: INCOME 1 posting (+) to the account's Free Funds cell or tracking account; EXPENSE 1 posting (−) to (account, envelope or Free Funds) or tracking account; ENVELOPE_TRANSFER 2 postings on one account; ALLOCATION 1 negative Free Funds posting and N positive envelope postings on one account; ACCOUNT_TRANSFER 2 postings, one per account, same currency (the move of a Wallet that holds money into a new Pocket is an ACCOUNT_TRANSFER with one such pair per non-zero cell, or one pair without envelope on a tracking Wallet); FX_TRANSFER 2 postings, different currencies, `fx_rate` = implied rate; ADJUSTMENT 1 posting (+ or −) to Free Funds or tracking account; OPENING_BALANCE 1 posting (+) to Free Funds or tracking account; REVERSAL mirrors every posting of the original. |
 | BR-05 | `occurred_at` between now − 5 years and now + 5 minutes. Postings copy `occurred_at` from their journal. |
 | BR-06 | Reversal: allowed once per journal; not for REVERSAL or OPENING_BALANCE; mirrors every posting; takes the original's `occurred_at` (so the pair nets out in the same period) and `created_at` = now; sets `reversed_at` on the original; rejected if any account would go below zero. |
 | BR-07 | Amend = reversal (BR-06) + new journal with `amends_id` = original id, in one transaction. Allowed for INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER, ALLOCATION. History lists only the newest journal of an amend chain, labelled with the original amount. |
@@ -2246,7 +2250,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-45 | Journal list order is occurred_at desc then id desc, which keeps the cursor stable. Running balance per account = window sum over postings ordered by occurred_at, id. |
 | BR-46 | (ADR-0017) Safe to spend per day = floor(max(pool, 0) / days). pool = Free Funds total + sum of positive cells of NEEDS and WANTS envelopes in budgeted accounts − active recurring EXPENSE occurrences on budgeted accounts that are overdue or due by the end of the income period. days = days from today to the period end, counting today. |
 | BR-47 | Quick text entry reads: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`), an account name, an envelope or category name, and `hari ini`, `kemarin`, `today` or `yesterday`; the remaining words become the note. One transaction per line; anything not matched is left for the user to choose. |
-| BR-48 | (ADR-0020, D-69) Pockets: one level (a Pocket's parent has no parent); the parent must be active, belong to the user and have `balance_minor = 0`; a Pocket takes `type`, institution, `currency` and `is_budgeted` from its Wallet. A Wallet's balance is the sum of its active Pockets when it has any. Archiving a Wallet archives its Pockets in the same transaction and needs every balance to be zero (BR-12). Wallet names are unique per user and institution, Pocket names per Wallet, among active accounts. The limit check (BR-41) runs under a `FOR NO KEY UPDATE` lock on the user row so two concurrent creates cannot pass the limit together; a plain `FOR UPDATE` would deadlock with foreign key checks of a transaction that holds account locks. |
+| BR-48 | (ADR-0020, D-69) Pockets: one level (a Pocket's parent has no parent); the parent must be active and belong to the user; when it holds money (balance or any non-zero cell) the new Pocket takes all of it over in one ACCOUNT_TRANSFER journal, so a Wallet with active Pockets always holds nothing itself (INV-9); archived Pockets do not count, so a Wallet whose Pockets are all archived takes postings again and its next new Pocket takes its money over the same way; a Pocket takes `type`, institution, `currency` and `is_budgeted` from its Wallet. A Wallet's balance is the sum of its active Pockets when it has any. Archiving a Wallet archives its Pockets in the same transaction and needs every balance to be zero (BR-12). Wallet names are unique per user and institution, Pocket names per Wallet, among active accounts. The limit check (BR-41) runs under a `FOR NO KEY UPDATE` lock on the user row so two concurrent creates cannot pass the limit together; a plain `FOR UPDATE` would deadlock with foreign key checks of a transaction that holds account locks. |
 
 ---
 
@@ -2546,7 +2550,7 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-07 | Onboarding | 03, 08, 09 (schema only) | catalog endpoint, institution catalog JSON, 6-step setup wizard in the ADR-0020 order (language and currency, payday, Wallets, Pockets, Budgets per Pocket, review) with the Limit, Bill and Saving types (ADR-0018), atomic complete, route guards, draft persistence; checks `institutionCode` against the catalog on account create | L |
 | TKT-08 | Accounts | 03 | Wallet and Pocket (ADR-0020, D-69): create, list grouped with Pockets nested, detail, update, budgeted toggle, archive, onboarded guard (403 ONBOARDING_REQUIRED), demo limit of 20 accounts (BR-41). Not here: opening balance (TKT-10), cells in detail (TKT-09), history (TKT-13), converted totals (TKT-19), institution catalog check (TKT-07) | M |
 | TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells; account detail gains `cells`; archive and budgeted toggle also require every cell to be zero (INV-7, BR-11); demo limit of 15 envelopes (BR-41) | M |
-| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries; opening balance on account create; LedgerService rejects a posting to a Wallet that has Pockets (INV-9); turning a funded Wallet into one with Pockets moves its balance in one journal; demo limit of 500 journals; completes TC-API-038 "with journals" (demo purge removes an expired demo user that has journals; triggers allow the purge) | L |
+| TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries; opening balance on account create; LedgerService rejects a posting to a Wallet that has active Pockets (INV-9); turning a funded Wallet into one with Pockets moves its balance in one journal; demo limit of 500 journals; completes TC-API-038 "with journals" (demo purge removes an expired demo user that has journals; triggers allow the purge). Not here: `categoryId` and `recurring_item_id` (their tables come later), journal list and detail (TKT-12, 13), an INV-5 query (D-72) | L |
 | TKT-11 | Transfers | 10 | envelope transfer, same-currency account transfer, review sheet, concurrency test, property test | L |
 | TKT-12 | Corrections | 10 | void, edit (amend), adjust balance, journal detail | M |
 | TKT-13 | History | 10 | journal list, filters, search, cursor, running balance | M |
@@ -2714,6 +2718,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-69 | ADR-0020 is Accepted (owner, 2026-12-10, at the start of TKT-08). Schema: `accounts.parent_account_id` with a composite foreign key that keeps owner, currency and budgeted flag equal to the Wallet's; one level and the Pocket's copy of type and institution are enforced by the service; Wallet names are unique per institution, Pocket names per Wallet; Wallets and Pockets both count toward the account limit (BR-41); archiving a Wallet archives its Pockets; TKT-08 creates accounts at balance zero (opening balance, cell checks, converted totals and funded Wallet to Pocket conversion wait for TKT-10, 09, 19 and 10); ADR-0018 and ADR-0019 stay Proposed, ADR-0020 settles only their Wallet term | owner, 2026-12-10 | ADR-0019 Wallet = envelope |
 | D-70 | Real bank card art may ship in the app, sourced from bank pages and listed in SOURCES.md; owner accepts the risk; repo stays private while the files are committed (ADR-0021) | owner, 2026-12-11 | logo-free skins only (ADR-0020) |
 | D-71 | ADR-0018 and ADR-0019 are Accepted (owner, 2026-12-11, readings R1 to R5 of ADR-0018 and R1, R2, R5 of ADR-0019 as written). Onboarding is six steps in the ADR-0020 order with Limit, Bill and Saving Budgets and a three-step product tour; assets and the bills step leave onboarding; the tour is TKT-34 | owner, 2026-12-11 | seven steps (D-65), Worthful-style checklist |
+| D-72 | TKT-10 defaults, pending owner review in the TKT-10 pull request: (1) `POST /accounts` always requires `Idempotency-Key`, because an opening balance or the move of a Wallet that holds money into a new Pocket writes a journal the client cannot predict; (2) a new Pocket of a Wallet that holds money (so it has no active Pockets) takes over its balance and every non-zero cell in one ACCOUNT_TRANSFER journal, and an `openingBalanceMinor` on the same request is a second journal; (3) requests with one key are serialised by a transaction advisory lock taken before every other lock, a key older than 24 hours counts as absent, and an hourly job deletes it; (4) amounts are 1 to 999,999,999,999 minor units (FR-ONB-13) and `occurredAt` is required; (5) `journal_entries` has no `category_id` and `recurring_item_id` until their tables exist; (6) no INV-5 verification query, because a budgeted toggle leaves history in the old shape; (7) a posting to a Wallet that has active Pockets is 409 `ACCOUNT_HAS_POCKETS`; (8) account deletion locks the user row with NO KEY UPDATE and then every account, which removes a deadlock with a posting in flight; (9) archived Pockets do not count (owner 2026-12-15): a Wallet whose Pockets are all archived takes postings again, shows its own balance, and a new Pocket on it takes its money over as in (2); there is no unarchive yet, and when one comes, unarchiving a Pocket under a Wallet that holds money is 409 `ACCOUNT_NOT_EMPTY` | owner, pending | ADR-0004, 0006, 0007, 0020 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

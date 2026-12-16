@@ -55,10 +55,3 @@ SELECT EXISTS (
   JOIN accounts a ON a.id = c.account_id AND a.user_id = c.user_id
   WHERE c.user_id = $1 AND (a.id = $2 OR a.parent_account_id = $2) AND c.balance_minor <> 0
 );
-
--- The account's own cells only: a Pocket's money does not count against its Wallet (INV-9).
--- name: AccountHasNonZeroCell :one
-SELECT EXISTS (
-  SELECT 1 FROM account_envelope_balances
-  WHERE user_id = $1 AND account_id = $2 AND balance_minor <> 0
-);
