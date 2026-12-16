@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const accountHasActivePockets = `-- name: AccountHasActivePockets :one
@@ -245,6 +246,111 @@ func (q *Queries) ListCorrections(ctx context.Context, arg ListCorrectionsParams
 	return items, nil
 }
 
+const listJournals = `-- name: ListJournals :many
+WITH visible AS NOT MATERIALIZED (
+  SELECT j.id, j.user_id, j.type, j.occurred_at, j.note, j.source, j.fx_rate, j.reversal_of, j.amends_id, j.reversed_at, j.created_at FROM journal_entries j
+  WHERE j.user_id = $3 AND NOT EXISTS (
+    SELECT 1 FROM journal_entries n WHERE n.user_id = $3 AND n.amends_id = COALESCE(j.reversal_of, j.id))
+), running AS (
+  SELECT v.id, sum(sum(p.amount_minor)) OVER (ORDER BY v.occurred_at, v.id) AS balance_minor
+  FROM visible v
+  JOIN postings p ON p.journal_id = v.id AND p.user_id = $3
+  WHERE p.account_id IN (
+    SELECT a.id FROM accounts a
+    WHERE a.user_id = $3 AND (a.id = $1::uuid OR a.parent_account_id = $1::uuid))
+  GROUP BY v.id, v.occurred_at
+)
+SELECT v.id, v.type, v.occurred_at, v.note, v.reversed_at, v.reversal_of, v.amends_id,
+  COALESCE(r.balance_minor, 0)::bigint AS running_balance_minor
+FROM visible v
+LEFT JOIN running r ON r.id = v.id
+WHERE ($1::uuid IS NULL OR r.id IS NOT NULL)
+  AND ($2::uuid IS NULL OR EXISTS (
+    SELECT 1 FROM postings p
+    JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
+    WHERE p.user_id = $3 AND p.journal_id = v.id AND p.envelope_id = $2::uuid
+      AND ($1::uuid IS NULL OR a.id = $1::uuid
+        OR a.parent_account_id = $1::uuid)))
+  AND ($4::text IS NULL OR v.type = $4::text)
+  AND ($5::date IS NULL OR v.occurred_at >=
+    $5::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $3))
+  AND ($6::date IS NULL OR v.occurred_at <
+    ($6::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $3))
+  AND ($7::text IS NULL OR strpos(lower(v.note), lower($7::text)) > 0)
+  AND ($8::timestamptz IS NULL
+    OR (v.occurred_at, v.id) < ($8::timestamptz, $9::uuid))
+ORDER BY v.occurred_at DESC, v.id DESC
+LIMIT $10
+`
+
+type ListJournalsParams struct {
+	AccountID  *uuid.UUID
+	EnvelopeID *uuid.UUID
+	UserID     uuid.UUID
+	Type       *string
+	FromDate   pgtype.Date
+	ToDate     pgtype.Date
+	Search     *string
+	BeforeAt   *time.Time
+	BeforeID   *uuid.UUID
+	MaxRows    int32
+}
+
+type ListJournalsRow struct {
+	ID                  uuid.UUID
+	Type                string
+	OccurredAt          time.Time
+	Note                *string
+	ReversedAt          *time.Time
+	ReversalOf          *uuid.UUID
+	AmendsID            *uuid.UUID
+	RunningBalanceMinor int64
+}
+
+// History (FR-TXN-04), newest first (BR-45). An amended journal and the reversal its amendment posted
+// are left out (BR-07); the pair nets to zero at one occurred_at, so running balances stay exact.
+// running_balance_minor is meaningful only with account_id, which also covers a Wallet's Pockets.
+// shortcut: it sums every posting of the account on each page; store it if history gets slow.
+func (q *Queries) ListJournals(ctx context.Context, arg ListJournalsParams) ([]ListJournalsRow, error) {
+	rows, err := q.db.Query(ctx, listJournals,
+		arg.AccountID,
+		arg.EnvelopeID,
+		arg.UserID,
+		arg.Type,
+		arg.FromDate,
+		arg.ToDate,
+		arg.Search,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListJournalsRow
+	for rows.Next() {
+		var i ListJournalsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.OccurredAt,
+			&i.Note,
+			&i.ReversedAt,
+			&i.ReversalOf,
+			&i.AmendsID,
+			&i.RunningBalanceMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNonZeroCells = `-- name: ListNonZeroCells :many
 SELECT envelope_id, balance_minor FROM account_envelope_balances
 WHERE user_id = $1 AND account_id = $2 AND balance_minor <> 0
@@ -281,6 +387,54 @@ func (q *Queries) ListNonZeroCells(ctx context.Context, arg ListNonZeroCellsPara
 	return items, nil
 }
 
+const listOriginalAmounts = `-- name: ListOriginalAmounts :many
+WITH RECURSIVE chain AS (
+  SELECT j.id AS newest_id, j.amends_id AS id FROM journal_entries j
+  WHERE j.user_id = $1 AND j.id = ANY($2::uuid[]) AND j.amends_id IS NOT NULL
+  UNION ALL
+  SELECT c.newest_id, j.amends_id FROM chain c
+  JOIN journal_entries j ON j.id = c.id AND j.user_id = $1
+  WHERE j.amends_id IS NOT NULL
+)
+SELECT DISTINCT ON (c.newest_id) c.newest_id, abs(p.amount_minor)::bigint AS amount_minor, p.currency
+FROM chain c
+JOIN journal_entries j ON j.id = c.id AND j.user_id = $1 AND j.amends_id IS NULL
+JOIN postings p ON p.journal_id = j.id AND p.user_id = $1
+ORDER BY c.newest_id, p.amount_minor
+`
+
+type ListOriginalAmountsParams struct {
+	UserID     uuid.UUID
+	JournalIds []uuid.UUID
+}
+
+type ListOriginalAmountsRow struct {
+	NewestID    uuid.UUID
+	AmountMinor int64
+	Currency    string
+}
+
+// The first journal of each amend chain: the money that left (or, for income, arrived) there.
+func (q *Queries) ListOriginalAmounts(ctx context.Context, arg ListOriginalAmountsParams) ([]ListOriginalAmountsRow, error) {
+	rows, err := q.db.Query(ctx, listOriginalAmounts, arg.UserID, arg.JournalIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOriginalAmountsRow
+	for rows.Next() {
+		var i ListOriginalAmountsRow
+		if err := rows.Scan(&i.NewestID, &i.AmountMinor, &i.Currency); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPostings = `-- name: ListPostings :many
 SELECT id, journal_id, user_id, account_id, envelope_id, amount_minor, currency, occurred_at FROM postings WHERE user_id = $1 AND journal_id = $2 ORDER BY id
 `
@@ -292,6 +446,44 @@ type ListPostingsParams struct {
 
 func (q *Queries) ListPostings(ctx context.Context, arg ListPostingsParams) ([]Posting, error) {
 	rows, err := q.db.Query(ctx, listPostings, arg.UserID, arg.JournalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Posting
+	for rows.Next() {
+		var i Posting
+		if err := rows.Scan(
+			&i.ID,
+			&i.JournalID,
+			&i.UserID,
+			&i.AccountID,
+			&i.EnvelopeID,
+			&i.AmountMinor,
+			&i.Currency,
+			&i.OccurredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPostingsByJournals = `-- name: ListPostingsByJournals :many
+SELECT id, journal_id, user_id, account_id, envelope_id, amount_minor, currency, occurred_at FROM postings WHERE user_id = $1 AND journal_id = ANY($2::uuid[]) ORDER BY id
+`
+
+type ListPostingsByJournalsParams struct {
+	UserID     uuid.UUID
+	JournalIds []uuid.UUID
+}
+
+func (q *Queries) ListPostingsByJournals(ctx context.Context, arg ListPostingsByJournalsParams) ([]Posting, error) {
+	rows, err := q.db.Query(ctx, listPostingsByJournals, arg.UserID, arg.JournalIds)
 	if err != nil {
 		return nil, err
 	}
