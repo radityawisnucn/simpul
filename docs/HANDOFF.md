@@ -117,6 +117,7 @@ Catatan untuk TKT-10 (urutan kunci):
 - Baris akun dikunci urut naik menurut id. Baris user tidak boleh dikunci setelah baris akun.
 - Pembuatan akun mengunci baris user dengan `LockUserForAccountLimit` (`FOR NO KEY UPDATE`), supaya tidak bentrok dengan `FOR KEY SHARE` dari cek foreign key `user_id`. Sebelumnya `FOR UPDATE`, dan PATCH Wallet (institusi dan `isBudgeted` sekaligus) bisa deadlock dengan pembuatan Pocket. Jangan kembalikan ke `LockUserForUpdate`; kunci itu tetap dipakai auth.
 - Penghapusan akun (`auth/delete.go`: user dulu, lalu cascade ke akun) punya inversi yang sama.
+- Arsip akun dan PATCH yang membawa `isBudgeted` juga mengunci baris user lebih dulu (TKT-09), supaya Pocket yang sedang dibuat tidak lolos dari kunci pohon.
 
 Ditunda dengan sengaja:
 
@@ -152,7 +153,6 @@ Ditunda dengan sengaja:
 | Terpakai per periode, kontribusi wajib (BR-29), ringkasan riwayat | TKT-13 | Butuh posting dan periode pemasukan |
 | `POST /envelopes/reorder` (FR-ENV-07, prioritas C) | belum dijadwalkan | `sortOrder` sudah bisa di-PATCH |
 | Foreign key komposit sel ke user (seperti di `accounts`) | keputusan review | Skema mengikuti spec 8.3; hanya ledger yang menulis sel |
-| PATCH Wallet (`isBudgeted` + institusi) mengubah Pocket dua kali; mungkin bisa deadlock dengan hapus akun (dugaan reviewer, belum dibuktikan, kode TKT-08) | TKT-10 | Perlu tes balapan |
 | Validator nama dan warna diduplikasi di `account` dan `envelope` | saat ada pemakai ketiga | Sepuluh baris |
 
 ## Lingkungan lokal (Mac owner)
