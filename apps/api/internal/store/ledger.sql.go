@@ -128,8 +128,8 @@ func (q *Queries) GetJournal(ctx context.Context, arg GetJournalParams) (Journal
 }
 
 const insertJournal = `-- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note)
-VALUES ($1, $2, $3, $4)
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at
 `
 
@@ -138,6 +138,8 @@ type InsertJournalParams struct {
 	Type       string
 	OccurredAt time.Time
 	Note       *string
+	ReversalOf *uuid.UUID
+	AmendsID   *uuid.UUID
 }
 
 func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (JournalEntry, error) {
@@ -146,6 +148,8 @@ func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (J
 		arg.Type,
 		arg.OccurredAt,
 		arg.Note,
+		arg.ReversalOf,
+		arg.AmendsID,
 	)
 	var i JournalEntry
 	err := row.Scan(
@@ -365,4 +369,22 @@ func (q *Queries) LockAccountsByID(ctx context.Context, arg LockAccountsByIDPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const markJournalReversed = `-- name: MarkJournalReversed :execrows
+UPDATE journal_entries SET reversed_at = now() WHERE user_id = $1 AND id = $2 AND reversed_at IS NULL
+`
+
+type MarkJournalReversedParams struct {
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+// No row means it was reversed already; reversed_at is set once (BR-06).
+func (q *Queries) MarkJournalReversed(ctx context.Context, arg MarkJournalReversedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markJournalReversed, arg.UserID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

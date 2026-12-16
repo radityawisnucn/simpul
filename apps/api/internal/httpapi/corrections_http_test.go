@@ -47,3 +47,37 @@ func TestJournalDetailHTTP(t *testing.T) {
 	wantProblem(t, other.call(e, http.MethodGet, "/journals/"+id, ""), http.StatusNotFound, "NOT_FOUND")
 	wantProblem(t, u.call(e, http.MethodGet, "/journals/"+uuid.NewString(), ""), http.StatusNotFound, "NOT_FOUND")
 }
+
+func TestReverseHTTP(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u, other := onboardedUser(t, e, "a@mail.com"), onboardedUser(t, e, "b@mail.com")
+	acc := fundedWallet(t, e, u, 10_000)
+	id := postJournal(t, e, u, "/journals/expense", journalBody(acc, "", 4_000))
+	second := postJournal(t, e, u, "/journals/expense", journalBody(acc, "", 1_000))
+	path := "/journals/" + id + "/reverse"
+
+	wantProblem(t, u.callWithKey(e, "", http.MethodPost, path, ""), http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED")
+	wantProblem(t, other.call(e, http.MethodPost, path, ""), http.StatusNotFound, "NOT_FOUND")
+
+	key := uuid.NewString()
+	first := u.callWithKey(e, key, http.MethodPost, path, "")
+	if first.Code != http.StatusCreated {
+		t.Fatalf("reverse: %d %s", first.Code, first.Body)
+	}
+	got := decode(t, first)
+	if got["journal"].(map[string]any)["type"] != "REVERSAL" {
+		t.Errorf("journal = %v", got["journal"])
+	}
+	accounts := got["balances"].(map[string]any)["accounts"].([]any)
+	if len(accounts) != 1 || accounts[0].(map[string]any)["balanceMinor"] != float64(9_000) {
+		t.Errorf("accounts = %v", accounts)
+	}
+	if again := u.callWithKey(e, key, http.MethodPost, path, ""); again.Code != http.StatusCreated || again.Body.String() != first.Body.String() {
+		t.Errorf("replay: %d %s", again.Code, again.Body)
+	}
+	// The hash covers the journal id, so a key cannot be replayed on another journal.
+	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/journals/"+second+"/reverse", ""), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+	wantProblem(t, u.call(e, http.MethodPost, path, ""), http.StatusConflict, "ALREADY_REVERSED")
+	mirror := got["journal"].(map[string]any)["id"].(string)
+	wantProblem(t, u.call(e, http.MethodPost, "/journals/"+mirror+"/reverse", ""), http.StatusConflict, "NOT_REVERSIBLE")
+}

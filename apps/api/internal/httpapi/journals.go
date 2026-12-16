@@ -11,6 +11,7 @@ import (
 )
 
 type JournalService interface {
+	Reverse(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID) (ledger.TransferResult, error)
 	Get(ctx context.Context, userID, id uuid.UUID) (ledger.JournalDetail, error)
 	Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
@@ -52,6 +53,18 @@ func (s *server) GetJournal(ctx context.Context, req GetJournalRequestObject) (G
 		CreatedAt: d.CreatedAt, ReversedAt: d.ReversedAt, ReversalOf: d.ReversalOf, ReversedBy: d.ReversedBy,
 		AmendsId: d.AmendsID, AmendedBy: d.AmendedBy,
 	}}, nil
+}
+
+func (s *server) ReverseJournal(ctx context.Context, req ReverseJournalRequestObject) (ReverseJournalResponseObject, error) {
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/journals/"+req.Id.String()+"/reverse", nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.deps.Journals.Reverse(ctx, userIDFrom(ctx), key, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return ReverseJournal201JSONResponse{Body: toTransferResult(res)}, nil
 }
 
 func (s *server) CreateIncome(ctx context.Context, req CreateIncomeRequestObject) (CreateIncomeResponseObject, error) {

@@ -95,10 +95,6 @@ func (s *Service) Expense(ctx context.Context, userID uuid.UUID, key idempotency
 }
 
 func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.Key, typ string, in EntryInput) (Result, error) {
-	amount := in.AmountMinor
-	if typ == "EXPENSE" {
-		amount = -amount
-	}
 	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (Result, error) {
 		// Validated inside Run, so a stored key answers first: a replay must not fail on a moved clock.
 		in, err := s.validate(typ, in)
@@ -113,32 +109,21 @@ func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.K
 		if err != nil {
 			return Result{}, err
 		}
-		envelopeID, err := envelopeFor(ctx, q, userID, acct, in.EnvelopeID)
+		lines, err := entryLines(ctx, q, userID, typ, acct, in)
 		if err != nil {
 			return Result{}, err
 		}
-		j, err := insertJournal(ctx, q, userID, demo, typ, in.OccurredAt, in.Note)
+		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: typ, OccurredAt: in.OccurredAt, Note: in.Note})
 		if err != nil {
 			return Result{}, err
 		}
-		p, cell, err := post(ctx, q, j, acct, envelopeID, amount)
+		w, err := write(ctx, q, userID, draft{j, lines})
 		if err != nil {
 			return Result{}, err
 		}
-		bal, err := addBalance(ctx, q, userID, acct.ID, amount)
-		if err != nil {
-			return Result{}, err
-		}
-		res := Result{
-			Journal:  Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, Postings: []Posting{p}},
-			Account:  AccountBalance{ID: acct.ID, BalanceMinor: bal},
-			Warnings: []string{},
-		}
-		if cell != nil {
-			res.Cell = &CellBalance{AccountID: acct.ID, EnvelopeID: *envelopeID, BalanceMinor: *cell}
-			if *cell < 0 && amount < 0 {
-				res.Warnings = append(res.Warnings, WarningCellOverspent)
-			}
+		res := Result{Journal: w.Journal, Account: w.Accounts[0], Warnings: w.Warnings}
+		if len(w.Cells) == 1 {
+			res.Cell = &w.Cells[0]
 		}
 		return res, nil
 	})
@@ -146,6 +131,19 @@ func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.K
 		return Result{}, fmt.Errorf("ledger: %s: %w", strings.ToLower(typ), err)
 	}
 	return res, nil
+}
+
+// entryLines is the single posting of an income or an expense (BR-04).
+func entryLines(ctx context.Context, q *store.Queries, userID uuid.UUID, typ string, acct store.Account, in EntryInput) ([]line, error) {
+	envelopeID, err := envelopeFor(ctx, q, userID, acct, in.EnvelopeID)
+	if err != nil {
+		return nil, err
+	}
+	amount := in.AmountMinor
+	if typ == "EXPENSE" {
+		amount = -amount
+	}
+	return []line{{acct, envelopeID, amount}}, nil
 }
 
 // validate checks everything that needs no database and returns the normalised input (BR-01, BR-05).

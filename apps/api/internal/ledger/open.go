@@ -14,7 +14,7 @@ import (
 // balance (BR-04): Free Funds on a budgeted account, no envelope on a tracking one. The caller's
 // transaction holds the user lock when demo is true and owns the new row, so no account lock is needed.
 func OpenBalance(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool, a store.Account, amount int64, at time.Time) (int64, error) {
-	j, err := insertJournal(ctx, q, userID, demo, "OPENING_BALANCE", at, nil)
+	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "OPENING_BALANCE", OccurredAt: at})
 	if err != nil {
 		return 0, err
 	}
@@ -40,7 +40,7 @@ func MoveToPocket(ctx context.Context, q *store.Queries, userID uuid.UUID, demo 
 	if wallet.BalanceMinor == 0 && len(cells) == 0 {
 		return pocket.BalanceMinor, nil
 	}
-	j, err := insertJournal(ctx, q, userID, demo, "ACCOUNT_TRANSFER", at, nil)
+	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "ACCOUNT_TRANSFER", OccurredAt: at})
 	if err != nil {
 		return 0, err
 	}

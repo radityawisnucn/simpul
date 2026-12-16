@@ -798,6 +798,44 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /journals/{id}/reverse:
+    post:
+      tags: [journals]
+      operationId: reverseJournal
+      summary: Void a journal
+      description: |
+        Records a REVERSAL that mirrors every posting at the original `occurredAt` and sets `reversedAt` on the original. Once per journal; not for REVERSAL or OPENING_BALANCE (409 NOT_REVERSIBLE), nor when an account has changed `isBudgeted` since. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/JournalId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Reversal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
   /journals/income:
     post:
       tags: [journals]

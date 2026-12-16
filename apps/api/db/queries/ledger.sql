@@ -15,8 +15,8 @@ SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id =
 SELECT id FROM envelopes WHERE user_id = $1 AND is_system;
 
 -- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note)
-VALUES ($1, $2, $3, $4)
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: InsertPosting :one
@@ -56,3 +56,7 @@ SELECT * FROM postings WHERE user_id = $1 AND journal_id = $2 ORDER BY id;
 -- name: ListCorrections :many
 SELECT id, reversal_of, amends_id FROM journal_entries
 WHERE user_id = @user_id AND (reversal_of = @id::uuid OR amends_id = @id::uuid);
+
+-- No row means it was reversed already; reversed_at is set once (BR-06).
+-- name: MarkJournalReversed :execrows
+UPDATE journal_entries SET reversed_at = now() WHERE user_id = $1 AND id = $2 AND reversed_at IS NULL;
