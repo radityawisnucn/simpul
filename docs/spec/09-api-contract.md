@@ -52,7 +52,7 @@
 | POST /envelopes/reorder | new order | onboarded | no |
 | GET /journals | list with filters, cursor | onboarded | no |
 | GET /journals/{id} | detail with postings | onboarded | no |
-| PATCH /journals/{id} | note and category | onboarded | no |
+| PATCH /journals/{id} | note (category later) | onboarded | no |
 | POST /journals/income | record income | onboarded | yes |
 | POST /journals/expense | record expense | onboarded | yes |
 | POST /journals/{id}/reverse | void | onboarded | yes |
@@ -151,7 +151,7 @@
 // icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.
 // POST /envelopes/{id}/archive (204). 409 ENVELOPE_NOT_EMPTY if any cell is not zero, SYSTEM_ENVELOPE, ARCHIVED.
 // Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet),
-// spent per period and required contribution (BR-29), PATCH /journals/{id} (FR-TXN-05, no owning ticket).
+// spent per period and required contribution (BR-29).
 
 // POST /accounts   (Bearer, onboarded; 201 Account). Always needs Idempotency-Key (428 without): an opening balance or the move of a Wallet that holds money into a new Pocket writes a journal, and the client cannot know beforehand. Add "openingBalanceMinor": 250000 (0 to 999,999,999,999) to post an OPENING_BALANCE journal on the new account (Free Funds on a budgeted one).
 // Wallet:
@@ -224,6 +224,8 @@ TKT-12 builds the corrections. Both need `Idempotency-Key`, answer 201 with the 
 - `POST /journals/{id}/amend` replaces the journal in full: it reverses it (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction, checking balances on the net result. `amountMinor` (1 to 999,999,999,999) and `occurredAt` (BR-05) are required. The original type decides the ids: INCOME takes `accountId`; EXPENSE `accountId` and optionally `envelopeId`; ENVELOPE_TRANSFER `accountId`, `fromEnvelopeId`, `toEnvelopeId`; ACCOUNT_TRANSFER `fromAccountId`, `toAccountId` and optionally `fromEnvelopeId`, `toEnvelopeId`. A missing id is 400 `REQUIRED`, an id of another type 400 `NOT_ALLOWED`. Other types are 409 `NOT_REVERSIBLE`; a journal already reversed or amended is 409 `ALREADY_REVERSED`.
 - `POST /journals/{id}/reverse` voids a journal (BR-06) with a REVERSAL at the original `occurredAt`. It needs `Idempotency-Key` and answers 201 with a `TransferResult`. A REVERSAL, an OPENING_BALANCE, or a journal whose account changed `isBudgeted` after it was written is 409 `NOT_REVERSIBLE`; the last one because its cells would no longer add up (INV-5). Reverse and amend of a journal that touches a Wallet with active Pockets are 409 `ACCOUNT_HAS_POCKETS` (INV-9).
 - `POST /accounts/{id}/adjust` takes `{ "balanceMinor": 34500, "note": null }`: what the account really holds, 0 to 999,999,999,999. It records an ADJUSTMENT for the difference, at the time of the request, on the Free Funds cell of a budgeted account (which may go negative and warns) or on a tracking account (BR-08). A missing or null `balanceMinor` is 400 `REQUIRED` (0 is valid); no difference is 400 `UNCHANGED` on `balanceMinor`.
+
+`PATCH /journals/{id}` (FR-TXN-05) takes `{ "note": "..." }` and answers 200 with the journal detail of `GET /journals/{id}`. It changes the note in place, on any journal of the user; category is added when categories exist. `note` must be present: without it (`{}` or a misspelled field) the answer is 400 `REQUIRED` on `note` and nothing changes; null or an empty string clears it. It is validated as on the other journal endpoints (trimmed, 140 characters at most, 400 `TOO_LONG`); a value that is not a string is 400 `INVALID`. No `Idempotency-Key`. A journal that is not the user's is 404 `NOT_FOUND`.
 
 ```json
 // POST /allocations

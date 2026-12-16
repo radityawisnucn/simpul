@@ -388,3 +388,22 @@ func (q *Queries) MarkJournalReversed(ctx context.Context, arg MarkJournalRevers
 	}
 	return result.RowsAffected(), nil
 }
+
+const setJournalNote = `-- name: SetJournalNote :execrows
+UPDATE journal_entries SET note = $1 WHERE user_id = $2 AND id = $3
+`
+
+type SetJournalNoteParams struct {
+	Note   *string
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+// The only column edited in place (FR-TXN-05).
+func (q *Queries) SetJournalNote(ctx context.Context, arg SetJournalNoteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setJournalNote, arg.Note, arg.UserID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}

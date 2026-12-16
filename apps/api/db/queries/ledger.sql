@@ -49,6 +49,10 @@ SELECT count(*) FROM journal_entries WHERE user_id = $1;
 -- name: GetJournal :one
 SELECT * FROM journal_entries WHERE user_id = $1 AND id = $2;
 
+-- The only column edited in place (FR-TXN-05).
+-- name: SetJournalNote :execrows
+UPDATE journal_entries SET note = @note WHERE user_id = @user_id AND id = @id;
+
 -- name: ListPostings :many
 SELECT * FROM postings WHERE user_id = $1 AND journal_id = $2 ORDER BY id;
 

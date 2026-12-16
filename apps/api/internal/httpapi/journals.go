@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -16,6 +17,7 @@ type JournalService interface {
 	Adjust(ctx context.Context, userID uuid.UUID, key idempotency.Key, accountID uuid.UUID, in ledger.AdjustInput) (ledger.TransferResult, error)
 	Reverse(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID) (ledger.TransferResult, error)
 	Get(ctx context.Context, userID, id uuid.UUID) (ledger.JournalDetail, error)
+	SetNote(ctx context.Context, userID, id uuid.UUID, note *string) (ledger.JournalDetail, error)
 	Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EnvelopeTransferInput) (ledger.TransferResult, error)
@@ -51,11 +53,34 @@ func (s *server) GetJournal(ctx context.Context, req GetJournalRequestObject) (G
 	if err != nil {
 		return nil, err
 	}
-	return GetJournal200JSONResponse{Body: JournalDetail{
+	return GetJournal200JSONResponse{Body: toJournalDetail(d)}, nil
+}
+
+func (s *server) UpdateJournal(ctx context.Context, req UpdateJournalRequestObject) (UpdateJournalResponseObject, error) {
+	var note *string
+	var code string
+	switch raw := req.Body.Note; {
+	case len(raw) == 0: // absent, unlike null, changes nothing
+		code = "REQUIRED"
+	case json.Unmarshal(raw, &note) != nil:
+		code = "INVALID"
+	}
+	if code != "" {
+		return nil, &auth.ValidationError{Fields: []auth.FieldError{{Field: "note", Code: code}}}
+	}
+	d, err := s.deps.Journals.SetNote(ctx, userIDFrom(ctx), req.Id, note)
+	if err != nil {
+		return nil, err
+	}
+	return UpdateJournal200JSONResponse{Body: toJournalDetail(d)}, nil
+}
+
+func toJournalDetail(d ledger.JournalDetail) JournalDetail {
+	return JournalDetail{
 		Id: d.ID, Type: JournalDetailType(d.Type), OccurredAt: d.OccurredAt, Note: d.Note, Postings: toPostings(d.Postings),
 		CreatedAt: d.CreatedAt, ReversedAt: d.ReversedAt, ReversalOf: d.ReversalOf, ReversedBy: d.ReversedBy,
 		AmendsId: d.AmendsID, AmendedBy: d.AmendedBy,
-	}}, nil
+	}
 }
 
 func (s *server) ReverseJournal(ctx context.Context, req ReverseJournalRequestObject) (ReverseJournalResponseObject, error) {

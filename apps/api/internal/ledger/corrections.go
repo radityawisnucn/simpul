@@ -49,6 +49,23 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (JournalDetail,
 	return d, nil
 }
 
+// SetNote edits the note of a journal in place (FR-TXN-05); an empty or nil note clears it. One
+// statement on a column no balance depends on, so it takes no account lock.
+func (s *Service) SetNote(ctx context.Context, userID, id uuid.UUID, note *string) (JournalDetail, error) {
+	note, ok := trimNote(note)
+	if !ok {
+		return JournalDetail{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: "note", Code: "TOO_LONG"}}}
+	}
+	n, err := store.New(s.pool).SetJournalNote(ctx, store.SetJournalNoteParams{UserID: userID, ID: id, Note: note})
+	if err != nil {
+		return JournalDetail{}, fmt.Errorf("ledger: set note: %w", err)
+	}
+	if n == 0 {
+		return JournalDetail{}, fmt.Errorf("ledger: set note: %w", ErrNotFound)
+	}
+	return s.Get(ctx, userID, id)
+}
+
 // Reverse voids a journal: a REVERSAL mirrors every posting at the original occurred_at (BR-06).
 func (s *Service) Reverse(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID) (TransferResult, error) {
 	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (TransferResult, error) {
