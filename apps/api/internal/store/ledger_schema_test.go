@@ -43,13 +43,24 @@ func TestLedgerSchema_PostingsAreImmutable(t *testing.T) {
 func TestLedgerSchema_JournalKeepsMoneyFieldsImmutable(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
-	_, journal := seedJournal(t, pool)
+	user, journal := seedJournal(t, pool)
+	// No postings reference this one, so only the guard can refuse a new id.
+	var bare uuid.UUID
+	if err := pool.QueryRow(ctx,
+		`INSERT INTO journal_entries (user_id, type, occurred_at) VALUES ($1, 'INCOME', now()) RETURNING id`, user).Scan(&bare); err != nil {
+		t.Fatal(err)
+	}
 
 	if _, err := pool.Exec(ctx, `UPDATE journal_entries SET note = 'kopi' WHERE id = $1`, journal); err != nil {
 		t.Fatalf("note must stay editable: %v", err)
 	}
-	for _, set := range []string{"type = 'EXPENSE'", "occurred_at = now() - interval '1 day'", "source = 'SYSTEM'"} {
-		_, err := pool.Exec(ctx, `UPDATE journal_entries SET `+set+` WHERE id = $1`, journal)
+	// Only note and reversed_at may change; created_at orders history (BR-45).
+	// id is last: once it changed, the statements after it would match no row.
+	for _, set := range []string{
+		"created_at = now() - interval '1 day'", "type = 'EXPENSE'",
+		"occurred_at = now() - interval '1 day'", "source = 'SYSTEM'", "id = gen_random_uuid()",
+	} {
+		_, err := pool.Exec(ctx, `UPDATE journal_entries SET `+set+` WHERE id = $1`, bare)
 		if err == nil {
 			t.Errorf("UPDATE SET %s succeeded", set)
 			continue
