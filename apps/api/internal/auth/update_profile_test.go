@@ -121,7 +121,7 @@ func TestUpdateProfile_IncomeSchedule(t *testing.T) {
 	if err != nil || *p.IncomeFrequency != "DAILY" || p.IncomeAnchor != nil {
 		t.Fatalf("daily clears the anchor: %+v, %v", p, err)
 	}
-	// An anchor sent to a DAILY user would break the schema check, so it is dropped.
+	// DAILY keeps no anchor: the rule drops it (spec 09 PATCH /me); the 00001_users.sql CHECK alone would allow one.
 	p, err = f.svc.UpdateProfile(ctx, s.User.ID, auth.ProfileUpdate{IncomeAnchor: day("2027-01-01")})
 	if err != nil || p.IncomeAnchor != nil {
 		t.Fatalf("anchor on DAILY: %+v, %v", p, err)

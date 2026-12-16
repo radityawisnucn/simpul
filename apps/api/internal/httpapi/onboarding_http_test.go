@@ -188,6 +188,45 @@ func TestCompleteHTTP_IdempotencyKey(t *testing.T) {
 	}
 	other := strings.Replace(completeBody, `"Makan"`, `"Jajan"`, 1)
 	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/onboarding/complete", other), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+
+	// A stored key is answered before the body is validated: an invalid body under it is not 400.
+	invalid := strings.Replace(completeBody, `"openingBalanceMinor": 0`, `"openingBalanceMinor": 5`, 1)
+	wantProblem(t, u.callWithKey(e, key, http.MethodPost, "/onboarding/complete", invalid), http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED")
+}
+
+// D-75 item 5: an omitted timezone keeps the stored one, a sent one replaces it.
+func TestCompleteHTTP_Timezone(t *testing.T) {
+	e := newAuthEnv(t, true)
+	wallet := wallets(1)
+	tz := func(u acctUser) any { return decode(t, u.call(e, http.MethodGet, "/auth/me", ""))["timezone"] }
+
+	byDefault := registerUser(t, e, "default@mail.com")
+	if w := byDefault.call(e, http.MethodPost, "/onboarding/complete", setupBody(wallet, "", "")); w.Code != http.StatusCreated {
+		t.Fatalf("complete: %d %s", w.Code, w.Body)
+	}
+	if got := tz(byDefault); got != "Asia/Jakarta" {
+		t.Errorf("omitted timezone: %v, want the default Asia/Jakarta", got)
+	}
+
+	patched := registerUser(t, e, "patched@mail.com")
+	if w := patched.call(e, http.MethodPatch, "/me", `{"timezone":"Asia/Makassar"}`); w.Code != http.StatusOK {
+		t.Fatalf("patch: %d %s", w.Code, w.Body)
+	}
+	if w := patched.call(e, http.MethodPost, "/onboarding/complete", setupBody(wallet, "", "")); w.Code != http.StatusCreated {
+		t.Fatalf("complete: %d %s", w.Code, w.Body)
+	}
+	if got := tz(patched); got != "Asia/Makassar" {
+		t.Errorf("omitted timezone: %v, want the stored Asia/Makassar", got)
+	}
+
+	sent := registerUser(t, e, "sent@mail.com")
+	body := strings.Replace(setupBody(wallet, "", ""), `"locale"`, `"timezone":"Asia/Jayapura","locale"`, 1)
+	if w := sent.call(e, http.MethodPost, "/onboarding/complete", body); w.Code != http.StatusCreated {
+		t.Fatalf("complete: %d %s", w.Code, w.Body)
+	}
+	if got := tz(sent); got != "Asia/Jayapura" {
+		t.Errorf("sent timezone: %v, want Asia/Jayapura", got)
+	}
 }
 
 // wallets returns n budgeted IDR Wallet entries w0..w(n-1).
