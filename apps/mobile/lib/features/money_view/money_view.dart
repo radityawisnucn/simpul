@@ -137,6 +137,7 @@ class MoneyView {
     required this.wallets,
     required this.budgets,
     required this.freeFundsMinor,
+    this.freeFundsId,
     this.spentMinor = 0,
     this.incomeMinor = 0,
     this.plannedIncomeMinor = 0,
@@ -158,6 +159,10 @@ class MoneyView {
   final List<WalletView> wallets;
   final List<BudgetView> budgets;
   final int freeFundsMinor;
+
+  /// The server's Dana Bebas envelope; a Budget transfer names it (null in
+  /// the sample and a draft).
+  final String? freeFundsId;
   final int spentMinor;
   final int incomeMinor;
   final int plannedIncomeMinor;
@@ -184,6 +189,7 @@ class MoneyView {
     wallets: wallets ?? this.wallets,
     budgets: budgets ?? this.budgets,
     freeFundsMinor: freeFundsMinor ?? this.freeFundsMinor,
+    freeFundsId: freeFundsId,
     spentMinor: spentMinor ?? this.spentMinor,
     incomeMinor: incomeMinor ?? this.incomeMinor,
     plannedIncomeMinor: plannedIncomeMinor,

@@ -47,6 +47,7 @@ void main() {
     expect(view.wallets, isEmpty);
     expect(view.budgets, isEmpty);
     expect(view.freeFundsMinor, 0);
+    expect(view.freeFundsId, 'ff');
     expect(view.currency, 'IDR');
   });
 

@@ -74,6 +74,7 @@ MoneyView moneyViewOf({
       ],
     ]),
     freeFundsMinor: freeFunds?.total.amountMinor ?? 0,
+    freeFundsId: freeFunds?.id,
   );
 }
 
