@@ -25,6 +25,8 @@ tags:
     description: Income and expense journals
   - name: transfers
     description: Moving money between envelopes or accounts
+  - name: budget
+    description: Figures of the current income period
 paths:
   /health/live:
     get:
@@ -811,6 +813,33 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+
+  /budget/current:
+    get:
+      tags: [budget]
+      operationId: getCurrentBudget
+      summary: The current income period with every Budget
+      description: |
+        Nothing is stored: the period comes from the user's pay cycle, timezone and today (FR-BUD-02). `envelopes` holds the active Budgets without Free Funds, in the order of GET /envelopes. `projection.expectedLeftMinor` (BR-31) and `safeToSpendPerDayMinor` (BR-46) have no recurring items to count yet.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Current period figures
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentBudget"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
           $ref: "#/components/responses/Problem"
 
   /journals:
@@ -1647,6 +1676,107 @@ components:
         end:
           type: string
           format: date
+    CurrentBudget:
+      type: object
+      required: [period, currency, freeFundsTotalMinor, safeToSpendPerDayMinor, projection, envelopes]
+      properties:
+        period:
+          $ref: "#/components/schemas/IncomePeriod"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        freeFundsTotalMinor:
+          type: integer
+          format: int64
+          description: Free Funds on budgeted, active accounts.
+        safeToSpendPerDayMinor:
+          type: integer
+          format: int64
+          description: Free Funds and the positive NEEDS and WANTS cells over the days left, today included (BR-46).
+        projection:
+          $ref: "#/components/schemas/BudgetProjection"
+        envelopes:
+          type: array
+          items:
+            $ref: "#/components/schemas/BudgetEnvelope"
+    IncomePeriod:
+      type: object
+      description: Calendar days in the user's timezone, both included (BR-21).
+      required: [start, end, frequency]
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        frequency:
+          type: string
+          enum: [DAILY, WEEKLY, BIWEEKLY, MONTHLY]
+    BudgetProjection:
+      type: object
+      required: [expectedLeftMinor]
+      properties:
+        expectedLeftMinor:
+          type: integer
+          format: int64
+          description: Expected money left until payday (BR-31).
+    BudgetEnvelope:
+      type: object
+      required:
+        - id
+        - name
+        - kind
+        - totalMinor
+        - window
+        - limitMinor
+        - spentMinor
+        - remainingMinor
+        - overspentCells
+        - requiredPerPeriodMinor
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/EnvelopeKind"
+        totalMinor:
+          type: integer
+          format: int64
+          description: Sum of its cells on budgeted, active accounts (BR-26).
+        window:
+          $ref: "#/components/schemas/BudgetWindow"
+        limitMinor:
+          type: integer
+          format: int64
+          nullable: true
+        spentMinor:
+          type: integer
+          format: int64
+        remainingMinor:
+          type: integer
+          format: int64
+          nullable: true
+        overspentCells:
+          type: array
+          description: Cells below zero.
+          items:
+            $ref: "#/components/schemas/OverspentCell"
+        requiredPerPeriodMinor:
+          type: integer
+          format: int64
+          nullable: true
+    OverspentCell:
+      type: object
+      required: [accountId, balanceMinor]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        balanceMinor:
+          type: integer
+          format: int64
     Envelope:
       type: object
       required:
