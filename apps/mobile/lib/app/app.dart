@@ -21,7 +21,7 @@ class SimpulApp extends ConsumerWidget {
     ref.listen(moneyLoadProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      locale: locale ?? ref.watch(localeControllerProvider).value,
+      locale: locale ?? ref.watch(effectiveLocaleProvider),
       theme: simpulTheme(Brightness.light),
       darkTheme: simpulTheme(Brightness.dark),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
