@@ -7,10 +7,13 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/calc.dart';
+import '../../money/data/money_repository.dart';
 import '../../money_view/journal.dart';
+import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import 'accounts.dart';
+import 'journal_attempt.dart';
 import 'keypad.dart';
 
 /// S37, S38 and S40: move money between Budgets or Wallets, review, confirm.
@@ -21,7 +24,8 @@ class TransferScreen extends ConsumerStatefulWidget {
   ConsumerState<TransferScreen> createState() => _TransferScreenState();
 }
 
-class _TransferScreenState extends ConsumerState<TransferScreen> {
+class _TransferScreenState extends ConsumerState<TransferScreen>
+    with JournalAttempt<TransferScreen> {
   var _keys = '';
   var _reviewing = false;
 
@@ -30,6 +34,66 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
   Place? _to;
 
   void _close() => context.canPop() ? context.pop() : context.go('/home');
+
+  /// Inside one account the server moves between two cells, Dana Bebas by
+  /// its id; across accounts a budgeted target names Dana Bebas too, so the
+  /// server does not pick another Budget (BR-14).
+  Future<JournalOutcome?> _post(
+    MoneyView view,
+    Place from,
+    Place to,
+    int amount,
+  ) {
+    final all = accountsOf(view);
+    Account of(Place p) =>
+        all.firstWhere((a) => a.walletId == p.walletId && a.pocket == p.pocket);
+    ActivitySide side(Place p) {
+      final a = of(p);
+      return (
+        place: p,
+        account: a.label,
+        budget: a.budgets.where((b) => b.key == p.budget).firstOrNull?.name,
+        budgeted: a.budgeted,
+      );
+    }
+
+    final source = of(from);
+    final target = of(to);
+    final sameAccount =
+        from.walletId == to.walletId && from.pocket == to.pocket;
+    final fromId = source.pocket ?? source.walletId;
+    final toId = target.pocket ?? target.walletId;
+    final free = view.freeFundsId;
+    return post(
+      (from, to, amount),
+      ActivityRecord(
+        kind: sameAccount
+            ? ActivityKind.transferBudgets
+            : ActivityKind.transferAccounts,
+        from: side(from),
+        to: side(to),
+        amountMinor: amount,
+        currency: source.currency,
+        occurredAt: DateTime.now(),
+      ),
+      (repo, key) => sameAccount
+          ? repo.transferBudgets(
+              accountId: fromId,
+              fromBudgetId: from.budget ?? free!,
+              toBudgetId: to.budget ?? free!,
+              amountMinor: amount,
+              idempotencyKey: key,
+            )
+          : repo.transferAccounts(
+              fromAccountId: fromId,
+              fromBudgetId: from.budget,
+              toAccountId: toId,
+              toBudgetId: to.budget ?? (target.budgeted ? free : null),
+              amountMinor: amount,
+              idempotencyKey: key,
+            ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -157,26 +221,35 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
           Semantics(
             identifier: SemanticsIds.transferConfirmButton,
             child: FilledButton(
-              onPressed: error != null
+              onPressed: error != null || sending
                   ? null
-                  : () {
+                  : () async {
                       final messenger = ScaffoldMessenger.of(context);
-                      ref.read(journalProvider.notifier).add(entry);
-                      _close();
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            l10n.addSaved(l10n.addTransfer, money(amount!)),
-                          ),
-                        ),
-                      );
+                      final value = amount!;
+                      var saved = l10n.addSaved(l10n.addTransfer, money(value));
+                      if (serverMode) {
+                        final outcome = await _post(view, from, to, value);
+                        if (outcome == null) return;
+                        if (outcome.overspent) {
+                          saved = l10n.addSavedOverspent(
+                            l10n.addTransfer,
+                            money(value),
+                            cellName(source, from),
+                          );
+                        }
+                      } else {
+                        ref.read(journalProvider.notifier).add(entry);
+                      }
+                      if (mounted) _close();
+                      messenger.showSnackBar(SnackBar(content: Text(saved)));
                     },
-              child: Text(l10n.transferConfirm),
+              child: saveLabel(l10n.transferConfirm),
             ),
           ),
         ],
         children: [
           amountText(),
+          ?failureText((from, to, amount)),
           const SizedBox(height: 16),
           side(l10n.transferFrom, source, from),
           const SizedBox(height: 8),
