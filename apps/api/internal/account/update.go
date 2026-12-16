@@ -30,6 +30,12 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 
 	var out Account
 	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		// A toggle must see every Pocket; the user lock comes before any account lock.
+		if in.IsBudgeted != nil {
+			if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
+				return fmt.Errorf("lock user: %w", err)
+			}
+		}
 		rows, err := q.LockAccountTree(ctx, store.LockAccountTreeParams{UserID: userID, ID: id})
 		if err != nil {
 			return fmt.Errorf("lock tree: %w", err)
