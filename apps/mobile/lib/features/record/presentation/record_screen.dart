@@ -1,0 +1,282 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/design/choice_row.dart';
+import '../../../core/design/simpul_page.dart';
+import '../../../core/semantics_ids.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../../money_view/calc.dart';
+import '../../money_view/journal.dart';
+import '../../money_view/money_view_provider.dart';
+import '../../setup/domain/money.dart';
+import 'accounts.dart';
+import 'keypad.dart';
+
+/// S24 to S27 and S34: record spending or income.
+class RecordScreen extends ConsumerStatefulWidget {
+  const RecordScreen({super.key});
+
+  @override
+  ConsumerState<RecordScreen> createState() => _RecordScreenState();
+}
+
+class _RecordScreenState extends ConsumerState<RecordScreen> {
+  final _note = TextEditingController();
+  var _income = false;
+  var _keys = '';
+
+  /// Null until picked: the last used account, else the first.
+  Place? _picked;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _close() => context.canPop() ? context.pop() : context.go('/home');
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final view = ref.watch(moneyViewProvider);
+    final accounts = accountsOf(view);
+    if (accounts.isEmpty) {
+      return SimpulPage(
+        compact: true,
+        title: l10n.navAdd,
+        backId: SemanticsIds.addBackButton,
+        onBack: _close,
+        children: [Text(l10n.walletsNone)],
+      );
+    }
+
+    final last = ref.watch(journalProvider).lastOrNull;
+    final wanted = _picked ?? last?.from ?? last?.to;
+    final account =
+        accounts
+            .where(
+              (a) =>
+                  a.walletId == wanted?.walletId && a.pocket == wanted?.pocket,
+            )
+            .firstOrNull ??
+        accounts.first;
+    final budget = _income || !account.budgeted
+        ? null
+        : account.budgets.where((b) => b.name == wanted?.budget).firstOrNull;
+    final place = (
+      walletId: account.walletId,
+      pocket: account.pocket,
+      budget: budget?.name,
+    );
+
+    String money(int minor) =>
+        formatMoney(minor, account.currency, l10n.localeName);
+    final amount = evaluate(_keys);
+    final value = amount ?? 0;
+
+    final title = _note.text.trim().isNotEmpty
+        ? _note.text.trim()
+        : budget?.name ?? (_income ? l10n.addIncome : l10n.freeFunds);
+    final entry = Entry(
+      from: _income ? null : place,
+      to: _income ? place : null,
+      amountMinor: value,
+      title: title,
+      detail: account.budgeted
+          ? '${account.label} · ${budget?.name ?? l10n.freeFunds}'
+          : account.label,
+    );
+    final error = checkEntry(view, entry);
+
+    final hint = _income
+        ? (account.budgeted
+              ? l10n.addIntoFree(account.label)
+              : l10n.addInto(account.label))
+        : budget != null
+        ? l10n.addBudgetLeft(
+            budget.name,
+            account.label,
+            money(budget.remainingMinor),
+          )
+        : account.budgeted
+        ? l10n.addFreeAt(account.label, money(account.freeFundsMinor))
+        : l10n.addBalanceAt(account.label, money(account.balanceMinor));
+
+    final String? warning;
+    if (amount == null) {
+      warning = l10n.addBadAmount;
+    } else if (error == EntryError.insufficient) {
+      warning = l10n.addShort(
+        account.label,
+        money(value - account.balanceMinor),
+      );
+    } else if (!_income &&
+        budget != null &&
+        value > budget.remainingMinor &&
+        value > 0) {
+      warning = l10n.addOverBudget(
+        budget.name,
+        money(value - budget.remainingMinor),
+      );
+    } else if (!_income &&
+        budget == null &&
+        account.budgeted &&
+        value > account.freeFundsMinor &&
+        value > 0) {
+      warning = l10n.addOverFree(money(value - account.freeFundsMinor));
+    } else {
+      warning = null;
+    }
+
+    Widget pick(String id, String label, VoidCallback onTap) => Semantics(
+      identifier: id,
+      child: OutlinedButton.icon(
+        onPressed: onTap,
+        iconAlignment: IconAlignment.end,
+        icon: const Icon(Icons.expand_more, size: 18),
+        label: Text(label),
+      ),
+    );
+
+    return SimpulPage(
+      compact: true,
+      title: l10n.navAdd,
+      backId: SemanticsIds.addBackButton,
+      onBack: _close,
+      actions: [
+        Semantics(
+          identifier: SemanticsIds.addSaveButton,
+          child: FilledButton(
+            onPressed: amount == null || error != null
+                ? null
+                : () {
+                    final messenger = ScaffoldMessenger.of(context);
+                    ref.read(journalProvider.notifier).add(entry);
+                    _close();
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.addSaved(title, money(value))),
+                      ),
+                    );
+                  },
+            child: Text(l10n.save),
+          ),
+        ),
+      ],
+      children: [
+        Center(
+          child: ChoiceRow(
+            idPrefix: SemanticsIds.addKindItem,
+            selected: _income ? 'income' : 'expense',
+            onSelected: (kind) {
+              if (kind == 'transfer') {
+                context.pushReplacement('/transfer');
+                return;
+              }
+              setState(() => _income = kind == 'income');
+            },
+            options: [
+              ('expense', 'expense', l10n.addExpense),
+              ('income', 'income', l10n.addIncome),
+              ('transfer', 'transfer', l10n.addTransfer),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Semantics(
+          identifier: SemanticsIds.addAmountText,
+          liveRegion: true,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(money(value), style: theme.textTheme.displaySmall),
+          ),
+        ),
+        // The sum being typed, once there is one.
+        if (RegExp('[+−×÷]').hasMatch(_keys))
+          Text(
+            _keys,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
+        Semantics(
+          identifier: SemanticsIds.addHintText,
+          child: Text(
+            hint,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        if (warning != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            identifier: SemanticsIds.addWarningText,
+            liveRegion: true,
+            child: Text(
+              warning,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium!.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            pick(SemanticsIds.addAccountButton, account.label, () async {
+              final next = await pickAccount(context, view, l10n.navWallet);
+              if (next == null || !mounted) return;
+              setState(
+                () => _picked = (
+                  walletId: next.walletId,
+                  pocket: next.pocket,
+                  budget: null,
+                ),
+              );
+            }),
+            if (!_income && account.budgeted)
+              pick(
+                SemanticsIds.addBudgetButton,
+                budget?.name ?? l10n.freeFunds,
+                () async {
+                  final next = await pickBudget(context, account);
+                  if (next == null || !mounted) return;
+                  setState(
+                    () => _picked = (
+                      walletId: account.walletId,
+                      pocket: account.pocket,
+                      budget: next.budget,
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          identifier: SemanticsIds.addNoteInput,
+          child: TextField(
+            controller: _note,
+            maxLength: 140,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: l10n.addNote,
+              counterText: '',
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Keypad(onKey: (k) => setState(() => _keys = pressKey(_keys, k))),
+      ],
+    );
+  }
+}

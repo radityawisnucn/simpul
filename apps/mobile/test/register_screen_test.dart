@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 
@@ -95,6 +96,32 @@ void main() {
     await tester.pump();
 
     expect(find.text(common), findsNothing);
+  });
+
+  testWidgets('register shows the mockup copy and can reveal the password', (
+    tester,
+  ) async {
+    await pumpApp(tester, FakeAuthRepository());
+    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buat akun'), findsOneWidget);
+    expect(
+      find.text('Supaya datamu bisa dibuka di perangkat lain.'),
+      findsOneWidget,
+    );
+    expect(find.text('Minimal 10 karakter.'), findsOneWidget);
+
+    await tester.tap(byId(SemanticsIds.registerPasswordToggle));
+    await tester.pump();
+
+    final password = tester.widget<TextField>(
+      find.descendant(
+        of: byId(SemanticsIds.registerPasswordInput),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(password.obscureText, isFalse);
   });
 
   testWidgets('register back button lands on welcome', (tester) async {

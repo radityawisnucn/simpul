@@ -41,6 +41,8 @@ flowchart TD
 
 Every step has Back. Steps 5 and 7 have Skip. Step 6 can be finished with money left in Free Funds.
 
+The app UI follows the mockup and the ADR-0020 order in five screens (currency and payday, Wallets, Pockets, Budgets, summary), without the optional assets and bills steps. It keeps the draft in memory and sends nothing yet; this section, FR-ONB and the API contract are brought in line in TKT-07.
+
 ### 5.3 F-03 Record expense
 
 ```mermaid
@@ -134,10 +136,10 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 | ID | Screen | Notes |
 | --- | --- | --- |
-| SCR-M01 | Splash | logo, session check, route decision |
-| SCR-M02 | Welcome | 3 slides, Get started, Try without account, Log in, not-a-bank notice |
+| SCR-M01 | Splash | wordmark (logo when the owner supplies one), session check, route decision |
+| SCR-M02 | Welcome | one screen (ADR-0022): Log in, knot illustration, Get started (register), Try without account, not-a-bank notice |
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
-| SCR-M04 | Forgot password | email, then OTP and new password |
+| SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
 | SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; back top left, progress ring top right |
 | SCR-M06 | Setup 2 Payday | frequency chips, payday date picker |
 | SCR-M07 | Setup 3 Add Wallets | institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
@@ -170,6 +172,23 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
+
+#### Routes built so far (UI only)
+
+The money screens read the in-memory setup draft, or sample data for a demo, plus the entries recorded since sign-in, until the ledger API exists. Nothing is saved: a reload asks for setup again. Not built yet: date and category pickers, quick text entry, undo, transfer between currencies, Activity summary, search and filters, Budget create, edit and cover-shortfall.
+
+| Route | Screen | Note |
+| --- | --- | --- |
+| `/setup/start` | sample data or empty start | demo users only |
+| `/home`, `/wallet`, `/activity`, `/wealth` | the four tabs | Wealth is a placeholder; Activity is the history by day |
+| `/wallet/:id` | one Wallet with its Pockets and Budgets | unknown id goes to `/wallet` |
+| `/add` | record spending or income | opens above the tabs |
+| `/transfer` | move money between Budgets or Wallets, review, confirm | reached from `/add` |
+| `/budgets`, `/budgets/:name` | every Budget, then one | from Home, "Lihat semua" |
+| `/more` | More, from the Home avatar | |
+| `/bills`, `/cards` | placeholders | |
+| `/settings` | Settings: log out, delete account | demo users cannot delete (BR-42) |
+| `/settings/password` | change or set a password | demo users are redirected to `/settings` |
 
 ### 5.8 State matrix (every data screen)
 

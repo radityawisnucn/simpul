@@ -77,6 +77,7 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
     }
 
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.deleteAccountTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,

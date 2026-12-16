@@ -8,21 +8,29 @@ Me fakeMe({
   String displayName = 'Demo',
   bool hasPassword = true,
   bool isDemo = false,
+  bool isOnboarded = true,
 }) => standardSerializers.deserializeWith(
   Me.serializer,
-  meJson(displayName: displayName, hasPassword: hasPassword, isDemo: isDemo),
+  meJson(
+    displayName: displayName,
+    hasPassword: hasPassword,
+    isDemo: isDemo,
+    isOnboarded: isOnboarded,
+  ),
 )!;
 
 AuthSession fakeSession({
   String displayName = 'Demo',
   bool hasPassword = true,
   bool isDemo = false,
+  bool isOnboarded = true,
 }) => AuthSession(
   accessToken: 'a',
   user: fakeMe(
     displayName: displayName,
     hasPassword: hasPassword,
     isDemo: isDemo,
+    isOnboarded: isOnboarded,
   ),
 );
 

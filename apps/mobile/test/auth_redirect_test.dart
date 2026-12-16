@@ -48,4 +48,35 @@ void main() {
       expect(authRedirect(session: session, location: location), want);
     });
   }
+
+  test('a user who is not onboarded is kept in setup', () {
+    final session = AsyncData(fakeMe(isOnboarded: false));
+    for (final location in ['/', '/home', '/welcome', '/login']) {
+      expect(
+        authRedirect(session: session, location: location),
+        '/setup/income',
+      );
+    }
+    expect(authRedirect(session: session, location: '/setup/wallets'), isNull);
+    expect(
+      authRedirect(session: AsyncData(fakeMe()), location: '/setup/wallets'),
+      '/home',
+    );
+  });
+
+  test('a new demo user starts at the data choice', () {
+    final demo = AsyncData(fakeMe(isDemo: true, isOnboarded: false));
+    for (final location in ['/', '/home', '/welcome']) {
+      expect(authRedirect(session: demo, location: location), '/setup/start');
+    }
+    expect(authRedirect(session: demo, location: '/setup/start'), isNull);
+    expect(authRedirect(session: demo, location: '/setup/income'), isNull);
+    expect(
+      authRedirect(
+        session: AsyncData(fakeMe(isOnboarded: false)),
+        location: '/setup/start',
+      ),
+      '/setup/income',
+    );
+  });
 }

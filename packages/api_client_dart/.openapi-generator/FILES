@@ -8,6 +8,7 @@ lib/src/api/auth_api.dart
 lib/src/api/envelopes_api.dart
 lib/src/api/journals_api.dart
 lib/src/api/system_api.dart
+lib/src/api/transfers_api.dart
 lib/src/api_util.dart
 lib/src/auth/api_key_auth.dart
 lib/src/auth/auth.dart
@@ -21,6 +22,7 @@ lib/src/model/account_cell.dart
 lib/src/model/account_create.dart
 lib/src/model/account_group.dart
 lib/src/model/account_list.dart
+lib/src/model/account_transfer_create.dart
 lib/src/model/account_type.dart
 lib/src/model/account_update.dart
 lib/src/model/budget_period.dart
@@ -33,6 +35,7 @@ lib/src/model/envelope_cell.dart
 lib/src/model/envelope_create.dart
 lib/src/model/envelope_kind.dart
 lib/src/model/envelope_list.dart
+lib/src/model/envelope_transfer_create.dart
 lib/src/model/envelope_update.dart
 lib/src/model/expense_create.dart
 lib/src/model/field_error.dart
@@ -54,5 +57,7 @@ lib/src/model/ratio.dart
 lib/src/model/refresh_request.dart
 lib/src/model/register_request.dart
 lib/src/model/session.dart
+lib/src/model/transfer_result.dart
+lib/src/model/transfer_result_balances.dart
 lib/src/serializers.dart
 pubspec.yaml

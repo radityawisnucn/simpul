@@ -1,0 +1,103 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/features/setup/domain/setup_draft.dart';
+
+SetupWallet _wallet({
+  String id = 'w1',
+  int balance = 3250000,
+  String currency = 'IDR',
+  bool budgeted = true,
+  List<SetupPocket> pockets = const [],
+}) => SetupWallet(
+  id: id,
+  name: 'Utama',
+  institutionCode: 'jago',
+  institutionName: 'Jago',
+  type: WalletType.bank,
+  currency: currency,
+  budgeted: budgeted,
+  balanceMinor: balance,
+  pockets: pockets,
+);
+
+SetupBudget _budget(String leaf, int amount, {String id = 'b1'}) => SetupBudget(
+  id: id,
+  leafId: leaf,
+  name: 'Makan',
+  kind: BudgetKind.limit,
+  amountMinor: amount,
+);
+
+void main() {
+  test('budgets take from a leaf and the rest is Free Funds', () {
+    final draft = const SetupDraft()
+        .saveWallet(_wallet())
+        .saveBudget(_budget('w1', 620000));
+
+    expect(draft.totalMinor('IDR'), 3250000);
+    expect(draft.freeFunds('w1'), 2630000);
+  });
+
+  test('a budget cannot take more than its leaf holds', () {
+    final draft = const SetupDraft().saveWallet(_wallet(balance: 100));
+
+    expect(draft.canBudget('w1', 101), isFalse);
+    expect(draft.canBudget('w1', 100), isTrue);
+  });
+
+  test('pockets become the leaves and must add up to the balance', () {
+    var draft = const SetupDraft().saveWallet(
+      _wallet(
+        pockets: const [
+          SetupPocket(id: 'p1', name: 'Harian', amountMinor: 1250000),
+          SetupPocket(id: 'p2', name: 'Tabungan', amountMinor: 1000000),
+        ],
+      ),
+    );
+    expect(draft.leaves.map((l) => l.id), ['p1', 'p2']);
+    expect(draft.pocketGap('w1'), 1000000);
+    expect(draft.pocketsBalanced, isFalse);
+
+    draft = draft.saveWallet(
+      _wallet(
+        pockets: const [
+          SetupPocket(id: 'p1', name: 'Harian', amountMinor: 1250000),
+          SetupPocket(id: 'p2', name: 'Tabungan', amountMinor: 2000000),
+        ],
+      ),
+    );
+    expect(draft.pocketsBalanced, isTrue);
+    expect(draft.accountCount, 3);
+  });
+
+  test('only removing a wallet drops its budgets', () {
+    final draft = const SetupDraft()
+        .saveWallet(_wallet())
+        .saveBudget(_budget('w1', 620000));
+
+    expect(draft.saveWallet(_wallet(balance: 100)).budgetsFit, isFalse);
+    expect(draft.saveWallet(_wallet(budgeted: false)).activeBudgets, isEmpty);
+    expect(draft.saveWallet(_wallet(budgeted: false)).budgets, hasLength(1));
+    expect(draft.removeWallet('w1').budgets, isEmpty);
+  });
+
+  test('a budgeted wallet must use the base currency', () {
+    var draft = const SetupDraft().saveWallet(_wallet(currency: 'USD'));
+    expect(draft.isBudgeted(draft.wallets.single), isFalse);
+
+    draft = const SetupDraft()
+        .saveWallet(_wallet())
+        .saveBudget(_budget('w1', 100))
+        .withBaseCurrency('USD');
+    expect(draft.isBudgeted(draft.wallets.single), isFalse);
+    expect(draft.activeBudgets, isEmpty);
+  });
+
+  test('tracking wallets are leaves without budgets', () {
+    final draft = const SetupDraft().saveWallet(
+      _wallet(currency: 'USD', budgeted: false, balance: 4000),
+    );
+
+    expect(draft.budgetLeaves, isEmpty);
+    expect(draft.totalMinor('USD'), 4000);
+  });
+}

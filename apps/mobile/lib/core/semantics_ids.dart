@@ -11,6 +11,7 @@ abstract final class SemanticsIds {
   static const loginPasswordInput = 'login.password.input';
   static const loginSubmitButton = 'login.submit.button';
   static const loginBackButton = 'login.back.button';
+  static const loginPasswordToggle = 'login.password.toggle';
   static const loginToRegisterButton = 'login.toRegister.button';
   static const loginErrorText = 'login.error.text';
   static const loginGoogleButton = 'login.google.button';
@@ -24,12 +25,15 @@ abstract final class SemanticsIds {
       'forgotPassword.newPassword.input';
   static const forgotPasswordResetButton = 'forgotPassword.reset.button';
   static const forgotPasswordErrorText = 'forgotPassword.error.text';
+  static const forgotPasswordPasswordToggle = 'forgotPassword.password.toggle';
+  static const forgotPasswordResendButton = 'forgotPassword.resend.button';
 
   static const registerNameInput = 'register.name.input';
   static const registerEmailInput = 'register.email.input';
   static const registerPasswordInput = 'register.password.input';
   static const registerSubmitButton = 'register.submit.button';
   static const registerBackButton = 'register.back.button';
+  static const registerPasswordToggle = 'register.password.toggle';
   static const registerToLoginButton = 'register.toLogin.button';
   static const registerErrorText = 'register.error.text';
   static const registerGoogleButton = 'register.google.button';
@@ -45,4 +49,122 @@ abstract final class SemanticsIds {
   static const homeDeleteConfirmButton = 'home.deleteConfirm.button';
   static const homeDeleteCancelButton = 'home.deleteCancel.button';
   static const homeDeleteErrorText = 'home.deleteError.text';
+  static const homeAvatarButton = 'home.avatar.button';
+  static const homeTotalText = 'home.total.text';
+  static const homeSwitchCardButton = 'home.switchCard.button';
+  static const homeActiveCardButton = 'home.activeCard.button';
+  // Items end in .<wallet id> or .total.
+  static const homeCardOptionItem = 'home.cardOption.item';
+  static const homeManageWalletsButton = 'home.manageWallets.button';
+  static const homeRecordButton = 'home.record.button';
+
+  static const moreBackButton = 'more.back.button';
+  static const moreWalletButton = 'more.wallet.button';
+  static const moreBillsButton = 'more.bills.button';
+  static const moreCardsButton = 'more.cards.button';
+  static const moreSettingsButton = 'more.settings.button';
+  static const settingsBackButton = 'settings.back.button';
+  static const settingsLanguageButton = 'settings.language.button';
+  static const settingsLanguageSystemOption = 'settingsLanguage.system.option';
+  static const settingsLanguageIdOption = 'settingsLanguage.id.option';
+  static const settingsLanguageEnOption = 'settingsLanguage.en.option';
+  static const settingsPasswordButton = 'settings.password.button';
+  static const settingsPasswordBackButton = 'settingsPassword.back.button';
+  static const settingsPasswordCurrentToggle =
+      'settingsPassword.current.toggle';
+  static const settingsPasswordNewToggle = 'settingsPassword.new.toggle';
+
+  static const walletTotalText = 'wallet.total.text';
+  // Items end in .<wallet id>.
+  static const walletCardItem = 'wallet.card.item';
+  static const walletDetailBackButton = 'walletDetail.back.button';
+
+  static const demoStartSampleItem = 'demoStart.sample.item';
+  static const demoStartEmptyItem = 'demoStart.empty.item';
+  static const demoStartNextButton = 'demoStart.next.button';
+  static const demoStartLogoutButton = 'demoStart.logout.button';
+
+  static const setupBackButton = 'setup.back.button';
+  static const setupNextButton = 'setup.next.button';
+  static const setupLogoutButton = 'setup.logout.button';
+  // Items end in .<value>, e.g. setup.day.item.25.
+  static const setupCurrencyItem = 'setup.currency.item';
+  static const setupFrequencyItem = 'setup.frequency.item';
+  static const setupDayItem = 'setup.day.item';
+  static const setupWeekdayItem = 'setup.weekday.item';
+  static const setupDateButton = 'setup.date.button';
+  static const setupWalletFirstButton = 'setup.walletFirst.button';
+  static const setupWalletAddButton = 'setup.walletAdd.button';
+  static const setupWalletMoreButton = 'setup.walletMore.button';
+  static const setupWalletTotalText = 'setup.walletTotal.text';
+  static const setupWalletCardItem = 'setup.walletCard.item';
+  static const setupSheetCloseButton = 'setup.sheetClose.button';
+  static const setupSheetBackButton = 'setup.sheetBack.button';
+  static const setupInstitutionSearchInput = 'setup.institutionSearch.input';
+  static const setupInstitutionFilterItem = 'setup.institutionFilter.item';
+  static const setupInstitutionItem = 'setup.institution.item';
+  static const setupWalletTypeItem = 'setup.walletType.item';
+  static const setupWalletNameInput = 'setup.walletName.input';
+  static const setupWalletBalanceInput = 'setup.walletBalance.input';
+  static const setupWalletCurrencyItem = 'setup.walletCurrency.item';
+  static const setupWalletBudgetedToggle = 'setup.walletBudgeted.toggle';
+  static const setupWalletSaveButton = 'setup.walletSave.button';
+  static const setupWalletDeleteButton = 'setup.walletDelete.button';
+  static const setupPocketSplitToggle = 'setup.pocketSplit.toggle';
+  static const setupPocketNameInput = 'setup.pocketName.input';
+  static const setupPocketAmountInput = 'setup.pocketAmount.input';
+  static const setupPocketAddButton = 'setup.pocketAdd.button';
+  static const setupPocketRemoveButton = 'setup.pocketRemove.button';
+  static const setupPocketGapText = 'setup.pocketGap.text';
+  static const setupBudgetLeafItem = 'setup.budgetLeaf.item';
+  static const setupBudgetPresetItem = 'setup.budgetPreset.item';
+  static const setupBudgetCustomItem = 'setup.budgetCustom.item';
+  static const setupBudgetAddButton = 'setup.budgetAdd.button';
+  static const setupBudgetNameInput = 'setup.budgetName.input';
+  static const setupBudgetAmountInput = 'setup.budgetAmount.input';
+  static const setupBudgetDayInput = 'setup.budgetDay.input';
+  static const setupBudgetSaveButton = 'setup.budgetSave.button';
+  static const setupBudgetRemoveButton = 'setup.budgetRemove.button';
+  static const setupFreeFundsText = 'setup.freeFunds.text';
+  static const setupReviewSaveButton = 'setup.reviewSave.button';
+  static const setupReviewAddWalletButton = 'setup.reviewAddWallet.button';
+  static const setupDoneHomeButton = 'setup.doneHome.button';
+
+  static const navHomeTab = 'nav.home.tab';
+  static const navWalletTab = 'nav.wallet.tab';
+  static const navAddButton = 'nav.add.button';
+  static const navActivityTab = 'nav.activity.tab';
+  static const navWealthTab = 'nav.wealth.tab';
+  static const comingSoonBackButton = 'comingSoon.back.button';
+  static const comingSoonText = 'comingSoon.message.text';
+
+  static const addBackButton = 'add.back.button';
+  // Items end in .<value>, e.g. add.key.item.000.
+  static const addKindItem = 'add.kind.item';
+  static const addKeyItem = 'add.key.item';
+  static const addAccountOption = 'add.accountOption.item';
+  static const addBudgetOption = 'add.budgetOption.item';
+  static const addAccountButton = 'add.account.button';
+  static const addBudgetButton = 'add.budget.button';
+  static const addNoteInput = 'add.note.input';
+  static const addAmountText = 'add.amount.text';
+  static const addHintText = 'add.hint.text';
+  static const addWarningText = 'add.warning.text';
+  static const addSaveButton = 'add.save.button';
+
+  static const homeAllTransactionsButton = 'home.allTransactions.button';
+
+  static const transferFromAccountButton = 'transfer.fromAccount.button';
+  static const transferFromBudgetButton = 'transfer.fromBudget.button';
+  static const transferToAccountButton = 'transfer.toAccount.button';
+  static const transferToBudgetButton = 'transfer.toBudget.button';
+  static const transferReviewButton = 'transfer.review.button';
+  static const transferConfirmButton = 'transfer.confirm.button';
+
+  static const homeAllBudgetsButton = 'home.allBudgets.button';
+  static const budgetsBackButton = 'budgets.back.button';
+  static const budgetsTotalText = 'budgets.total.text';
+  // Items end in .<budget name>.
+  static const budgetsItem = 'budgets.budget.item';
+  static const budgetDetailBackButton = 'budgetDetail.back.button';
 }

@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`).
+Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`; TKT-11 selesai di PR #15; UI mobile di PR #16).
 
 ## Status
 
@@ -9,7 +9,7 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 | Spec v1.0 | Frozen, dengan update v1.1 dari ADR-0017 s.d. 0021. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
 | ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). 0018 dan 0019 Accepted (D-71, owner 2026-12-11; di-merge lewat PR #12 pada 2026-12-15). 0014 tetap ada di branch `tkt-00-design-system`; PR #4 ditutup tanpa merge pada 2026-12-15. |
 | Kode di `main` | TKT-01 sampai TKT-06 dan TKT-08 (PR #11: accounts dengan Wallet dan Pocket), fix auto-link Google (PR #7), docs product flow (PR #8). Semua sudah di-merge. |
-| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #13 `tkt-09-envelopes` (TKT-09). #14 `tkt-10-ledger-core` (TKT-10, ledger, bertumpu pada #13). TKT-11 sedang dikerjakan di branch `tkt-11-transfers`. PR #12 sudah di-merge dan PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). |
+| PR terbuka | #10 `claude/youthful-archimedes-4tdq7m` (docs: readings ADR-0019, setup v4, skin wallet, ADR-0021, handoff). #13 `tkt-09-envelopes` (TKT-09). #14 `tkt-10-ledger-core` (TKT-10, ledger, bertumpu pada #13). #15 `tkt-11-transfers` (TKT-11, bertumpu pada #14). #16 `tkt-14-home-ui` (UI mobile mengikuti FigCraft, layar setup dan tab dengan data in-memory, tombol bahasa; belum terhubung ke API). PR #12 sudah di-merge dan PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). |
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
 
@@ -22,6 +22,8 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 5. Masih perlu ADR sebelum kode: input suara (voice entry).
 6. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
 7. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
+8. Buka PR TKT-11 setelah PR #14 di-merge.
+9. Owner mereview D-73 (default TKT-11) di PR TKT-11.
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
@@ -29,10 +31,10 @@ Terakhir diperbarui: 2026-12-15 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 | --- | --- | --- |
 | TKT-09 | Envelopes (Budget) dan cells: Dana Bebas saat registrasi, CRUD, tabel cell, list dengan total. Sudah dibangun, PR #13 (terbuka) | M |
 | TKT-10 | Ledger dan jurnal. PR #14 (terbuka) | L |
-| **TKT-11** (berikutnya) | Transfers: transfer Budget, transfer antar akun satu mata uang, review sheet, tes konkurensi (100 goroutine) dan properti (1.000 operasi acak). Sedang dikerjakan di branch `tkt-11-transfers` | L |
+| TKT-11 | Transfers: transfer Budget, transfer antar akun satu mata uang, tes konkurensi (100 goroutine) dan properti (1.000 operasi acak). Sudah dibangun di branch `tkt-11-transfers`, bertumpu pada PR #14 (belum ada PR) | L |
 | TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018; tur produk di TKT-34), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini | L |
 
-TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09 (PR #13). Setelah TKT-11: TKT-07. Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
+TKT-07 butuh TKT-08 (sudah di-merge) dan skema TKT-09 (PR #13). Setelah TKT-11: TKT-07 (TKT-11 sudah dibangun, menunggu PR). Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
 ## Keputusan penting yang perlu diingat
 
@@ -131,7 +133,7 @@ Ditunda dengan sengaja:
 
 ## TKT-09: yang perlu kamu review, dan yang ditunda
 
-Branch `tkt-09-envelopes` (dari `main`), belum di-push. `make lint test` lulus di Mac pada 2026-12-14.
+Branch `tkt-09-envelopes` (dari `main`), PR #13 (terbuka). `make lint test` lulus di Mac pada 2026-12-14.
 
 Review baris demi baris:
 
@@ -188,6 +190,29 @@ Ditunda dengan sengaja:
 | Transfer, alokasi, void, amend, adjust | TKT-11, 12, 15 | Tiket sendiri; tes konkurensi 100 goroutine dan tes properti 1.000 operasi ikut TKT-11 |
 | Batas saldo akun (overflow int64 setelah sekitar sembilan juta posting maksimal) | bila pemakaian mendekati | `shortcut:` di `ledger.go` |
 | Job rekonsiliasi harian | TKT-24 | `ledger.Reconcile` sudah ada dan dipakai tes |
+
+## TKT-11: yang perlu kamu review, dan yang ditunda
+
+Branch `tkt-11-transfers` (dari `tkt-10-ledger-core`, bertumpu pada PR #14). Pilihan default ada di D-73 (koreksi kalau tidak cocok).
+
+Review baris demi baris:
+
+- `apps/api/internal/ledger/transfer.go`: urutan kunci (kunci idempotency, baris user demo lewat `begin`, akun urut id lewat `LockAccountsByID`, baru baca Budget) dan aturan Budget (sumber tanpa `fromEnvelopeId` = Dana Bebas, target tanpa `toEnvelopeId` mengikuti BR-14, `CELL_OVERSPENT`, `ACCOUNT_HAS_POCKETS`, `ARCHIVED`).
+- `lockLeaves` di `apps/api/internal/ledger/ledger.go`: mengunci akun daun yang terlibat.
+- Tes konkurensi (TC-API-040: 100 goroutine saling silang A ke B dan B ke A, tanpa deadlock, total tetap) dan tes properti (TC-API-041: 1.000 operasi acak, seed tetap dan seed acak).
+
+Yang perlu kamu tahu:
+
+- Kunci idempotency yang sudah tersimpan dijawab sebelum validasi, sama seperti TKT-10.
+- Transfer antar mata uang berbeda dijawab 400 `CURRENCY_MISMATCH` sampai TKT-19.
+
+Ditunda dengan sengaja:
+
+| Hal | Ditunda ke | Alasan |
+| --- | --- | --- |
+| Transfer FX (mata uang berbeda) | TKT-19 | Butuh kurs |
+| Layar transfer beserta review sudah ada di PR #16 `tkt-14-home-ui` (data in-memory), belum terhubung ke API | TKT-14 | Klien Dart sudah di-generate; menyambungkannya ke `POST /transfers/*` ikut TKT-14 (D-73 butir 6) |
+| Alokasi, reversal, amend, adjust di tes properti | TKT-12 dan 15 | Operasinya belum ada |
 
 ## Lingkungan lokal (Mac owner)
 

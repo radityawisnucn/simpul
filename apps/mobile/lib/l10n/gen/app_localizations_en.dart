@@ -98,7 +98,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldNewPassword => 'New password';
 
   @override
-  String get setPasswordHint => 'Add a password to also log in with email.';
+  String get setPasswordHint =>
+      'A Google account without a password only needs a new one.';
 
   @override
   String get setPassword => 'Save password';
@@ -111,11 +112,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgotPassword => 'Forgot password?';
 
   @override
-  String get forgotPasswordTitle => 'Reset password';
+  String get forgotPasswordTitle => 'Forgot password';
 
   @override
-  String get forgotPasswordHint =>
-      'Enter your account email. We will send a 6-digit code to it.';
+  String get forgotPasswordHint => 'We will email you a 6-digit code.';
 
   @override
   String get sendCode => 'Send code';
@@ -128,7 +128,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldCode => 'Code';
 
   @override
-  String get resetPassword => 'Reset password';
+  String get resetPassword => 'Save password';
 
   @override
   String get otpInvalid => 'The code is wrong or has expired.';
@@ -137,7 +137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordResetDone => 'Password updated. Please sign in.';
 
   @override
-  String get fieldCurrentPassword => 'Current password';
+  String get fieldCurrentPassword => 'Old password';
 
   @override
   String get changePassword => 'Change password';
@@ -162,4 +162,714 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get loginSubtitle => 'Welcome back.';
+
+  @override
+  String get hintEmail => 'you@email.com';
+
+  @override
+  String get registerTitle => 'Create account';
+
+  @override
+  String get registerSubtitle => 'So your data opens on your other devices.';
+
+  @override
+  String get passwordHelper => 'At least 10 characters.';
+
+  @override
+  String get resetCodeTitle => 'Check your email';
+
+  @override
+  String get resetCodeSubtitle => 'Enter the code and a new password.';
+
+  @override
+  String resendIn(String time) {
+    return 'Resend in $time';
+  }
+
+  @override
+  String get resendCode => 'Resend';
+
+  @override
+  String get fieldNewPasswordShort => 'New password';
+
+  @override
+  String get welcomeHeadline => 'Your money, tied into one knot.';
+
+  @override
+  String get welcomeBody =>
+      'You record your wallets, pockets, budgets and assets yourself. Simpul ties them into one number: Free Funds.';
+
+  @override
+  String get welcomeStart => 'Get started';
+
+  @override
+  String get knotWallet => 'Wallet';
+
+  @override
+  String get knotPocket => 'Pocket';
+
+  @override
+  String get knotBudget => 'Budget';
+
+  @override
+  String get knotAsset => 'Assets';
+
+  @override
+  String get hintName => 'Nickname';
+
+  @override
+  String setupStep(int step) {
+    return 'Step $step of 5';
+  }
+
+  @override
+  String get setupIncomeTitle => 'Two things first';
+
+  @override
+  String get setupCurrency => 'Main currency';
+
+  @override
+  String get setupPayday => 'Payday';
+
+  @override
+  String get freqMonthly => 'Monthly';
+
+  @override
+  String get freqBiweekly => 'Every 2 weeks';
+
+  @override
+  String get freqWeekly => 'Weekly';
+
+  @override
+  String get freqDaily => 'Daily';
+
+  @override
+  String get setupMonthDay => 'Payday date';
+
+  @override
+  String get setupWeekday => 'Payday weekday';
+
+  @override
+  String get setupNextDate => 'Nearest payday';
+
+  @override
+  String get setupPickDate => 'Pick a date';
+
+  @override
+  String get next => 'Continue';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get walletsTitle => 'Wallets you use';
+
+  @override
+  String get walletsSubtitle =>
+      'Add them all now. Start with the ones you use most.';
+
+  @override
+  String get walletsAddFirst => 'Add your first wallet';
+
+  @override
+  String get walletsAdd => 'Add wallet';
+
+  @override
+  String get walletsAddMore => 'Add another wallet';
+
+  @override
+  String get walletsTotal => 'Total assets';
+
+  @override
+  String walletsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wallets',
+      one: '1 wallet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String walletsLimit(int max) {
+    return 'You can have at most $max wallets and pockets.';
+  }
+
+  @override
+  String get walletPickTitle => 'Choose a wallet';
+
+  @override
+  String get walletSearch => 'Search a bank or e-wallet';
+
+  @override
+  String get walletFilterAll => 'All';
+
+  @override
+  String get walletTypeBank => 'Bank';
+
+  @override
+  String get walletTypeEwallet => 'E-wallet';
+
+  @override
+  String get walletTypeCash => 'Cash';
+
+  @override
+  String get walletPopular => 'Most used';
+
+  @override
+  String get walletOthers => 'Others';
+
+  @override
+  String get walletNoMatch => 'Nothing found.';
+
+  @override
+  String get walletDefaultName => 'Main';
+
+  @override
+  String get walletBalance => 'Current balance';
+
+  @override
+  String get walletCurrency => 'Currency';
+
+  @override
+  String get walletBudgeted => 'Include in budget';
+
+  @override
+  String walletBudgetedOff(String currency) {
+    return 'Only $currency wallets can be budgeted.';
+  }
+
+  @override
+  String walletNameTaken(String institution) {
+    return '$institution already has a wallet with this name.';
+  }
+
+  @override
+  String walletBalanceMax(String amount) {
+    return 'At most $amount.';
+  }
+
+  @override
+  String get walletDelete => 'Delete wallet';
+
+  @override
+  String get pocketsTitle => 'Split wallets into pockets?';
+
+  @override
+  String get pocketsSubtitle =>
+      'Like the pockets in banking apps. Turn it on only for wallets you really split.';
+
+  @override
+  String get pocketsSingle => 'One pocket. You can split it later.';
+
+  @override
+  String get pocketDefaultDaily => 'Daily';
+
+  @override
+  String get pocketDefaultSavings => 'Savings';
+
+  @override
+  String pocketNumbered(int number) {
+    return 'Pocket $number';
+  }
+
+  @override
+  String get pocketName => 'Pocket name';
+
+  @override
+  String get pocketAmount => 'Amount in pocket';
+
+  @override
+  String get pocketAdd => 'Another pocket';
+
+  @override
+  String get pocketRemove => 'Remove pocket';
+
+  @override
+  String pocketLeft(String amount) {
+    return '$amount left to split.';
+  }
+
+  @override
+  String pocketOver(String amount) {
+    return '$amount too much.';
+  }
+
+  @override
+  String get pocketNameTaken => 'This pocket name is already used.';
+
+  @override
+  String get budgetsTitle => 'What is the money for?';
+
+  @override
+  String get budgetsNone =>
+      'No wallet is included in budgets yet. Just continue.';
+
+  @override
+  String get budgetFood => 'Food';
+
+  @override
+  String get budgetTransport => 'Transport';
+
+  @override
+  String get budgetInternet => 'Internet';
+
+  @override
+  String get budgetFun => 'Entertainment';
+
+  @override
+  String get budgetUntilPayday => 'Limit, until payday';
+
+  @override
+  String budgetBillDay(int day) {
+    return 'Bill, monthly on day $day';
+  }
+
+  @override
+  String get budgetMonthly => 'Limit, monthly';
+
+  @override
+  String get budgetOther => 'Another budget';
+
+  @override
+  String get budgetName => 'Budget name';
+
+  @override
+  String get budgetAmount => 'Amount';
+
+  @override
+  String get budgetDay => 'Due day, 1 to 31';
+
+  @override
+  String get budgetDayInvalid => 'Enter a day from 1 to 31.';
+
+  @override
+  String get budgetNameTaken => 'This name is already used.';
+
+  @override
+  String budgetOverFree(String amount) {
+    return 'Only $amount is left.';
+  }
+
+  @override
+  String get budgetRemove => 'Remove budget';
+
+  @override
+  String get freeFunds => 'Free Funds';
+
+  @override
+  String freeFundsIn(String place) {
+    return 'Free Funds in $place';
+  }
+
+  @override
+  String freeFundsAmount(String amount) {
+    return 'Free Funds $amount';
+  }
+
+  @override
+  String get reviewTitle => 'Your money, laid out';
+
+  @override
+  String reviewPocket(String name) {
+    return 'Pocket $name';
+  }
+
+  @override
+  String get reviewNoPocket => 'no pockets';
+
+  @override
+  String get reviewHint => 'You can change this any time from the Wallet tab.';
+
+  @override
+  String get reviewSave => 'Save and start';
+
+  @override
+  String get donePercent => '100%';
+
+  @override
+  String get doneReady => 'ready';
+
+  @override
+  String get doneTitle => 'All set';
+
+  @override
+  String doneWallets(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wallets',
+      one: '1 wallet',
+    );
+    return '$_temp0, Total assets $amount';
+  }
+
+  @override
+  String donePockets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pockets',
+      one: '1 pocket',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doneBudgets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count budgets',
+      one: '1 budget',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get doneNotSaved =>
+      'Not saved to the server yet: a page reload means filling it in again.';
+
+  @override
+  String get doneHome => 'Go to Home';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navWallet => 'Wallet';
+
+  @override
+  String get navAdd => 'Add';
+
+  @override
+  String get navActivity => 'Activity';
+
+  @override
+  String get navWealth => 'Wealth';
+
+  @override
+  String get comingSoon => 'Coming soon.';
+
+  @override
+  String get totalBalance => 'Total balance';
+
+  @override
+  String homeFreeLine(String free, String perDay) {
+    return 'Free Funds $free · $perDay safe per day';
+  }
+
+  @override
+  String freeFundsShort(String amount) {
+    return 'Free Funds short by $amount';
+  }
+
+  @override
+  String get activeCard => 'Active card';
+
+  @override
+  String get switchCard => 'Change';
+
+  @override
+  String get pickCardTitle => 'Choose the active card';
+
+  @override
+  String get pickCardHint =>
+      'Pick one wallet, or see the total assets of all wallets.';
+
+  @override
+  String combinedWallets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wallets combined',
+      one: '1 wallet combined',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get manageWallets => 'Manage wallets';
+
+  @override
+  String get spent => 'Spent';
+
+  @override
+  String get incomeThisMonth => 'Money in this month';
+
+  @override
+  String get ofIncome => 'of income';
+
+  @override
+  String get ofPlan => 'of plan';
+
+  @override
+  String percent(int value) {
+    return '$value%';
+  }
+
+  @override
+  String get budgetsByCategory => 'Budget by category';
+
+  @override
+  String budgetLeftOf(String amount) {
+    return 'left of $amount';
+  }
+
+  @override
+  String budgetOverLimit(String amount) {
+    return 'Over limit by $amount';
+  }
+
+  @override
+  String get recentTransactions => 'Recent transactions';
+
+  @override
+  String get noTransactions => 'No transactions yet.';
+
+  @override
+  String get recordFirst => 'Record your first expense.';
+
+  @override
+  String get recordFirstHint =>
+      'Free Funds and Budgets change as soon as you save.';
+
+  @override
+  String get sampleData => 'Sample data';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get demoStartTitle => 'Want to look around first?';
+
+  @override
+  String get demoStartHint =>
+      'Demo accounts are deleted automatically after 24 hours.';
+
+  @override
+  String get demoSample => 'Fill with sample data';
+
+  @override
+  String get demoSampleHint => 'Go straight to a filled Home.';
+
+  @override
+  String get demoEmpty => 'Start empty';
+
+  @override
+  String get demoEmptyHint => 'Fill it in yourself in 5 steps.';
+
+  @override
+  String get sampleCardName => 'Sample';
+
+  @override
+  String get walletsNone => 'No wallets yet.';
+
+  @override
+  String get walletTabHint => 'Tap a card to see its pockets and budgets.';
+
+  @override
+  String budgetTarget(String amount) {
+    return 'target $amount';
+  }
+
+  @override
+  String get moreBills => 'Bills and recurring';
+
+  @override
+  String get moreCards => 'Member cards';
+
+  @override
+  String get noMoneyMoves =>
+      'Simpul is not a bank and does not move your money.';
+
+  @override
+  String get settingsYou => 'You';
+
+  @override
+  String get settingsProfile => 'Profile';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get languageSystem => 'Follow device';
+
+  @override
+  String get languageIndonesian => 'Bahasa Indonesia';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get settingsData => 'Data';
+
+  @override
+  String get addExpense => 'Expense';
+
+  @override
+  String get addIncome => 'Income';
+
+  @override
+  String get addTransfer => 'Transfer';
+
+  @override
+  String get addNote => 'Note';
+
+  @override
+  String addBudgetLeft(String budget, String account, String amount) {
+    return '$amount left of $budget in $account';
+  }
+
+  @override
+  String addFreeAt(String account, String amount) {
+    return 'Free Funds in $account $amount';
+  }
+
+  @override
+  String addBalanceAt(String account, String amount) {
+    return '$account balance $amount';
+  }
+
+  @override
+  String addIntoFree(String account) {
+    return 'Goes to Free Funds in $account';
+  }
+
+  @override
+  String addInto(String account) {
+    return 'Goes to $account';
+  }
+
+  @override
+  String addOverBudget(String budget, String amount) {
+    return '$budget will be over by $amount. You can still save.';
+  }
+
+  @override
+  String addOverFree(String amount) {
+    return 'Free Funds will be short by $amount. You can still save.';
+  }
+
+  @override
+  String addShort(String account, String amount) {
+    return '$account is short by $amount.';
+  }
+
+  @override
+  String get addBadAmount => 'This amount cannot be calculated.';
+
+  @override
+  String addSaved(String title, String amount) {
+    return '$title $amount saved';
+  }
+
+  @override
+  String addPickBudget(String account) {
+    return 'Budgets in $account';
+  }
+
+  @override
+  String get addBackspace => 'Delete digit';
+
+  @override
+  String get keyDivide => 'Divide';
+
+  @override
+  String get keyMultiply => 'Multiply';
+
+  @override
+  String get keySubtract => 'Subtract';
+
+  @override
+  String get keyAdd => 'Plus';
+
+  @override
+  String get activityToday => 'Today';
+
+  @override
+  String get activityYesterday => 'Yesterday';
+
+  @override
+  String activityDaysAgo(int days) {
+    return '$days days ago';
+  }
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get transferFrom => 'From';
+
+  @override
+  String get transferTo => 'To';
+
+  @override
+  String get transferReview => 'Review';
+
+  @override
+  String get transferConfirm => 'Confirm';
+
+  @override
+  String get transferNotSpent => 'Not counted as spending';
+
+  @override
+  String transferAfter(String amount) {
+    return '$amount after';
+  }
+
+  @override
+  String get transferSame => 'From and to are the same.';
+
+  @override
+  String transferTitle(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get transferCurrency =>
+      'Moving between currencies is not supported yet.';
+
+  @override
+  String get envelopeListTitle => 'Budgets';
+
+  @override
+  String get budgetsTotal => 'Total in Budgets';
+
+  @override
+  String get budgetRemaining => 'Left';
+
+  @override
+  String get budgetLimit => 'Period limit';
+
+  @override
+  String get budgetSaved => 'Saved';
+
+  @override
+  String get budgetGoal => 'Goal';
+
+  @override
+  String get budgetInWallets => 'Where it is';
+
+  @override
+  String get budgetHistory => 'This period';
+
+  @override
+  String get envelopeListEmpty => 'No Budgets yet.';
 }

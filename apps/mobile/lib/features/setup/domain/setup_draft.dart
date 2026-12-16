@@ -1,0 +1,270 @@
+/// The onboarding draft and its rules. It lives in memory until TKT-07 sends it.
+library;
+
+enum Frequency { daily, weekly, biweekly, monthly }
+
+enum WalletType { bank, ewallet, cash }
+
+/// limit: spending cap; bill: monthly due day; saving: a goal (ADR-0018).
+enum BudgetKind { limit, bill, saving }
+
+const maxAccounts = 40;
+const maxNameLength = 40;
+
+class SetupPocket {
+  const SetupPocket({
+    required this.id,
+    required this.name,
+    required this.amountMinor,
+  });
+
+  final String id;
+  final String name;
+  final int amountMinor;
+}
+
+class SetupWallet {
+  const SetupWallet({
+    required this.id,
+    required this.name,
+    required this.institutionCode,
+    required this.institutionName,
+    required this.type,
+    required this.currency,
+    required this.budgeted,
+    required this.balanceMinor,
+    this.pockets = const [],
+  });
+
+  final String id;
+  final String name;
+  final String institutionCode;
+  final String institutionName;
+  final WalletType type;
+  final String currency;
+  final bool budgeted;
+  final int balanceMinor;
+  final List<SetupPocket> pockets;
+
+  SetupWallet copyWith({bool? budgeted, List<SetupPocket>? pockets}) =>
+      SetupWallet(
+        id: id,
+        name: name,
+        institutionCode: institutionCode,
+        institutionName: institutionName,
+        type: type,
+        currency: currency,
+        budgeted: budgeted ?? this.budgeted,
+        balanceMinor: balanceMinor,
+        pockets: pockets ?? this.pockets,
+      );
+}
+
+/// Where money sits: a Pocket, or a Wallet without Pockets.
+class SetupLeaf {
+  const SetupLeaf({
+    required this.id,
+    required this.wallet,
+    required this.amountMinor,
+    this.pocket,
+  });
+
+  final String id;
+  final SetupWallet wallet;
+  final SetupPocket? pocket;
+  final int amountMinor;
+
+  String get label =>
+      '${wallet.institutionName} · ${pocket?.name ?? wallet.name}';
+}
+
+class SetupBudget {
+  const SetupBudget({
+    required this.id,
+    required this.leafId,
+    required this.name,
+    required this.kind,
+    required this.amountMinor,
+    this.dueDay,
+  });
+
+  final String id;
+  final String leafId;
+  final String name;
+  final BudgetKind kind;
+  final int amountMinor;
+
+  /// Day of month, for a bill.
+  final int? dueDay;
+}
+
+class SetupDraft {
+  const SetupDraft({
+    this.currency = 'IDR',
+    this.frequency = Frequency.monthly,
+    this.monthDay = 25,
+    this.weekday = DateTime.monday,
+    this.biweeklyDate,
+    this.wallets = const [],
+    this.budgets = const [],
+  });
+
+  final String currency;
+  final Frequency frequency;
+  final int monthDay;
+  final int weekday;
+  final DateTime? biweeklyDate;
+  final List<SetupWallet> wallets;
+  final List<SetupBudget> budgets;
+
+  SetupDraft copyWith({
+    String? currency,
+    Frequency? frequency,
+    int? monthDay,
+    int? weekday,
+    DateTime? biweeklyDate,
+    List<SetupWallet>? wallets,
+    List<SetupBudget>? budgets,
+  }) => SetupDraft(
+    currency: currency ?? this.currency,
+    frequency: frequency ?? this.frequency,
+    monthDay: monthDay ?? this.monthDay,
+    weekday: weekday ?? this.weekday,
+    biweeklyDate: biweeklyDate ?? this.biweeklyDate,
+    wallets: wallets ?? this.wallets,
+    budgets: budgets ?? this.budgets,
+  );
+
+  List<SetupLeaf> get leaves => [
+    for (final w in wallets)
+      if (w.pockets.isEmpty)
+        SetupLeaf(id: w.id, wallet: w, amountMinor: w.balanceMinor)
+      else
+        for (final p in w.pockets)
+          SetupLeaf(id: p.id, wallet: w, pocket: p, amountMinor: p.amountMinor),
+  ];
+
+  /// A foreign currency tracks only; the user's wish is kept (BR-11).
+  bool isBudgeted(SetupWallet w) => w.budgeted && w.currency == currency;
+
+  List<SetupLeaf> get budgetLeaves => [
+    for (final leaf in leaves)
+      if (isBudgeted(leaf.wallet)) leaf,
+  ];
+
+  /// Budgets that count: those of a tracking wallet wait, unused.
+  List<SetupBudget> get activeBudgets {
+    final ids = {for (final l in budgetLeaves) l.id};
+    return [
+      for (final b in budgets)
+        if (ids.contains(b.leafId)) b,
+    ];
+  }
+
+  /// False once a balance no longer covers what was budgeted from it.
+  bool get budgetsFit => budgetLeaves.every((l) => freeFunds(l.id) >= 0);
+
+  /// [SetupLeaf.label], with the Wallet's name when two would look alike.
+  String labelOf(SetupLeaf leaf) {
+    final alike = leaves.where((l) => l.label == leaf.label).length > 1;
+    final pocket = leaf.pocket;
+    if (!alike || pocket == null) return leaf.label;
+    final w = leaf.wallet;
+    return '${w.institutionName} · ${w.name} · ${pocket.name}';
+  }
+
+  /// Wallets and Pockets both count toward the account limit (BR-41).
+  int get accountCount =>
+      wallets.length + wallets.fold(0, (n, w) => n + w.pockets.length);
+
+  int totalMinor(String currency) => wallets
+      .where((w) => w.currency == currency)
+      .fold(0, (sum, w) => sum + w.balanceMinor);
+
+  /// What a split Wallet still has to hand out (negative: too much).
+  int pocketGap(String walletId) {
+    final w = wallets.firstWhere((w) => w.id == walletId);
+    return w.balanceMinor - w.pockets.fold(0, (sum, p) => sum + p.amountMinor);
+  }
+
+  bool get pocketsBalanced =>
+      wallets.every((w) => w.pockets.isEmpty || pocketGap(w.id) == 0);
+
+  int _budgeted(String leafId, {String? excluding}) => budgets
+      .where((b) => b.leafId == leafId && b.id != excluding)
+      .fold(0, (sum, b) => sum + b.amountMinor);
+
+  int freeFunds(String leafId) =>
+      leaves.firstWhere((l) => l.id == leafId).amountMinor - _budgeted(leafId);
+
+  /// Setup never allocates more than a leaf holds (ADR-0018 R2).
+  bool canBudget(String leafId, int amountMinor, {String? excluding}) {
+    final leaf = budgetLeaves.where((l) => l.id == leafId).firstOrNull;
+    return leaf != null &&
+        _budgeted(leafId, excluding: excluding) + amountMinor <=
+            leaf.amountMinor;
+  }
+
+  /// Adds or replaces a Wallet. Budgets follow its money into new Pockets
+  /// and back; nothing is dropped behind the user's back.
+  SetupDraft saveWallet(SetupWallet wallet) {
+    final old = wallets.where((w) => w.id == wallet.id).firstOrNull;
+    final next = copyWith(
+      wallets: old == null
+          ? [...wallets, wallet]
+          : [for (final w in wallets) w.id == wallet.id ? wallet : w],
+    );
+    if (old == null) return next;
+    return next._moveBudgets(_leafIds(old), _leafIds(wallet));
+  }
+
+  SetupDraft removeWallet(String id) {
+    final gone = {
+      for (final w in wallets)
+        if (w.id == id) ..._leafIds(w),
+    };
+    return copyWith(
+      wallets: [
+        for (final w in wallets)
+          if (w.id != id) w,
+      ],
+      budgets: [
+        for (final b in budgets)
+          if (!gone.contains(b.leafId)) b,
+      ],
+    );
+  }
+
+  SetupDraft withBaseCurrency(String base) => copyWith(currency: base);
+
+  static List<String> _leafIds(SetupWallet w) =>
+      w.pockets.isEmpty ? [w.id] : [for (final p in w.pockets) p.id];
+
+  /// Budgets of leaves that are gone move to the first new one; budgets
+  /// that then share a name become one.
+  SetupDraft _moveBudgets(List<String> before, List<String> after) {
+    final gone = before.toSet().difference(after.toSet());
+    if (gone.isEmpty) return this;
+    final merged = <(String, String), SetupBudget>{};
+    for (final b in budgets) {
+      final leafId = gone.contains(b.leafId) ? after.first : b.leafId;
+      final key = (leafId, b.name.toLowerCase());
+      final same = merged[key];
+      merged[key] = SetupBudget(
+        id: same?.id ?? b.id,
+        leafId: leafId,
+        name: same?.name ?? b.name,
+        kind: same?.kind ?? b.kind,
+        amountMinor: (same?.amountMinor ?? 0) + b.amountMinor,
+        dueDay: same?.dueDay ?? b.dueDay,
+      );
+    }
+    return copyWith(budgets: [...merged.values]);
+  }
+
+  SetupDraft saveBudget(SetupBudget budget) =>
+      copyWith(budgets: [...budgets.where((b) => b.id != budget.id), budget]);
+
+  SetupDraft removeBudget(String id) =>
+      copyWith(budgets: [...budgets.where((b) => b.id != id)]);
+}

@@ -1,0 +1,178 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/features/money_view/journal.dart';
+import 'package:simpul/features/money_view/money_view.dart';
+
+// Jago has Pockets, BCA has none, Tunai only tracks.
+const _makan = BudgetView(
+  name: 'Makan',
+  remainingMinor: 600000,
+  limitMinor: 900000,
+);
+const _view = MoneyView(
+  currency: 'IDR',
+  freeFundsMinor: 1400000,
+  safePerDayMinor: 100000,
+  budgets: [_makan],
+  wallets: [
+    WalletView(
+      id: 'jago',
+      institutionCode: 'jago',
+      institutionName: 'Jago',
+      name: 'Utama',
+      currency: 'IDR',
+      budgeted: true,
+      balanceMinor: 1500000,
+      freeFundsMinor: 0,
+      pockets: [
+        PocketView(
+          name: 'Harian',
+          balanceMinor: 1000000,
+          freeFundsMinor: 400000,
+          budgets: [_makan],
+        ),
+        PocketView(
+          name: 'Simpan',
+          balanceMinor: 500000,
+          freeFundsMinor: 500000,
+        ),
+      ],
+    ),
+    WalletView(
+      id: 'bca',
+      institutionCode: 'bca',
+      institutionName: 'BCA',
+      name: 'Gaji',
+      currency: 'IDR',
+      budgeted: true,
+      balanceMinor: 500000,
+      freeFundsMinor: 500000,
+    ),
+    WalletView(
+      id: 'cash',
+      institutionCode: 'cash',
+      institutionName: 'Tunai',
+      name: 'Dompet',
+      currency: 'IDR',
+      budgeted: false,
+      balanceMinor: 200000,
+      freeFundsMinor: 0,
+    ),
+    WalletView(
+      id: 'usd',
+      institutionCode: 'jenius',
+      institutionName: 'Jenius',
+      name: 'Dolar',
+      currency: 'USD',
+      budgeted: false,
+      balanceMinor: 1000,
+      freeFundsMinor: 0,
+    ),
+  ],
+);
+
+const _harianMakan = (walletId: 'jago', pocket: 'Harian', budget: 'Makan');
+const _harianFree = (walletId: 'jago', pocket: 'Harian', budget: null);
+const _bca = (walletId: 'bca', pocket: null, budget: null);
+const _cash = (walletId: 'cash', pocket: null, budget: null);
+const _usd = (walletId: 'usd', pocket: null, budget: null);
+
+Entry _entry({Place? from, Place? to, int amount = 100000}) => Entry(
+  from: from,
+  to: to,
+  amountMinor: amount,
+  title: 'Kopi',
+  detail: 'Jago · Makan',
+);
+
+void main() {
+  test('spending lowers the Pocket, its Wallet and the Budget', () {
+    final after = applyEntry(_view, _entry(from: _harianMakan));
+    final jago = after.wallets.first;
+
+    expect(jago.balanceMinor, 1400000);
+    expect(jago.pockets.first.balanceMinor, 900000);
+    expect(jago.pockets.first.budgets.single.remainingMinor, 500000);
+    expect(after.budgets.single.remainingMinor, 500000);
+    expect(after.spentMinor, 100000);
+    expect(after.freeFundsMinor, 1400000);
+    // Dana Bebas did not move, so the daily figure still holds.
+    expect(after.safePerDayMinor, 100000);
+    expect(after.transactions.single.amountMinor, -100000);
+  });
+
+  test('income lands in Dana Bebas and drops the stale daily figure', () {
+    final after = applyEntry(_view, _entry(to: _bca));
+
+    expect(after.wallets[1].balanceMinor, 600000);
+    expect(after.wallets[1].freeFundsMinor, 600000);
+    expect(after.freeFundsMinor, 1500000);
+    expect(after.incomeMinor, 100000);
+    expect(after.spentMinor, 0);
+    expect(after.safePerDayMinor, isNull);
+    expect(after.transactions.single.amountMinor, 100000);
+  });
+
+  test('a transfer is neither spending nor income', () {
+    final after = applyEntry(_view, _entry(from: _harianFree, to: _bca));
+
+    expect(after.totalMinor, _view.totalMinor);
+    expect(after.wallets.first.balanceMinor, 1400000);
+    expect(after.wallets[1].balanceMinor, 600000);
+    expect(after.spentMinor, 0);
+    expect(after.incomeMinor, 0);
+    expect(after.transactions.single.transfer, isTrue);
+  });
+
+  test('moving between a Budget and Dana Bebas keeps the balance', () {
+    final after = applyEntry(
+      _view,
+      _entry(from: _harianFree, to: _harianMakan),
+    );
+
+    expect(after.wallets.first.pockets.first.balanceMinor, 1000000);
+    expect(after.wallets.first.pockets.first.freeFundsMinor, 300000);
+    expect(after.budgets.single.remainingMinor, 700000);
+  });
+
+  test('a tracking Wallet only changes its balance', () {
+    final after = applyEntry(_view, _entry(from: _cash));
+
+    expect(after.wallets[2].balanceMinor, 100000);
+    expect(after.wallets[2].freeFundsMinor, 0);
+    expect(after.freeFundsMinor, 1400000);
+    expect(after.spentMinor, 100000);
+  });
+
+  test('a Budget may go below zero, an account may not (BR-03)', () {
+    final over = _entry(from: _harianMakan, amount: 700000);
+    expect(checkEntry(_view, over), isNull);
+    expect(applyEntry(_view, over).budgets.single.remainingMinor, -100000);
+
+    expect(
+      checkEntry(_view, _entry(from: _harianMakan, amount: 1000001)),
+      EntryError.insufficient,
+    );
+  });
+
+  test('rejects no amount, the same place and another currency', () {
+    expect(checkEntry(_view, _entry(from: _bca, amount: 0)), EntryError.amount);
+    expect(
+      checkEntry(_view, _entry(from: _bca, to: _bca)),
+      EntryError.samePlace,
+    );
+    expect(
+      checkEntry(_view, _entry(from: _bca, to: _usd)),
+      EntryError.currency,
+    );
+  });
+
+  test('a Wallet with Pockets takes no posting itself', () {
+    expect(
+      checkEntry(
+        _view,
+        _entry(from: (walletId: 'jago', pocket: null, budget: null)),
+      ),
+      EntryError.place,
+    );
+  });
+}

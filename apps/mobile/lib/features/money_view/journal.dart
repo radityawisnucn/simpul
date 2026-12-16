@@ -1,0 +1,145 @@
+/// Money moves recorded in memory until the ledger API exists (TKT-10).
+/// Append-only: balances are derived by applying the entries in order.
+library;
+
+import 'money_view.dart';
+
+/// One side of a move. [pocket] is set exactly when the Wallet has Pockets;
+/// a null [budget] means Dana Bebas, or nothing for a tracking Wallet.
+typedef Place = ({String walletId, String? pocket, String? budget});
+
+/// Spending has only [from], income only [to], a transfer both.
+class Entry {
+  const Entry({
+    this.from,
+    this.to,
+    required this.amountMinor,
+    required this.title,
+    required this.detail,
+  });
+
+  final Place? from;
+  final Place? to;
+  final int amountMinor;
+  final String title;
+  final String detail;
+}
+
+enum EntryError { amount, place, samePlace, currency, insufficient }
+
+/// The account behind [place]: a Pocket, or a Wallet without Pockets.
+({WalletView wallet, PocketView? pocket})? _account(
+  MoneyView view,
+  Place place,
+) {
+  final wallet = view.wallets.where((w) => w.id == place.walletId).firstOrNull;
+  if (wallet == null) return null;
+  final pocket = wallet.pockets
+      .where((p) => p.name == place.pocket)
+      .firstOrNull;
+  if (wallet.pockets.isEmpty ? place.pocket != null : pocket == null) {
+    return null;
+  }
+  final budgets = pocket?.budgets ?? wallet.budgets;
+  if (place.budget != null &&
+      !(wallet.budgeted && budgets.any((b) => b.name == place.budget))) {
+    return null;
+  }
+  return (wallet: wallet, pocket: pocket);
+}
+
+/// Null when [entry] can be recorded. Budgets may go below zero, an account
+/// may not (BR-03).
+EntryError? checkEntry(MoneyView view, Entry entry) {
+  final Entry(:from, :to, :amountMinor) = entry;
+  if (amountMinor <= 0) return EntryError.amount;
+  final source = from == null ? null : _account(view, from);
+  final target = to == null ? null : _account(view, to);
+  if ((from == null && to == null) ||
+      (from != null && source == null) ||
+      (to != null && target == null)) {
+    return EntryError.place;
+  }
+  if (from == to) return EntryError.samePlace;
+  if (source == null) return null;
+  // Exchange needs two amounts and a rate (FR-TRF-03).
+  if (target != null && target.wallet.currency != source.wallet.currency) {
+    return EntryError.currency;
+  }
+  final sameAccount =
+      from!.walletId == to?.walletId && from.pocket == to?.pocket;
+  final balance = source.pocket?.balanceMinor ?? source.wallet.balanceMinor;
+  return !sameAccount && amountMinor > balance ? EntryError.insufficient : null;
+}
+
+/// Adds [delta] to the account at [place] and to its cell.
+MoneyView _post(MoneyView view, Place place, int delta) {
+  final (:wallet, :pocket) = _account(view, place)!;
+  final free = wallet.budgeted && place.budget == null ? delta : 0;
+  final key = (pocket?.budgets ?? wallet.budgets)
+      .where((b) => b.name == place.budget)
+      .firstOrNull
+      ?.key;
+  List<BudgetView> bump(List<BudgetView> budgets) => [
+    for (final b in budgets) b.key == key ? b.add(delta) : b,
+  ];
+
+  return view.copyWith(
+    freeFundsMinor:
+        view.freeFundsMinor + (wallet.currency == view.currency ? free : 0),
+    budgets: bump(view.budgets),
+    wallets: [
+      for (final w in view.wallets)
+        if (w.id != wallet.id)
+          w
+        else
+          w.copyWith(
+            balanceMinor: w.balanceMinor + delta,
+            freeFundsMinor: w.freeFundsMinor + (pocket == null ? free : 0),
+            budgets: pocket == null ? bump(w.budgets) : w.budgets,
+            pockets: [
+              for (final p in w.pockets)
+                if (p.name != pocket?.name)
+                  p
+                else
+                  PocketView(
+                    name: p.name,
+                    balanceMinor: p.balanceMinor + delta,
+                    freeFundsMinor: p.freeFundsMinor + free,
+                    budgets: bump(p.budgets),
+                  ),
+            ],
+          ),
+    ],
+  );
+}
+
+/// [view] after [entry]; unchanged when [checkEntry] refuses it.
+MoneyView applyEntry(MoneyView view, Entry entry) {
+  if (checkEntry(view, entry) != null) return view;
+  final Entry(:from, :to, :amountMinor) = entry;
+  var next = view;
+  if (from != null) next = _post(next, from, -amountMinor);
+  if (to != null) next = _post(next, to, amountMinor);
+
+  final currency = _account(view, (from ?? to)!)!.wallet.currency;
+  final counts = currency == view.currency;
+  final transfer = from != null && to != null;
+  return next.copyWith(
+    spentMinor: next.spentMinor + (counts && to == null ? amountMinor : 0),
+    incomeMinor: next.incomeMinor + (counts && from == null ? amountMinor : 0),
+    // The server's daily figure (BR-46) is stale once Dana Bebas moves.
+    dropSafePerDay: next.freeFundsMinor != view.freeFundsMinor,
+    transactions: [
+      TransactionView(
+        title: entry.title,
+        detail: entry.detail,
+        amountMinor: from != null && !transfer ? -amountMinor : amountMinor,
+        currency: currency,
+        transfer: transfer,
+        budget: from?.budget ?? to?.budget,
+      ),
+      ...next.transactions,
+    ],
+  );
+}

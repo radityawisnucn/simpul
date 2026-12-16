@@ -497,6 +497,8 @@ flowchart TD
 
 Every step has Back. Steps 5 and 7 have Skip. Step 6 can be finished with money left in Free Funds.
 
+The app UI follows the mockup and the ADR-0020 order in five screens (currency and payday, Wallets, Pockets, Budgets, summary), without the optional assets and bills steps. It keeps the draft in memory and sends nothing yet; this section, FR-ONB and the API contract are brought in line in TKT-07.
+
 ### 5.3 F-03 Record expense
 
 ```mermaid
@@ -590,10 +592,10 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 | ID | Screen | Notes |
 | --- | --- | --- |
-| SCR-M01 | Splash | logo, session check, route decision |
-| SCR-M02 | Welcome | 3 slides, Get started, Try without account, Log in, not-a-bank notice |
+| SCR-M01 | Splash | wordmark (logo when the owner supplies one), session check, route decision |
+| SCR-M02 | Welcome | one screen (ADR-0022): Log in, knot illustration, Get started (register), Try without account, not-a-bank notice |
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
-| SCR-M04 | Forgot password | email, then OTP and new password |
+| SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
 | SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; back top left, progress ring top right |
 | SCR-M06 | Setup 2 Payday | frequency chips, payday date picker |
 | SCR-M07 | Setup 3 Add Wallets | institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
@@ -626,6 +628,23 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
+
+#### Routes built so far (UI only)
+
+The money screens read the in-memory setup draft, or sample data for a demo, plus the entries recorded since sign-in, until the ledger API exists. Nothing is saved: a reload asks for setup again. Not built yet: date and category pickers, quick text entry, undo, transfer between currencies, Activity summary, search and filters, Budget create, edit and cover-shortfall.
+
+| Route | Screen | Note |
+| --- | --- | --- |
+| `/setup/start` | sample data or empty start | demo users only |
+| `/home`, `/wallet`, `/activity`, `/wealth` | the four tabs | Wealth is a placeholder; Activity is the history by day |
+| `/wallet/:id` | one Wallet with its Pockets and Budgets | unknown id goes to `/wallet` |
+| `/add` | record spending or income | opens above the tabs |
+| `/transfer` | move money between Budgets or Wallets, review, confirm | reached from `/add` |
+| `/budgets`, `/budgets/:name` | every Budget, then one | from Home, "Lihat semua" |
+| `/more` | More, from the Home avatar | |
+| `/bills`, `/cards` | placeholders | |
+| `/settings` | Settings: log out, delete account | demo users cannot delete (BR-42) |
+| `/settings/password` | change or set a password | demo users are redirected to `/settings` |
 
 ### 5.8 State matrix (every data screen)
 
@@ -2089,6 +2108,8 @@ TKT-10 builds `POST /journals/expense` and `POST /journals/income` (the same bod
 // 201 includes "impliedRate": "18500.0000000000", "referenceRate": "18412.0000000000", "warnings": []
 ```
 
+TKT-11 builds `POST /transfers/envelope` (`accountId`, `fromEnvelopeId`, `toEnvelopeId`, `amountMinor`, `occurredAt`, `note`) and the same-currency form of `POST /transfers/account`; the different-currency form above arrives with TKT-19, and until then two currencies are 400 `CURRENCY_MISMATCH`. Both need `Idempotency-Key` and behave as in TKT-10 (428, replay, 422 `IDEMPOTENCY_KEY_REUSED`; a stored key is answered before validation). Validation of `amountMinor`, `occurredAt` and `note` is the same as for income and expense. Defaults (D-73): the same account on both sides of `/transfers/account` is 400 `SAME_SOURCE_AND_TARGET` (moving between Budgets of one account is `/transfers/envelope`; the same Budget on both sides of that one is also `SAME_SOURCE_AND_TARGET`); a budgeted source without `fromEnvelopeId` takes from Free Funds; a missing `toEnvelopeId` (BR-14) lands in the source Budget when both accounts are budgeted, in Free Funds when only the target is budgeted, and nowhere on a tracking target; an envelope id on a tracking side is 400 `ENVELOPE_NOT_ALLOWED`. The response is 201 `TransferResult`: `journal` (type `ENVELOPE_TRANSFER` or `ACCOUNT_TRANSFER`), `balances` with `accounts` and `cells` (every touched row, never null) and `warnings`, which holds `CELL_OVERSPENT` when the source cell ends below zero (cells may go negative, BR-03). Other errors: 409 `INSUFFICIENT_FUNDS` (a source account would go below zero), `ARCHIVED` (either Budget or either account), `ACCOUNT_HAS_POCKETS` (a Wallet with active Pockets on either side, INV-9), 404 `NOT_FOUND` (account or Budget is not the user's), 409 `LIMIT_REACHED` (demo user at 500 journals), 400 `VALIDATION_FAILED`.
+
 ```json
 // POST /allocations
 { "accountId": "uuid", "occurredAt": "...", "lines": [
@@ -2140,7 +2161,7 @@ TKT-10 builds `POST /journals/expense` and `POST /journals/income` (the same bod
 | HTTP | code | When |
 | --- | --- | --- |
 | 400 | VALIDATION_FAILED | field errors |
-| 400 | SAME_SOURCE_AND_TARGET | transfer to the same account and envelope |
+| 400 | SAME_SOURCE_AND_TARGET | same account on `/transfers/account`, or the same Budget on `/transfers/envelope` |
 | 400 | ENVELOPE_NOT_ALLOWED | envelope given for a tracking account |
 | 400 | ENVELOPE_REQUIRED | allocation line or transfer side on a budgeted account without envelope where one is needed |
 | 400 | CURRENCY_MISMATCH | same-currency transfer with different currencies, or budgeted account not in base currency |
@@ -2551,10 +2572,10 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-08 | Accounts | 03 | Wallet and Pocket (ADR-0020, D-69): create, list grouped with Pockets nested, detail, update, budgeted toggle, archive, onboarded guard (403 ONBOARDING_REQUIRED), demo limit of 20 accounts (BR-41). Not here: opening balance (TKT-10), cells in detail (TKT-09), history (TKT-13), converted totals (TKT-19), institution catalog check (TKT-07) | M |
 | TKT-09 | Envelopes and cells | 08 | Free Funds at registration, envelope CRUD, cells table, list with totals, detail with cells; account detail gains `cells`; archive and budgeted toggle also require every cell to be zero (INV-7, BR-11); demo limit of 15 envelopes (BR-41) | M |
 | TKT-10 | Ledger core | 09 | journals and postings, LedgerService, locks, idempotency, income and expense, overspent warning, triggers, reconciliation queries; opening balance on account create; LedgerService rejects a posting to a Wallet that has active Pockets (INV-9); turning a funded Wallet into one with Pockets moves its balance in one journal; demo limit of 500 journals; completes TC-API-038 "with journals" (demo purge removes an expired demo user that has journals; triggers allow the purge). Not here: `categoryId` and `recurring_item_id` (their tables come later), journal list and detail (TKT-12, 13), an INV-5 query (D-72) | L |
-| TKT-11 | Transfers | 10 | envelope transfer, same-currency account transfer, review sheet, concurrency test, property test | L |
+| TKT-11 | Transfers | 10 | envelope transfer, same-currency account transfer, concurrency test, property test. Not here: FX transfer (TKT-19); the transfer review screen is built in the mobile UI branch and calls these endpoints in TKT-14; allocation/reversal/amend/adjust in the property test (TKT-12, 15) | L |
 | TKT-12 | Corrections | 10 | void, edit (amend), adjust balance, journal detail | M |
 | TKT-13 | History | 10 | journal list, filters, search, cursor, running balance | M |
-| TKT-14 | Budget engine and Home | 10 | pure period functions, /budget/current, envelope progress, Home layout | L |
+| TKT-14 | Budget engine and Home | 10 | pure period functions, /budget/current, envelope progress, Home layout, transfer review screen wired to `POST /transfers/*` (screen built in the mobile UI branch, in-memory data until then) | L |
 | TKT-15 | Allocate income | 14 | allocation journal, Repeat last, Fill shortfalls, Free Funds card | M |
 | TKT-16 | Bills and recurring | 14 | recurring CRUD, settle, due list, projection, monthly totals, demo limit (BR-41) | M |
 | TKT-17 | Reports (calendar cut, D-66) | 14, 19 | summary, cashflow, ratio card, foreign-currency conversion per journal date | M |
@@ -2719,6 +2740,8 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-70 | Real bank card art may ship in the app, sourced from bank pages and listed in SOURCES.md; owner accepts the risk; repo stays private while the files are committed (ADR-0021) | owner, 2026-12-11 | logo-free skins only (ADR-0020) |
 | D-71 | ADR-0018 and ADR-0019 are Accepted (owner, 2026-12-11, readings R1 to R5 of ADR-0018 and R1, R2, R5 of ADR-0019 as written). Onboarding is six steps in the ADR-0020 order with Limit, Bill and Saving Budgets and a three-step product tour; assets and the bills step leave onboarding; the tour is TKT-34 | owner, 2026-12-11 | seven steps (D-65), Worthful-style checklist |
 | D-72 | TKT-10 defaults, pending owner review in the TKT-10 pull request: (1) `POST /accounts` always requires `Idempotency-Key`, because an opening balance or the move of a Wallet that holds money into a new Pocket writes a journal the client cannot predict; (2) a new Pocket of a Wallet that holds money (so it has no active Pockets) takes over its balance and every non-zero cell in one ACCOUNT_TRANSFER journal, and an `openingBalanceMinor` on the same request is a second journal; (3) requests with one key are serialised by a transaction advisory lock taken before every other lock, a key older than 24 hours counts as absent, and an hourly job deletes it; (4) amounts are 1 to 999,999,999,999 minor units (FR-ONB-13) and `occurredAt` is required; (5) `journal_entries` has no `category_id` and `recurring_item_id` until their tables exist; (6) no INV-5 verification query, because a budgeted toggle leaves history in the old shape; (7) a posting to a Wallet that has active Pockets is 409 `ACCOUNT_HAS_POCKETS`; (8) account deletion locks the user row with NO KEY UPDATE and then every account, which removes a deadlock with a posting in flight; (9) archived Pockets do not count (owner 2026-12-15): a Wallet whose Pockets are all archived takes postings again, shows its own balance, and a new Pocket on it takes its money over as in (2); there is no unarchive yet, and when one comes, unarchiving a Pocket under a Wallet that holds money is 409 `ACCOUNT_NOT_EMPTY` | owner, pending | ADR-0004, 0006, 0007, 0020 |
+| D-73 | TKT-11 defaults, pending owner review in the TKT-11 pull request: (1) `POST /transfers/account` with the same account on both sides is 400 `SAME_SOURCE_AND_TARGET`, and moving between Budgets of one account is `/transfers/envelope`; (2) a budgeted source without `fromEnvelopeId` takes from Free Funds (as an expense); a target without `toEnvelopeId` (BR-14) is the source Budget when both sides are budgeted, Free Funds when only the target is budgeted, and none on a tracking target; (3) `CELL_OVERSPENT` is returned when the source cell ends below zero (cells may go negative, BR-03); (4) different currencies are 400 `CURRENCY_MISMATCH` until FX transfers land (TKT-19); (5) both endpoints answer with `TransferResult`: the journal, every touched account balance, every touched cell, and warnings; (6) the transfer review sheet moves to TKT-14, where the mobile screens live (owner, pending) | owner, pending | BR-03, BR-14, INV-9 |
+| D-74 | The Flutter UI follows the FigCraft mockups, converted by hand from exported tokens; D-51 pause lifted; mockup-only features are not built without an ADR (ADR-0022) | owner, 2026-12-14 | D-51, plain widgets |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

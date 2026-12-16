@@ -557,44 +557,84 @@ func TestExpense_RereadsTheEnvelopeAfterTheAccountLock(t *testing.T) {
 	}
 }
 
-// INV-1, INV-2, INV-8 after a long random run (the full property test with transfers is TKT-11).
-func TestRandomIncomeAndExpenseReconcile(t *testing.T) {
+// Reconcile (INV-1, 2a, 2b, 4, 7, 8, 9) and the expected balances after 1,000 random operations (TC-API-041). Allocation, reversal, amend and adjust join this test in TKT-12 and TKT-15.
+func TestRandomOperationsReconcile(t *testing.T) {
+	for name, seed := range map[string]uint64{"fixed": 1, "random": rand.Uint64()} {
+		t.Run("seed="+name, func(t *testing.T) {
+			t.Logf("seed = %d (rand.NewPCG(%d, 2))", seed, seed)
+			randomOperations(t, rand.New(rand.NewPCG(seed, 2)))
+		})
+	}
+}
+
+func randomOperations(t *testing.T, rng *rand.Rand) {
 	svc, pool := setup(t)
 	ctx := context.Background()
 	user := newUser(t, pool, false)
-	type acct struct {
-		id       uuid.UUID
-		budgeted bool
-	}
-	accts := []acct{{newAccount(t, pool, user, true), true}, {newAccount(t, pool, user, true), true}, {newAccount(t, pool, user, false), false}}
-	envs := []uuid.UUID{newEnvelope(t, pool, user), newEnvelope(t, pool, user)}
-	rng := rand.New(rand.NewPCG(1, 2))
+	budgeted := []uuid.UUID{newAccount(t, pool, user, true), newAccount(t, pool, user, true)}
+	accts := append([]uuid.UUID{newAccount(t, pool, user, false)}, budgeted...)
+	envs := []uuid.UUID{freeFunds(t, pool, user), newEnvelope(t, pool, user), newEnvelope(t, pool, user)}
 	want := map[uuid.UUID]int64{}
 
-	for range 200 {
-		a := accts[rng.IntN(len(accts))]
-		in := entry(a.id, rng.Int64N(50_000)+1)
-		if rng.IntN(2) == 0 {
-			if _, err := svc.Income(ctx, user, noKey, in); err != nil {
+	for done := 0; done < 1000; {
+		amount := rng.Int64N(50_000) + 1
+		switch op := rng.IntN(4); op {
+		case 0:
+			done++
+			a := accts[rng.IntN(len(accts))]
+			if _, err := svc.Income(ctx, user, noKey, entry(a, amount)); err != nil {
 				t.Fatal(err)
 			}
-			want[a.id] += in.AmountMinor
-			continue
-		}
-		if a.budgeted && rng.IntN(3) > 0 {
-			in = withEnvelope(in, envs[rng.IntN(len(envs))])
-		}
-		switch _, err := svc.Expense(ctx, user, noKey, in); {
-		case err == nil:
-			want[a.id] -= in.AmountMinor
-		case errors.Is(err, ledger.ErrInsufficientFunds):
+			want[a] += amount
+		case 1:
+			done++
+			a := accts[rng.IntN(len(accts))]
+			in := entry(a, amount)
+			if a != accts[0] && rng.IntN(3) > 0 {
+				in = withEnvelope(in, envs[rng.IntN(len(envs))])
+			}
+			switch _, err := svc.Expense(ctx, user, noKey, in); {
+			case err == nil:
+				want[a] -= amount
+			case errors.Is(err, ledger.ErrInsufficientFunds):
+			default:
+				t.Fatal(err)
+			}
+		case 2:
+			from, to := rng.IntN(len(envs)), rng.IntN(len(envs))
+			if from == to {
+				continue // a redraw, not an operation
+			}
+			done++
+			if _, err := svc.EnvelopeTransfer(ctx, user, noKey, envTransfer(budgeted[rng.IntN(2)], envs[from], envs[to], amount)); err != nil {
+				t.Fatal(err)
+			}
 		default:
-			t.Fatal(err)
+			from, to := rng.IntN(len(accts)), rng.IntN(len(accts))
+			if from == to {
+				continue // a redraw, not an operation
+			}
+			done++
+			in := acctTransfer(accts[from], accts[to], amount)
+			if accts[from] != accts[0] && rng.IntN(2) == 0 {
+				in.FromEnvelopeID = ptr(envs[rng.IntN(len(envs))])
+			}
+			if accts[to] != accts[0] && rng.IntN(2) == 0 {
+				in.ToEnvelopeID = ptr(envs[rng.IntN(len(envs))])
+			}
+			switch _, err := svc.AccountTransfer(ctx, user, noKey, in); {
+			case err == nil:
+				want[accts[from]] -= amount
+				want[accts[to]] += amount
+			case errors.Is(err, ledger.ErrInsufficientFunds):
+			default:
+				t.Fatal(err)
+			}
 		}
 	}
-	for id, w := range want {
-		if got := balance(t, pool, id); got != w {
-			t.Errorf("account %s balance = %d, want %d", id, got, w)
+	for _, id := range accts {
+		if got := balance(t, pool, id); got != want[id] {
+			t.Errorf("account %s balance = %d, want %d", id, got, want[id])
 		}
 	}
 	wantClean(t, pool)

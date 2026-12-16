@@ -1,0 +1,213 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/design/simpul_page.dart';
+import '../../../core/semantics_ids.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../domain/institutions.dart';
+import '../domain/money.dart';
+import '../domain/setup_draft.dart';
+import 'setup_controller.dart';
+import 'step_ring.dart';
+import 'wallet_card.dart';
+
+/// O06: the whole structure before saving it (FR-ONB-13).
+class ReviewScreen extends ConsumerWidget {
+  const ReviewScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final text = theme.textTheme;
+    final draft = ref.watch(setupControllerProvider);
+    final muted = text.bodySmall!.copyWith(color: colors.onSurfaceVariant);
+    final small = text.labelMedium!;
+
+    /// Budgets and Free Funds of one leaf; tracking wallets have neither.
+    List<Widget> under(SetupLeaf leaf, int depth) {
+      if (!draft.isBudgeted(leaf.wallet)) return const [];
+      String money(int minor) =>
+          formatMoney(minor, leaf.wallet.currency, l10n.localeName);
+      return [
+        for (final b in draft.budgets)
+          if (b.leafId == leaf.id)
+            _Line(
+              label: b.name,
+              amount: money(b.amountMinor),
+              depth: depth,
+              style: muted,
+              amountStyle: small,
+            ),
+        _Line(
+          label: l10n.freeFunds,
+          amount: money(draft.freeFunds(leaf.id)),
+          depth: depth,
+          style: muted,
+          amountStyle: small,
+        ),
+      ];
+    }
+
+    List<Widget> walletLines(SetupWallet w) {
+      String money(int minor) =>
+          formatMoney(minor, w.currency, l10n.localeName);
+      final leaves = draft.leaves.where((l) => l.wallet.id == w.id);
+      return [
+        _Line(
+          leading: WalletSwatch(institutionFor(w.institutionCode)),
+          label: '${w.institutionName} · ${w.name}',
+          note: w.pockets.isEmpty ? l10n.reviewNoPocket : null,
+          amount: money(w.balanceMinor),
+          style: text.titleMedium!,
+        ),
+        for (final leaf in leaves)
+          if (leaf.pocket case final pocket?) ...[
+            _Line(
+              label: l10n.reviewPocket(pocket.name),
+              amount: money(pocket.amountMinor),
+              depth: 1,
+              style: small,
+            ),
+            ...under(leaf, 2),
+          ] else
+            ...under(leaf, 1),
+      ];
+    }
+
+    return SimpulPage(
+      title: l10n.reviewTitle,
+      backId: SemanticsIds.setupBackButton,
+      onBack: () => context.go('/setup/budgets'),
+      trailing: const StepRing(step: 5),
+      actions: [
+        Semantics(
+          identifier: SemanticsIds.setupReviewSaveButton,
+          child: FilledButton(
+            onPressed: () => context.go('/setup/done'),
+            child: Text(l10n.reviewSave),
+          ),
+        ),
+        Semantics(
+          identifier: SemanticsIds.setupReviewAddWalletButton,
+          child: TextButton(
+            onPressed: () => context.go('/setup/wallets'),
+            child: Text(l10n.walletsAddMore),
+          ),
+        ),
+      ],
+      children: [
+        Material(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final currency in {
+                  for (final w in draft.wallets) w.currency,
+                }) ...[
+                  _Line(
+                    label: l10n.walletsTotal,
+                    amount: formatMoney(
+                      draft.totalMinor(currency),
+                      currency,
+                      l10n.localeName,
+                    ),
+                    style: text.titleMedium!,
+                  ),
+                  for (final w in draft.wallets)
+                    if (w.currency == currency) ...walletLines(w),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(l10n.reviewHint, style: muted),
+      ],
+    );
+  }
+}
+
+/// One row of the tree; the amount drops to its own line when it does not fit.
+class _Line extends StatelessWidget {
+  const _Line({
+    required this.label,
+    required this.amount,
+    required this.style,
+    this.amountStyle,
+    this.leading,
+    this.note,
+    this.depth = 0,
+  });
+
+  final String label;
+  final String amount;
+  final TextStyle style;
+  final TextStyle? amountStyle;
+  final Widget? leading;
+  final String? note;
+  final int depth;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return MergeSemantics(
+      child: Container(
+        margin: EdgeInsetsDirectional.only(start: depth * 16),
+        padding: EdgeInsetsDirectional.fromSTEB(depth > 0 ? 10 : 0, 6, 0, 6),
+        decoration: depth > 0
+            ? BoxDecoration(
+                border: BorderDirectional(
+                  start: BorderSide(color: colors.outlineVariant, width: 2),
+                ),
+              )
+            : null,
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  ?leading,
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: style),
+                        if (note != null)
+                          Text(
+                            note!,
+                            style: Theme.of(context).textTheme.bodySmall!
+                                .copyWith(color: colors.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  amount,
+                  // Amounts stay full ink even on muted rows.
+                  style: amountStyle ?? style,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

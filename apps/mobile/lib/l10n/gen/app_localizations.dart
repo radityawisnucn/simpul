@@ -269,7 +269,7 @@ abstract class AppLocalizations {
   /// No description provided for @setPasswordHint.
   ///
   /// In en, this message translates to:
-  /// **'Add a password to also log in with email.'**
+  /// **'A Google account without a password only needs a new one.'**
   String get setPasswordHint;
 
   /// No description provided for @setPassword.
@@ -293,13 +293,13 @@ abstract class AppLocalizations {
   /// No description provided for @forgotPasswordTitle.
   ///
   /// In en, this message translates to:
-  /// **'Reset password'**
+  /// **'Forgot password'**
   String get forgotPasswordTitle;
 
   /// No description provided for @forgotPasswordHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter your account email. We will send a 6-digit code to it.'**
+  /// **'We will email you a 6-digit code.'**
   String get forgotPasswordHint;
 
   /// No description provided for @sendCode.
@@ -323,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetPassword.
   ///
   /// In en, this message translates to:
-  /// **'Reset password'**
+  /// **'Save password'**
   String get resetPassword;
 
   /// No description provided for @otpInvalid.
@@ -341,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @fieldCurrentPassword.
   ///
   /// In en, this message translates to:
-  /// **'Current password'**
+  /// **'Old password'**
   String get fieldCurrentPassword;
 
   /// No description provided for @changePassword.
@@ -391,6 +391,1194 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back.'**
+  String get loginSubtitle;
+
+  /// No description provided for @hintEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'you@email.com'**
+  String get hintEmail;
+
+  /// No description provided for @registerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get registerTitle;
+
+  /// No description provided for @registerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'So your data opens on your other devices.'**
+  String get registerSubtitle;
+
+  /// No description provided for @passwordHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 10 characters.'**
+  String get passwordHelper;
+
+  /// No description provided for @resetCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get resetCodeTitle;
+
+  /// No description provided for @resetCodeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code and a new password.'**
+  String get resetCodeSubtitle;
+
+  /// No description provided for @resendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend in {time}'**
+  String resendIn(String time);
+
+  /// No description provided for @resendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend'**
+  String get resendCode;
+
+  /// No description provided for @fieldNewPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get fieldNewPasswordShort;
+
+  /// No description provided for @welcomeHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your money, tied into one knot.'**
+  String get welcomeHeadline;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You record your wallets, pockets, budgets and assets yourself. Simpul ties them into one number: Free Funds.'**
+  String get welcomeBody;
+
+  /// No description provided for @welcomeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get welcomeStart;
+
+  /// No description provided for @knotWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get knotWallet;
+
+  /// No description provided for @knotPocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket'**
+  String get knotPocket;
+
+  /// No description provided for @knotBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get knotBudget;
+
+  /// No description provided for @knotAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get knotAsset;
+
+  /// No description provided for @hintName.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname'**
+  String get hintName;
+
+  /// No description provided for @setupStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of 5'**
+  String setupStep(int step);
+
+  /// No description provided for @setupIncomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two things first'**
+  String get setupIncomeTitle;
+
+  /// No description provided for @setupCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Main currency'**
+  String get setupCurrency;
+
+  /// No description provided for @setupPayday.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday'**
+  String get setupPayday;
+
+  /// No description provided for @freqMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get freqMonthly;
+
+  /// No description provided for @freqBiweekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 2 weeks'**
+  String get freqBiweekly;
+
+  /// No description provided for @freqWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get freqWeekly;
+
+  /// No description provided for @freqDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get freqDaily;
+
+  /// No description provided for @setupMonthDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday date'**
+  String get setupMonthDay;
+
+  /// No description provided for @setupWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday weekday'**
+  String get setupWeekday;
+
+  /// No description provided for @setupNextDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest payday'**
+  String get setupNextDate;
+
+  /// No description provided for @setupPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get setupPickDate;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get next;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @walletsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets you use'**
+  String get walletsTitle;
+
+  /// No description provided for @walletsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add them all now. Start with the ones you use most.'**
+  String get walletsSubtitle;
+
+  /// No description provided for @walletsAddFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first wallet'**
+  String get walletsAddFirst;
+
+  /// No description provided for @walletsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add wallet'**
+  String get walletsAdd;
+
+  /// No description provided for @walletsAddMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another wallet'**
+  String get walletsAddMore;
+
+  /// No description provided for @walletsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total assets'**
+  String get walletsTotal;
+
+  /// No description provided for @walletsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 wallet} other{{count} wallets}}'**
+  String walletsCount(int count);
+
+  /// No description provided for @walletsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can have at most {max} wallets and pockets.'**
+  String walletsLimit(int max);
+
+  /// No description provided for @walletPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a wallet'**
+  String get walletPickTitle;
+
+  /// No description provided for @walletSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a bank or e-wallet'**
+  String get walletSearch;
+
+  /// No description provided for @walletFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get walletFilterAll;
+
+  /// No description provided for @walletTypeBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get walletTypeBank;
+
+  /// No description provided for @walletTypeEwallet.
+  ///
+  /// In en, this message translates to:
+  /// **'E-wallet'**
+  String get walletTypeEwallet;
+
+  /// No description provided for @walletTypeCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get walletTypeCash;
+
+  /// No description provided for @walletPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Most used'**
+  String get walletPopular;
+
+  /// No description provided for @walletOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get walletOthers;
+
+  /// No description provided for @walletNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found.'**
+  String get walletNoMatch;
+
+  /// No description provided for @walletDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get walletDefaultName;
+
+  /// No description provided for @walletBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Current balance'**
+  String get walletBalance;
+
+  /// No description provided for @walletCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get walletCurrency;
+
+  /// No description provided for @walletBudgeted.
+  ///
+  /// In en, this message translates to:
+  /// **'Include in budget'**
+  String get walletBudgeted;
+
+  /// No description provided for @walletBudgetedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {currency} wallets can be budgeted.'**
+  String walletBudgetedOff(String currency);
+
+  /// No description provided for @walletNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'{institution} already has a wallet with this name.'**
+  String walletNameTaken(String institution);
+
+  /// No description provided for @walletBalanceMax.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {amount}.'**
+  String walletBalanceMax(String amount);
+
+  /// No description provided for @walletDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete wallet'**
+  String get walletDelete;
+
+  /// No description provided for @pocketsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Split wallets into pockets?'**
+  String get pocketsTitle;
+
+  /// No description provided for @pocketsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Like the pockets in banking apps. Turn it on only for wallets you really split.'**
+  String get pocketsSubtitle;
+
+  /// No description provided for @pocketsSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'One pocket. You can split it later.'**
+  String get pocketsSingle;
+
+  /// No description provided for @pocketDefaultDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get pocketDefaultDaily;
+
+  /// No description provided for @pocketDefaultSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get pocketDefaultSavings;
+
+  /// No description provided for @pocketNumbered.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket {number}'**
+  String pocketNumbered(int number);
+
+  /// No description provided for @pocketName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket name'**
+  String get pocketName;
+
+  /// No description provided for @pocketAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount in pocket'**
+  String get pocketAmount;
+
+  /// No description provided for @pocketAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Another pocket'**
+  String get pocketAdd;
+
+  /// No description provided for @pocketRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove pocket'**
+  String get pocketRemove;
+
+  /// No description provided for @pocketLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left to split.'**
+  String pocketLeft(String amount);
+
+  /// No description provided for @pocketOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} too much.'**
+  String pocketOver(String amount);
+
+  /// No description provided for @pocketNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This pocket name is already used.'**
+  String get pocketNameTaken;
+
+  /// No description provided for @budgetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the money for?'**
+  String get budgetsTitle;
+
+  /// No description provided for @budgetsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No wallet is included in budgets yet. Just continue.'**
+  String get budgetsNone;
+
+  /// No description provided for @budgetFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get budgetFood;
+
+  /// No description provided for @budgetTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get budgetTransport;
+
+  /// No description provided for @budgetInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get budgetInternet;
+
+  /// No description provided for @budgetFun.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get budgetFun;
+
+  /// No description provided for @budgetUntilPayday.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit, until payday'**
+  String get budgetUntilPayday;
+
+  /// No description provided for @budgetBillDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill, monthly on day {day}'**
+  String budgetBillDay(int day);
+
+  /// No description provided for @budgetMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit, monthly'**
+  String get budgetMonthly;
+
+  /// No description provided for @budgetOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another budget'**
+  String get budgetOther;
+
+  /// No description provided for @budgetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget name'**
+  String get budgetName;
+
+  /// No description provided for @budgetAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get budgetAmount;
+
+  /// No description provided for @budgetDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Due day, 1 to 31'**
+  String get budgetDay;
+
+  /// No description provided for @budgetDayInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a day from 1 to 31.'**
+  String get budgetDayInvalid;
+
+  /// No description provided for @budgetNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is already used.'**
+  String get budgetNameTaken;
+
+  /// No description provided for @budgetOverFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {amount} is left.'**
+  String budgetOverFree(String amount);
+
+  /// No description provided for @budgetRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove budget'**
+  String get budgetRemove;
+
+  /// No description provided for @freeFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds'**
+  String get freeFunds;
+
+  /// No description provided for @freeFundsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds in {place}'**
+  String freeFundsIn(String place);
+
+  /// No description provided for @freeFundsAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds {amount}'**
+  String freeFundsAmount(String amount);
+
+  /// No description provided for @reviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your money, laid out'**
+  String get reviewTitle;
+
+  /// No description provided for @reviewPocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket {name}'**
+  String reviewPocket(String name);
+
+  /// No description provided for @reviewNoPocket.
+  ///
+  /// In en, this message translates to:
+  /// **'no pockets'**
+  String get reviewNoPocket;
+
+  /// No description provided for @reviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this any time from the Wallet tab.'**
+  String get reviewHint;
+
+  /// No description provided for @reviewSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and start'**
+  String get reviewSave;
+
+  /// No description provided for @donePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'100%'**
+  String get donePercent;
+
+  /// No description provided for @doneReady.
+  ///
+  /// In en, this message translates to:
+  /// **'ready'**
+  String get doneReady;
+
+  /// No description provided for @doneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All set'**
+  String get doneTitle;
+
+  /// No description provided for @doneWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 wallet} other{{count} wallets}}, Total assets {amount}'**
+  String doneWallets(int count, String amount);
+
+  /// No description provided for @donePockets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pocket} other{{count} pockets}}'**
+  String donePockets(int count);
+
+  /// No description provided for @doneBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 budget} other{{count} budgets}}'**
+  String doneBudgets(int count);
+
+  /// No description provided for @doneNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved to the server yet: a page reload means filling it in again.'**
+  String get doneNotSaved;
+
+  /// No description provided for @doneHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Home'**
+  String get doneHome;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get navWallet;
+
+  /// No description provided for @navAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get navAdd;
+
+  /// No description provided for @navActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get navActivity;
+
+  /// No description provided for @navWealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Wealth'**
+  String get navWealth;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon.'**
+  String get comingSoon;
+
+  /// No description provided for @totalBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Total balance'**
+  String get totalBalance;
+
+  /// No description provided for @homeFreeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds {free} · {perDay} safe per day'**
+  String homeFreeLine(String free, String perDay);
+
+  /// No description provided for @freeFundsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds short by {amount}'**
+  String freeFundsShort(String amount);
+
+  /// No description provided for @activeCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Active card'**
+  String get activeCard;
+
+  /// No description provided for @switchCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get switchCard;
+
+  /// No description provided for @pickCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the active card'**
+  String get pickCardTitle;
+
+  /// No description provided for @pickCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one wallet, or see the total assets of all wallets.'**
+  String get pickCardHint;
+
+  /// No description provided for @combinedWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 wallet combined} other{{count} wallets combined}}'**
+  String combinedWallets(int count);
+
+  /// No description provided for @manageWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage wallets'**
+  String get manageWallets;
+
+  /// No description provided for @spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get spent;
+
+  /// No description provided for @incomeThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in this month'**
+  String get incomeThisMonth;
+
+  /// No description provided for @ofIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'of income'**
+  String get ofIncome;
+
+  /// No description provided for @ofPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'of plan'**
+  String get ofPlan;
+
+  /// No description provided for @percent.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}%'**
+  String percent(int value);
+
+  /// No description provided for @budgetsByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget by category'**
+  String get budgetsByCategory;
+
+  /// No description provided for @budgetLeftOf.
+  ///
+  /// In en, this message translates to:
+  /// **'left of {amount}'**
+  String budgetLeftOf(String amount);
+
+  /// No description provided for @budgetOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Over limit by {amount}'**
+  String budgetOverLimit(String amount);
+
+  /// No description provided for @recentTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent transactions'**
+  String get recentTransactions;
+
+  /// No description provided for @noTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet.'**
+  String get noTransactions;
+
+  /// No description provided for @recordFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your first expense.'**
+  String get recordFirst;
+
+  /// No description provided for @recordFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds and Budgets change as soon as you save.'**
+  String get recordFirstHint;
+
+  /// No description provided for @sampleData.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample data'**
+  String get sampleData;
+
+  /// No description provided for @navMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get navMore;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @demoStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to look around first?'**
+  String get demoStartTitle;
+
+  /// No description provided for @demoStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo accounts are deleted automatically after 24 hours.'**
+  String get demoStartHint;
+
+  /// No description provided for @demoSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill with sample data'**
+  String get demoSample;
+
+  /// No description provided for @demoSampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Go straight to a filled Home.'**
+  String get demoSampleHint;
+
+  /// No description provided for @demoEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Start empty'**
+  String get demoEmpty;
+
+  /// No description provided for @demoEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill it in yourself in 5 steps.'**
+  String get demoEmptyHint;
+
+  /// No description provided for @sampleCardName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample'**
+  String get sampleCardName;
+
+  /// No description provided for @walletsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No wallets yet.'**
+  String get walletsNone;
+
+  /// No description provided for @walletTabHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a card to see its pockets and budgets.'**
+  String get walletTabHint;
+
+  /// No description provided for @budgetTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'target {amount}'**
+  String budgetTarget(String amount);
+
+  /// No description provided for @moreBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills and recurring'**
+  String get moreBills;
+
+  /// No description provided for @moreCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Member cards'**
+  String get moreCards;
+
+  /// No description provided for @noMoneyMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Simpul is not a bank and does not move your money.'**
+  String get noMoneyMoves;
+
+  /// No description provided for @settingsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get settingsYou;
+
+  /// No description provided for @settingsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get settingsProfile;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow device'**
+  String get languageSystem;
+
+  /// No description provided for @languageIndonesian.
+  ///
+  /// In en, this message translates to:
+  /// **'Bahasa Indonesia'**
+  String get languageIndonesian;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @settingsData.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get settingsData;
+
+  /// No description provided for @addExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get addExpense;
+
+  /// No description provided for @addIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get addIncome;
+
+  /// No description provided for @addTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get addTransfer;
+
+  /// No description provided for @addNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get addNote;
+
+  /// No description provided for @addBudgetLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left of {budget} in {account}'**
+  String addBudgetLeft(String budget, String account, String amount);
+
+  /// No description provided for @addFreeAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds in {account} {amount}'**
+  String addFreeAt(String account, String amount);
+
+  /// No description provided for @addBalanceAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} balance {amount}'**
+  String addBalanceAt(String account, String amount);
+
+  /// No description provided for @addIntoFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to Free Funds in {account}'**
+  String addIntoFree(String account);
+
+  /// No description provided for @addInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to {account}'**
+  String addInto(String account);
+
+  /// No description provided for @addOverBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'{budget} will be over by {amount}. You can still save.'**
+  String addOverBudget(String budget, String amount);
+
+  /// No description provided for @addOverFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds will be short by {amount}. You can still save.'**
+  String addOverFree(String amount);
+
+  /// No description provided for @addShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} is short by {amount}.'**
+  String addShort(String account, String amount);
+
+  /// No description provided for @addBadAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'This amount cannot be calculated.'**
+  String get addBadAmount;
+
+  /// No description provided for @addSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} {amount} saved'**
+  String addSaved(String title, String amount);
+
+  /// No description provided for @addPickBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets in {account}'**
+  String addPickBudget(String account);
+
+  /// No description provided for @addBackspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete digit'**
+  String get addBackspace;
+
+  /// No description provided for @keyDivide.
+  ///
+  /// In en, this message translates to:
+  /// **'Divide'**
+  String get keyDivide;
+
+  /// No description provided for @keyMultiply.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiply'**
+  String get keyMultiply;
+
+  /// No description provided for @keySubtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtract'**
+  String get keySubtract;
+
+  /// No description provided for @keyAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus'**
+  String get keyAdd;
+
+  /// No description provided for @activityToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get activityToday;
+
+  /// No description provided for @activityYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get activityYesterday;
+
+  /// No description provided for @activityDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days ago'**
+  String activityDaysAgo(int days);
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @transferFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get transferFrom;
+
+  /// No description provided for @transferTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get transferTo;
+
+  /// No description provided for @transferReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get transferReview;
+
+  /// No description provided for @transferConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get transferConfirm;
+
+  /// No description provided for @transferNotSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted as spending'**
+  String get transferNotSpent;
+
+  /// No description provided for @transferAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} after'**
+  String transferAfter(String amount);
+
+  /// No description provided for @transferSame.
+  ///
+  /// In en, this message translates to:
+  /// **'From and to are the same.'**
+  String get transferSame;
+
+  /// No description provided for @transferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String transferTitle(String from, String to);
+
+  /// No description provided for @transferCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving between currencies is not supported yet.'**
+  String get transferCurrency;
+
+  /// No description provided for @envelopeListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get envelopeListTitle;
+
+  /// No description provided for @budgetsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total in Budgets'**
+  String get budgetsTotal;
+
+  /// No description provided for @budgetRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get budgetRemaining;
+
+  /// No description provided for @budgetLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Period limit'**
+  String get budgetLimit;
+
+  /// No description provided for @budgetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get budgetSaved;
+
+  /// No description provided for @budgetGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get budgetGoal;
+
+  /// No description provided for @budgetInWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it is'**
+  String get budgetInWallets;
+
+  /// No description provided for @budgetHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'This period'**
+  String get budgetHistory;
+
+  /// No description provided for @envelopeListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No Budgets yet.'**
+  String get envelopeListEmpty;
 }
 
 class _AppLocalizationsDelegate

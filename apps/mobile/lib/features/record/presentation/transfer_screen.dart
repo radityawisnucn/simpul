@@ -1,0 +1,293 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/design/row_card.dart';
+import '../../../core/design/simpul_page.dart';
+import '../../../core/semantics_ids.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../../money_view/calc.dart';
+import '../../money_view/journal.dart';
+import '../../money_view/money_view_provider.dart';
+import '../../setup/domain/money.dart';
+import 'accounts.dart';
+import 'keypad.dart';
+
+/// S37, S38 and S40: move money between Budgets or Wallets, review, confirm.
+class TransferScreen extends ConsumerStatefulWidget {
+  const TransferScreen({super.key});
+
+  @override
+  ConsumerState<TransferScreen> createState() => _TransferScreenState();
+}
+
+class _TransferScreenState extends ConsumerState<TransferScreen> {
+  var _keys = '';
+  var _reviewing = false;
+
+  /// Null until picked.
+  Place? _from;
+  Place? _to;
+
+  void _close() => context.canPop() ? context.pop() : context.go('/home');
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final view = ref.watch(moneyViewProvider);
+    final accounts = accountsOf(view);
+    if (accounts.isEmpty) {
+      return SimpulPage(
+        compact: true,
+        title: l10n.addTransfer,
+        backId: SemanticsIds.addBackButton,
+        onBack: _close,
+        children: [Text(l10n.walletsNone)],
+      );
+    }
+
+    Account accountOf(Place? place, Account fallback) =>
+        accounts
+            .where(
+              (a) => a.walletId == place?.walletId && a.pocket == place?.pocket,
+            )
+            .firstOrNull ??
+        fallback;
+    Place placeOf(Account a, String? budget) => (
+      walletId: a.walletId,
+      pocket: a.pocket,
+      budget: a.budgeted && a.budgets.any((b) => b.name == budget)
+          ? budget
+          : null,
+    );
+
+    final source = accountOf(_from, accounts.first);
+    final from = placeOf(source, _from?.budget);
+    final target = accountOf(
+      _to,
+      accounts.length > 1 ? accounts[1] : accounts.first,
+    );
+    // The same Budget on the other side, unless picked (BR-14).
+    final to = placeOf(target, _to == null ? from.budget : _to!.budget);
+
+    String money(int minor) =>
+        formatMoney(minor, source.currency, l10n.localeName);
+    String cellName(Account a, Place p) =>
+        a.budgeted ? p.budget ?? l10n.freeFunds : a.label;
+    final sameAccount =
+        from.walletId == to.walletId && from.pocket == to.pocket;
+    final amount = evaluate(_keys);
+    final entry = Entry(
+      from: from,
+      to: to,
+      amountMinor: amount ?? 0,
+      title: sameAccount
+          ? l10n.transferTitle(cellName(source, from), cellName(target, to))
+          : l10n.transferTitle(source.label, target.label),
+      detail: l10n.transferNotSpent,
+    );
+    final error = checkEntry(view, entry);
+    final warning = amount == null
+        ? l10n.addBadAmount
+        : amount == 0
+        ? null
+        : switch (error) {
+            EntryError.insufficient => l10n.addShort(
+              source.label,
+              money(amount - source.balanceMinor),
+            ),
+            EntryError.samePlace => l10n.transferSame,
+            EntryError.currency => l10n.transferCurrency,
+            _ => null,
+          };
+    final muted = theme.textTheme.bodySmall!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+
+    /// What the cell holds, in [accounts] before or after the move.
+    int cellOf(List<Account> all, Place p) {
+      final a = all.firstWhere(
+        (a) => a.walletId == p.walletId && a.pocket == p.pocket,
+      );
+      if (!a.budgeted) return a.balanceMinor;
+      return p.budget == null
+          ? a.freeFundsMinor
+          : a.budgets.firstWhere((b) => b.name == p.budget).remainingMinor;
+    }
+
+    Widget amountText() => Semantics(
+      identifier: SemanticsIds.addAmountText,
+      liveRegion: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(money(amount ?? 0), style: theme.textTheme.displaySmall),
+      ),
+    );
+
+    if (_reviewing) {
+      final after = accountsOf(applyEntry(view, entry));
+      Widget side(String label, Account a, Place p) => SimpulCard(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Text(label, style: muted),
+              Text(a.label, style: theme.textTheme.titleMedium),
+              if (a.budgeted) Text(cellName(a, p)),
+              Text(
+                l10n.transferAfter(money(cellOf(after, p))),
+                style: theme.textTheme.titleLarge,
+              ),
+            ],
+          ),
+        ),
+      );
+      return SimpulPage(
+        compact: true,
+        title: l10n.transferReview,
+        backId: SemanticsIds.addBackButton,
+        onBack: () => setState(() => _reviewing = false),
+        actions: [
+          Semantics(
+            identifier: SemanticsIds.transferConfirmButton,
+            child: FilledButton(
+              onPressed: error != null
+                  ? null
+                  : () {
+                      final messenger = ScaffoldMessenger.of(context);
+                      ref.read(journalProvider.notifier).add(entry);
+                      _close();
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            l10n.addSaved(l10n.addTransfer, money(amount!)),
+                          ),
+                        ),
+                      );
+                    },
+              child: Text(l10n.transferConfirm),
+            ),
+          ),
+        ],
+        children: [
+          amountText(),
+          const SizedBox(height: 16),
+          side(l10n.transferFrom, source, from),
+          const SizedBox(height: 8),
+          side(l10n.transferTo, target, to),
+          const SizedBox(height: 16),
+          Text(
+            l10n.transferNotSpent,
+            textAlign: TextAlign.center,
+            style: muted,
+          ),
+        ],
+      );
+    }
+
+    Widget pick(String id, String label, VoidCallback onTap) => Semantics(
+      identifier: id,
+      child: OutlinedButton.icon(
+        onPressed: onTap,
+        iconAlignment: IconAlignment.end,
+        icon: const Icon(Icons.expand_more, size: 18),
+        label: Text(label),
+      ),
+    );
+
+    Widget side(
+      String label,
+      Account a,
+      Place p,
+      String accountId,
+      String budgetId,
+      ValueChanged<Place> onPicked,
+    ) => SimpulCard(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Text('$label · ${money(cellOf(accounts, p))}', style: muted),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                pick(accountId, a.label, () async {
+                  final next = await pickAccount(context, view, label);
+                  if (next == null || !mounted) return;
+                  setState(() => onPicked(placeOf(next, p.budget)));
+                }),
+                if (a.budgeted)
+                  pick(budgetId, p.budget ?? l10n.freeFunds, () async {
+                    final next = await pickBudget(context, a);
+                    if (next == null || !mounted) return;
+                    setState(() => onPicked(placeOf(a, next.budget)));
+                  }),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return SimpulPage(
+      compact: true,
+      title: l10n.addTransfer,
+      backId: SemanticsIds.addBackButton,
+      onBack: _close,
+      actions: [
+        Semantics(
+          identifier: SemanticsIds.transferReviewButton,
+          child: FilledButton(
+            onPressed: amount == null || error != null
+                ? null
+                : () => setState(() => _reviewing = true),
+            child: Text(l10n.transferReview),
+          ),
+        ),
+      ],
+      children: [
+        side(
+          l10n.transferFrom,
+          source,
+          from,
+          SemanticsIds.transferFromAccountButton,
+          SemanticsIds.transferFromBudgetButton,
+          (p) => _from = p,
+        ),
+        const SizedBox(height: 8),
+        side(
+          l10n.transferTo,
+          target,
+          to,
+          SemanticsIds.transferToAccountButton,
+          SemanticsIds.transferToBudgetButton,
+          (p) => _to = p,
+        ),
+        const SizedBox(height: 12),
+        amountText(),
+        if (RegExp('[+−×÷]').hasMatch(_keys))
+          Text(_keys, textAlign: TextAlign.center),
+        if (warning != null)
+          Semantics(
+            identifier: SemanticsIds.addWarningText,
+            liveRegion: true,
+            child: Text(
+              warning,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium!.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Keypad(onKey: (k) => setState(() => _keys = pressKey(_keys, k))),
+      ],
+    );
+  }
+}

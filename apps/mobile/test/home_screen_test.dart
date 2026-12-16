@@ -6,6 +6,20 @@ import 'support/fake_auth_repository.dart';
 import 'support/fake_google_auth.dart';
 import 'support/pump_app.dart';
 
+/// Password, logout and delete live on Settings, behind the avatar.
+Future<void> _openSettings(WidgetTester tester) async {
+  await tester.tap(byId(SemanticsIds.homeAvatarButton));
+  await tester.pumpAndSettle();
+  await tester.tap(byId(SemanticsIds.moreSettingsButton));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openPassword(WidgetTester tester) async {
+  await _openSettings(tester);
+  await tester.tap(byId(SemanticsIds.settingsPasswordButton));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('home logout returns to welcome', (tester) async {
     final repo = FakeAuthRepository()
@@ -13,6 +27,7 @@ void main() {
     await pumpApp(tester, repo);
     expect(textIn(SemanticsIds.homeGreetingText, 'Halo, Rina'), findsOneWidget);
 
+    await _openSettings(tester);
     await tester.tap(byId(SemanticsIds.homeLogoutButton));
     await tester.pumpAndSettle();
 
@@ -37,6 +52,7 @@ void main() {
       tester,
       FakeAuthRepository()..restored = fakeSession(hasPassword: false),
     );
+    await _openPassword(tester);
     expect(byId(SemanticsIds.homeNewPasswordInput), findsOneWidget);
     expect(byId(SemanticsIds.homeCurrentPasswordInput), findsNothing);
   });
@@ -49,7 +65,9 @@ void main() {
       FakeAuthRepository()
         ..restored = fakeSession(hasPassword: false, isDemo: true),
     );
+    await _openSettings(tester);
     expect(byId(SemanticsIds.homeLogoutButton), findsOneWidget);
+    expect(byId(SemanticsIds.settingsPasswordButton), findsNothing);
     expect(byId(SemanticsIds.homeNewPasswordInput), findsNothing);
     expect(byId(SemanticsIds.homeSetPasswordButton), findsNothing);
     expect(byId(SemanticsIds.homeCurrentPasswordInput), findsNothing);
@@ -64,6 +82,7 @@ void main() {
       ..restored = fakeSession()
       ..onSetPassword = (p) async => sent = p;
     await pumpApp(tester, repo);
+    await _openPassword(tester);
 
     await enter(tester, SemanticsIds.homeNewPasswordInput, 'new horse battery');
     await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
@@ -96,6 +115,7 @@ void main() {
       ..onSetPassword = (_) async =>
           throw problemError(401, 'INVALID_CREDENTIALS');
     await pumpApp(tester, repo);
+    await _openPassword(tester);
 
     await enter(tester, SemanticsIds.homeCurrentPasswordInput, 'wrong one');
     await enter(tester, SemanticsIds.homeNewPasswordInput, 'new horse battery');
@@ -116,6 +136,7 @@ void main() {
       ..restored = fakeSession()
       ..onDeleteAccount = ({password, googleIdToken}) async => sent = password;
     await pumpApp(tester, repo);
+    await _openSettings(tester);
 
     await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.pumpAndSettle();
@@ -138,6 +159,7 @@ void main() {
       ..onDeleteAccount = ({password, googleIdToken}) async =>
           throw problemError(401, 'INVALID_CREDENTIALS');
     await pumpApp(tester, repo);
+    await _openSettings(tester);
 
     await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.pumpAndSettle();
@@ -149,6 +171,12 @@ void main() {
       textIn(SemanticsIds.homeDeletePasswordInput, 'Kata sandi salah.'),
       findsOneWidget,
     );
+    await tester.tap(byId(SemanticsIds.homeDeleteCancelButton));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(SemanticsIds.settingsBackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(SemanticsIds.moreBackButton));
+    await tester.pumpAndSettle();
     expect(byId(SemanticsIds.homeGreetingText), findsOneWidget);
   });
 
@@ -168,6 +196,7 @@ void main() {
         googleWebClientIdProvider.overrideWithValue('web-client-id'),
       ],
     );
+    await _openSettings(tester);
 
     await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.pumpAndSettle();
@@ -185,6 +214,7 @@ void main() {
       ..restored = fakeSession(hasPassword: false)
       ..onSetPassword = (p) async => sent = p;
     await pumpApp(tester, repo);
+    await _openPassword(tester);
 
     await enter(tester, SemanticsIds.homeNewPasswordInput, 'short');
     await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
@@ -222,6 +252,7 @@ void main() {
         ],
       );
     await pumpApp(tester, repo);
+    await _openPassword(tester);
 
     await enter(tester, SemanticsIds.homeNewPasswordInput, 'password1234');
     await tester.tap(byId(SemanticsIds.homeSetPasswordButton));
