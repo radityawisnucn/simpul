@@ -64,3 +64,14 @@ func (s *Service) Current(ctx context.Context, userID uuid.UUID) (Current, error
 	out.SafeToSpendPerDayMinor = budget.SafeToSpendPerDay(pool, cal.today, out.Period.End)
 	return out, nil
 }
+
+// OverspentCells are the cells of e that end below zero (BR-03), in the order they were read.
+func (e Envelope) OverspentCells() []Cell {
+	var out []Cell
+	for _, c := range e.Cells {
+		if c.Balance.AmountMinor < 0 {
+			out = append(out, c)
+		}
+	}
+	return out
+}

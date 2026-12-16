@@ -134,10 +134,8 @@ func (s *server) GetCurrentBudget(ctx context.Context, _ GetCurrentBudgetRequest
 	items := make([]BudgetEnvelope, len(c.Budgets))
 	for i, e := range c.Budgets {
 		over := []OverspentCell{}
-		for _, cell := range e.Cells {
-			if cell.Balance.AmountMinor < 0 {
-				over = append(over, OverspentCell{AccountId: cell.AccountID, BalanceMinor: cell.Balance.AmountMinor})
-			}
+		for _, cell := range e.OverspentCells() {
+			over = append(over, OverspentCell{AccountId: cell.AccountID, BalanceMinor: cell.Balance.AmountMinor})
 		}
 		items[i] = BudgetEnvelope{
 			Id: e.ID, Name: e.Name, Kind: EnvelopeKind(*e.Kind), TotalMinor: e.Total.AmountMinor,
