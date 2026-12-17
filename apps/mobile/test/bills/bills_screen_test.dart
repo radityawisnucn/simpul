@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/bills/presentation/bills_controller.dart';
+import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
+
+import '../support/fake_auth_repository.dart';
+import '../support/pump_app.dart';
+
+Future<void> _tap(WidgetTester tester, String id) async {
+  await tester.ensureVisible(byId(id));
+  await tester.pumpAndSettle();
+  await tester.tap(byId(id));
+  await tester.pumpAndSettle();
+}
+
+/// Signed in, on the Bills screen, with the clock fixed on 8 Dec 2026.
+Future<ProviderContainer> _bills(
+  WidgetTester tester, {
+  bool sample = true,
+}) async {
+  await pumpApp(
+    tester,
+    FakeAuthRepository()..restored = fakeSession(),
+    overrides: [
+      moneyViewProvider.overrideWithValue(sampleMoneyView),
+      billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
+    ],
+  );
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(MaterialApp)),
+  );
+  if (sample) container.read(sampleDataProvider.notifier).use();
+  await tester.pumpAndSettle();
+  await _tap(tester, SemanticsIds.homeAvatarButton);
+  await _tap(tester, SemanticsIds.moreBillsButton);
+  return container;
+}
+
+String _row(String id) => '${SemanticsIds.billsItem}.$id';
+
+void main() {
+  testWidgets('the sample shows every group and the month totals', (
+    tester,
+  ) async {
+    await _bills(tester);
+
+    expect(find.text('Terlambat'), findsOneWidget);
+    expect(find.text('Segera'), findsOneWidget);
+    expect(find.text('Nanti'), findsOneWidget);
+    expect(find.text('Pemasukan rutin'), findsOneWidget);
+    expect(textIn(_row('internet'), '3 hari lewat'), findsOneWidget);
+    expect(textIn(_row('listrik'), 'Besok'), findsOneWidget);
+    expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 739.000'), findsOneWidget);
+    expect(textIn(SemanticsIds.billsPaidText, 'Rp 270.000'), findsOneWidget);
+  });
+
+  testWidgets('marking a bill paid moves it one cycle on and counts it', (
+    tester,
+  ) async {
+    await _bills(tester);
+
+    await _tap(tester, _row('listrik'));
+    expect(find.text('Tandai dibayar'), findsOneWidget);
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 419.000'), findsOneWidget);
+    expect(textIn(SemanticsIds.billsPaidText, 'Rp 590.000'), findsOneWidget);
+    // 9 Dec plus one month is 32 days out: it leaves the soon window.
+    expect(
+      find.descendant(of: byId(_row('listrik')), matching: find.text('9 Jan')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a paid amount can be edited before saving', (tester) async {
+    await _bills(tester);
+
+    await _tap(tester, _row('listrik'));
+    await enter(tester, SemanticsIds.billsPayAmountInput, '300000');
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(textIn(SemanticsIds.billsPaidText, 'Rp 570.000'), findsOneWidget);
+  });
+
+  testWidgets('a user without sample data starts empty and can add a bill', (
+    tester,
+  ) async {
+    final container = await _bills(tester, sample: false);
+
+    expect(byId(SemanticsIds.billsEmptyText), findsOneWidget);
+    await _tap(tester, SemanticsIds.billsAddButton);
+
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+    expect(byId(SemanticsIds.billFormErrorText), findsOneWidget);
+    expect(container.read(billsProvider).bills, isEmpty);
+
+    await enter(tester, SemanticsIds.billFormNameInput, 'Listrik');
+    await enter(tester, SemanticsIds.billFormAmountInput, '320000');
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    final bills = container.read(billsProvider).bills;
+    expect(bills.single.name, 'Listrik');
+    expect(bills.single.amountMinor, 320000);
+    expect(find.text('Listrik'), findsOneWidget);
+  });
+
+  testWidgets('an amount of zero is refused', (tester) async {
+    final container = await _bills(tester, sample: false);
+    await _tap(tester, SemanticsIds.billsAddButton);
+
+    await enter(tester, SemanticsIds.billFormNameInput, 'Air');
+    await enter(tester, SemanticsIds.billFormAmountInput, '0');
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    expect(byId(SemanticsIds.billFormErrorText), findsOneWidget);
+    expect(container.read(billsProvider).bills, isEmpty);
+  });
+}

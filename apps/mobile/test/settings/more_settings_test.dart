@@ -50,9 +50,9 @@ void main() {
     await _more(tester);
 
     await _tap(tester, SemanticsIds.moreBillsButton);
-    expect(find.text('Tagihan dan rutin'), findsOneWidget);
-    expect(byId(SemanticsIds.comingSoonText), findsOneWidget);
-    await _tap(tester, SemanticsIds.comingSoonBackButton);
+    expect(find.text('Tagihan'), findsOneWidget);
+    expect(byId(SemanticsIds.billsEmptyText), findsOneWidget);
+    await _tap(tester, SemanticsIds.billsBackButton);
 
     await _tap(tester, SemanticsIds.moreCardsButton);
     expect(find.text('Kartu member'), findsOneWidget);
