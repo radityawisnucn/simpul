@@ -76,3 +76,15 @@
 ### Task 5: Wire up and verify
 
 - [ ] Replace `_soon` routes, update `more_screen` and `tab_shell` expectations, run `flutter gen-l10n && flutter analyze && flutter test`, run the opt-in screenshot test for light and dark, review with `mp-code-review`, update `docs/HANDOFF.md` and the CLAUDE.md status line.
+
+---
+
+### Task 6: Product tour (TKT-34, FR-ONB-15, ADR-0018 R4)
+
+**Files:** Create `lib/features/tour/domain/tour.dart`, `data/tour_store.dart`, `presentation/{tour_controller,tour_overlay,tour_hint}.dart`; Modify `lib/app/app.dart` (overlay in `MaterialApp.router builder`), `record_screen.dart` (hint), `settings_screen.dart` (replay row), `semantics_ids.dart`, both `.arb`; Test `test/tour/*`.
+
+**Interfaces:**
+- Produces: `enum TourStep {record, budgets, bills}`, `List<TourStep> tourStepsFor({required bool hasWallets, required bool hasBudgets, required bool hasBills})` (a step with nothing to show is left out), `TourStore {Future<bool> seen(String userId); Future<void> markSeen(String userId)}`, `tourProvider` (`NotifierProvider<TourController, TourState?>`) with `maybeStart()`, `replay()`, `next()`, `skip()`, `startRecording()`, `recordingEnded()`.
+
+- [ ] Tests first: step selection; the tour starts once for a user who has not seen it and never again after Skip or Finish; "Catat" shows the hint on `/add`, saving there shows "Tercatat" on return and leaving without saving shows the same step again; the tour never records by itself; replay from Settings starts it although it was seen; a store that fails means no tour (never a crash).
+- [ ] Out of scope: the white spotlight ring around the highlighted rows (T04/T05) and the "Target baru" tile (savings targets are TKT-18).
