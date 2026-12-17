@@ -172,4 +172,26 @@ abstract final class SemanticsIds {
 
   static const tabsLoadRetryButton = 'tabs.loadRetry.button';
   static const tabsBannerRetryButton = 'tabs.bannerRetry.button';
+  static const billsBackButton = 'bills.back.button';
+  static const billsAddButton = 'bills.add.button';
+  static const billsUnpaidText = 'bills.unpaid.text';
+  static const billsPaidText = 'bills.paid.text';
+  static const billsEmptyText = 'bills.empty.text';
+  // Items end in .<bill id>.
+  static const billsItem = 'bills.row.item';
+  static const billsPayAmountInput = 'bills.payAmount.input';
+  static const billsPayDateButton = 'bills.payDate.button';
+  static const billsPaySaveButton = 'bills.paySave.button';
+  static const billFormBackButton = 'billForm.back.button';
+  static const billFormNameInput = 'billForm.name.input';
+  static const billFormAmountInput = 'billForm.amount.input';
+  static const billFormStartButton = 'billForm.start.button';
+  static const billFormSaveButton = 'billForm.save.button';
+  static const billFormErrorText = 'billForm.error.text';
+  // Items end in .expense or .income.
+  static const billFormKindItem = 'billForm.kind.item';
+  // Items end in .weekly, .biweekly, .monthly, .quarterly or .yearly.
+  static const billFormCycleItem = 'billForm.cycle.item';
+  // Items end in .none or a Wallet name.
+  static const billFormWalletItem = 'billForm.wallet.item';
 }

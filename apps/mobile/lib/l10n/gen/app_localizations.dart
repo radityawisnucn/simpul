@@ -1663,6 +1663,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No Budgets yet.'**
   String get envelopeListEmpty;
+
+  /// No description provided for @billsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get billsTitle;
+
+  /// No description provided for @billsUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid this month'**
+  String get billsUnpaid;
+
+  /// No description provided for @billsPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get billsPaid;
+
+  /// No description provided for @billsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get billsTotal;
+
+  /// No description provided for @billsOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get billsOverdue;
+
+  /// No description provided for @billsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get billsSoon;
+
+  /// No description provided for @billsLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get billsLater;
+
+  /// No description provided for @billsIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring income'**
+  String get billsIncome;
+
+  /// No description provided for @billsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No bills yet. Add the recurring ones so none slips by.'**
+  String get billsEmpty;
+
+  /// No description provided for @billsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add bill'**
+  String get billsAdd;
+
+  /// No description provided for @billsOverdueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days overdue'**
+  String billsOverdueDays(int days);
+
+  /// No description provided for @billsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get billsToday;
+
+  /// No description provided for @billsTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get billsTomorrow;
+
+  /// No description provided for @billsMarkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as paid'**
+  String get billsMarkPaid;
+
+  /// No description provided for @billsMarkReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as received'**
+  String get billsMarkReceived;
+
+  /// No description provided for @billsAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get billsAmount;
+
+  /// No description provided for @billsDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get billsDate;
+
+  /// No description provided for @billsNextDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due {date}.'**
+  String billsNextDue(String date);
+
+  /// No description provided for @billsSavePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Save payment'**
+  String get billsSavePayment;
+
+  /// No description provided for @billsSaveReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Save receipt'**
+  String get billsSaveReceipt;
+
+  /// No description provided for @billsFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New bill'**
+  String get billsFormTitle;
+
+  /// No description provided for @billsKindExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get billsKindExpense;
+
+  /// No description provided for @billsKindIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get billsKindIncome;
+
+  /// No description provided for @billsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get billsName;
+
+  /// No description provided for @billsWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get billsWallet;
+
+  /// No description provided for @billsBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get billsBudget;
+
+  /// No description provided for @billsNoChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get billsNoChoice;
+
+  /// No description provided for @billsCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle'**
+  String get billsCycle;
+
+  /// No description provided for @billsCycleWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get billsCycleWeekly;
+
+  /// No description provided for @billsCycleBiweekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 2 weeks'**
+  String get billsCycleBiweekly;
+
+  /// No description provided for @billsCycleMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get billsCycleMonthly;
+
+  /// No description provided for @billsCycleQuarterly.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarterly'**
+  String get billsCycleQuarterly;
+
+  /// No description provided for @billsCycleYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get billsCycleYearly;
+
+  /// No description provided for @billsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get billsStart;
+
+  /// No description provided for @billsSaveBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Save bill'**
+  String get billsSaveBill;
+
+  /// No description provided for @billsChargedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due on day {day} of the month.'**
+  String billsChargedOn(int day);
+
+  /// No description provided for @billsAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero.'**
+  String get billsAmountInvalid;
+
+  /// No description provided for @billsNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for the bill.'**
+  String get billsNameRequired;
 }
 
 class _AppLocalizationsDelegate

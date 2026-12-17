@@ -893,4 +893,125 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get envelopeListEmpty => 'Belum ada Budget.';
+
+  @override
+  String get billsTitle => 'Tagihan';
+
+  @override
+  String get billsUnpaid => 'Belum dibayar bulan ini';
+
+  @override
+  String get billsPaid => 'Sudah dibayar';
+
+  @override
+  String get billsTotal => 'Total';
+
+  @override
+  String get billsOverdue => 'Terlambat';
+
+  @override
+  String get billsSoon => 'Segera';
+
+  @override
+  String get billsLater => 'Nanti';
+
+  @override
+  String get billsIncome => 'Pemasukan rutin';
+
+  @override
+  String get billsEmpty =>
+      'Belum ada tagihan. Tambahkan yang rutin supaya tidak terlewat.';
+
+  @override
+  String get billsAdd => 'Tambah tagihan';
+
+  @override
+  String billsOverdueDays(int days) {
+    return '$days hari lewat';
+  }
+
+  @override
+  String get billsToday => 'Hari ini';
+
+  @override
+  String get billsTomorrow => 'Besok';
+
+  @override
+  String get billsMarkPaid => 'Tandai dibayar';
+
+  @override
+  String get billsMarkReceived => 'Tandai diterima';
+
+  @override
+  String get billsAmount => 'Nominal';
+
+  @override
+  String get billsDate => 'Tanggal';
+
+  @override
+  String billsNextDue(String date) {
+    return 'Jatuh tempo berikutnya $date.';
+  }
+
+  @override
+  String get billsSavePayment => 'Simpan pembayaran';
+
+  @override
+  String get billsSaveReceipt => 'Simpan penerimaan';
+
+  @override
+  String get billsFormTitle => 'Tagihan baru';
+
+  @override
+  String get billsKindExpense => 'Pengeluaran';
+
+  @override
+  String get billsKindIncome => 'Pemasukan';
+
+  @override
+  String get billsName => 'Nama';
+
+  @override
+  String get billsWallet => 'Wallet';
+
+  @override
+  String get billsBudget => 'Budget';
+
+  @override
+  String get billsNoChoice => 'Tanpa';
+
+  @override
+  String get billsCycle => 'Siklus';
+
+  @override
+  String get billsCycleWeekly => 'Mingguan';
+
+  @override
+  String get billsCycleBiweekly => 'Dua mingguan';
+
+  @override
+  String get billsCycleMonthly => 'Bulanan';
+
+  @override
+  String get billsCycleQuarterly => 'Tiga bulanan';
+
+  @override
+  String get billsCycleYearly => 'Tahunan';
+
+  @override
+  String get billsStart => 'Mulai';
+
+  @override
+  String get billsSaveBill => 'Simpan tagihan';
+
+  @override
+  String billsChargedOn(int day) {
+    return 'Ditagih tiap tanggal $day.';
+  }
+
+  @override
+  String get billsAmountInvalid => 'Isi nominal lebih dari nol.';
+
+  @override
+  String get billsNameRequired => 'Isi nama tagihan.';
 }

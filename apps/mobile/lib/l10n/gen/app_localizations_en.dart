@@ -926,4 +926,125 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get envelopeListEmpty => 'No Budgets yet.';
+
+  @override
+  String get billsTitle => 'Bills';
+
+  @override
+  String get billsUnpaid => 'Unpaid this month';
+
+  @override
+  String get billsPaid => 'Paid';
+
+  @override
+  String get billsTotal => 'Total';
+
+  @override
+  String get billsOverdue => 'Overdue';
+
+  @override
+  String get billsSoon => 'Soon';
+
+  @override
+  String get billsLater => 'Later';
+
+  @override
+  String get billsIncome => 'Recurring income';
+
+  @override
+  String get billsEmpty =>
+      'No bills yet. Add the recurring ones so none slips by.';
+
+  @override
+  String get billsAdd => 'Add bill';
+
+  @override
+  String billsOverdueDays(int days) {
+    return '$days days overdue';
+  }
+
+  @override
+  String get billsToday => 'Today';
+
+  @override
+  String get billsTomorrow => 'Tomorrow';
+
+  @override
+  String get billsMarkPaid => 'Mark as paid';
+
+  @override
+  String get billsMarkReceived => 'Mark as received';
+
+  @override
+  String get billsAmount => 'Amount';
+
+  @override
+  String get billsDate => 'Date';
+
+  @override
+  String billsNextDue(String date) {
+    return 'Next due $date.';
+  }
+
+  @override
+  String get billsSavePayment => 'Save payment';
+
+  @override
+  String get billsSaveReceipt => 'Save receipt';
+
+  @override
+  String get billsFormTitle => 'New bill';
+
+  @override
+  String get billsKindExpense => 'Expense';
+
+  @override
+  String get billsKindIncome => 'Income';
+
+  @override
+  String get billsName => 'Name';
+
+  @override
+  String get billsWallet => 'Wallet';
+
+  @override
+  String get billsBudget => 'Budget';
+
+  @override
+  String get billsNoChoice => 'None';
+
+  @override
+  String get billsCycle => 'Cycle';
+
+  @override
+  String get billsCycleWeekly => 'Weekly';
+
+  @override
+  String get billsCycleBiweekly => 'Every 2 weeks';
+
+  @override
+  String get billsCycleMonthly => 'Monthly';
+
+  @override
+  String get billsCycleQuarterly => 'Quarterly';
+
+  @override
+  String get billsCycleYearly => 'Yearly';
+
+  @override
+  String get billsStart => 'Starts';
+
+  @override
+  String get billsSaveBill => 'Save bill';
+
+  @override
+  String billsChargedOn(int day) {
+    return 'Due on day $day of the month.';
+  }
+
+  @override
+  String get billsAmountInvalid => 'Enter an amount above zero.';
+
+  @override
+  String get billsNameRequired => 'Enter a name for the bill.';
 }
