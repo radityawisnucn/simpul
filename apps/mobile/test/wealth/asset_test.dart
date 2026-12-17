@@ -59,6 +59,14 @@ void main() {
     expect(formatPercent(1000, 'en'), '+100.0%');
   });
 
+  test('formatMilli drops trailing zeros', () {
+    expect(formatMilli(2000, 'id'), '2');
+    expect(formatMilli(2500, 'id'), '2,5');
+    expect(formatMilli(250, 'en'), '0.25');
+    expect(formatMilli(1, 'en'), '0.001');
+    expect(formatPercent(40, 'id', signed: false), '4,0%');
+  });
+
   test('parseMilli reads whole and decimal quantities', () {
     expect(parseMilli('2'), 2000);
     expect(parseMilli(' 2,5 '), 2500);

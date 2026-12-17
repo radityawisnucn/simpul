@@ -70,15 +70,24 @@ int? parseMilli(String text) {
 }
 
 /// "+3,2%": [permille] is tenths of a percent, so it prints without floating point.
-String formatPercent(int permille, String locale) {
+String formatPercent(int permille, String locale, {bool signed = true}) {
   final mark = locale.startsWith('id') ? ',' : '.';
-  final sign = permille > 0
-      ? '+'
-      : permille < 0
+  final sign = permille < 0
       ? '-'
+      : permille > 0 && signed
+      ? '+'
       : '';
   final abs = permille.abs();
   return '$sign${abs ~/ 10}$mark${abs % 10}%';
+}
+
+/// "2" or "2,5": [milli] units without trailing zeros.
+String formatMilli(int milli, String locale) {
+  final fraction = (milli.abs() % 1000).toString().padLeft(3, '0');
+  final trimmed = fraction.replaceFirst(RegExp(r'0+$'), '');
+  final mark = locale.startsWith('id') ? ',' : '.';
+  return '${milli < 0 ? '-' : ''}${milli.abs() ~/ 1000}'
+      '${trimmed.isEmpty ? '' : '$mark$trimmed'}';
 }
 
 /// Classes in display order, each with its assets, biggest first.
