@@ -8,7 +8,9 @@
 flowchart TD
   A[Open app] --> B{Stored session}
   B -->|valid| F[GET auth me]
-  B -->|none| W[Welcome]
+  B -->|none, first launch| I[Intro, four slides]
+  B -->|none, intro seen| W[Welcome]
+  I -->|Next or Skip| W
   W -->|Get started| R[Register]
   W -->|Try without account| D[POST auth demo]
   D --> C{Sample data or empty}
@@ -137,6 +139,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | ID | Screen | Notes |
 | --- | --- | --- |
 | SCR-M01 | Splash | the four welcome threads are drawn and tied into the knot, then the wordmark (logo when the owner supplies one); 1.7 s intro, shown at least that long while the session is checked; no looping animation; reduce motion shows the end frame at once |
+| SCR-M01A | Intro | four slides before Welcome on the first launch of a signed-out user (ADR-0023): cards, Budgets and Dana Bebas, three-step recording, not a bank; each drawing plays once; Skip, Next, page dots; reduce motion shows end states |
 | SCR-M02 | Welcome | one screen (ADR-0022): Log in, knot illustration, Get started (register), Try without account, not-a-bank notice |
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |

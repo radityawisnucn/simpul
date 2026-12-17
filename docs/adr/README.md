@@ -25,3 +25,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0020](0020-money-hierarchy-wallet-pocket-budget.md) | Money hierarchy Total aset > Wallet > Pocket > Budget | D-68, D-69 |
 | [0021](0021-real-bank-card-art-in-app.md) | Real bank card art in the app, at the owner's risk | D-70 |
 | [0022](0022-ui-follows-figcraft-mockups.md) | The Flutter UI follows the FigCraft mockups; design pause lifted | D-74 |
+| [0023](0023-intro-slides-before-welcome.md) | Four intro slides before Welcome, shown once (Proposed) | D-76 |
