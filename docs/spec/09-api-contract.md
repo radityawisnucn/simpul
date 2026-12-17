@@ -44,9 +44,9 @@
 | PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
 | POST /accounts/{id}/archive | archive; a Wallet archives its Pockets too (all balances zero) | onboarded | no |
-| GET /envelopes | list with totals, Free Funds first (period figures with TKT-14) | onboarded | no |
+| GET /envelopes | list with totals and period figures, Free Funds first | onboarded | no |
 | POST /envelopes | create | onboarded | no |
-| GET /envelopes/{id} | detail with cells; history is `GET /journals?envelopeId=` (period figures with TKT-14) | onboarded | no |
+| GET /envelopes/{id} | detail with cells and period figures; history is `GET /journals?envelopeId=` | onboarded | no |
 | PATCH /envelopes/{id} | update | onboarded | no |
 | POST /envelopes/{id}/archive | archive (all cells zero) | onboarded | no |
 | POST /envelopes/reorder | new order | onboarded | no |
@@ -150,8 +150,9 @@
 // keeps the date and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
 // icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.
 // POST /envelopes/{id}/archive (204). 409 ENVELOPE_NOT_EMPTY if any cell is not zero, SYSTEM_ENVELOPE, ARCHIVED.
-// Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet),
-// spent per period and required contribution (BR-29).
+// Every Envelope also carries "window": { "period": "DAILY", "start": "2026-12-03", "end": "2026-12-03" },
+// "spentMinor": 20000, "remainingMinor": 30000 | null, "requiredPerPeriodMinor": 333334 | null (see GET /budget/current).
+// Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet).
 
 // POST /accounts   (Bearer, onboarded; 201 Account). Always needs Idempotency-Key (428 without): an opening balance or the move of a Wallet that holds money into a new Pocket writes a journal, and the client cannot know beforehand. Add "openingBalanceMinor": 250000 (0 to 999,999,999,999) to post an OPENING_BALANCE journal on the new account (Free Funds on a budgeted one).
 // Wallet:
@@ -278,11 +279,12 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
   - **Locks.** Idempotency key (advisory), the user row, then the account rows; Budgets are read after the accounts and cells are never locked on their own. The accounts of one request are rows this transaction inserted, so locking them waits for no one.
 
 ```json
-// GET /budget/current
+// GET /budget/current   (Bearer, onboarded; 200)
 {
   "period": { "start": "2026-11-25", "end": "2026-12-24", "frequency": "MONTHLY" },
   "freeFundsTotalMinor": 500000,
-  "projection": { "expectedLeftMinor": 1240000, "incomeDueMinor": 0, "billsDueMinor": 180000 },
+  "safeToSpendPerDayMinor": 65909,
+  "projection": { "expectedLeftMinor": 1450000 },
   "envelopes": [
     { "id": "uuid", "name": "Makan", "kind": "NEEDS", "totalMinor": 950000,
       "window": { "period": "DAILY", "start": "2026-12-03", "end": "2026-12-03" },
@@ -291,6 +293,14 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
   "currency": "IDR"
 }
 ```
+
+TKT-14 builds `GET /budget/current` and the period figures of every Envelope. Nothing is stored: all of it comes from the pay cycle, the timezone and today (FR-BUD-02).
+
+- `envelopes` holds the active Budgets without Free Funds, in the order of `GET /envelopes`. `overspentCells` is a list of `{ "accountId", "balanceMinor" }` below zero. `totalMinor` counts budgeted, active accounts (BR-26).
+- `window` is the limit window (BR-23). A Budget without a limit (`period` `NONE`), Free Funds included, counts its spending over the income period and has null `limitMinor` and `remainingMinor`.
+- `spentMinor` is BR-24: expenses by the local day of `occurredAt`; a voided expense cancels out, an amended one counts once, transfers do not count.
+- `requiredPerPeriodMinor` is BR-29, set on active Budgets with a target date. It is computed from the total at the start of the income period, so it stays the same while money is moved in or out during the period.
+- `safeToSpendPerDayMinor` is BR-46 and `projection.expectedLeftMinor` is BR-31, both without recurring items: there are none yet. TKT-16 counts them and adds `incomeDueMinor` and `billsDueMinor` to `projection`.
 
 ### 9.4 Error codes
 

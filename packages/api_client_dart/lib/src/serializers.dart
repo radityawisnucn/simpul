@@ -24,11 +24,15 @@ import 'package:simpul_api/src/model/account_list.dart';
 import 'package:simpul_api/src/model/account_transfer_create.dart';
 import 'package:simpul_api/src/model/account_type.dart';
 import 'package:simpul_api/src/model/account_update.dart';
+import 'package:simpul_api/src/model/budget_envelope.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
+import 'package:simpul_api/src/model/budget_projection.dart';
+import 'package:simpul_api/src/model/budget_window.dart';
 import 'package:simpul_api/src/model/catalog.dart';
 import 'package:simpul_api/src/model/catalog_institution.dart';
 import 'package:simpul_api/src/model/cell_balance.dart';
 import 'package:simpul_api/src/model/currency.dart';
+import 'package:simpul_api/src/model/current_budget.dart';
 import 'package:simpul_api/src/model/delete_account_request.dart';
 import 'package:simpul_api/src/model/envelope.dart';
 import 'package:simpul_api/src/model/envelope_cell.dart';
@@ -42,6 +46,7 @@ import 'package:simpul_api/src/model/field_error.dart';
 import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
 import 'package:simpul_api/src/model/income_create.dart';
+import 'package:simpul_api/src/model/income_period.dart';
 import 'package:simpul_api/src/model/journal.dart';
 import 'package:simpul_api/src/model/journal_amend.dart';
 import 'package:simpul_api/src/model/journal_detail.dart';
@@ -62,6 +67,7 @@ import 'package:simpul_api/src/model/onboarding_envelope.dart';
 import 'package:simpul_api/src/model/onboarding_profile.dart';
 import 'package:simpul_api/src/model/onboarding_ref.dart';
 import 'package:simpul_api/src/model/onboarding_result.dart';
+import 'package:simpul_api/src/model/overspent_cell.dart';
 import 'package:simpul_api/src/model/password_change_request.dart';
 import 'package:simpul_api/src/model/password_forgot_request.dart';
 import 'package:simpul_api/src/model/password_reset_request.dart';
@@ -86,11 +92,15 @@ part 'serializers.g.dart';
   AccountTransferCreate,
   AccountType,
   AccountUpdate,
+  BudgetEnvelope,
   BudgetPeriod,
+  BudgetProjection,
+  BudgetWindow,
   Catalog,
   CatalogInstitution,
   CellBalance,
   Currency,
+  CurrentBudget,
   DeleteAccountRequest,
   Envelope,
   EnvelopeCell,
@@ -104,6 +114,7 @@ part 'serializers.g.dart';
   GoogleRequest,
   HealthStatus,
   IncomeCreate,
+  IncomePeriod,
   Journal,
   JournalAmend,
   JournalDetail,
@@ -124,6 +135,7 @@ part 'serializers.g.dart';
   OnboardingProfile,
   OnboardingRef,
   OnboardingResult,
+  OverspentCell,
   PasswordChangeRequest,
   PasswordForgotRequest,
   PasswordResetRequest,
@@ -139,6 +151,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OnboardingRef)]),
         () => ListBuilder<OnboardingRef>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(BudgetEnvelope)]),
+        () => ListBuilder<BudgetEnvelope>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(CellBalance)]),
@@ -203,6 +219,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(String)]),
         () => ListBuilder<String>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(OverspentCell)]),
+        () => ListBuilder<OverspentCell>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountBalance)]),

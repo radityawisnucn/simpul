@@ -54,7 +54,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 		Auth:         svc,
 		Accounts:     account.NewService(pool),
 		Catalog:      catalog.Source{},
-		Envelopes:    envelope.NewService(pool),
+		Envelopes:    envelope.NewService(pool, clock),
 		Journals:     ledger.NewService(pool, clock),
 		Onboarding:   onboarding.NewService(pool),
 		Tokens:       e.tokens,

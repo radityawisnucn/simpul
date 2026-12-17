@@ -273,6 +273,8 @@ Belum tersambung, dan alasannya:
 | Keypad USD | Backlog, tiket berikutnya (owner 2026-12-16) | Digit yang diketik adalah satuan minor, jadi "5" menjadi $0,05; FR-TXN-12 tidak mengaturnya; owner memutuskan membiarkannya dulu (D-75 nomor 8) |
 | 2 + N request per load | `GET /budget/current` (TKT-14 backend) | `load()` meminta akun, Budget, lalu satu `GET /accounts/{id}` per Wallet utama yang di-budget, karena endpoint daftar tidak membawa sel (D-75 nomor 10) |
 | Muat ulang uang saat aplikasi kembali aktif (lifecycle resume) | Backlog | Sekarang data uang hanya dimuat saat layar dibuka, login, atau setelah mencatat |
+| `ListNetSince` (BR-29) tanpa filter `is_budgeted`/`is_archived` | Issue #22 | Total Budget (BR-26) hanya menghitung akun ter-budget, jadi akun yang keluar dari budget bisa membuat `requiredPerPeriodMinor` melenceng; tes yang gagal dulu belum ada |
+| Riwayat (TKT-13): urutan BR-45 tanpa indeks, jumlah berjalan dihitung ulang tiap halaman | Issue #23 | Aman untuk data kecil; ukur dengan `EXPLAIN` pada user 10 ribu jurnal lebih sebelum menambah indeks (migrasi direview owner) |
 | `ErrInvalidAllocation` dipetakan ke 400 | Saat ada pemanggil kedua `ledger.Allocate` | Sekarang hanya onboarding yang memanggilnya dan `validate` sudah menolak alokasi tidak sah lebih dulu |
 | Nama institusi berbahasa lokal | Catalog dengan nama terlokalisasi | Nama kas "Tunai" sama di kedua sisi (daftar Flutter dan `catalog.json`), jadi masih teks tetap yang terlihat user; ditunda |
 

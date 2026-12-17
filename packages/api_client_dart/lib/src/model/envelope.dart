@@ -8,6 +8,7 @@ import 'package:built_collection/built_collection.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
 import 'package:simpul_api/src/model/money.dart';
 import 'package:simpul_api/src/model/date.dart';
+import 'package:simpul_api/src/model/budget_window.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -32,6 +33,10 @@ part 'envelope.g.dart';
 /// * [createdAt] 
 /// * [total] 
 /// * [overspent] - True when any cell is below zero.
+/// * [window] 
+/// * [spentMinor] - Expenses from this Budget in `window`, voided ones left out (BR-24).
+/// * [remainingMinor] - Limit minus spent, negative when over; null without a limit (BR-25).
+/// * [requiredPerPeriodMinor] - To set aside each income period to reach the target; null without a target date (BR-29).
 /// * [cells] - Only on GET /envelopes/{id}; budgeted, active accounts.
 @BuiltValue()
 abstract class Envelope implements Built<Envelope, EnvelopeBuilder> {
@@ -86,6 +91,21 @@ abstract class Envelope implements Built<Envelope, EnvelopeBuilder> {
   /// True when any cell is below zero.
   @BuiltValueField(wireName: r'overspent')
   bool get overspent;
+
+  @BuiltValueField(wireName: r'window')
+  BudgetWindow get window;
+
+  /// Expenses from this Budget in `window`, voided ones left out (BR-24).
+  @BuiltValueField(wireName: r'spentMinor')
+  int get spentMinor;
+
+  /// Limit minus spent, negative when over; null without a limit (BR-25).
+  @BuiltValueField(wireName: r'remainingMinor')
+  int? get remainingMinor;
+
+  /// To set aside each income period to reach the target; null without a target date (BR-29).
+  @BuiltValueField(wireName: r'requiredPerPeriodMinor')
+  int? get requiredPerPeriodMinor;
 
   /// Only on GET /envelopes/{id}; budgeted, active accounts.
   @BuiltValueField(wireName: r'cells')
@@ -193,6 +213,26 @@ class _$EnvelopeSerializer implements PrimitiveSerializer<Envelope> {
     yield serializers.serialize(
       object.overspent,
       specifiedType: const FullType(bool),
+    );
+    yield r'window';
+    yield serializers.serialize(
+      object.window,
+      specifiedType: const FullType(BudgetWindow),
+    );
+    yield r'spentMinor';
+    yield serializers.serialize(
+      object.spentMinor,
+      specifiedType: const FullType(int),
+    );
+    yield r'remainingMinor';
+    yield object.remainingMinor == null ? null : serializers.serialize(
+      object.remainingMinor,
+      specifiedType: const FullType.nullable(int),
+    );
+    yield r'requiredPerPeriodMinor';
+    yield object.requiredPerPeriodMinor == null ? null : serializers.serialize(
+      object.requiredPerPeriodMinor,
+      specifiedType: const FullType.nullable(int),
     );
     if (object.cells != null) {
       yield r'cells';
@@ -339,6 +379,36 @@ class _$EnvelopeSerializer implements PrimitiveSerializer<Envelope> {
             specifiedType: const FullType(bool),
           ) as bool;
           result.overspent = valueDes;
+          break;
+        case r'window':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BudgetWindow),
+          ) as BudgetWindow;
+          result.window.replace(valueDes);
+          break;
+        case r'spentMinor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.spentMinor = valueDes;
+          break;
+        case r'remainingMinor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.remainingMinor = valueDes;
+          break;
+        case r'requiredPerPeriodMinor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.requiredPerPeriodMinor = valueDes;
           break;
         case r'cells':
           final valueDes = serializers.deserialize(
