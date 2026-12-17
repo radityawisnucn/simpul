@@ -36,3 +36,10 @@ int? parseMoney(String text, String currency) {
   final value = int.tryParse(digits);
   return value == null || value > maxAmountMinor ? null : value;
 }
+
+/// [minor] as the plain number [parseMoney] reads back, no symbol or grouping.
+String plainMoney(int minor, String currency) {
+  if (currency != 'USD') return '$minor';
+  final cents = (minor % 100).toString().padLeft(2, '0');
+  return '${minor ~/ 100}.$cents';
+}

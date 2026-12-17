@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/design/simpul_theme.dart';
 import '../features/money_view/money_view_provider.dart';
+import '../features/tour/presentation/tour_overlay.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'locale_controller.dart';
 import 'router.dart';
@@ -27,6 +28,7 @@ class SimpulApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => TourOverlay(child: child!),
     );
   }
 }

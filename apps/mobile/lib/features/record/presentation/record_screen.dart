@@ -12,6 +12,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import 'accounts.dart';
 import 'journal_attempt.dart';
+import '../../tour/presentation/tour_hint.dart';
 import 'keypad.dart';
 
 /// S24 to S27 and S34: record spending or income.
@@ -338,6 +339,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           ),
         ),
         const SizedBox(height: 8),
+        const TourHint(),
         Keypad(onKey: (k) => setState(() => _keys = pressKey(_keys, k))),
       ],
     );

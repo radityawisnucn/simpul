@@ -10,8 +10,14 @@ import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
+import '../features/bills/presentation/bill_form_screen.dart';
+import '../features/bills/presentation/bills_screen.dart';
 import '../features/budgets/presentation/budget_detail_screen.dart';
 import '../features/budgets/presentation/budget_list_screen.dart';
+import '../features/cards/presentation/card_detail_screen.dart';
+import '../features/cards/presentation/card_form_screen.dart';
+import '../features/cards/presentation/cards_controller.dart';
+import '../features/cards/presentation/cards_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../features/record/presentation/record_screen.dart';
@@ -30,11 +36,12 @@ import '../features/setup/presentation/setup_controller.dart';
 import '../features/setup/presentation/wallets_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
+import '../features/wealth/presentation/asset_form_screen.dart';
+import '../features/wealth/presentation/assets_screen.dart';
+import '../features/wealth/presentation/wealth_screen.dart';
 import '../features/welcome/presentation/splash_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
-import '../l10n/gen/app_localizations.dart';
 import 'auth_redirect.dart';
-import 'coming_soon_screen.dart';
 import 'tab_shell.dart';
 
 const _setupSteps = {
@@ -56,13 +63,6 @@ String? _setupGate(String location, SetupDraft draft) {
   if (step >= 4 && !draft.budgetsFit) return '/setup/budgets';
   return null;
 }
-
-GoRoute _soon(String path, String Function(AppLocalizations l10n) title) =>
-    GoRoute(
-      path: path,
-      builder: (context, state) =>
-          ComingSoonScreen(title: title(AppLocalizations.of(context))),
-    );
 
 /// Completes once the splash intro has played, so a fast restore does not cut
 /// it short. The splash completes it; the intro, not a clock, sets the pace.
@@ -209,7 +209,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [_soon('/wealth', (l10n) => l10n.navWealth)],
+            routes: [
+              GoRoute(
+                path: '/wealth',
+                builder: (context, state) => const WealthScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'assets',
+                    builder: (context, state) => const AssetsScreen(),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
@@ -218,9 +229,44 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/transfer',
         builder: (context, state) => const TransferScreen(),
       ),
+      // Above the tabs like Add, so the bar never covers its Save button.
+      GoRoute(
+        path: '/wealth/assets/new',
+        builder: (context, state) => const AssetFormScreen(),
+      ),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
-      _soon('/bills', (l10n) => l10n.moreBills),
-      _soon('/cards', (l10n) => l10n.moreCards),
+      GoRoute(
+        path: '/bills',
+        builder: (context, state) => const BillsScreen(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const BillFormScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/cards',
+        builder: (context, state) => const CardsScreen(),
+        routes: [
+          // Before ':id', or "new" would be read as a card.
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const CardFormScreen(),
+          ),
+          GoRoute(
+            path: ':id',
+            redirect: (context, state) =>
+                ref
+                    .read(cardsProvider)
+                    .any((c) => c.id == state.pathParameters['id'])
+                ? null
+                : '/cards',
+            builder: (context, state) =>
+                CardDetailScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),

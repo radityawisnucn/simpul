@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
+import 'package:simpul/features/tour/presentation/tour_controller.dart';
 import 'package:simpul/features/setup/presentation/setup_controller.dart';
 
 import '../support/fake_auth_repository.dart';
@@ -194,6 +195,19 @@ void main() {
     await tap(tester, SemanticsIds.moreSettingsButton);
   }
 
+  /// The tour at step [at], started the way Settings does.
+  Future<void> tour(WidgetTester tester, int at) async {
+    await home(tester);
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    final controller = c.read(tourProvider.notifier)..replay();
+    for (var i = 0; i < at; i++) {
+      controller.next();
+    }
+    await tester.pumpAndSettle();
+  }
+
   final homeScreens = <String, Future<void> Function(WidgetTester)>{
     's09_demo': demo,
     's19_home': home,
@@ -218,6 +232,27 @@ void main() {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
     },
+    's57_bills': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.moreBillsButton);
+    },
+    's58_mark_paid': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, '${SemanticsIds.billsItem}.listrik');
+    },
+    's59_bill_form': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, SemanticsIds.billsAddButton);
+    },
+    't01_tour_record': (t) => tour(t, 0),
+    't04_tour_budgets': (t) => tour(t, 1),
+    't05_tour_bills': (t) => tour(t, 2),
+    't06_tour_done': (t) => tour(t, 3),
     's63_settings': (t) => settings(t),
     's117_password': (t) async {
       await settings(t);
