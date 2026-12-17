@@ -893,4 +893,136 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get envelopeListEmpty => 'Belum ada Budget.';
+
+  @override
+  String get cardsAdd => 'Tambah kartu';
+
+  @override
+  String get cardsFooter => 'Bisa dibuka tanpa internet. Favorit di atas.';
+
+  @override
+  String get cardsEmptyTitle => 'Belum ada kartu.';
+
+  @override
+  String get cardsEmptyBody =>
+      'Simpan nomor kartu member, lalu tunjukkan kodenya di kasir.';
+
+  @override
+  String cardsEndsIn(String last4) {
+    return 'Berakhir $last4';
+  }
+
+  @override
+  String get cardsFavorite => 'Favorit';
+
+  @override
+  String get cardsDone => 'Selesai';
+
+  @override
+  String get cardsDetailHint =>
+      'Naikkan kecerahan layar agar kode mudah dipindai.';
+
+  @override
+  String get cardsMenu => 'Menu kartu';
+
+  @override
+  String get cardsFavoriteAdd => 'Jadikan favorit';
+
+  @override
+  String get cardsFavoriteRemove => 'Hapus dari favorit';
+
+  @override
+  String get cardsCopyNumber => 'Salin nomor';
+
+  @override
+  String get cardsCopied => 'Nomor disalin.';
+
+  @override
+  String get cardsDelete => 'Hapus kartu';
+
+  @override
+  String get cardsDeleteTitle => 'Hapus kartu ini?';
+
+  @override
+  String cardsDeleteBody(String name) {
+    return '$name dihapus dari daftar. Nomornya tidak bisa dikembalikan.';
+  }
+
+  @override
+  String get cardsNewTitle => 'Kartu baru';
+
+  @override
+  String get cardsPreviewName => 'Nama kartu';
+
+  @override
+  String get cardsDesign => 'Desain';
+
+  @override
+  String get cardsDesignRings => 'Cincin';
+
+  @override
+  String get cardsDesignWaves => 'Gelombang';
+
+  @override
+  String get cardsDesignSquares => 'Kotak';
+
+  @override
+  String get cardsDesignPlain => 'Polos';
+
+  @override
+  String cardsColor(int n) {
+    return 'Warna $n';
+  }
+
+  @override
+  String get cardsName => 'Nama';
+
+  @override
+  String get cardsNumber => 'Nomor';
+
+  @override
+  String get cardsNote => 'Catatan';
+
+  @override
+  String get cardsNoteHint => 'Opsional';
+
+  @override
+  String get cardsFormat => 'Format kode';
+
+  @override
+  String get cardsFormatCode128 => 'Code128';
+
+  @override
+  String get cardsFormatEan13 => 'EAN13';
+
+  @override
+  String get cardsFormatCode39 => 'Code39';
+
+  @override
+  String get cardsSave => 'Simpan kartu';
+
+  @override
+  String get cardsErrRequired => 'Wajib diisi.';
+
+  @override
+  String get cardsErrNameLong => 'Maksimal 40 karakter.';
+
+  @override
+  String get cardsErrNumberLong => 'Maksimal 64 karakter.';
+
+  @override
+  String get cardsErrCharset =>
+      'Ada karakter yang tidak bisa digambar format ini.';
+
+  @override
+  String get cardsErrEanLength => 'Isi 12 atau 13 angka.';
+
+  @override
+  String get cardsErrCheckDigit =>
+      'Angka terakhir tidak cocok. Periksa nomornya.';
+
+  @override
+  String cardsErrLimit(int max) {
+    return 'Maksimal $max kartu.';
+  }
 }
