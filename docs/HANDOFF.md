@@ -22,7 +22,7 @@ Terakhir diperbarui: 2026-12-17 (splash beranimasi di branch `claude/splash-scre
 5. Masih perlu ADR sebelum kode: input suara (voice entry).
 6. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
    Splash beranimasi (benang digambar, diikat jadi simpul, lalu wordmark) memakai simpul layar Welcome, bukan logo; keyframe di FigCraft (`S01a` s.d. `S01c`, kiri `S01 Splash`). Splash kini bertahan minimal 1,7 dtk walau sesi cepat siap (`splashDuration`); owner boleh memendekkannya.
-   Empat slide intro sebelum Welcome (ADR-0023, Proposed; bentuk dipilih owner 2026-12-17) ada di PR yang sama; keyframe `S00a` s.d. `S00d` di FigCraft, baris di bawah `S01 Splash`. Belum ada: pintu masuk ulang dari Settings, input suara (butuh ADR sendiri).
+   Welcome kini pager lima slide (simpul, kartu, Budget dan Dana Bebas, catat tiga langkah, bukan bank) di atas panel aksi tetap (ADR-0023, Proposed): Monveo untuk pola, Worthful untuk teks. Mockup FigCraft: `S02b` (Welcome baru) dan `S00a` s.d. `S00d` (isi slide). Belum ada: input suara (butuh ADR), progress bar dan layar "all set" ala Worthful untuk setup (catatan untuk TKT-07).
 7. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
 8. Buka PR TKT-11 setelah PR #14 di-merge.
 9. Owner mereview D-73 (default TKT-11) di PR TKT-11.
