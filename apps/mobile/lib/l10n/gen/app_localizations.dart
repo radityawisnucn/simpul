@@ -1088,12 +1088,6 @@ abstract class AppLocalizations {
   /// **'Wealth'**
   String get navWealth;
 
-  /// No description provided for @comingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon.'**
-  String get comingSoon;
-
   /// No description provided for @totalBalance.
   ///
   /// In en, this message translates to:
@@ -1663,6 +1657,936 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No Budgets yet.'**
   String get envelopeListEmpty;
+
+  /// No description provided for @billsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get billsTitle;
+
+  /// No description provided for @billsUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid this month'**
+  String get billsUnpaid;
+
+  /// No description provided for @billsPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get billsPaid;
+
+  /// No description provided for @billsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get billsTotal;
+
+  /// No description provided for @billsOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get billsOverdue;
+
+  /// No description provided for @billsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get billsSoon;
+
+  /// No description provided for @billsLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get billsLater;
+
+  /// No description provided for @billsIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring income'**
+  String get billsIncome;
+
+  /// No description provided for @billsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No bills yet. Add the recurring ones so none slips by.'**
+  String get billsEmpty;
+
+  /// No description provided for @billsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add bill'**
+  String get billsAdd;
+
+  /// No description provided for @billsOverdueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days overdue'**
+  String billsOverdueDays(int days);
+
+  /// No description provided for @billsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get billsToday;
+
+  /// No description provided for @billsTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get billsTomorrow;
+
+  /// No description provided for @billsMarkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as paid'**
+  String get billsMarkPaid;
+
+  /// No description provided for @billsMarkReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as received'**
+  String get billsMarkReceived;
+
+  /// No description provided for @billsAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get billsAmount;
+
+  /// No description provided for @billsDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get billsDate;
+
+  /// No description provided for @billsNextDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due {date}.'**
+  String billsNextDue(String date);
+
+  /// No description provided for @billsSavePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Save payment'**
+  String get billsSavePayment;
+
+  /// No description provided for @billsSaveReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Save receipt'**
+  String get billsSaveReceipt;
+
+  /// No description provided for @billsFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New bill'**
+  String get billsFormTitle;
+
+  /// No description provided for @billsKindExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get billsKindExpense;
+
+  /// No description provided for @billsKindIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get billsKindIncome;
+
+  /// No description provided for @billsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get billsName;
+
+  /// No description provided for @billsWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get billsWallet;
+
+  /// No description provided for @billsBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get billsBudget;
+
+  /// No description provided for @billsNoChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get billsNoChoice;
+
+  /// No description provided for @billsCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle'**
+  String get billsCycle;
+
+  /// No description provided for @billsCycleWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get billsCycleWeekly;
+
+  /// No description provided for @billsCycleBiweekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 2 weeks'**
+  String get billsCycleBiweekly;
+
+  /// No description provided for @billsCycleMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get billsCycleMonthly;
+
+  /// No description provided for @billsCycleQuarterly.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarterly'**
+  String get billsCycleQuarterly;
+
+  /// No description provided for @billsCycleYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get billsCycleYearly;
+
+  /// No description provided for @billsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get billsStart;
+
+  /// No description provided for @billsSaveBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Save bill'**
+  String get billsSaveBill;
+
+  /// No description provided for @billsChargedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due on day {day} of the month.'**
+  String billsChargedOn(int day);
+
+  /// No description provided for @billsAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero.'**
+  String get billsAmountInvalid;
+
+  /// No description provided for @billsNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for the bill.'**
+  String get billsNameRequired;
+
+  /// No description provided for @wealthNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net worth'**
+  String get wealthNet;
+
+  /// No description provided for @wealthRowWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets'**
+  String get wealthRowWallets;
+
+  /// No description provided for @wealthRowInvestments.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get wealthRowInvestments;
+
+  /// No description provided for @wealthRowDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts'**
+  String get wealthRowDebts;
+
+  /// No description provided for @wealthRowRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {date}'**
+  String wealthRowRate(String date);
+
+  /// No description provided for @wealthSectionWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets'**
+  String get wealthSectionWallets;
+
+  /// No description provided for @wealthManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get wealthManage;
+
+  /// No description provided for @wealthSectionInvestments.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get wealthSectionInvestments;
+
+  /// No description provided for @wealthAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get wealthAll;
+
+  /// No description provided for @wealthInvestmentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No investments yet.'**
+  String get wealthInvestmentsEmpty;
+
+  /// No description provided for @wealthAddAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Add asset'**
+  String get wealthAddAsset;
+
+  /// No description provided for @wealthAssetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get wealthAssetsTitle;
+
+  /// No description provided for @wealthValueNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Current value'**
+  String get wealthValueNow;
+
+  /// No description provided for @wealthUnrealised.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrealised gain'**
+  String get wealthUnrealised;
+
+  /// No description provided for @wealthClassStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocks'**
+  String get wealthClassStock;
+
+  /// No description provided for @wealthClassFund.
+  ///
+  /// In en, this message translates to:
+  /// **'Mutual funds'**
+  String get wealthClassFund;
+
+  /// No description provided for @wealthClassGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get wealthClassGold;
+
+  /// No description provided for @wealthClassCrypto.
+  ///
+  /// In en, this message translates to:
+  /// **'Crypto'**
+  String get wealthClassCrypto;
+
+  /// No description provided for @wealthClassDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get wealthClassDeposit;
+
+  /// No description provided for @wealthUnitLot.
+  ///
+  /// In en, this message translates to:
+  /// **'lot'**
+  String get wealthUnitLot;
+
+  /// No description provided for @wealthUnitUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'units'**
+  String get wealthUnitUnit;
+
+  /// No description provided for @wealthUnitGram.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get wealthUnitGram;
+
+  /// No description provided for @wealthUnitCoin.
+  ///
+  /// In en, this message translates to:
+  /// **'coins'**
+  String get wealthUnitCoin;
+
+  /// No description provided for @wealthQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} {unit}'**
+  String wealthQuantity(String amount, String unit);
+
+  /// No description provided for @wealthAssetSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity}, price {date}'**
+  String wealthAssetSub(String quantity, String date);
+
+  /// No description provided for @wealthMatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Matures {date}'**
+  String wealthMatures(String date);
+
+  /// No description provided for @wealthRatePerYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} a year'**
+  String wealthRatePerYear(String rate);
+
+  /// No description provided for @wealthFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices are filled in by you. Only the USD/IDR rate is automatic.'**
+  String get wealthFootnote;
+
+  /// No description provided for @wealthNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New asset'**
+  String get wealthNewTitle;
+
+  /// No description provided for @wealthEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated value'**
+  String get wealthEstimate;
+
+  /// No description provided for @wealthCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get wealthCost;
+
+  /// No description provided for @wealthFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get wealthFieldName;
+
+  /// No description provided for @wealthFieldSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbol'**
+  String get wealthFieldSymbol;
+
+  /// No description provided for @wealthFieldLots.
+  ///
+  /// In en, this message translates to:
+  /// **'Lots'**
+  String get wealthFieldLots;
+
+  /// No description provided for @wealthFieldUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get wealthFieldUnits;
+
+  /// No description provided for @wealthFieldGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'Grams'**
+  String get wealthFieldGrams;
+
+  /// No description provided for @wealthFieldCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Coins'**
+  String get wealthFieldCoins;
+
+  /// No description provided for @wealthFieldBuyPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy price'**
+  String get wealthFieldBuyPrice;
+
+  /// No description provided for @wealthFieldNowPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Current price'**
+  String get wealthFieldNowPrice;
+
+  /// No description provided for @wealthFieldPrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'Principal'**
+  String get wealthFieldPrincipal;
+
+  /// No description provided for @wealthLotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1 lot = 100 shares.'**
+  String get wealthLotHint;
+
+  /// No description provided for @wealthSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save asset'**
+  String get wealthSave;
+
+  /// No description provided for @wealthErrorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill this in.'**
+  String get wealthErrorRequired;
+
+  /// No description provided for @wealthErrorAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount above 0.'**
+  String get wealthErrorAmount;
+
+  /// No description provided for @cardsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add card'**
+  String get cardsAdd;
+
+  /// No description provided for @cardsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens without internet. Favourites on top.'**
+  String get cardsFooter;
+
+  /// No description provided for @cardsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No cards yet.'**
+  String get cardsEmptyTitle;
+
+  /// No description provided for @cardsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a member card number, then show its code at the till.'**
+  String get cardsEmptyBody;
+
+  /// No description provided for @cardsEndsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending {last4}'**
+  String cardsEndsIn(String last4);
+
+  /// No description provided for @cardsFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get cardsFavorite;
+
+  /// No description provided for @cardsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get cardsDone;
+
+  /// No description provided for @cardsDetailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the screen brightness up so the code scans easily.'**
+  String get cardsDetailHint;
+
+  /// No description provided for @cardsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Card menu'**
+  String get cardsMenu;
+
+  /// No description provided for @cardsFavoriteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Make favourite'**
+  String get cardsFavoriteAdd;
+
+  /// No description provided for @cardsFavoriteRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favourites'**
+  String get cardsFavoriteRemove;
+
+  /// No description provided for @cardsCopyNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy number'**
+  String get cardsCopyNumber;
+
+  /// No description provided for @cardsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Number copied.'**
+  String get cardsCopied;
+
+  /// No description provided for @cardsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete card'**
+  String get cardsDelete;
+
+  /// No description provided for @cardsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this card?'**
+  String get cardsDeleteTitle;
+
+  /// No description provided for @cardsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is removed from the list. The number cannot be restored.'**
+  String cardsDeleteBody(String name);
+
+  /// No description provided for @cardsNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New card'**
+  String get cardsNewTitle;
+
+  /// No description provided for @cardsPreviewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Card name'**
+  String get cardsPreviewName;
+
+  /// No description provided for @cardsDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get cardsDesign;
+
+  /// No description provided for @cardsDesignRings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings'**
+  String get cardsDesignRings;
+
+  /// No description provided for @cardsDesignWaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Waves'**
+  String get cardsDesignWaves;
+
+  /// No description provided for @cardsDesignSquares.
+  ///
+  /// In en, this message translates to:
+  /// **'Squares'**
+  String get cardsDesignSquares;
+
+  /// No description provided for @cardsDesignPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get cardsDesignPlain;
+
+  /// No description provided for @cardsColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour {n}'**
+  String cardsColor(int n);
+
+  /// No description provided for @cardsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get cardsName;
+
+  /// No description provided for @cardsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get cardsNumber;
+
+  /// No description provided for @cardsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get cardsNote;
+
+  /// No description provided for @cardsNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get cardsNoteHint;
+
+  /// No description provided for @cardsFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Code format'**
+  String get cardsFormat;
+
+  /// No description provided for @cardsFormatCode128.
+  ///
+  /// In en, this message translates to:
+  /// **'Code128'**
+  String get cardsFormatCode128;
+
+  /// No description provided for @cardsFormatEan13.
+  ///
+  /// In en, this message translates to:
+  /// **'EAN13'**
+  String get cardsFormatEan13;
+
+  /// No description provided for @cardsFormatCode39.
+  ///
+  /// In en, this message translates to:
+  /// **'Code39'**
+  String get cardsFormatCode39;
+
+  /// No description provided for @cardsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save card'**
+  String get cardsSave;
+
+  /// No description provided for @cardsErrRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get cardsErrRequired;
+
+  /// No description provided for @cardsErrNameLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 40 characters.'**
+  String get cardsErrNameLong;
+
+  /// No description provided for @cardsErrNumberLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 64 characters.'**
+  String get cardsErrNumberLong;
+
+  /// No description provided for @cardsErrCharset.
+  ///
+  /// In en, this message translates to:
+  /// **'A character this format cannot draw.'**
+  String get cardsErrCharset;
+
+  /// No description provided for @cardsErrEanLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 12 or 13 digits.'**
+  String get cardsErrEanLength;
+
+  /// No description provided for @cardsErrCheckDigit.
+  ///
+  /// In en, this message translates to:
+  /// **'The last digit does not match. Check the number.'**
+  String get cardsErrCheckDigit;
+
+  /// No description provided for @cardsErrLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} cards.'**
+  String cardsErrLimit(int max);
+
+  /// No description provided for @tourStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of {total}'**
+  String tourStepOf(int n, int total);
+
+  /// No description provided for @tourSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip tour'**
+  String get tourSkip;
+
+  /// No description provided for @tourNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get tourNext;
+
+  /// No description provided for @tourFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tourFinish;
+
+  /// No description provided for @tourNextTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {place}'**
+  String tourNextTo(String place);
+
+  /// No description provided for @tourPlaceBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get tourPlaceBudgets;
+
+  /// No description provided for @tourPlaceBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get tourPlaceBills;
+
+  /// No description provided for @tourRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record spending'**
+  String get tourRecordTitle;
+
+  /// No description provided for @tourRecordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought something new? Tap +. Nothing yet, carry on.'**
+  String get tourRecordBody;
+
+  /// No description provided for @tourRecordButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get tourRecordButton;
+
+  /// No description provided for @tourHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the amount, then Save. Wallet and Budget are already filled in.'**
+  String get tourHint;
+
+  /// No description provided for @tourRecordedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get tourRecordedTitle;
+
+  /// No description provided for @tourRecordedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your spending is saved and already counts against its Budget.'**
+  String get tourRecordedBody;
+
+  /// No description provided for @tourBudgetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every Budget has a deadline'**
+  String get tourBudgetsTitle;
+
+  /// No description provided for @tourBudgetsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending limits run to payday, bills to their due date, savings to their target date.'**
+  String get tourBudgetsBody;
+
+  /// No description provided for @tourBillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid? Tap the bill'**
+  String get tourBillsTitle;
+
+  /// No description provided for @tourBillsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Simpul records the expense and moves the due date to next month.'**
+  String get tourBillsBody;
+
+  /// No description provided for @tourDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tour done.'**
+  String get tourDoneTitle;
+
+  /// No description provided for @tourDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is what you have set up.'**
+  String get tourDoneBody;
+
+  /// No description provided for @tourSummaryWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Wallet} other{{count} Wallets}}'**
+  String tourSummaryWallets(int count);
+
+  /// No description provided for @tourSummaryBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Budget} other{{count} Budgets}}'**
+  String tourSummaryBudgets(int count);
+
+  /// No description provided for @tourSummaryBills.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill} other{{count} bills}}'**
+  String tourSummaryBills(int count);
+
+  /// No description provided for @tourSummaryBillsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'next {date}'**
+  String tourSummaryBillsNext(String date);
+
+  /// No description provided for @tourSummaryBudgetsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'each with a deadline'**
+  String get tourSummaryBudgetsNote;
+
+  /// No description provided for @tourSummaryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'none yet'**
+  String get tourSummaryNone;
+
+  /// No description provided for @tourWhenReady.
+  ///
+  /// In en, this message translates to:
+  /// **'When you are ready'**
+  String get tourWhenReady;
+
+  /// No description provided for @tourMoreWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Another Wallet'**
+  String get tourMoreWallet;
+
+  /// No description provided for @tourMoreWalletNote.
+  ///
+  /// In en, this message translates to:
+  /// **'add more'**
+  String get tourMoreWalletNote;
+
+  /// No description provided for @tourMoreAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get tourMoreAssets;
+
+  /// No description provided for @tourMoreAssetsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'gold, stocks'**
+  String get tourMoreAssetsNote;
+
+  /// No description provided for @tourOpenHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Home'**
+  String get tourOpenHome;
+
+  /// No description provided for @tourReplayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can replay it from Settings.'**
+  String get tourReplayHint;
+
+  /// No description provided for @settingsTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay the tour'**
+  String get settingsTour;
 }
 
 class _AppLocalizationsDelegate

@@ -580,9 +580,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navWealth => 'Wealth';
 
   @override
-  String get comingSoon => 'Coming soon.';
-
-  @override
   String get totalBalance => 'Total balance';
 
   @override
@@ -926,4 +923,533 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get envelopeListEmpty => 'No Budgets yet.';
+
+  @override
+  String get billsTitle => 'Bills';
+
+  @override
+  String get billsUnpaid => 'Unpaid this month';
+
+  @override
+  String get billsPaid => 'Paid';
+
+  @override
+  String get billsTotal => 'Total';
+
+  @override
+  String get billsOverdue => 'Overdue';
+
+  @override
+  String get billsSoon => 'Soon';
+
+  @override
+  String get billsLater => 'Later';
+
+  @override
+  String get billsIncome => 'Recurring income';
+
+  @override
+  String get billsEmpty =>
+      'No bills yet. Add the recurring ones so none slips by.';
+
+  @override
+  String get billsAdd => 'Add bill';
+
+  @override
+  String billsOverdueDays(int days) {
+    return '$days days overdue';
+  }
+
+  @override
+  String get billsToday => 'Today';
+
+  @override
+  String get billsTomorrow => 'Tomorrow';
+
+  @override
+  String get billsMarkPaid => 'Mark as paid';
+
+  @override
+  String get billsMarkReceived => 'Mark as received';
+
+  @override
+  String get billsAmount => 'Amount';
+
+  @override
+  String get billsDate => 'Date';
+
+  @override
+  String billsNextDue(String date) {
+    return 'Next due $date.';
+  }
+
+  @override
+  String get billsSavePayment => 'Save payment';
+
+  @override
+  String get billsSaveReceipt => 'Save receipt';
+
+  @override
+  String get billsFormTitle => 'New bill';
+
+  @override
+  String get billsKindExpense => 'Expense';
+
+  @override
+  String get billsKindIncome => 'Income';
+
+  @override
+  String get billsName => 'Name';
+
+  @override
+  String get billsWallet => 'Wallet';
+
+  @override
+  String get billsBudget => 'Budget';
+
+  @override
+  String get billsNoChoice => 'None';
+
+  @override
+  String get billsCycle => 'Cycle';
+
+  @override
+  String get billsCycleWeekly => 'Weekly';
+
+  @override
+  String get billsCycleBiweekly => 'Every 2 weeks';
+
+  @override
+  String get billsCycleMonthly => 'Monthly';
+
+  @override
+  String get billsCycleQuarterly => 'Quarterly';
+
+  @override
+  String get billsCycleYearly => 'Yearly';
+
+  @override
+  String get billsStart => 'Starts';
+
+  @override
+  String get billsSaveBill => 'Save bill';
+
+  @override
+  String billsChargedOn(int day) {
+    return 'Due on day $day of the month.';
+  }
+
+  @override
+  String get billsAmountInvalid => 'Enter an amount above zero.';
+
+  @override
+  String get billsNameRequired => 'Enter a name for the bill.';
+
+  @override
+  String get wealthNet => 'Net worth';
+
+  @override
+  String get wealthRowWallets => 'Wallets';
+
+  @override
+  String get wealthRowInvestments => 'Investments';
+
+  @override
+  String get wealthRowDebts => 'Debts';
+
+  @override
+  String wealthRowRate(String date) {
+    return 'Rate $date';
+  }
+
+  @override
+  String get wealthSectionWallets => 'Wallets';
+
+  @override
+  String get wealthManage => 'Manage';
+
+  @override
+  String get wealthSectionInvestments => 'Investments';
+
+  @override
+  String get wealthAll => 'All';
+
+  @override
+  String get wealthInvestmentsEmpty => 'No investments yet.';
+
+  @override
+  String get wealthAddAsset => 'Add asset';
+
+  @override
+  String get wealthAssetsTitle => 'Investments';
+
+  @override
+  String get wealthValueNow => 'Current value';
+
+  @override
+  String get wealthUnrealised => 'Unrealised gain';
+
+  @override
+  String get wealthClassStock => 'Stocks';
+
+  @override
+  String get wealthClassFund => 'Mutual funds';
+
+  @override
+  String get wealthClassGold => 'Gold';
+
+  @override
+  String get wealthClassCrypto => 'Crypto';
+
+  @override
+  String get wealthClassDeposit => 'Deposit';
+
+  @override
+  String get wealthUnitLot => 'lot';
+
+  @override
+  String get wealthUnitUnit => 'units';
+
+  @override
+  String get wealthUnitGram => 'g';
+
+  @override
+  String get wealthUnitCoin => 'coins';
+
+  @override
+  String wealthQuantity(String amount, String unit) {
+    return '$amount $unit';
+  }
+
+  @override
+  String wealthAssetSub(String quantity, String date) {
+    return '$quantity, price $date';
+  }
+
+  @override
+  String wealthMatures(String date) {
+    return 'Matures $date';
+  }
+
+  @override
+  String wealthRatePerYear(String rate) {
+    return '$rate a year';
+  }
+
+  @override
+  String get wealthFootnote =>
+      'Prices are filled in by you. Only the USD/IDR rate is automatic.';
+
+  @override
+  String get wealthNewTitle => 'New asset';
+
+  @override
+  String get wealthEstimate => 'Estimated value';
+
+  @override
+  String get wealthCost => 'Cost';
+
+  @override
+  String get wealthFieldName => 'Name';
+
+  @override
+  String get wealthFieldSymbol => 'Symbol';
+
+  @override
+  String get wealthFieldLots => 'Lots';
+
+  @override
+  String get wealthFieldUnits => 'Units';
+
+  @override
+  String get wealthFieldGrams => 'Grams';
+
+  @override
+  String get wealthFieldCoins => 'Coins';
+
+  @override
+  String get wealthFieldBuyPrice => 'Buy price';
+
+  @override
+  String get wealthFieldNowPrice => 'Current price';
+
+  @override
+  String get wealthFieldPrincipal => 'Principal';
+
+  @override
+  String get wealthLotHint => '1 lot = 100 shares.';
+
+  @override
+  String get wealthSave => 'Save asset';
+
+  @override
+  String get wealthErrorRequired => 'Fill this in.';
+
+  @override
+  String get wealthErrorAmount => 'Enter a valid amount above 0.';
+
+  @override
+  String get cardsAdd => 'Add card';
+
+  @override
+  String get cardsFooter => 'Opens without internet. Favourites on top.';
+
+  @override
+  String get cardsEmptyTitle => 'No cards yet.';
+
+  @override
+  String get cardsEmptyBody =>
+      'Save a member card number, then show its code at the till.';
+
+  @override
+  String cardsEndsIn(String last4) {
+    return 'Ending $last4';
+  }
+
+  @override
+  String get cardsFavorite => 'Favourite';
+
+  @override
+  String get cardsDone => 'Done';
+
+  @override
+  String get cardsDetailHint =>
+      'Turn the screen brightness up so the code scans easily.';
+
+  @override
+  String get cardsMenu => 'Card menu';
+
+  @override
+  String get cardsFavoriteAdd => 'Make favourite';
+
+  @override
+  String get cardsFavoriteRemove => 'Remove from favourites';
+
+  @override
+  String get cardsCopyNumber => 'Copy number';
+
+  @override
+  String get cardsCopied => 'Number copied.';
+
+  @override
+  String get cardsDelete => 'Delete card';
+
+  @override
+  String get cardsDeleteTitle => 'Delete this card?';
+
+  @override
+  String cardsDeleteBody(String name) {
+    return '$name is removed from the list. The number cannot be restored.';
+  }
+
+  @override
+  String get cardsNewTitle => 'New card';
+
+  @override
+  String get cardsPreviewName => 'Card name';
+
+  @override
+  String get cardsDesign => 'Design';
+
+  @override
+  String get cardsDesignRings => 'Rings';
+
+  @override
+  String get cardsDesignWaves => 'Waves';
+
+  @override
+  String get cardsDesignSquares => 'Squares';
+
+  @override
+  String get cardsDesignPlain => 'Plain';
+
+  @override
+  String cardsColor(int n) {
+    return 'Colour $n';
+  }
+
+  @override
+  String get cardsName => 'Name';
+
+  @override
+  String get cardsNumber => 'Number';
+
+  @override
+  String get cardsNote => 'Note';
+
+  @override
+  String get cardsNoteHint => 'Optional';
+
+  @override
+  String get cardsFormat => 'Code format';
+
+  @override
+  String get cardsFormatCode128 => 'Code128';
+
+  @override
+  String get cardsFormatEan13 => 'EAN13';
+
+  @override
+  String get cardsFormatCode39 => 'Code39';
+
+  @override
+  String get cardsSave => 'Save card';
+
+  @override
+  String get cardsErrRequired => 'Required.';
+
+  @override
+  String get cardsErrNameLong => 'At most 40 characters.';
+
+  @override
+  String get cardsErrNumberLong => 'At most 64 characters.';
+
+  @override
+  String get cardsErrCharset => 'A character this format cannot draw.';
+
+  @override
+  String get cardsErrEanLength => 'Enter 12 or 13 digits.';
+
+  @override
+  String get cardsErrCheckDigit =>
+      'The last digit does not match. Check the number.';
+
+  @override
+  String cardsErrLimit(int max) {
+    return 'At most $max cards.';
+  }
+
+  @override
+  String tourStepOf(int n, int total) {
+    return 'Step $n of $total';
+  }
+
+  @override
+  String get tourSkip => 'Skip tour';
+
+  @override
+  String get tourNext => 'Next';
+
+  @override
+  String get tourFinish => 'Done';
+
+  @override
+  String tourNextTo(String place) {
+    return 'Next: $place';
+  }
+
+  @override
+  String get tourPlaceBudgets => 'Budgets';
+
+  @override
+  String get tourPlaceBills => 'Bills';
+
+  @override
+  String get tourRecordTitle => 'Record spending';
+
+  @override
+  String get tourRecordBody =>
+      'Bought something new? Tap +. Nothing yet, carry on.';
+
+  @override
+  String get tourRecordButton => 'Record';
+
+  @override
+  String get tourHint =>
+      'Type the amount, then Save. Wallet and Budget are already filled in.';
+
+  @override
+  String get tourRecordedTitle => 'Recorded';
+
+  @override
+  String get tourRecordedBody =>
+      'Your spending is saved and already counts against its Budget.';
+
+  @override
+  String get tourBudgetsTitle => 'Every Budget has a deadline';
+
+  @override
+  String get tourBudgetsBody =>
+      'Spending limits run to payday, bills to their due date, savings to their target date.';
+
+  @override
+  String get tourBillsTitle => 'Paid? Tap the bill';
+
+  @override
+  String get tourBillsBody =>
+      'Simpul records the expense and moves the due date to next month.';
+
+  @override
+  String get tourDoneTitle => 'Tour done.';
+
+  @override
+  String get tourDoneBody => 'This is what you have set up.';
+
+  @override
+  String tourSummaryWallets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Wallets',
+      one: '1 Wallet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tourSummaryBudgets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Budgets',
+      one: '1 Budget',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tourSummaryBills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '1 bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tourSummaryBillsNext(String date) {
+    return 'next $date';
+  }
+
+  @override
+  String get tourSummaryBudgetsNote => 'each with a deadline';
+
+  @override
+  String get tourSummaryNone => 'none yet';
+
+  @override
+  String get tourWhenReady => 'When you are ready';
+
+  @override
+  String get tourMoreWallet => 'Another Wallet';
+
+  @override
+  String get tourMoreWalletNote => 'add more';
+
+  @override
+  String get tourMoreAssets => 'Assets';
+
+  @override
+  String get tourMoreAssetsNote => 'gold, stocks';
+
+  @override
+  String get tourOpenHome => 'Open Home';
+
+  @override
+  String get tourReplayHint => 'You can replay it from Settings.';
+
+  @override
+  String get settingsTour => 'Replay the tour';
 }

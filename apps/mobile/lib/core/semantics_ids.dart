@@ -136,8 +136,6 @@ abstract final class SemanticsIds {
   static const navAddButton = 'nav.add.button';
   static const navActivityTab = 'nav.activity.tab';
   static const navWealthTab = 'nav.wealth.tab';
-  static const comingSoonBackButton = 'comingSoon.back.button';
-  static const comingSoonText = 'comingSoon.message.text';
 
   static const addBackButton = 'add.back.button';
   // Items end in .<value>, e.g. add.key.item.000.
@@ -172,4 +170,98 @@ abstract final class SemanticsIds {
 
   static const tabsLoadRetryButton = 'tabs.loadRetry.button';
   static const tabsBannerRetryButton = 'tabs.bannerRetry.button';
+  static const billsBackButton = 'bills.back.button';
+  static const billsAddButton = 'bills.add.button';
+  static const billsUnpaidText = 'bills.unpaid.text';
+  static const billsPaidText = 'bills.paid.text';
+  static const billsEmptyText = 'bills.empty.text';
+  // Items end in .<bill id>.
+  static const billsItem = 'bills.row.item';
+  static const billsPayAmountInput = 'bills.payAmount.input';
+  static const billsPayDateButton = 'bills.payDate.button';
+  static const billsPaySaveButton = 'bills.paySave.button';
+  static const billFormBackButton = 'billForm.back.button';
+  static const billFormNameInput = 'billForm.name.input';
+  static const billFormAmountInput = 'billForm.amount.input';
+  static const billFormStartButton = 'billForm.start.button';
+  static const billFormSaveButton = 'billForm.save.button';
+  static const billFormErrorText = 'billForm.error.text';
+  // Items end in .expense or .income.
+  static const billFormKindItem = 'billForm.kind.item';
+  // Items end in .weekly, .biweekly, .monthly, .quarterly or .yearly.
+  static const billFormCycleItem = 'billForm.cycle.item';
+  // Items end in .none or the Wallet id.
+  static const billFormWalletItem = 'billForm.wallet.item';
+  // Items end in .none or the Budget name.
+  static const billFormBudgetItem = 'billForm.budget.item';
+
+  static const wealthNetText = 'wealth.net.text';
+  static const wealthWalletsText = 'wealth.wallets.text';
+  static const wealthInvestmentsText = 'wealth.investments.text';
+  static const wealthDebtsText = 'wealth.debts.text';
+  static const wealthRateText = 'wealth.rate.text';
+  // Items end in .idr or .usd.
+  static const wealthCurrencyItem = 'wealth.currency.item';
+  static const wealthWalletItem = 'wealth.wallet.item';
+  static const wealthManageButton = 'wealth.manage.button';
+  static const wealthAllButton = 'wealth.all.button';
+  static const wealthEmptyAddButton = 'wealth.emptyAdd.button';
+  // Items end in .<asset id>.
+  static const wealthAssetItem = 'wealth.asset.item';
+  static const wealthAssetsBackButton = 'wealthAssets.back.button';
+  static const wealthAssetsAddButton = 'wealthAssets.add.button';
+  static const wealthAssetsValueText = 'wealthAssets.value.text';
+  static const wealthAssetsGainText = 'wealthAssets.gain.text';
+  static const wealthAssetsRowItem = 'wealthAssets.row.item';
+  static const wealthFormBackButton = 'wealthForm.back.button';
+  static const wealthFormValueText = 'wealthForm.value.text';
+  static const wealthFormCostText = 'wealthForm.cost.text';
+  // Items end in .stock, .fund, .gold, .crypto or .deposit.
+  static const wealthFormClassItem = 'wealthForm.class.item';
+  static const wealthFormNameInput = 'wealthForm.name.input';
+  static const wealthFormSymbolInput = 'wealthForm.symbol.input';
+  static const wealthFormQuantityInput = 'wealthForm.quantity.input';
+  static const wealthFormBuyPriceInput = 'wealthForm.buyPrice.input';
+  static const wealthFormNowPriceInput = 'wealthForm.nowPrice.input';
+  static const wealthFormSaveButton = 'wealthForm.save.button';
+
+  // Member cards. Items end in .<card id>, .<design>, .<colour index> or
+  // .<format>.
+  static const cardsBackButton = 'cards.back.button';
+  static const cardsAddButton = 'cards.add.button';
+  static const cardsEmptyAddButton = 'cards.emptyAdd.button';
+  static const cardsEmptyText = 'cards.empty.text';
+  static const cardsCardItem = 'cards.card.item';
+  static const cardDetailBackButton = 'cardDetail.back.button';
+  static const cardDetailMenuButton = 'cardDetail.menu.button';
+  static const cardDetailFavoriteItem = 'cardDetail.favorite.item';
+  static const cardDetailCopyItem = 'cardDetail.copy.item';
+  static const cardDetailDeleteItem = 'cardDetail.delete.item';
+  static const cardDetailDeleteConfirmButton =
+      'cardDetail.deleteConfirm.button';
+  static const cardDetailDeleteCancelButton = 'cardDetail.deleteCancel.button';
+  static const cardDetailBarcodeImage = 'cardDetail.barcode.image';
+  static const cardDetailNumberText = 'cardDetail.number.text';
+  static const cardDetailDoneButton = 'cardDetail.done.button';
+  static const cardFormCloseButton = 'cardForm.close.button';
+  static const cardFormPreviewImage = 'cardForm.preview.image';
+  static const cardFormDesignItem = 'cardForm.design.item';
+  static const cardFormColorItem = 'cardForm.color.item';
+  static const cardFormNameInput = 'cardForm.name.input';
+  static const cardFormNumberInput = 'cardForm.number.input';
+  static const cardFormNoteInput = 'cardForm.note.input';
+  static const cardFormFormatItem = 'cardForm.format.item';
+  static const cardFormErrorText = 'cardForm.error.text';
+  static const cardFormSaveButton = 'cardForm.save.button';
+  static const tourCard = 'tour.card.container';
+  static const tourNextButton = 'tour.next.button';
+  static const tourRecordButton = 'tour.record.button';
+  static const tourSkipButton = 'tour.skip.button';
+  static const tourHintText = 'tour.hint.text';
+  static const tourDoneHomeButton = 'tour.doneHome.button';
+  // Items end in .wallets, .budgets or .bills.
+  static const tourSummaryItem = 'tour.summary.item';
+  static const tourMoreWalletButton = 'tour.moreWallet.button';
+  static const tourMoreAssetsButton = 'tour.moreAssets.button';
+  static const settingsTourButton = 'settings.tour.button';
 }

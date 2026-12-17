@@ -8,6 +8,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../tour/presentation/tour_controller.dart';
 import 'delete_account_dialog.dart';
 
 /// S63: only the rows that do something.
@@ -50,6 +51,11 @@ class SettingsScreen extends ConsumerWidget {
                 showDragHandle: true,
                 builder: (_) => const _LanguageSheet(),
               ),
+            ),
+            NavRow(
+              id: SemanticsIds.settingsTourButton,
+              label: l10n.settingsTour,
+              onTap: ref.read(tourProvider.notifier).replay,
             ),
           ],
         ),

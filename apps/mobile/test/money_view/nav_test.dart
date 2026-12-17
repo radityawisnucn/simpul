@@ -14,15 +14,14 @@ void main() {
     await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
 
     await _tap(tester, SemanticsIds.navWealthTab);
-    expect(byId(SemanticsIds.comingSoonText), findsOneWidget);
-    expect(find.text('Kekayaan'), findsOneWidget);
+    expect(byId(SemanticsIds.wealthNetText), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navAddButton);
     expect(find.text('Catat'), findsOneWidget);
     await _tap(tester, SemanticsIds.addBackButton);
-    expect(find.text('Kekayaan'), findsOneWidget);
+    expect(byId(SemanticsIds.wealthNetText), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navHomeTab);
-    expect(byId(SemanticsIds.comingSoonText), findsNothing);
+    expect(byId(SemanticsIds.wealthNetText), findsNothing);
   });
 }
