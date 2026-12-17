@@ -194,4 +194,34 @@ abstract final class SemanticsIds {
   static const billFormCycleItem = 'billForm.cycle.item';
   // Items end in .none or a Wallet name.
   static const billFormWalletItem = 'billForm.wallet.item';
+
+  static const wealthNetText = 'wealth.net.text';
+  static const wealthWalletsText = 'wealth.wallets.text';
+  static const wealthInvestmentsText = 'wealth.investments.text';
+  static const wealthDebtsText = 'wealth.debts.text';
+  static const wealthRateText = 'wealth.rate.text';
+  // Items end in .idr or .usd.
+  static const wealthCurrencyItem = 'wealth.currency.item';
+  static const wealthWalletItem = 'wealth.wallet.item';
+  static const wealthManageButton = 'wealth.manage.button';
+  static const wealthAllButton = 'wealth.all.button';
+  static const wealthEmptyAddButton = 'wealth.emptyAdd.button';
+  // Items end in .<asset id>.
+  static const wealthAssetItem = 'wealth.asset.item';
+  static const wealthAssetsBackButton = 'wealthAssets.back.button';
+  static const wealthAssetsAddButton = 'wealthAssets.add.button';
+  static const wealthAssetsValueText = 'wealthAssets.value.text';
+  static const wealthAssetsGainText = 'wealthAssets.gain.text';
+  static const wealthAssetsRowItem = 'wealthAssets.row.item';
+  static const wealthFormBackButton = 'wealthForm.back.button';
+  static const wealthFormValueText = 'wealthForm.value.text';
+  static const wealthFormCostText = 'wealthForm.cost.text';
+  // Items end in .stock, .fund, .gold, .crypto or .deposit.
+  static const wealthFormClassItem = 'wealthForm.class.item';
+  static const wealthFormNameInput = 'wealthForm.name.input';
+  static const wealthFormSymbolInput = 'wealthForm.symbol.input';
+  static const wealthFormQuantityInput = 'wealthForm.quantity.input';
+  static const wealthFormBuyPriceInput = 'wealthForm.buyPrice.input';
+  static const wealthFormNowPriceInput = 'wealthForm.nowPrice.input';
+  static const wealthFormSaveButton = 'wealthForm.save.button';
 }

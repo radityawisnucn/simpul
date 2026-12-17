@@ -1014,4 +1014,147 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get billsNameRequired => 'Isi nama tagihan.';
+
+  @override
+  String get wealthNet => 'Kekayaan bersih';
+
+  @override
+  String get wealthRowWallets => 'Wallet';
+
+  @override
+  String get wealthRowInvestments => 'Investasi';
+
+  @override
+  String get wealthRowDebts => 'Utang';
+
+  @override
+  String wealthRowRate(String date) {
+    return 'Kurs $date';
+  }
+
+  @override
+  String get wealthSectionWallets => 'Wallet';
+
+  @override
+  String get wealthManage => 'Kelola';
+
+  @override
+  String get wealthSectionInvestments => 'Investasi';
+
+  @override
+  String get wealthAll => 'Semua';
+
+  @override
+  String get wealthInvestmentsEmpty => 'Belum ada investasi.';
+
+  @override
+  String get wealthAddAsset => 'Tambah aset';
+
+  @override
+  String get wealthAssetsTitle => 'Investasi';
+
+  @override
+  String get wealthValueNow => 'Nilai sekarang';
+
+  @override
+  String get wealthUnrealised => 'Untung belum direalisasi';
+
+  @override
+  String get wealthClassStock => 'Saham';
+
+  @override
+  String get wealthClassFund => 'Reksa dana';
+
+  @override
+  String get wealthClassGold => 'Emas';
+
+  @override
+  String get wealthClassCrypto => 'Kripto';
+
+  @override
+  String get wealthClassDeposit => 'Deposito';
+
+  @override
+  String get wealthUnitLot => 'lot';
+
+  @override
+  String get wealthUnitUnit => 'unit';
+
+  @override
+  String get wealthUnitGram => 'gram';
+
+  @override
+  String get wealthUnitCoin => 'koin';
+
+  @override
+  String wealthQuantity(String amount, String unit) {
+    return '$amount $unit';
+  }
+
+  @override
+  String wealthAssetSub(String quantity, String date) {
+    return '$quantity, harga $date';
+  }
+
+  @override
+  String wealthMatures(String date) {
+    return 'Cair $date';
+  }
+
+  @override
+  String wealthRatePerYear(String rate) {
+    return '$rate setahun';
+  }
+
+  @override
+  String get wealthFootnote =>
+      'Harga diisi sendiri. Hanya kurs USD/IDR yang otomatis.';
+
+  @override
+  String get wealthNewTitle => 'Aset baru';
+
+  @override
+  String get wealthEstimate => 'Perkiraan nilai';
+
+  @override
+  String get wealthCost => 'Modal';
+
+  @override
+  String get wealthFieldName => 'Nama';
+
+  @override
+  String get wealthFieldSymbol => 'Simbol';
+
+  @override
+  String get wealthFieldLots => 'Jumlah lot';
+
+  @override
+  String get wealthFieldUnits => 'Jumlah unit';
+
+  @override
+  String get wealthFieldGrams => 'Jumlah (gram)';
+
+  @override
+  String get wealthFieldCoins => 'Jumlah koin';
+
+  @override
+  String get wealthFieldBuyPrice => 'Harga beli';
+
+  @override
+  String get wealthFieldNowPrice => 'Harga sekarang';
+
+  @override
+  String get wealthFieldPrincipal => 'Pokok';
+
+  @override
+  String get wealthLotHint => '1 lot = 100 lembar.';
+
+  @override
+  String get wealthSave => 'Simpan aset';
+
+  @override
+  String get wealthErrorRequired => 'Wajib diisi.';
+
+  @override
+  String get wealthErrorAmount => 'Isi jumlah yang valid, lebih dari 0.';
 }
