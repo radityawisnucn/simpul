@@ -4,6 +4,7 @@ import "errors"
 
 var (
 	ErrNotFound           = errors.New("account or envelope not found")
+	ErrJournalNotFound    = errors.New("journal not found")
 	ErrArchived           = errors.New("account or envelope archived")
 	ErrInsufficientFunds  = errors.New("account balance would go below zero")
 	ErrEnvelopeNotAllowed = errors.New("tracking account takes no envelope")
@@ -13,4 +14,7 @@ var (
 
 	ErrSameSourceAndTarget = errors.New("transfer source and target are the same")
 	ErrCurrencyMismatch    = errors.New("transfer accounts have different currencies")
+
+	ErrAlreadyReversed = errors.New("journal was reversed before")
+	ErrNotReversible   = errors.New("journal cannot be reversed or amended")
 )

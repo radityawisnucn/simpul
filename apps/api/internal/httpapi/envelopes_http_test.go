@@ -1,8 +1,10 @@
 package httpapi_test
 
 import (
+	"fmt"
 	"net/http"
 	"testing"
+	"time"
 )
 
 func items(t *testing.T, e *authEnv, u acctUser) []any {
@@ -96,5 +98,33 @@ func TestAccountsHTTP_DetailHasCells(t *testing.T) {
 	w := u.call(e, http.MethodGet, "/accounts/"+a["id"].(string), "")
 	if cells, ok := decode(t, w)["cells"].([]any); !ok || len(cells) != 0 {
 		t.Fatalf("detail needs an empty cells list: %s", w.Body)
+	}
+}
+
+// The period figures of FR-ENV-03 and FR-ENV-04 travel with every Budget.
+func TestEnvelopesHTTP_PeriodFigures(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "rani@example.com") // DAILY income
+	acc := fundedWallet(t, e, u, 100_000)
+
+	w := u.call(e, http.MethodPost, "/envelopes", `{"name":"Makan","kind":"NEEDS","budgetPeriod":"DAILY","budgetLimitMinor":50000}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+	id := decode(t, w)["id"].(string)
+	postJournal(t, e, u, "/journals/expense", fmt.Sprintf(`{"accountId":%q,"envelopeId":%q,"amountMinor":20000,"occurredAt":%q}`,
+		acc, id, e.now.UTC().Format(time.RFC3339)))
+
+	today := e.now.In(time.FixedZone("WIB", 7*3600)).Format("2006-01-02")
+	got := decode(t, u.call(e, http.MethodGet, "/envelopes/"+id, ""))
+	window := got["window"].(map[string]any)
+	if window["period"] != "DAILY" || window["start"] != today || window["end"] != today {
+		t.Errorf("window = %v, want DAILY %s", window, today)
+	}
+	if got["spentMinor"] != float64(20_000) || got["remainingMinor"] != float64(30_000) {
+		t.Errorf("spent %v remaining %v", got["spentMinor"], got["remainingMinor"])
+	}
+	if v, has := got["requiredPerPeriodMinor"]; !has || v != nil {
+		t.Errorf("requiredPerPeriodMinor = %#v, want null", v)
 	}
 }

@@ -20,7 +20,7 @@ import (
 func setup(t *testing.T) (*envelope.Service, *pgxpool.Pool) {
 	t.Helper()
 	pool := testdb.New(t)
-	return envelope.NewService(pool), pool
+	return envelope.NewService(pool, time.Now), pool
 }
 
 func newUser(t *testing.T, pool *pgxpool.Pool, demo bool) uuid.UUID {

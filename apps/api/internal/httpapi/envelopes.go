@@ -17,6 +17,7 @@ type EnvelopeService interface {
 	Get(ctx context.Context, userID, id uuid.UUID) (envelope.Envelope, error)
 	Update(ctx context.Context, userID, id uuid.UUID, in envelope.UpdateInput) (envelope.Envelope, error)
 	Archive(ctx context.Context, userID, id uuid.UUID) error
+	Current(ctx context.Context, userID uuid.UUID) (envelope.Current, error)
 }
 
 func toEnvelopeDTO(e envelope.Envelope) Envelope {
@@ -25,6 +26,8 @@ func toEnvelopeDTO(e envelope.Envelope) Envelope {
 		BudgetPeriod: BudgetPeriod(e.Period), BudgetLimitMinor: e.LimitMinor, TargetMinor: e.TargetMinor,
 		SortOrder: e.SortOrder, IsArchived: e.IsArchived, Version: int(e.Version), CreatedAt: e.CreatedAt,
 		Total: toMoney(e.Total), Overspent: e.Overspent,
+		Window: toWindow(e), SpentMinor: e.SpentMinor, RemainingMinor: e.RemainingMinor,
+		RequiredPerPeriodMinor: e.RequiredPerPeriodMinor,
 	}
 	if e.TargetDate != nil {
 		out.TargetDate = &openapi_types.Date{Time: *e.TargetDate}
@@ -37,6 +40,14 @@ func toEnvelopeDTO(e envelope.Envelope) Envelope {
 		out.Cells = &cells
 	}
 	return out
+}
+
+func toWindow(e envelope.Envelope) BudgetWindow {
+	return BudgetWindow{
+		Period: BudgetPeriod(e.Period),
+		Start:  openapi_types.Date{Time: e.Window.Start},
+		End:    openapi_types.Date{Time: e.Window.End},
+	}
 }
 
 func dateOf(d *openapi_types.Date) *time.Time {
@@ -113,4 +124,35 @@ func (s *server) ArchiveEnvelope(ctx context.Context, req ArchiveEnvelopeRequest
 		return nil, err
 	}
 	return ArchiveEnvelope204Response{}, nil
+}
+
+func (s *server) GetCurrentBudget(ctx context.Context, _ GetCurrentBudgetRequestObject) (GetCurrentBudgetResponseObject, error) {
+	c, err := s.deps.Envelopes.Current(ctx, userIDFrom(ctx))
+	if err != nil {
+		return nil, err
+	}
+	items := make([]BudgetEnvelope, len(c.Budgets))
+	for i, e := range c.Budgets {
+		over := []OverspentCell{}
+		for _, cell := range e.OverspentCells() {
+			over = append(over, OverspentCell{AccountId: cell.AccountID, BalanceMinor: cell.Balance.AmountMinor})
+		}
+		items[i] = BudgetEnvelope{
+			Id: e.ID, Name: e.Name, Kind: EnvelopeKind(*e.Kind), TotalMinor: e.Total.AmountMinor,
+			Window: toWindow(e), LimitMinor: e.LimitMinor, SpentMinor: e.SpentMinor, RemainingMinor: e.RemainingMinor,
+			OverspentCells: over, RequiredPerPeriodMinor: e.RequiredPerPeriodMinor,
+		}
+	}
+	return GetCurrentBudget200JSONResponse{Body: CurrentBudget{
+		Period: IncomePeriod{
+			Start:     openapi_types.Date{Time: c.Period.Start},
+			End:       openapi_types.Date{Time: c.Period.End},
+			Frequency: IncomePeriodFrequency(c.Frequency),
+		},
+		Currency:               Currency(c.Currency),
+		FreeFundsTotalMinor:    c.FreeFundsTotalMinor,
+		SafeToSpendPerDayMinor: c.SafeToSpendPerDayMinor,
+		Projection:             BudgetProjection{ExpectedLeftMinor: c.ExpectedLeftMinor},
+		Envelopes:              items,
+	}}, nil
 }

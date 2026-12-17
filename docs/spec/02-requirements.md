@@ -73,7 +73,7 @@
 | FR-TXN-01 | Record INCOME: account, amount above 0, optional category (INCOME type), occurredAt, note up to 140 chars. Money lands in the account's Free Funds cell (or the account itself for tracking accounts). | M | B A P |
 | FR-TXN-02 | Record EXPENSE: account, amount above 0, optional envelope (default Free Funds), category (default from envelope), occurredAt, note. Rejected with 409 INSUFFICIENT_FUNDS if the account balance would go below zero. A cell may go negative (overspent); the response carries a warning flag. | M | B A P |
 | FR-TXN-03 | occurredAt between now minus 5 years and now plus 5 minutes. Backdating is allowed. | M | B |
-| FR-TXN-04 | List journals with filters (account, envelope, category, type, date range, text in note) and cursor pagination (default 20, max 100), ordered by occurredAt desc then id desc. | M | B A P |
+| FR-TXN-04 | List journals with filters (account, envelope, category, type, date range, text in note) and cursor pagination (default 20, max 100), newest first (order in BR-45). | M | B A P |
 | FR-TXN-05 | Edit note and category only (in place). | S | B A P |
 | FR-TXN-06 | Reverse a whole journal: creates a REVERSAL journal that mirrors every posting, sets reversed_at on the original. Once only; a reversal cannot be reversed; OPENING_BALANCE cannot be reversed; rejected if any account would go below zero. | M | B A P |
 | FR-TXN-07 | Amend ("Ubah"): reverse plus create a corrected journal in one database transaction. History shows the pair folded as "changed from X". | M | B A P |

@@ -1,10 +1,8 @@
 package ledger
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -49,42 +47,15 @@ func (s *Service) EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key id
 		if err != nil {
 			return TransferResult{}, err
 		}
-		if !acct.IsBudgeted {
-			return TransferResult{}, ErrEnvelopeNotAllowed
-		}
-		from, err := envelopeFor(ctx, q, userID, acct, &in.FromEnvelopeID)
+		lines, err := envelopeTransferLines(ctx, q, userID, acct, in)
 		if err != nil {
 			return TransferResult{}, err
 		}
-		to, err := envelopeFor(ctx, q, userID, acct, &in.ToEnvelopeID)
+		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "ENVELOPE_TRANSFER", OccurredAt: in.OccurredAt, Note: in.Note})
 		if err != nil {
 			return TransferResult{}, err
 		}
-		j, err := insertJournal(ctx, q, userID, demo, "ENVELOPE_TRANSFER", in.OccurredAt, in.Note)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		out, fromBal, err := post(ctx, q, j, acct, from, -in.AmountMinor)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		inn, toBal, err := post(ctx, q, j, acct, to, in.AmountMinor)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		res := TransferResult{
-			Journal:  Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, Postings: []Posting{out, inn}},
-			Accounts: []AccountBalance{{ID: acct.ID, BalanceMinor: acct.BalanceMinor}},
-			Cells: []CellBalance{
-				{AccountID: acct.ID, EnvelopeID: *from, BalanceMinor: *fromBal},
-				{AccountID: acct.ID, EnvelopeID: *to, BalanceMinor: *toBal},
-			},
-			Warnings: []string{},
-		}
-		if *fromBal < 0 {
-			res.Warnings = append(res.Warnings, WarningCellOverspent)
-		}
-		return res, nil
+		return write(ctx, q, userID, draft{j, lines})
 	})
 	if err != nil {
 		return TransferResult{}, fmt.Errorf("ledger: envelope transfer: %w", err)
@@ -124,59 +95,52 @@ func (s *Service) AccountTransfer(ctx context.Context, userID uuid.UUID, key ide
 		if err != nil {
 			return TransferResult{}, err
 		}
-		from, to := accts[0], accts[1]
-		if from.Currency != to.Currency {
-			return TransferResult{}, ErrCurrencyMismatch
-		}
-		fromEnv, err := envelopeFor(ctx, q, userID, from, in.FromEnvelopeID)
+		lines, err := accountTransferLines(ctx, q, userID, accts[0], accts[1], in)
 		if err != nil {
 			return TransferResult{}, err
 		}
-		toEnv := fromEnv
-		if in.ToEnvelopeID != nil || !from.IsBudgeted || !to.IsBudgeted {
-			if toEnv, err = envelopeFor(ctx, q, userID, to, in.ToEnvelopeID); err != nil {
-				return TransferResult{}, err
-			}
-		}
-		j, err := insertJournal(ctx, q, userID, demo, "ACCOUNT_TRANSFER", in.OccurredAt, in.Note)
+		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "ACCOUNT_TRANSFER", OccurredAt: in.OccurredAt, Note: in.Note})
 		if err != nil {
 			return TransferResult{}, err
 		}
-		out, fromCell, err := post(ctx, q, j, from, fromEnv, -in.AmountMinor)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		inn, toCell, err := post(ctx, q, j, to, toEnv, in.AmountMinor)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		fromBal, err := addBalance(ctx, q, userID, from.ID, -in.AmountMinor)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		toBal, err := addBalance(ctx, q, userID, to.ID, in.AmountMinor)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		res := TransferResult{
-			Journal:  Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, Postings: []Posting{out, inn}},
-			Accounts: []AccountBalance{{ID: from.ID, BalanceMinor: fromBal}, {ID: to.ID, BalanceMinor: toBal}},
-			Warnings: []string{},
-		}
-		slices.SortFunc(res.Accounts, func(a, b AccountBalance) int { return bytes.Compare(a.ID[:], b.ID[:]) })
-		if fromCell != nil {
-			res.Cells = append(res.Cells, CellBalance{AccountID: from.ID, EnvelopeID: *fromEnv, BalanceMinor: *fromCell})
-			if *fromCell < 0 {
-				res.Warnings = append(res.Warnings, WarningCellOverspent)
-			}
-		}
-		if toCell != nil {
-			res.Cells = append(res.Cells, CellBalance{AccountID: to.ID, EnvelopeID: *toEnv, BalanceMinor: *toCell})
-		}
-		return res, nil
+		return write(ctx, q, userID, draft{j, lines})
 	})
 	if err != nil {
 		return TransferResult{}, fmt.Errorf("ledger: account transfer: %w", err)
 	}
 	return res, nil
+}
+
+// envelopeTransferLines takes from the source cell first (BR-04).
+func envelopeTransferLines(ctx context.Context, q *store.Queries, userID uuid.UUID, acct store.Account, in EnvelopeTransferInput) ([]line, error) {
+	if !acct.IsBudgeted {
+		return nil, ErrEnvelopeNotAllowed
+	}
+	from, err := envelopeFor(ctx, q, userID, acct, &in.FromEnvelopeID)
+	if err != nil {
+		return nil, err
+	}
+	to, err := envelopeFor(ctx, q, userID, acct, &in.ToEnvelopeID)
+	if err != nil {
+		return nil, err
+	}
+	return []line{{acct, from, -in.AmountMinor}, {acct, to, in.AmountMinor}}, nil
+}
+
+// accountTransferLines takes from the source account first and picks the envelopes (BR-14).
+func accountTransferLines(ctx context.Context, q *store.Queries, userID uuid.UUID, from, to store.Account, in AccountTransferInput) ([]line, error) {
+	if from.Currency != to.Currency {
+		return nil, ErrCurrencyMismatch
+	}
+	fromEnv, err := envelopeFor(ctx, q, userID, from, in.FromEnvelopeID)
+	if err != nil {
+		return nil, err
+	}
+	toEnv := fromEnv
+	if in.ToEnvelopeID != nil || !from.IsBudgeted || !to.IsBudgeted {
+		if toEnv, err = envelopeFor(ctx, q, userID, to, in.ToEnvelopeID); err != nil {
+			return nil, err
+		}
+	}
+	return []line{{from, fromEnv, -in.AmountMinor}, {to, toEnv, in.AmountMinor}}, nil
 }
