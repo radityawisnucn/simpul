@@ -64,3 +64,62 @@ WHERE user_id = @user_id AND (reversal_of = @id::uuid OR amends_id = @id::uuid);
 -- No row means it was reversed already; reversed_at is set once (BR-06).
 -- name: MarkJournalReversed :execrows
 UPDATE journal_entries SET reversed_at = now() WHERE user_id = $1 AND id = $2 AND reversed_at IS NULL;
+
+-- History (FR-TXN-04), newest first (BR-45). Amended journals and their amendment reversals are left out (BR-07).
+-- The order key (occurred_at, created_at, not a reversal, id) is the same in the window, ORDER BY and cursor.
+-- running_balance_minor needs account_id (covers Pockets). shortcut: it re-sums postings per page; store it if slow.
+-- name: ListJournals :many
+WITH visible AS NOT MATERIALIZED (
+  SELECT j.* FROM journal_entries j
+  WHERE j.user_id = @user_id AND NOT EXISTS (
+    SELECT 1 FROM journal_entries n WHERE n.user_id = @user_id AND n.amends_id = COALESCE(j.reversal_of, j.id))
+), running AS (
+  SELECT v.id, sum(sum(p.amount_minor)) OVER (ORDER BY v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) AS balance_minor
+  FROM visible v
+  JOIN postings p ON p.journal_id = v.id AND p.user_id = @user_id
+  WHERE p.account_id IN (
+    SELECT a.id FROM accounts a
+    WHERE a.user_id = @user_id AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid))
+  GROUP BY v.id, v.occurred_at, v.created_at, v.type
+)
+SELECT v.id, v.type, v.occurred_at, v.created_at, v.note, v.reversed_at, v.reversal_of, v.amends_id,
+  COALESCE(r.balance_minor, 0)::bigint AS running_balance_minor
+FROM visible v
+LEFT JOIN running r ON r.id = v.id
+WHERE (sqlc.narg('account_id')::uuid IS NULL OR r.id IS NOT NULL)
+  AND (sqlc.narg('envelope_id')::uuid IS NULL OR EXISTS (
+    SELECT 1 FROM postings p
+    JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
+    WHERE p.user_id = @user_id AND p.journal_id = v.id AND p.envelope_id = sqlc.narg('envelope_id')::uuid
+      AND (sqlc.narg('account_id')::uuid IS NULL OR a.id = sqlc.narg('account_id')::uuid
+        OR a.parent_account_id = sqlc.narg('account_id')::uuid)))
+  AND (sqlc.narg('type')::text IS NULL OR v.type = sqlc.narg('type')::text)
+  AND (sqlc.narg('from_date')::date IS NULL OR v.occurred_at >=
+    sqlc.narg('from_date')::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
+  AND (sqlc.narg('to_date')::date IS NULL OR v.occurred_at <
+    (sqlc.narg('to_date')::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
+  AND (sqlc.narg('search')::text IS NULL OR strpos(lower(v.note), lower(sqlc.narg('search')::text)) > 0)
+  AND (sqlc.narg('before_at')::timestamptz IS NULL
+    OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < (sqlc.narg('before_at')::timestamptz,
+      sqlc.narg('before_created_at')::timestamptz, sqlc.narg('before_not_reversal')::boolean, sqlc.narg('before_id')::uuid))
+ORDER BY v.occurred_at DESC, v.created_at DESC, v.type <> 'REVERSAL' DESC, v.id DESC
+LIMIT @max_rows;
+
+-- name: ListPostingsByJournals :many
+SELECT * FROM postings WHERE user_id = @user_id AND journal_id = ANY(@journal_ids::uuid[]) ORDER BY id;
+
+-- The first journal of each amend chain: the money that left (or, for income, arrived) there.
+-- name: ListOriginalAmounts :many
+WITH RECURSIVE chain AS (
+  SELECT j.id AS newest_id, j.amends_id AS id FROM journal_entries j
+  WHERE j.user_id = @user_id AND j.id = ANY(@journal_ids::uuid[]) AND j.amends_id IS NOT NULL
+  UNION ALL
+  SELECT c.newest_id, j.amends_id FROM chain c
+  JOIN journal_entries j ON j.id = c.id AND j.user_id = @user_id
+  WHERE j.amends_id IS NOT NULL
+)
+SELECT DISTINCT ON (c.newest_id) c.newest_id, abs(p.amount_minor)::bigint AS amount_minor, p.currency
+FROM chain c
+JOIN journal_entries j ON j.id = c.id AND j.user_id = @user_id AND j.amends_id IS NULL
+JOIN postings p ON p.journal_id = j.id AND p.user_id = @user_id
+ORDER BY c.newest_id, p.amount_minor;

@@ -49,6 +49,8 @@ export 'package:simpul_api/src/model/income_create.dart';
 export 'package:simpul_api/src/model/journal.dart';
 export 'package:simpul_api/src/model/journal_amend.dart';
 export 'package:simpul_api/src/model/journal_detail.dart';
+export 'package:simpul_api/src/model/journal_list.dart';
+export 'package:simpul_api/src/model/journal_list_item.dart';
 export 'package:simpul_api/src/model/journal_posting.dart';
 export 'package:simpul_api/src/model/journal_result.dart';
 export 'package:simpul_api/src/model/journal_result_balances.dart';

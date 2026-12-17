@@ -813,6 +813,88 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
 
+  /journals:
+    get:
+      tags: [journals]
+      operationId: listJournals
+      summary: History, newest first
+      description: |
+        Newest first: by `occurredAt`, then the time recorded, then reversals below the rest of that instant, then id (BR-45). Filters combine; with both `accountId` and `envelopeId` one posting must match both. `accountId` also covers the Pockets of a Wallet and adds `runningBalanceMinor`, so this is the account history (FR-ACC-03). Amended journals and the reversals the amendments posted are left out; the newest journal of the chain carries the original amount (BR-07). A voided journal and its REVERSAL are both listed. Repeat the same filters when following `nextCursor`.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: accountId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: envelopeId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: type
+          in: query
+          required: false
+          description: A journal type, as `Journal.type`; another value is 400 VALIDATION_FAILED.
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          description: First day of `occurredAt` in the user's timezone, inclusive.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: Last day of `occurredAt` in the user's timezone, inclusive; not before `from`.
+          schema:
+            type: string
+            format: date
+        - name: q
+          in: query
+          required: false
+          description: Text contained in the note, ignoring case.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          description: "`nextCursor` of the previous page; opaque."
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of journals
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /journals/{id}:
     get:
       tags: [journals]
@@ -2141,6 +2223,62 @@ components:
           x-go-type-import:
             path: encoding/json
           x-go-type-skip-optional-pointer: true
+    JournalList:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalListItem"
+        nextCursor:
+          type: string
+          nullable: true
+          description: Null on the last page.
+    JournalListItem:
+      type: object
+      required: [id, type, occurredAt, note, postings, reversedAt, reversalOf, originalAmountMinor, originalCurrency, runningBalanceMinor]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
+        occurredAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+          nullable: true
+        postings:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalPosting"
+        reversedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set when the journal was voided.
+        reversalOf:
+          type: string
+          format: uuid
+          nullable: true
+          description: On a REVERSAL, the journal it mirrors.
+        originalAmountMinor:
+          type: integer
+          format: int64
+          nullable: true
+          description: On the newest journal of an amend chain, the amount of the first one (BR-07), positive.
+        originalCurrency:
+          type: string
+          nullable: true
+          description: Currency of `originalAmountMinor`; null with it.
+        runningBalanceMinor:
+          type: integer
+          format: int64
+          nullable: true
+          description: Balance of the `accountId` account (a Wallet with its Pockets) after this journal; null without `accountId`.
     JournalDetail:
       type: object
       description: A Journal plus its links to the corrections around it (FR-TXN-08).

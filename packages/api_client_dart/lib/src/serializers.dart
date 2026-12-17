@@ -45,6 +45,8 @@ import 'package:simpul_api/src/model/income_create.dart';
 import 'package:simpul_api/src/model/journal.dart';
 import 'package:simpul_api/src/model/journal_amend.dart';
 import 'package:simpul_api/src/model/journal_detail.dart';
+import 'package:simpul_api/src/model/journal_list.dart';
+import 'package:simpul_api/src/model/journal_list_item.dart';
 import 'package:simpul_api/src/model/journal_posting.dart';
 import 'package:simpul_api/src/model/journal_result.dart';
 import 'package:simpul_api/src/model/journal_result_balances.dart';
@@ -105,6 +107,8 @@ part 'serializers.g.dart';
   Journal,
   JournalAmend,
   JournalDetail,
+  JournalList,
+  JournalListItem,
   JournalPosting,
   JournalResult,
   JournalResultBalances,
@@ -179,6 +183,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JournalPosting)]),
         () => ListBuilder<JournalPosting>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(JournalListItem)]),
+        () => ListBuilder<JournalListItem>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EnvelopeCell)]),
