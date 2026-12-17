@@ -7,6 +7,9 @@ abstract final class SemanticsIds {
   static const welcomeErrorText = 'welcome.error.text';
   static const welcomeNoticeText = 'welcome.notice.text';
 
+  static const introSkipButton = 'intro.skip.button';
+  static const introNextButton = 'intro.next.button';
+
   static const loginEmailInput = 'login.email.input';
   static const loginPasswordInput = 'login.password.input';
   static const loginSubmitButton = 'login.submit.button';

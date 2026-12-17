@@ -1663,6 +1663,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No Budgets yet.'**
   String get envelopeListEmpty;
+
+  /// No description provided for @introSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get introSkip;
+
+  /// No description provided for @introNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get introNext;
+
+  /// No description provided for @introPageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {current} of {total}'**
+  String introPageOf(int current, int total);
+
+  /// No description provided for @introCardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All your money in one place.'**
+  String get introCardsTitle;
+
+  /// No description provided for @introCardsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets, bills and spending, together on one screen.'**
+  String get introCardsBody;
+
+  /// No description provided for @introChipBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Electricity'**
+  String get introChipBill;
+
+  /// No description provided for @introChipBillDue.
+  ///
+  /// In en, this message translates to:
+  /// **'due in 3 days'**
+  String get introChipBillDue;
+
+  /// No description provided for @introChipLunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch'**
+  String get introChipLunch;
+
+  /// No description provided for @introChipLunchAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'45,000'**
+  String get introChipLunchAmount;
+
+  /// No description provided for @introBudgetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every rupiah has a job.'**
+  String get introBudgetsTitle;
+
+  /// No description provided for @introBudgetsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Split your balance into Budgets. What is left becomes Free Funds.'**
+  String get introBudgetsBody;
+
+  /// No description provided for @introBudgetFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get introBudgetFood;
+
+  /// No description provided for @introBudgetTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get introBudgetTransport;
+
+  /// No description provided for @introBudgetBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get introBudgetBills;
+
+  /// No description provided for @introRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log it in three steps.'**
+  String get introRecordTitle;
+
+  /// No description provided for @introRecordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the amount, pick a Wallet, pick a Budget. Done.'**
+  String get introRecordBody;
+
+  /// No description provided for @introStepAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get introStepAmount;
+
+  /// No description provided for @introStepBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get introStepBudget;
+
+  /// No description provided for @introStepWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get introStepWallet;
+
+  /// No description provided for @introStepAmountValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Rp 45,000'**
+  String get introStepAmountValue;
+
+  /// No description provided for @introBankTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A tracker, not a bank.'**
+  String get introBankTitle;
+
+  /// No description provided for @introBankBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Simpul only keeps records. You can delete your account yourself.'**
+  String get introBankBody;
+
+  /// No description provided for @introFactNoBank.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to your bank accounts'**
+  String get introFactNoBank;
+
+  /// No description provided for @introFactNoMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'No money moves'**
+  String get introFactNoMoney;
+
+  /// No description provided for @introFactDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account any time'**
+  String get introFactDelete;
 }
 
 class _AppLocalizationsDelegate

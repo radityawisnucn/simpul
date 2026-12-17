@@ -893,4 +893,85 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get envelopeListEmpty => 'Belum ada Budget.';
+
+  @override
+  String get introSkip => 'Lewati';
+
+  @override
+  String get introNext => 'Lanjut';
+
+  @override
+  String introPageOf(int current, int total) {
+    return 'Slide $current dari $total';
+  }
+
+  @override
+  String get introCardsTitle => 'Semua uangmu di satu tempat.';
+
+  @override
+  String get introCardsBody =>
+      'Wallet, tagihan, dan pengeluaran terkumpul di satu layar.';
+
+  @override
+  String get introChipBill => 'Listrik';
+
+  @override
+  String get introChipBillDue => 'jatuh tempo 3 hari';
+
+  @override
+  String get introChipLunch => 'Makan siang';
+
+  @override
+  String get introChipLunchAmount => '45.000';
+
+  @override
+  String get introBudgetsTitle => 'Setiap rupiah punya tujuan.';
+
+  @override
+  String get introBudgetsBody =>
+      'Bagi saldo ke Budget. Yang belum dibagi jadi Dana Bebas.';
+
+  @override
+  String get introBudgetFood => 'Makan';
+
+  @override
+  String get introBudgetTransport => 'Transport';
+
+  @override
+  String get introBudgetBills => 'Tagihan';
+
+  @override
+  String get introRecordTitle => 'Catat dalam tiga langkah.';
+
+  @override
+  String get introRecordBody =>
+      'Isi jumlah, pilih Wallet, pilih Budget. Selesai.';
+
+  @override
+  String get introStepAmount => 'Jumlah';
+
+  @override
+  String get introStepBudget => 'Budget';
+
+  @override
+  String get introStepWallet => 'Wallet';
+
+  @override
+  String get introStepAmountValue => 'Rp 45.000';
+
+  @override
+  String get introBankTitle => 'Pencatat, bukan bank.';
+
+  @override
+  String get introBankBody =>
+      'Simpul hanya mencatat. Kamu bisa menghapus akunmu sendiri.';
+
+  @override
+  String get introFactNoBank => 'Tanpa akses ke rekening bank';
+
+  @override
+  String get introFactNoMoney => 'Tidak ada uang yang berpindah';
+
+  @override
+  String get introFactDelete => 'Hapus akun kapan saja';
 }

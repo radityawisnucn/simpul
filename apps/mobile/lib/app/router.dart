@@ -28,6 +28,8 @@ import '../features/setup/presentation/setup_controller.dart';
 import '../features/setup/presentation/wallets_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
+import '../features/welcome/presentation/intro_screen.dart';
+import '../features/welcome/presentation/intro_seen.dart';
 import '../features/welcome/presentation/splash_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -80,7 +82,14 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Bridges the session into the router: every change re-runs the redirect.
   // Held back until the splash intro is done; later changes pass at once.
   final session = ValueNotifier<AsyncValue<Me?>>(const AsyncLoading());
-  final hold = ref.read(splashHoldProvider);
+  // The flag must be known when the hold ends, or the redirect would read a
+  // still-loading flag as "seen" and skip the intro.
+  final hold = Future.wait([
+    ref.read(splashHoldProvider),
+    ref
+        .read(introSeenProvider.future)
+        .timeout(const Duration(seconds: 2), onTimeout: () => true),
+  ]);
   var held = true;
   var disposed = false;
   hold.then((_) => held = false);
@@ -93,16 +102,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       });
     }
   }, fireImmediately: true);
+  // Kept alive so the flag is read by the time the splash hold ends.
+  ref.listen(introSeenProvider, (_, _) {});
   final router = GoRouter(
     refreshListenable: session,
     redirect: (context, state) {
       final location = state.uri.path;
-      final target = authRedirect(session: session.value, location: location);
+      final target = authRedirect(
+        session: session.value,
+        location: location,
+        introSeen: ref.read(introSeenProvider).value ?? true,
+      );
       if (target != null) return target;
       return _setupGate(location, ref.read(setupControllerProvider));
     },
     routes: [
       GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
+      GoRoute(path: '/intro', builder: (context, state) => const IntroScreen()),
       GoRoute(
         path: '/welcome',
         builder: (context, state) => const WelcomeScreen(),
