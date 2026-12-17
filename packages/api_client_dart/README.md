@@ -51,12 +51,15 @@ import 'package:simpul_api/simpul_api.dart';
 
 final api = SimpulApi().getAccountsApi();
 final String id = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final AccountAdjust accountAdjust = ; // AccountAdjust | 
 final String xClient = xClient_example; // String | Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+final String idempotencyKey = idempotencyKey_example; // String | UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by every endpoint that creates a journal. Declared optional here because the server answers a missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key). The same key with the same request replays the first response for 24 hours; the same key with another request is 422 IDEMPOTENCY_KEY_REUSED.
 
 try {
-    api.archiveAccount(id, xClient);
+    final response = await api.adjustAccount(id, accountAdjust, xClient, idempotencyKey);
+    print(response);
 } on DioException catch (e) {
-    print("Exception when calling AccountsApi->archiveAccount: $e\n");
+    print("Exception when calling AccountsApi->adjustAccount: $e\n");
 }
 
 ```
@@ -67,6 +70,7 @@ All URIs are relative to */api/v1*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+[*AccountsApi*](doc/AccountsApi.md) | [**adjustAccount**](doc/AccountsApi.md#adjustaccount) | **POST** /accounts/{id}/adjust | Adjust a balance to the real one
 [*AccountsApi*](doc/AccountsApi.md) | [**archiveAccount**](doc/AccountsApi.md#archiveaccount) | **POST** /accounts/{id}/archive | Archive an account (a Wallet archives its Pockets too)
 [*AccountsApi*](doc/AccountsApi.md) | [**createAccount**](doc/AccountsApi.md#createaccount) | **POST** /accounts | Create a Wallet or a Pocket
 [*AccountsApi*](doc/AccountsApi.md) | [**getAccount**](doc/AccountsApi.md#getaccount) | **GET** /accounts/{id} | One account
@@ -84,13 +88,19 @@ Class | Method | HTTP request | Description
 [*AuthApi*](doc/AuthApi.md) | [**postAuthPasswordReset**](doc/AuthApi.md#postauthpasswordreset) | **POST** /auth/password/reset | Set a new password with the mailed code
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRefresh**](doc/AuthApi.md#postauthrefresh) | **POST** /auth/refresh | Rotate the refresh token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRegister**](doc/AuthApi.md#postauthregister) | **POST** /auth/register | Register with email and password
+[*BudgetApi*](doc/BudgetApi.md) | [**getCurrentBudget**](doc/BudgetApi.md#getcurrentbudget) | **GET** /budget/current | The current income period with every Budget
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**archiveEnvelope**](doc/EnvelopesApi.md#archiveenvelope) | **POST** /envelopes/{id}/archive | Archive a Budget (every cell zero)
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**createEnvelope**](doc/EnvelopesApi.md#createenvelope) | **POST** /envelopes | Create a Budget
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**getEnvelope**](doc/EnvelopesApi.md#getenvelope) | **GET** /envelopes/{id} | One Budget with its cells
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**listEnvelopes**](doc/EnvelopesApi.md#listenvelopes) | **GET** /envelopes | List Budgets with their totals, Free Funds first
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**updateEnvelope**](doc/EnvelopesApi.md#updateenvelope) | **PATCH** /envelopes/{id} | Update a Budget
+[*JournalsApi*](doc/JournalsApi.md) | [**amendJournal**](doc/JournalsApi.md#amendjournal) | **POST** /journals/{id}/amend | Edit a journal
 [*JournalsApi*](doc/JournalsApi.md) | [**createExpense**](doc/JournalsApi.md#createexpense) | **POST** /journals/expense | Record an expense
 [*JournalsApi*](doc/JournalsApi.md) | [**createIncome**](doc/JournalsApi.md#createincome) | **POST** /journals/income | Record income
+[*JournalsApi*](doc/JournalsApi.md) | [**getJournal**](doc/JournalsApi.md#getjournal) | **GET** /journals/{id} | One journal with its postings and correction links
+[*JournalsApi*](doc/JournalsApi.md) | [**listJournals**](doc/JournalsApi.md#listjournals) | **GET** /journals | History, newest first
+[*JournalsApi*](doc/JournalsApi.md) | [**reverseJournal**](doc/JournalsApi.md#reversejournal) | **POST** /journals/{id}/reverse | Void a journal
+[*JournalsApi*](doc/JournalsApi.md) | [**updateJournal**](doc/JournalsApi.md#updatejournal) | **PATCH** /journals/{id} | Edit the note of a journal
 [*OnboardingApi*](doc/OnboardingApi.md) | [**completeOnboarding**](doc/OnboardingApi.md#completeonboarding) | **POST** /onboarding/complete | Finish setup in one transaction
 [*OnboardingApi*](doc/OnboardingApi.md) | [**getOnboardingCatalog**](doc/OnboardingApi.md#getonboardingcatalog) | **GET** /onboarding/catalog | Institutions and currencies the setup wizard offers
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
@@ -102,6 +112,7 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [Account](doc/Account.md)
+ - [AccountAdjust](doc/AccountAdjust.md)
  - [AccountBalance](doc/AccountBalance.md)
  - [AccountCell](doc/AccountCell.md)
  - [AccountCreate](doc/AccountCreate.md)
@@ -110,11 +121,15 @@ Class | Method | HTTP request | Description
  - [AccountTransferCreate](doc/AccountTransferCreate.md)
  - [AccountType](doc/AccountType.md)
  - [AccountUpdate](doc/AccountUpdate.md)
+ - [BudgetEnvelope](doc/BudgetEnvelope.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
+ - [BudgetProjection](doc/BudgetProjection.md)
+ - [BudgetWindow](doc/BudgetWindow.md)
  - [Catalog](doc/Catalog.md)
  - [CatalogInstitution](doc/CatalogInstitution.md)
  - [CellBalance](doc/CellBalance.md)
  - [Currency](doc/Currency.md)
+ - [CurrentBudget](doc/CurrentBudget.md)
  - [DeleteAccountRequest](doc/DeleteAccountRequest.md)
  - [Envelope](doc/Envelope.md)
  - [EnvelopeCell](doc/EnvelopeCell.md)
@@ -128,10 +143,16 @@ Class | Method | HTTP request | Description
  - [GoogleRequest](doc/GoogleRequest.md)
  - [HealthStatus](doc/HealthStatus.md)
  - [IncomeCreate](doc/IncomeCreate.md)
+ - [IncomePeriod](doc/IncomePeriod.md)
  - [Journal](doc/Journal.md)
+ - [JournalAmend](doc/JournalAmend.md)
+ - [JournalDetail](doc/JournalDetail.md)
+ - [JournalList](doc/JournalList.md)
+ - [JournalListItem](doc/JournalListItem.md)
  - [JournalPosting](doc/JournalPosting.md)
  - [JournalResult](doc/JournalResult.md)
  - [JournalResultBalances](doc/JournalResultBalances.md)
+ - [JournalUpdate](doc/JournalUpdate.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)
@@ -143,6 +164,7 @@ Class | Method | HTTP request | Description
  - [OnboardingProfile](doc/OnboardingProfile.md)
  - [OnboardingRef](doc/OnboardingRef.md)
  - [OnboardingResult](doc/OnboardingResult.md)
+ - [OverspentCell](doc/OverspentCell.md)
  - [PasswordChangeRequest](doc/PasswordChangeRequest.md)
  - [PasswordForgotRequest](doc/PasswordForgotRequest.md)
  - [PasswordResetRequest](doc/PasswordResetRequest.md)

@@ -17,6 +17,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/budget"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
@@ -52,6 +53,12 @@ type Envelope struct {
 	Total       account.Money
 	Overspent   bool
 	Cells       []Cell // detail only
+
+	// Period figures, computed on read (FR-BUD-02).
+	Window                 budget.Window // of the limit; the income period without one (BR-23)
+	SpentMinor             int64         // expenses in Window (BR-24)
+	RemainingMinor         *int64        // nil without a limit (BR-25)
+	RequiredPerPeriodMinor *int64        // nil without a target date (BR-29)
 }
 
 type Cell struct {
@@ -74,11 +81,12 @@ type CreateInput struct {
 }
 
 type Service struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	clock func() time.Time
 }
 
-func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool}
+func NewService(pool *pgxpool.Pool, clock func() time.Time) *Service {
+	return &Service{pool: pool, clock: clock}
 }
 
 // List returns Free Funds first, each envelope with the total of its cells (FR-ENV-03).
@@ -92,9 +100,11 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, includeArchived bo
 	for i, r := range rows {
 		out.Items[i] = toEnvelope(r)
 	}
-	if out.Total.Currency, err = fill(ctx, q, userID, out.Items, false); err != nil {
+	cal, err := s.fill(ctx, q, userID, out.Items, false)
+	if err != nil {
 		return List{}, fmt.Errorf("envelope: list: %w", err)
 	}
+	out.Total.Currency = cal.currency
 	for _, e := range out.Items {
 		out.Total.AmountMinor += e.Total.AmountMinor
 	}
@@ -112,28 +122,64 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (Envelope, erro
 		return Envelope{}, fmt.Errorf("envelope: get: %w", err)
 	}
 	out := []Envelope{toEnvelope(row)}
-	if _, err := fill(ctx, q, userID, out, true); err != nil {
+	if _, err := s.fill(ctx, q, userID, out, true); err != nil {
 		return Envelope{}, fmt.Errorf("envelope: get: %w", err)
 	}
 	return out[0], nil
 }
 
-// fill adds totals, and cells when asked, to es and returns the user's base currency.
-func fill(ctx context.Context, q *store.Queries, userID uuid.UUID, es []Envelope, withCells bool) (string, error) {
+// calendar is what the figures need from the user: base currency, pay cycle and today.
+type calendar struct {
+	currency string
+	timezone string
+	schedule budget.Schedule
+	today    time.Time
+}
+
+func (s *Service) calendarOf(ctx context.Context, q *store.Queries, userID uuid.UUID) (calendar, error) {
 	user, err := q.GetUserByID(ctx, userID)
 	if err != nil {
-		return "", fmt.Errorf("get user: %w", err)
+		return calendar{}, fmt.Errorf("get user: %w", err)
+	}
+	loc, err := time.LoadLocation(user.Timezone)
+	if err != nil {
+		return calendar{}, fmt.Errorf("load timezone: %w", err)
+	}
+	cal := calendar{currency: user.BaseCurrency, timezone: user.Timezone, today: budget.LocalDate(s.clock(), loc)}
+	// Both are set once onboarding is done (DAILY has no anchor).
+	if user.IncomeFrequency != nil {
+		cal.schedule.Frequency = *user.IncomeFrequency
+	}
+	cal.schedule.Anchor = user.IncomeAnchor.Time
+	return cal, nil
+}
+
+// fill adds totals, period figures, and cells when asked, to es.
+func (s *Service) fill(ctx context.Context, q *store.Queries, userID uuid.UUID, es []Envelope, withCells bool) (calendar, error) {
+	cal, err := s.calendarOf(ctx, q, userID)
+	if err != nil {
+		return calendar{}, err
 	}
 	cells, err := q.ListCells(ctx, userID)
 	if err != nil {
-		return "", fmt.Errorf("list cells: %w", err)
+		return calendar{}, fmt.Errorf("list cells: %w", err)
 	}
 	at := make(map[uuid.UUID]int, len(es))
+	ids := make([]uuid.UUID, len(es))
+	from, to := cal.today, cal.today // the span of every window
 	for i := range es {
-		at[es[i].ID] = i
-		es[i].Total = account.Money{Currency: user.BaseCurrency}
+		at[es[i].ID], ids[i] = i, es[i].ID
+		es[i].Total = account.Money{Currency: cal.currency}
 		if withCells {
 			es[i].Cells = []Cell{}
+		}
+		w := cal.schedule.LimitWindow(es[i].Period, cal.today)
+		es[i].Window = w
+		if w.Start.Before(from) {
+			from = w.Start
+		}
+		if w.End.After(to) {
+			to = w.End
 		}
 	}
 	for _, c := range cells {
@@ -150,7 +196,62 @@ func fill(ctx context.Context, q *store.Queries, userID uuid.UUID, es []Envelope
 			})
 		}
 	}
-	return user.BaseCurrency, nil
+	days, err := q.ListDailySpent(ctx, store.ListDailySpentParams{
+		Timezone: cal.timezone, UserID: userID, EnvelopeIds: ids, FromDate: toDate(&from), ToDate: toDate(&to),
+	})
+	if err != nil {
+		return calendar{}, fmt.Errorf("list spent: %w", err)
+	}
+	for _, d := range days {
+		if i, ok := at[d.EnvelopeID]; ok && es[i].Window.Contains(d.Day.Time) {
+			es[i].SpentMinor += d.SpentMinor
+		}
+	}
+	for i := range es {
+		e := &es[i]
+		if e.LimitMinor != nil {
+			remaining := *e.LimitMinor - e.SpentMinor
+			e.RemainingMinor = &remaining
+		}
+	}
+	if err := fillRequired(ctx, q, userID, es, cal); err != nil {
+		return calendar{}, err
+	}
+	return cal, nil
+}
+
+// fillRequired sets BR-29 on active Budgets with a target date. It counts from the total at the start
+// of the income period, so es must already hold the current totals.
+func fillRequired(ctx context.Context, q *store.Queries, userID uuid.UUID, es []Envelope, cal calendar) error {
+	start := map[uuid.UUID]int64{}
+	var ids []uuid.UUID
+	for _, e := range es {
+		if e.TargetMinor != nil && e.TargetDate != nil && !e.IsArchived {
+			start[e.ID] = e.Total.AmountMinor
+			ids = append(ids, e.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	from := cal.schedule.Period(cal.today).Start
+	net, err := q.ListNetSince(ctx, store.ListNetSinceParams{
+		UserID: userID, EnvelopeIds: ids, FromDate: toDate(&from), Timezone: cal.timezone,
+	})
+	if err != nil {
+		return fmt.Errorf("list net since period start: %w", err)
+	}
+	for _, n := range net {
+		start[n.EnvelopeID] -= n.NetMinor
+	}
+	for i := range es {
+		e := &es[i]
+		if total, ok := start[e.ID]; ok {
+			required := cal.schedule.RequiredPerPeriod(total, *e.TargetMinor, *e.TargetDate, cal.today)
+			e.RequiredPerPeriodMinor = &required
+		}
+	}
+	return nil
 }
 
 // Create adds an envelope (FR-ENV-02, BR-41).
@@ -159,16 +260,20 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	if err != nil {
 		return Envelope{}, err
 	}
-	var out Envelope
+	var out []Envelope
 	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		var err error
-		out, err = CreateTx(ctx, q, userID, in)
+		e, err := CreateTx(ctx, q, userID, in)
+		if err != nil {
+			return err
+		}
+		out = []Envelope{e}
+		_, err = s.fill(ctx, q, userID, out, false)
 		return err
 	})
 	if err != nil {
 		return Envelope{}, fmt.Errorf("envelope: create: %w", err)
 	}
-	return out, nil
+	return out[0], nil
 }
 
 // ValidateCreate checks the input and returns it normalised: defaults filled in, name and icon trimmed.
@@ -194,7 +299,7 @@ func ValidateCreate(in CreateInput) (CreateInput, error) {
 }
 
 // CreateTx is Create inside the caller's transaction, which must roll back on any error.
-// in must have passed ValidateCreate.
+// in must have passed ValidateCreate. Totals and period figures are left empty.
 func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput) (Envelope, error) {
 	// The user row lock serialises the limit check across concurrent creates (as for accounts).
 	if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
@@ -226,11 +331,7 @@ func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in Create
 	if err != nil {
 		return Envelope{}, err
 	}
-	out := []Envelope{toEnvelope(row)}
-	if _, err := fill(ctx, q, userID, out, false); err != nil {
-		return Envelope{}, err
-	}
-	return out[0], nil
+	return toEnvelope(row), nil
 }
 
 // fields is the editable state of an envelope, checked as a whole on create and update.

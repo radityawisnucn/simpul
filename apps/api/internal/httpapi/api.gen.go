@@ -8,6 +8,7 @@ import (
 	"compress/flate"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -123,24 +124,141 @@ func (e HealthStatusStatus) Valid() bool {
 	}
 }
 
+// Defines values for IncomePeriodFrequency.
+const (
+	IncomePeriodFrequencyBIWEEKLY IncomePeriodFrequency = "BIWEEKLY"
+	IncomePeriodFrequencyDAILY    IncomePeriodFrequency = "DAILY"
+	IncomePeriodFrequencyMONTHLY  IncomePeriodFrequency = "MONTHLY"
+	IncomePeriodFrequencyWEEKLY   IncomePeriodFrequency = "WEEKLY"
+)
+
+// Valid indicates whether the value is a known member of the IncomePeriodFrequency enum.
+func (e IncomePeriodFrequency) Valid() bool {
+	switch e {
+	case IncomePeriodFrequencyBIWEEKLY:
+		return true
+	case IncomePeriodFrequencyDAILY:
+		return true
+	case IncomePeriodFrequencyMONTHLY:
+		return true
+	case IncomePeriodFrequencyWEEKLY:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for JournalType.
 const (
-	ACCOUNTTRANSFER  JournalType = "ACCOUNT_TRANSFER"
-	ENVELOPETRANSFER JournalType = "ENVELOPE_TRANSFER"
-	EXPENSE          JournalType = "EXPENSE"
-	INCOME           JournalType = "INCOME"
+	JournalTypeACCOUNTTRANSFER  JournalType = "ACCOUNT_TRANSFER"
+	JournalTypeADJUSTMENT       JournalType = "ADJUSTMENT"
+	JournalTypeALLOCATION       JournalType = "ALLOCATION"
+	JournalTypeENVELOPETRANSFER JournalType = "ENVELOPE_TRANSFER"
+	JournalTypeEXPENSE          JournalType = "EXPENSE"
+	JournalTypeFXTRANSFER       JournalType = "FX_TRANSFER"
+	JournalTypeINCOME           JournalType = "INCOME"
+	JournalTypeOPENINGBALANCE   JournalType = "OPENING_BALANCE"
+	JournalTypeREVERSAL         JournalType = "REVERSAL"
 )
 
 // Valid indicates whether the value is a known member of the JournalType enum.
 func (e JournalType) Valid() bool {
 	switch e {
-	case ACCOUNTTRANSFER:
+	case JournalTypeACCOUNTTRANSFER:
 		return true
-	case ENVELOPETRANSFER:
+	case JournalTypeADJUSTMENT:
 		return true
-	case EXPENSE:
+	case JournalTypeALLOCATION:
 		return true
-	case INCOME:
+	case JournalTypeENVELOPETRANSFER:
+		return true
+	case JournalTypeEXPENSE:
+		return true
+	case JournalTypeFXTRANSFER:
+		return true
+	case JournalTypeINCOME:
+		return true
+	case JournalTypeOPENINGBALANCE:
+		return true
+	case JournalTypeREVERSAL:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JournalDetailType.
+const (
+	JournalDetailTypeACCOUNTTRANSFER  JournalDetailType = "ACCOUNT_TRANSFER"
+	JournalDetailTypeADJUSTMENT       JournalDetailType = "ADJUSTMENT"
+	JournalDetailTypeALLOCATION       JournalDetailType = "ALLOCATION"
+	JournalDetailTypeENVELOPETRANSFER JournalDetailType = "ENVELOPE_TRANSFER"
+	JournalDetailTypeEXPENSE          JournalDetailType = "EXPENSE"
+	JournalDetailTypeFXTRANSFER       JournalDetailType = "FX_TRANSFER"
+	JournalDetailTypeINCOME           JournalDetailType = "INCOME"
+	JournalDetailTypeOPENINGBALANCE   JournalDetailType = "OPENING_BALANCE"
+	JournalDetailTypeREVERSAL         JournalDetailType = "REVERSAL"
+)
+
+// Valid indicates whether the value is a known member of the JournalDetailType enum.
+func (e JournalDetailType) Valid() bool {
+	switch e {
+	case JournalDetailTypeACCOUNTTRANSFER:
+		return true
+	case JournalDetailTypeADJUSTMENT:
+		return true
+	case JournalDetailTypeALLOCATION:
+		return true
+	case JournalDetailTypeENVELOPETRANSFER:
+		return true
+	case JournalDetailTypeEXPENSE:
+		return true
+	case JournalDetailTypeFXTRANSFER:
+		return true
+	case JournalDetailTypeINCOME:
+		return true
+	case JournalDetailTypeOPENINGBALANCE:
+		return true
+	case JournalDetailTypeREVERSAL:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JournalListItemType.
+const (
+	JournalListItemTypeACCOUNTTRANSFER  JournalListItemType = "ACCOUNT_TRANSFER"
+	JournalListItemTypeADJUSTMENT       JournalListItemType = "ADJUSTMENT"
+	JournalListItemTypeALLOCATION       JournalListItemType = "ALLOCATION"
+	JournalListItemTypeENVELOPETRANSFER JournalListItemType = "ENVELOPE_TRANSFER"
+	JournalListItemTypeEXPENSE          JournalListItemType = "EXPENSE"
+	JournalListItemTypeFXTRANSFER       JournalListItemType = "FX_TRANSFER"
+	JournalListItemTypeINCOME           JournalListItemType = "INCOME"
+	JournalListItemTypeOPENINGBALANCE   JournalListItemType = "OPENING_BALANCE"
+	JournalListItemTypeREVERSAL         JournalListItemType = "REVERSAL"
+)
+
+// Valid indicates whether the value is a known member of the JournalListItemType enum.
+func (e JournalListItemType) Valid() bool {
+	switch e {
+	case JournalListItemTypeACCOUNTTRANSFER:
+		return true
+	case JournalListItemTypeADJUSTMENT:
+		return true
+	case JournalListItemTypeALLOCATION:
+		return true
+	case JournalListItemTypeENVELOPETRANSFER:
+		return true
+	case JournalListItemTypeEXPENSE:
+		return true
+	case JournalListItemTypeFXTRANSFER:
+		return true
+	case JournalListItemTypeINCOME:
+		return true
+	case JournalListItemTypeOPENINGBALANCE:
+		return true
+	case JournalListItemTypeREVERSAL:
 		return true
 	default:
 		return false
@@ -450,6 +568,24 @@ func (e UpdateAccountParamsXClient) Valid() bool {
 	}
 }
 
+// Defines values for AdjustAccountParamsXClient.
+const (
+	AdjustAccountParamsXClientAndroid AdjustAccountParamsXClient = "android"
+	AdjustAccountParamsXClientWeb     AdjustAccountParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the AdjustAccountParamsXClient enum.
+func (e AdjustAccountParamsXClient) Valid() bool {
+	switch e {
+	case AdjustAccountParamsXClientAndroid:
+		return true
+	case AdjustAccountParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ArchiveAccountParamsXClient.
 const (
 	ArchiveAccountParamsXClientAndroid ArchiveAccountParamsXClient = "android"
@@ -612,6 +748,24 @@ func (e PostAuthRegisterParamsXClient) Valid() bool {
 	}
 }
 
+// Defines values for GetCurrentBudgetParamsXClient.
+const (
+	GetCurrentBudgetParamsXClientAndroid GetCurrentBudgetParamsXClient = "android"
+	GetCurrentBudgetParamsXClientWeb     GetCurrentBudgetParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the GetCurrentBudgetParamsXClient enum.
+func (e GetCurrentBudgetParamsXClient) Valid() bool {
+	switch e {
+	case GetCurrentBudgetParamsXClientAndroid:
+		return true
+	case GetCurrentBudgetParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListEnvelopesParamsXClient.
 const (
 	ListEnvelopesParamsXClientAndroid ListEnvelopesParamsXClient = "android"
@@ -738,6 +892,24 @@ func (e GetHealthReadyParamsXClient) Valid() bool {
 	}
 }
 
+// Defines values for ListJournalsParamsXClient.
+const (
+	ListJournalsParamsXClientAndroid ListJournalsParamsXClient = "android"
+	ListJournalsParamsXClientWeb     ListJournalsParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the ListJournalsParamsXClient enum.
+func (e ListJournalsParamsXClient) Valid() bool {
+	switch e {
+	case ListJournalsParamsXClientAndroid:
+		return true
+	case ListJournalsParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateExpenseParamsXClient.
 const (
 	CreateExpenseParamsXClientAndroid CreateExpenseParamsXClient = "android"
@@ -768,6 +940,78 @@ func (e CreateIncomeParamsXClient) Valid() bool {
 	case CreateIncomeParamsXClientAndroid:
 		return true
 	case CreateIncomeParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetJournalParamsXClient.
+const (
+	GetJournalParamsXClientAndroid GetJournalParamsXClient = "android"
+	GetJournalParamsXClientWeb     GetJournalParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the GetJournalParamsXClient enum.
+func (e GetJournalParamsXClient) Valid() bool {
+	switch e {
+	case GetJournalParamsXClientAndroid:
+		return true
+	case GetJournalParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateJournalParamsXClient.
+const (
+	UpdateJournalParamsXClientAndroid UpdateJournalParamsXClient = "android"
+	UpdateJournalParamsXClientWeb     UpdateJournalParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateJournalParamsXClient enum.
+func (e UpdateJournalParamsXClient) Valid() bool {
+	switch e {
+	case UpdateJournalParamsXClientAndroid:
+		return true
+	case UpdateJournalParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AmendJournalParamsXClient.
+const (
+	AmendJournalParamsXClientAndroid AmendJournalParamsXClient = "android"
+	AmendJournalParamsXClientWeb     AmendJournalParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the AmendJournalParamsXClient enum.
+func (e AmendJournalParamsXClient) Valid() bool {
+	switch e {
+	case AmendJournalParamsXClientAndroid:
+		return true
+	case AmendJournalParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReverseJournalParamsXClient.
+const (
+	ReverseJournalParamsXClientAndroid ReverseJournalParamsXClient = "android"
+	ReverseJournalParamsXClientWeb     ReverseJournalParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the ReverseJournalParamsXClient enum.
+func (e ReverseJournalParamsXClient) Valid() bool {
+	switch e {
+	case ReverseJournalParamsXClientAndroid:
+		return true
+	case ReverseJournalParamsXClientWeb:
 		return true
 	default:
 		return false
@@ -906,6 +1150,13 @@ type Account struct {
 	Version   int         `json:"version"`
 }
 
+// AccountAdjust defines model for AccountAdjust.
+type AccountAdjust struct {
+	// BalanceMinor What the account really holds.
+	BalanceMinor *int64  `json:"balanceMinor"`
+	Note         *string `json:"note,omitempty"`
+}
+
 // AccountBalance defines model for AccountBalance.
 type AccountBalance struct {
 	BalanceMinor int64              `json:"balanceMinor"`
@@ -982,8 +1233,41 @@ type AccountUpdate struct {
 	Version         *int64  `json:"version"`
 }
 
+// BudgetEnvelope defines model for BudgetEnvelope.
+type BudgetEnvelope struct {
+	Id         openapi_types.UUID `json:"id"`
+	Kind       EnvelopeKind       `json:"kind"`
+	LimitMinor *int64             `json:"limitMinor"`
+	Name       string             `json:"name"`
+
+	// OverspentCells Cells below zero.
+	OverspentCells         []OverspentCell `json:"overspentCells"`
+	RemainingMinor         *int64          `json:"remainingMinor"`
+	RequiredPerPeriodMinor *int64          `json:"requiredPerPeriodMinor"`
+	SpentMinor             int64           `json:"spentMinor"`
+
+	// TotalMinor Sum of its cells on budgeted, active accounts (BR-26).
+	TotalMinor int64 `json:"totalMinor"`
+
+	// Window Calendar days in the user's timezone, both included (BR-21, BR-23).
+	Window BudgetWindow `json:"window"`
+}
+
 // BudgetPeriod defines model for BudgetPeriod.
 type BudgetPeriod string
+
+// BudgetProjection defines model for BudgetProjection.
+type BudgetProjection struct {
+	// ExpectedLeftMinor Expected money left until payday (BR-31).
+	ExpectedLeftMinor int64 `json:"expectedLeftMinor"`
+}
+
+// BudgetWindow Calendar days in the user's timezone, both included (BR-21, BR-23).
+type BudgetWindow struct {
+	End    openapi_types.Date `json:"end"`
+	Period BudgetPeriod       `json:"period"`
+	Start  openapi_types.Date `json:"start"`
+}
 
 // Catalog defines model for Catalog.
 type Catalog struct {
@@ -1013,6 +1297,22 @@ type CellBalance struct {
 // Currency defines model for Currency.
 type Currency string
 
+// CurrentBudget defines model for CurrentBudget.
+type CurrentBudget struct {
+	Currency  Currency         `json:"currency"`
+	Envelopes []BudgetEnvelope `json:"envelopes"`
+
+	// FreeFundsTotalMinor Free Funds on budgeted, active accounts.
+	FreeFundsTotalMinor int64 `json:"freeFundsTotalMinor"`
+
+	// Period Calendar days in the user's timezone, both included (BR-21).
+	Period     IncomePeriod     `json:"period"`
+	Projection BudgetProjection `json:"projection"`
+
+	// SafeToSpendPerDayMinor Free Funds and the positive NEEDS and WANTS cells over the days left, today included (BR-46).
+	SafeToSpendPerDayMinor int64 `json:"safeToSpendPerDayMinor"`
+}
+
 // DeleteAccountRequest defines model for DeleteAccountRequest.
 type DeleteAccountRequest struct {
 	GoogleIdToken *string `json:"googleIdToken,omitempty"`
@@ -1040,12 +1340,24 @@ type Envelope struct {
 	Name string  `json:"name"`
 
 	// Overspent True when any cell is below zero.
-	Overspent   bool                `json:"overspent"`
-	SortOrder   int32               `json:"sortOrder"`
+	Overspent bool `json:"overspent"`
+
+	// RemainingMinor Limit minus spent, negative when over; null without a limit (BR-25).
+	RemainingMinor *int64 `json:"remainingMinor"`
+
+	// RequiredPerPeriodMinor To set aside each income period to reach the target; null without a target date (BR-29).
+	RequiredPerPeriodMinor *int64 `json:"requiredPerPeriodMinor"`
+	SortOrder              int32  `json:"sortOrder"`
+
+	// SpentMinor Expenses from this Budget in `window`, voided ones left out (BR-24).
+	SpentMinor  int64               `json:"spentMinor"`
 	TargetDate  *openapi_types.Date `json:"targetDate"`
 	TargetMinor *int64              `json:"targetMinor"`
 	Total       Money               `json:"total"`
 	Version     int                 `json:"version"`
+
+	// Window Calendar days in the user's timezone, both included (BR-21, BR-23).
+	Window BudgetWindow `json:"window"`
 }
 
 // EnvelopeCell defines model for EnvelopeCell.
@@ -1146,6 +1458,16 @@ type IncomeCreate struct {
 	OccurredAt time.Time `json:"occurredAt"`
 }
 
+// IncomePeriod Calendar days in the user's timezone, both included (BR-21).
+type IncomePeriod struct {
+	End       openapi_types.Date    `json:"end"`
+	Frequency IncomePeriodFrequency `json:"frequency"`
+	Start     openapi_types.Date    `json:"start"`
+}
+
+// IncomePeriodFrequency defines model for IncomePeriod.Frequency.
+type IncomePeriodFrequency string
+
 // Journal defines model for Journal.
 type Journal struct {
 	Id         openapi_types.UUID `json:"id"`
@@ -1157,6 +1479,83 @@ type Journal struct {
 
 // JournalType defines model for Journal.Type.
 type JournalType string
+
+// JournalAmend The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId, toAccountId and optionally fromEnvelopeId and toEnvelopeId. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
+type JournalAmend struct {
+	AccountId      *openapi_types.UUID `json:"accountId,omitempty"`
+	AmountMinor    int64               `json:"amountMinor"`
+	EnvelopeId     *openapi_types.UUID `json:"envelopeId,omitempty"`
+	FromAccountId  *openapi_types.UUID `json:"fromAccountId,omitempty"`
+	FromEnvelopeId *openapi_types.UUID `json:"fromEnvelopeId,omitempty"`
+	Note           *string             `json:"note,omitempty"`
+
+	// OccurredAt Between five years ago and five minutes from now.
+	OccurredAt   time.Time           `json:"occurredAt"`
+	ToAccountId  *openapi_types.UUID `json:"toAccountId,omitempty"`
+	ToEnvelopeId *openapi_types.UUID `json:"toEnvelopeId,omitempty"`
+}
+
+// JournalDetail A Journal plus its links to the corrections around it (FR-TXN-08).
+type JournalDetail struct {
+	// AmendedBy The journal that replaces this one.
+	AmendedBy *openapi_types.UUID `json:"amendedBy"`
+
+	// AmendsId The journal this one replaces.
+	AmendsId   *openapi_types.UUID `json:"amendsId"`
+	CreatedAt  time.Time           `json:"createdAt"`
+	Id         openapi_types.UUID  `json:"id"`
+	Note       *string             `json:"note"`
+	OccurredAt time.Time           `json:"occurredAt"`
+	Postings   []JournalPosting    `json:"postings"`
+
+	// ReversalOf On a REVERSAL, the journal it mirrors.
+	ReversalOf *openapi_types.UUID `json:"reversalOf"`
+
+	// ReversedAt Set once, when the journal is voided or amended.
+	ReversedAt *time.Time `json:"reversedAt"`
+
+	// ReversedBy The REVERSAL that mirrors this journal.
+	ReversedBy *openapi_types.UUID `json:"reversedBy"`
+	Type       JournalDetailType   `json:"type"`
+}
+
+// JournalDetailType defines model for JournalDetail.Type.
+type JournalDetailType string
+
+// JournalList defines model for JournalList.
+type JournalList struct {
+	Items []JournalListItem `json:"items"`
+
+	// NextCursor Null on the last page.
+	NextCursor *string `json:"nextCursor"`
+}
+
+// JournalListItem defines model for JournalListItem.
+type JournalListItem struct {
+	Id         openapi_types.UUID `json:"id"`
+	Note       *string            `json:"note"`
+	OccurredAt time.Time          `json:"occurredAt"`
+
+	// OriginalAmountMinor On the newest journal of an amend chain, the amount of the first one (BR-07), positive.
+	OriginalAmountMinor *int64 `json:"originalAmountMinor"`
+
+	// OriginalCurrency Currency of `originalAmountMinor`; null with it.
+	OriginalCurrency *string          `json:"originalCurrency"`
+	Postings         []JournalPosting `json:"postings"`
+
+	// ReversalOf On a REVERSAL, the journal it mirrors.
+	ReversalOf *openapi_types.UUID `json:"reversalOf"`
+
+	// ReversedAt Set when the journal was voided.
+	ReversedAt *time.Time `json:"reversedAt"`
+
+	// RunningBalanceMinor Balance of the `accountId` account (a Wallet with its Pockets) after this journal; null without `accountId`.
+	RunningBalanceMinor *int64              `json:"runningBalanceMinor"`
+	Type                JournalListItemType `json:"type"`
+}
+
+// JournalListItemType defines model for JournalListItem.Type.
+type JournalListItemType string
 
 // JournalPosting defines model for JournalPosting.
 type JournalPosting struct {
@@ -1181,6 +1580,12 @@ type JournalResult struct {
 
 // JournalResultWarnings defines model for JournalResult.Warnings.
 type JournalResultWarnings string
+
+// JournalUpdate defines model for JournalUpdate.
+type JournalUpdate struct {
+	// Note Trimmed, 140 characters at most; null or empty clears it.
+	Note json.RawMessage `json:"note"`
+}
 
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
@@ -1327,6 +1732,12 @@ type OnboardingResult struct {
 	IsOnboarded bool            `json:"isOnboarded"`
 }
 
+// OverspentCell defines model for OverspentCell.
+type OverspentCell struct {
+	AccountId    openapi_types.UUID `json:"accountId"`
+	BalanceMinor int64              `json:"balanceMinor"`
+}
+
 // PasswordChangeRequest defines model for PasswordChangeRequest.
 type PasswordChangeRequest struct {
 	CurrentPassword *string `json:"currentPassword,omitempty"`
@@ -1411,6 +1822,9 @@ type EnvelopeId = openapi_types.UUID
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
+// JournalId defines model for JournalId.
+type JournalId = openapi_types.UUID
+
 // XClient defines model for XClient.
 type XClient string
 
@@ -1457,6 +1871,18 @@ type UpdateAccountParams struct {
 
 // UpdateAccountParamsXClient defines parameters for UpdateAccount.
 type UpdateAccountParamsXClient string
+
+// AdjustAccountParams defines parameters for AdjustAccount.
+type AdjustAccountParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *AdjustAccountParamsXClient `json:"X-Client,omitempty"`
+
+	// IdempotencyKey UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by every endpoint that creates a journal. Declared optional here because the server answers a missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key). The same key with the same request replays the first response for 24 hours; the same key with another request is 422 IDEMPOTENCY_KEY_REUSED.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// AdjustAccountParamsXClient defines parameters for AdjustAccount.
+type AdjustAccountParamsXClient string
 
 // ArchiveAccountParams defines parameters for ArchiveAccount.
 type ArchiveAccountParams struct {
@@ -1539,6 +1965,15 @@ type PostAuthRegisterParams struct {
 // PostAuthRegisterParamsXClient defines parameters for PostAuthRegister.
 type PostAuthRegisterParamsXClient string
 
+// GetCurrentBudgetParams defines parameters for GetCurrentBudget.
+type GetCurrentBudgetParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *GetCurrentBudgetParamsXClient `json:"X-Client,omitempty"`
+}
+
+// GetCurrentBudgetParamsXClient defines parameters for GetCurrentBudget.
+type GetCurrentBudgetParamsXClient string
+
 // ListEnvelopesParams defines parameters for ListEnvelopes.
 type ListEnvelopesParams struct {
 	IncludeArchived *bool `form:"includeArchived,omitempty" json:"includeArchived,omitempty"`
@@ -1604,6 +2039,34 @@ type GetHealthReadyParams struct {
 // GetHealthReadyParamsXClient defines parameters for GetHealthReady.
 type GetHealthReadyParamsXClient string
 
+// ListJournalsParams defines parameters for ListJournals.
+type ListJournalsParams struct {
+	AccountId  *openapi_types.UUID `form:"accountId,omitempty" json:"accountId,omitempty"`
+	EnvelopeId *openapi_types.UUID `form:"envelopeId,omitempty" json:"envelopeId,omitempty"`
+
+	// Type A journal type, as `Journal.type`; another value is 400 VALIDATION_FAILED.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// From First day of `occurredAt` in the user's timezone, inclusive.
+	From *openapi_types.Date `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Last day of `occurredAt` in the user's timezone, inclusive; not before `from`.
+	To *openapi_types.Date `form:"to,omitempty" json:"to,omitempty"`
+
+	// Q Text contained in the note, ignoring case.
+	Q     *string `form:"q,omitempty" json:"q,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor `nextCursor` of the previous page; opaque.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *ListJournalsParamsXClient `json:"X-Client,omitempty"`
+}
+
+// ListJournalsParamsXClient defines parameters for ListJournals.
+type ListJournalsParamsXClient string
+
 // CreateExpenseParams defines parameters for CreateExpense.
 type CreateExpenseParams struct {
 	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
@@ -1627,6 +2090,48 @@ type CreateIncomeParams struct {
 
 // CreateIncomeParamsXClient defines parameters for CreateIncome.
 type CreateIncomeParamsXClient string
+
+// GetJournalParams defines parameters for GetJournal.
+type GetJournalParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *GetJournalParamsXClient `json:"X-Client,omitempty"`
+}
+
+// GetJournalParamsXClient defines parameters for GetJournal.
+type GetJournalParamsXClient string
+
+// UpdateJournalParams defines parameters for UpdateJournal.
+type UpdateJournalParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *UpdateJournalParamsXClient `json:"X-Client,omitempty"`
+}
+
+// UpdateJournalParamsXClient defines parameters for UpdateJournal.
+type UpdateJournalParamsXClient string
+
+// AmendJournalParams defines parameters for AmendJournal.
+type AmendJournalParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *AmendJournalParamsXClient `json:"X-Client,omitempty"`
+
+	// IdempotencyKey UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by every endpoint that creates a journal. Declared optional here because the server answers a missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key). The same key with the same request replays the first response for 24 hours; the same key with another request is 422 IDEMPOTENCY_KEY_REUSED.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// AmendJournalParamsXClient defines parameters for AmendJournal.
+type AmendJournalParamsXClient string
+
+// ReverseJournalParams defines parameters for ReverseJournal.
+type ReverseJournalParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *ReverseJournalParamsXClient `json:"X-Client,omitempty"`
+
+	// IdempotencyKey UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by every endpoint that creates a journal. Declared optional here because the server answers a missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key). The same key with the same request replays the first response for 24 hours; the same key with another request is 422 IDEMPOTENCY_KEY_REUSED.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// ReverseJournalParamsXClient defines parameters for ReverseJournal.
+type ReverseJournalParamsXClient string
 
 // DeleteMeParams defines parameters for DeleteMe.
 type DeleteMeParams struct {
@@ -1697,6 +2202,9 @@ type CreateAccountJSONRequestBody = AccountCreate
 // UpdateAccountJSONRequestBody defines body for UpdateAccount for application/json ContentType.
 type UpdateAccountJSONRequestBody = AccountUpdate
 
+// AdjustAccountJSONRequestBody defines body for AdjustAccount for application/json ContentType.
+type AdjustAccountJSONRequestBody = AccountAdjust
+
 // PostAuthGoogleJSONRequestBody defines body for PostAuthGoogle for application/json ContentType.
 type PostAuthGoogleJSONRequestBody = GoogleRequest
 
@@ -1733,6 +2241,12 @@ type CreateExpenseJSONRequestBody = ExpenseCreate
 // CreateIncomeJSONRequestBody defines body for CreateIncome for application/json ContentType.
 type CreateIncomeJSONRequestBody = IncomeCreate
 
+// UpdateJournalJSONRequestBody defines body for UpdateJournal for application/json ContentType.
+type UpdateJournalJSONRequestBody = JournalUpdate
+
+// AmendJournalJSONRequestBody defines body for AmendJournal for application/json ContentType.
+type AmendJournalJSONRequestBody = JournalAmend
+
 // DeleteMeJSONRequestBody defines body for DeleteMe for application/json ContentType.
 type DeleteMeJSONRequestBody = DeleteAccountRequest
 
@@ -1762,6 +2276,9 @@ type ServerInterface interface {
 	// UpdateAccount Update account metadata
 	// (PATCH /accounts/{id})
 	UpdateAccount(c *gin.Context, id AccountId, params UpdateAccountParams)
+	// AdjustAccount Adjust a balance to the real one
+	// (POST /accounts/{id}/adjust)
+	AdjustAccount(c *gin.Context, id AccountId, params AdjustAccountParams)
 	// ArchiveAccount Archive an account (a Wallet archives its Pockets too)
 	// (POST /accounts/{id}/archive)
 	ArchiveAccount(c *gin.Context, id AccountId, params ArchiveAccountParams)
@@ -1795,6 +2312,9 @@ type ServerInterface interface {
 	// PostAuthRegister Register with email and password
 	// (POST /auth/register)
 	PostAuthRegister(c *gin.Context, params PostAuthRegisterParams)
+	// GetCurrentBudget The current income period with every Budget
+	// (GET /budget/current)
+	GetCurrentBudget(c *gin.Context, params GetCurrentBudgetParams)
 	// ListEnvelopes List Budgets with their totals, Free Funds first
 	// (GET /envelopes)
 	ListEnvelopes(c *gin.Context, params ListEnvelopesParams)
@@ -1816,12 +2336,27 @@ type ServerInterface interface {
 	// GetHealthReady Database reachable
 	// (GET /health/ready)
 	GetHealthReady(c *gin.Context, params GetHealthReadyParams)
+	// ListJournals History, newest first
+	// (GET /journals)
+	ListJournals(c *gin.Context, params ListJournalsParams)
 	// CreateExpense Record an expense
 	// (POST /journals/expense)
 	CreateExpense(c *gin.Context, params CreateExpenseParams)
 	// CreateIncome Record income
 	// (POST /journals/income)
 	CreateIncome(c *gin.Context, params CreateIncomeParams)
+	// GetJournal One journal with its postings and correction links
+	// (GET /journals/{id})
+	GetJournal(c *gin.Context, id JournalId, params GetJournalParams)
+	// UpdateJournal Edit the note of a journal
+	// (PATCH /journals/{id})
+	UpdateJournal(c *gin.Context, id JournalId, params UpdateJournalParams)
+	// AmendJournal Edit a journal
+	// (POST /journals/{id}/amend)
+	AmendJournal(c *gin.Context, id JournalId, params AmendJournalParams)
+	// ReverseJournal Void a journal
+	// (POST /journals/{id}/reverse)
+	ReverseJournal(c *gin.Context, id JournalId, params ReverseJournalParams)
 	// DeleteMe Delete the account and all its data
 	// (DELETE /me)
 	DeleteMe(c *gin.Context, params DeleteMeParams)
@@ -2054,6 +2589,74 @@ func (siw *ServerInterfaceWrapper) UpdateAccount(c *gin.Context) {
 	}
 
 	siw.Handler.UpdateAccount(c, id, params)
+}
+
+// AdjustAccount operation middleware
+func (siw *ServerInterfaceWrapper) AdjustAccount(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id AccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdjustAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient AdjustAccountParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AdjustAccount(c, id, params)
 }
 
 // ArchiveAccount operation middleware
@@ -2469,6 +3072,46 @@ func (siw *ServerInterfaceWrapper) PostAuthRegister(c *gin.Context) {
 	siw.Handler.PostAuthRegister(c, params)
 }
 
+// GetCurrentBudget operation middleware
+func (siw *ServerInterfaceWrapper) GetCurrentBudget(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCurrentBudgetParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient GetCurrentBudgetParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetCurrentBudget(c, params)
+}
+
 // ListEnvelopes operation middleware
 func (siw *ServerInterfaceWrapper) ListEnvelopes(c *gin.Context) {
 
@@ -2784,6 +3427,110 @@ func (siw *ServerInterfaceWrapper) GetHealthReady(c *gin.Context) {
 	siw.Handler.GetHealthReady(c, params)
 }
 
+// ListJournals operation middleware
+func (siw *ServerInterfaceWrapper) ListJournals(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListJournalsParams
+
+	// ------------- Optional query parameter "accountId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "accountId", c.Request.URL.Query(), &params.AccountId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter accountId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "envelopeId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "envelopeId", c.Request.URL.Query(), &params.EnvelopeId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter envelopeId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", c.Request.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter type: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", c.Request.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter q: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", c.Request.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient ListJournalsParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListJournals(c, params)
+}
+
 // CreateExpense operation middleware
 func (siw *ServerInterfaceWrapper) CreateExpense(c *gin.Context) {
 
@@ -2900,6 +3647,240 @@ func (siw *ServerInterfaceWrapper) CreateIncome(c *gin.Context) {
 	}
 
 	siw.Handler.CreateIncome(c, params)
+}
+
+// GetJournal operation middleware
+func (siw *ServerInterfaceWrapper) GetJournal(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id JournalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetJournalParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient GetJournalParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetJournal(c, id, params)
+}
+
+// UpdateJournal operation middleware
+func (siw *ServerInterfaceWrapper) UpdateJournal(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id JournalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateJournalParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient UpdateJournalParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateJournal(c, id, params)
+}
+
+// AmendJournal operation middleware
+func (siw *ServerInterfaceWrapper) AmendJournal(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id JournalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AmendJournalParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient AmendJournalParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AmendJournal(c, id, params)
+}
+
+// ReverseJournal operation middleware
+func (siw *ServerInterfaceWrapper) ReverseJournal(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id JournalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReverseJournalParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient ReverseJournalParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ReverseJournal(c, id, params)
 }
 
 // DeleteMe operation middleware
@@ -3249,12 +4230,19 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/accounts", wrapper.CreateAccount)
 	router.GET(options.BaseURL+"/accounts/:id", wrapper.GetAccount)
 	router.PATCH(options.BaseURL+"/accounts/:id", wrapper.UpdateAccount)
+	router.POST(options.BaseURL+"/accounts/:id/adjust", wrapper.AdjustAccount)
 	router.POST(options.BaseURL+"/accounts/:id/archive", wrapper.ArchiveAccount)
 	router.GET(options.BaseURL+"/envelopes", wrapper.ListEnvelopes)
 	router.POST(options.BaseURL+"/envelopes", wrapper.CreateEnvelope)
 	router.GET(options.BaseURL+"/envelopes/:id", wrapper.GetEnvelope)
 	router.PATCH(options.BaseURL+"/envelopes/:id", wrapper.UpdateEnvelope)
 	router.POST(options.BaseURL+"/envelopes/:id/archive", wrapper.ArchiveEnvelope)
+	router.GET(options.BaseURL+"/budget/current", wrapper.GetCurrentBudget)
+	router.GET(options.BaseURL+"/journals", wrapper.ListJournals)
+	router.GET(options.BaseURL+"/journals/:id", wrapper.GetJournal)
+	router.PATCH(options.BaseURL+"/journals/:id", wrapper.UpdateJournal)
+	router.POST(options.BaseURL+"/journals/:id/reverse", wrapper.ReverseJournal)
+	router.POST(options.BaseURL+"/journals/:id/amend", wrapper.AmendJournal)
 	router.POST(options.BaseURL+"/journals/income", wrapper.CreateIncome)
 	router.POST(options.BaseURL+"/journals/expense", wrapper.CreateExpense)
 	router.POST(options.BaseURL+"/transfers/envelope", wrapper.CreateEnvelopeTransfer)
@@ -3922,6 +4910,251 @@ func (response UpdateAccount409ApplicationProblemPlusJSONResponse) VisitUpdateAc
 		}
 	}
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdjustAccountRequestObject struct {
+	Id     AccountId `json:"id"`
+	Params AdjustAccountParams
+	Body   *AdjustAccountJSONRequestBody
+}
+
+type AdjustAccountResponseObject interface {
+	VisitAdjustAccountResponse(w http.ResponseWriter) error
+}
+
+type AdjustAccount201ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AdjustAccount201JSONResponse struct {
+	Body    TransferResult
+	Headers AdjustAccount201ResponseHeaders
+}
+
+func (response AdjustAccount201JSONResponse) VisitAdjustAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdjustAccount400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AdjustAccount400ApplicationProblemPlusJSONResponse) VisitAdjustAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdjustAccount401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AdjustAccount401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AdjustAccount401ResponseHeaders
+}
+
+func (response AdjustAccount401ApplicationProblemPlusJSONResponse) VisitAdjustAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdjustAccount403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AdjustAccount403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AdjustAccount403ResponseHeaders
+}
+
+func (response AdjustAccount403ApplicationProblemPlusJSONResponse) VisitAdjustAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdjustAccount404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AdjustAccount404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AdjustAccount404ResponseHeaders
+}
+
+func (response AdjustAccount404ApplicationProblemPlusJSONResponse) VisitAdjustAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdjustAccount409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AdjustAccount409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AdjustAccount409ResponseHeaders
+}
+
+func (response AdjustAccount409ApplicationProblemPlusJSONResponse) VisitAdjustAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdjustAccount422ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AdjustAccount422ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AdjustAccount422ResponseHeaders
+}
+
+func (response AdjustAccount422ApplicationProblemPlusJSONResponse) VisitAdjustAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdjustAccount428ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AdjustAccount428ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AdjustAccount428ResponseHeaders
+}
+
+func (response AdjustAccount428ApplicationProblemPlusJSONResponse) VisitAdjustAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -5036,6 +6269,99 @@ func (response PostAuthRegister409ApplicationProblemPlusJSONResponse) VisitPostA
 	return err
 }
 
+type GetCurrentBudgetRequestObject struct {
+	Params GetCurrentBudgetParams
+}
+
+type GetCurrentBudgetResponseObject interface {
+	VisitGetCurrentBudgetResponse(w http.ResponseWriter) error
+}
+
+type GetCurrentBudget200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetCurrentBudget200JSONResponse struct {
+	Body    CurrentBudget
+	Headers GetCurrentBudget200ResponseHeaders
+}
+
+func (response GetCurrentBudget200JSONResponse) VisitGetCurrentBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCurrentBudget401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetCurrentBudget401ApplicationProblemPlusJSONResponse) VisitGetCurrentBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCurrentBudget403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetCurrentBudget403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetCurrentBudget403ResponseHeaders
+}
+
+func (response GetCurrentBudget403ApplicationProblemPlusJSONResponse) VisitGetCurrentBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListEnvelopesRequestObject struct {
 	Params ListEnvelopesParams
 }
@@ -5839,6 +7165,159 @@ func (response GetHealthReady503ApplicationProblemPlusJSONResponse) VisitGetHeal
 	return err
 }
 
+type ListJournalsRequestObject struct {
+	Params ListJournalsParams
+}
+
+type ListJournalsResponseObject interface {
+	VisitListJournalsResponse(w http.ResponseWriter) error
+}
+
+type ListJournals200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ListJournals200JSONResponse struct {
+	Body    JournalList
+	Headers ListJournals200ResponseHeaders
+}
+
+func (response ListJournals200JSONResponse) VisitListJournalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListJournals400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListJournals400ApplicationProblemPlusJSONResponse) VisitListJournalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListJournals401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ListJournals401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ListJournals401ResponseHeaders
+}
+
+func (response ListJournals401ApplicationProblemPlusJSONResponse) VisitListJournalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListJournals403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ListJournals403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ListJournals403ResponseHeaders
+}
+
+func (response ListJournals403ApplicationProblemPlusJSONResponse) VisitListJournalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListJournals404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ListJournals404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ListJournals404ResponseHeaders
+}
+
+func (response ListJournals404ApplicationProblemPlusJSONResponse) VisitListJournalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateExpenseRequestObject struct {
 	Params CreateExpenseParams
 	Body   *CreateExpenseJSONRequestBody
@@ -6307,6 +7786,804 @@ type CreateIncome428ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateIncome428ApplicationProblemPlusJSONResponse) VisitCreateIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetJournalRequestObject struct {
+	Id     JournalId `json:"id"`
+	Params GetJournalParams
+}
+
+type GetJournalResponseObject interface {
+	VisitGetJournalResponse(w http.ResponseWriter) error
+}
+
+type GetJournal200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetJournal200JSONResponse struct {
+	Body    JournalDetail
+	Headers GetJournal200ResponseHeaders
+}
+
+func (response GetJournal200JSONResponse) VisitGetJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetJournal400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetJournal400ApplicationProblemPlusJSONResponse) VisitGetJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetJournal401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetJournal401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetJournal401ResponseHeaders
+}
+
+func (response GetJournal401ApplicationProblemPlusJSONResponse) VisitGetJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetJournal403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetJournal403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetJournal403ResponseHeaders
+}
+
+func (response GetJournal403ApplicationProblemPlusJSONResponse) VisitGetJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetJournal404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetJournal404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetJournal404ResponseHeaders
+}
+
+func (response GetJournal404ApplicationProblemPlusJSONResponse) VisitGetJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateJournalRequestObject struct {
+	Id     JournalId `json:"id"`
+	Params UpdateJournalParams
+	Body   *UpdateJournalJSONRequestBody
+}
+
+type UpdateJournalResponseObject interface {
+	VisitUpdateJournalResponse(w http.ResponseWriter) error
+}
+
+type UpdateJournal200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type UpdateJournal200JSONResponse struct {
+	Body    JournalDetail
+	Headers UpdateJournal200ResponseHeaders
+}
+
+func (response UpdateJournal200JSONResponse) VisitUpdateJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateJournal400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateJournal400ApplicationProblemPlusJSONResponse) VisitUpdateJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateJournal401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type UpdateJournal401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers UpdateJournal401ResponseHeaders
+}
+
+func (response UpdateJournal401ApplicationProblemPlusJSONResponse) VisitUpdateJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateJournal403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type UpdateJournal403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers UpdateJournal403ResponseHeaders
+}
+
+func (response UpdateJournal403ApplicationProblemPlusJSONResponse) VisitUpdateJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateJournal404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type UpdateJournal404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers UpdateJournal404ResponseHeaders
+}
+
+func (response UpdateJournal404ApplicationProblemPlusJSONResponse) VisitUpdateJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AmendJournalRequestObject struct {
+	Id     JournalId `json:"id"`
+	Params AmendJournalParams
+	Body   *AmendJournalJSONRequestBody
+}
+
+type AmendJournalResponseObject interface {
+	VisitAmendJournalResponse(w http.ResponseWriter) error
+}
+
+type AmendJournal201ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AmendJournal201JSONResponse struct {
+	Body    TransferResult
+	Headers AmendJournal201ResponseHeaders
+}
+
+func (response AmendJournal201JSONResponse) VisitAmendJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AmendJournal400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AmendJournal400ApplicationProblemPlusJSONResponse) VisitAmendJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AmendJournal401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AmendJournal401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AmendJournal401ResponseHeaders
+}
+
+func (response AmendJournal401ApplicationProblemPlusJSONResponse) VisitAmendJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AmendJournal403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AmendJournal403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AmendJournal403ResponseHeaders
+}
+
+func (response AmendJournal403ApplicationProblemPlusJSONResponse) VisitAmendJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AmendJournal404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AmendJournal404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AmendJournal404ResponseHeaders
+}
+
+func (response AmendJournal404ApplicationProblemPlusJSONResponse) VisitAmendJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AmendJournal409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AmendJournal409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AmendJournal409ResponseHeaders
+}
+
+func (response AmendJournal409ApplicationProblemPlusJSONResponse) VisitAmendJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AmendJournal422ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AmendJournal422ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AmendJournal422ResponseHeaders
+}
+
+func (response AmendJournal422ApplicationProblemPlusJSONResponse) VisitAmendJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AmendJournal428ResponseHeaders struct {
+	XRequestId *string
+}
+
+type AmendJournal428ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers AmendJournal428ResponseHeaders
+}
+
+func (response AmendJournal428ApplicationProblemPlusJSONResponse) VisitAmendJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseJournalRequestObject struct {
+	Id     JournalId `json:"id"`
+	Params ReverseJournalParams
+}
+
+type ReverseJournalResponseObject interface {
+	VisitReverseJournalResponse(w http.ResponseWriter) error
+}
+
+type ReverseJournal201ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ReverseJournal201JSONResponse struct {
+	Body    TransferResult
+	Headers ReverseJournal201ResponseHeaders
+}
+
+func (response ReverseJournal201JSONResponse) VisitReverseJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseJournal400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ReverseJournal400ApplicationProblemPlusJSONResponse) VisitReverseJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseJournal401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ReverseJournal401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ReverseJournal401ResponseHeaders
+}
+
+func (response ReverseJournal401ApplicationProblemPlusJSONResponse) VisitReverseJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseJournal403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ReverseJournal403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ReverseJournal403ResponseHeaders
+}
+
+func (response ReverseJournal403ApplicationProblemPlusJSONResponse) VisitReverseJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseJournal404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ReverseJournal404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ReverseJournal404ResponseHeaders
+}
+
+func (response ReverseJournal404ApplicationProblemPlusJSONResponse) VisitReverseJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseJournal409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ReverseJournal409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ReverseJournal409ResponseHeaders
+}
+
+func (response ReverseJournal409ApplicationProblemPlusJSONResponse) VisitReverseJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseJournal422ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ReverseJournal422ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ReverseJournal422ResponseHeaders
+}
+
+func (response ReverseJournal422ApplicationProblemPlusJSONResponse) VisitReverseJournalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseJournal428ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ReverseJournal428ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ReverseJournal428ResponseHeaders
+}
+
+func (response ReverseJournal428ApplicationProblemPlusJSONResponse) VisitReverseJournalResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -7326,6 +9603,9 @@ type StrictServerInterface interface {
 	// UpdateAccount Update account metadata
 	// (PATCH /accounts/{id})
 	UpdateAccount(ctx context.Context, request UpdateAccountRequestObject) (UpdateAccountResponseObject, error)
+	// AdjustAccount Adjust a balance to the real one
+	// (POST /accounts/{id}/adjust)
+	AdjustAccount(ctx context.Context, request AdjustAccountRequestObject) (AdjustAccountResponseObject, error)
 	// ArchiveAccount Archive an account (a Wallet archives its Pockets too)
 	// (POST /accounts/{id}/archive)
 	ArchiveAccount(ctx context.Context, request ArchiveAccountRequestObject) (ArchiveAccountResponseObject, error)
@@ -7359,6 +9639,9 @@ type StrictServerInterface interface {
 	// PostAuthRegister Register with email and password
 	// (POST /auth/register)
 	PostAuthRegister(ctx context.Context, request PostAuthRegisterRequestObject) (PostAuthRegisterResponseObject, error)
+	// GetCurrentBudget The current income period with every Budget
+	// (GET /budget/current)
+	GetCurrentBudget(ctx context.Context, request GetCurrentBudgetRequestObject) (GetCurrentBudgetResponseObject, error)
 	// ListEnvelopes List Budgets with their totals, Free Funds first
 	// (GET /envelopes)
 	ListEnvelopes(ctx context.Context, request ListEnvelopesRequestObject) (ListEnvelopesResponseObject, error)
@@ -7380,12 +9663,27 @@ type StrictServerInterface interface {
 	// GetHealthReady Database reachable
 	// (GET /health/ready)
 	GetHealthReady(ctx context.Context, request GetHealthReadyRequestObject) (GetHealthReadyResponseObject, error)
+	// ListJournals History, newest first
+	// (GET /journals)
+	ListJournals(ctx context.Context, request ListJournalsRequestObject) (ListJournalsResponseObject, error)
 	// CreateExpense Record an expense
 	// (POST /journals/expense)
 	CreateExpense(ctx context.Context, request CreateExpenseRequestObject) (CreateExpenseResponseObject, error)
 	// CreateIncome Record income
 	// (POST /journals/income)
 	CreateIncome(ctx context.Context, request CreateIncomeRequestObject) (CreateIncomeResponseObject, error)
+	// GetJournal One journal with its postings and correction links
+	// (GET /journals/{id})
+	GetJournal(ctx context.Context, request GetJournalRequestObject) (GetJournalResponseObject, error)
+	// UpdateJournal Edit the note of a journal
+	// (PATCH /journals/{id})
+	UpdateJournal(ctx context.Context, request UpdateJournalRequestObject) (UpdateJournalResponseObject, error)
+	// AmendJournal Edit a journal
+	// (POST /journals/{id}/amend)
+	AmendJournal(ctx context.Context, request AmendJournalRequestObject) (AmendJournalResponseObject, error)
+	// ReverseJournal Void a journal
+	// (POST /journals/{id}/reverse)
+	ReverseJournal(ctx context.Context, request ReverseJournalRequestObject) (ReverseJournalResponseObject, error)
 	// DeleteMe Delete the account and all its data
 	// (DELETE /me)
 	DeleteMe(ctx context.Context, request DeleteMeRequestObject) (DeleteMeResponseObject, error)
@@ -7601,6 +9899,51 @@ func (sh *strictHandler) UpdateAccount(ctx *gin.Context, id AccountId, params Up
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(UpdateAccountResponseObject); ok {
 		if err := validResponse.VisitUpdateAccountResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdjustAccount operation middleware
+func (sh *strictHandler) AdjustAccount(ctx *gin.Context, id AccountId, params AdjustAccountParams) {
+	var request AdjustAccountRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body AdjustAccountJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.AdjustAccount(ctx, request.(AdjustAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdjustAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(AdjustAccountResponseObject); ok {
+		if err := validResponse.VisitAdjustAccountResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -8041,6 +10384,32 @@ func (sh *strictHandler) PostAuthRegister(ctx *gin.Context, params PostAuthRegis
 	}
 }
 
+// GetCurrentBudget operation middleware
+func (sh *strictHandler) GetCurrentBudget(ctx *gin.Context, params GetCurrentBudgetParams) {
+	var request GetCurrentBudgetRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetCurrentBudget(ctx, request.(GetCurrentBudgetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCurrentBudget")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetCurrentBudgetResponseObject); ok {
+		if err := validResponse.VisitGetCurrentBudgetResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListEnvelopes operation middleware
 func (sh *strictHandler) ListEnvelopes(ctx *gin.Context, params ListEnvelopesParams) {
 	var request ListEnvelopesRequestObject
@@ -8262,6 +10631,32 @@ func (sh *strictHandler) GetHealthReady(ctx *gin.Context, params GetHealthReadyP
 	}
 }
 
+// ListJournals operation middleware
+func (sh *strictHandler) ListJournals(ctx *gin.Context, params ListJournalsParams) {
+	var request ListJournalsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListJournals(ctx, request.(ListJournalsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListJournals")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListJournalsResponseObject); ok {
+		if err := validResponse.VisitListJournalsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // CreateExpense operation middleware
 func (sh *strictHandler) CreateExpense(ctx *gin.Context, params CreateExpenseParams) {
 	var request CreateExpenseRequestObject
@@ -8343,6 +10738,150 @@ func (sh *strictHandler) CreateIncome(ctx *gin.Context, params CreateIncomeParam
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(CreateIncomeResponseObject); ok {
 		if err := validResponse.VisitCreateIncomeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetJournal operation middleware
+func (sh *strictHandler) GetJournal(ctx *gin.Context, id JournalId, params GetJournalParams) {
+	var request GetJournalRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetJournal(ctx, request.(GetJournalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetJournal")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetJournalResponseObject); ok {
+		if err := validResponse.VisitGetJournalResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateJournal operation middleware
+func (sh *strictHandler) UpdateJournal(ctx *gin.Context, id JournalId, params UpdateJournalParams) {
+	var request UpdateJournalRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body UpdateJournalJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.UpdateJournal(ctx, request.(UpdateJournalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateJournal")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateJournalResponseObject); ok {
+		if err := validResponse.VisitUpdateJournalResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AmendJournal operation middleware
+func (sh *strictHandler) AmendJournal(ctx *gin.Context, id JournalId, params AmendJournalParams) {
+	var request AmendJournalRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body AmendJournalJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.AmendJournal(ctx, request.(AmendJournalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AmendJournal")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(AmendJournalResponseObject); ok {
+		if err := validResponse.VisitAmendJournalResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReverseJournal operation middleware
+func (sh *strictHandler) ReverseJournal(ctx *gin.Context, id JournalId, params ReverseJournalParams) {
+	var request ReverseJournalRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ReverseJournal(ctx, request.(ReverseJournalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReverseJournal")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ReverseJournalResponseObject); ok {
+		if err := validResponse.VisitReverseJournalResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -8601,132 +11140,175 @@ func (sh *strictHandler) CreateEnvelopeTransfer(ctx *gin.Context, params CreateE
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"7H15c9u4lu9XOcX3qq79hpad5c6dxDV/KLaS1sSW/CSnc7vaKQsmjyW0KUANQHa7u/zdp7BxESFK8pKt",
-	"k78ckcRycHb8cPBXlPDpjDNkSkav/4omSFIU5s8BKnHbvlQo9P9SlImgM0U5i15HQ0w4SyXMmaIZqAlC",
-	"klFkCqbkFoT+sBXFkUwmOCX66ylldDqfRq/34kjdzjB6HVGmcIwiuruLoyGqA86vKNZ7+ogXwFl224Ih",
-	"KglcQJIhEdJ0OpJ0Optn5wIvBcrJCBLTyj5cCH4jUUiYEJZmCFRVx+PGIJWgbGyG8O8B/j5HqbppfQzu",
-	"EdAUpJ7kxW15ylzAGBkKojD1jySKaxTNfd7F0YwIMkXlCN5OEj5nbgRUdzwjahLFESNTQ7E0iiOBv8+p",
-	"wDR6rcQcy+1fcjElKnodzefmzfocO+waMz7Dp+uhm+J0xhWy5PY93tYp+eFD97BMu2TCuUQJMxQg5xdT",
-	"KiXlDAhLQeBcP7mZIAOqDFNRlPrPrfbhYGdvb+9f2y0YuMFqwuM1iltAls44ZQrUhChIBBKFEgj8xueC",
-	"kawFh5hkRH/CzahIBhMUCBeYkLnE0vIBYfJGMxEBMzA2hiu8hRuqJvDy+X9B97BzfNI/7fQOfjl/3/nl",
-	"fND5/x+6g86hGT6BKck0wXRHDN1Xe3uwdUkxS6FEqZ33eLvdglPdMZli0YnyvwjHgAJnGbm1vH9JhflF",
-	"zjiTCJdcwPOXMOFzIfdB1doijKsJirwpKuHl8+eBOXwYdg414xr2sOqgYJCFUa+SqQOzygGhntBkAmQ2",
-	"0/KU2vn4gW3JGSbwqvVsuwXt2UwCyW70nPWbQNU+zAS/0CvKUkjmIjMqh0+pckIeHPe/d9xQygNGpjXS",
-	"r9ENXkRxRFgqOE2jT/HymQxy0bjvjA4xoalla4HuLaO7QPErZKAEucZMrjOR5XK69sTu4sgzkNFAJ4Jf",
-	"ZDjVfyacKbd2ZDbLaEL0THdn9o3/+E3qaf9V6vT/CryMXkf/Z7cwKLv2qdz17Zoeq4TrCMEFEAmDtwfw",
-	"6uU//wWuC0hREZrJKC4bpX/vOGW8002X9epe3y2p9DtrZYx2aZjdZrPy7QVm5R6BVERos8AFCK60hahO",
-	"Z4hqp7B8TZMpTORd/AAq3Hk+KVsc/edM8BkKRS0jXJCMsARXUeCYM7zVA0owy2RdKvosuwXO4F3nFHaJ",
-	"7Uzu/kXTu31AZ4xgqhsBykBNqAT3lqbYCU+u0Mq0wqlcNRg3mQPMsugu53UiBLFD5BkXAT0VR9ZGpG1V",
-	"sXEpUbij6BTrhi6OkrkQWgmuGtOBf+8u1sZ1tQ3VYi8VVXNNwQOemiVg8ywjFxl6SW/6pmf0RGCWVLZF",
-	"MqHXmJYeX3CeIWH2+Zt5Oka17Dlb1vCMCGSq4rwsTnLlBGZmqQMcZHlAAr8EAh9JlqGKgSSKXqNxC2HO",
-	"MpRW32bU2jUirzC1Vo+yJJun6Ge+bwyFEUgGxDGYsSSc5e2bL/lcucdyUwYMMZ/kQvVFiqJCHcrUi+dR",
-	"3SP2v6zV3al+9S6OrlF47RbwsAtj8av18hZXzS2w67rOhnUmK0lBhXviXHt4oSvPv8KIxajLUlgYKn7x",
-	"GyaGoG6gbwq9FFRYx5TxGo3/82WQxmvJY4h0lb4aBms00YNVK1ac9s2GW/q2WJWmEZs1qI+5QXfeRxHW",
-	"Ndw9Ndo9NRafIaNs/GaBZ6qap33BrxH+RMFhxqXSDif0Tzq9bu/d+Zv2Ubt30PExhdYeWgExvPH2SyuN",
-	"Gg9OyR82Cn5V+hc3BsdrqdfaBDdWHwt8YyjXwCfvBJ/P6mziLbz++6Ea86nMoJxfKK5I2FtBMGJnwlHP",
-	"2bEzC9KmIdY1Brn8Vie2qE/W0LI5VcuDb1icIyoDHt1YL9nGK2MXOrA8XxEN3cziaDVpTgVh8hLFMj1H",
-	"pvqt5UZklQA/CwnwpeDTzcRXf1HN1VSJ7NUeSD4XiXOEtnRyodP7uXPUP+mc9/qn5+2jo/7HzqH1bZQg",
-	"yZVOYTh22t6HtwIR3s5Z6rIs5ELiguZa139j3JJzSv44QjZWk+j1s5d7gRd5YnjCOdsL00J1g8jgUjt3",
-	"tybJR8bcuGfmpyllc4USNHmA8ZvKSBvddcU31J98LfIrIsao7kf+FnwsaA5bbwY7z17GcLjzrxfbNntj",
-	"l9b2BfQSLria+K8lEJ2xcuOIyytJL+14dBtufFSWXmWc4cKQ7Gv3WPcFQawyepXqcUW2KnzQJK/OjvmE",
-	"xpt2730UR52P7aOjzmkURwft4U+BxEbewIdZ6gR9IawgQlGSwdw83weSZWDychLwjwRnCpxjagjtE4Ut",
-	"WNDOeaiwoMfLOWqr+f4ha+8oDpq++zazZZZXcbhCnAGBhKfYqn0S6M4MQyfz9vYgT0BytviKXt11fbov",
-	"7p9tGi2VQp9Vfn8c/bEz5jvu1/9n31pkZN9eiDPtlE5QUJ6WWbPX73WiODpsd49+ieLoY6fz3vxx3O+d",
-	"/nT0S5BJD4giGR8H/G1rN93/1rKVZQe7wZfaoEE7uG7x7SbejIzi8ixClAx0UA+WSgxUleC3JHNZ7wvB",
-	"r0yWnqVaeCeEjVHGcGMysopcITDu9KiJ5euMmDgur/ZwxG9Q7CREIvxKdv7c23n16T9iI9LXJJujTkmM",
-	"FkRlVM4jtB4rcbRUTh7q5ifW5awG/qWgPqd+cPkwy5aG42Qjc3uP4P0hUTEpWaVQhLw8sD8orZ4X/O7h",
-	"IIqjD8PDoIgfYoYK3SK4TGzAOed8nGE3PdV7AEuSbFLecJGGN1pqA/XuyzKJOqJT2uDnLrH7JfpfLKjB",
-	"JhasqMw1k8V+XXy2uHBgXPLPe0JrBxOeJJ8lP0wTHl7HdZPAK5O1w1upcFqn4qmYG/+ucAn33WarBDnh",
-	"N1qBUQH8hkHGE5LRPzEFrQGMLqUqrCGvKAvo4F6ncziM4WO7dzoELmDY/rnbezfcN35NdRCttaKIpQkb",
-	"bZFnwa1EM18bvrBb0Kxl/F3M+I1J3oTns3E+1rjIh86XrPDAOhOznz9E3kxsu3a8vGEu2BmAnKncejs2",
-	"LrK4FaGP66qkOtEK1TZMAfsJl5f+U4OeC6da72WF1iRyg01pSrTmA16SgVhLPT+yOl4eCCzTYl4drKNv",
-	"3+t3G72YRtnaWJZWMLzjdTODpgV676aY+/da12nHXiu7KI6crgsafd9GOBOXW6uNzNbSJNz9+NX27Zto",
-	"IsTKnNlGQvZkGbbOJg7hN5Cw6jySg7tAm4WmN0zL+C8fO61SVl+gI2kQOOXX6Pd1p1S1oCT4Jksiyzku",
-	"299e5Tv3iBjckDSvtKANWvTBgqHUhDDvtQQ+rSdN/obq+XFdpQer88+b7en8MUMm8SvWfbhOojoH1Tz1",
-	"RsG3pWcb1OZGavGtVnEGyBbaOg/llo5JMqEMdwSSVDv+IJBIzlrQcfgUxVNy+zrP6MbQ7f3cPuoexnDa",
-	"758Pf+oPTu2fR/3eO/vXQf/4uN+LobyiWxYpqgGnGibJuIILtCBmHe4ZxJVAu9cQA7bGrRwW8w+Zb99t",
-	"u0bPbd4dthb2pHXsZ38a4KUJJmXeTGw69Tmx7Rg+9N73+h97sEVYLb/NBRANiETdLVoEr22OcTWhbLwd",
-	"w+GHk6PuQfu0A1vERbYDvIzNt0xbHG7BfLGdprqhCboJvPlw+K5zqslSeRMUD/F9DD+1h+cn/YP3ndNh",
-	"8JMSXsjNVm63oKfny0A7jiB5HnzbxH6iraDuRfOFBJKmmEJGlAWL13cC9dItB6TblTXR+5ZZPJwSmsXg",
-	"s0UxpFRqyLDO0W8bGmmGsNBA+50HlOpnC+heK+xmEdwXVOZIaC6AsmuS0bS1UrDsLFyeNSRA70z+a2l6",
-	"jC5NjNWiWftiqI+fkGRqMlREzWW9C5n/7h1+fhWGApf7c1+FuuuyhE+/ZsPxt9DM/2MBOiGW2ihMWJnh",
-	"qRJpPSd/xqVWBevHgm42J/a7YES4sGHa7R30j/W+VOffJ53e0PzlLf/poN0bvu3o7HX74KD/oXda/PRp",
-	"LSCc2zEozd1RrDS3hlXx83hc6VgAYtMxwzSIxqqLxH02Z5o3IjbbQF+6MVHl+XyYDbQdoJxny4HdgfS7",
-	"Pn7i06cOlRD0B+tBESlQ5GvsRPk9I7cRsJLWpW2mJfQK0uG3QvLXECn9xQ0RrCaOXpAOOkdH5/2fO4Ph",
-	"Sad3Gsz6NG6N+uHExQqUegxN4IiPKVtqEo2hv8dOUXlMto3SF6FhHAfBthI33wpLcco7f8yoQNmgJVdq",
-	"2pJHs2C+/jNkvXJC5b35aa/saUKkdUzCezATIk/qtC69sDbgX3sKbZZMuKiRZZ1x2gbe6qVdXJEaHOFN",
-	"N4RMWN2FPMQpXzJN2WcXnIh02WaV2WeqmCVqNVyQTYR2sFeJ7cC8pN/m1ZY/DI1BO+wc97VdOzzu9sLC",
-	"Sqf4J2eB0Kzb7rXBP4by3nizMSzzZZwzmRlfToK4KjqlYdRXcYExPGGq9M5XpsqOZd5dFLywkBcZvaqo",
-	"byhtq3j5CXi31uRm7PZgRqgT0yTcN8aWPoY7smgf13cbHEtRNl56JiyPtb/7gwCPCdx39KqyVk5Kc66J",
-	"ARKRURQ+oYBMidt9mJIrk46m0v6S51RaT4H5L5Y3Xo7/L7FJngtZ6r8vY5UnzYOGOw07jnay5S+rg2um",
-	"wAGfzjJsiO4DTvYzUBxe7pn1pChj8Ofb3EG11CCBXz7bh+d7JkOndTfMJQqdWepfoyh2RCzq8xUcdY+7",
-	"p+eDTvvgJ3dye51Ysi7wgXCySHitH6QGWSTUtpTBE3/Hc2mSlDidqVtDA5c3yHuvrcli035FA61/mOkV",
-	"eLHnAYGw9eyfn4vQTVu5M8EvaYbrN3biPjCcrZUvZeOuH88jU3RBevxYK0dTCppX2aZZhh6IU3vknbZG",
-	"A/c9giFqOr8BGFFnvZVx4fp+QNVrrCe79YD9Ud8Fl1FLp3EVa7nFb97f3PeJmGK7WyoubEWR1Wn3ZUHH",
-	"Ig2aV9vJwya+4H1O1pZZkaYrxxTObm18ALE6zVWm5HGaXBEvL8aWlWgvqHBDtPKh4IGBwy9NI1mvXZ0s",
-	"zxnFEcObk7VzSuWXm8b1losxVxunt4IZrKZ+BihxeTfJsqhjeXptI2r4LIAH2q8iTlF+Zc1x2hopdV3S",
-	"YeOMyknsXBvLKaIEBVaCMKn3HWGkGx8FQwoUgov1Ob+0DR5ge1Gur1Xrqth/q9t0RVXWfACieRXMU99M",
-	"3lVOvHx5ihGGFmfg81LVpWGI6ZJxS3Lt88n1hzeEqeCjmkDp9v37RaPBIdpSQkvZ3ZUayjdTFw682zpB",
-	"rtqarrtWlDKyddXMfj2SJTu+geGMqVQolo5nIbm0gRQ+IMldzdSFyFiqE1QzLyjl8kMapeerE921r9df",
-	"ndwv0NJ9gxf+sJMJaBrq4gWFXMc8KzGkwb2XnBZLZu7aDpHYg0o336bS+0H2+KsNZwxGoX421u9aLd2t",
-	"2vgofGnfqnZ0xB9oWe9gXXlHa0WoVbL3tpPvcKtLa0odwVJ1O9RDdRyARKBoz9Wk+N9bL0f/8/HUV3Iz",
-	"vpN5WjD3RKmZrcpF2SUPwFRRSFP475IywhLHLSigfdJtwdAdqr8EJeZq4oBSCO94URcwNb8cEqGcRW2d",
-	"MVv2gEpwqhymBqo6Z1TJfUgxoVPiWNdSUu6DtbDmt8X6Z6bEWuuMRXGU0QSZtEAEoyuj464mwFxkbrby",
-	"9e4unyGzSK4WF+Nd95Hc1e8WVjQaGtWgp1o6e/E62ms9a+35nCiZ0eh19KK113phVKeamDXZLcvOGI3c",
-	"atEyob427JFGvLcLni3Xt/w1zJ3FK7u+XOBd7IpT/j5HcVuqTlkt5lSp5ZfiJTGa5JJkEutHfu4+LZS6",
-	"e76392iF4MqFNwLF4NpeMRmgWF7Dw7KR+fPxaty93Hu27JN8+kU5Pv3+iw3eL4mqWdCykP76SdNYzqdT",
-	"Im4dK+RlP0yNDluls5TQL9KfDKUtHaXIWFYU3yeN4XXqRe7wInJSYo4ORBOwlq5l58IY3OtIs9Eo1g5v",
-	"xsXIkH+0gGQc7YPmnLg6Sr+3oT85Y8VuA+g42mKbqJL+2C+MAtsKIyCBekLuRXCKsnXG2qaIkBt8qeiZ",
-	"g+FxDaW3BfOU2x0gyv2gT0oBZabaqNPBMUh+xkYLuL4R0LyqplfcVtFUhdmC1xxtHiTNK15dqBprZdWw",
-	"9Rue3j62mNpp+eqX5RqadzUd8eyxO2/QD65WbfqYymBvQ2XwlMpDv/9yw/dfbfb+8+cbvv9fT6T8LI8V",
-	"0muAzVaqN1dyd3FULZ651Py+Q/UZxDXXltHnsKoNEvOtmM1NOX8TTtMFt0hOjs3NJ1HJJACbVCRDGDn3",
-	"cJRXwtbbYDoy6PZ75wf93tuj7sFpy5hMX4/ZGUqBQKfTudKoolbNsli0yRdg1SczKnZG6xmVzyIidkBp",
-	"iTd+GJV7GJVNRNGS3FMcpqhIShR5BIW/S2zMowfuHd6qRLmg6Etr/5cBV7wI175LZf2UHOVoZw42Oa7a",
-	"yn0KxxPSxB4+kFKcb9+T4eZqsps6lGeYyTRgXw/UIQ7vxWJ5Cf0A96yxrHnN9XsoouevPmdhe00kW//d",
-	"oUgEkmSCaXHwzt2BQdJUoFzIAZjLV3by21eaxKN0T8uDSsPH0T/39u7NyBW+HZppEwZU8syYIQOvueHi",
-	"Ss6IP9mHNlOsY1Z/c0WZdbVEfCpYc5xDscMh/88o6CX157d1JtoU62Ig6ZhJW18eDcIHMsquzBlLl9fT",
-	"DefHG6BtX/I3cJwxc5HGtW0+tUfsdATtWiFzxadE0YRket+kYy4huSCpHUPJc3rmz3CeHww6h53eabd9",
-	"NAzF3V7McgDvYwja43s+1UN763s+Tyfge88eiX3pmGmGMSxAPIN0D+2SNvBops9sLGdRyxuXhGZzgas4",
-	"Y+EKmAue3sLW6cFO+6S7s7f3fLu1lG/MyZGvlm0q51q+J6454uOcaayS0CFRad+xgWv4XC1nG7/1Z3OZ",
-	"o/I+4cjrNc0e+3ovEARmWgty1rQTuKjdRrnZwHTnI1WT12A/dGnSvqBjykaQTDC5kkCkv7YmzjdDXMPG",
-	"riGxKcU2gzm7YrrYmNWGUtEsyzn/+d7LJv13ZOnytTLywm77Xf06naA/fMTHY0zBzuxLXgVzH1F58Tii",
-	"MsBrfhW6/uiSTGl22yArU2xMfs3V5BjvH/08ZTrrGENe4kmOpf0iwdEmwYgbqtkY1VbJnKzdocy4Sw1L",
-	"5jXgri3N2qDnnOM14UAygSS9hQmRQHIdCtO5tFs6MFpAro32c0O9Y++F0U1JVPKMEXdXWt5MXkZZ6Qu5",
-	"PO7bqSV4ufcC9Pmx80FneDroHpx2Dpu0VBVp90Dee3wtFQYCrmV3X4YKPDkSSnL9/e5UbCIVQ5vdt7xt",
-	"BGMNi5+LxKWBQTaZfm8pn/tr/BzuxfiDOpS0tx7eYJbtuOsGHRtpVBCaMlcG8a/M4IxjcsZ0fUw2lqaM",
-	"SZ5biEFyp5MtSYDpxkHgNer9agsyMi1YyIJwAC9r60sXHnr3xzu4e+sIkIWERk8rBlXc6Vpi8DywLKaM",
-	"y5cTgAbTemwoX+g6gRIVOITjSn40bzdp6BvB2Th2oXsaa81pyv9kOv+Umn7s9ZeF5+eYIff7TMDTPz05",
-	"d0FP64wN5wY/pjmN611ty9PSXaLnDI5W0uvwkYH8PjEbVWDFfy9l2hQ3owJiAAwVU2tWTzMBpqsY0XmD",
-	"D4+FygBWxl14ZB7am4ELbOsZWxIjFaGN4yTrfiREiNtVARNhZywPmvD3Ocl8tonMZsDNgxgwk2jcjbf9",
-	"wZvu4WGnpy+0nZv6SsRfGOk8YycaZ4wq6dxk11ORRRh03g46w5/8Ja4NsuJil286tvqa0gKPGRuZZa/H",
-	"Ro1SY+3wcrE5cNcg5ylQzTomOa39a6doW+ClS2CCZmuhIdlwxmy2wb1JXXVB2px32JooNdOV3mMYkikO",
-	"qcL/HipBExXDCVGT/94lM7p7/cxMbLuZhd2kv14ersLf1wccPSFTv3qsAN7ObbNsV+Uw1VL8aCd/628D",
-	"IK0UjA5dkuxJkpskgxs1AMEsAwsN/14xpP6ktnclqLCzl5V7r0yIX2K7yvG4tRCkIfCjJ/xXF9Yv1JH/",
-	"zGDG4iT7cl79O8AZXz01fNDy/j3YuqJuV4IGH87mq3Ejparjn0WXNvHmD+CgBQ5a9nJXZSuZG5J7KNHH",
-	"wBGW1LlFt1uPMjEYfJ5x57b6guS6kvUrGP4yPO0cn/uyltvL0IZfhMefTvF/GcBhk3B5xCE+gZD9gBw2",
-	"Qw4f01CsDTb88lbjB9zwaeCG3jBs2USsKQurTy5t35PBJqb29m7muGqZG2JLdB/R6wew1FO6FpUS4qFj",
-	"CZkd+qMwXkP0fSK4SZdTCWLO9Amy0rpIe4fXpzLhzWZqifILeWhqtoImCBqufEGkhYdoWB5ITLi+vg2O",
-	"6dgulgSGmALjIFEvgEKLCnltWrAnZM+YIbJNOE2BKAeE1OY75bacP2RUKtTbBIpm+r1bkHobIHwWLeeO",
-	"gZnKN8kefuiPpJf++VgZx0O/6gahaurALmEnd6xQ7qK9F2V5wvHU+G/2YKI5IEmsFnF7OTmaefFqkVFR",
-	"93pUVKLe3jenJf1VcEWd6izjNxqDyVLQJ8xlC4KHHVefcnQXvXwHpxyrV9Z85sRAtfp4QAbcCyAw4a6m",
-	"0Q8n8Rs/7Dgwa6klFHMp8urDa4w1nIRcudj6ZA17gGlxCJqX1ck/ZDmE1ErCXnkSut7l3prCXuzxHSiK",
-	"yg0lP/TEDz3xmfQE9QJ0Dx0xdXUTfd3dMIDQwvZzDILDCsxWQAX1SwTsjuuociP3qHXG1sMJGtQBySQv",
-	"ajH5TVy3AVqAo2v6xd4Vfvz1nvgIXmZ+X/SLawbsYqbfIBj6a9kls8tS8asNMiTL/L2XpL4fuzRla65h",
-	"z6+NkzATaGqNWYTjvjPzGU2ogpG+OGIE9owhEO+ut2BULjlqDKtEBZwlqEvAjE76w1PY5XmlTEMMPQkt",
-	"aaOF+qSj8mWdpkiriUC1HMKoXDo2xyd4vA4XOZDY1k3dP2O2ASOFVj6J+bYFbRdLVItBG0pe4CUXCMV4",
-	"g7gETc7jr2+n8PgLpYob8e5ALpUrsZ143PQ3iH5bsYtnZgauXLaTpzAyoiwKRJGMj5dma/ozdNcP5mj5",
-	"CbEZlUvKqNRHTCWq+awVSqKUyte7fr7KVIofXICDinF/9ScmukURKVmuj+FPqZplghv6JxEp8MtLrByA",
-	"LXgiwCTluweCQdLQ+x+O/WK3H29/dHW5igJcenQOaBH7ey6xEk5Rprh/xbw+JeKqQJSdsdxfMw040Lm+",
-	"tLMFo7y688hfD8qAKpwCZZKm6C8iNeuy76tyVV+v3pFxxsyVGBaj6UvruGsyajW/7Bm2YFWureAtnq6J",
-	"PQ1A65BkUr75My/v4KrqE3d7Nab5jadclH8ttc/nynfRgpG9AWFkq4qNqlX8R3n7Fu6fZ0mpAEXdICd0",
-	"1gJTddcXEtTTNUuiiesudB25Ectfn39qFZQ1kH2b3gV9dtmpZOmg2O7Og37vTb89OOz23p23jwad9uEv",
-	"+p7Zk6OO8XbX10WhcNrxcKGSvoOgOnA9yGcOrWtV0gM6dGgUj1+iHwidry9WfmvWxlkIV9TP1OwmiVnD",
-	"BjOhXG1duVu6mDFsJI7Nhfc2lXbhrnJVN7wopevP+mm14os77ZeVm9HeXrVpLe3RX3NZMR8t0PdL2vKk",
-	"uQpNCNOqYsxBn0e6MVuM987L+buN3Oy/n3qFfkZfJlO3UKn5R6rub6F+tGJo0Asl9ZNrmzWyd4VmwvK9",
-	"PxupJgNR03pJa8RcDbmB7VeSIK6qarHjbEPNiirSzZmr8cccGI6JsuWWHryd6Ob3HWmjxSn9UEc/1NEX",
-	"Vkc5BMnrg3ohzLXVkxmOxq5Y8bSl1d1hJCNTrsVFPWVBHza650wJkqjiwIkDT9zFi1+5Mzw2kK7Wxiq+",
-	"Nvmh+rflGNwGhB62677LyRL42Bfk1h+7SLTUoVfv9e/eUiHVjpgz65IW35Tcz/pXdovRdOa2hiHf7Mlb",
-	"yH+pf3/M9WUnCytfWnVRtkiuuWLF7z7d/e8A",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

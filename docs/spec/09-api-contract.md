@@ -40,19 +40,19 @@
 | POST /onboarding/complete | atomic setup | user | yes |
 | GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
 | POST /accounts | create a Wallet or a Pocket, with an optional opening balance; a new Pocket of a Wallet that holds money takes it over | onboarded | yes |
-| GET /accounts/{id} | detail with cells (history with TKT-13) | onboarded | no |
+| GET /accounts/{id} | detail with cells; history is `GET /journals?accountId=` | onboarded | no |
 | PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
 | POST /accounts/{id}/archive | archive; a Wallet archives its Pockets too (all balances zero) | onboarded | no |
-| GET /envelopes | list with totals, Free Funds first (period figures with TKT-13) | onboarded | no |
+| GET /envelopes | list with totals and period figures, Free Funds first | onboarded | no |
 | POST /envelopes | create | onboarded | no |
-| GET /envelopes/{id} | detail with cells (history summary with TKT-13) | onboarded | no |
+| GET /envelopes/{id} | detail with cells and period figures; history is `GET /journals?envelopeId=` | onboarded | no |
 | PATCH /envelopes/{id} | update | onboarded | no |
 | POST /envelopes/{id}/archive | archive (all cells zero) | onboarded | no |
 | POST /envelopes/reorder | new order | onboarded | no |
 | GET /journals | list with filters, cursor | onboarded | no |
 | GET /journals/{id} | detail with postings | onboarded | no |
-| PATCH /journals/{id} | note and category | onboarded | no |
+| PATCH /journals/{id} | note (category later) | onboarded | no |
 | POST /journals/income | record income | onboarded | yes |
 | POST /journals/expense | record expense | onboarded | yes |
 | POST /journals/{id}/reverse | void | onboarded | yes |
@@ -150,8 +150,9 @@
 // keeps the date and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
 // icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.
 // POST /envelopes/{id}/archive (204). 409 ENVELOPE_NOT_EMPTY if any cell is not zero, SYSTEM_ENVELOPE, ARCHIVED.
-// Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet),
-// spent per period and required contribution (BR-29).
+// Every Envelope also carries "window": { "period": "DAILY", "start": "2026-12-03", "end": "2026-12-03" },
+// "spentMinor": 20000, "remainingMinor": 30000 | null, "requiredPerPeriodMinor": 333334 | null (see GET /budget/current).
+// Not built yet: POST /envelopes/reorder (FR-ENV-07; sortOrder is patchable), defaultCategoryId (no categories yet).
 
 // POST /accounts   (Bearer, onboarded; 201 Account). Always needs Idempotency-Key (428 without): an opening balance or the move of a Wallet that holds money into a new Pocket writes a journal, and the client cannot know beforehand. Add "openingBalanceMinor": 250000 (0 to 999,999,999,999) to post an OPENING_BALANCE journal on the new account (Free Funds on a budgeted one).
 // Wallet:
@@ -219,6 +220,22 @@ TKT-10 builds `POST /journals/expense` and `POST /journals/income` (the same bod
 
 TKT-11 builds `POST /transfers/envelope` (`accountId`, `fromEnvelopeId`, `toEnvelopeId`, `amountMinor`, `occurredAt`, `note`) and the same-currency form of `POST /transfers/account`; the different-currency form above arrives with TKT-19, and until then two currencies are 400 `CURRENCY_MISMATCH`. Both need `Idempotency-Key` and behave as in TKT-10 (428, replay, 422 `IDEMPOTENCY_KEY_REUSED`; a stored key is answered before validation). Validation of `amountMinor`, `occurredAt` and `note` is the same as for income and expense. Defaults (D-73): the same account on both sides of `/transfers/account` is 400 `SAME_SOURCE_AND_TARGET` (moving between Budgets of one account is `/transfers/envelope`; the same Budget on both sides of that one is also `SAME_SOURCE_AND_TARGET`); a budgeted source without `fromEnvelopeId` takes from Free Funds; a missing `toEnvelopeId` (BR-14) lands in the source Budget when both accounts are budgeted, in Free Funds when only the target is budgeted, and nowhere on a tracking target; an envelope id on a tracking side is 400 `ENVELOPE_NOT_ALLOWED`. The response is 201 `TransferResult`: `journal` (type `ENVELOPE_TRANSFER` or `ACCOUNT_TRANSFER`), `balances` with `accounts` and `cells` (every touched row, never null) and `warnings`, which holds `CELL_OVERSPENT` when the source cell ends below zero (cells may go negative, BR-03). Other errors: 409 `INSUFFICIENT_FUNDS` (a source account would go below zero), `ARCHIVED` (either Budget or either account), `ACCOUNT_HAS_POCKETS` (a Wallet with active Pockets on either side, INV-9), 404 `NOT_FOUND` (account or Budget is not the user's), 409 `LIMIT_REACHED` (demo user at 500 journals), 400 `VALIDATION_FAILED`.
 
+TKT-12 builds the corrections. Both need `Idempotency-Key`, answer 201 with the same `TransferResult` as a transfer, and `note` is 140 characters at most.
+
+- `POST /journals/{id}/amend` replaces the journal in full: it reverses it (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction, checking balances on the net result. `amountMinor` (1 to 999,999,999,999) and `occurredAt` (BR-05) are required. The original type decides the ids: INCOME takes `accountId`; EXPENSE `accountId` and optionally `envelopeId`; ENVELOPE_TRANSFER `accountId`, `fromEnvelopeId`, `toEnvelopeId`; ACCOUNT_TRANSFER `fromAccountId`, `toAccountId` and optionally `fromEnvelopeId`, `toEnvelopeId`. A missing id is 400 `REQUIRED`, an id of another type 400 `NOT_ALLOWED`. Other types are 409 `NOT_REVERSIBLE`; a journal already reversed or amended is 409 `ALREADY_REVERSED`.
+- `POST /journals/{id}/reverse` voids a journal (BR-06) with a REVERSAL at the original `occurredAt`. It needs `Idempotency-Key` and answers 201 with a `TransferResult`. A REVERSAL, an OPENING_BALANCE, or a journal whose account changed `isBudgeted` after it was written is 409 `NOT_REVERSIBLE`; the last one because its cells would no longer add up (INV-5). Reverse and amend of a journal that touches a Wallet with active Pockets are 409 `ACCOUNT_HAS_POCKETS` (INV-9).
+- `POST /accounts/{id}/adjust` takes `{ "balanceMinor": 34500, "note": null }`: what the account really holds, 0 to 999,999,999,999. It records an ADJUSTMENT for the difference, at the time of the request, on the Free Funds cell of a budgeted account (which may go negative and warns) or on a tracking account (BR-08). A missing or null `balanceMinor` is 400 `REQUIRED` (0 is valid); no difference is 400 `UNCHANGED` on `balanceMinor`.
+
+`PATCH /journals/{id}` (FR-TXN-05) takes `{ "note": "..." }` and answers 200 with the journal detail of `GET /journals/{id}`. It changes the note in place, on any journal of the user; category is added when categories exist. `note` must be present: without it (`{}` or a misspelled field) the answer is 400 `REQUIRED` on `note` and nothing changes; null or an empty string clears it. It is validated as on the other journal endpoints (trimmed, 140 characters at most, 400 `TOO_LONG`); a value that is not a string is 400 `INVALID`. No `Idempotency-Key`. A journal that is not the user's is 404 `NOT_FOUND`.
+
+TKT-13 builds `GET /journals?accountId&envelopeId&type&from&to&q&limit&cursor`. The response is `{ "items": [...], "nextCursor": "..." | null }`; each item has `id`, `type`, `occurredAt`, `note`, `postings`, `reversedAt`, `reversalOf`, `originalAmountMinor`, `originalCurrency` and `runningBalanceMinor`.
+
+- The list is newest first (BR-45): `occurredAt`, then the time the journal was recorded, then a REVERSAL below the other journals of that instant, then id. A void therefore sits directly above the journal it voids, unless something else was recorded at the same `occurredAt` in between.
+- Filters combine. With both `accountId` and `envelopeId`, one posting must match both. An `accountId` or `envelopeId` that is not the user's is 404 `NOT_FOUND`; archived ones can be listed. There is no category filter until categories exist.
+- `from` and `to` are calendar dates in the user's timezone, both inclusive; `to` before `from` is 400. `q` is trimmed and matched anywhere in the note, ignoring case. `limit` is 1 to 100 (default 20); another value, an unknown `type` or an unreadable `cursor` is 400 `INVALID` on that field. The cursor holds only a position, so the client repeats the filters with it.
+- `accountId` on a Wallet covers its Pockets too, and each item then has `runningBalanceMinor`: the balance after that journal in list order, over the whole history and not only the filtered rows (BR-45). A backdated entry older than the money it spends shows a negative figure. Without `accountId` it is null. This is the account history of FR-ACC-03.
+- Amended journals and the reversals their amendments posted are not listed; the newest journal of the chain carries the amount and currency of the first one (BR-07), otherwise both fields are null. A voided journal and its REVERSAL are both listed.
+
 ```json
 // POST /allocations
 { "accountId": "uuid", "occurredAt": "...", "lines": [
@@ -262,11 +279,12 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
   - **Locks.** Idempotency key (advisory), the user row, then the account rows; Budgets are read after the accounts and cells are never locked on their own. The accounts of one request are rows this transaction inserted, so locking them waits for no one.
 
 ```json
-// GET /budget/current
+// GET /budget/current   (Bearer, onboarded; 200)
 {
   "period": { "start": "2026-11-25", "end": "2026-12-24", "frequency": "MONTHLY" },
   "freeFundsTotalMinor": 500000,
-  "projection": { "expectedLeftMinor": 1240000, "incomeDueMinor": 0, "billsDueMinor": 180000 },
+  "safeToSpendPerDayMinor": 65909,
+  "projection": { "expectedLeftMinor": 1450000 },
   "envelopes": [
     { "id": "uuid", "name": "Makan", "kind": "NEEDS", "totalMinor": 950000,
       "window": { "period": "DAILY", "start": "2026-12-03", "end": "2026-12-03" },
@@ -275,6 +293,14 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
   "currency": "IDR"
 }
 ```
+
+TKT-14 builds `GET /budget/current` and the period figures of every Envelope. Nothing is stored: all of it comes from the pay cycle, the timezone and today (FR-BUD-02).
+
+- `envelopes` holds the active Budgets without Free Funds, in the order of `GET /envelopes`. `overspentCells` is a list of `{ "accountId", "balanceMinor" }` below zero. `totalMinor` counts budgeted, active accounts (BR-26).
+- `window` is the limit window (BR-23). A Budget without a limit (`period` `NONE`), Free Funds included, counts its spending over the income period and has null `limitMinor` and `remainingMinor`.
+- `spentMinor` is BR-24: expenses by the local day of `occurredAt`; a voided expense cancels out, an amended one counts once, transfers do not count.
+- `requiredPerPeriodMinor` is BR-29, set on active Budgets with a target date. It is computed from the total at the start of the income period, so it stays the same while money is moved in or out during the period.
+- `safeToSpendPerDayMinor` is BR-46 and `projection.expectedLeftMinor` is BR-31, both without recurring items: there are none yet. TKT-16 counts them and adds `incomeDueMinor` and `billsDueMinor` to `projection`.
 
 ### 9.4 Error codes
 
@@ -297,7 +323,7 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
 | 405 | METHOD_NOT_ALLOWED | known path, wrong HTTP method |
 | 409 | INSUFFICIENT_FUNDS | account would go below zero |
 | 409 | ALREADY_REVERSED | journal reversed before |
-| 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
+| 409 | NOT_REVERSIBLE | reverse of a REVERSAL or OPENING_BALANCE; amend of any type other than INCOME, EXPENSE, ENVELOPE_TRANSFER or ACCOUNT_TRANSFER; reverse or amend where an account changed `isBudgeted` since the journal was written |
 | 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells |
 | 409 | ACCOUNT_HAS_POCKETS | income or expense on a Wallet that has active Pockets; post to one of them (INV-9) |
 | 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |
@@ -315,7 +341,7 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
 | 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
 
-Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`, `NOT_ALLOWED` (the field may not be sent for this resource, e.g. a Pocket's currency), `NOT_A_WALLET` (`parentAccountId` names a Pocket, not a Wallet); a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
+Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`, `NOT_ALLOWED` (the field may not be sent for this resource, e.g. a Pocket's currency), `UNCHANGED` (the value equals the current one), `NOT_A_WALLET` (`parentAccountId` names a Pocket, not a Wallet); a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
 
 ### 9.5 Contract governance
 

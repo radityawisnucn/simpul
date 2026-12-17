@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math/rand/v2"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -557,7 +558,7 @@ func TestExpense_RereadsTheEnvelopeAfterTheAccountLock(t *testing.T) {
 	}
 }
 
-// Reconcile (INV-1, 2a, 2b, 4, 7, 8, 9) and the expected balances after 1,000 random operations (TC-API-041). Allocation, reversal, amend and adjust join this test in TKT-12 and TKT-15.
+// Reconcile (INV-1, 2a, 2b, 4, 7, 8, 9) and the expected balances after 1,000 random operations (TC-API-041). Allocation joins this test in TKT-15.
 func TestRandomOperationsReconcile(t *testing.T) {
 	for name, seed := range map[string]uint64{"fixed": 1, "random": rand.Uint64()} {
 		t.Run("seed="+name, func(t *testing.T) {
@@ -576,16 +577,41 @@ func randomOperations(t *testing.T, rng *rand.Rand) {
 	envs := []uuid.UUID{freeFunds(t, pool, user), newEnvelope(t, pool, user), newEnvelope(t, pool, user)}
 	want := map[uuid.UUID]int64{}
 
+	// live holds the journals that can still be corrected, with what each did to the account balances.
+	type posted struct {
+		id    uuid.UUID
+		typ   string
+		delta map[uuid.UUID]int64
+	}
+	var live []posted
+	apply := func(delta map[uuid.UUID]int64, sign int64) {
+		for id, d := range delta {
+			want[id] += sign * d
+		}
+	}
+	record := func(j ledger.Journal, delta map[uuid.UUID]int64) {
+		apply(delta, 1)
+		live = append(live, posted{j.ID, j.Type, delta})
+	}
+	// someEnvelope is nil half of the time and always nil on the tracking account.
+	someEnvelope := func(a uuid.UUID) *uuid.UUID {
+		if a == accts[0] || rng.IntN(2) == 0 {
+			return nil
+		}
+		return ptr(envs[rng.IntN(len(envs))])
+	}
+
 	for done := 0; done < 1000; {
 		amount := rng.Int64N(50_000) + 1
-		switch op := rng.IntN(4); op {
+		switch op := rng.IntN(7); op {
 		case 0:
 			done++
 			a := accts[rng.IntN(len(accts))]
-			if _, err := svc.Income(ctx, user, noKey, entry(a, amount)); err != nil {
+			res, err := svc.Income(ctx, user, noKey, entry(a, amount))
+			if err != nil {
 				t.Fatal(err)
 			}
-			want[a] += amount
+			record(res.Journal, map[uuid.UUID]int64{a: amount})
 		case 1:
 			done++
 			a := accts[rng.IntN(len(accts))]
@@ -593,9 +619,9 @@ func randomOperations(t *testing.T, rng *rand.Rand) {
 			if a != accts[0] && rng.IntN(3) > 0 {
 				in = withEnvelope(in, envs[rng.IntN(len(envs))])
 			}
-			switch _, err := svc.Expense(ctx, user, noKey, in); {
+			switch res, err := svc.Expense(ctx, user, noKey, in); {
 			case err == nil:
-				want[a] -= amount
+				record(res.Journal, map[uuid.UUID]int64{a: -amount})
 			case errors.Is(err, ledger.ErrInsufficientFunds):
 			default:
 				t.Fatal(err)
@@ -606,10 +632,12 @@ func randomOperations(t *testing.T, rng *rand.Rand) {
 				continue // a redraw, not an operation
 			}
 			done++
-			if _, err := svc.EnvelopeTransfer(ctx, user, noKey, envTransfer(budgeted[rng.IntN(2)], envs[from], envs[to], amount)); err != nil {
+			res, err := svc.EnvelopeTransfer(ctx, user, noKey, envTransfer(budgeted[rng.IntN(2)], envs[from], envs[to], amount))
+			if err != nil {
 				t.Fatal(err)
 			}
-		default:
+			record(res.Journal, nil)
+		case 3:
 			from, to := rng.IntN(len(accts)), rng.IntN(len(accts))
 			if from == to {
 				continue // a redraw, not an operation
@@ -622,14 +650,75 @@ func randomOperations(t *testing.T, rng *rand.Rand) {
 			if accts[to] != accts[0] && rng.IntN(2) == 0 {
 				in.ToEnvelopeID = ptr(envs[rng.IntN(len(envs))])
 			}
-			switch _, err := svc.AccountTransfer(ctx, user, noKey, in); {
+			switch res, err := svc.AccountTransfer(ctx, user, noKey, in); {
 			case err == nil:
-				want[accts[from]] -= amount
-				want[accts[to]] += amount
+				record(res.Journal, map[uuid.UUID]int64{accts[from]: -amount, accts[to]: amount})
 			case errors.Is(err, ledger.ErrInsufficientFunds):
 			default:
 				t.Fatal(err)
 			}
+		case 4:
+			if len(live) == 0 {
+				continue
+			}
+			done++
+			i := rng.IntN(len(live))
+			switch _, err := svc.Reverse(ctx, user, noKey, live[i].id); {
+			case err == nil:
+				apply(live[i].delta, -1)
+				live = slices.Delete(live, i, i+1)
+			case errors.Is(err, ledger.ErrInsufficientFunds):
+			default:
+				t.Fatal(err)
+			}
+		case 5:
+			if len(live) == 0 {
+				continue
+			}
+			i := rng.IntN(len(live))
+			old := live[i]
+			in := ledger.AmendInput{AmountMinor: amount, OccurredAt: now}
+			var delta map[uuid.UUID]int64
+			switch a, b := rng.IntN(len(accts)), rng.IntN(len(accts)); old.typ {
+			case "INCOME":
+				in.AccountID, delta = &accts[a], map[uuid.UUID]int64{accts[a]: amount}
+			case "EXPENSE":
+				in.AccountID, in.EnvelopeID, delta = &accts[a], someEnvelope(accts[a]), map[uuid.UUID]int64{accts[a]: -amount}
+			case "ENVELOPE_TRANSFER":
+				from := rng.IntN(len(envs))
+				in.AccountID, in.FromEnvelopeID, in.ToEnvelopeID = &budgeted[rng.IntN(2)], &envs[from], &envs[(from+1)%len(envs)]
+			case "ACCOUNT_TRANSFER":
+				if a == b {
+					continue
+				}
+				in.FromAccountID, in.ToAccountID = &accts[a], &accts[b]
+				in.FromEnvelopeID, in.ToEnvelopeID = someEnvelope(accts[a]), someEnvelope(accts[b])
+				delta = map[uuid.UUID]int64{accts[a]: -amount, accts[b]: amount}
+			default:
+				continue // an adjustment is not amendable
+			}
+			done++
+			switch res, err := svc.Amend(ctx, user, noKey, old.id, in); {
+			case err == nil:
+				apply(old.delta, -1)
+				live = slices.Delete(live, i, i+1)
+				record(res.Journal, delta)
+			case errors.Is(err, ledger.ErrInsufficientFunds):
+			default:
+				t.Fatal(err)
+			}
+		default:
+			a := accts[rng.IntN(len(accts))]
+			target := rng.Int64N(100_000)
+			if target == want[a] {
+				continue
+			}
+			done++
+			res, err := svc.Adjust(ctx, user, noKey, a, ledger.AdjustInput{BalanceMinor: target})
+			if err != nil {
+				t.Fatal(err)
+			}
+			record(res.Journal, map[uuid.UUID]int64{a: target - want[a]})
 		}
 	}
 	for _, id := range accts {

@@ -62,6 +62,14 @@ Map<String, Object?> envelopeJson(
   'createdAt': '2026-12-14T10:00:00Z',
   'total': money(total),
   'overspent': false,
+  'window': {
+    'period': limit == null ? 'NONE' : 'MONTHLY',
+    'start': '2026-12-01',
+    'end': '2026-12-31',
+  },
+  'spentMinor': 0,
+  'remainingMinor': limit,
+  'requiredPerPeriodMinor': null,
 };
 
 Map<String, Object?> accountListJson(List<Map<String, Object?>> wallets) => {

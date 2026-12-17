@@ -75,6 +75,8 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED", "send an Idempotency-Key header with a UUID")
 		case errors.Is(err, idempotency.ErrReused):
 			writeProblem(c, http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED", "this Idempotency-Key was used for another request")
+		case errors.Is(err, ledger.ErrJournalNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "journal not found")
 		case errors.Is(err, ledger.ErrNotFound):
 			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "account or envelope not found")
 		case errors.Is(err, ledger.ErrArchived):
@@ -85,6 +87,10 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusBadRequest, "ENVELOPE_NOT_ALLOWED", "a tracking account takes no envelope")
 		case errors.Is(err, ledger.ErrAccountHasPockets):
 			writeProblem(c, http.StatusConflict, "ACCOUNT_HAS_POCKETS", "this Wallet has active Pockets; use one of them")
+		case errors.Is(err, ledger.ErrAlreadyReversed):
+			writeProblem(c, http.StatusConflict, "ALREADY_REVERSED", "this journal was reversed before")
+		case errors.Is(err, ledger.ErrNotReversible):
+			writeProblem(c, http.StatusConflict, "NOT_REVERSIBLE", "this journal cannot be reversed or amended")
 		case errors.Is(err, ledger.ErrSameSourceAndTarget):
 			writeProblem(c, http.StatusBadRequest, "SAME_SOURCE_AND_TARGET", "source and target must differ")
 		case errors.Is(err, ledger.ErrCurrencyMismatch):

@@ -12,8 +12,18 @@ const JournalTypeEnum _$journalTypeEnum_EXPENSE =
     const JournalTypeEnum._('EXPENSE');
 const JournalTypeEnum _$journalTypeEnum_ENVELOPE_TRANSFER =
     const JournalTypeEnum._('ENVELOPE_TRANSFER');
+const JournalTypeEnum _$journalTypeEnum_ALLOCATION =
+    const JournalTypeEnum._('ALLOCATION');
 const JournalTypeEnum _$journalTypeEnum_ACCOUNT_TRANSFER =
     const JournalTypeEnum._('ACCOUNT_TRANSFER');
+const JournalTypeEnum _$journalTypeEnum_FX_TRANSFER =
+    const JournalTypeEnum._('FX_TRANSFER');
+const JournalTypeEnum _$journalTypeEnum_ADJUSTMENT =
+    const JournalTypeEnum._('ADJUSTMENT');
+const JournalTypeEnum _$journalTypeEnum_OPENING_BALANCE =
+    const JournalTypeEnum._('OPENING_BALANCE');
+const JournalTypeEnum _$journalTypeEnum_REVERSAL =
+    const JournalTypeEnum._('REVERSAL');
 
 JournalTypeEnum _$journalTypeEnumValueOf(String name) {
   switch (name) {
@@ -23,8 +33,18 @@ JournalTypeEnum _$journalTypeEnumValueOf(String name) {
       return _$journalTypeEnum_EXPENSE;
     case 'ENVELOPE_TRANSFER':
       return _$journalTypeEnum_ENVELOPE_TRANSFER;
+    case 'ALLOCATION':
+      return _$journalTypeEnum_ALLOCATION;
     case 'ACCOUNT_TRANSFER':
       return _$journalTypeEnum_ACCOUNT_TRANSFER;
+    case 'FX_TRANSFER':
+      return _$journalTypeEnum_FX_TRANSFER;
+    case 'ADJUSTMENT':
+      return _$journalTypeEnum_ADJUSTMENT;
+    case 'OPENING_BALANCE':
+      return _$journalTypeEnum_OPENING_BALANCE;
+    case 'REVERSAL':
+      return _$journalTypeEnum_REVERSAL;
     default:
       throw ArgumentError(name);
   }
@@ -35,7 +55,12 @@ final BuiltSet<JournalTypeEnum> _$journalTypeEnumValues =
   _$journalTypeEnum_INCOME,
   _$journalTypeEnum_EXPENSE,
   _$journalTypeEnum_ENVELOPE_TRANSFER,
+  _$journalTypeEnum_ALLOCATION,
   _$journalTypeEnum_ACCOUNT_TRANSFER,
+  _$journalTypeEnum_FX_TRANSFER,
+  _$journalTypeEnum_ADJUSTMENT,
+  _$journalTypeEnum_OPENING_BALANCE,
+  _$journalTypeEnum_REVERSAL,
 ]);
 
 Serializer<JournalTypeEnum> _$journalTypeEnumSerializer =
@@ -47,13 +72,23 @@ class _$JournalTypeEnumSerializer
     'INCOME': 'INCOME',
     'EXPENSE': 'EXPENSE',
     'ENVELOPE_TRANSFER': 'ENVELOPE_TRANSFER',
+    'ALLOCATION': 'ALLOCATION',
     'ACCOUNT_TRANSFER': 'ACCOUNT_TRANSFER',
+    'FX_TRANSFER': 'FX_TRANSFER',
+    'ADJUSTMENT': 'ADJUSTMENT',
+    'OPENING_BALANCE': 'OPENING_BALANCE',
+    'REVERSAL': 'REVERSAL',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
     'INCOME': 'INCOME',
     'EXPENSE': 'EXPENSE',
     'ENVELOPE_TRANSFER': 'ENVELOPE_TRANSFER',
+    'ALLOCATION': 'ALLOCATION',
     'ACCOUNT_TRANSFER': 'ACCOUNT_TRANSFER',
+    'FX_TRANSFER': 'FX_TRANSFER',
+    'ADJUSTMENT': 'ADJUSTMENT',
+    'OPENING_BALANCE': 'OPENING_BALANCE',
+    'REVERSAL': 'REVERSAL',
   };
 
   @override

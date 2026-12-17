@@ -40,6 +40,14 @@ class _$Envelope extends Envelope {
   @override
   final bool overspent;
   @override
+  final BudgetWindow window;
+  @override
+  final int spentMinor;
+  @override
+  final int? remainingMinor;
+  @override
+  final int? requiredPerPeriodMinor;
+  @override
   final BuiltList<EnvelopeCell>? cells;
 
   factory _$Envelope([void Function(EnvelopeBuilder)? updates]) =>
@@ -62,6 +70,10 @@ class _$Envelope extends Envelope {
       required this.createdAt,
       required this.total,
       required this.overspent,
+      required this.window,
+      required this.spentMinor,
+      this.remainingMinor,
+      this.requiredPerPeriodMinor,
       this.cells})
       : super._();
   @override
@@ -91,6 +103,10 @@ class _$Envelope extends Envelope {
         createdAt == other.createdAt &&
         total == other.total &&
         overspent == other.overspent &&
+        window == other.window &&
+        spentMinor == other.spentMinor &&
+        remainingMinor == other.remainingMinor &&
+        requiredPerPeriodMinor == other.requiredPerPeriodMinor &&
         cells == other.cells;
   }
 
@@ -113,6 +129,10 @@ class _$Envelope extends Envelope {
     _$hash = $jc(_$hash, createdAt.hashCode);
     _$hash = $jc(_$hash, total.hashCode);
     _$hash = $jc(_$hash, overspent.hashCode);
+    _$hash = $jc(_$hash, window.hashCode);
+    _$hash = $jc(_$hash, spentMinor.hashCode);
+    _$hash = $jc(_$hash, remainingMinor.hashCode);
+    _$hash = $jc(_$hash, requiredPerPeriodMinor.hashCode);
     _$hash = $jc(_$hash, cells.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -137,6 +157,10 @@ class _$Envelope extends Envelope {
           ..add('createdAt', createdAt)
           ..add('total', total)
           ..add('overspent', overspent)
+          ..add('window', window)
+          ..add('spentMinor', spentMinor)
+          ..add('remainingMinor', remainingMinor)
+          ..add('requiredPerPeriodMinor', requiredPerPeriodMinor)
           ..add('cells', cells))
         .toString();
   }
@@ -211,6 +235,24 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
   bool? get overspent => _$this._overspent;
   set overspent(bool? overspent) => _$this._overspent = overspent;
 
+  BudgetWindowBuilder? _window;
+  BudgetWindowBuilder get window => _$this._window ??= BudgetWindowBuilder();
+  set window(BudgetWindowBuilder? window) => _$this._window = window;
+
+  int? _spentMinor;
+  int? get spentMinor => _$this._spentMinor;
+  set spentMinor(int? spentMinor) => _$this._spentMinor = spentMinor;
+
+  int? _remainingMinor;
+  int? get remainingMinor => _$this._remainingMinor;
+  set remainingMinor(int? remainingMinor) =>
+      _$this._remainingMinor = remainingMinor;
+
+  int? _requiredPerPeriodMinor;
+  int? get requiredPerPeriodMinor => _$this._requiredPerPeriodMinor;
+  set requiredPerPeriodMinor(int? requiredPerPeriodMinor) =>
+      _$this._requiredPerPeriodMinor = requiredPerPeriodMinor;
+
   ListBuilder<EnvelopeCell>? _cells;
   ListBuilder<EnvelopeCell> get cells =>
       _$this._cells ??= ListBuilder<EnvelopeCell>();
@@ -239,6 +281,10 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
       _createdAt = $v.createdAt;
       _total = $v.total.toBuilder();
       _overspent = $v.overspent;
+      _window = $v.window.toBuilder();
+      _spentMinor = $v.spentMinor;
+      _remainingMinor = $v.remainingMinor;
+      _requiredPerPeriodMinor = $v.requiredPerPeriodMinor;
       _cells = $v.cells?.toBuilder();
       _$v = null;
     }
@@ -289,6 +335,11 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
             total: total.build(),
             overspent: BuiltValueNullFieldError.checkNotNull(
                 overspent, r'Envelope', 'overspent'),
+            window: window.build(),
+            spentMinor: BuiltValueNullFieldError.checkNotNull(
+                spentMinor, r'Envelope', 'spentMinor'),
+            remainingMinor: remainingMinor,
+            requiredPerPeriodMinor: requiredPerPeriodMinor,
             cells: _cells?.build(),
           );
     } catch (_) {
@@ -296,6 +347,9 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
       try {
         _$failedField = 'total';
         total.build();
+
+        _$failedField = 'window';
+        window.build();
 
         _$failedField = 'cells';
         _cells?.build();
