@@ -27,6 +27,32 @@ Terakhir diperbarui: 2026-12-16 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 10. D-75 (default TKT-07) sudah disetujui owner 2026-12-16; yang tersisa hanya review kode baris demi baris di bagian "TKT-07 backend" dan "Sambungan API mobile" di bawah.
 11. Buka PR untuk branch `tkt-07-connect-api` setelah #13 sampai #16 di-merge (branch ini bertumpu pada #16).
 
+## UI mobile: Tagihan, Kekayaan, Kartu member, tur produk (2026-12-17)
+
+Branch `claude/figcraft-dark-light-prototype-9ceb7a`. Rencana: `docs/superpowers/plans/2026-12-17-mobile-bills-wealth-cards-ui.md`. Layar mengikuti FigCraft (ADR-0022), terang dan gelap, data di memori sampai endpoint-nya ada (TKT-16, TKT-20, TKT-21): demo dengan data contoh melihat contoh, user lain mulai kosong.
+
+- `/bills`, `/bills/new` (S57 sampai S59), `/wealth`, `/wealth/assets`, `/wealth/assets/new` (S50, S55, S56), `/cards`, `/cards/new`, `/cards/:id` (S60 sampai S62), tur produk (T01 sampai T06; seen flag di `flutter_secure_storage`, ulang dari Pengaturan).
+- FigCraft: file `simpul-perbandingan.figcraft` (lokal) sudah punya halaman terang dan gelap lengkap dengan prototype per alur dan per tombol (Home, welcome, catat). Cadangan: `simpul-perbandingan.backup-sebelum-prototype.figcraft`.
+
+Perlu keputusan owner atau ADR sebelum dibangun:
+
+| Hal | Catatan |
+| --- | --- |
+| QR di kartu member | FR-CRD-01 menyebut QR; butuh encoder sendiri atau paket baru, jadi ADR dulu |
+| Pola desain kartu (Cincin, Gelombang, Kotak, Polos) | Ada di mockup, tidak ada di FR-CRD-01 atau API; hanya di memori |
+| Welcome 4 slide (S02a sampai S02d) | Spec dan ADR-0022 menetapkan welcome satu layar |
+| Spotlight putih di tur (T04, T05) dan tile "Target baru" | Tidak dibangun; target tabungan ikut TKT-18 |
+| Kecerahan layar saat kartu terbuka (FR-CRD-04) | Butuh plugin; teks petunjuk saja |
+
+Ditunda dengan sengaja (hasil review):
+
+- FR-REC-04: kartu tagihan jatuh tempo 7 hari di Home belum ada. Di daftar Tagihan, "Segera" memakai jendela 30 hari seperti mockup.
+- FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan; FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
+- BR-41: batas 50 tagihan dan 100 aset belum dipasang (kartu sudah).
+- Aset: belum ada jenis Utang, kurs mata uang kutipan, suku bunga dan tanggal jatuh tempo deposito (TKT-20).
+- Kartu: ubah kartu dan urutan manual (FR-CRD-05).
+- Tiga controller dalam memori mengulang pola reset sesi dan sampel; satukan saat endpoint pertama datang.
+
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
 | Tiket | Isi | Ukuran |
