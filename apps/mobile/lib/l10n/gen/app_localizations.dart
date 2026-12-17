@@ -1088,12 +1088,6 @@ abstract class AppLocalizations {
   /// **'Wealth'**
   String get navWealth;
 
-  /// No description provided for @comingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon.'**
-  String get comingSoon;
-
   /// No description provided for @totalBalance.
   ///
   /// In en, this message translates to:
@@ -2155,6 +2149,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid amount above 0.'**
   String get wealthErrorAmount;
+
+  /// No description provided for @cardsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add card'**
+  String get cardsAdd;
+
+  /// No description provided for @cardsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens without internet. Favourites on top.'**
+  String get cardsFooter;
+
+  /// No description provided for @cardsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No cards yet.'**
+  String get cardsEmptyTitle;
+
+  /// No description provided for @cardsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a member card number, then show its code at the till.'**
+  String get cardsEmptyBody;
+
+  /// No description provided for @cardsEndsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending {last4}'**
+  String cardsEndsIn(String last4);
+
+  /// No description provided for @cardsFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get cardsFavorite;
+
+  /// No description provided for @cardsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get cardsDone;
+
+  /// No description provided for @cardsDetailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the screen brightness up so the code scans easily.'**
+  String get cardsDetailHint;
+
+  /// No description provided for @cardsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Card menu'**
+  String get cardsMenu;
+
+  /// No description provided for @cardsFavoriteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Make favourite'**
+  String get cardsFavoriteAdd;
+
+  /// No description provided for @cardsFavoriteRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favourites'**
+  String get cardsFavoriteRemove;
+
+  /// No description provided for @cardsCopyNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy number'**
+  String get cardsCopyNumber;
+
+  /// No description provided for @cardsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Number copied.'**
+  String get cardsCopied;
+
+  /// No description provided for @cardsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete card'**
+  String get cardsDelete;
+
+  /// No description provided for @cardsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this card?'**
+  String get cardsDeleteTitle;
+
+  /// No description provided for @cardsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is removed from the list. The number cannot be restored.'**
+  String cardsDeleteBody(String name);
+
+  /// No description provided for @cardsNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New card'**
+  String get cardsNewTitle;
+
+  /// No description provided for @cardsPreviewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Card name'**
+  String get cardsPreviewName;
+
+  /// No description provided for @cardsDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get cardsDesign;
+
+  /// No description provided for @cardsDesignRings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings'**
+  String get cardsDesignRings;
+
+  /// No description provided for @cardsDesignWaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Waves'**
+  String get cardsDesignWaves;
+
+  /// No description provided for @cardsDesignSquares.
+  ///
+  /// In en, this message translates to:
+  /// **'Squares'**
+  String get cardsDesignSquares;
+
+  /// No description provided for @cardsDesignPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get cardsDesignPlain;
+
+  /// No description provided for @cardsColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour {n}'**
+  String cardsColor(int n);
+
+  /// No description provided for @cardsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get cardsName;
+
+  /// No description provided for @cardsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get cardsNumber;
+
+  /// No description provided for @cardsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get cardsNote;
+
+  /// No description provided for @cardsNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get cardsNoteHint;
+
+  /// No description provided for @cardsFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Code format'**
+  String get cardsFormat;
+
+  /// No description provided for @cardsFormatCode128.
+  ///
+  /// In en, this message translates to:
+  /// **'Code128'**
+  String get cardsFormatCode128;
+
+  /// No description provided for @cardsFormatEan13.
+  ///
+  /// In en, this message translates to:
+  /// **'EAN13'**
+  String get cardsFormatEan13;
+
+  /// No description provided for @cardsFormatCode39.
+  ///
+  /// In en, this message translates to:
+  /// **'Code39'**
+  String get cardsFormatCode39;
+
+  /// No description provided for @cardsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save card'**
+  String get cardsSave;
+
+  /// No description provided for @cardsErrRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get cardsErrRequired;
+
+  /// No description provided for @cardsErrNameLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 40 characters.'**
+  String get cardsErrNameLong;
+
+  /// No description provided for @cardsErrNumberLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 64 characters.'**
+  String get cardsErrNumberLong;
+
+  /// No description provided for @cardsErrCharset.
+  ///
+  /// In en, this message translates to:
+  /// **'A character this format cannot draw.'**
+  String get cardsErrCharset;
+
+  /// No description provided for @cardsErrEanLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 12 or 13 digits.'**
+  String get cardsErrEanLength;
+
+  /// No description provided for @cardsErrCheckDigit.
+  ///
+  /// In en, this message translates to:
+  /// **'The last digit does not match. Check the number.'**
+  String get cardsErrCheckDigit;
+
+  /// No description provided for @cardsErrLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} cards.'**
+  String cardsErrLimit(int max);
 }
 
 class _AppLocalizationsDelegate

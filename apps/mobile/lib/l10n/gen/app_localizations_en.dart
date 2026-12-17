@@ -580,9 +580,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navWealth => 'Wealth';
 
   @override
-  String get comingSoon => 'Coming soon.';
-
-  @override
   String get totalBalance => 'Total balance';
 
   @override
@@ -1190,4 +1187,135 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wealthErrorAmount => 'Enter a valid amount above 0.';
+
+  @override
+  String get cardsAdd => 'Add card';
+
+  @override
+  String get cardsFooter => 'Opens without internet. Favourites on top.';
+
+  @override
+  String get cardsEmptyTitle => 'No cards yet.';
+
+  @override
+  String get cardsEmptyBody =>
+      'Save a member card number, then show its code at the till.';
+
+  @override
+  String cardsEndsIn(String last4) {
+    return 'Ending $last4';
+  }
+
+  @override
+  String get cardsFavorite => 'Favourite';
+
+  @override
+  String get cardsDone => 'Done';
+
+  @override
+  String get cardsDetailHint =>
+      'Turn the screen brightness up so the code scans easily.';
+
+  @override
+  String get cardsMenu => 'Card menu';
+
+  @override
+  String get cardsFavoriteAdd => 'Make favourite';
+
+  @override
+  String get cardsFavoriteRemove => 'Remove from favourites';
+
+  @override
+  String get cardsCopyNumber => 'Copy number';
+
+  @override
+  String get cardsCopied => 'Number copied.';
+
+  @override
+  String get cardsDelete => 'Delete card';
+
+  @override
+  String get cardsDeleteTitle => 'Delete this card?';
+
+  @override
+  String cardsDeleteBody(String name) {
+    return '$name is removed from the list. The number cannot be restored.';
+  }
+
+  @override
+  String get cardsNewTitle => 'New card';
+
+  @override
+  String get cardsPreviewName => 'Card name';
+
+  @override
+  String get cardsDesign => 'Design';
+
+  @override
+  String get cardsDesignRings => 'Rings';
+
+  @override
+  String get cardsDesignWaves => 'Waves';
+
+  @override
+  String get cardsDesignSquares => 'Squares';
+
+  @override
+  String get cardsDesignPlain => 'Plain';
+
+  @override
+  String cardsColor(int n) {
+    return 'Colour $n';
+  }
+
+  @override
+  String get cardsName => 'Name';
+
+  @override
+  String get cardsNumber => 'Number';
+
+  @override
+  String get cardsNote => 'Note';
+
+  @override
+  String get cardsNoteHint => 'Optional';
+
+  @override
+  String get cardsFormat => 'Code format';
+
+  @override
+  String get cardsFormatCode128 => 'Code128';
+
+  @override
+  String get cardsFormatEan13 => 'EAN13';
+
+  @override
+  String get cardsFormatCode39 => 'Code39';
+
+  @override
+  String get cardsSave => 'Save card';
+
+  @override
+  String get cardsErrRequired => 'Required.';
+
+  @override
+  String get cardsErrNameLong => 'At most 40 characters.';
+
+  @override
+  String get cardsErrNumberLong => 'At most 64 characters.';
+
+  @override
+  String get cardsErrCharset => 'A character this format cannot draw.';
+
+  @override
+  String get cardsErrEanLength => 'Enter 12 or 13 digits.';
+
+  @override
+  String get cardsErrCheckDigit =>
+      'The last digit does not match. Check the number.';
+
+  @override
+  String cardsErrLimit(int max) {
+    return 'At most $max cards.';
+  }
 }
