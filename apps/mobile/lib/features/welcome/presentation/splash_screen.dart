@@ -6,7 +6,7 @@ import '../../../core/design/svg_path.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'knot_art.dart';
 
-/// The whole intro; the router keeps the splash up at least this long.
+/// How long the whole intro takes when frames come on time.
 const splashDuration = Duration(milliseconds: 1700);
 
 // Milliseconds into the intro: dots, threads, knot, centre dot, wordmark.
@@ -39,18 +39,45 @@ final _knotCentre = KnotPaths.knot.$1 + const Offset(41, 38);
 /// Shown while the session restores: four threads are drawn and tied into the
 /// welcome knot, then the name settles in.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, required this.onDone});
+
+  /// Called once, when the intro has played (at once with reduce motion).
+  final VoidCallback onDone;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  // Driven by [_clock], never by forward(): see [_tick].
   late final _intro = AnimationController(
     vsync: this,
     duration: splashDuration,
   );
+  late final _clock = createTicker(_tick);
+  var _last = Duration.zero;
+  var _done = false;
+
+  // A stall while the app starts (fonts, first paint on a slow phone) would
+  // otherwise jump the intro to its end: one frame moves it by this much.
+  static const _maxStep = Duration(milliseconds: 250);
+
+  void _tick(Duration elapsed) {
+    final step = elapsed - _last;
+    _last = elapsed;
+    _intro.value +=
+        (step > _maxStep ? _maxStep : step).inMicroseconds /
+        splashDuration.inMicroseconds;
+    if (_intro.value >= 1) _finish();
+  }
+
+  void _finish() {
+    _clock.stop();
+    if (_done) return;
+    _done = true;
+    widget.onDone();
+  }
 
   Animation<double> _wordmark(Curve curve) => CurvedAnimation(
     parent: _intro,
@@ -66,13 +93,15 @@ class _SplashScreenState extends State<SplashScreen>
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       _intro.value = 1;
-    } else if (_intro.value == 0 && !_intro.isAnimating) {
-      _intro.forward();
+      _finish();
+    } else if (!_done && !_clock.isActive) {
+      _clock.start();
     }
   }
 
   @override
   void dispose() {
+    _clock.dispose();
     _intro.dispose();
     super.dispose();
   }

@@ -57,7 +57,7 @@ TextStyle _label(BuildContext context, {Color? color, bool bold = false}) =>
       fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
     );
 
-Widget _text(BuildContext context, String text, TextStyle style) =>
+Widget _text(String text, TextStyle style) =>
     Text(text, style: style, textScaler: TextScaler.noScaling);
 
 BoxDecoration _panel(BuildContext context, double radius) {
@@ -139,9 +139,8 @@ class IntroCardsArt extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 10,
             children: [
-              _text(context, label, _label(context, bold: true)),
+              _text(label, _label(context, bold: true)),
               _text(
-                context,
                 detail,
                 _label(
                   context,
@@ -217,7 +216,6 @@ class IntroBudgetsArt extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: _text(
-                      context,
                       l10n.knotWallet,
                       _label(context, bold: true).copyWith(fontSize: 16),
                     ),
@@ -230,7 +228,7 @@ class IntroBudgetsArt extends StatelessWidget {
                   t: t,
                   from: 0.15 + 0.1 * i,
                   to: 0.4 + 0.1 * i,
-                  child: _text(context, label, _label(context, bold: true)),
+                  child: _text(label, _label(context, bold: true)),
                 ),
                 const SizedBox(height: 8),
                 ClipRRect(
@@ -245,8 +243,8 @@ class IntroBudgetsArt extends StatelessWidget {
                             share *
                             _span(
                               t,
-                              0.3 + 0.12 * i,
-                              0.7 + 0.12 * i,
+                              0.3 + 0.1 * i,
+                              0.7 + 0.1 * i,
                               Curves.easeOutCubic,
                             ),
                         child: ColoredBox(color: color),
@@ -302,18 +300,13 @@ class IntroRecordArt extends StatelessWidget {
                         CircleAvatar(
                           radius: 14,
                           backgroundColor: colors.secondaryContainer,
-                          child: _text(
-                            context,
-                            '${i + 1}',
-                            _label(context, bold: true),
-                          ),
+                          child: _text('${i + 1}', _label(context, bold: true)),
                         ),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _text(
-                                context,
                                 label,
                                 _label(
                                   context,
@@ -323,7 +316,6 @@ class IntroRecordArt extends StatelessWidget {
                               SizedBox(
                                 height: 28,
                                 child: _text(
-                                  context,
                                   value.substring(
                                     0,
                                     (value.length *
@@ -410,7 +402,6 @@ class IntroBankArt extends StatelessWidget {
                         ),
                         Expanded(
                           child: _text(
-                            context,
                             fact,
                             _label(context, bold: true).copyWith(fontSize: 15),
                           ),

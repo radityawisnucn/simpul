@@ -309,8 +309,6 @@
   "budgetInWallets": "Where it is",
   "budgetHistory": "This period",
   "envelopeListEmpty": "No Budgets yet.",
-  "introSkip": "Skip",
-  "introNext": "Next",
   "introPageOf": "Slide {current} of {total}",
   "@introPageOf": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
   "introCardsTitle": "All your money in one place.",
@@ -334,5 +332,8 @@
   "introBankBody": "Simpul only keeps records. You can delete your account yourself.",
   "introFactNoBank": "No access to your bank accounts",
   "introFactNoMoney": "No money moves",
-  "introFactDelete": "Delete your account any time"
+  "introFactDelete": "Delete your account any time",
+  "welcomeHaveAccount": "Already have an account?",
+  "welcomeGoToSlide": "Go to slide {n}",
+  "@welcomeGoToSlide": {"placeholders": {"n": {"type": "int"}}}
 }

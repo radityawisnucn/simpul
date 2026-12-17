@@ -928,12 +928,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get envelopeListEmpty => 'No Budgets yet.';
 
   @override
-  String get introSkip => 'Skip';
-
-  @override
-  String get introNext => 'Next';
-
-  @override
   String introPageOf(int current, int total) {
     return 'Slide $current of $total';
   }
@@ -1007,4 +1001,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introFactDelete => 'Delete your account any time';
+
+  @override
+  String get welcomeHaveAccount => 'Already have an account?';
+
+  @override
+  String welcomeGoToSlide(int n) {
+    return 'Go to slide $n';
+  }
 }

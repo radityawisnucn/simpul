@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,8 +30,6 @@ import '../features/setup/presentation/setup_controller.dart';
 import '../features/setup/presentation/wallets_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
-import '../features/welcome/presentation/intro_screen.dart';
-import '../features/welcome/presentation/intro_seen.dart';
 import '../features/welcome/presentation/splash_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -65,31 +65,21 @@ GoRoute _soon(String path, String Function(AppLocalizations l10n) title) =>
     );
 
 /// Completes once the splash intro has played, so a fast restore does not cut
-/// it short. Zero when the device asks for reduced motion.
-final splashHoldProvider = Provider<Future<void>>(
-  (ref) => Future<void>.delayed(
-    WidgetsBinding
-            .instance
-            .platformDispatcher
-            .accessibilityFeatures
-            .disableAnimations
-        ? Duration.zero
-        : splashDuration,
-  ),
+/// it short. The splash completes it; the intro, not a clock, sets the pace.
+final splashDoneProvider = Provider<Completer<void>>(
+  (ref) => Completer<void>(),
 );
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Bridges the session into the router: every change re-runs the redirect.
   // Held back until the splash intro is done; later changes pass at once.
   final session = ValueNotifier<AsyncValue<Me?>>(const AsyncLoading());
-  // The flag must be known when the hold ends, or the redirect would read a
-  // still-loading flag as "seen" and skip the intro.
-  final hold = Future.wait([
-    ref.read(splashHoldProvider),
-    ref
-        .read(introSeenProvider.future)
-        .timeout(const Duration(seconds: 2), onTimeout: () => true),
-  ]);
+  final done = ref.read(splashDoneProvider);
+  // The timeout is a safety net for a splash that never gets to run.
+  final hold = done.future.timeout(
+    const Duration(seconds: 10),
+    onTimeout: () {},
+  );
   var held = true;
   var disposed = false;
   hold.then((_) => held = false);
@@ -102,23 +92,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       });
     }
   }, fireImmediately: true);
-  // Kept alive so the flag is read by the time the splash hold ends.
-  ref.listen(introSeenProvider, (_, _) {});
   final router = GoRouter(
     refreshListenable: session,
     redirect: (context, state) {
       final location = state.uri.path;
-      final target = authRedirect(
-        session: session.value,
-        location: location,
-        introSeen: ref.read(introSeenProvider).value ?? true,
-      );
+      final target = authRedirect(session: session.value, location: location);
       if (target != null) return target;
       return _setupGate(location, ref.read(setupControllerProvider));
     },
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
-      GoRoute(path: '/intro', builder: (context, state) => const IntroScreen()),
+      GoRoute(
+        path: '/',
+        builder: (context, state) => SplashScreen(
+          onDone: () {
+            if (!done.isCompleted) done.complete();
+          },
+        ),
+      ),
       GoRoute(
         path: '/welcome',
         builder: (context, state) => const WelcomeScreen(),

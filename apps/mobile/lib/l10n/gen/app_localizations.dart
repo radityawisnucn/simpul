@@ -1664,18 +1664,6 @@ abstract class AppLocalizations {
   /// **'No Budgets yet.'**
   String get envelopeListEmpty;
 
-  /// No description provided for @introSkip.
-  ///
-  /// In en, this message translates to:
-  /// **'Skip'**
-  String get introSkip;
-
-  /// No description provided for @introNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next'**
-  String get introNext;
-
   /// No description provided for @introPageOf.
   ///
   /// In en, this message translates to:
@@ -1813,6 +1801,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete your account any time'**
   String get introFactDelete;
+
+  /// No description provided for @welcomeHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get welcomeHaveAccount;
+
+  /// No description provided for @welcomeGoToSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to slide {n}'**
+  String welcomeGoToSlide(int n);
 }
 
 class _AppLocalizationsDelegate

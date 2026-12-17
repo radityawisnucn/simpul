@@ -205,10 +205,10 @@ void main() {
       ),
     );
     // The splash intro plays out before the home screen appears.
-    await tester.pump(splashDuration);
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await pumpFrames(
+      tester,
+      splashDuration + const Duration(milliseconds: 500),
+    );
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(byId(SemanticsIds.homeTotalText), findsNothing);

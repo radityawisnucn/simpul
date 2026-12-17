@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,11 +9,234 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
+import 'intro_art.dart';
 import 'knot_art.dart';
 import 'welcome_controller.dart';
 
-class WelcomeScreen extends ConsumerWidget {
+const _playDuration = Duration(milliseconds: 1400);
+
+/// Five slides above, the way in below: the actions never move (ADR-0023).
+class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
+
+  @override
+  ConsumerState<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
+    with TickerProviderStateMixin {
+  static const _slides = 5;
+
+  final _pages = PageController();
+  // One clock per drawing (slides 2 to 5); it plays the first time you land
+  // on its slide, not when you pass it on the way to another.
+  late final _plays = List.generate(
+    _slides - 1,
+    (_) => AnimationController(vsync: this, duration: _playDuration),
+  );
+  var _index = 0;
+
+  bool get _reduceMotion => MediaQuery.disableAnimationsOf(context);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_reduceMotion) {
+      for (final play in _plays) {
+        play.value = 1;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    for (final play in _plays) {
+      play.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onPage(int i) => setState(() => _index = i);
+
+  bool _onScrollEnd(ScrollEndNotification _) {
+    if (_index > 0 && _plays[_index - 1].value == 0) {
+      _plays[_index - 1].forward();
+    }
+    return false;
+  }
+
+  void _goTo(int i) {
+    if (_reduceMotion) {
+      _pages.jumpToPage(i);
+    } else {
+      _pages.animateToPage(
+        i,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final slides = [
+      (const KnotArt(), l10n.welcomeHeadline, l10n.welcomeBody),
+      (IntroCardsArt(t: _plays[0]), l10n.introCardsTitle, l10n.introCardsBody),
+      (
+        IntroBudgetsArt(t: _plays[1]),
+        l10n.introBudgetsTitle,
+        l10n.introBudgetsBody,
+      ),
+      (
+        IntroRecordArt(t: _plays[2]),
+        l10n.introRecordTitle,
+        l10n.introRecordBody,
+      ),
+      (IntroBankArt(t: _plays[3]), l10n.introBankTitle, l10n.introBankBody),
+    ];
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
+            child: LayoutBuilder(
+              builder: (context, box) => Column(
+                children: [
+                  Expanded(
+                    // A mouse can drag the slides on the web and desktop.
+                    child: ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(
+                        context,
+                      ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+                      child: NotificationListener<ScrollEndNotification>(
+                        onNotification: _onScrollEnd,
+                        child: PageView(
+                          controller: _pages,
+                          onPageChanged: _onPage,
+                          children: [
+                            for (final (i, (art, title, body))
+                                in slides.indexed)
+                              _Slide(
+                                index: i,
+                                pages: _pages,
+                                art: art,
+                                title: title,
+                                body: body,
+                                // The last slide's facts exist only in its drawing.
+                                readable: i == _slides - 1,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Taller than 60% of the screen (large text) it scrolls.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: box.maxHeight * 0.6),
+                    child: SingleChildScrollView(
+                      child: _Actions(
+                        index: _index,
+                        slides: slides.length,
+                        onDot: _goTo,
+                        reduceMotion: _reduceMotion,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Slide extends StatelessWidget {
+  const _Slide({
+    required this.index,
+    required this.pages,
+    required this.art,
+    required this.title,
+    required this.body,
+    required this.readable,
+  });
+
+  final int index;
+  final PageController pages;
+  final Widget art;
+  final String title;
+  final String body;
+  final bool readable;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight - 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Same height on every slide, so the title does not jump.
+              SizedBox(
+                height: math.max(140, box.maxHeight - 200),
+                child: AnimatedBuilder(
+                  animation: pages,
+                  // The drawing trails the swipe a little.
+                  builder: (context, child) {
+                    final page =
+                        pages.hasClients && pages.position.haveDimensions
+                        ? pages.page!
+                        : 0.0;
+                    return Transform.translate(
+                      offset: Offset((page - index) * 56, 0),
+                      child: child,
+                    );
+                  },
+                  child: ExcludeSemantics(
+                    excluding: !readable,
+                    child: FittedBox(child: art),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Semantics(
+                header: true,
+                child: Text(title, style: theme.textTheme.headlineMedium),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                body,
+                style: theme.textTheme.bodyLarge!.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Actions extends ConsumerWidget {
+  const _Actions({
+    required this.index,
+    required this.slides,
+    required this.onDot,
+    required this.reduceMotion,
+  });
+
+  final int index;
+  final int slides;
+  final ValueChanged<int> onDot;
+  final bool reduceMotion;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,128 +245,106 @@ class WelcomeScreen extends ConsumerWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final state = ref.watch(welcomeControllerProvider);
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: Semantics(
-                                identifier: SemanticsIds.welcomeLoginButton,
-                                child: TextButton(
-                                  onPressed: () => context.go('/login'),
-                                  child: Text(l10n.login),
-                                ),
-                              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Semantics(
+            label: l10n.introPageOf(index + 1, slides),
+            liveRegion: true,
+            container: true,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < slides; i++)
+                  Semantics(
+                    identifier: '${SemanticsIds.welcomeDotButton}.$i',
+                    button: true,
+                    label: l10n.welcomeGoToSlide(i + 1),
+                    child: InkResponse(
+                      onTap: () => onDot(i),
+                      radius: 22,
+                      child: SizedBox(
+                        width: 44,
+                        height: 48,
+                        child: Center(
+                          child: AnimatedContainer(
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 200),
+                            width: i == index ? 24 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(4),
+                              color: i == index
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.outline,
                             ),
-                            const SizedBox(height: 16),
-                            // 428 is what the rest of the screen needs; the
-                            // art takes what is left so "Mulai" stays in view.
-                            SizedBox(
-                              height: math.max(
-                                120,
-                                math.min(
-                                  KnotArt.size.height,
-                                  box.maxHeight - 428,
-                                ),
-                              ),
-                              child: const FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: KnotArt(),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                l10n.welcomeHeadline,
-                                style: theme.textTheme.headlineLarge,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              l10n.welcomeBody,
-                              style: theme.textTheme.bodyLarge!.copyWith(
-                                color: muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 8,
-                            children: [
-                              if (state.hasError)
-                                Semantics(
-                                  identifier: SemanticsIds.welcomeErrorText,
-                                  child: Text(
-                                    formMessage(l10n, state.error, {
-                                      'RATE_LIMITED': l10n.demoRateLimited,
-                                    }, const {})!,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: theme.colorScheme.error,
-                                    ),
-                                  ),
-                                ),
-                              Semantics(
-                                identifier: SemanticsIds.welcomeRegisterButton,
-                                child: FilledButton(
-                                  onPressed: () => context.go('/register'),
-                                  child: Text(l10n.welcomeStart),
-                                ),
-                              ),
-                              Semantics(
-                                identifier: SemanticsIds.welcomeTryDemoButton,
-                                child: TextButton(
-                                  onPressed: state.isLoading
-                                      ? null
-                                      : () => ref
-                                            .read(
-                                              welcomeControllerProvider
-                                                  .notifier,
-                                            )
-                                            .startDemo(),
-                                  child: Text(l10n.welcomeTryDemo),
-                                ),
-                              ),
-                              Semantics(
-                                identifier: SemanticsIds.welcomeNoticeText,
-                                child: Text(
-                                  l10n.welcomeNotice,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodySmall!.copyWith(
-                                    color: muted,
-                                  ),
-                                ),
-                              ),
-                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
+              ],
             ),
           ),
-        ),
+          if (state.hasError)
+            Semantics(
+              identifier: SemanticsIds.welcomeErrorText,
+              child: Text(
+                formMessage(l10n, state.error, {
+                  'RATE_LIMITED': l10n.demoRateLimited,
+                }, const {})!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ),
+          Semantics(
+            identifier: SemanticsIds.welcomeRegisterButton,
+            child: FilledButton(
+              onPressed: () => context.go('/register'),
+              child: Text(l10n.welcomeStart),
+            ),
+          ),
+          Semantics(
+            identifier: SemanticsIds.welcomeTryDemoButton,
+            child: TextButton(
+              onPressed: state.isLoading
+                  ? null
+                  : () => ref
+                        .read(welcomeControllerProvider.notifier)
+                        .startDemo(),
+              child: Text(l10n.welcomeTryDemo),
+            ),
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                l10n.welcomeHaveAccount,
+                style: theme.textTheme.bodyMedium!.copyWith(color: muted),
+              ),
+              Semantics(
+                identifier: SemanticsIds.welcomeLoginButton,
+                child: TextButton(
+                  onPressed: () => context.go('/login'),
+                  child: Text(l10n.login),
+                ),
+              ),
+            ],
+          ),
+          Semantics(
+            identifier: SemanticsIds.welcomeNoticeText,
+            child: Text(
+              l10n.welcomeNotice,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall!.copyWith(color: muted),
+            ),
+          ),
+        ],
       ),
     );
   }

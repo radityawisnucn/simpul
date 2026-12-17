@@ -895,12 +895,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get envelopeListEmpty => 'Belum ada Budget.';
 
   @override
-  String get introSkip => 'Lewati';
-
-  @override
-  String get introNext => 'Lanjut';
-
-  @override
   String introPageOf(int current, int total) {
     return 'Slide $current dari $total';
   }
@@ -974,4 +968,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get introFactDelete => 'Hapus akun kapan saja';
+
+  @override
+  String get welcomeHaveAccount => 'Sudah punya akun?';
+
+  @override
+  String welcomeGoToSlide(int n) {
+    return 'Ke slide $n';
+  }
 }
