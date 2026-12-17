@@ -86,4 +86,47 @@ void main() {
       '/setup/income',
     );
   });
+
+  group('intro slides', () {
+    const signedOut = AsyncData<Me?>(null);
+
+    test('first launch, signed out, leaves the splash for the intro', () {
+      expect(
+        authRedirect(session: signedOut, location: '/', introSeen: false),
+        '/intro',
+      );
+    });
+
+    test('a seen intro goes straight to welcome', () {
+      expect(
+        authRedirect(session: signedOut, location: '/', introSeen: true),
+        '/welcome',
+      );
+    });
+
+    test('the intro itself is reachable while signed out', () {
+      expect(
+        authRedirect(session: signedOut, location: '/intro', introSeen: false),
+        isNull,
+      );
+    });
+
+    test('any other signed-out route still goes to welcome', () {
+      expect(
+        authRedirect(session: signedOut, location: '/home', introSeen: false),
+        '/welcome',
+      );
+    });
+
+    test('a signed-in user is sent past the intro', () {
+      expect(
+        authRedirect(
+          session: AsyncData(fakeMe()),
+          location: '/intro',
+          introSeen: false,
+        ),
+        '/home',
+      );
+    });
+  });
 }
