@@ -8,6 +8,7 @@ part of 'serializers.dart';
 
 Serializers _$serializers = (Serializers().toBuilder()
       ..add(Account.serializer)
+      ..add(AccountAdjust.serializer)
       ..add(AccountBalance.serializer)
       ..add(AccountCell.serializer)
       ..add(AccountCreate.serializer)
@@ -36,11 +37,15 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(HealthStatusStatusEnum.serializer)
       ..add(IncomeCreate.serializer)
       ..add(Journal.serializer)
+      ..add(JournalAmend.serializer)
+      ..add(JournalDetail.serializer)
+      ..add(JournalDetailTypeEnum.serializer)
       ..add(JournalPosting.serializer)
       ..add(JournalResult.serializer)
       ..add(JournalResultBalances.serializer)
       ..add(JournalResultWarningsEnum.serializer)
       ..add(JournalTypeEnum.serializer)
+      ..add(JournalUpdate.serializer)
       ..add(LoginRequest.serializer)
       ..add(Me.serializer)
       ..add(MeBaseCurrencyEnum.serializer)
@@ -110,6 +115,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
           () => ListBuilder<FieldError>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(JournalPosting)]),
+          () => ListBuilder<JournalPosting>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(JournalPosting)]),
           () => ListBuilder<JournalPosting>())

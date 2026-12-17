@@ -15,6 +15,7 @@ import 'package:simpul_api/src/date_serializer.dart';
 import 'package:simpul_api/src/model/date.dart';
 
 import 'package:simpul_api/src/model/account.dart';
+import 'package:simpul_api/src/model/account_adjust.dart';
 import 'package:simpul_api/src/model/account_balance.dart';
 import 'package:simpul_api/src/model/account_cell.dart';
 import 'package:simpul_api/src/model/account_create.dart';
@@ -42,9 +43,12 @@ import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
 import 'package:simpul_api/src/model/income_create.dart';
 import 'package:simpul_api/src/model/journal.dart';
+import 'package:simpul_api/src/model/journal_amend.dart';
+import 'package:simpul_api/src/model/journal_detail.dart';
 import 'package:simpul_api/src/model/journal_posting.dart';
 import 'package:simpul_api/src/model/journal_result.dart';
 import 'package:simpul_api/src/model/journal_result_balances.dart';
+import 'package:simpul_api/src/model/journal_update.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
 import 'package:simpul_api/src/model/me_update.dart';
@@ -71,6 +75,7 @@ part 'serializers.g.dart';
 
 @SerializersFor([
   Account,
+  AccountAdjust,
   AccountBalance,
   AccountCell,
   AccountCreate,
@@ -98,9 +103,12 @@ part 'serializers.g.dart';
   HealthStatus,
   IncomeCreate,
   Journal,
+  JournalAmend,
+  JournalDetail,
   JournalPosting,
   JournalResult,
   JournalResultBalances,
+  JournalUpdate,
   LoginRequest,
   Me,
   MeUpdate,

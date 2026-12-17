@@ -55,7 +55,7 @@ func Allocate(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool
 		// Cannot overflow: every line passed envelopeFor, so the lines are distinct live Budgets (at most 30 per user).
 		total += lines[i].AmountMinor
 	}
-	j, err := insertJournal(ctx, q, userID, demo, "ALLOCATION", at, nil)
+	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "ALLOCATION", OccurredAt: at})
 	if err != nil {
 		return err
 	}

@@ -18,6 +18,7 @@ lib/src/auth/bearer_auth.dart
 lib/src/auth/oauth.dart
 lib/src/date_serializer.dart
 lib/src/model/account.dart
+lib/src/model/account_adjust.dart
 lib/src/model/account_balance.dart
 lib/src/model/account_cell.dart
 lib/src/model/account_create.dart
@@ -46,9 +47,12 @@ lib/src/model/google_request.dart
 lib/src/model/health_status.dart
 lib/src/model/income_create.dart
 lib/src/model/journal.dart
+lib/src/model/journal_amend.dart
+lib/src/model/journal_detail.dart
 lib/src/model/journal_posting.dart
 lib/src/model/journal_result.dart
 lib/src/model/journal_result_balances.dart
+lib/src/model/journal_update.dart
 lib/src/model/login_request.dart
 lib/src/model/me.dart
 lib/src/model/me_update.dart

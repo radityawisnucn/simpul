@@ -2,32 +2,43 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 
 	"github.com/google/uuid"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 )
 
 type JournalService interface {
+	Amend(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID, in ledger.AmendInput) (ledger.TransferResult, error)
+	Adjust(ctx context.Context, userID uuid.UUID, key idempotency.Key, accountID uuid.UUID, in ledger.AdjustInput) (ledger.TransferResult, error)
+	Reverse(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID) (ledger.TransferResult, error)
+	Get(ctx context.Context, userID, id uuid.UUID) (ledger.JournalDetail, error)
+	SetNote(ctx context.Context, userID, id uuid.UUID, note *string) (ledger.JournalDetail, error)
 	Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EnvelopeTransferInput) (ledger.TransferResult, error)
 	AccountTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.AccountTransferInput) (ledger.TransferResult, error)
 }
 
-func toJournalResult(r ledger.Result) JournalResult {
-	postings := make([]JournalPosting, len(r.Journal.Postings))
-	for i, p := range r.Journal.Postings {
-		postings[i] = JournalPosting{AccountId: p.AccountID, EnvelopeId: p.EnvelopeID, AmountMinor: p.AmountMinor, Currency: Currency(p.Currency)}
+func toPostings(in []ledger.Posting) []JournalPosting {
+	out := make([]JournalPosting, len(in))
+	for i, p := range in {
+		out[i] = JournalPosting{AccountId: p.AccountID, EnvelopeId: p.EnvelopeID, AmountMinor: p.AmountMinor, Currency: Currency(p.Currency)}
 	}
+	return out
+}
+
+func toJournalResult(r ledger.Result) JournalResult {
 	warnings := make([]JournalResultWarnings, len(r.Warnings))
 	for i, w := range r.Warnings {
 		warnings[i] = JournalResultWarnings(w)
 	}
 	out := JournalResult{
-		Journal:  Journal{Id: r.Journal.ID, Type: JournalType(r.Journal.Type), OccurredAt: r.Journal.OccurredAt, Note: r.Journal.Note, Postings: postings},
+		Journal:  Journal{Id: r.Journal.ID, Type: JournalType(r.Journal.Type), OccurredAt: r.Journal.OccurredAt, Note: r.Journal.Note, Postings: toPostings(r.Journal.Postings)},
 		Warnings: warnings,
 	}
 	out.Balances.Account = AccountBalance{Id: r.Account.ID, BalanceMinor: r.Account.BalanceMinor}
@@ -35,6 +46,85 @@ func toJournalResult(r ledger.Result) JournalResult {
 		out.Balances.Cell = &CellBalance{AccountId: r.Cell.AccountID, EnvelopeId: r.Cell.EnvelopeID, BalanceMinor: r.Cell.BalanceMinor}
 	}
 	return out
+}
+
+func (s *server) GetJournal(ctx context.Context, req GetJournalRequestObject) (GetJournalResponseObject, error) {
+	d, err := s.deps.Journals.Get(ctx, userIDFrom(ctx), req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return GetJournal200JSONResponse{Body: toJournalDetail(d)}, nil
+}
+
+func (s *server) UpdateJournal(ctx context.Context, req UpdateJournalRequestObject) (UpdateJournalResponseObject, error) {
+	var note *string
+	var code string
+	switch raw := req.Body.Note; {
+	case len(raw) == 0: // absent, unlike null, changes nothing
+		code = "REQUIRED"
+	case json.Unmarshal(raw, &note) != nil:
+		code = "INVALID"
+	}
+	if code != "" {
+		return nil, &auth.ValidationError{Fields: []auth.FieldError{{Field: "note", Code: code}}}
+	}
+	d, err := s.deps.Journals.SetNote(ctx, userIDFrom(ctx), req.Id, note)
+	if err != nil {
+		return nil, err
+	}
+	return UpdateJournal200JSONResponse{Body: toJournalDetail(d)}, nil
+}
+
+func toJournalDetail(d ledger.JournalDetail) JournalDetail {
+	return JournalDetail{
+		Id: d.ID, Type: JournalDetailType(d.Type), OccurredAt: d.OccurredAt, Note: d.Note, Postings: toPostings(d.Postings),
+		CreatedAt: d.CreatedAt, ReversedAt: d.ReversedAt, ReversalOf: d.ReversalOf, ReversedBy: d.ReversedBy,
+		AmendsId: d.AmendsID, AmendedBy: d.AmendedBy,
+	}
+}
+
+func (s *server) ReverseJournal(ctx context.Context, req ReverseJournalRequestObject) (ReverseJournalResponseObject, error) {
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/journals/"+req.Id.String()+"/reverse", nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.deps.Journals.Reverse(ctx, userIDFrom(ctx), key, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return ReverseJournal201JSONResponse{Body: toTransferResult(res)}, nil
+}
+
+func (s *server) AmendJournal(ctx context.Context, req AmendJournalRequestObject) (AmendJournalResponseObject, error) {
+	b := req.Body
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/journals/"+req.Id.String()+"/amend", b)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.deps.Journals.Amend(ctx, userIDFrom(ctx), key, req.Id, ledger.AmendInput{
+		AccountID: b.AccountId, EnvelopeID: b.EnvelopeId, FromAccountID: b.FromAccountId, FromEnvelopeID: b.FromEnvelopeId,
+		ToAccountID: b.ToAccountId, ToEnvelopeID: b.ToEnvelopeId, AmountMinor: b.AmountMinor, OccurredAt: b.OccurredAt, Note: b.Note,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return AmendJournal201JSONResponse{Body: toTransferResult(res)}, nil
+}
+
+func (s *server) AdjustAccount(ctx context.Context, req AdjustAccountRequestObject) (AdjustAccountResponseObject, error) {
+	b := req.Body
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/accounts/"+req.Id.String()+"/adjust", b)
+	if err != nil {
+		return nil, err
+	}
+	if b.BalanceMinor == nil { // the generated field is a pointer so absent and 0 differ
+		return nil, &auth.ValidationError{Fields: []auth.FieldError{{Field: "balanceMinor", Code: "REQUIRED"}}}
+	}
+	res, err := s.deps.Journals.Adjust(ctx, userIDFrom(ctx), key, req.Id, ledger.AdjustInput{BalanceMinor: *b.BalanceMinor, Note: b.Note})
+	if err != nil {
+		return nil, err
+	}
+	return AdjustAccount201JSONResponse{Body: toTransferResult(res)}, nil
 }
 
 func (s *server) CreateIncome(ctx context.Context, req CreateIncomeRequestObject) (CreateIncomeResponseObject, error) {

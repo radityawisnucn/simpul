@@ -591,6 +591,50 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /accounts/{id}/adjust:
+    post:
+      tags: [accounts]
+      operationId: adjustAccount
+      summary: Adjust a balance to the real one
+      description: |
+        Records an ADJUSTMENT for the difference between the given balance and the current one, at the time of the request, on the Free Funds cell of a budgeted account or on a tracking account (BR-08). Free Funds may go negative and warns. No difference answers 400 VALIDATION_FAILED. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountAdjust"
+      responses:
+        "201":
+          description: Adjustment recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
   /accounts/{id}/archive:
     post:
       tags: [accounts]
@@ -769,6 +813,153 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
 
+  /journals/{id}:
+    get:
+      tags: [journals]
+      operationId: getJournal
+      summary: One journal with its postings and correction links
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/JournalId"
+      responses:
+        "200":
+          description: Journal
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [journals]
+      operationId: updateJournal
+      summary: Edit the note of a journal
+      description: |
+        Changes the note in place (FR-TXN-05); everything else is corrected with reverse or amend. `note` must be present: null or an empty string clears it. Category follows when categories exist. No `Idempotency-Key`.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/JournalId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JournalUpdate"
+      responses:
+        "200":
+          description: Journal with the new note
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /journals/{id}/reverse:
+    post:
+      tags: [journals]
+      operationId: reverseJournal
+      summary: Void a journal
+      description: |
+        Records a REVERSAL that mirrors every posting at the original `occurredAt` and sets `reversedAt` on the original. Once per journal; not for REVERSAL or OPENING_BALANCE (409 NOT_REVERSIBLE), nor when an account has changed `isBudgeted` since. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/JournalId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Reversal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /journals/{id}/amend:
+    post:
+      tags: [journals]
+      operationId: amendJournal
+      summary: Edit a journal
+      description: |
+        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER and ACCOUNT_TRANSFER; other types answer 409 NOT_REVERSIBLE. Balances are checked on the net result. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/JournalId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JournalAmend"
+      responses:
+        "201":
+          description: Corrected journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
   /journals/income:
     post:
       tags: [journals]
@@ -965,6 +1156,13 @@ components:
         type: string
         enum: [web, android]
     AccountId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    JournalId:
       name: id
       in: path
       required: true
@@ -1818,6 +2016,58 @@ components:
         note:
           type: string
           maxLength: 140
+    JournalAmend:
+      type: object
+      description: >-
+        The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and
+        optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId,
+        toAccountId and optionally fromEnvelopeId and toEnvelopeId. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
+      required: [amountMinor, occurredAt]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+        fromAccountId:
+          type: string
+          format: uuid
+        fromEnvelopeId:
+          type: string
+          format: uuid
+        toAccountId:
+          type: string
+          format: uuid
+        toEnvelopeId:
+          type: string
+          format: uuid
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
+    AccountAdjust:
+      type: object
+      required: [balanceMinor]
+      properties:
+        balanceMinor:
+          type: integer
+          format: int64
+          x-go-type: "*int64" # pointer so the handler can tell an absent balance from 0
+          minimum: 0
+          maximum: 999999999999
+          description: What the account really holds.
+        note:
+          type: string
+          maxLength: 140
     TransferResult:
       type: object
       required: [journal, balances, warnings]
@@ -1868,7 +2118,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER]
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
         occurredAt:
           type: string
           format: date-time
@@ -1879,6 +2129,67 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/JournalPosting"
+    JournalUpdate:
+      type: object
+      required: [note]
+      properties:
+        note:
+          type: string
+          nullable: true
+          description: Trimmed, 140 characters at most; null or empty clears it.
+          x-go-type: json.RawMessage # raw so the handler can tell an absent note from null
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+    JournalDetail:
+      type: object
+      description: A Journal plus its links to the corrections around it (FR-TXN-08).
+      required: [id, type, occurredAt, note, postings, createdAt, reversedAt, reversalOf, reversedBy, amendsId, amendedBy]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
+        occurredAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+          nullable: true
+        postings:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalPosting"
+        createdAt:
+          type: string
+          format: date-time
+        reversedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set once, when the journal is voided or amended.
+        reversalOf:
+          type: string
+          format: uuid
+          nullable: true
+          description: On a REVERSAL, the journal it mirrors.
+        reversedBy:
+          type: string
+          format: uuid
+          nullable: true
+          description: The REVERSAL that mirrors this journal.
+        amendsId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The journal this one replaces.
+        amendedBy:
+          type: string
+          format: uuid
+          nullable: true
+          description: The journal that replaces this one.
     AccountBalance:
       type: object
       required: [id, balanceMinor]

@@ -52,7 +52,7 @@
 | POST /envelopes/reorder | new order | onboarded | no |
 | GET /journals | list with filters, cursor | onboarded | no |
 | GET /journals/{id} | detail with postings | onboarded | no |
-| PATCH /journals/{id} | note and category | onboarded | no |
+| PATCH /journals/{id} | note (category later) | onboarded | no |
 | POST /journals/income | record income | onboarded | yes |
 | POST /journals/expense | record expense | onboarded | yes |
 | POST /journals/{id}/reverse | void | onboarded | yes |
@@ -219,6 +219,14 @@ TKT-10 builds `POST /journals/expense` and `POST /journals/income` (the same bod
 
 TKT-11 builds `POST /transfers/envelope` (`accountId`, `fromEnvelopeId`, `toEnvelopeId`, `amountMinor`, `occurredAt`, `note`) and the same-currency form of `POST /transfers/account`; the different-currency form above arrives with TKT-19, and until then two currencies are 400 `CURRENCY_MISMATCH`. Both need `Idempotency-Key` and behave as in TKT-10 (428, replay, 422 `IDEMPOTENCY_KEY_REUSED`; a stored key is answered before validation). Validation of `amountMinor`, `occurredAt` and `note` is the same as for income and expense. Defaults (D-73): the same account on both sides of `/transfers/account` is 400 `SAME_SOURCE_AND_TARGET` (moving between Budgets of one account is `/transfers/envelope`; the same Budget on both sides of that one is also `SAME_SOURCE_AND_TARGET`); a budgeted source without `fromEnvelopeId` takes from Free Funds; a missing `toEnvelopeId` (BR-14) lands in the source Budget when both accounts are budgeted, in Free Funds when only the target is budgeted, and nowhere on a tracking target; an envelope id on a tracking side is 400 `ENVELOPE_NOT_ALLOWED`. The response is 201 `TransferResult`: `journal` (type `ENVELOPE_TRANSFER` or `ACCOUNT_TRANSFER`), `balances` with `accounts` and `cells` (every touched row, never null) and `warnings`, which holds `CELL_OVERSPENT` when the source cell ends below zero (cells may go negative, BR-03). Other errors: 409 `INSUFFICIENT_FUNDS` (a source account would go below zero), `ARCHIVED` (either Budget or either account), `ACCOUNT_HAS_POCKETS` (a Wallet with active Pockets on either side, INV-9), 404 `NOT_FOUND` (account or Budget is not the user's), 409 `LIMIT_REACHED` (demo user at 500 journals), 400 `VALIDATION_FAILED`.
 
+TKT-12 builds the corrections. Both need `Idempotency-Key`, answer 201 with the same `TransferResult` as a transfer, and `note` is 140 characters at most.
+
+- `POST /journals/{id}/amend` replaces the journal in full: it reverses it (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction, checking balances on the net result. `amountMinor` (1 to 999,999,999,999) and `occurredAt` (BR-05) are required. The original type decides the ids: INCOME takes `accountId`; EXPENSE `accountId` and optionally `envelopeId`; ENVELOPE_TRANSFER `accountId`, `fromEnvelopeId`, `toEnvelopeId`; ACCOUNT_TRANSFER `fromAccountId`, `toAccountId` and optionally `fromEnvelopeId`, `toEnvelopeId`. A missing id is 400 `REQUIRED`, an id of another type 400 `NOT_ALLOWED`. Other types are 409 `NOT_REVERSIBLE`; a journal already reversed or amended is 409 `ALREADY_REVERSED`.
+- `POST /journals/{id}/reverse` voids a journal (BR-06) with a REVERSAL at the original `occurredAt`. It needs `Idempotency-Key` and answers 201 with a `TransferResult`. A REVERSAL, an OPENING_BALANCE, or a journal whose account changed `isBudgeted` after it was written is 409 `NOT_REVERSIBLE`; the last one because its cells would no longer add up (INV-5). Reverse and amend of a journal that touches a Wallet with active Pockets are 409 `ACCOUNT_HAS_POCKETS` (INV-9).
+- `POST /accounts/{id}/adjust` takes `{ "balanceMinor": 34500, "note": null }`: what the account really holds, 0 to 999,999,999,999. It records an ADJUSTMENT for the difference, at the time of the request, on the Free Funds cell of a budgeted account (which may go negative and warns) or on a tracking account (BR-08). A missing or null `balanceMinor` is 400 `REQUIRED` (0 is valid); no difference is 400 `UNCHANGED` on `balanceMinor`.
+
+`PATCH /journals/{id}` (FR-TXN-05) takes `{ "note": "..." }` and answers 200 with the journal detail of `GET /journals/{id}`. It changes the note in place, on any journal of the user; category is added when categories exist. `note` must be present: without it (`{}` or a misspelled field) the answer is 400 `REQUIRED` on `note` and nothing changes; null or an empty string clears it. It is validated as on the other journal endpoints (trimmed, 140 characters at most, 400 `TOO_LONG`); a value that is not a string is 400 `INVALID`. No `Idempotency-Key`. A journal that is not the user's is 404 `NOT_FOUND`.
+
 ```json
 // POST /allocations
 { "accountId": "uuid", "occurredAt": "...", "lines": [
@@ -297,7 +305,7 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
 | 405 | METHOD_NOT_ALLOWED | known path, wrong HTTP method |
 | 409 | INSUFFICIENT_FUNDS | account would go below zero |
 | 409 | ALREADY_REVERSED | journal reversed before |
-| 409 | NOT_REVERSIBLE | REVERSAL or OPENING_BALANCE |
+| 409 | NOT_REVERSIBLE | reverse of a REVERSAL or OPENING_BALANCE; amend of any type other than INCOME, EXPENSE, ENVELOPE_TRANSFER or ACCOUNT_TRANSFER; reverse or amend where an account changed `isBudgeted` since the journal was written |
 | 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells |
 | 409 | ACCOUNT_HAS_POCKETS | income or expense on a Wallet that has active Pockets; post to one of them (INV-9) |
 | 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |
@@ -315,7 +323,7 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
 | 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
 
-Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`, `NOT_ALLOWED` (the field may not be sent for this resource, e.g. a Pocket's currency), `NOT_A_WALLET` (`parentAccountId` names a Pocket, not a Wallet); a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
+Field errors (`errors[]` on 400 `VALIDATION_FAILED`) carry `field` and one of the codes `REQUIRED`, `INVALID`, `TOO_SHORT`, `TOO_LONG`, `TOO_COMMON`, `NOT_ALLOWED` (the field may not be sent for this resource, e.g. a Pocket's currency), `UNCHANGED` (the value equals the current one), `NOT_A_WALLET` (`parentAccountId` names a Pocket, not a Wallet); a missing or invalid `X-Client` header is reported as field `X-Client`, code `INVALID`. Clients must tolerate unknown codes.
 
 ### 9.5 Contract governance
 
