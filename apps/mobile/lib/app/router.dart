@@ -28,6 +28,9 @@ import '../features/setup/presentation/setup_controller.dart';
 import '../features/setup/presentation/wallets_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
+import '../features/wealth/presentation/asset_form_screen.dart';
+import '../features/wealth/presentation/assets_screen.dart';
+import '../features/wealth/presentation/wealth_screen.dart';
 import '../features/welcome/presentation/splash_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -180,7 +183,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [_soon('/wealth', (l10n) => l10n.navWealth)],
+            routes: [
+              GoRoute(
+                path: '/wealth',
+                builder: (context, state) => const WealthScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'assets',
+                    builder: (context, state) => const AssetsScreen(),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
@@ -188,6 +202,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/transfer',
         builder: (context, state) => const TransferScreen(),
+      ),
+      // Above the tabs like Add, so the bar never covers its Save button.
+      GoRoute(
+        path: '/wealth/assets/new',
+        builder: (context, state) => const AssetFormScreen(),
       ),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
       _soon('/bills', (l10n) => l10n.moreBills),
