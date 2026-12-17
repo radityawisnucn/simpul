@@ -79,7 +79,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         amountMinor: minor!,
         cycle: _cycle,
         nextDue: _start ?? today,
-        walletName: _wallet,
+        walletId: _wallet,
         budgetName: _budget,
       ),
     );
@@ -94,10 +94,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
     final start = _start ?? today;
     final shown = parseMoney(_amount.text, view.currency) ?? 0;
-    final wallet = view.wallets.where(
-      (w) => '${w.institutionName} · ${w.name}' == _wallet,
-    );
-    final budgets = wallet.isEmpty
+    final wallet = view.wallets.where((w) => w.id == _wallet);
+    // Only an expense is taken from a Budget (FR-REC-01).
+    final budgets = wallet.isEmpty || _kind == BillKind.income
         ? const <String>[]
         : _budgetNames(wallet.first);
 
@@ -186,18 +185,14 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 options: [
                   (null, 'none', l10n.billsNoChoice),
                   for (final w in view.wallets)
-                    (
-                      '${w.institutionName} · ${w.name}',
-                      w.id,
-                      '${w.institutionName} · ${w.name}',
-                    ),
+                    (w.id, w.id, '${w.institutionName} · ${w.name}'),
                 ],
               ),
             ],
             if (budgets.isNotEmpty) ...[
               _Label(l10n.billsBudget),
               ChoiceRow<String?>(
-                idPrefix: '${SemanticsIds.billFormWalletItem}.budget',
+                idPrefix: SemanticsIds.billFormBudgetItem,
                 selected: _budget,
                 onSelected: (b) => setState(() => _budget = b),
                 options: [

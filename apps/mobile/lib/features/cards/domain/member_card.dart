@@ -96,11 +96,8 @@ String? validateCardNumber(String number, CodeFormat format) {
         return CardError.charset;
       }
     case CodeFormat.ean13:
-      if (!RegExp(r'^\d{12}(\d)?$').hasMatch(value)) {
-        return CardError.ean13Length;
-      }
-      if (value.length == 13 &&
-          ean13CheckDigit(value) != value.codeUnitAt(12) - 0x30) {
+      if (!RegExp(r'^\d{13}$').hasMatch(value)) return CardError.ean13Length;
+      if (ean13CheckDigit(value) != value.codeUnitAt(12) - 0x30) {
         return CardError.checkDigit;
       }
   }

@@ -72,13 +72,12 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
         !valueFits(quantity, now)) {
       return;
     }
-    final assets = ref.read(assetsProvider);
     final symbol = _symbol.text.trim().toUpperCase();
     ref
         .read(assetsProvider.notifier)
         .add(
           Asset(
-            id: 'new${assets.length + 1}',
+            id: ref.read(assetsProvider.notifier).newId(),
             name: _name.text.trim(),
             symbol: symbol.isEmpty || _isDeposit ? null : symbol,
             klass: _klass,

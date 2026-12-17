@@ -61,7 +61,7 @@ class BillsScreen extends ConsumerWidget {
                   identifier: '${SemanticsIds.billsItem}.${b.id}',
                   button: true,
                   child: InkWell(
-                    onTap: () => _settle(context, ref, b, currency),
+                    onTap: () => _settle(context, ref, b, currency, today),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -148,12 +148,12 @@ class BillsScreen extends ConsumerWidget {
                       const Divider(height: 1),
                       _SummaryRow(
                         label: l10n.billsPaid,
-                        value: money(state.paidMinor),
+                        value: money(state.paidInMonth(today)),
                         id: SemanticsIds.billsPaidText,
                       ),
                       _SummaryRow(
                         label: l10n.billsTotal,
-                        value: money(unpaid + state.paidMinor),
+                        value: money(unpaid + state.paidInMonth(today)),
                       ),
                     ],
                   ),
@@ -172,11 +172,11 @@ class BillsScreen extends ConsumerWidget {
     WidgetRef ref,
     Bill bill,
     String currency,
+    DateTime today,
   ) async {
-    final paid = await showMarkPaidSheet(context, bill, currency);
-    if (paid != null) {
-      ref.read(billsProvider.notifier).markPaid(bill.id, paid);
-    }
+    final controller = ref.read(billsProvider.notifier);
+    final paid = await showMarkPaidSheet(context, bill, currency, today);
+    if (paid != null) controller.markPaid(bill.id, paid.amountMinor, paid.on);
   }
 }
 

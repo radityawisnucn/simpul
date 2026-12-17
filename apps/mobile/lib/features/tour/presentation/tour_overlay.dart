@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/router.dart';
 import '../../../core/design/row_card.dart';
+import '../../../core/design/scrim.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -85,7 +86,7 @@ class _Step extends ConsumerWidget {
     final choosing = step == TourStep.record && !tour.recorded;
 
     return Material(
-      color: Colors.black.withValues(alpha: 0.45),
+      color: scrim,
       child: SafeArea(
         child: Align(
           alignment: Alignment.bottomCenter,

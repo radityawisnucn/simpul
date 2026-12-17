@@ -12,7 +12,7 @@ class Bill {
     required this.cycle,
     required this.nextDue,
     this.anchorDay,
-    this.walletName,
+    this.walletId,
     this.budgetName,
   });
 
@@ -25,7 +25,7 @@ class Bill {
 
   /// Day of month the user picked; a short month clamps it for one cycle.
   final int? anchorDay;
-  final String? walletName;
+  final String? walletId;
   final String? budgetName;
 
   /// The due date one cycle after [nextDue].
@@ -39,7 +39,7 @@ class Bill {
     cycle: cycle,
     nextDue: nextDue ?? this.nextDue,
     anchorDay: anchorDay ?? this.nextDue.day,
-    walletName: walletName,
+    walletId: walletId,
     budgetName: budgetName,
   );
 }

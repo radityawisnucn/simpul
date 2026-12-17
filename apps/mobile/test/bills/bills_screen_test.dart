@@ -118,4 +118,33 @@ void main() {
     expect(byId(SemanticsIds.billFormErrorText), findsOneWidget);
     expect(container.read(billsProvider).bills, isEmpty);
   });
+
+  testWidgets('only an expense can name a Budget', (tester) async {
+    await _bills(tester, sample: false);
+    await _tap(tester, SemanticsIds.billsAddButton);
+    await _tap(tester, '${SemanticsIds.billFormWalletItem}.s1');
+
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            (w.properties.identifier ?? '').startsWith(
+              SemanticsIds.billFormBudgetItem,
+            ),
+      ),
+      findsWidgets,
+    );
+
+    await _tap(tester, '${SemanticsIds.billFormKindItem}.income');
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            (w.properties.identifier ?? '').startsWith(
+              SemanticsIds.billFormBudgetItem,
+            ),
+      ),
+      findsNothing,
+    );
+  });
 }

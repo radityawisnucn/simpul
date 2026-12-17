@@ -35,7 +35,11 @@ void main() {
     });
 
     test('EAN13 needs 12 digits or 13 with a valid check digit', () {
-      expect(validateCardNumber('400638133393', CodeFormat.ean13), isNull);
+      // BR-40: 13 digits, check digit included; 12 would be refused by the server.
+      expect(
+        validateCardNumber('400638133393', CodeFormat.ean13),
+        CardError.ean13Length,
+      );
       expect(validateCardNumber('4006381333931', CodeFormat.ean13), isNull);
       expect(validateCardNumber('8801227648219', CodeFormat.ean13), isNull);
       expect(

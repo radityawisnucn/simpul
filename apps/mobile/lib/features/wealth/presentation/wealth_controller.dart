@@ -48,11 +48,16 @@ final sampleAssets = [
 /// on sample data sees the sample, everyone else starts empty. Another user
 /// starts over.
 class AssetsController extends Notifier<List<Asset>> {
+  var _seq = 0;
+
   @override
   List<Asset> build() {
     ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+    _seq = 0;
     return ref.watch(sampleDataProvider) ? sampleAssets : const [];
   }
+
+  String newId() => 'asset-${_seq++}';
 
   void add(Asset asset) => state = [...state, asset];
 }

@@ -88,10 +88,10 @@ void main() {
       expect(bits.substring(50, 92), right.join());
     });
 
-    test('twelve digits get their check digit appended', () {
+    test('twelve digits are refused: BR-40 wants all thirteen', () {
       expect(
-        barModules('400638133393', CodeFormat.ean13),
-        barModules('4006381333931', CodeFormat.ean13),
+        () => barModules('400638133393', CodeFormat.ean13),
+        throwsArgumentError,
       );
     });
 

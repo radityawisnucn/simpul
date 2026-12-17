@@ -190,8 +190,10 @@ abstract final class SemanticsIds {
   static const billFormKindItem = 'billForm.kind.item';
   // Items end in .weekly, .biweekly, .monthly, .quarterly or .yearly.
   static const billFormCycleItem = 'billForm.cycle.item';
-  // Items end in .none or a Wallet name.
+  // Items end in .none or the Wallet id.
   static const billFormWalletItem = 'billForm.wallet.item';
+  // Items end in .none or the Budget name.
+  static const billFormBudgetItem = 'billForm.budget.item';
 
   static const wealthNetText = 'wealth.net.text';
   static const wealthWalletsText = 'wealth.wallets.text';

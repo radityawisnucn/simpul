@@ -7,27 +7,34 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../setup/domain/money.dart';
 import '../domain/bill.dart';
 
-/// S58: confirm the amount and the date. Resolves to the amount in minor
-/// units, or null when the sheet is dismissed.
-Future<int?> showMarkPaidSheet(
+/// S58: confirm the amount and the date. Resolves to both, or null when the
+/// sheet is dismissed.
+Future<({int amountMinor, DateTime on})?> showMarkPaidSheet(
   BuildContext context,
   Bill bill,
   String currency,
-) => showModalBottomSheet<int>(
+  DateTime today,
+) => showModalBottomSheet<({int amountMinor, DateTime on})>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
   backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-  builder: (context) => _MarkPaidSheet(bill: bill, currency: currency),
+  builder: (context) =>
+      _MarkPaidSheet(bill: bill, currency: currency, today: today),
 );
 
 class _MarkPaidSheet extends StatefulWidget {
-  const _MarkPaidSheet({required this.bill, required this.currency});
+  const _MarkPaidSheet({
+    required this.bill,
+    required this.currency,
+    required this.today,
+  });
 
   final Bill bill;
   final String currency;
+  final DateTime today;
 
   @override
   State<_MarkPaidSheet> createState() => _MarkPaidSheetState();
@@ -35,9 +42,9 @@ class _MarkPaidSheet extends StatefulWidget {
 
 class _MarkPaidSheetState extends State<_MarkPaidSheet> {
   late final _amount = TextEditingController(
-    text: '${widget.bill.amountMinor}',
+    text: plainMoney(widget.bill.amountMinor, widget.currency),
   );
-  var _date = DateUtils.dateOnly(DateTime.now());
+  late var _date = widget.today;
   var _invalid = false;
 
   @override
@@ -62,7 +69,7 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
       setState(() => _invalid = true);
       return;
     }
-    Navigator.of(context).pop(minor);
+    Navigator.of(context).pop((amountMinor: minor, on: _date));
   }
 
   @override

@@ -142,8 +142,11 @@ class FxRate {
     if (from == to) return minor;
     final up = from == 'IDR' && to == 'USD';
     if (!up && !(from == 'USD' && to == 'IDR')) return minor;
-    return up
-        ? _divRound(minor * 100, idrPerUsd)
-        : _divRound(minor * idrPerUsd, 100);
+    if (up) return _divRound(minor * 100, idrPerUsd);
+    // Split at the cents so the product stays below 2^53 on the web even at
+    // the largest amount the app takes.
+    final sign = minor < 0 ? -1 : 1;
+    final whole = minor.abs() ~/ 100, cents = minor.abs() % 100;
+    return sign * (whole * idrPerUsd + _divRound(cents * idrPerUsd, 100));
   }
 }

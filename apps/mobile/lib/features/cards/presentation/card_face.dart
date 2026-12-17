@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/design/scrim.dart';
 import '../../../core/design/tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/member_card.dart';
@@ -111,7 +112,7 @@ class CardFace extends StatelessWidget {
         boxShadow: [
           if (stacked)
             const BoxShadow(
-              color: Color(0x33000000),
+              color: cardShade,
               blurRadius: 8,
               offset: Offset(0, -2),
             ),

@@ -9,12 +9,17 @@ import '../domain/bill.dart';
 final billsClockProvider = Provider<DateTime Function()>((_) => DateTime.now);
 
 class BillsState {
-  const BillsState({this.bills = const [], this.paidMinor = 0});
+  const BillsState({this.bills = const [], this.paid = const []});
 
   final List<Bill> bills;
 
-  /// Expenses settled this month.
-  final int paidMinor;
+  /// Every expense settled, with the day it was paid.
+  final List<({int amountMinor, DateTime on})> paid;
+
+  /// What was paid in the calendar month of [today].
+  int paidInMonth(DateTime today) => paid
+      .where((p) => p.on.year == today.year && p.on.month == today.month)
+      .fold(0, (sum, p) => sum + p.amountMinor);
 }
 
 /// Recurring items kept in memory until TKT-16 brings the endpoint. A demo
@@ -25,30 +30,36 @@ class BillsController extends Notifier<BillsState> {
   @override
   BillsState build() {
     ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+    _seq = 0;
     if (!ref.watch(sampleDataProvider)) return const BillsState();
-    return BillsState(bills: _sample(_today()), paidMinor: 270000);
+    final today = _today();
+    return BillsState(
+      bills: _sample(today),
+      paid: [(amountMinor: 270000, on: today)],
+    );
   }
 
   DateTime _today() => DateUtils.dateOnly(ref.read(billsClockProvider)());
 
-  void add(Bill bill) => state = BillsState(
-    bills: [...state.bills, bill],
-    paidMinor: state.paidMinor,
-  );
+  void add(Bill bill) =>
+      state = BillsState(bills: [...state.bills, bill], paid: state.paid);
 
   String newId() => 'bill-${_seq++}';
 
-  /// Settles [id] for [amountMinor] and moves it one cycle on (FR-REC-03).
-  void markPaid(String id, int amountMinor) {
-    final bills = [
-      for (final b in state.bills)
-        b.id == id ? b.copyWith(nextDue: b.nextAfter()) : b,
-    ];
-    final paid = state.bills.firstWhere((b) => b.id == id);
+  /// Settles [id] for [amountMinor] on [on] and moves it one cycle on
+  /// (FR-REC-03). A bill that is gone, after a session change, is ignored.
+  void markPaid(String id, int amountMinor, DateTime on) {
+    final bill = state.bills.where((b) => b.id == id).firstOrNull;
+    if (bill == null) return;
     state = BillsState(
-      bills: bills,
-      paidMinor:
-          state.paidMinor + (paid.kind == BillKind.expense ? amountMinor : 0),
+      bills: [
+        for (final b in state.bills)
+          b.id == id ? b.copyWith(nextDue: b.nextAfter()) : b,
+      ],
+      paid: [
+        ...state.paid,
+        if (bill.kind == BillKind.expense) (amountMinor: amountMinor, on: on),
+      ],
     );
   }
 }

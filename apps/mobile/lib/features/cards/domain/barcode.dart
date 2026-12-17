@@ -92,7 +92,6 @@ List<bool> _bits(String pattern) => [
 
 List<bool> _ean13(String value) {
   final digits = [for (final c in value.codeUnits) c - 0x30];
-  if (digits.length == 12) digits.add(ean13CheckDigit(value));
   String l(int d) => _eanL[d];
   String r(int d) => _eanL[d].split('').map((b) => b == '0' ? '1' : '0').join();
   String g(int d) => r(d).split('').reversed.join();

@@ -53,7 +53,8 @@ const _sample = [
 /// The user's member cards, kept in memory until the cards endpoint exists
 /// (TKT-21). Empty for a normal user; the sample only for a demo that picked
 /// it. Rebuilt, and so reset, when the signed-in user or that choice changes.
-/// The list is always sorted: favourites first, otherwise in the order added.
+/// The list is always sorted: favourites first, then the rest in the order
+/// they already have (un-favouriting puts a card first among those).
 class CardsController extends Notifier<List<MemberCard>> {
   var _lastId = 0;
 
