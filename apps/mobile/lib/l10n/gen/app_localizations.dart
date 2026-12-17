@@ -1663,6 +1663,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No Budgets yet.'**
   String get envelopeListEmpty;
+
+  /// No description provided for @wealthNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net worth'**
+  String get wealthNet;
+
+  /// No description provided for @wealthRowWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets'**
+  String get wealthRowWallets;
+
+  /// No description provided for @wealthRowInvestments.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get wealthRowInvestments;
+
+  /// No description provided for @wealthRowDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts'**
+  String get wealthRowDebts;
+
+  /// No description provided for @wealthRowRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {date}'**
+  String wealthRowRate(String date);
+
+  /// No description provided for @wealthSectionWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets'**
+  String get wealthSectionWallets;
+
+  /// No description provided for @wealthManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get wealthManage;
+
+  /// No description provided for @wealthSectionInvestments.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get wealthSectionInvestments;
+
+  /// No description provided for @wealthAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get wealthAll;
+
+  /// No description provided for @wealthInvestmentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No investments yet.'**
+  String get wealthInvestmentsEmpty;
+
+  /// No description provided for @wealthAddAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Add asset'**
+  String get wealthAddAsset;
+
+  /// No description provided for @wealthAssetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get wealthAssetsTitle;
+
+  /// No description provided for @wealthValueNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Current value'**
+  String get wealthValueNow;
+
+  /// No description provided for @wealthUnrealised.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrealised gain'**
+  String get wealthUnrealised;
+
+  /// No description provided for @wealthClassStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocks'**
+  String get wealthClassStock;
+
+  /// No description provided for @wealthClassFund.
+  ///
+  /// In en, this message translates to:
+  /// **'Mutual funds'**
+  String get wealthClassFund;
+
+  /// No description provided for @wealthClassGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get wealthClassGold;
+
+  /// No description provided for @wealthClassCrypto.
+  ///
+  /// In en, this message translates to:
+  /// **'Crypto'**
+  String get wealthClassCrypto;
+
+  /// No description provided for @wealthClassDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get wealthClassDeposit;
+
+  /// No description provided for @wealthUnitLot.
+  ///
+  /// In en, this message translates to:
+  /// **'lot'**
+  String get wealthUnitLot;
+
+  /// No description provided for @wealthUnitUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'units'**
+  String get wealthUnitUnit;
+
+  /// No description provided for @wealthUnitGram.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get wealthUnitGram;
+
+  /// No description provided for @wealthUnitCoin.
+  ///
+  /// In en, this message translates to:
+  /// **'coins'**
+  String get wealthUnitCoin;
+
+  /// No description provided for @wealthQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} {unit}'**
+  String wealthQuantity(String amount, String unit);
+
+  /// No description provided for @wealthAssetSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity}, price {date}'**
+  String wealthAssetSub(String quantity, String date);
+
+  /// No description provided for @wealthMatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Matures {date}'**
+  String wealthMatures(String date);
+
+  /// No description provided for @wealthRatePerYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} a year'**
+  String wealthRatePerYear(String rate);
+
+  /// No description provided for @wealthFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices are filled in by you. Only the USD/IDR rate is automatic.'**
+  String get wealthFootnote;
+
+  /// No description provided for @wealthNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New asset'**
+  String get wealthNewTitle;
+
+  /// No description provided for @wealthEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated value'**
+  String get wealthEstimate;
+
+  /// No description provided for @wealthCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get wealthCost;
+
+  /// No description provided for @wealthFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get wealthFieldName;
+
+  /// No description provided for @wealthFieldSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbol'**
+  String get wealthFieldSymbol;
+
+  /// No description provided for @wealthFieldLots.
+  ///
+  /// In en, this message translates to:
+  /// **'Lots'**
+  String get wealthFieldLots;
+
+  /// No description provided for @wealthFieldUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get wealthFieldUnits;
+
+  /// No description provided for @wealthFieldGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'Grams'**
+  String get wealthFieldGrams;
+
+  /// No description provided for @wealthFieldCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Coins'**
+  String get wealthFieldCoins;
+
+  /// No description provided for @wealthFieldBuyPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy price'**
+  String get wealthFieldBuyPrice;
+
+  /// No description provided for @wealthFieldNowPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Current price'**
+  String get wealthFieldNowPrice;
+
+  /// No description provided for @wealthFieldPrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'Principal'**
+  String get wealthFieldPrincipal;
+
+  /// No description provided for @wealthLotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1 lot = 100 shares.'**
+  String get wealthLotHint;
+
+  /// No description provided for @wealthSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save asset'**
+  String get wealthSave;
+
+  /// No description provided for @wealthErrorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill this in.'**
+  String get wealthErrorRequired;
+
+  /// No description provided for @wealthErrorAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount above 0.'**
+  String get wealthErrorAmount;
 }
 
 class _AppLocalizationsDelegate

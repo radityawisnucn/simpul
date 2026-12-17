@@ -926,4 +926,147 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get envelopeListEmpty => 'No Budgets yet.';
+
+  @override
+  String get wealthNet => 'Net worth';
+
+  @override
+  String get wealthRowWallets => 'Wallets';
+
+  @override
+  String get wealthRowInvestments => 'Investments';
+
+  @override
+  String get wealthRowDebts => 'Debts';
+
+  @override
+  String wealthRowRate(String date) {
+    return 'Rate $date';
+  }
+
+  @override
+  String get wealthSectionWallets => 'Wallets';
+
+  @override
+  String get wealthManage => 'Manage';
+
+  @override
+  String get wealthSectionInvestments => 'Investments';
+
+  @override
+  String get wealthAll => 'All';
+
+  @override
+  String get wealthInvestmentsEmpty => 'No investments yet.';
+
+  @override
+  String get wealthAddAsset => 'Add asset';
+
+  @override
+  String get wealthAssetsTitle => 'Investments';
+
+  @override
+  String get wealthValueNow => 'Current value';
+
+  @override
+  String get wealthUnrealised => 'Unrealised gain';
+
+  @override
+  String get wealthClassStock => 'Stocks';
+
+  @override
+  String get wealthClassFund => 'Mutual funds';
+
+  @override
+  String get wealthClassGold => 'Gold';
+
+  @override
+  String get wealthClassCrypto => 'Crypto';
+
+  @override
+  String get wealthClassDeposit => 'Deposit';
+
+  @override
+  String get wealthUnitLot => 'lot';
+
+  @override
+  String get wealthUnitUnit => 'units';
+
+  @override
+  String get wealthUnitGram => 'g';
+
+  @override
+  String get wealthUnitCoin => 'coins';
+
+  @override
+  String wealthQuantity(String amount, String unit) {
+    return '$amount $unit';
+  }
+
+  @override
+  String wealthAssetSub(String quantity, String date) {
+    return '$quantity, price $date';
+  }
+
+  @override
+  String wealthMatures(String date) {
+    return 'Matures $date';
+  }
+
+  @override
+  String wealthRatePerYear(String rate) {
+    return '$rate a year';
+  }
+
+  @override
+  String get wealthFootnote =>
+      'Prices are filled in by you. Only the USD/IDR rate is automatic.';
+
+  @override
+  String get wealthNewTitle => 'New asset';
+
+  @override
+  String get wealthEstimate => 'Estimated value';
+
+  @override
+  String get wealthCost => 'Cost';
+
+  @override
+  String get wealthFieldName => 'Name';
+
+  @override
+  String get wealthFieldSymbol => 'Symbol';
+
+  @override
+  String get wealthFieldLots => 'Lots';
+
+  @override
+  String get wealthFieldUnits => 'Units';
+
+  @override
+  String get wealthFieldGrams => 'Grams';
+
+  @override
+  String get wealthFieldCoins => 'Coins';
+
+  @override
+  String get wealthFieldBuyPrice => 'Buy price';
+
+  @override
+  String get wealthFieldNowPrice => 'Current price';
+
+  @override
+  String get wealthFieldPrincipal => 'Principal';
+
+  @override
+  String get wealthLotHint => '1 lot = 100 shares.';
+
+  @override
+  String get wealthSave => 'Save asset';
+
+  @override
+  String get wealthErrorRequired => 'Fill this in.';
+
+  @override
+  String get wealthErrorAmount => 'Enter a valid amount above 0.';
 }
