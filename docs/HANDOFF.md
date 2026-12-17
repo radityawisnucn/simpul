@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-16 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`; TKT-11 selesai di PR #15; UI mobile di PR #16; backend dan penyambungan mobile TKT-07 selesai di branch `tkt-07-connect-api`, bertumpu pada #16).
+Terakhir diperbarui: 2026-12-17 (splash beranimasi di branch `claude/splash-screen-money-tracker-17cf27`; sebelumnya 2026-12-16: PR #12 di-merge, PR #4 ditutup; TKT-10 selesai di branch `tkt-10-ledger-core`; TKT-11 selesai di PR #15; UI mobile di PR #16; backend dan penyambungan mobile TKT-07 selesai di branch `tkt-07-connect-api`, bertumpu pada #16).
 
 ## Status
 
@@ -21,6 +21,7 @@ Terakhir diperbarui: 2026-12-16 (PR #12 di-merge, PR #4 ditutup; TKT-10 selesai 
 4. PR #4 design system ditutup tanpa merge (2026-12-15). Token Amethyst `#4A20D8` + netral Batu dari `docs/design/colors/` dibangun ulang saat design disetujui owner.
 5. Masih perlu ADR sebelum kode: input suara (voice entry).
 6. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
+   Splash beranimasi (benang digambar, diikat jadi simpul, lalu wordmark) memakai simpul layar Welcome, bukan logo; keyframe di FigCraft (`S01a` s.d. `S01c`, kiri `S01 Splash`). Splash kini bertahan minimal 1,7 dtk walau sesi cepat siap (`splashDuration`); owner boleh memendekkannya.
 7. `docs/design/references/` belum di-commit atau dibackup. Putuskan: commit (berat), Git LFS, atau simpan di luar repo.
 8. Buka PR TKT-11 setelah PR #14 di-merge.
 9. Owner mereview D-73 (default TKT-11) di PR TKT-11.

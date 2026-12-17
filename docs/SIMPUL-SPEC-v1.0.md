@@ -592,7 +592,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 | ID | Screen | Notes |
 | --- | --- | --- |
-| SCR-M01 | Splash | wordmark (logo when the owner supplies one), session check, route decision |
+| SCR-M01 | Splash | the four welcome threads are drawn and tied into the knot, then the wordmark (logo when the owner supplies one); 1.7 s intro, shown at least that long while the session is checked; no looping animation; reduce motion shows the end frame at once |
 | SCR-M02 | Welcome | one screen (ADR-0022): Log in, knot illustration, Get started (register), Try without account, not-a-bank notice |
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
