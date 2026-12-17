@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/simpul_theme.dart';
+import 'package:simpul/features/welcome/presentation/splash_screen.dart';
+import 'package:simpul/l10n/gen/app_localizations.dart';
+
+import 'support/fake_auth_repository.dart';
+import 'support/pump_app.dart';
+
+Widget _splash({bool reduceMotion = false, VoidCallback? onDone}) =>
+    MaterialApp(
+      theme: simpulTheme(Brightness.light),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        child: child!,
+      ),
+      home: SplashScreen(onDone: onDone ?? () {}),
+    );
+
+double _wordmarkOpacity(WidgetTester tester) => tester
+    .widget<FadeTransition>(
+      find
+          .ancestor(
+            of: find.text('Simpul'),
+            matching: find.byType(FadeTransition),
+          )
+          .first,
+    )
+    .opacity
+    .value;
+
+const _welcome = 'Uangmu, diikat jadi satu simpul.';
+
+void main() {
+  testWidgets('wordmark appears only after the threads are drawn', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_splash());
+    expect(_wordmarkOpacity(tester), 0);
+
+    await pumpFrames(tester, const Duration(milliseconds: 900));
+    expect(_wordmarkOpacity(tester), 0);
+
+    await pumpFrames(tester, splashDuration);
+    expect(_wordmarkOpacity(tester), 1);
+  });
+
+  testWidgets('it says when the intro is over', (tester) async {
+    var done = 0;
+    await tester.pumpWidget(_splash(onDone: () => done++));
+    await pumpFrames(tester, const Duration(milliseconds: 1000));
+    expect(done, 0);
+
+    await pumpFrames(tester, const Duration(milliseconds: 1000));
+    expect(done, 1);
+  });
+
+  testWidgets('reduce motion shows the finished splash and says so at once', (
+    tester,
+  ) async {
+    var done = 0;
+    await tester.pumpWidget(_splash(reduceMotion: true, onDone: () => done++));
+    expect(_wordmarkOpacity(tester), 1);
+    expect(done, 1);
+  });
+
+  testWidgets('one slow frame cannot skip the intro', (tester) async {
+    var done = 0;
+    await tester.pumpWidget(_splash(onDone: () => done++));
+    // A device that stalls for seconds while it starts up.
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(seconds: 6));
+    expect(_wordmarkOpacity(tester), 0);
+    expect(done, 0);
+
+    await pumpFrames(tester, splashDuration);
+    expect(_wordmarkOpacity(tester), 1);
+    expect(done, 1);
+  });
+
+  testWidgets('intro stops by itself: no endless animation', (tester) async {
+    await tester.pumpWidget(_splash());
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('screen readers hear the app name once', (tester) async {
+    final handle = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(_splash());
+      expect(find.bySemanticsLabel('Simpul'), findsOneWidget);
+    } finally {
+      handle.dispose();
+    }
+  });
+
+  testWidgets('a fast session restore still lets the intro finish', (
+    tester,
+  ) async {
+    await tester.pumpWidget(appUnderTest(FakeAuthRepository()));
+    await pumpFrames(tester, const Duration(milliseconds: 500));
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    await pumpFrames(tester, splashDuration);
+    await tester.pumpAndSettle();
+    expect(find.byType(SplashScreen), findsNothing);
+    expect(find.text(_welcome), findsOneWidget);
+  });
+
+  testWidgets('the app waits for the intro itself, not for a clock', (
+    tester,
+  ) async {
+    await tester.pumpWidget(appUnderTest(FakeAuthRepository()));
+    await tester.pump(const Duration(milliseconds: 16));
+    // The first frames took far longer than the intro does.
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.text(_welcome), findsNothing);
+
+    await pumpFrames(
+      tester,
+      splashDuration + const Duration(milliseconds: 300),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(_welcome), findsOneWidget);
+  });
+
+  testWidgets('reduce motion also skips the minimum splash time', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    await tester.pumpWidget(appUnderTest(FakeAuthRepository()));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text(_welcome), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+}

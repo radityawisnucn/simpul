@@ -50,12 +50,9 @@ class KnotArt extends StatelessWidget {
   }
 }
 
-class _KnotPainter extends CustomPainter {
-  const _KnotPainter(this.colors);
-
-  final ColorScheme colors;
-
-  static const _wallet = (
+/// The FigCraft thread paths: (origin, SVG data). The splash draws the same knot.
+abstract final class KnotPaths {
+  static const wallet = (
     Offset(5, 5),
     'M0 0L1.8 9.6L3.8 18.9L5.8 27.8L7.9 36.3L10.1 44.5L12.4 52.3L14.8 59.8L'
         '17.3 66.9L19.9 73.7L22.6 80.3L25.4 86.5L28.3 92.4L31.4 98L34.5 103.4L3'
@@ -66,7 +63,7 @@ class _KnotPainter extends CustomPainter {
         '159 175',
   );
 
-  static const _pocket = (
+  static const pocket = (
     Offset(179, 27),
     'M144 0L142.2 10.9L140.3 21.4L138.3 31.5L136.3 41.1L134.2 50.3L132 59.2'
         'L129.8 67.6L127.5 75.7L125.1 83.4L122.6 90.8L120 97.8L117.3 104.5L114.'
@@ -77,7 +74,7 @@ class _KnotPainter extends CustomPainter {
         'L5.9 196.5L0 198',
   );
 
-  static const _budget = (
+  static const budget = (
     Offset(9, 150),
     'M0 227L1.8 214.5L3.7 202.5L5.6 190.9L7.7 179.9L9.8 169.3L12.1 159.2L14'
         '.4 149.5L16.9 140.2L19.4 131.3L22 122.9L24.8 114.8L27.6 107.2L30.6 99.'
@@ -87,7 +84,7 @@ class _KnotPainter extends CustomPainter {
         '124.8 9.3L130.6 7.3L136.5 5.4L142.5 3.5L148.7 1.7L155 0',
   );
 
-  static const _asset = (
+  static const asset = (
     Offset(149, 225),
     'M170 138L168.2 130.4L166.3 123.1L164.3 116.1L162.1 109.4L159.9 102.9L1'
         '57.5 96.8L155 90.9L152.4 85.2L149.6 79.8L146.8 74.7L143.8 69.8L140.7 6'
@@ -97,7 +94,7 @@ class _KnotPainter extends CustomPainter {
         'L45.4 8.3L39.4 6.9L33.2 5.6L26.9 4.4L20.4 3.3L13.7 2.1L6.9 1L0 0',
   );
 
-  static const _knot = (
+  static const knot = (
     Offset(123, 150),
     'M41 30L44.9 30.1L48.8 30.6L52.6 31.3L56.3 32.3L59.9 33.5L63.3 35L66.4 '
         '36.7L69.4 38.6L72.1 40.7L74.5 43L76.6 45.4L78.3 47.9L79.8 50.4L80.9 53'
@@ -116,6 +113,12 @@ class _KnotPainter extends CustomPainter {
         ' 50.4L3.7 47.9L5.4 45.4L7.5 43L9.9 40.7L12.6 38.6L15.6 36.7L18.7 35L22'
         '.1 33.5L25.7 32.3L29.4 31.3L33.2 30.6L37.1 30.1L41 30Z',
   );
+}
+
+class _KnotPainter extends CustomPainter {
+  const _KnotPainter(this.colors);
+
+  final ColorScheme colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -127,10 +130,10 @@ class _KnotPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     for (final (data, color) in [
-      (_wallet, colors.onSurface),
-      (_pocket, colors.primary),
-      (_budget, Palet.amethyst300),
-      (_asset, colors.onSurfaceVariant),
+      (KnotPaths.wallet, colors.onSurface),
+      (KnotPaths.pocket, colors.primary),
+      (KnotPaths.budget, Palet.amethyst300),
+      (KnotPaths.asset, colors.onSurfaceVariant),
     ]) {
       final path = svgPath(data.$2).shift(data.$1);
       canvas.drawPath(path, stroke(color, 3));
@@ -139,7 +142,7 @@ class _KnotPainter extends CustomPainter {
       canvas.drawCircle(start.position, 5, Paint()..color = color);
     }
     canvas.drawPath(
-      svgPath(_knot.$2).shift(_knot.$1),
+      svgPath(KnotPaths.knot.$2).shift(KnotPaths.knot.$1),
       stroke(colors.primary, 4),
     );
   }

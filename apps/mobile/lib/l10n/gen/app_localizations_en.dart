@@ -925,6 +925,89 @@ class AppLocalizationsEn extends AppLocalizations {
   String get envelopeListEmpty => 'No Budgets yet.';
 
   @override
+  String introPageOf(int current, int total) {
+    return 'Slide $current of $total';
+  }
+
+  @override
+  String get introCardsTitle => 'All your money in one place.';
+
+  @override
+  String get introCardsBody =>
+      'Wallets, bills and spending, together on one screen.';
+
+  @override
+  String get introChipBill => 'Electricity';
+
+  @override
+  String get introChipBillDue => 'due in 3 days';
+
+  @override
+  String get introChipLunch => 'Lunch';
+
+  @override
+  String get introChipLunchAmount => '45,000';
+
+  @override
+  String get introBudgetsTitle => 'Every rupiah has a job.';
+
+  @override
+  String get introBudgetsBody =>
+      'Split your balance into Budgets. What is left becomes Free Funds.';
+
+  @override
+  String get introBudgetFood => 'Food';
+
+  @override
+  String get introBudgetTransport => 'Transport';
+
+  @override
+  String get introBudgetBills => 'Bills';
+
+  @override
+  String get introRecordTitle => 'Log it in three steps.';
+
+  @override
+  String get introRecordBody =>
+      'Enter the amount, pick a Wallet, pick a Budget. Done.';
+
+  @override
+  String get introStepAmount => 'Amount';
+
+  @override
+  String get introStepBudget => 'Budget';
+
+  @override
+  String get introStepWallet => 'Wallet';
+
+  @override
+  String get introStepAmountValue => 'Rp 45,000';
+
+  @override
+  String get introBankTitle => 'A tracker, not a bank.';
+
+  @override
+  String get introBankBody =>
+      'Simpul only keeps records. You can delete your account yourself.';
+
+  @override
+  String get introFactNoBank => 'No access to your bank accounts';
+
+  @override
+  String get introFactNoMoney => 'No money moves';
+
+  @override
+  String get introFactDelete => 'Delete your account any time';
+
+  @override
+  String get welcomeHaveAccount => 'Already have an account?';
+
+  @override
+  String welcomeGoToSlide(int n) {
+    return 'Go to slide $n';
+  }
+
+  @override
   String get billsTitle => 'Bills';
 
   @override

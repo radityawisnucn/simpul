@@ -39,6 +39,7 @@
 | FR-ONB-14 | A demo user chooses "Use sample data" or "Start empty". Sample data is created through the ledger in one transaction, marks the user onboarded and opens Home. Not offered to registered users. Requires Idempotency-Key. | M | B A P |
 | FR-ONB-15 | Product tour of three steps on the user's own data after onboarding, or after a demo user takes sample data: record an expense, Budgets and their deadlines, Bills and "Paid". Every step can be skipped, the tour can be replayed from Settings, it never creates a journal by itself, and a step with nothing to show is left out (ADR-0018 R4). Whether it was seen is stored on the device only. | S | A P |
 | FR-ONB-16 | Before a demo starts, a sheet states that a demo is stored on the Simpul server, deleted after 24 hours (FR-AUTH-09) and cannot be turned into a permanent account (BR-42). | S | A P |
+| FR-ONB-17 | Welcome shows five slides (the knot, all money in one place, Budgets and Dana Bebas, recording in three steps (amount, Wallet, Budget), a tracker not a bank) above a fixed panel: Get started, Try without an account, "Already have an account? Log in" and the not-a-bank notice. Each drawing plays once; reduce motion shows end states (ADR-0023). | S | A P |
 
 **ACC (accounts)**
 

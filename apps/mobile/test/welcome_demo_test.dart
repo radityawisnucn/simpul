@@ -1,27 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:simpul/app/app.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
-import 'package:simpul/features/money/data/money_repository.dart';
 
 import 'support/fake_auth_repository.dart';
-import 'support/fake_money_repository.dart';
+import 'support/pump_app.dart';
 
-Future<void> _pump(WidgetTester tester, AuthRepository repo) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(repo),
-        moneyRepositoryProvider.overrideWithValue(FakeMoneyRepository()),
-      ],
-      child: const SimpulApp(locale: Locale('id')),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
+Future<void> _pump(WidgetTester tester, AuthRepository repo) =>
+    pumpApp(tester, repo);
 
 /// The test surface is short and wide, so the button can start below the fold.
 Future<void> _tapDemo(WidgetTester tester) async {

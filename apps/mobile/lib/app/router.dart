@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -62,14 +64,34 @@ String? _setupGate(String location, SetupDraft draft) {
   return null;
 }
 
+/// Completes once the splash intro has played, so a fast restore does not cut
+/// it short. The splash completes it; the intro, not a clock, sets the pace.
+final splashDoneProvider = Provider<Completer<void>>(
+  (ref) => Completer<void>(),
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Bridges the session into the router: every change re-runs the redirect.
+  // Held back until the splash intro is done; later changes pass at once.
   final session = ValueNotifier<AsyncValue<Me?>>(const AsyncLoading());
-  ref.listen(
-    sessionControllerProvider,
-    (_, next) => session.value = next,
-    fireImmediately: true,
+  final done = ref.read(splashDoneProvider);
+  // The timeout is a safety net for a splash that never gets to run.
+  final hold = done.future.timeout(
+    const Duration(seconds: 10),
+    onTimeout: () {},
   );
+  var held = true;
+  var disposed = false;
+  hold.then((_) => held = false);
+  ref.listen(sessionControllerProvider, (_, next) {
+    if (!held) {
+      session.value = next;
+    } else {
+      hold.then((_) {
+        if (!disposed) session.value = next;
+      });
+    }
+  }, fireImmediately: true);
   final router = GoRouter(
     refreshListenable: session,
     redirect: (context, state) {
@@ -79,7 +101,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       return _setupGate(location, ref.read(setupControllerProvider));
     },
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
+      GoRoute(
+        path: '/',
+        builder: (context, state) => SplashScreen(
+          onDone: () {
+            if (!done.isCompleted) done.complete();
+          },
+        ),
+      ),
       GoRoute(
         path: '/welcome',
         builder: (context, state) => const WelcomeScreen(),
@@ -254,6 +283,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
   ref.onDispose(() {
+    disposed = true;
     router.dispose();
     session.dispose();
   });

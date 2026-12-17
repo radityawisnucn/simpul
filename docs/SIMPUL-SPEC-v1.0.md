@@ -139,6 +139,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-ONB-14 | A demo user chooses "Use sample data" or "Start empty". Sample data is created through the ledger in one transaction, marks the user onboarded and opens Home. Not offered to registered users. Requires Idempotency-Key. | M | B A P |
 | FR-ONB-15 | Product tour of three steps on the user's own data after onboarding, or after a demo user takes sample data: record an expense, Budgets and their deadlines, Bills and "Paid". Every step can be skipped, the tour can be replayed from Settings, it never creates a journal by itself, and a step with nothing to show is left out (ADR-0018 R4). Whether it was seen is stored on the device only. | S | A P |
 | FR-ONB-16 | Before a demo starts, a sheet states that a demo is stored on the Simpul server, deleted after 24 hours (FR-AUTH-09) and cannot be turned into a permanent account (BR-42). | S | A P |
+| FR-ONB-17 | Welcome shows five slides (the knot, all money in one place, Budgets and Dana Bebas, recording in three steps (amount, Wallet, Budget), a tracker not a bank) above a fixed panel: Get started, Try without an account, "Already have an account? Log in" and the not-a-bank notice. Each drawing plays once; reduce motion shows end states (ADR-0023). | S | A P |
 
 **ACC (accounts)**
 
@@ -464,7 +465,7 @@ flowchart LR
 flowchart TD
   A[Open app] --> B{Stored session}
   B -->|valid| F[GET auth me]
-  B -->|none| W[Welcome]
+  B -->|none| W[Welcome, five slides and the way in]
   W -->|Get started| R[Register]
   W -->|Try without account| D[POST auth demo]
   D --> C{Sample data or empty}
@@ -592,8 +593,8 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 | ID | Screen | Notes |
 | --- | --- | --- |
-| SCR-M01 | Splash | wordmark (logo when the owner supplies one), session check, route decision |
-| SCR-M02 | Welcome | one screen (ADR-0022): Log in, knot illustration, Get started (register), Try without account, not-a-bank notice |
+| SCR-M01 | Splash | the four welcome threads are drawn and tied into the knot, then the wordmark (logo when the owner supplies one); 1.7 s intro, shown at least that long while the session is checked; no looping animation; reduce motion shows the end frame at once |
+| SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (register), Try without account, "Already have an account? Log in" and the not-a-bank notice |
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
 | SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; back top left, progress ring top right |
@@ -2787,6 +2788,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-74 | The Flutter UI follows the FigCraft mockups, converted by hand from exported tokens; D-51 pause lifted; mockup-only features are not built without an ADR (ADR-0022) | owner, 2026-12-14 | D-51, plain widgets |
 | D-75 | TKT-07 defaults, approved by the owner 2026-12-16 (backend and mobile connection, branch `tkt-07-connect-api`): (1) the Flutter institution list stays local, because it carries the card art and colours; the backend catalog (`apps/api/internal/catalog/catalog.json`) is the source for validation, and a Flutter test fails when the two code lists differ; (2) a Bill's due day is not stored until TKT-16 creates `recurring_items`, so `recurringItems` stays `[]` (a non-empty list is 400 `NOT_ALLOWED`), as does `assets`; (3) the wizard draft maps to `POST /onboarding/complete` like this: same-named Budgets of different Pockets become one envelope (ADR-0018 R1, case-insensitive) with one allocation per Pocket; a Limit is kind `NEEDS` (the preset Fun is `WANTS`) with `budgetPeriod` from the income frequency (daily DAILY, weekly and biweekly WEEKLY, monthly MONTHLY), `budgetLimitMinor` the amount entered and an allocation of the same amount; a Bill is kind `NEEDS` without a limit and an allocation of the amount; a Saving is kind `SAVINGS` with `targetMinor` the amount, no target date, and an allocation of the amount; a merged Budget's limit (Limit) and target (Saving) is the SUM of the leaf amounts, while allocations stay per leaf; in the app, money and Budget identity use server ids, and the same-name merge happens only in the draft and when the request is built; (4) an allocation larger than the Pocket's Free Funds is 409 `INSUFFICIENT_FUNDS` and nothing is saved (the wizard already prevents it, ADR-0018 R2); (5) the wizard does not send `timezone` (the app has no IANA source without a new dependency, which needs an ADR), so the server default `Asia/Jakarta` stays, and `profile.locale` is the active app language; (6) a demo user who picks sample data keeps the in-memory sample and calls no domain endpoint until TKT-31, a demo user who starts empty runs the wizard and completes like anyone else (limits 20 accounts and 15 Budgets); (7) until TKT-13 (history) and TKT-14 (budget engine) exist, Home's spent and income figures, Activity and the last-three list show only what was recorded in this session (display only), not read from the server; (8) the amount keypad keeps treating typed digits as minor units, so for USD (no decimal key) "5" is $0.05: FR-TXN-12 does not define it, and the owner decided on 2026-12-16 to leave it as it is for now (backlog, a later ticket); (9) a Wallet that gets Pockets in the same `complete` request sends `openingBalanceMinor` 0, any other value is 400 `NOT_ALLOWED` on `accounts[i].openingBalanceMinor` (the Pocket takes over its Wallet's money, so the Wallet's own balance would move silently); the money goes on the Pocket entries; (10) until `GET /budget/current` exists (TKT-14 backend), the app's `load()` uses 2 + N requests (accounts, Budgets, then one `GET /accounts/{id}` per budgeted top-level Wallet, because the list endpoints carry no cells) | owner, 2026-12-16 | ADR-0018, ADR-0020, BR-41, INV-9 |
 | D-76 | Owner-approved 2026-12-16 for TKT-12 to TKT-14: (1) history order and running balance use `occurred_at`, then `created_at`, reversal first, then `id` (BR-45); (2) Wallets with Pockets keep refusing reverse and amend of old journals (INV-9); (3) BR-29 counts from the total at the start of the income period, so money set aside in the current period, onboarding allocations included, counts from the next one; (4) `PATCH /journals/{id}` edits the note only until categories exist | owner, 2026-12-16 | BR-29, BR-45, INV-9 |
+| D-77 | Welcome is a pager of five slides with the way in fixed below it (Monveo's pattern, Worthful's wording); no separate intro route, no seen flag; splash and router wait for the splash intro itself. Owner chose four slides on 2026-12-17 and found the separate-carousel cut odd the same day; ADR-0023 Proposed. | ADR-0023 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

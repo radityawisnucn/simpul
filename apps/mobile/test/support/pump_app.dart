@@ -8,6 +8,22 @@ import 'package:simpul/features/money/data/money_repository.dart';
 
 import 'fake_money_repository.dart';
 
+/// The app without pumping it, for tests that step through the first frames.
+Widget appUnderTest(
+  AuthRepository repo, {
+  Locale locale = const Locale('id'),
+  List<Override> overrides = const [],
+  MoneyRepository? money,
+}) => ProviderScope(
+  overrides: [
+    authRepositoryProvider.overrideWithValue(repo),
+    // Never the real API in a widget test; an empty server by default.
+    moneyRepositoryProvider.overrideWithValue(money ?? FakeMoneyRepository()),
+    ...overrides,
+  ],
+  child: SimpulApp(locale: locale),
+);
+
 Future<void> pumpApp(
   WidgetTester tester,
   AuthRepository repo, {
@@ -16,17 +32,7 @@ Future<void> pumpApp(
   MoneyRepository? money,
 }) async {
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(repo),
-        // Never the real API in a widget test; an empty server by default.
-        moneyRepositoryProvider.overrideWithValue(
-          money ?? FakeMoneyRepository(),
-        ),
-        ...overrides,
-      ],
-      child: SimpulApp(locale: locale),
-    ),
+    appUnderTest(repo, locale: locale, overrides: overrides, money: money),
   );
   await tester.pumpAndSettle();
 }
@@ -42,3 +48,15 @@ Future<void> enter(WidgetTester tester, String id, String text) =>
       find.descendant(of: byId(id), matching: find.byType(TextField)),
       text,
     );
+
+/// Moves time in small frames. The splash lets one frame advance its intro by
+/// a quarter of a second at most, so one big `pump` would not finish it.
+Future<void> pumpFrames(
+  WidgetTester tester,
+  Duration total, {
+  Duration step = const Duration(milliseconds: 16),
+}) async {
+  for (var t = Duration.zero; t < total; t += step) {
+    await tester.pump(step);
+  }
+}

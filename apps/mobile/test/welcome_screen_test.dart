@@ -21,10 +21,6 @@ void _screen(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
-double _artHeight(WidgetTester tester) =>
-    tester.getTopLeft(find.text('Budget')).dy -
-    tester.getTopLeft(find.text('Wallet')).dy;
-
 void main() {
   testWidgets('welcome shows headline, actions and notice in Indonesian', (
     tester,
@@ -81,20 +77,6 @@ void main() {
       expect(find.text(label), findsOneWidget);
       expect(find.bySemanticsLabel(label), findsNothing);
     }
-  });
-
-  testWidgets('knot art is full size on a tall screen', (tester) async {
-    _screen(tester, const Size(390, 844));
-    await pumpApp(tester, FakeAuthRepository());
-
-    expect(_artHeight(tester), moreOrLessEquals(372));
-  });
-
-  testWidgets('knot art shrinks on a short screen', (tester) async {
-    _screen(tester, const Size(375, 667));
-    await pumpApp(tester, FakeAuthRepository());
-
-    expect(_artHeight(tester), lessThan(300));
   });
 
   testWidgets('welcome scrolls instead of overflowing at 200% text', (
