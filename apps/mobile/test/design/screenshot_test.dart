@@ -218,6 +218,23 @@ void main() {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
     },
+    's57_bills': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.moreBillsButton);
+    },
+    's58_mark_paid': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, '${SemanticsIds.billsItem}.listrik');
+    },
+    's59_bill_form': (t) async {
+      await home(t);
+      await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, SemanticsIds.billsAddButton);
+    },
     's63_settings': (t) => settings(t),
     's117_password': (t) async {
       await settings(t);

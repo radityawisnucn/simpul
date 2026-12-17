@@ -22,7 +22,7 @@
 ## Review Focus
 
 - Month-end due dates: a monthly bill on 31 Jan advances to 28/29 Feb, then back to 31 Mar.
-- Marking an overdue bill paid advances from its due date, not from today, and never leaves it overdue by a full cycle.
+- Marking an overdue bill paid advances exactly one cycle from its due date (FR-REC-03), not from today; a very late bill can stay overdue and the user settles it again.
 - Amount of 0 or above `maxAmountMinor` is refused in the form.
 - Empty state: a user without sample data sees an empty message and an add action, not a blank page.
 - Dark mode: no hard-coded colours; widgets read `Theme.of(context).colorScheme`.
