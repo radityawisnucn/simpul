@@ -10,6 +10,10 @@ import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
 import '../features/budgets/presentation/budget_detail_screen.dart';
 import '../features/budgets/presentation/budget_list_screen.dart';
+import '../features/cards/presentation/card_detail_screen.dart';
+import '../features/cards/presentation/card_form_screen.dart';
+import '../features/cards/presentation/cards_controller.dart';
+import '../features/cards/presentation/cards_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../features/record/presentation/record_screen.dart';
@@ -191,7 +195,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
       _soon('/bills', (l10n) => l10n.moreBills),
-      _soon('/cards', (l10n) => l10n.moreCards),
+      GoRoute(
+        path: '/cards',
+        builder: (context, state) => const CardsScreen(),
+        routes: [
+          // Before ':id', or "new" would be read as a card.
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const CardFormScreen(),
+          ),
+          GoRoute(
+            path: ':id',
+            redirect: (context, state) =>
+                ref
+                    .read(cardsProvider)
+                    .any((c) => c.id == state.pathParameters['id'])
+                ? null
+                : '/cards',
+            builder: (context, state) =>
+                CardDetailScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),

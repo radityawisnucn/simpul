@@ -56,8 +56,8 @@ void main() {
 
     await _tap(tester, SemanticsIds.moreCardsButton);
     expect(find.text('Kartu member'), findsOneWidget);
-    expect(byId(SemanticsIds.comingSoonText), findsOneWidget);
-    await _tap(tester, SemanticsIds.comingSoonBackButton);
+    expect(byId(SemanticsIds.cardsEmptyText), findsOneWidget);
+    await _tap(tester, SemanticsIds.cardsBackButton);
 
     await _tap(tester, SemanticsIds.moreWalletButton);
     expect(byId(SemanticsIds.walletTotalText), findsOneWidget);

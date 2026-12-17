@@ -15,6 +15,7 @@ class SimpulPage extends StatelessWidget {
     this.trailing,
     this.actions = const [],
     this.compact = false,
+    this.backIcon = Icons.chevron_left,
   });
 
   final String? title;
@@ -31,6 +32,9 @@ class SimpulPage extends StatelessWidget {
 
   /// A small title beside the back button instead of the large one.
   final bool compact;
+
+  /// The glyph of the back button; a form that closes shows a cross.
+  final IconData backIcon;
 
   /// Phone width on wide screens (spec 12.1).
   static const maxWidth = 430.0;
@@ -63,10 +67,10 @@ class SimpulPage extends StatelessWidget {
                                     Semantics(
                                       identifier: backId,
                                       child: IconButton.filled(
-                                        icon: const Icon(Icons.chevron_left),
-                                        tooltip: AppLocalizations.of(
-                                          context,
-                                        ).back,
+                                        icon: Icon(backIcon),
+                                        tooltip: backIcon == Icons.close
+                                            ? AppLocalizations.of(context).close
+                                            : AppLocalizations.of(context).back,
                                         style: IconButton.styleFrom(
                                           fixedSize: const Size.square(44),
                                           backgroundColor:
