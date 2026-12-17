@@ -1318,4 +1318,138 @@ class AppLocalizationsEn extends AppLocalizations {
   String cardsErrLimit(int max) {
     return 'At most $max cards.';
   }
+
+  @override
+  String tourStepOf(int n, int total) {
+    return 'Step $n of $total';
+  }
+
+  @override
+  String get tourSkip => 'Skip tour';
+
+  @override
+  String get tourNext => 'Next';
+
+  @override
+  String get tourFinish => 'Done';
+
+  @override
+  String tourNextTo(String place) {
+    return 'Next: $place';
+  }
+
+  @override
+  String get tourPlaceBudgets => 'Budgets';
+
+  @override
+  String get tourPlaceBills => 'Bills';
+
+  @override
+  String get tourRecordTitle => 'Record spending';
+
+  @override
+  String get tourRecordBody =>
+      'Bought something new? Tap +. Nothing yet, carry on.';
+
+  @override
+  String get tourRecordButton => 'Record';
+
+  @override
+  String get tourHint =>
+      'Type the amount, then Save. Wallet and Budget are already filled in.';
+
+  @override
+  String get tourRecordedTitle => 'Recorded';
+
+  @override
+  String get tourRecordedBody =>
+      'Your spending is saved and already counts against its Budget.';
+
+  @override
+  String get tourBudgetsTitle => 'Every Budget has a deadline';
+
+  @override
+  String get tourBudgetsBody =>
+      'Spending limits run to payday, bills to their due date, savings to their target date.';
+
+  @override
+  String get tourBillsTitle => 'Paid? Tap the bill';
+
+  @override
+  String get tourBillsBody =>
+      'Simpul records the expense and moves the due date to next month.';
+
+  @override
+  String get tourDoneTitle => 'Tour done.';
+
+  @override
+  String get tourDoneBody => 'This is what you have set up.';
+
+  @override
+  String tourSummaryWallets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Wallets',
+      one: '1 Wallet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tourSummaryBudgets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Budgets',
+      one: '1 Budget',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tourSummaryBills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '1 bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tourSummaryBillsNext(String date) {
+    return 'next $date';
+  }
+
+  @override
+  String get tourSummaryBudgetsNote => 'each with a deadline';
+
+  @override
+  String get tourSummaryNone => 'none yet';
+
+  @override
+  String get tourWhenReady => 'When you are ready';
+
+  @override
+  String get tourMoreWallet => 'Another Wallet';
+
+  @override
+  String get tourMoreWalletNote => 'add more';
+
+  @override
+  String get tourMoreAssets => 'Assets';
+
+  @override
+  String get tourMoreAssetsNote => 'gold, stocks';
+
+  @override
+  String get tourOpenHome => 'Open Home';
+
+  @override
+  String get tourReplayHint => 'You can replay it from Settings.';
+
+  @override
+  String get settingsTour => 'Replay the tour';
 }

@@ -2389,6 +2389,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'At most {max} cards.'**
   String cardsErrLimit(int max);
+
+  /// No description provided for @tourStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of {total}'**
+  String tourStepOf(int n, int total);
+
+  /// No description provided for @tourSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip tour'**
+  String get tourSkip;
+
+  /// No description provided for @tourNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get tourNext;
+
+  /// No description provided for @tourFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tourFinish;
+
+  /// No description provided for @tourNextTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {place}'**
+  String tourNextTo(String place);
+
+  /// No description provided for @tourPlaceBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get tourPlaceBudgets;
+
+  /// No description provided for @tourPlaceBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get tourPlaceBills;
+
+  /// No description provided for @tourRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record spending'**
+  String get tourRecordTitle;
+
+  /// No description provided for @tourRecordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought something new? Tap +. Nothing yet, carry on.'**
+  String get tourRecordBody;
+
+  /// No description provided for @tourRecordButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get tourRecordButton;
+
+  /// No description provided for @tourHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the amount, then Save. Wallet and Budget are already filled in.'**
+  String get tourHint;
+
+  /// No description provided for @tourRecordedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get tourRecordedTitle;
+
+  /// No description provided for @tourRecordedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your spending is saved and already counts against its Budget.'**
+  String get tourRecordedBody;
+
+  /// No description provided for @tourBudgetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every Budget has a deadline'**
+  String get tourBudgetsTitle;
+
+  /// No description provided for @tourBudgetsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending limits run to payday, bills to their due date, savings to their target date.'**
+  String get tourBudgetsBody;
+
+  /// No description provided for @tourBillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid? Tap the bill'**
+  String get tourBillsTitle;
+
+  /// No description provided for @tourBillsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Simpul records the expense and moves the due date to next month.'**
+  String get tourBillsBody;
+
+  /// No description provided for @tourDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tour done.'**
+  String get tourDoneTitle;
+
+  /// No description provided for @tourDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is what you have set up.'**
+  String get tourDoneBody;
+
+  /// No description provided for @tourSummaryWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Wallet} other{{count} Wallets}}'**
+  String tourSummaryWallets(int count);
+
+  /// No description provided for @tourSummaryBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Budget} other{{count} Budgets}}'**
+  String tourSummaryBudgets(int count);
+
+  /// No description provided for @tourSummaryBills.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill} other{{count} bills}}'**
+  String tourSummaryBills(int count);
+
+  /// No description provided for @tourSummaryBillsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'next {date}'**
+  String tourSummaryBillsNext(String date);
+
+  /// No description provided for @tourSummaryBudgetsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'each with a deadline'**
+  String get tourSummaryBudgetsNote;
+
+  /// No description provided for @tourSummaryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'none yet'**
+  String get tourSummaryNone;
+
+  /// No description provided for @tourWhenReady.
+  ///
+  /// In en, this message translates to:
+  /// **'When you are ready'**
+  String get tourWhenReady;
+
+  /// No description provided for @tourMoreWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Another Wallet'**
+  String get tourMoreWallet;
+
+  /// No description provided for @tourMoreWalletNote.
+  ///
+  /// In en, this message translates to:
+  /// **'add more'**
+  String get tourMoreWalletNote;
+
+  /// No description provided for @tourMoreAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get tourMoreAssets;
+
+  /// No description provided for @tourMoreAssetsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'gold, stocks'**
+  String get tourMoreAssetsNote;
+
+  /// No description provided for @tourOpenHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Home'**
+  String get tourOpenHome;
+
+  /// No description provided for @tourReplayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can replay it from Settings.'**
+  String get tourReplayHint;
+
+  /// No description provided for @settingsTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay the tour'**
+  String get settingsTour;
 }
 
 class _AppLocalizationsDelegate

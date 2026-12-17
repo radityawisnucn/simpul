@@ -1286,4 +1286,120 @@ class AppLocalizationsId extends AppLocalizations {
   String cardsErrLimit(int max) {
     return 'Maksimal $max kartu.';
   }
+
+  @override
+  String tourStepOf(int n, int total) {
+    return 'Langkah $n dari $total';
+  }
+
+  @override
+  String get tourSkip => 'Lewati tur';
+
+  @override
+  String get tourNext => 'Lanjut';
+
+  @override
+  String get tourFinish => 'Selesai';
+
+  @override
+  String tourNextTo(String place) {
+    return 'Lanjut: $place';
+  }
+
+  @override
+  String get tourPlaceBudgets => 'Budget';
+
+  @override
+  String get tourPlaceBills => 'Tagihan';
+
+  @override
+  String get tourRecordTitle => 'Catat pengeluaran';
+
+  @override
+  String get tourRecordBody =>
+      'Ada yang baru kamu beli? Ketuk +. Belum ada, lanjut saja.';
+
+  @override
+  String get tourRecordButton => 'Catat';
+
+  @override
+  String get tourHint =>
+      'Ketik angka, lalu Simpan. Wallet dan Budget sudah terisi.';
+
+  @override
+  String get tourRecordedTitle => 'Tercatat';
+
+  @override
+  String get tourRecordedBody =>
+      'Pengeluaranmu tersimpan dan sudah mengurangi Budget-nya.';
+
+  @override
+  String get tourBudgetsTitle => 'Tiap Budget punya tenggat';
+
+  @override
+  String get tourBudgetsBody =>
+      'Batas belanja sampai gajian, tagihan di tanggalnya, tabungan di tanggal targetnya.';
+
+  @override
+  String get tourBillsTitle => 'Sudah dibayar? Ketuk tagihannya';
+
+  @override
+  String get tourBillsBody =>
+      'Simpul mencatat pengeluarannya dan menggeser tenggat ke bulan berikutnya.';
+
+  @override
+  String get tourDoneTitle => 'Tur selesai.';
+
+  @override
+  String get tourDoneBody => 'Ini yang sudah kamu atur.';
+
+  @override
+  String tourSummaryWallets(int count) {
+    return '$count Wallet';
+  }
+
+  @override
+  String tourSummaryBudgets(int count) {
+    return '$count Budget';
+  }
+
+  @override
+  String tourSummaryBills(int count) {
+    return '$count tagihan';
+  }
+
+  @override
+  String tourSummaryBillsNext(String date) {
+    return 'berikutnya $date';
+  }
+
+  @override
+  String get tourSummaryBudgetsNote => 'masing-masing bertenggat';
+
+  @override
+  String get tourSummaryNone => 'belum ada';
+
+  @override
+  String get tourWhenReady => 'Kalau sudah siap';
+
+  @override
+  String get tourMoreWallet => 'Wallet lain';
+
+  @override
+  String get tourMoreWalletNote => 'tambah lagi';
+
+  @override
+  String get tourMoreAssets => 'Aset';
+
+  @override
+  String get tourMoreAssetsNote => 'emas, saham';
+
+  @override
+  String get tourOpenHome => 'Buka Home';
+
+  @override
+  String get tourReplayHint => 'Bisa diulang dari Pengaturan.';
+
+  @override
+  String get settingsTour => 'Ulangi tur produk';
 }

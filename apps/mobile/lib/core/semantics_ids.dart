@@ -251,4 +251,15 @@ abstract final class SemanticsIds {
   static const cardFormFormatItem = 'cardForm.format.item';
   static const cardFormErrorText = 'cardForm.error.text';
   static const cardFormSaveButton = 'cardForm.save.button';
+  static const tourCard = 'tour.card.container';
+  static const tourNextButton = 'tour.next.button';
+  static const tourRecordButton = 'tour.record.button';
+  static const tourSkipButton = 'tour.skip.button';
+  static const tourHintText = 'tour.hint.text';
+  static const tourDoneHomeButton = 'tour.doneHome.button';
+  // Items end in .wallets, .budgets or .bills.
+  static const tourSummaryItem = 'tour.summary.item';
+  static const tourMoreWalletButton = 'tour.moreWallet.button';
+  static const tourMoreAssetsButton = 'tour.moreAssets.button';
+  static const settingsTourButton = 'settings.tour.button';
 }
