@@ -13,6 +13,7 @@ import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/envelopes.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
+import 'package:simpul/features/welcome/presentation/splash_screen.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import '../support/fake_auth_repository.dart';
@@ -203,6 +204,8 @@ void main() {
         child: const SimpulApp(locale: Locale('id')),
       ),
     );
+    // The splash intro plays out before the home screen appears.
+    await tester.pump(splashDuration);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

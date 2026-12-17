@@ -62,14 +62,37 @@ GoRoute _soon(String path, String Function(AppLocalizations l10n) title) =>
           ComingSoonScreen(title: title(AppLocalizations.of(context))),
     );
 
+/// Completes once the splash intro has played, so a fast restore does not cut
+/// it short. Zero when the device asks for reduced motion.
+final splashHoldProvider = Provider<Future<void>>(
+  (ref) => Future<void>.delayed(
+    WidgetsBinding
+            .instance
+            .platformDispatcher
+            .accessibilityFeatures
+            .disableAnimations
+        ? Duration.zero
+        : splashDuration,
+  ),
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Bridges the session into the router: every change re-runs the redirect.
+  // Held back until the splash intro is done; later changes pass at once.
   final session = ValueNotifier<AsyncValue<Me?>>(const AsyncLoading());
-  ref.listen(
-    sessionControllerProvider,
-    (_, next) => session.value = next,
-    fireImmediately: true,
-  );
+  final hold = ref.read(splashHoldProvider);
+  var held = true;
+  var disposed = false;
+  hold.then((_) => held = false);
+  ref.listen(sessionControllerProvider, (_, next) {
+    if (!held) {
+      session.value = next;
+    } else {
+      hold.then((_) {
+        if (!disposed) session.value = next;
+      });
+    }
+  }, fireImmediately: true);
   final router = GoRouter(
     refreshListenable: session,
     redirect: (context, state) {
@@ -208,6 +231,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
   ref.onDispose(() {
+    disposed = true;
     router.dispose();
     session.dispose();
   });
