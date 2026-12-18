@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-17 (PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
+Terakhir diperbarui: 2026-12-18 (TKT-15 sisi backend di branch `tkt-15-allocate-income`; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
 
 ## Status
 
@@ -29,7 +29,8 @@ Terakhir diperbarui: 2026-12-17 (PR #13 sampai #20 di-merge: TKT-09 sampai TKT-1
 10. D-75 (default TKT-07) sudah disetujui owner 2026-12-16; yang tersisa hanya review kode baris demi baris di bagian "TKT-07 backend" dan "Sambungan API mobile" di bawah.
 11. ~~Buka PR untuk branch `tkt-07-connect-api`.~~ PR #17 sudah di-merge.
 12. Review baris demi baris yang masih menunggu owner: matematika budget TKT-14 (BR-29, BR-46), kunci dan idempotency TKT-12, urutan dan kursor riwayat TKT-13.
-13. Sisi mobile TKT-14: `load()` dari `GET /budget/current`, angka Home dari server, review transfer ke `POST /transfers/*`; riwayat (`GET /journals`) ke layar Activity.
+13. TKT-15 backend: review baris demi baris yang menunggu owner: migrasi 00008 (`journal_guard` kini juga mengizinkan `category_id`), `AllocateJournal` dan amend ALLOCATION (kunci akun, Free Funds pada net), tes balapan 20 goroutine. Default produk di D-78. Sisi mobile (kartu Dana Bebas, layar Alokasi dengan Repeat last dan Fill shortfalls, pilih kategori) belum.
+14. Sisi mobile TKT-14: `load()` dari `GET /budget/current`, angka Home dari server, review transfer ke `POST /transfers/*`; riwayat (`GET /journals`) ke layar Activity.
 
 ## UI mobile: Tagihan, Kekayaan, Kartu member, tur produk (2026-12-17)
 
@@ -65,9 +66,10 @@ Ditunda dengan sengaja (hasil review):
 | TKT-10 | Ledger dan jurnal. Di-merge lewat PR #14 | L |
 | TKT-11 | Transfers: transfer Budget, transfer antar akun satu mata uang, tes konkurensi (100 goroutine) dan properti (1.000 operasi acak). Di-merge lewat PR #15 | L |
 | TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018; tur produk di TKT-34), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini. Di-merge lewat PR #17 (backend dan penyambungan Flutter) | L |
-| TKT-12 | Koreksi jurnal: detail, void, amend (INCOME, EXPENSE, transfer Budget dan akun), adjust, edit catatan. Di-merge lewat PR #18; amend FX_TRANSFER dan ALLOCATION menunggu TKT-19 dan TKT-15 | M |
+| TKT-12 | Koreksi jurnal: detail, void, amend (INCOME, EXPENSE, transfer Budget dan akun), adjust, edit catatan. Di-merge lewat PR #18; amend FX_TRANSFER menunggu TKT-19; amend ALLOCATION datang dengan TKT-15 | M |
 | TKT-13 | Riwayat: `GET /journals` dengan filter, kursor dan jumlah berjalan. Di-merge lewat PR #19; indeks dan jumlah berjalan: issue #23 | M |
 | TKT-14 | Budget engine: fungsi periode, angka periode per Budget, `GET /budget/current`. Backend di-merge lewat PR #20; sisi mobile belum | L |
+| TKT-15 | Alokasi pemasukan: `POST /allocations`, `GET /allocations/last` dan `/shortfalls`, amend ALLOCATION, tabel `categories` (migrasi 00008) dengan `categoryId` di income, expense, PATCH jurnal dan `defaultCategoryId` di Budget. Backend selesai di branch `tkt-15-allocate-income` (belum di-merge); kartu Dana Bebas dan layar Alokasi (sisi mobile) belum. Default di D-78 | M |
 
 Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
