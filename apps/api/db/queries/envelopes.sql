@@ -67,8 +67,10 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.envelope_id = ANY(sqlc.arg('envelope
   AND COALESCE(o.type, j.type) = 'EXPENSE'
 GROUP BY 1, 2;
 
--- BR-29: net movement per Budget since a local day. No account filter on purpose: money moved
--- out of an archived account still counts (archiving requires zero cells).
+-- BR-29: net movement per Budget since a local day. No account filter on purpose: the start-of-period
+-- total counts every account that was budgeted then. An account archived or toggled to tracking since
+-- has zero cells, so its past postings net against the account that received the money; filtering
+-- them out would make a plain move between accounts look like new saving.
 -- name: ListNetSince :many
 SELECT p.envelope_id::uuid AS envelope_id, sum(p.amount_minor)::bigint AS net_minor
 FROM postings p

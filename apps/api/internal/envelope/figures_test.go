@@ -318,3 +318,63 @@ func TestFigures_RequiredKeepsMovedSavingFromArchivedAccount(t *testing.T) {
 		t.Errorf("required %v, want 66667", got)
 	}
 }
+
+// BR-29, issue #22: an account that stops being budgeted keeps its past postings in the start-of-period
+// total, so the figure matches the one before the toggle. The saving moves to B and leaves A empty.
+func TestFigures_RequiredKeepsMovedSavingFromToggledAccount(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	a := wallet(t, w.pool, w.uid, "A")
+	b := wallet(t, w.pool, w.uid, "B")
+	target, date := int64(1_200_000), at(t, "2027-02-01T00:00:00Z")
+	saving := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Pajak", Kind: "SAVINGS", TargetMinor: &target, TargetDate: &date})
+	w.income(t, a, 1_000_000, "2026-11-20T09:00:00+08:00")
+	if _, err := w.ledger.EnvelopeTransfer(ctx, w.uid, idempotency.Key{}, ledger.EnvelopeTransferInput{
+		AccountID: a, FromEnvelopeID: freeFunds(t, w.budgets, w.uid).ID, ToEnvelopeID: saving.ID,
+		AmountMinor: 1_000_000, OccurredAt: at(t, "2026-11-24T12:00:00+08:00"),
+	}); err != nil {
+		t.Fatalf("save last period: %v", err)
+	}
+	if _, err := w.ledger.AccountTransfer(ctx, w.uid, idempotency.Key{}, ledger.AccountTransferInput{
+		FromAccountID: a, FromEnvelopeID: &saving.ID, ToAccountID: b, ToEnvelopeID: &saving.ID,
+		AmountMinor: 1_000_000, OccurredAt: w.now,
+	}); err != nil {
+		t.Fatalf("move saving to B: %v", err)
+	}
+	if _, err := account.NewService(w.pool).Update(ctx, w.uid, a, account.UpdateInput{Version: 0, IsBudgeted: ptr(false)}); err != nil {
+		t.Fatalf("toggle A to tracking: %v", err)
+	}
+
+	if got := w.get(t, saving.ID).RequiredPerPeriodMinor; got == nil || *got != 66_667 {
+		t.Errorf("required %v, want 66667", got)
+	}
+}
+
+// BR-29, issue #22: money saved this period and spent from the Budget, then the account toggled to
+// tracking, leaves the figure where it was: the new saving counts from the next period (D-76 item 3).
+func TestFigures_RequiredIgnoresSavingSpentBeforeToggle(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	a := wallet(t, w.pool, w.uid, "A")
+	target, date := int64(900_000), at(t, "2027-02-01T00:00:00Z")
+	saving := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Pajak", Kind: "SAVINGS", TargetMinor: &target, TargetDate: &date})
+	w.income(t, a, 500_000, "2026-12-10T09:00:00+08:00")
+	if _, err := w.ledger.EnvelopeTransfer(ctx, w.uid, idempotency.Key{}, ledger.EnvelopeTransferInput{
+		AccountID: a, FromEnvelopeID: freeFunds(t, w.budgets, w.uid).ID, ToEnvelopeID: saving.ID,
+		AmountMinor: 500_000, OccurredAt: w.now,
+	}); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	if _, err := w.ledger.Expense(ctx, w.uid, idempotency.Key{}, ledger.EntryInput{
+		AccountID: a, EnvelopeID: &saving.ID, AmountMinor: 500_000, OccurredAt: w.now,
+	}); err != nil {
+		t.Fatalf("spend: %v", err)
+	}
+	if _, err := account.NewService(w.pool).Update(ctx, w.uid, a, account.UpdateInput{Version: 0, IsBudgeted: ptr(false)}); err != nil {
+		t.Fatalf("toggle A to tracking: %v", err)
+	}
+
+	if got := w.get(t, saving.ID).RequiredPerPeriodMinor; got == nil || *got != 300_000 {
+		t.Errorf("required %v, want 300000", got)
+	}
+}
