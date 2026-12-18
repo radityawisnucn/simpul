@@ -72,10 +72,11 @@ int valueMinor(String quantity, String price, int exponent) =>
 bool valueFits(String quantity, String price, int exponent) =>
     _valueBig(quantity, price, exponent) <= _ceiling;
 
-/// A price above zero from what the user typed, up to four decimals, or null.
-/// With both marks the last is the decimal one; a repeated mark is grouping; a
-/// single mark is grouping only on a rupiah price with three digits after it
-/// and something other than 0 before it.
+/// A price of zero or more from what the user typed, up to four decimals, or
+/// null. With both marks the last is the decimal one; a repeated mark is
+/// grouping; a single mark is grouping only with three digits after it and
+/// something other than 0 before it, and on USD only for a comma ("65,000" is
+/// sixty-five thousand, "190.250" is 190.25).
 String? parsePrice(String text, String currency) {
   var t = text.trim().replaceAll(RegExp(r'\s'), '');
   final point = t.contains('.'), comma = t.contains(',');
@@ -88,11 +89,21 @@ String? parsePrice(String text, String currency) {
     final parts = t.split(mark);
     final grouping =
         parts.length > 2 ||
-        (currency != 'USD' && parts.last.length == 3 && parts.first != '0');
+        (parts.last.length == 3 &&
+            parts.first != '0' &&
+            (currency != 'USD' || mark == ','));
     t = grouping ? parts.join() : parts.join('.');
   }
-  final value = parseDecimal(t, maxFraction: 4);
-  return value == null || value == '0' ? null : value;
+  return parseDecimal(t, maxFraction: 4);
+}
+
+/// [price] from the API as text for the edit field. A fraction of exactly
+/// three digits gets a fourth, so [parsePrice] does not read it as grouping.
+String editablePrice(String? price) {
+  if (price == null) return '';
+  final n = parseDecimal(price) ?? price;
+  final fraction = n.contains('.') ? n.split('.')[1] : '';
+  return fraction.length == 3 ? '${n}0' : n;
 }
 
 /// [pnlMinor] over [costMinor] in tenths of a percent, half to even; null

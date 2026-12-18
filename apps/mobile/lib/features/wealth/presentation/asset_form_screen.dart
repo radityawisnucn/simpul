@@ -71,8 +71,8 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     _name.text = a.name;
     _symbol.text = a.symbol ?? '';
     _quantity.text = parseDecimal(a.shownQuantity) ?? a.shownQuantity;
-    _buy.text = price(a.avgBuyPrice);
-    _now.text = price(a.currentPrice);
+    _buy.text = editablePrice(a.avgBuyPrice);
+    _now.text = editablePrice(a.currentPrice);
     _interest.text = price(a.interestRatePct);
     _note.text = a.note ?? '';
     _maturity = _seedMaturity = a.maturityDate;

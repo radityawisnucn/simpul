@@ -69,8 +69,43 @@ void main() {
     expect(parsePrice('1.23456', 'USD'), isNull);
     expect(parsePrice('', 'IDR'), isNull);
     expect(parsePrice('abc', 'IDR'), isNull);
-    expect(parsePrice('0', 'IDR'), isNull);
-    expect(parsePrice('0,00', 'USD'), isNull);
+  });
+
+  test('parsePrice accepts zero, which the schema allows (price >= 0)', () {
+    expect(parsePrice('0', 'IDR'), '0');
+    expect(parsePrice('0,00', 'USD'), '0');
+    expect(parsePrice('0.0', 'IDR'), '0');
+  });
+
+  test('parsePrice reads a lone comma on USD as grouping before 3 digits', () {
+    expect(parsePrice('65,000', 'USD'), '65000');
+    expect(parsePrice('1,500', 'USD'), '1500');
+    expect(parsePrice('0,500', 'USD'), '0.5');
+    expect(parsePrice('190,25', 'USD'), '190.25');
+    expect(parsePrice('190.250', 'USD'), '190.25');
+    expect(parsePrice('1,234,567', 'USD'), '1234567');
+  });
+
+  test('editablePrice reads back as the same price on both currencies', () {
+    for (final c in ['IDR', 'USD']) {
+      for (final p in [
+        '12.3450',
+        '1.1250',
+        '9700.0000',
+        '0.1250',
+        '190.2500',
+      ]) {
+        final shown = editablePrice(p);
+        expect(
+          parsePrice(shown, c),
+          parseDecimal(p),
+          reason: '$c $p -> $shown',
+        );
+      }
+    }
+    expect(editablePrice('12.3450'), '12.3450');
+    expect(editablePrice('9700.0000'), '9700');
+    expect(editablePrice(null), '');
   });
 
   test('tenths reads a percent with one decimal', () {
