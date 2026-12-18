@@ -59,6 +59,11 @@ import 'package:simpul_api/src/model/journal_update.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
 import 'package:simpul_api/src/model/me_update.dart';
+import 'package:simpul_api/src/model/member_card.dart';
+import 'package:simpul_api/src/model/member_card_create.dart';
+import 'package:simpul_api/src/model/member_card_format.dart';
+import 'package:simpul_api/src/model/member_card_list.dart';
+import 'package:simpul_api/src/model/member_card_update.dart';
 import 'package:simpul_api/src/model/money.dart';
 import 'package:simpul_api/src/model/onboarding_account.dart';
 import 'package:simpul_api/src/model/onboarding_allocation.dart';
@@ -127,6 +132,11 @@ part 'serializers.g.dart';
   LoginRequest,
   Me,
   MeUpdate,
+  MemberCard,
+  MemberCardCreate,
+  MemberCardFormat,
+  MemberCardList,
+  MemberCardUpdate,
   Money,
   OnboardingAccount,
   OnboardingAllocation,
@@ -203,6 +213,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JournalListItem)]),
         () => ListBuilder<JournalListItem>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(MemberCard)]),
+        () => ListBuilder<MemberCard>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EnvelopeCell)]),

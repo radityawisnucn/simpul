@@ -64,6 +64,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(MeUpdate.serializer)
       ..add(MeUpdateIncomeFrequencyEnum.serializer)
       ..add(MeUpdateLocaleEnum.serializer)
+      ..add(MemberCard.serializer)
+      ..add(MemberCardCreate.serializer)
+      ..add(MemberCardFormat.serializer)
+      ..add(MemberCardList.serializer)
+      ..add(MemberCardUpdate.serializer)
       ..add(Money.serializer)
       ..add(OnboardingAccount.serializer)
       ..add(OnboardingAllocation.serializer)
@@ -144,6 +149,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType(JournalResultWarningsEnum)]),
           () => ListBuilder<JournalResultWarningsEnum>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(MemberCard)]),
+          () => ListBuilder<MemberCard>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(OnboardingAccount)]),
           () => ListBuilder<OnboardingAccount>())
