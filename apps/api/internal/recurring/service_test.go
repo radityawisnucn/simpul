@@ -670,3 +670,83 @@ func TestSettle_ItemEditedWhileWaitingForTheAccountIsRefused(t *testing.T) {
 		t.Errorf("%d journals written", n)
 	}
 }
+
+func TestUpdate_SameAnchorAndCycleChangeNothing(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	acc := e.account(t, e.user, true, "IDR")
+	in := bill(acc)
+	in.AnchorDate = d("2026-12-01")
+	it, err := e.svc.Create(ctx, e.user, in) // overdue by 17 days
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := e.svc.Update(ctx, e.user, it.ID, recurring.UpdateInput{Name: ptr("Netflix 4K"), Cycle: ptr(recurring.Monthly), AnchorDate: ptr(d("2026-12-01"))})
+	if err != nil || !got.NextDueDate.Equal(d("2026-12-01")) || *got.DaysUntilDue != -17 {
+		t.Fatalf("resent anchor and cycle: %+v (%v), want still due 1 Dec", got, err)
+	}
+	// An item whose anchor aged past the create window stays editable with a resent anchor.
+	e.exec(t, `UPDATE recurring_items SET anchor_date = '2025-01-10', next_due_date = '2027-01-10' WHERE id = $1`, it.ID)
+	got, err = e.svc.Update(ctx, e.user, it.ID, recurring.UpdateInput{Name: ptr("Netflix"), AnchorDate: ptr(d("2025-01-10"))})
+	if err != nil || !got.NextDueDate.Equal(d("2027-01-10")) {
+		t.Fatalf("old anchor resent: %+v (%v)", got, err)
+	}
+}
+
+func TestUpdate_AccountInAnotherCurrencyIsRefused(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	it, err := e.svc.Create(ctx, e.user, bill(e.account(t, e.user, false, "IDR")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	usd := e.account(t, e.user, false, "USD")
+	if _, err := e.svc.Update(ctx, e.user, it.ID, recurring.UpdateInput{AccountID: &usd}); !errors.Is(err, ledger.ErrCurrencyMismatch) {
+		t.Errorf("USD account: %v, want ErrCurrencyMismatch", err)
+	}
+	idr := e.account(t, e.user, true, "IDR")
+	if got, err := e.svc.Update(ctx, e.user, it.ID, recurring.UpdateInput{AccountID: &idr}); err != nil || got.AccountID != idr {
+		t.Errorf("same currency: %+v (%v)", got, err)
+	}
+}
+
+func TestSettle_TrackingAccountAndDemoUser(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	demo := e.newUser(t, true)
+	for _, user := range []uuid.UUID{e.user, demo} {
+		acc := e.account(t, user, false, "IDR")
+		e.fund(t, user, acc, 100_000)
+		it, err := e.svc.Create(ctx, user, bill(acc))
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := e.svc.Settle(ctx, user, key(), it.ID, recurring.SettleInput{})
+		if err != nil || d.Postings[0].EnvelopeID != nil || d.Postings[0].AmountMinor != -54_000 {
+			t.Errorf("settle on a tracking account = %+v (%v)", d, err)
+		}
+	}
+}
+
+// A delete racing a settle ends as one of two clean outcomes, never an FK error.
+func TestSettle_DeleteRacingSettle(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	acc := e.account(t, e.user, true, "IDR")
+	e.fund(t, e.user, acc, 1_000_000)
+	for i := 0; i < 10; i++ {
+		it, _ := e.svc.Create(ctx, e.user, bill(acc))
+		var wg sync.WaitGroup
+		var sErr, dErr error
+		wg.Add(2)
+		go func() { defer wg.Done(); _, sErr = e.svc.Settle(ctx, e.user, key(), it.ID, recurring.SettleInput{}) }()
+		go func() { defer wg.Done(); dErr = e.svc.Delete(ctx, e.user, it.ID) }()
+		wg.Wait()
+		if dErr != nil {
+			t.Fatalf("delete: %v", dErr)
+		}
+		if sErr != nil && !errors.Is(sErr, recurring.ErrChanged) && !errors.Is(sErr, recurring.ErrNotFound) {
+			t.Fatalf("settle: %v", sErr)
+		}
+	}
+}

@@ -63,7 +63,7 @@ func (s *Service) Current(ctx context.Context, userID uuid.UUID) (Current, error
 			pool += max(c.Balance.AmountMinor, 0)
 		}
 	}
-	out.IncomeDueMinor, out.BillsDueMinor, err = recurring.DueBy(ctx, q, userID, out.Period.End)
+	out.IncomeDueMinor, out.BillsDueMinor, err = recurring.DueBy(ctx, q, userID, cal.today, out.Period.End)
 	if err != nil {
 		return Current{}, fmt.Errorf("envelope: current: %w", err)
 	}

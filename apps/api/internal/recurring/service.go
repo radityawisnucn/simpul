@@ -403,7 +403,8 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 		if in.AnchorDate != nil {
 			st.anchor = *in.AnchorDate
 		}
-		if err := st.validate(cal.today, in.AnchorDate != nil); err != nil {
+		reanchored := st.anchor != cur.AnchorDate.Time || string(st.cycle) != cur.Cycle
+		if err := st.validate(cal.today, st.anchor != cur.AnchorDate.Time); err != nil {
 			return err
 		}
 		if in.AccountID != nil || in.SetEnvelope {
@@ -411,7 +412,9 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 			if err != nil {
 				return err
 			}
-			arg.Currency = acct.Currency
+			if acct.Currency != cur.Currency {
+				return ledger.ErrCurrencyMismatch // the amount would be read in another currency's units
+			}
 		}
 		if in.SetCategory {
 			if err := category.Check(ctx, q, in.CategoryID, cur.Kind, "categoryId"); err != nil {
@@ -420,7 +423,7 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 		}
 		arg.Name, arg.AmountMinor, arg.Cycle, arg.AnchorDate, arg.Note = st.name, st.amount, string(st.cycle), date(st.anchor), st.note
 		resumed := in.IsActive != nil && *in.IsActive && !cur.IsActive
-		if resumed || in.AnchorDate != nil || in.Cycle != nil {
+		if resumed || reanchored {
 			arg.NextDueDate = date(FirstOnOrAfter(st.anchor, st.cycle, cal.today))
 		}
 		row, err := q.UpdateRecurringItem(ctx, arg)
@@ -448,10 +451,8 @@ func (s *Service) Delete(ctx context.Context, userID, id uuid.UUID) error {
 	return nil
 }
 
-// Settle writes the item's journal through the ledger and moves the due date by one occurrence in the same
-// transaction (FR-REC-03). Lock order: idempotency key, user row (demo), account, then the item row. The item
-// is read once to learn which account to lock and read again under its lock: if it changed in between (an edit,
-// or a concurrent settle) the answer is ErrChanged and nothing is written.
+// Settle writes the item's journal and moves its due date one occurrence on, in one transaction (FR-REC-03).
+// Lock order: key, demo user, account, item row (ADR-0006); a row that changed since the first read is ErrChanged.
 func (s *Service) Settle(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID, in SettleInput) (ledger.JournalDetail, error) {
 	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (ledger.JournalDetail, error) {
 		item, err := q.GetRecurringItem(ctx, store.GetRecurringItemParams{UserID: userID, ID: id})

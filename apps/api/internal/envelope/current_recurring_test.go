@@ -81,3 +81,14 @@ func TestCurrent_SafeToSpendFloorsAtZero(t *testing.T) {
 		t.Errorf("safe %d bills %d left %d, want 0, 12000000, -2000000", c.SafeToSpendPerDayMinor, c.BillsDueMinor, c.ExpectedLeftMinor)
 	}
 }
+
+// BR-31: only overdue bills count; income that was due and never received is not money yet.
+func TestCurrent_OverdueIncomeIsNotCounted(t *testing.T) {
+	w := newWorld(t)
+	w.item(t, "INCOME", 5_000_000, "WEEKLY", "2026-12-08", "2026-12-08", w.account)  // 8, 15 overdue; 22 counts
+	w.item(t, "INCOME", 1_000_000, "MONTHLY", "2026-12-16", "2026-12-16", w.account) // due today counts
+	c := w.current(t)
+	if want := int64(5_000_000 + 1_000_000); c.IncomeDueMinor != want {
+		t.Errorf("income due = %d, want %d", c.IncomeDueMinor, want)
+	}
+}
