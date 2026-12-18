@@ -101,7 +101,7 @@ func (q *Queries) GetFreeFundsID(ctx context.Context, userID uuid.UUID) (uuid.UU
 }
 
 const getJournal = `-- name: GetJournal :one
-SELECT id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at, category_id FROM journal_entries WHERE user_id = $1 AND id = $2
+SELECT id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at, category_id, recurring_item_id FROM journal_entries WHERE user_id = $1 AND id = $2
 `
 
 type GetJournalParams struct {
@@ -125,6 +125,7 @@ func (q *Queries) GetJournal(ctx context.Context, arg GetJournalParams) (Journal
 		&i.ReversedAt,
 		&i.CreatedAt,
 		&i.CategoryID,
+		&i.RecurringItemID,
 	)
 	return i, err
 }
@@ -156,19 +157,20 @@ func (q *Queries) GetLastAllocation(ctx context.Context, arg GetLastAllocationPa
 }
 
 const insertJournal = `-- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at, category_id
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at, category_id, recurring_item_id
 `
 
 type InsertJournalParams struct {
-	UserID     uuid.UUID
-	Type       string
-	OccurredAt time.Time
-	Note       *string
-	ReversalOf *uuid.UUID
-	AmendsID   *uuid.UUID
-	CategoryID *uuid.UUID
+	UserID          uuid.UUID
+	Type            string
+	OccurredAt      time.Time
+	Note            *string
+	ReversalOf      *uuid.UUID
+	AmendsID        *uuid.UUID
+	CategoryID      *uuid.UUID
+	RecurringItemID *uuid.UUID
 }
 
 func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (JournalEntry, error) {
@@ -180,6 +182,7 @@ func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (J
 		arg.ReversalOf,
 		arg.AmendsID,
 		arg.CategoryID,
+		arg.RecurringItemID,
 	)
 	var i JournalEntry
 	err := row.Scan(
@@ -195,6 +198,7 @@ func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (J
 		&i.ReversedAt,
 		&i.CreatedAt,
 		&i.CategoryID,
+		&i.RecurringItemID,
 	)
 	return i, err
 }
@@ -317,14 +321,14 @@ func (q *Queries) ListCorrections(ctx context.Context, arg ListCorrectionsParams
 
 const listJournals = `-- name: ListJournals :many
 WITH visible AS NOT MATERIALIZED (
-  SELECT j.id, j.user_id, j.type, j.occurred_at, j.note, j.source, j.fx_rate, j.reversal_of, j.amends_id, j.reversed_at, j.created_at, j.category_id FROM journal_entries j
+  SELECT j.id, j.user_id, j.type, j.occurred_at, j.note, j.source, j.fx_rate, j.reversal_of, j.amends_id, j.reversed_at, j.created_at, j.category_id, j.recurring_item_id FROM journal_entries j
   WHERE j.user_id = $1 AND NOT EXISTS (
     SELECT 1 FROM journal_entries n WHERE n.user_id = $1 AND n.amends_id = COALESCE(j.reversal_of, j.id))
 ), tree AS (
   SELECT a.id FROM accounts a
   WHERE a.user_id = $1 AND (a.id = $2::uuid OR a.parent_account_id = $2::uuid)
 ), page AS (
-  SELECT v.id, v.user_id, v.type, v.occurred_at, v.note, v.source, v.fx_rate, v.reversal_of, v.amends_id, v.reversed_at, v.created_at, v.category_id FROM visible v
+  SELECT v.id, v.user_id, v.type, v.occurred_at, v.note, v.source, v.fx_rate, v.reversal_of, v.amends_id, v.reversed_at, v.created_at, v.category_id, v.recurring_item_id FROM visible v
   WHERE ($2::uuid IS NULL OR EXISTS (
       SELECT 1 FROM postings p WHERE p.user_id = $1 AND p.journal_id = v.id AND p.account_id IN (SELECT id FROM tree)))
     AND ($3::uuid IS NULL OR EXISTS (
