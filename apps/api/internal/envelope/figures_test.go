@@ -378,3 +378,49 @@ func TestFigures_RequiredIgnoresSavingSpentBeforeToggle(t *testing.T) {
 		t.Errorf("required %v, want 300000", got)
 	}
 }
+
+// BR-29: a void keeps the original's occurred_at, so voiding a saving made before the period or inside
+// it leaves the required figure consistent with what the Budget holds now.
+func TestFigures_RequiredAfterVoidingASaving(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	target, date := int64(900_000), at(t, "2027-02-01T00:00:00Z")
+	saving := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Pajak", Kind: "SAVINGS", TargetMinor: &target, TargetDate: &date})
+	ff := freeFunds(t, w.budgets, w.uid).ID
+	save := func(amount int64, when string) uuid.UUID {
+		t.Helper()
+		res, err := w.ledger.EnvelopeTransfer(ctx, w.uid, idempotency.Key{}, ledger.EnvelopeTransferInput{
+			AccountID: w.account, FromEnvelopeID: ff, ToEnvelopeID: saving.ID, AmountMinor: amount, OccurredAt: at(t, when),
+		})
+		if err != nil {
+			t.Fatalf("transfer: %v", err)
+		}
+		return res.Journal.ID
+	}
+	want := func(label string, v int64) {
+		t.Helper()
+		if got := w.get(t, saving.ID).RequiredPerPeriodMinor; got == nil || *got != v {
+			t.Errorf("%s: required %v, want %d", label, deref(got), v)
+		}
+	}
+
+	last := save(300_000, "2026-11-20T09:00:00+08:00")
+	thisPeriod := save(150_000, "2026-12-16T09:00:00+08:00")
+	want("600,000 left over 3 periods", 200_000)
+
+	if _, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, thisPeriod); err != nil {
+		t.Fatalf("void this period's saving: %v", err)
+	}
+	want("void inside the period", 200_000)
+	if _, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, last); err != nil {
+		t.Fatalf("void last period's saving: %v", err)
+	}
+	want("void from an earlier period moves the start total", 300_000)
+}
+
+func deref(p *int64) any {
+	if p == nil {
+		return nil
+	}
+	return *p
+}

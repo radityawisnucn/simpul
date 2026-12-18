@@ -157,6 +157,11 @@ func TestSchedule_RequiredPerPeriod(t *testing.T) {
 		{"weekly", "WEEKLY", 0, 900, "2026-12-18", 450},
 		{"biweekly", "BIWEEKLY", 0, 900, "2027-01-08", 300},
 		{"far target date", "DAILY", 0, 999_999_999_999, "9999-12-31", 343_396},
+		{"target date today", "MONTHLY", 0, 700, "2026-12-16", 700},
+		{"target date the day before this period", "MONTHLY", 0, 700, "2026-11-24", 700},
+		{"one short of the target", "MONTHLY", 999_999, 1_000_000, "2027-02-01", 1},
+		{"exactly at the target", "MONTHLY", 1_000_000, 1_000_000, "2027-02-01", 0},
+		{"largest target over two periods", "MONTHLY", 0, 999_999_999_999, "2026-12-25", 500_000_000_000},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
