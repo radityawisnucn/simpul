@@ -162,6 +162,7 @@ func compute(display string, wallets []Money, assets []Asset, rate func() (fx.Re
 	}
 	if hasPnL {
 		out.PnL = &TotalPnL{Amount: Money{AmountMinor: pnlSum, Currency: display}}
+		// PnL % of the total: cost is costSum and value is costSum+pnlSum, both already converted.
 		if _, pct := PnL(costSum+pnlSum, costSum); pct != "" {
 			out.PnL.Pct = &pct
 		}
