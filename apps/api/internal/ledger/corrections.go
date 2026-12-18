@@ -21,6 +21,7 @@ import (
 type JournalDetail struct {
 	Journal
 	CategoryID                                  *uuid.UUID
+	RecurringItemID                             *uuid.UUID
 	CreatedAt                                   time.Time
 	ReversedAt                                  *time.Time
 	ReversalOf, ReversedBy, AmendsID, AmendedBy *uuid.UUID
@@ -29,7 +30,7 @@ type JournalDetail struct {
 func newDetail(j store.JournalEntry, postings []Posting) JournalDetail {
 	return JournalDetail{
 		Journal:    Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, Postings: postings},
-		CategoryID: j.CategoryID, CreatedAt: j.CreatedAt, ReversedAt: j.ReversedAt, ReversalOf: j.ReversalOf, AmendsID: j.AmendsID,
+		CategoryID: j.CategoryID, RecurringItemID: j.RecurringItemID, CreatedAt: j.CreatedAt, ReversedAt: j.ReversedAt, ReversalOf: j.ReversalOf, AmendsID: j.AmendsID,
 	}
 }
 
