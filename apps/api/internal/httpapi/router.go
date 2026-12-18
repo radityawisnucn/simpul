@@ -26,6 +26,7 @@ type Deps struct {
 	Journals     JournalService
 	Onboarding   OnboardingService
 	Recurring    RecurringService
+	Reports      ReportService
 	Tokens       AccessTokens
 	Demo         DemoStarter
 	CookieSecure bool // false only for local http (config.CookieSecure)

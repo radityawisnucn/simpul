@@ -1,0 +1,292 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+import 'dart:async';
+
+import 'package:built_value/json_object.dart';
+import 'package:built_value/serializer.dart';
+import 'package:dio/dio.dart';
+
+import 'package:simpul_api/src/api_util.dart';
+import 'package:simpul_api/src/model/date.dart';
+import 'package:simpul_api/src/model/problem.dart';
+import 'package:simpul_api/src/model/report_cashflow.dart';
+import 'package:simpul_api/src/model/report_ratio.dart';
+import 'package:simpul_api/src/model/report_summary.dart';
+
+class ReportsApi {
+
+  final Dio _dio;
+
+  final Serializers _serializers;
+
+  const ReportsApi(this._dio, this._serializers);
+
+  /// Inflow and outflow per day, week or month
+  /// &#x60;from&#x60; and &#x60;to&#x60; are local dates, both included, at most 366 days apart (400 VALIDATION_FAILED: &#x60;to&#x60; BEFORE_FROM or RANGE_TOO_LONG, &#x60;granularity&#x60; INVALID). One entry per bucket from the bucket of &#x60;from&#x60; to the bucket of &#x60;to&#x60;, zero when nothing happened, so an empty history is a series of zeros. &#x60;start&#x60; is the first day of the bucket: the day, the Monday of the week or the 1st of the month; the first bucket may start before &#x60;from&#x60; and counts only days inside the range. Counting rules, foreign currency and &#x60;approximated&#x60; are those of the summary. 
+  ///
+  /// Parameters:
+  /// * [from] 
+  /// * [to] 
+  /// * [granularity] 
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ReportCashflow] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ReportCashflow>> getReportCashflow({ 
+    required Date from,
+    required Date to,
+    required String granularity,
+    String? xClient,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/reports/cashflow';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
+      r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+      r'granularity': encodeQueryParameter(_serializers, granularity, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ReportCashflow? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(ReportCashflow),
+      ) as ReportCashflow;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ReportCashflow>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Spending by Budget kind against the target ratio
+  /// BR-39. Spending of the current income period on NEEDS, WANTS and SAVINGS Budgets, voided spending netted out. &#x60;shareTenths&#x60; is the kind&#39;s part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with no spending every share is 0. Spending from Free Funds or a tracking account is &#x60;unassignedMinor&#x60; and no part of the shares. &#x60;targetPercent&#x60; is the user&#39;s ratio. The data comes whatever the &#x60;showRatioCard&#x60; setting says: it only hides the card on the client. Foreign currency is left out as in the summary. 
+  ///
+  /// Parameters:
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ReportRatio] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ReportRatio>> getReportRatio({ 
+    String? xClient,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/reports/ratio';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ReportRatio? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(ReportRatio),
+      ) as ReportRatio;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ReportRatio>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Net worth and the inflow and outflow of the current income period
+  /// &#x60;netWorthMinor&#x60; adds the balances of the active accounts in the base currency, Wallets and tracking accounts alike; a Wallet that has Pockets holds nothing itself, so its Pockets are counted once. Assets and debts join it with TKT-20. &#x60;periodInflowMinor&#x60; and &#x60;periodOutflowMinor&#x60; are INCOME and EXPENSE journals in the income period that holds today (BR-21), by their local date (BR-20), voided journals netted out (BR-24) and an amended journal counted once; transfers, allocations, adjustments and opening balances are no flow (BR-35). &#x60;freeFundsTotalMinor&#x60; is Free Funds on budgeted, active accounts in the base currency.  Exchange rates arrive with TKT-19. Until then a journal in another currency is left out of every figure: &#x60;foreignCurrencyExcluded&#x60; is true and &#x60;excludedJournalCount&#x60; counts the live journals of the period concerned. &#x60;approximated&#x60; stays false. &#x60;displayCurrency&#x60; other than the base currency is 400 VALIDATION_FAILED with code UNSUPPORTED. 
+  ///
+  /// Parameters:
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [displayCurrency] - Defaults to the base currency.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ReportSummary] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ReportSummary>> getReportSummary({ 
+    String? xClient,
+    String? displayCurrency,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/reports/summary';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (displayCurrency != null) r'displayCurrency': encodeQueryParameter(_serializers, displayCurrency, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ReportSummary? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(ReportSummary),
+      ) as ReportSummary;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ReportSummary>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+}

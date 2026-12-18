@@ -30,6 +30,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
+	"github.com/radityawisnucn/simpul/apps/api/internal/report"
 )
 
 func main() {
@@ -100,7 +101,7 @@ func run() error {
 
 	ledgerSvc := ledger.NewService(pool, time.Now)
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Auth: authSvc, Accounts: account.NewService(pool), Catalog: catalog.Source{}, Categories: category.NewService(pool), Envelopes: envelope.NewService(pool, time.Now), Journals: ledgerSvc, Recurring: recurring.NewService(pool, ledgerSvc, time.Now), Onboarding: onboarding.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
+		Auth: authSvc, Accounts: account.NewService(pool), Catalog: catalog.Source{}, Categories: category.NewService(pool), Envelopes: envelope.NewService(pool, time.Now), Journals: ledgerSvc, Recurring: recurring.NewService(pool, ledgerSvc, time.Now), Reports: report.NewService(pool, time.Now), Onboarding: onboarding.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}))

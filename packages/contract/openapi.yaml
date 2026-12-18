@@ -31,6 +31,8 @@ tags:
     description: Figures of the current income period
   - name: recurring
     description: Bills and expected income that repeat
+  - name: reports
+    description: Read-only figures over the journal
 paths:
   /health/live:
     get:
@@ -1533,6 +1535,116 @@ paths:
           $ref: "#/components/responses/Problem"
         "428":
           $ref: "#/components/responses/Problem"
+  /reports/summary:
+    get:
+      tags: [reports]
+      operationId: getReportSummary
+      summary: Net worth and the inflow and outflow of the current income period
+      description: |
+        `netWorthMinor` adds the balances of the active accounts in the base currency, Wallets and tracking accounts alike; a Wallet that has Pockets holds nothing itself, so its Pockets are counted once. Assets and debts join it with TKT-20. `periodInflowMinor` and `periodOutflowMinor` are INCOME and EXPENSE journals in the income period that holds today (BR-21), by their local date (BR-20), voided journals netted out (BR-24) and an amended journal counted once; transfers, allocations, adjustments and opening balances are no flow (BR-35). `freeFundsTotalMinor` is Free Funds on budgeted, active accounts in the base currency.
+
+        Exchange rates arrive with TKT-19. Until then a journal in another currency is left out of every figure: `foreignCurrencyExcluded` is true and `excludedJournalCount` counts the live journals of the period concerned. `approximated` stays false. `displayCurrency` other than the base currency is 400 VALIDATION_FAILED with code UNSUPPORTED.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: displayCurrency
+          in: query
+          required: false
+          description: Defaults to the base currency.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Report
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportSummary"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /reports/cashflow:
+    get:
+      tags: [reports]
+      operationId: getReportCashflow
+      summary: Inflow and outflow per day, week or month
+      description: |
+        `from` and `to` are local dates, both included, at most 366 days apart (400 VALIDATION_FAILED: `to` BEFORE_FROM or RANGE_TOO_LONG, `granularity` INVALID). One entry per bucket from the bucket of `from` to the bucket of `to`, zero when nothing happened, so an empty history is a series of zeros. `start` is the first day of the bucket: the day, the Monday of the week or the 1st of the month; the first bucket may start before `from` and counts only days inside the range. Counting rules, foreign currency and `approximated` are those of the summary.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: granularity
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [day, week, month]
+      responses:
+        "200":
+          description: Report
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportCashflow"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /reports/ratio:
+    get:
+      tags: [reports]
+      operationId: getReportRatio
+      summary: Spending by Budget kind against the target ratio
+      description: |
+        BR-39. Spending of the current income period on NEEDS, WANTS and SAVINGS Budgets, voided spending netted out. `shareTenths` is the kind's part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with no spending every share is 0. Spending from Free Funds or a tracking account is `unassignedMinor` and no part of the shares. `targetPercent` is the user's ratio. The data comes whatever the `showRatioCard` setting says: it only hides the card on the client. Foreign currency is left out as in the summary.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Report
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportRatio"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -2193,6 +2305,122 @@ components:
         frequency:
           type: string
           enum: [DAILY, WEEKLY, BIWEEKLY, MONTHLY]
+    ReportPeriod:
+      type: object
+      description: Calendar days in the user's timezone, both included (BR-21).
+      required: [start, end]
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+    ReportExcluded:
+      type: object
+      required: [approximated, foreignCurrencyExcluded, excludedJournalCount]
+      properties:
+        approximated:
+          type: boolean
+          description: Always false until TKT-19 (BR-35).
+        foreignCurrencyExcluded:
+          type: boolean
+          description: A journal in another currency than the base currency is not in the figures.
+        excludedJournalCount:
+          type: integer
+          description: Live INCOME and EXPENSE journals of the range with a posting in another currency.
+    ReportSummary:
+      allOf:
+        - $ref: "#/components/schemas/ReportExcluded"
+        - type: object
+          required: [currency, period, netWorthMinor, periodInflowMinor, periodOutflowMinor, freeFundsTotalMinor]
+          properties:
+            currency:
+              $ref: "#/components/schemas/Currency"
+            period:
+              $ref: "#/components/schemas/ReportPeriod"
+            netWorthMinor:
+              type: integer
+              format: int64
+            periodInflowMinor:
+              type: integer
+              format: int64
+            periodOutflowMinor:
+              type: integer
+              format: int64
+            freeFundsTotalMinor:
+              type: integer
+              format: int64
+    ReportCashflowPoint:
+      type: object
+      required: [start, inflowMinor, outflowMinor, netMinor]
+      properties:
+        start:
+          type: string
+          format: date
+        inflowMinor:
+          type: integer
+          format: int64
+        outflowMinor:
+          type: integer
+          format: int64
+        netMinor:
+          type: integer
+          format: int64
+    ReportCashflow:
+      allOf:
+        - $ref: "#/components/schemas/ReportExcluded"
+        - type: object
+          required: [currency, granularity, from, to, series]
+          properties:
+            currency:
+              $ref: "#/components/schemas/Currency"
+            granularity:
+              type: string
+              enum: [day, week, month]
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+            series:
+              type: array
+              items:
+                $ref: "#/components/schemas/ReportCashflowPoint"
+    ReportRatioKind:
+      type: object
+      required: [kind, spentMinor, shareTenths, targetPercent]
+      properties:
+        kind:
+          type: string
+          enum: [NEEDS, WANTS, SAVINGS]
+        spentMinor:
+          type: integer
+          format: int64
+        shareTenths:
+          type: integer
+          format: int64
+        targetPercent:
+          type: integer
+    ReportRatio:
+      allOf:
+        - $ref: "#/components/schemas/ReportExcluded"
+        - type: object
+          required: [currency, period, kinds, unassignedMinor]
+          properties:
+            currency:
+              $ref: "#/components/schemas/Currency"
+            period:
+              $ref: "#/components/schemas/ReportPeriod"
+            kinds:
+              type: array
+              description: Always NEEDS, WANTS, SAVINGS, in that order.
+              items:
+                $ref: "#/components/schemas/ReportRatioKind"
+            unassignedMinor:
+              type: integer
+              format: int64
     BudgetProjection:
       type: object
       required: [expectedLeftMinor, incomeDueMinor, billsDueMinor]

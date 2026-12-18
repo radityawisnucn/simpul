@@ -111,6 +111,9 @@ Class | Method | HTTP request | Description
 [*RecurringApi*](doc/RecurringApi.md) | [**listRecurringItems**](doc/RecurringApi.md#listrecurringitems) | **GET** /recurring-items | Recurring items with their next due date and the monthly total
 [*RecurringApi*](doc/RecurringApi.md) | [**settleRecurringItem**](doc/RecurringApi.md#settlerecurringitem) | **POST** /recurring-items/{id}/settle | Mark a bill as paid or income as received
 [*RecurringApi*](doc/RecurringApi.md) | [**updateRecurringItem**](doc/RecurringApi.md#updaterecurringitem) | **PATCH** /recurring-items/{id} | Edit, pause or resume a recurring item
+[*ReportsApi*](doc/ReportsApi.md) | [**getReportCashflow**](doc/ReportsApi.md#getreportcashflow) | **GET** /reports/cashflow | Inflow and outflow per day, week or month
+[*ReportsApi*](doc/ReportsApi.md) | [**getReportRatio**](doc/ReportsApi.md#getreportratio) | **GET** /reports/ratio | Spending by Budget kind against the target ratio
+[*ReportsApi*](doc/ReportsApi.md) | [**getReportSummary**](doc/ReportsApi.md#getreportsummary) | **GET** /reports/summary | Net worth and the inflow and outflow of the current income period
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
 [*TransfersApi*](doc/TransfersApi.md) | [**createAccountTransfer**](doc/TransfersApi.md#createaccounttransfer) | **POST** /transfers/account | Move money between two accounts
@@ -193,6 +196,13 @@ Class | Method | HTTP request | Description
  - [RecurringSettle](doc/RecurringSettle.md)
  - [RefreshRequest](doc/RefreshRequest.md)
  - [RegisterRequest](doc/RegisterRequest.md)
+ - [ReportCashflow](doc/ReportCashflow.md)
+ - [ReportCashflowPoint](doc/ReportCashflowPoint.md)
+ - [ReportExcluded](doc/ReportExcluded.md)
+ - [ReportPeriod](doc/ReportPeriod.md)
+ - [ReportRatio](doc/ReportRatio.md)
+ - [ReportRatioKind](doc/ReportRatioKind.md)
+ - [ReportSummary](doc/ReportSummary.md)
  - [Session](doc/Session.md)
  - [TransferResult](doc/TransferResult.md)
  - [TransferResultBalances](doc/TransferResultBalances.md)
