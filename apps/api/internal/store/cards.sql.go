@@ -41,36 +41,6 @@ func (q *Queries) DeleteCard(ctx context.Context, arg DeleteCardParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
-const getCard = `-- name: GetCard :one
-SELECT id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, is_favorite, sort_order, deleted_at, created_at, updated_at FROM member_cards WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL
-`
-
-type GetCardParams struct {
-	UserID uuid.UUID
-	ID     uuid.UUID
-}
-
-func (q *Queries) GetCard(ctx context.Context, arg GetCardParams) (MemberCard, error) {
-	row := q.db.QueryRow(ctx, getCard, arg.UserID, arg.ID)
-	var i MemberCard
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.Name,
-		&i.CardNumberEnc,
-		&i.CardNumberLast4,
-		&i.CodeFormat,
-		&i.Color,
-		&i.Note,
-		&i.IsFavorite,
-		&i.SortOrder,
-		&i.DeletedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const insertCard = `-- name: InsertCard :one
 INSERT INTO member_cards (id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, sort_order)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,

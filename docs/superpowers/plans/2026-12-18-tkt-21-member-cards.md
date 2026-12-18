@@ -57,7 +57,7 @@
 - Generated: `apps/api/internal/store/*`
 
 **Interfaces:**
-- Produces sqlc: `InsertCard(id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, sort_order) :one` where `sort_order` is computed inside the statement as one more than the user's highest active order; `ListCards(user_id) :many` ordered as the Global Constraints; `GetCard(user_id, id) :one` active only; `UpdateCard(...) :one` active only, sets `updated_at = now()`; `DeleteCard(user_id, id) :execrows` sets `deleted_at = now()` where active; `CountActiveCards(user_id) :one`.
+- Produces sqlc: `InsertCard(id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, sort_order) :one` where `sort_order` is computed inside the statement as one more than the user's highest active order; `ListCards(user_id) :many` ordered as the Global Constraints; `LockCard(user_id, id) :one` active only, `FOR NO KEY UPDATE`; `UpdateCard(...) :one` active only, sets `updated_at = now()`; `DeleteCard(user_id, id) :execrows` sets `deleted_at = now()` where active; `CountActiveCards(user_id) :one`.
 
 - [ ] **Step 1: Write the migration and queries; run `make generate`.**
 - [ ] **Step 2: Commit** with Task 3 tests passing is not needed; commit `feat(api): member_cards table and queries`.

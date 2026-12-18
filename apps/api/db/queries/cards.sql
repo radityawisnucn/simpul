@@ -14,9 +14,6 @@ SELECT * FROM member_cards
 WHERE user_id = $1 AND deleted_at IS NULL
 ORDER BY is_favorite DESC, sort_order, created_at, id;
 
--- name: GetCard :one
-SELECT * FROM member_cards WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL;
-
 -- The caller holds the row lock (FOR NO KEY UPDATE) so a patch cannot interleave with another one.
 -- name: LockCard :one
 SELECT * FROM member_cards WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL FOR NO KEY UPDATE;
