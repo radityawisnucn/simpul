@@ -77,11 +77,18 @@ type CreateInput struct {
 }
 
 type Service struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	clock func() time.Time
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool}
+	return &Service{pool: pool, clock: time.Now}
+}
+
+// WithClock replaces the clock that decides whether a rate is stale (tests).
+func (s *Service) WithClock(clock func() time.Time) *Service {
+	s.clock = clock
+	return s
 }
 
 func toAccount(row store.Account) Account {
