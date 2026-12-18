@@ -18,6 +18,7 @@ const (
 	maxIntDigits  = 16
 	quantityScale = 8
 	priceScale    = 4
+	rateScale     = 3
 )
 
 var (
@@ -29,7 +30,19 @@ var (
 var decimalRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
 // Decimal is an exact non-negative decimal read from a string.
-type Decimal struct{ r *big.Rat }
+type Decimal struct {
+	r     *big.Rat
+	scale int
+}
+
+// ParseRate reads an interest rate in percent: up to 3 decimals, at most 100 (numeric(6,3)).
+func ParseRate(s string) (Decimal, error) {
+	d, err := parse(s, rateScale)
+	if err == nil && d.r.Cmp(big.NewRat(100, 1)) > 0 {
+		return Decimal{}, fmt.Errorf("%w: %q", ErrInvalidDecimal, s)
+	}
+	return d, err
+}
 
 // ParseQuantity reads up to 16 integer and 8 decimal digits.
 func ParseQuantity(s string) (Decimal, error) { return parse(s, quantityScale) }
@@ -49,7 +62,16 @@ func parse(s string, scale int) (Decimal, error) {
 	if !ok {
 		return Decimal{}, fmt.Errorf("%w: %q", ErrInvalidDecimal, s)
 	}
-	return Decimal{r: r}, nil
+	return Decimal{r: r, scale: scale}, nil
+}
+
+// String is the canonical decimal without trailing zeros: "250", "4510.5".
+func (d Decimal) String() string {
+	s := d.r.FloatString(d.scale)
+	if strings.Contains(s, ".") {
+		s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
+	}
+	return s
 }
 
 // IsZero reports a zero quantity or price.

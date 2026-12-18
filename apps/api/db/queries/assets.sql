@@ -9,14 +9,14 @@ INSERT INTO assets (user_id, asset_class, name, symbol, quantity, avg_buy_price,
                     maturity_date, interest_rate_pct, note)
 VALUES (@user_id, @asset_class, @name, @symbol, sqlc.arg(quantity)::text::numeric, sqlc.narg(avg_buy_price)::text::numeric,
         sqlc.arg(current_price)::text::numeric, @quote_currency, @maturity_date, sqlc.narg(interest_rate_pct)::text::numeric, @note)
-RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '') AS avg_buy_price,
-          current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '') AS interest_rate_pct,
+RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
+          current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
           note, price_updated_at, is_archived, version, created_at, updated_at;
 
 -- Active assets first by class, then oldest first; the class filter is optional.
 -- name: ListAssets :many
-SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '') AS avg_buy_price,
-       current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '') AS interest_rate_pct,
+SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
+       current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
        note, price_updated_at, is_archived, version, created_at, updated_at
 FROM assets
 WHERE user_id = @user_id AND (@include_archived::boolean OR NOT is_archived)
@@ -24,8 +24,8 @@ WHERE user_id = @user_id AND (@include_archived::boolean OR NOT is_archived)
 ORDER BY is_archived, asset_class, created_at, id;
 
 -- name: LockAsset :one
-SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '') AS avg_buy_price,
-       current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '') AS interest_rate_pct,
+SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
+       current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
        note, price_updated_at, is_archived, version, created_at, updated_at
 FROM assets WHERE id = @id AND user_id = @user_id FOR UPDATE;
 
@@ -36,8 +36,8 @@ UPDATE assets SET name = @name, symbol = @symbol, quantity = sqlc.arg(quantity):
   maturity_date = @maturity_date, interest_rate_pct = sqlc.narg(interest_rate_pct)::text::numeric, note = @note,
   price_updated_at = @price_updated_at, version = version + 1, updated_at = now()
 WHERE id = @id AND user_id = @user_id AND version = @version AND NOT is_archived
-RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '') AS avg_buy_price,
-          current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '') AS interest_rate_pct,
+RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
+          current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
           note, price_updated_at, is_archived, version, created_at, updated_at;
 
 -- name: ArchiveAsset :exec

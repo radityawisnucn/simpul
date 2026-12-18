@@ -46,8 +46,8 @@ INSERT INTO assets (user_id, asset_class, name, symbol, quantity, avg_buy_price,
                     maturity_date, interest_rate_pct, note)
 VALUES ($1, $2, $3, $4, $5::text::numeric, $6::text::numeric,
         $7::text::numeric, $8, $9, $10::text::numeric, $11)
-RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '') AS avg_buy_price,
-          current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '') AS interest_rate_pct,
+RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
+          current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
           note, price_updated_at, is_archived, version, created_at, updated_at
 `
 
@@ -72,11 +72,11 @@ type InsertAssetRow struct {
 	Name            string
 	Symbol          *string
 	Quantity        string
-	AvgBuyPrice     interface{}
+	AvgBuyPrice     string
 	CurrentPrice    string
 	QuoteCurrency   string
 	MaturityDate    pgtype.Date
-	InterestRatePct interface{}
+	InterestRatePct string
 	Note            *string
 	PriceUpdatedAt  time.Time
 	IsArchived      bool
@@ -123,8 +123,8 @@ func (q *Queries) InsertAsset(ctx context.Context, arg InsertAssetParams) (Inser
 }
 
 const listAssets = `-- name: ListAssets :many
-SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '') AS avg_buy_price,
-       current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '') AS interest_rate_pct,
+SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
+       current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
        note, price_updated_at, is_archived, version, created_at, updated_at
 FROM assets
 WHERE user_id = $1 AND ($2::boolean OR NOT is_archived)
@@ -145,11 +145,11 @@ type ListAssetsRow struct {
 	Name            string
 	Symbol          *string
 	Quantity        string
-	AvgBuyPrice     interface{}
+	AvgBuyPrice     string
 	CurrentPrice    string
 	QuoteCurrency   string
 	MaturityDate    pgtype.Date
-	InterestRatePct interface{}
+	InterestRatePct string
 	Note            *string
 	PriceUpdatedAt  time.Time
 	IsArchived      bool
@@ -198,8 +198,8 @@ func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]ListA
 }
 
 const lockAsset = `-- name: LockAsset :one
-SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '') AS avg_buy_price,
-       current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '') AS interest_rate_pct,
+SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
+       current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
        note, price_updated_at, is_archived, version, created_at, updated_at
 FROM assets WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
@@ -216,11 +216,11 @@ type LockAssetRow struct {
 	Name            string
 	Symbol          *string
 	Quantity        string
-	AvgBuyPrice     interface{}
+	AvgBuyPrice     string
 	CurrentPrice    string
 	QuoteCurrency   string
 	MaturityDate    pgtype.Date
-	InterestRatePct interface{}
+	InterestRatePct string
 	Note            *string
 	PriceUpdatedAt  time.Time
 	IsArchived      bool
@@ -260,8 +260,8 @@ UPDATE assets SET name = $1, symbol = $2, quantity = $3::text::numeric,
   maturity_date = $6, interest_rate_pct = $7::text::numeric, note = $8,
   price_updated_at = $9, version = version + 1, updated_at = now()
 WHERE id = $10 AND user_id = $11 AND version = $12 AND NOT is_archived
-RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '') AS avg_buy_price,
-          current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '') AS interest_rate_pct,
+RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
+          current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
           note, price_updated_at, is_archived, version, created_at, updated_at
 `
 
@@ -287,11 +287,11 @@ type UpdateAssetRow struct {
 	Name            string
 	Symbol          *string
 	Quantity        string
-	AvgBuyPrice     interface{}
+	AvgBuyPrice     string
 	CurrentPrice    string
 	QuoteCurrency   string
 	MaturityDate    pgtype.Date
-	InterestRatePct interface{}
+	InterestRatePct string
 	Note            *string
 	PriceUpdatedAt  time.Time
 	IsArchived      bool
