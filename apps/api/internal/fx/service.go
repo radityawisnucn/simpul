@@ -42,6 +42,11 @@ type Reference struct {
 	Stale     bool
 }
 
+// utcDay is the calendar day of a stored date as UTC midnight.
+func utcDay(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+}
+
 func localDate(t time.Time) time.Time {
 	y, m, d := t.In(wib).Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
@@ -54,7 +59,7 @@ func reference(date pgtype.Date, rate, source string, fetchedAt, now time.Time) 
 	if err != nil {
 		return Reference{}, fmt.Errorf("fx: stored rate: %w", err)
 	}
-	d := time.Date(date.Time.Year(), date.Time.Month(), date.Time.Day(), 0, 0, 0, 0, time.UTC)
+	d := utcDay(date.Time)
 	return Reference{Rate: r, Date: d, Source: source, FetchedAt: fetchedAt,
 		Stale: localDate(now).Sub(d) > staleAfterDays*24*time.Hour}, nil
 }
@@ -134,7 +139,7 @@ func (s *Service) backfill(ctx context.Context, q *store.Queries, today time.Tim
 	if err != nil {
 		return fmt.Errorf("fx: backfill: oldest: %w", err)
 	}
-	oldest := time.Date(old.RateDate.Time.Year(), old.RateDate.Time.Month(), old.RateDate.Time.Day(), 0, 0, 0, 0, time.UTC)
+	oldest := utcDay(old.RateDate.Time)
 	if oldest.Sub(start) <= backfillSlackDays*24*time.Hour {
 		return nil
 	}

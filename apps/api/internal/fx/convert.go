@@ -190,13 +190,13 @@ func roundSig(x *big.Rat, digits int) *big.Rat {
 	if x.Sign() == 0 {
 		return new(big.Rat)
 	}
-	abs := new(big.Rat).Abs(x)
+	ax := new(big.Rat).Abs(x)
 	// e is the exponent with 10^(e-1) <= |x| < 10^e; the length difference of num and den is within one of it.
-	e := len(abs.Num().String()) - len(abs.Denom().String())
-	for abs.Cmp(pow10(e)) >= 0 {
+	e := len(ax.Num().String()) - len(ax.Denom().String())
+	for ax.Cmp(pow10(e)) >= 0 {
 		e++
 	}
-	for abs.Cmp(pow10(e-1)) < 0 {
+	for ax.Cmp(pow10(e-1)) < 0 {
 		e--
 	}
 	return roundDecimals(x, digits-e)
