@@ -302,6 +302,24 @@ TKT-14 builds `GET /budget/current` and the period figures of every Envelope. No
 - `requiredPerPeriodMinor` is BR-29, set on active Budgets with a target date. It is computed from the total at the start of the income period, so it stays the same while money is moved in or out during the period.
 - `safeToSpendPerDayMinor` is BR-46 and `projection.expectedLeftMinor` is BR-31, both without recurring items: there are none yet. TKT-16 counts them and adds `incomeDueMinor` and `billsDueMinor` to `projection`.
 
+TKT-21 builds the backend of member cards (`GET /cards`, `POST /cards`, `PATCH /cards/{id}`, `DELETE /cards/{id}`; all need a Bearer token and an onboarded user). The app renders the code itself, so there is no image endpoint.
+
+```json
+// POST /cards   (201; the same object comes back from GET /cards in "items", and from PATCH)
+{ "name": "Alfamart", "cardNumber": "4006381333931", "codeFormat": "EAN13", "color": "#0050A0", "note": "member sejak 2020" }
+// 201
+{ "id": "uuid", "name": "Alfamart", "cardNumber": "4006381333931", "cardNumberLast4": "3931", "codeFormat": "EAN13",
+  "color": "#0050A0", "note": "member sejak 2020", "isFavorite": false, "sortOrder": 0,
+  "createdAt": "...", "updatedAt": "..." }
+```
+
+- **Fields.** `name` and `cardNumber` are required on create; `codeFormat` defaults to `QR` and `color` to `#14160F`. A `note` of only spaces is stored as null. `PATCH` takes any of `name`, `cardNumber`, `codeFormat`, `color`, `note`, `isFavorite`, `sortOrder`; `note` sent as `""` clears it. A new card goes last in the manual order and is not a favorite. Cards carry no `version`: a PATCH is last write wins.
+- **BR-40.** The number is trimmed, then checked per format on the state the card will have after the request: a `PATCH` that changes only `codeFormat` checks the stored number, one that changes only `cardNumber` checks the stored format. 400 `VALIDATION_FAILED` with `cardNumber` and `REQUIRED`, `TOO_LONG` (over 64) or `INVALID`; `codeFormat` and `color` with `INVALID`; `name` (60) and `note` (140) with `REQUIRED` or `TOO_LONG`. The error never repeats the number.
+- **Plaintext.** Every card the owner receives, list included, carries `cardNumber` in plaintext, because the app renders the code and caches the list for offline use (FR-CRD-02). `cardNumberLast4` is for masked display. At rest only the AES-256-GCM blob and the last four characters exist (FR-CRD-06, D-79); the number is not written to logs or error bodies.
+- **Order.** Favorites first, then `sortOrder`, then creation time.
+- **Delete.** Soft delete, 204; the card disappears from every endpoint and no longer counts toward the limit. Another user's id, an unknown id and an already deleted card are all 404 `NOT_FOUND`.
+- **Limit.** 409 `LIMIT_REACHED` at 50 active cards, 25 for a demo user (BR-41). The check runs under a `FOR NO KEY UPDATE` lock on the user row, as for accounts and Budgets.
+
 ### 9.4 Error codes
 
 | HTTP | code | When |
