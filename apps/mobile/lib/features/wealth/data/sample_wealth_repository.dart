@@ -42,8 +42,7 @@ final sampleAssets = [
   ),
 ];
 
-/// Values an asset the way the server does (BR-30); the sample repository and
-/// nothing else computes on the device.
+/// Values an asset the way the server does (BR-30).
 Asset _make({
   required String id,
   required int version,

@@ -72,11 +72,10 @@ int valueMinor(String quantity, String price, int exponent) =>
 bool valueFits(String quantity, String price, int exponent) =>
     _valueBig(quantity, price, exponent) <= _ceiling;
 
-/// A price above zero from what the user typed, as a decimal string with up
-/// to four decimals; null when it is none. Marks: with both kinds the last one
-/// is the decimal mark; one mark repeated is grouping; a single mark is
-/// grouping only when exactly three digits follow it on a rupiah price (and
-/// the part before it is not 0), else it is the decimal mark.
+/// A price above zero from what the user typed, up to four decimals, or null.
+/// With both marks the last is the decimal one; a repeated mark is grouping; a
+/// single mark is grouping only on a rupiah price with three digits after it
+/// and something other than 0 before it.
 String? parsePrice(String text, String currency) {
   var t = text.trim().replaceAll(RegExp(r'\s'), '');
   final point = t.contains('.'), comma = t.contains(',');

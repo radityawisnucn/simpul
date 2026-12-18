@@ -231,8 +231,8 @@ class AssetRow extends StatelessWidget {
   }
 }
 
-/// A message with what to do about it, and the buttons that do it. [id]
-/// tags the message, which is announced when it appears.
+/// A message with what to do about it, and the buttons that do it. The
+/// message is announced when it appears; [textId] tags it.
 class WealthNotice extends StatelessWidget {
   const WealthNotice({
     super.key,

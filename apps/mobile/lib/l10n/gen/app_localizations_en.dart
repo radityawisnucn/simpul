@@ -1304,8 +1304,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wealthEditTitle => 'Edit asset';
 
   @override
-  String get wealthLockedHint =>
-      'The type and currency cannot change after saving.';
+  String wealthLockedHint(String kind, String currency) {
+    return '$kind, $currency. The type and currency cannot change after saving.';
+  }
 
   @override
   String get wealthArchive => 'Archive asset';

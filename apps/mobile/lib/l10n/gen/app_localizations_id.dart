@@ -1271,8 +1271,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get wealthEditTitle => 'Ubah aset';
 
   @override
-  String get wealthLockedHint =>
-      'Jenis dan mata uang tidak bisa diubah setelah disimpan.';
+  String wealthLockedHint(String kind, String currency) {
+    return '$kind, $currency. Jenis dan mata uang tidak bisa diubah setelah disimpan.';
+  }
 
   @override
   String get wealthArchive => 'Arsipkan aset';

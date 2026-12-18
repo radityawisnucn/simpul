@@ -2363,8 +2363,8 @@ abstract class AppLocalizations {
   /// No description provided for @wealthLockedHint.
   ///
   /// In en, this message translates to:
-  /// **'The type and currency cannot change after saving.'**
-  String get wealthLockedHint;
+  /// **'{kind}, {currency}. The type and currency cannot change after saving.'**
+  String wealthLockedHint(String kind, String currency);
 
   /// No description provided for @wealthArchive.
   ///

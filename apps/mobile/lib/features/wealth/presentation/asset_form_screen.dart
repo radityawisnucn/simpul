@@ -395,7 +395,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              '${assetClassLabel(l10n, klass)} · $currency. ${l10n.wealthLockedHint}',
+              l10n.wealthLockedHint(assetClassLabel(l10n, klass), currency),
               style: theme.textTheme.bodySmall!.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -623,8 +623,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
   }
 }
 
-/// "Matures on" with the date button beside it: a picker is its own page, so
-/// the button says what it opens.
+/// "Matures on" with the date button beside it.
 class _MaturityRow extends StatelessWidget {
   const _MaturityRow({
     required this.label,

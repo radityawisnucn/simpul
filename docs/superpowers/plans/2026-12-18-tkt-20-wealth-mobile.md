@@ -79,3 +79,6 @@ Behaviour: loading spinner; error with retry; `FX_UNAVAILABLE` message with "sho
 - `POST /onboarding/complete` rejecting `assets`: untouched.
 - Sub-rupiah prices in IDR (IDR prices are typed as whole rupiah, like every other amount in the app); USD takes up to four decimals.
 - Allocation chart: the summary carries `allocation`, the mockups have no chart; not drawn.
+- No `Idempotency-Key` on asset writes (D-80 item 5): a create retried after a timeout can duplicate; nothing to replay against.
+- The sample repository has no 50-asset demo limit and always carries an FX stamp.
+- `AssetFormScreen.build` is long; it stays one screen until a third form needs the same validation.
