@@ -2261,7 +2261,7 @@ abstract class AppLocalizations {
   /// No description provided for @wealthFieldBuyPrice.
   ///
   /// In en, this message translates to:
-  /// **'Buy price'**
+  /// **'Buy price (optional)'**
   String get wealthFieldBuyPrice;
 
   /// No description provided for @wealthFieldNowPrice.
@@ -2299,6 +2299,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid amount above 0.'**
   String get wealthErrorAmount;
+
+  /// No description provided for @wealthErrorTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long. Use at most {max} characters.'**
+  String wealthErrorTooLong(int max);
+
+  /// No description provided for @wealthClassDebt.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts'**
+  String get wealthClassDebt;
+
+  /// No description provided for @wealthFieldOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original amount'**
+  String get wealthFieldOriginal;
+
+  /// No description provided for @wealthFieldOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount owed'**
+  String get wealthFieldOwed;
+
+  /// No description provided for @wealthFieldCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get wealthFieldCurrency;
+
+  /// No description provided for @wealthFieldMaturity.
+  ///
+  /// In en, this message translates to:
+  /// **'Matures on'**
+  String get wealthFieldMaturity;
+
+  /// No description provided for @wealthPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get wealthPickDate;
+
+  /// No description provided for @wealthFieldInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest a year (%)'**
+  String get wealthFieldInterest;
+
+  /// No description provided for @wealthFieldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get wealthFieldNote;
+
+  /// No description provided for @wealthEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit asset'**
+  String get wealthEditTitle;
+
+  /// No description provided for @wealthLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The type and currency cannot change after saving.'**
+  String get wealthLockedHint;
+
+  /// No description provided for @wealthArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive asset'**
+  String get wealthArchive;
+
+  /// No description provided for @wealthArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive this asset?'**
+  String get wealthArchiveTitle;
+
+  /// No description provided for @wealthArchiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} stops counting toward your net worth. The app cannot bring it back yet.'**
+  String wealthArchiveBody(String name);
+
+  /// No description provided for @wealthErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in this asset is not valid. Check the fields, then try again.'**
+  String get wealthErrorInvalid;
+
+  /// No description provided for @wealthErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the limit of assets. Archive one you no longer hold, then try again.'**
+  String get wealthErrorLimit;
+
+  /// No description provided for @wealthErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This asset was changed somewhere else. The latest version is loaded and your entries are still here. Save again to overwrite it, or go back to drop them.'**
+  String get wealthErrorConflict;
+
+  /// No description provided for @wealthErrorGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This asset was archived or removed. Go back to the list.'**
+  String get wealthErrorGone;
+
+  /// No description provided for @wealthRateStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The rate is from {date}, more than 4 days old. Converted figures may be off.'**
+  String wealthRateStale(String date);
+
+  /// No description provided for @wealthFxUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No USD/IDR rate is stored yet, so these figures cannot be converted. Try again later, or show your base currency.'**
+  String get wealthFxUnavailable;
+
+  /// No description provided for @wealthSummaryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Net worth could not be loaded. Check your connection, then try again.'**
+  String get wealthSummaryFailed;
+
+  /// No description provided for @wealthAssetsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your investments could not be loaded. Check your connection, then try again.'**
+  String get wealthAssetsFailed;
+
+  /// No description provided for @wealthShowCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in {currency}'**
+  String wealthShowCurrency(String currency);
+
+  /// No description provided for @wealthLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading wealth'**
+  String get wealthLoading;
 
   /// No description provided for @cardsAdd.
   ///

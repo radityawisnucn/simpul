@@ -5,32 +5,42 @@ import '../../../core/design/row_card.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../setup/domain/money.dart';
 import '../domain/asset.dart';
+import '../domain/decimal.dart';
 
 String assetClassLabel(AppLocalizations l10n, AssetClass klass) =>
     switch (klass) {
       AssetClass.stock => l10n.wealthClassStock,
+      AssetClass.crypto => l10n.wealthClassCrypto,
       AssetClass.fund => l10n.wealthClassFund,
       AssetClass.gold => l10n.wealthClassGold,
-      AssetClass.crypto => l10n.wealthClassCrypto,
       AssetClass.deposit => l10n.wealthClassDeposit,
+      AssetClass.debt => l10n.wealthClassDebt,
     };
 
 /// "+Rp 485.000"; a loss keeps its minus sign.
 String signedMoney(int minor, String currency, String locale) =>
     '${minor > 0 ? '+' : ''}${formatMoney(minor, currency, locale)}';
 
-/// A stock is counted in lots of 100 shares (FR-WLT).
-const sharesPerLot = 100;
+/// "Rp 16.250": the IDR price of one dollar.
+String rateText(String rate, String locale) =>
+    '${locale.startsWith('id') ? 'Rp ' : 'Rp'}${formatRate(rate, locale)}';
+
+/// A deposit and a debt are one amount, not units at a price.
+bool _isAmount(Asset a) =>
+    a.klass == AssetClass.deposit || a.klass == AssetClass.debt;
 
 String _quantity(AppLocalizations l10n, Asset a) {
-  final (milli, unit) = switch (a.klass) {
-    AssetClass.stock => (a.quantityMilli ~/ sharesPerLot, l10n.wealthUnitLot),
-    AssetClass.fund => (a.quantityMilli, l10n.wealthUnitUnit),
-    AssetClass.gold => (a.quantityMilli, l10n.wealthUnitGram),
-    AssetClass.crypto => (a.quantityMilli, l10n.wealthUnitCoin),
-    AssetClass.deposit => (a.quantityMilli, ''),
+  final unit = switch (a.klass) {
+    AssetClass.stock => l10n.wealthUnitLot,
+    AssetClass.fund => l10n.wealthUnitUnit,
+    AssetClass.gold => l10n.wealthUnitGram,
+    AssetClass.crypto => l10n.wealthUnitCoin,
+    AssetClass.deposit || AssetClass.debt => '',
   };
-  return l10n.wealthQuantity(formatMilli(milli, l10n.localeName), unit);
+  return l10n.wealthQuantity(
+    formatDecimal(a.shownQuantity, l10n.localeName),
+    unit,
+  );
 }
 
 /// The hero card of S50, S55 and S56: a label, a big figure, then lines.
@@ -120,18 +130,21 @@ class WealthLine extends StatelessWidget {
 }
 
 /// One holding: name and quantity on the left, value and gain on the right.
-/// [value] is already formatted, so the screen decides the currency.
+/// [value] is already formatted, so the screen decides the currency. A tap
+/// opens the edit page.
 class AssetRow extends StatelessWidget {
   const AssetRow({
     super.key,
     required this.asset,
     required this.value,
     required this.id,
+    this.onTap,
   });
 
   final Asset asset;
   final String value;
   final String id;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -141,67 +154,167 @@ class AssetRow extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final locale = l10n.localeName;
-    final isDeposit = asset.klass == AssetClass.deposit;
+    final amount = _isAmount(asset);
 
-    final sub = isDeposit
-        ? asset.maturesOn == null
+    final sub = amount
+        ? asset.maturityDate == null
               ? null
               : l10n.wealthMatures(
-                  DateFormat.yMMMd(locale).format(asset.maturesOn!),
+                  DateFormat.yMMMd(locale).format(asset.maturityDate!),
                 )
         : l10n.wealthAssetSub(
             _quantity(l10n, asset),
-            DateFormat.MMMd(locale).format(asset.priceDate),
+            DateFormat.MMMd(locale).format(asset.priceUpdatedAt),
           );
-    final side = isDeposit
-        ? asset.rateBp == null
+    final tenthsPct = asset.pnlPct == null ? null : tenths(asset.pnlPct!);
+    final side = amount
+        ? asset.interestRatePct == null
               ? null
               : l10n.wealthRatePerYear(
-                  formatPercent(asset.rateBp! ~/ 10, locale, signed: false),
+                  formatPercent(
+                    tenths(asset.interestRatePct!),
+                    locale,
+                    signed: false,
+                  ),
                 )
-        : formatPercent(asset.gainPermille, locale);
-    final loss = !isDeposit && asset.gainPermille < 0;
+        : tenthsPct == null
+        ? null
+        : formatPercent(tenthsPct, locale);
+    final loss = !amount && (tenthsPct ?? 0) < 0;
 
     return MergeSemantics(
       child: Semantics(
         identifier: id,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            spacing: 12,
-            children: [
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      asset.symbol ?? asset.name,
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    if (sub != null) Text(sub, style: muted),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(value, style: theme.textTheme.titleMedium),
-                    if (side != null)
+        button: onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              spacing: 12,
+              children: [
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        side,
-                        style: loss
-                            ? muted.copyWith(color: theme.colorScheme.error)
-                            : muted,
+                        asset.symbol ?? asset.name,
+                        style: theme.textTheme.bodyLarge,
                       ),
-                  ],
+                      if (sub != null) Text(sub, style: muted),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(value, style: theme.textTheme.titleMedium),
+                      if (side != null)
+                        Text(
+                          side,
+                          style: loss
+                              ? muted.copyWith(color: theme.colorScheme.error)
+                              : muted,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A message with what to do about it, and the buttons that do it. [id]
+/// tags the message, which is announced when it appears.
+class WealthNotice extends StatelessWidget {
+  const WealthNotice({
+    super.key,
+    required this.message,
+    required this.textId,
+    required this.actions,
+  });
+
+  final String message;
+  final String textId;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SimpulCard(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Semantics(
+              identifier: textId,
+              liveRegion: true,
+              child: Text(message, style: theme.textTheme.bodyLarge),
+            ),
+            ...actions,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A spinner where the numbers will be, named for a screen reader.
+class WealthLoading extends StatelessWidget {
+  const WealthLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) => SimpulCard(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        child: Semantics(
+          label: AppLocalizations.of(context).wealthLoading,
+          child: const CircularProgressIndicator(),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The rate is old: said in words next to an icon, not by colour alone.
+class StaleRateNote extends StatelessWidget {
+  const StaleRateNote({super.key, required this.text, required this.id});
+
+  final String text;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 20,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          Expanded(
+            child: Semantics(
+              identifier: id,
+              liveRegion: true,
+              child: Text(text, style: theme.textTheme.bodySmall),
+            ),
+          ),
+        ],
       ),
     );
   }

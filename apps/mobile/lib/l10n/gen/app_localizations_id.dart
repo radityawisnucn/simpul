@@ -1218,7 +1218,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get wealthFieldCoins => 'Jumlah koin';
 
   @override
-  String get wealthFieldBuyPrice => 'Harga beli';
+  String get wealthFieldBuyPrice => 'Harga beli (opsional)';
 
   @override
   String get wealthFieldNowPrice => 'Harga sekarang';
@@ -1237,6 +1237,94 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get wealthErrorAmount => 'Isi jumlah yang valid, lebih dari 0.';
+
+  @override
+  String wealthErrorTooLong(int max) {
+    return 'Terlalu panjang. Pakai paling banyak $max karakter.';
+  }
+
+  @override
+  String get wealthClassDebt => 'Utang';
+
+  @override
+  String get wealthFieldOriginal => 'Jumlah awal';
+
+  @override
+  String get wealthFieldOwed => 'Sisa utang';
+
+  @override
+  String get wealthFieldCurrency => 'Mata uang';
+
+  @override
+  String get wealthFieldMaturity => 'Jatuh tempo';
+
+  @override
+  String get wealthPickDate => 'Pilih tanggal';
+
+  @override
+  String get wealthFieldInterest => 'Bunga setahun (%)';
+
+  @override
+  String get wealthFieldNote => 'Catatan';
+
+  @override
+  String get wealthEditTitle => 'Ubah aset';
+
+  @override
+  String get wealthLockedHint =>
+      'Jenis dan mata uang tidak bisa diubah setelah disimpan.';
+
+  @override
+  String get wealthArchive => 'Arsipkan aset';
+
+  @override
+  String get wealthArchiveTitle => 'Arsipkan aset ini?';
+
+  @override
+  String wealthArchiveBody(String name) {
+    return '$name tidak lagi dihitung dalam kekayaan bersih. Aplikasi belum bisa mengembalikannya.';
+  }
+
+  @override
+  String get wealthErrorInvalid =>
+      'Ada isian aset yang tidak valid. Periksa kolomnya, lalu coba lagi.';
+
+  @override
+  String get wealthErrorLimit =>
+      'Batas jumlah aset sudah tercapai. Arsipkan aset yang tidak lagi kamu pegang, lalu coba lagi.';
+
+  @override
+  String get wealthErrorConflict =>
+      'Aset ini diubah di tempat lain. Versi terbaru sudah dimuat dan isianmu masih ada. Simpan lagi untuk menimpanya, atau kembali untuk membuangnya.';
+
+  @override
+  String get wealthErrorGone =>
+      'Aset ini sudah diarsipkan atau dihapus. Kembali ke daftar.';
+
+  @override
+  String wealthRateStale(String date) {
+    return 'Kurs ini dari $date, sudah lebih dari 4 hari. Angka hasil konversi bisa meleset.';
+  }
+
+  @override
+  String get wealthFxUnavailable =>
+      'Kurs USD/IDR belum tersimpan, jadi angka belum bisa dikonversi. Coba lagi nanti, atau tampilkan mata uang dasarmu.';
+
+  @override
+  String get wealthSummaryFailed =>
+      'Kekayaan bersih tidak bisa dimuat. Periksa koneksimu, lalu coba lagi.';
+
+  @override
+  String get wealthAssetsFailed =>
+      'Investasimu tidak bisa dimuat. Periksa koneksimu, lalu coba lagi.';
+
+  @override
+  String wealthShowCurrency(String currency) {
+    return 'Tampilkan dalam $currency';
+  }
+
+  @override
+  String get wealthLoading => 'Memuat kekayaan';
 
   @override
   String get cardsAdd => 'Tambah kartu';

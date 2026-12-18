@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
@@ -10,12 +12,19 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/asset.dart';
+import '../domain/decimal.dart';
 import 'wealth_controller.dart';
 import 'wealth_widgets.dart';
 
-/// S56: adds one holding.
+const _maxName = 60;
+const _maxNote = 140;
+
+/// S56: adds a holding, or with [assetId] edits one. The type and the currency
+/// are fixed once saved, so the edit page shows them and does not ask.
 class AssetFormScreen extends ConsumerStatefulWidget {
-  const AssetFormScreen({super.key});
+  const AssetFormScreen({super.key, this.assetId});
+
+  final String? assetId;
 
   @override
   ConsumerState<AssetFormScreen> createState() => _AssetFormScreenState();
@@ -27,103 +36,236 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
   final _quantity = TextEditingController();
   final _buy = TextEditingController();
   final _now = TextEditingController();
+  final _interest = TextEditingController();
+  final _note = TextEditingController();
   var _klass = AssetClass.stock;
+  String? _pickedCurrency;
+  DateTime? _maturity;
 
-  /// Errors show once the user tried to save.
-  var _tried = false;
+  /// What each field held when the edit page opened; only a field that moved
+  /// from it is sent, so an untouched price is never re-read or re-sent.
+  Map<String, String>? _seed;
+  DateTime? _seedMaturity;
+
+  /// Fields the user typed in: their errors show, an untouched one stays quiet.
+  final _touched = <String>{};
+  var _sending = false;
+  Object? _failure;
 
   @override
   void dispose() {
-    for (final c in [_name, _symbol, _quantity, _buy, _now]) {
+    for (final c in [_name, _symbol, _quantity, _buy, _now, _interest, _note]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  bool get _isDeposit => _klass == AssetClass.deposit;
+  bool get _editing => widget.assetId != null;
 
-  /// A deposit is one unit; a stock is typed in lots.
-  int? get _quantityMilli {
-    if (_isDeposit) return 1000;
-    final typed = parseMilli(_quantity.text);
-    return typed == null
-        ? null
-        : _klass == AssetClass.stock
-        ? typed * sharesPerLot
-        : typed;
+  void _leave() =>
+      context.canPop() ? context.pop() : context.go('/wealth/assets');
+
+  /// Puts the saved values in the fields, once.
+  void _seedFrom(Asset a) {
+    String price(String? p) => p == null ? '' : parseDecimal(p) ?? p;
+    _name.text = a.name;
+    _symbol.text = a.symbol ?? '';
+    _quantity.text = parseDecimal(a.shownQuantity) ?? a.shownQuantity;
+    _buy.text = price(a.avgBuyPrice);
+    _now.text = price(a.currentPrice);
+    _interest.text = price(a.interestRatePct);
+    _note.text = a.note ?? '';
+    _maturity = _seedMaturity = a.maturityDate;
+    _seed = {
+      'name': _name.text,
+      'symbol': _symbol.text,
+      'quantity': _quantity.text,
+      'buy': _buy.text,
+      'now': _now.text,
+      'interest': _interest.text,
+      'note': _note.text,
+    };
   }
 
-  int? _price(TextEditingController c, String currency) {
-    final minor = parseMoney(c.text, currency);
-    return minor == null || minor == 0 ? null : minor;
+  bool _moved(String key, TextEditingController c) =>
+      c.text.trim() != _seed![key];
+
+  Future<void> _pickMaturity() async {
+    final today = ref.read(wealthClockProvider)();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _maturity ?? today,
+      firstDate: DateTime(today.year - 1),
+      lastDate: DateTime(today.year + 50),
+    );
+    if (picked != null) setState(() => _maturity = picked);
   }
 
-  void _save(String currency) {
-    setState(() => _tried = true);
-    final quantity = _quantityMilli;
-    final buy = _price(_buy, currency);
-    final now = _price(_now, currency);
-    if (_name.text.trim().isEmpty ||
-        quantity == null ||
-        quantity == 0 ||
-        buy == null ||
-        now == null ||
-        !valueFits(quantity, buy) ||
-        !valueFits(quantity, now)) {
-      return;
+  Future<void> _run(Future<void> Function() call) async {
+    if (_sending) return;
+    setState(() {
+      _sending = true;
+      _failure = null;
+    });
+    try {
+      await call();
+      if (mounted) _leave();
+    } catch (e) {
+      // Whatever failed, the button comes back; nothing is logged.
+      if (mounted) setState(() => _failure = e);
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
-    final symbol = _symbol.text.trim().toUpperCase();
-    ref
-        .read(assetsProvider.notifier)
-        .add(
-          Asset(
-            id: ref.read(assetsProvider.notifier).newId(),
-            name: _name.text.trim(),
-            symbol: symbol.isEmpty || _isDeposit ? null : symbol,
-            klass: _klass,
-            quantityMilli: quantity,
-            avgPriceMinor: buy,
-            currentPriceMinor: now,
-            priceDate: ref.read(wealthClockProvider)(),
+  }
+
+  Future<void> _archive(Asset asset) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.wealthArchiveTitle),
+        content: Text(l10n.wealthArchiveBody(asset.name)),
+        actions: [
+          Semantics(
+            identifier: SemanticsIds.wealthFormArchiveCancelButton,
+            child: TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancel),
+            ),
           ),
-        );
-    context.canPop() ? context.pop() : context.go('/wealth/assets');
+          Semantics(
+            identifier: SemanticsIds.wealthFormArchiveConfirmButton,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.wealthArchive),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    await _run(() => ref.read(assetsProvider.notifier).archive(asset));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final currency = ref.watch(moneyViewProvider.select((v) => v.currency));
     final locale = l10n.localeName;
+    final base = ref.watch(moneyViewProvider.select((v) => v.currency));
 
-    final quantity = _quantityMilli;
-    final buy = _price(_buy, currency);
-    final now = _price(_now, currency);
-    // The preview stays at zero until every part is a valid number.
-    int preview(int? price) =>
-        quantity == null || price == null || !valueFits(quantity, price)
-        ? 0
-        : scaleMilli(quantity, price);
+    // Watched on both pages: a save then edits a list that has loaded.
+    final list = ref.watch(assetsProvider);
 
-    String? priceError(int? price) =>
-        !_tried ||
-            (price != null && quantity != null && valueFits(quantity, price))
+    // The saved asset behind an edit page: wait for it, or say it is gone.
+    Asset? asset;
+    if (_editing) {
+      asset = list.value?.where((a) => a.id == widget.assetId).firstOrNull;
+      if (asset == null) {
+        return SimpulPage(
+          compact: true,
+          title: l10n.wealthEditTitle,
+          backId: SemanticsIds.wealthFormBackButton,
+          onBack: _leave,
+          children: [
+            if (list.value == null && list.isLoading)
+              const WealthLoading()
+            else
+              Semantics(
+                identifier: SemanticsIds.wealthFormGoneText,
+                liveRegion: true,
+                child: Text(
+                  l10n.wealthErrorGone,
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ),
+          ],
+        );
+      }
+      if (_seed == null) _seedFrom(asset);
+    }
+
+    final klass = asset?.klass ?? _klass;
+    final currency =
+        asset?.currency ?? _pickedCurrency ?? _defaultCurrency(base);
+    final amount = klass == AssetClass.deposit || klass == AssetClass.debt;
+
+    // What each field says, or null when it is empty or wrong.
+    final quantityLots = amount
+        ? '1'
+        : parseDecimal(
+            _quantity.text,
+            maxInteger: klass == AssetClass.stock ? 14 : 16,
+          );
+    final quantity = quantityLots == null || quantityLots == '0'
         ? null
-        : l10n.wealthErrorAmount;
+        : klass == AssetClass.stock
+        ? shiftDecimal(quantityLots, lotShift)
+        : quantityLots;
+    final buy = parsePrice(_buy.text, currency);
+    final now = parsePrice(_now.text, currency);
+    final exp = exponentOf(currency);
+    bool fits(String? price) =>
+        quantity == null || price == null || valueFits(quantity, price, exp);
+    String? interest = parseDecimal(
+      _interest.text,
+      maxFraction: 3,
+      maxInteger: 3,
+    );
+    if (interest != null &&
+        interest != '100' &&
+        int.parse(interest.split('.').first) >= 100) {
+      interest = null;
+    }
 
-    final quantityLabel = switch (_klass) {
-      AssetClass.stock => l10n.wealthFieldLots,
-      AssetClass.fund => l10n.wealthFieldUnits,
-      AssetClass.gold => l10n.wealthFieldGrams,
-      AssetClass.crypto => l10n.wealthFieldCoins,
-      AssetClass.deposit => '',
-    };
+    final nameOk =
+        _name.text.trim().isNotEmpty && _name.text.trim().length <= _maxName;
+    final buyOk = _buy.text.trim().isEmpty || (buy != null && fits(buy));
+    final nowOk = now != null && fits(now);
+    final interestOk = _interest.text.trim().isEmpty || interest != null;
+    final noteOk = _note.text.trim().length <= _maxNote;
+    final valid =
+        nameOk &&
+        (amount || quantity != null) &&
+        buyOk &&
+        nowOk &&
+        interestOk &&
+        noteOk;
+
+    int preview(String? price) =>
+        quantity == null || price == null || !fits(price)
+        ? 0
+        : valueMinor(quantity, price, exp);
+
+    final serverFields =
+        _failure != null && problemCode(_failure!) == 'VALIDATION_FAILED'
+        ? fieldErrors(_failure!).keys.toSet()
+        : const <String>{};
+
+    String? error(
+      String key, {
+      required bool ok,
+      required bool required,
+      String? server,
+      String? tooLong,
+    }) {
+      if (server != null && serverFields.contains(server)) {
+        return l10n.wealthErrorAmount;
+      }
+      if (!_touched.contains(key) || ok) return null;
+      return tooLong ??
+          (required && _controllerFor(key).text.trim().isEmpty
+              ? l10n.wealthErrorRequired
+              : l10n.wealthErrorAmount);
+    }
 
     Widget field(
       String id,
-      String label,
-      TextEditingController controller, {
+      String key,
+      String label, {
       String? error,
       TextInputType? keyboard,
       TextCapitalization capitalization = TextCapitalization.none,
@@ -131,28 +273,82 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       identifier: id,
       child: SimpulField(
         label: label,
-        controller: controller,
+        controller: _controllerFor(key),
         error: error,
         keyboardType: keyboard,
         textCapitalization: capitalization,
-        onChanged: (_) => setState(() {}),
+        onChanged: (_) => setState(() => _touched.add(key)),
       ),
     );
 
+    final quantityLabel = switch (klass) {
+      AssetClass.stock => l10n.wealthFieldLots,
+      AssetClass.fund => l10n.wealthFieldUnits,
+      AssetClass.gold => l10n.wealthFieldGrams,
+      AssetClass.crypto => l10n.wealthFieldCoins,
+      AssetClass.deposit || AssetClass.debt => '',
+    };
+    final buyLabel = switch (klass) {
+      AssetClass.deposit => l10n.wealthFieldPrincipal,
+      AssetClass.debt => l10n.wealthFieldOriginal,
+      _ => l10n.wealthFieldBuyPrice,
+    };
+    final nowLabel = switch (klass) {
+      AssetClass.deposit => l10n.wealthValueNow,
+      AssetClass.debt => l10n.wealthFieldOwed,
+      _ => l10n.wealthFieldNowPrice,
+    };
+    const decimal = TextInputType.numberWithOptions(decimal: true);
+
+    final message = _failureMessage(l10n);
     return SimpulPage(
       compact: true,
-      title: l10n.wealthNewTitle,
+      title: _editing ? l10n.wealthEditTitle : l10n.wealthNewTitle,
       backId: SemanticsIds.wealthFormBackButton,
-      onBack: () =>
-          context.canPop() ? context.pop() : context.go('/wealth/assets'),
+      onBack: _leave,
       actions: [
         Semantics(
           identifier: SemanticsIds.wealthFormSaveButton,
           child: FilledButton(
-            onPressed: () => _save(currency),
-            child: Text(l10n.wealthSave),
+            // Saving waits until every required field holds a valid value.
+            onPressed: valid && !_sending
+                ? () => _save(
+                    asset: asset,
+                    klass: klass,
+                    currency: currency,
+                    quantity: amount ? null : quantity,
+                    buy: buy,
+                    now: now,
+                    interest: interest,
+                  )
+                : null,
+            child: _sending
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 10,
+                    children: [
+                      const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      Text(l10n.reviewSaving),
+                    ],
+                  )
+                : Text(l10n.wealthSave),
           ),
         ),
+        if (asset case final saved?)
+          Semantics(
+            identifier: SemanticsIds.wealthFormArchiveButton,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+              ),
+              icon: const Icon(Icons.archive_outlined),
+              label: Text(l10n.wealthArchive),
+              onPressed: _sending ? null : () => _archive(saved),
+            ),
+          ),
       ],
       children: [
         WealthHero(
@@ -168,15 +364,43 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        ChoiceRow(
-          idPrefix: SemanticsIds.wealthFormClassItem,
-          selected: _klass,
-          onSelected: (k) => setState(() => _klass = k),
-          options: [
-            for (final k in AssetClass.values)
-              (k, k.name, assetClassLabel(l10n, k)),
-          ],
-        ),
+        if (asset == null) ...[
+          ChoiceRow(
+            idPrefix: SemanticsIds.wealthFormClassItem,
+            selected: _klass,
+            onSelected: (k) => setState(() => _klass = k),
+            options: [
+              for (final k in AssetClass.values)
+                (k, k.name, assetClassLabel(l10n, k)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              l10n.wealthFieldCurrency,
+              style: theme.textTheme.bodySmall!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          ChoiceRow(
+            idPrefix: SemanticsIds.wealthFormCurrencyItem,
+            selected: currency,
+            onSelected: (c) => setState(() => _pickedCurrency = c),
+            options: const [('IDR', 'idr', 'IDR'), ('USD', 'usd', 'USD')],
+          ),
+        ] else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              '${assetClassLabel(l10n, klass)} · $currency. ${l10n.wealthLockedHint}',
+              style: theme.textTheme.bodySmall!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         const SizedBox(height: 12),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,31 +408,39 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
           children: [
             field(
               SemanticsIds.wealthFormNameInput,
+              'name',
               l10n.wealthFieldName,
-              _name,
-              error: _tried && _name.text.trim().isEmpty
-                  ? l10n.wealthErrorRequired
-                  : null,
+              error: error(
+                'name',
+                ok: nameOk,
+                required: true,
+                tooLong: _name.text.trim().length > _maxName
+                    ? l10n.wealthErrorTooLong(_maxName)
+                    : null,
+              ),
               capitalization: TextCapitalization.words,
             ),
-            if (_klass != AssetClass.gold && !_isDeposit)
+            if (!amount && klass != AssetClass.gold)
               field(
                 SemanticsIds.wealthFormSymbolInput,
+                'symbol',
                 l10n.wealthFieldSymbol,
-                _symbol,
                 capitalization: TextCapitalization.characters,
               ),
-            if (!_isDeposit) ...[
+            if (!amount) ...[
               field(
                 SemanticsIds.wealthFormQuantityInput,
+                'quantity',
                 quantityLabel,
-                _quantity,
-                error: _tried && (quantity == null || quantity == 0)
-                    ? l10n.wealthErrorAmount
-                    : null,
-                keyboard: const TextInputType.numberWithOptions(decimal: true),
+                error: error(
+                  'quantity',
+                  ok: quantity != null,
+                  required: true,
+                  server: 'quantity',
+                ),
+                keyboard: decimal,
               ),
-              if (_klass == AssetClass.stock)
+              if (klass == AssetClass.stock)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
@@ -221,22 +453,215 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
             ],
             field(
               SemanticsIds.wealthFormBuyPriceInput,
-              _isDeposit ? l10n.wealthFieldPrincipal : l10n.wealthFieldBuyPrice,
-              _buy,
-              error: priceError(buy),
-              keyboard: TextInputType.number,
+              'buy',
+              buyLabel,
+              error: error(
+                'buy',
+                ok: buyOk,
+                required: false,
+                server: 'avgBuyPrice',
+              ),
+              keyboard: decimal,
             ),
             field(
               SemanticsIds.wealthFormNowPriceInput,
-              _isDeposit ? l10n.wealthValueNow : l10n.wealthFieldNowPrice,
-              _now,
-              error: priceError(now),
-              keyboard: TextInputType.number,
+              'now',
+              nowLabel,
+              error: error(
+                'now',
+                ok: nowOk,
+                required: true,
+                server: 'currentPrice',
+              ),
+              keyboard: decimal,
+            ),
+            if (amount) ...[
+              _MaturityRow(
+                label: l10n.wealthFieldMaturity,
+                value: _maturity == null
+                    ? l10n.wealthPickDate
+                    : DateFormat.yMMMd(locale).format(_maturity!),
+                onPressed: _pickMaturity,
+              ),
+              field(
+                SemanticsIds.wealthFormInterestInput,
+                'interest',
+                l10n.wealthFieldInterest,
+                error: error(
+                  'interest',
+                  ok: interestOk,
+                  required: false,
+                  server: 'interestRatePct',
+                ),
+                keyboard: decimal,
+              ),
+            ],
+            field(
+              SemanticsIds.wealthFormNoteInput,
+              'note',
+              l10n.wealthFieldNote,
+              error: error(
+                'note',
+                ok: noteOk,
+                required: false,
+                tooLong: l10n.wealthErrorTooLong(_maxNote),
+              ),
             ),
           ],
         ),
+        if (message != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Semantics(
+              identifier: SemanticsIds.wealthFormErrorText,
+              liveRegion: true,
+              child: Text(
+                message,
+                style: theme.textTheme.bodyMedium!.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
       ],
+    );
+  }
+
+  String _defaultCurrency(String base) => base == 'USD' ? 'USD' : 'IDR';
+
+  TextEditingController _controllerFor(String key) => switch (key) {
+    'name' => _name,
+    'symbol' => _symbol,
+    'quantity' => _quantity,
+    'buy' => _buy,
+    'now' => _now,
+    'interest' => _interest,
+    _ => _note,
+  };
+
+  /// The message under the form for the last failed save, or null.
+  String? _failureMessage(AppLocalizations l10n) {
+    final e = _failure;
+    if (e == null) return null;
+    return switch (problemCode(e)) {
+      'LIMIT_REACHED' => l10n.wealthErrorLimit,
+      'VERSION_CONFLICT' => l10n.wealthErrorConflict,
+      'ARCHIVED' || 'NOT_FOUND' => l10n.wealthErrorGone,
+      'VALIDATION_FAILED' => l10n.wealthErrorInvalid,
+      _ => l10n.errorGeneric,
+    };
+  }
+
+  Future<void> _save({
+    required Asset? asset,
+    required AssetClass klass,
+    required String currency,
+    required String? quantity,
+    required String? buy,
+    required String now,
+    required String? interest,
+  }) {
+    final controller = ref.read(assetsProvider.notifier);
+    final symbol = _symbol.text.trim().toUpperCase();
+    final amount = klass == AssetClass.deposit || klass == AssetClass.debt;
+    if (asset == null) {
+      return _run(
+        () => controller.create(
+          AssetInput(
+            klass: klass,
+            name: _name.text.trim(),
+            symbol: symbol.isEmpty || amount || klass == AssetClass.gold
+                ? null
+                : symbol,
+            quantity: quantity,
+            avgBuyPrice: buy,
+            currentPrice: now,
+            currency: currency,
+            maturityDate: amount ? _maturity : null,
+            interestRatePct: amount ? interest : null,
+            note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+          ),
+        ),
+      );
+    }
+    // The version from the list now: a conflict reloads it under the form.
+    final latest =
+        ref
+            .read(assetsProvider)
+            .value
+            ?.where((a) => a.id == asset.id)
+            .firstOrNull ??
+        asset;
+    final patch = AssetPatch(
+      name: _moved('name', _name) ? _name.text.trim() : null,
+      symbol: _moved('symbol', _symbol) ? symbol : null,
+      quantity: !amount && _moved('quantity', _quantity) ? quantity : null,
+      avgBuyPrice: _moved('buy', _buy) ? (buy ?? '') : null,
+      currentPrice: _moved('now', _now) ? now : null,
+      maturityDate: amount && _maturity != _seedMaturity ? _maturity : null,
+      interestRatePct: amount && _moved('interest', _interest)
+          ? (interest ?? '')
+          : null,
+      note: _moved('note', _note) ? _note.text.trim() : null,
+    );
+    final unchanged = [
+      patch.name,
+      patch.symbol,
+      patch.quantity,
+      patch.avgBuyPrice,
+      patch.currentPrice,
+      patch.maturityDate,
+      patch.interestRatePct,
+      patch.note,
+    ].every((v) => v == null);
+    if (unchanged) {
+      _leave();
+      return Future.value();
+    }
+    return _run(() => controller.edit(latest, patch));
+  }
+}
+
+/// "Matures on" with the date button beside it: a picker is its own page, so
+/// the button says what it opens.
+class _MaturityRow extends StatelessWidget {
+  const _MaturityRow({
+    required this.label,
+    required this.value,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodyLarge!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Semantics(
+            identifier: SemanticsIds.wealthFormMaturityButton,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.calendar_today_outlined, size: 18),
+              label: Text(value),
+              onPressed: onPressed,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
