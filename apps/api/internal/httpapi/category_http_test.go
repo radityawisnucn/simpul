@@ -98,6 +98,15 @@ func TestJournalCategoryHTTP(t *testing.T) {
 	if got := getJournal(t, e, u, getJournal(t, e, u, id)["reversedBy"].(string))["categoryId"]; got != food {
 		t.Errorf("reversal category = %v, want %s", got, food)
 	}
+
+	// The amended-away journal and its reversal keep their category; the note stays editable.
+	wantProblem(t, u.call(e, http.MethodPatch, path, fmt.Sprintf(`{"categoryId":%q}`, transport)), http.StatusConflict, "NOT_REVERSIBLE")
+	reversal := getJournal(t, e, u, id)["reversedBy"].(string)
+	p = wantProblem(t, u.call(e, http.MethodPatch, "/journals/"+reversal, `{"categoryId":null}`), http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "categoryId", "NOT_ALLOWED")
+	if w := u.call(e, http.MethodPatch, path, `{"note":"lama"}`); w.Code != http.StatusOK {
+		t.Errorf("note of an amended journal: %d %s", w.Code, w.Body)
+	}
 }
 
 func TestBudgetDefaultCategoryHTTP(t *testing.T) {

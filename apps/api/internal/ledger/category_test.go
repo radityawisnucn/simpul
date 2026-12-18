@@ -200,15 +200,43 @@ func TestEdit_NoteAndCategory(t *testing.T) {
 		t.Errorf("foreign journal: %v", err)
 	}
 
-	// The category of a REVERSAL, an ALLOCATION and the like is not editable (BR-10).
+	// A REVERSAL keeps the category it copied: setting or clearing is refused and the stored value stays (BR-10).
+	if _, err := svc.Edit(ctx, user, id, ledger.EditInput{SetCategory: true, CategoryID: food}); err != nil {
+		t.Fatal(err)
+	}
 	rev, err := svc.Reverse(ctx, user, noKey, id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = svc.Edit(ctx, user, rev.Journal.ID, ledger.EditInput{SetCategory: true, CategoryID: food})
-	wantFieldCode(t, err, "categoryId", "NOT_ALLOWED")
-	// Clearing is not an edit of a category either: a type without one has nothing to clear.
-	if _, err := svc.Edit(ctx, user, rev.Journal.ID, ledger.EditInput{SetCategory: true}); err != nil {
-		t.Errorf("clearing on a reversal: %v", err)
+	for _, in := range []ledger.EditInput{
+		{SetCategory: true, CategoryID: food}, {SetCategory: true}, {SetNote: true, Note: ptr("x"), SetCategory: true},
+	} {
+		_, err = svc.Edit(ctx, user, rev.Journal.ID, in)
+		wantFieldCode(t, err, "categoryId", "NOT_ALLOWED")
+	}
+	if !sameID(storedCategory(t, svc, user, rev.Journal.ID), food) {
+		t.Error("the reversal lost its category")
+	}
+
+	// A journal that is already voided keeps its category, so the pair cannot split; its note stays editable.
+	for _, in := range []ledger.EditInput{{SetCategory: true, CategoryID: salary}, {SetCategory: true}} {
+		if _, err := svc.Edit(ctx, user, id, in); !errors.Is(err, ledger.ErrNotReversible) {
+			t.Errorf("edit category of a voided journal: %v", err)
+		}
+	}
+	if d, err := svc.Edit(ctx, user, id, ledger.EditInput{SetNote: true, Note: ptr("batal")}); err != nil || d.Note == nil || *d.Note != "batal" || !sameID(d.CategoryID, food) {
+		t.Errorf("note of a voided journal: %+v %v", d, err)
+	}
+
+	// The same holds for the journal an amendment replaced.
+	cur, err := svc.Expense(ctx, user, noKey, entry(acc, 500))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Amend(ctx, user, noKey, cur.Journal.ID, amend(acc, 600)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Edit(ctx, user, cur.Journal.ID, ledger.EditInput{SetCategory: true, CategoryID: food}); !errors.Is(err, ledger.ErrNotReversible) {
+		t.Errorf("edit category of an amended journal: %v", err)
 	}
 }

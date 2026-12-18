@@ -70,9 +70,8 @@ func (s *Service) SetNote(ctx context.Context, userID, id uuid.UUID, note *strin
 	return s.Edit(ctx, userID, id, EditInput{Note: note, SetNote: true})
 }
 
-// Edit changes the note and the category of a journal in one transaction. It takes no account lock:
-// neither column feeds a balance. Only INCOME and EXPENSE journals take a category (BR-10); a
-// REVERSAL keeps the one it copied.
+// Edit changes the note and the category of a journal in one transaction, without an account lock
+// (neither feeds a balance). Only a live INCOME or EXPENSE journal takes a category (BR-09, BR-10).
 func (s *Service) Edit(ctx context.Context, userID, id uuid.UUID, in EditInput) (JournalDetail, error) {
 	note, code := trimNote(in.Note)
 	if in.SetNote && code != "" {
@@ -87,11 +86,13 @@ func (s *Service) Edit(ctx context.Context, userID, id uuid.UUID, in EditInput) 
 			return fmt.Errorf("get journal: %w", err)
 		}
 		if in.SetCategory {
-			if j.Type != "INCOME" && j.Type != "EXPENSE" {
-				if in.CategoryID != nil {
-					return &auth.ValidationError{Fields: []auth.FieldError{{Field: "categoryId", Code: "NOT_ALLOWED"}}}
-				}
-			} else if err := category.Check(ctx, q, in.CategoryID, j.Type, "categoryId"); err != nil {
+			switch {
+			case j.Type != "INCOME" && j.Type != "EXPENSE":
+				return &auth.ValidationError{Fields: []auth.FieldError{{Field: "categoryId", Code: "NOT_ALLOWED"}}}
+			case j.ReversedAt != nil: // voided or amended away: its reversal copied the category, the pair must stay equal
+				return ErrNotReversible
+			}
+			if err := category.Check(ctx, q, in.CategoryID, j.Type, "categoryId"); err != nil {
 				return err
 			}
 			if _, err := q.SetJournalCategory(ctx, store.SetJournalCategoryParams{UserID: userID, ID: id, CategoryID: in.CategoryID}); err != nil {
