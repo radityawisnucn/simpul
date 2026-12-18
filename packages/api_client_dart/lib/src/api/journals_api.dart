@@ -633,7 +633,7 @@ class JournalsApi {
   }
 
   /// Edit the note and category of a journal
-  /// Changes the note and the category in place (FR-TXN-05, BR-09); everything else is corrected with reverse or amend. A field that is present is changed, null or an empty note clears it; with neither field the answer is 400 REQUIRED on &#x60;note&#x60;. The category must be of the journal type (400 WRONG_TYPE, UNKNOWN) and only INCOME and EXPENSE journals take one (400 NOT_ALLOWED). Both changes are made together or not at all. No &#x60;Idempotency-Key&#x60;. 
+  /// Changes the note and the category in place (FR-TXN-05, BR-09); everything else is corrected with reverse or amend. A field that is present is changed, null or an empty note clears it; with neither field the answer is 400 REQUIRED on &#x60;note&#x60;. The category must be of the journal type (400 WRONG_TYPE, UNKNOWN) and only INCOME and EXPENSE journals take one (400 NOT_ALLOWED). Both changes are made together or not at all. A REVERSAL takes no category edit (400 NOT_ALLOWED), and a journal already voided or replaced by an amendment is 409 NOT_REVERSIBLE for one; its note can still change. No &#x60;Idempotency-Key&#x60;. 
   ///
   /// Parameters:
   /// * [id] 

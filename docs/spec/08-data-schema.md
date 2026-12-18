@@ -232,12 +232,12 @@ BEGIN
     IF current_setting('simpul.allow_purge', true) = 'on' THEN RETURN OLD; END IF;
     RAISE EXCEPTION 'journal_entries are append-only';
   END IF;
-  -- The whole row is compared, so a new column is immutable until it is exempted here.
-  -- The migration that adds category_id and recurring_item_id must add both to these lists
+  -- The whole row is compared, so a new column is immutable until it is exempted here (as of 00008: note,
+  -- reversed_at, category_id). The migration that adds recurring_item_id must add it to both lists
   -- (ON DELETE SET NULL on recurring_item_id is an UPDATE).
-  IF to_jsonb(NEW) - '{note,reversed_at}'::text[] <> to_jsonb(OLD) - '{note,reversed_at}'::text[]
+  IF to_jsonb(NEW) - '{note,reversed_at,category_id}'::text[] <> to_jsonb(OLD) - '{note,reversed_at,category_id}'::text[]
      OR (OLD.reversed_at IS NOT NULL AND NEW.reversed_at IS DISTINCT FROM OLD.reversed_at) THEN
-    RAISE EXCEPTION 'journal fields are immutable except note and a first reversed_at';
+    RAISE EXCEPTION 'journal fields are immutable except note, category_id and a first reversed_at';
   END IF;
   RETURN NEW;
 END;

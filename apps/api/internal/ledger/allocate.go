@@ -163,14 +163,8 @@ func allocationDraftLines(ctx context.Context, q *store.Queries, userID uuid.UUI
 	return out, nil
 }
 
-// Allocate moves money from Free Funds into envelopes on one account in a single ALLOCATION journal
-// (BR-04): one negative Free Funds posting for the total and one positive posting per line. The
-// account balance does not change. The caller's transaction holds the account's lock (or owns the
-// row) and holds the user lock when demo is true (insertJournal's demo count relies on it), as for
-// OpenBalance; this helper opens no transaction. The caller must roll back on any error:
-// ErrInsufficientFunds is found after the journal and the Free Funds posting are written.
-// Free Funds may not go below zero here, although BR-03 lets a cell go negative in general.
-// With no lines it writes nothing and returns the zero journal.
+// Allocate posts one ALLOCATION journal (BR-04). The caller's transaction holds the account lock (and the
+// user lock for a demo user) and must roll back on any error: ErrInsufficientFunds comes after the writes.
 func Allocate(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool, a store.Account, lines []AllocationLine, at time.Time) (store.JournalEntry, error) {
 	if len(lines) == 0 {
 		return store.JournalEntry{}, nil
