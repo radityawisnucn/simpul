@@ -96,3 +96,11 @@ func TestRecurringSchema_UserDeleteCascades(t *testing.T) {
 		t.Fatalf("delete user: %v", err)
 	}
 }
+
+func TestRecurringSchema_JournalLinkIsIndexed(t *testing.T) {
+	pool := testdb.New(t)
+	var n int
+	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM pg_indexes WHERE tablename = 'journal_entries' AND indexdef LIKE '%(recurring_item_id)%'`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("indexes on recurring_item_id = %d (%v), want 1", n, err)
+	}
+}
