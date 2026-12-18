@@ -24,6 +24,8 @@ class _$JournalAmend extends JournalAmend {
   @override
   final DateTime occurredAt;
   @override
+  final String? categoryId;
+  @override
   final String? note;
 
   factory _$JournalAmend([void Function(JournalAmendBuilder)? updates]) =>
@@ -38,6 +40,7 @@ class _$JournalAmend extends JournalAmend {
       this.toEnvelopeId,
       required this.amountMinor,
       required this.occurredAt,
+      this.categoryId,
       this.note})
       : super._();
   @override
@@ -59,6 +62,7 @@ class _$JournalAmend extends JournalAmend {
         toEnvelopeId == other.toEnvelopeId &&
         amountMinor == other.amountMinor &&
         occurredAt == other.occurredAt &&
+        categoryId == other.categoryId &&
         note == other.note;
   }
 
@@ -73,6 +77,7 @@ class _$JournalAmend extends JournalAmend {
     _$hash = $jc(_$hash, toEnvelopeId.hashCode);
     _$hash = $jc(_$hash, amountMinor.hashCode);
     _$hash = $jc(_$hash, occurredAt.hashCode);
+    _$hash = $jc(_$hash, categoryId.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -89,6 +94,7 @@ class _$JournalAmend extends JournalAmend {
           ..add('toEnvelopeId', toEnvelopeId)
           ..add('amountMinor', amountMinor)
           ..add('occurredAt', occurredAt)
+          ..add('categoryId', categoryId)
           ..add('note', note))
         .toString();
   }
@@ -132,6 +138,10 @@ class JournalAmendBuilder
   DateTime? get occurredAt => _$this._occurredAt;
   set occurredAt(DateTime? occurredAt) => _$this._occurredAt = occurredAt;
 
+  String? _categoryId;
+  String? get categoryId => _$this._categoryId;
+  set categoryId(String? categoryId) => _$this._categoryId = categoryId;
+
   String? _note;
   String? get note => _$this._note;
   set note(String? note) => _$this._note = note;
@@ -151,6 +161,7 @@ class JournalAmendBuilder
       _toEnvelopeId = $v.toEnvelopeId;
       _amountMinor = $v.amountMinor;
       _occurredAt = $v.occurredAt;
+      _categoryId = $v.categoryId;
       _note = $v.note;
       _$v = null;
     }
@@ -183,6 +194,7 @@ class JournalAmendBuilder
               amountMinor, r'JournalAmend', 'amountMinor'),
           occurredAt: BuiltValueNullFieldError.checkNotNull(
               occurredAt, r'JournalAmend', 'occurredAt'),
+          categoryId: categoryId,
           note: note,
         );
     replace(_$result);

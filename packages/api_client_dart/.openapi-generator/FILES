@@ -33,6 +33,7 @@ lib/src/model/budget_period.dart
 lib/src/model/budget_projection.dart
 lib/src/model/budget_window.dart
 lib/src/model/catalog.dart
+lib/src/model/catalog_category.dart
 lib/src/model/catalog_institution.dart
 lib/src/model/cell_balance.dart
 lib/src/model/currency.dart

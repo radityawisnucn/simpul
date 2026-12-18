@@ -23,6 +23,8 @@ class _$EnvelopeCreate extends EnvelopeCreate {
   final int? targetMinor;
   @override
   final Date? targetDate;
+  @override
+  final String? defaultCategoryId;
 
   factory _$EnvelopeCreate([void Function(EnvelopeCreateBuilder)? updates]) =>
       (EnvelopeCreateBuilder()..update(updates))._build();
@@ -35,7 +37,8 @@ class _$EnvelopeCreate extends EnvelopeCreate {
       this.budgetPeriod,
       this.budgetLimitMinor,
       this.targetMinor,
-      this.targetDate})
+      this.targetDate,
+      this.defaultCategoryId})
       : super._();
   @override
   EnvelopeCreate rebuild(void Function(EnvelopeCreateBuilder) updates) =>
@@ -55,7 +58,8 @@ class _$EnvelopeCreate extends EnvelopeCreate {
         budgetPeriod == other.budgetPeriod &&
         budgetLimitMinor == other.budgetLimitMinor &&
         targetMinor == other.targetMinor &&
-        targetDate == other.targetDate;
+        targetDate == other.targetDate &&
+        defaultCategoryId == other.defaultCategoryId;
   }
 
   @override
@@ -69,6 +73,7 @@ class _$EnvelopeCreate extends EnvelopeCreate {
     _$hash = $jc(_$hash, budgetLimitMinor.hashCode);
     _$hash = $jc(_$hash, targetMinor.hashCode);
     _$hash = $jc(_$hash, targetDate.hashCode);
+    _$hash = $jc(_$hash, defaultCategoryId.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -83,7 +88,8 @@ class _$EnvelopeCreate extends EnvelopeCreate {
           ..add('budgetPeriod', budgetPeriod)
           ..add('budgetLimitMinor', budgetLimitMinor)
           ..add('targetMinor', targetMinor)
-          ..add('targetDate', targetDate))
+          ..add('targetDate', targetDate)
+          ..add('defaultCategoryId', defaultCategoryId))
         .toString();
   }
 }
@@ -126,6 +132,11 @@ class EnvelopeCreateBuilder
   Date? get targetDate => _$this._targetDate;
   set targetDate(Date? targetDate) => _$this._targetDate = targetDate;
 
+  String? _defaultCategoryId;
+  String? get defaultCategoryId => _$this._defaultCategoryId;
+  set defaultCategoryId(String? defaultCategoryId) =>
+      _$this._defaultCategoryId = defaultCategoryId;
+
   EnvelopeCreateBuilder() {
     EnvelopeCreate._defaults(this);
   }
@@ -141,6 +152,7 @@ class EnvelopeCreateBuilder
       _budgetLimitMinor = $v.budgetLimitMinor;
       _targetMinor = $v.targetMinor;
       _targetDate = $v.targetDate;
+      _defaultCategoryId = $v.defaultCategoryId;
       _$v = null;
     }
     return this;
@@ -172,6 +184,7 @@ class EnvelopeCreateBuilder
           budgetLimitMinor: budgetLimitMinor,
           targetMinor: targetMinor,
           targetDate: targetDate,
+          defaultCategoryId: defaultCategoryId,
         );
     replace(_$result);
     return _$result;

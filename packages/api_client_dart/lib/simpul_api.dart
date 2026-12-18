@@ -34,6 +34,7 @@ export 'package:simpul_api/src/model/budget_period.dart';
 export 'package:simpul_api/src/model/budget_projection.dart';
 export 'package:simpul_api/src/model/budget_window.dart';
 export 'package:simpul_api/src/model/catalog.dart';
+export 'package:simpul_api/src/model/catalog_category.dart';
 export 'package:simpul_api/src/model/catalog_institution.dart';
 export 'package:simpul_api/src/model/cell_balance.dart';
 export 'package:simpul_api/src/model/currency.dart';

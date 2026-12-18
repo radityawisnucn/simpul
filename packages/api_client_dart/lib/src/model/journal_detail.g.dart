@@ -118,6 +118,8 @@ class _$JournalDetail extends JournalDetail {
   @override
   final String? note;
   @override
+  final String? categoryId;
+  @override
   final BuiltList<JournalPosting> postings;
   @override
   final DateTime createdAt;
@@ -140,6 +142,7 @@ class _$JournalDetail extends JournalDetail {
       required this.type,
       required this.occurredAt,
       this.note,
+      this.categoryId,
       required this.postings,
       required this.createdAt,
       this.reversedAt,
@@ -163,6 +166,7 @@ class _$JournalDetail extends JournalDetail {
         type == other.type &&
         occurredAt == other.occurredAt &&
         note == other.note &&
+        categoryId == other.categoryId &&
         postings == other.postings &&
         createdAt == other.createdAt &&
         reversedAt == other.reversedAt &&
@@ -179,6 +183,7 @@ class _$JournalDetail extends JournalDetail {
     _$hash = $jc(_$hash, type.hashCode);
     _$hash = $jc(_$hash, occurredAt.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
+    _$hash = $jc(_$hash, categoryId.hashCode);
     _$hash = $jc(_$hash, postings.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
     _$hash = $jc(_$hash, reversedAt.hashCode);
@@ -197,6 +202,7 @@ class _$JournalDetail extends JournalDetail {
           ..add('type', type)
           ..add('occurredAt', occurredAt)
           ..add('note', note)
+          ..add('categoryId', categoryId)
           ..add('postings', postings)
           ..add('createdAt', createdAt)
           ..add('reversedAt', reversedAt)
@@ -227,6 +233,10 @@ class JournalDetailBuilder
   String? _note;
   String? get note => _$this._note;
   set note(String? note) => _$this._note = note;
+
+  String? _categoryId;
+  String? get categoryId => _$this._categoryId;
+  set categoryId(String? categoryId) => _$this._categoryId = categoryId;
 
   ListBuilder<JournalPosting>? _postings;
   ListBuilder<JournalPosting> get postings =>
@@ -269,6 +279,7 @@ class JournalDetailBuilder
       _type = $v.type;
       _occurredAt = $v.occurredAt;
       _note = $v.note;
+      _categoryId = $v.categoryId;
       _postings = $v.postings.toBuilder();
       _createdAt = $v.createdAt;
       _reversedAt = $v.reversedAt;
@@ -306,6 +317,7 @@ class JournalDetailBuilder
             occurredAt: BuiltValueNullFieldError.checkNotNull(
                 occurredAt, r'JournalDetail', 'occurredAt'),
             note: note,
+            categoryId: categoryId,
             postings: postings.build(),
             createdAt: BuiltValueNullFieldError.checkNotNull(
                 createdAt, r'JournalDetail', 'createdAt'),

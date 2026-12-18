@@ -22,6 +22,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(BudgetProjection.serializer)
       ..add(BudgetWindow.serializer)
       ..add(Catalog.serializer)
+      ..add(CatalogCategory.serializer)
+      ..add(CatalogCategoryTypeEnum.serializer)
       ..add(CatalogInstitution.serializer)
       ..add(CellBalance.serializer)
       ..add(Currency.serializer)
@@ -116,6 +118,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(CatalogInstitution)]),
           () => ListBuilder<CatalogInstitution>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CatalogCategory)]),
+          () => ListBuilder<CatalogCategory>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Currency)]),
           () => ListBuilder<Currency>())

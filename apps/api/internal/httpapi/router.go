@@ -21,6 +21,7 @@ type Deps struct {
 	Auth         AuthService
 	Accounts     AccountService
 	Catalog      CatalogSource
+	Categories   CategorySource
 	Envelopes    EnvelopeService
 	Journals     JournalService
 	Onboarding   OnboardingService

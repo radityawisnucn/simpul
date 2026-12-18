@@ -22,6 +22,7 @@ part 'envelope_create.g.dart';
 /// * [budgetLimitMinor] 
 /// * [targetMinor] 
 /// * [targetDate] 
+/// * [defaultCategoryId] - An EXPENSE category (400 WRONG_TYPE or UNKNOWN).
 @BuiltValue()
 abstract class EnvelopeCreate implements Built<EnvelopeCreate, EnvelopeCreateBuilder> {
   @BuiltValueField(wireName: r'name')
@@ -49,6 +50,10 @@ abstract class EnvelopeCreate implements Built<EnvelopeCreate, EnvelopeCreateBui
 
   @BuiltValueField(wireName: r'targetDate')
   Date? get targetDate;
+
+  /// An EXPENSE category (400 WRONG_TYPE or UNKNOWN).
+  @BuiltValueField(wireName: r'defaultCategoryId')
+  String? get defaultCategoryId;
 
   EnvelopeCreate._();
 
@@ -123,6 +128,13 @@ class _$EnvelopeCreateSerializer implements PrimitiveSerializer<EnvelopeCreate> 
       yield serializers.serialize(
         object.targetDate,
         specifiedType: const FullType(Date),
+      );
+    }
+    if (object.defaultCategoryId != null) {
+      yield r'defaultCategoryId';
+      yield serializers.serialize(
+        object.defaultCategoryId,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -209,6 +221,14 @@ class _$EnvelopeCreateSerializer implements PrimitiveSerializer<EnvelopeCreate> 
           ) as Date?;
           if (valueDes == null) continue;
           result.targetDate = valueDes;
+          break;
+        case r'defaultCategoryId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.defaultCategoryId = valueDes;
           break;
         default:
           unhandled.add(key);

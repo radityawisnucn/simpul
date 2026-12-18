@@ -19,6 +19,7 @@ part 'journal_amend.g.dart';
 /// * [toEnvelopeId] 
 /// * [amountMinor] 
 /// * [occurredAt] - Between five years ago and five minutes from now.
+/// * [categoryId] - INCOME or EXPENSE only (400 NOT_ALLOWED otherwise); absent or null keeps the category of the original.
 /// * [note] 
 @BuiltValue()
 abstract class JournalAmend implements Built<JournalAmend, JournalAmendBuilder> {
@@ -46,6 +47,10 @@ abstract class JournalAmend implements Built<JournalAmend, JournalAmendBuilder> 
   /// Between five years ago and five minutes from now.
   @BuiltValueField(wireName: r'occurredAt')
   DateTime get occurredAt;
+
+  /// INCOME or EXPENSE only (400 NOT_ALLOWED otherwise); absent or null keeps the category of the original.
+  @BuiltValueField(wireName: r'categoryId')
+  String? get categoryId;
 
   @BuiltValueField(wireName: r'note')
   String? get note;
@@ -125,6 +130,13 @@ class _$JournalAmendSerializer implements PrimitiveSerializer<JournalAmend> {
       object.occurredAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.categoryId != null) {
+      yield r'categoryId';
+      yield serializers.serialize(
+        object.categoryId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     if (object.note != null) {
       yield r'note';
       yield serializers.serialize(
@@ -216,6 +228,14 @@ class _$JournalAmendSerializer implements PrimitiveSerializer<JournalAmend> {
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.occurredAt = valueDes;
+          break;
+        case r'categoryId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.categoryId = valueDes;
           break;
         case r'note':
           final valueDes = serializers.deserialize(

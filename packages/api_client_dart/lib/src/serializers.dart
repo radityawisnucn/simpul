@@ -29,6 +29,7 @@ import 'package:simpul_api/src/model/budget_period.dart';
 import 'package:simpul_api/src/model/budget_projection.dart';
 import 'package:simpul_api/src/model/budget_window.dart';
 import 'package:simpul_api/src/model/catalog.dart';
+import 'package:simpul_api/src/model/catalog_category.dart';
 import 'package:simpul_api/src/model/catalog_institution.dart';
 import 'package:simpul_api/src/model/cell_balance.dart';
 import 'package:simpul_api/src/model/currency.dart';
@@ -97,6 +98,7 @@ part 'serializers.g.dart';
   BudgetProjection,
   BudgetWindow,
   Catalog,
+  CatalogCategory,
   CatalogInstitution,
   CellBalance,
   Currency,
@@ -183,6 +185,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OnboardingAccount)]),
         () => ListBuilder<OnboardingAccount>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CatalogCategory)]),
+        () => ListBuilder<CatalogCategory>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JsonObject)]),

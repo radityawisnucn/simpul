@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:simpul_api/src/model/catalog_institution.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:simpul_api/src/model/catalog_category.dart';
 import 'package:simpul_api/src/model/currency.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -15,11 +16,16 @@ part 'catalog.g.dart';
 ///
 /// Properties:
 /// * [institutions] 
+/// * [categories] - System categories, EXPENSE first, in display order (BR-10).
 /// * [currencies] 
 @BuiltValue()
 abstract class Catalog implements Built<Catalog, CatalogBuilder> {
   @BuiltValueField(wireName: r'institutions')
   BuiltList<CatalogInstitution> get institutions;
+
+  /// System categories, EXPENSE first, in display order (BR-10).
+  @BuiltValueField(wireName: r'categories')
+  BuiltList<CatalogCategory> get categories;
 
   @BuiltValueField(wireName: r'currencies')
   BuiltList<Currency> get currencies;
@@ -51,6 +57,11 @@ class _$CatalogSerializer implements PrimitiveSerializer<Catalog> {
     yield serializers.serialize(
       object.institutions,
       specifiedType: const FullType(BuiltList, [FullType(CatalogInstitution)]),
+    );
+    yield r'categories';
+    yield serializers.serialize(
+      object.categories,
+      specifiedType: const FullType(BuiltList, [FullType(CatalogCategory)]),
     );
     yield r'currencies';
     yield serializers.serialize(
@@ -86,6 +97,13 @@ class _$CatalogSerializer implements PrimitiveSerializer<Catalog> {
             specifiedType: const FullType(BuiltList, [FullType(CatalogInstitution)]),
           ) as BuiltList<CatalogInstitution>;
           result.institutions.replace(valueDes);
+          break;
+        case r'categories':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(CatalogCategory)]),
+          ) as BuiltList<CatalogCategory>;
+          result.categories.replace(valueDes);
           break;
         case r'currencies':
           final valueDes = serializers.deserialize(

@@ -17,6 +17,7 @@ part 'journal_detail.g.dart';
 /// * [type] 
 /// * [occurredAt] 
 /// * [note] 
+/// * [categoryId] - INCOME and EXPENSE journals, and the REVERSAL of one, may carry a category (BR-10).
 /// * [postings] 
 /// * [createdAt] 
 /// * [reversedAt] - Set once, when the journal is voided or amended.
@@ -38,6 +39,10 @@ abstract class JournalDetail implements Built<JournalDetail, JournalDetailBuilde
 
   @BuiltValueField(wireName: r'note')
   String? get note;
+
+  /// INCOME and EXPENSE journals, and the REVERSAL of one, may carry a category (BR-10).
+  @BuiltValueField(wireName: r'categoryId')
+  String? get categoryId;
 
   @BuiltValueField(wireName: r'postings')
   BuiltList<JournalPosting> get postings;
@@ -106,6 +111,11 @@ class _$JournalDetailSerializer implements PrimitiveSerializer<JournalDetail> {
     yield r'note';
     yield object.note == null ? null : serializers.serialize(
       object.note,
+      specifiedType: const FullType.nullable(String),
+    );
+    yield r'categoryId';
+    yield object.categoryId == null ? null : serializers.serialize(
+      object.categoryId,
       specifiedType: const FullType.nullable(String),
     );
     yield r'postings';
@@ -194,6 +204,14 @@ class _$JournalDetailSerializer implements PrimitiveSerializer<JournalDetail> {
           ) as String?;
           if (valueDes == null) continue;
           result.note = valueDes;
+          break;
+        case r'categoryId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.categoryId = valueDes;
           break;
         case r'postings':
           final valueDes = serializers.deserialize(
