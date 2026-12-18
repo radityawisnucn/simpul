@@ -79,6 +79,13 @@ import 'package:simpul_api/src/model/password_forgot_request.dart';
 import 'package:simpul_api/src/model/password_reset_request.dart';
 import 'package:simpul_api/src/model/problem.dart';
 import 'package:simpul_api/src/model/ratio.dart';
+import 'package:simpul_api/src/model/recurring_cycle.dart';
+import 'package:simpul_api/src/model/recurring_item.dart';
+import 'package:simpul_api/src/model/recurring_item_create.dart';
+import 'package:simpul_api/src/model/recurring_item_list.dart';
+import 'package:simpul_api/src/model/recurring_item_update.dart';
+import 'package:simpul_api/src/model/recurring_kind.dart';
+import 'package:simpul_api/src/model/recurring_settle.dart';
 import 'package:simpul_api/src/model/refresh_request.dart';
 import 'package:simpul_api/src/model/register_request.dart';
 import 'package:simpul_api/src/model/session.dart';
@@ -153,6 +160,13 @@ part 'serializers.g.dart';
   PasswordResetRequest,
   Problem,
   Ratio,
+  RecurringCycle,
+  RecurringItem,
+  RecurringItemCreate,
+  RecurringItemList,
+  RecurringItemUpdate,
+  RecurringKind,
+  RecurringSettle,
   RefreshRequest,
   RegisterRequest,
   Session,
@@ -169,56 +183,16 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<BudgetEnvelope>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(CellBalance)]),
-        () => ListBuilder<CellBalance>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(OnboardingEnvelope)]),
-        () => ListBuilder<OnboardingEnvelope>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(FieldError)]),
-        () => ListBuilder<FieldError>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountGroup)]),
         () => ListBuilder<AccountGroup>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(CatalogInstitution)]),
-        () => ListBuilder<CatalogInstitution>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Currency)]),
-        () => ListBuilder<Currency>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OnboardingAccount)]),
         () => ListBuilder<OnboardingAccount>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(CatalogCategory)]),
-        () => ListBuilder<CatalogCategory>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(JsonObject)]),
-        () => ListBuilder<JsonObject>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Account)]),
-        () => ListBuilder<Account>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Envelope)]),
-        () => ListBuilder<Envelope>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JournalPosting)]),
         () => ListBuilder<JournalPosting>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(JournalListItem)]),
-        () => ListBuilder<JournalListItem>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AllocationShortfall)]),
@@ -237,16 +211,60 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<Money>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(OverspentCell)]),
+        () => ListBuilder<OverspentCell>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CellBalance)]),
+        () => ListBuilder<CellBalance>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(OnboardingEnvelope)]),
+        () => ListBuilder<OnboardingEnvelope>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(FieldError)]),
+        () => ListBuilder<FieldError>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CatalogInstitution)]),
+        () => ListBuilder<CatalogInstitution>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Currency)]),
+        () => ListBuilder<Currency>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CatalogCategory)]),
+        () => ListBuilder<CatalogCategory>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(JsonObject)]),
+        () => ListBuilder<JsonObject>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Account)]),
+        () => ListBuilder<Account>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Envelope)]),
+        () => ListBuilder<Envelope>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(JournalListItem)]),
+        () => ListBuilder<JournalListItem>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(RecurringItem)]),
+        () => ListBuilder<RecurringItem>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AllocationLine)]),
         () => ListBuilder<AllocationLine>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(String)]),
         () => ListBuilder<String>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(OverspentCell)]),
-        () => ListBuilder<OverspentCell>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountBalance)]),

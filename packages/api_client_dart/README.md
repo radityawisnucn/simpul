@@ -106,6 +106,11 @@ Class | Method | HTTP request | Description
 [*JournalsApi*](doc/JournalsApi.md) | [**updateJournal**](doc/JournalsApi.md#updatejournal) | **PATCH** /journals/{id} | Edit the note and category of a journal
 [*OnboardingApi*](doc/OnboardingApi.md) | [**completeOnboarding**](doc/OnboardingApi.md#completeonboarding) | **POST** /onboarding/complete | Finish setup in one transaction
 [*OnboardingApi*](doc/OnboardingApi.md) | [**getOnboardingCatalog**](doc/OnboardingApi.md#getonboardingcatalog) | **GET** /onboarding/catalog | Institutions and currencies the setup wizard offers
+[*RecurringApi*](doc/RecurringApi.md) | [**createRecurringItem**](doc/RecurringApi.md#createrecurringitem) | **POST** /recurring-items | Create a recurring item
+[*RecurringApi*](doc/RecurringApi.md) | [**deleteRecurringItem**](doc/RecurringApi.md#deleterecurringitem) | **DELETE** /recurring-items/{id} | Delete a recurring item
+[*RecurringApi*](doc/RecurringApi.md) | [**listRecurringItems**](doc/RecurringApi.md#listrecurringitems) | **GET** /recurring-items | Recurring items with their next due date and the monthly total
+[*RecurringApi*](doc/RecurringApi.md) | [**settleRecurringItem**](doc/RecurringApi.md#settlerecurringitem) | **POST** /recurring-items/{id}/settle | Mark a bill as paid or income as received
+[*RecurringApi*](doc/RecurringApi.md) | [**updateRecurringItem**](doc/RecurringApi.md#updaterecurringitem) | **PATCH** /recurring-items/{id} | Edit, pause or resume a recurring item
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
 [*TransfersApi*](doc/TransfersApi.md) | [**createAccountTransfer**](doc/TransfersApi.md#createaccounttransfer) | **POST** /transfers/account | Move money between two accounts
@@ -179,6 +184,13 @@ Class | Method | HTTP request | Description
  - [PasswordResetRequest](doc/PasswordResetRequest.md)
  - [Problem](doc/Problem.md)
  - [Ratio](doc/Ratio.md)
+ - [RecurringCycle](doc/RecurringCycle.md)
+ - [RecurringItem](doc/RecurringItem.md)
+ - [RecurringItemCreate](doc/RecurringItemCreate.md)
+ - [RecurringItemList](doc/RecurringItemList.md)
+ - [RecurringItemUpdate](doc/RecurringItemUpdate.md)
+ - [RecurringKind](doc/RecurringKind.md)
+ - [RecurringSettle](doc/RecurringSettle.md)
  - [RefreshRequest](doc/RefreshRequest.md)
  - [RegisterRequest](doc/RegisterRequest.md)
  - [Session](doc/Session.md)

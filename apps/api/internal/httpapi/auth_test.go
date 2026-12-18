@@ -23,6 +23,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
+	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
 )
 
@@ -48,6 +49,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 	clock := func() time.Time { return *e.now }
 	e.tokens = auth.NewTokens([]byte("test-secret-test-secret-test-secret"), clock)
 	svc := auth.NewService(pool, e.tokens, clock).WithGoogle(fakeGoogle{"good": {Sub: "sub-1", Email: "g@mail.com", Name: "Gita"}}).WithMailer(e.mail)
+	ledgerSvc := ledger.NewService(pool, clock)
 	e.r = httpapi.NewRouter(httpapi.Deps{
 		Logger:       slog.New(slog.NewJSONHandler(io.Discard, nil)),
 		AppOrigin:    appOrigin,
@@ -57,7 +59,8 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 		Catalog:      catalog.Source{},
 		Categories:   category.NewService(pool),
 		Envelopes:    envelope.NewService(pool, clock),
-		Journals:     ledger.NewService(pool, clock),
+		Journals:     ledgerSvc,
+		Recurring:    recurring.NewService(pool, ledgerSvc, clock),
 		Onboarding:   onboarding.NewService(pool),
 		Tokens:       e.tokens,
 		Demo:         demo.NewService(pool, svc, clock),

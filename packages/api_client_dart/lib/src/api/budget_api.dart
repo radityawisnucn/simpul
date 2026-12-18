@@ -20,7 +20,7 @@ class BudgetApi {
   const BudgetApi(this._dio, this._serializers);
 
   /// The current income period with every Budget
-  /// Nothing is stored: the period comes from the user&#39;s pay cycle, timezone and today (FR-BUD-02). &#x60;envelopes&#x60; holds the active Budgets without Free Funds, in the order of GET /envelopes. &#x60;projection.expectedLeftMinor&#x60; (BR-31) and &#x60;safeToSpendPerDayMinor&#x60; (BR-46) have no recurring items to count yet. 
+  /// Nothing is stored: the period comes from the user&#39;s pay cycle, timezone and today (FR-BUD-02). &#x60;envelopes&#x60; holds the active Budgets without Free Funds, in the order of GET /envelopes. &#x60;projection&#x60; (BR-31) and &#x60;safeToSpendPerDayMinor&#x60; (BR-46) count the active recurring items on budgeted accounts: every occurrence that is overdue or due by the period end. 
   ///
   /// Parameters:
   /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
