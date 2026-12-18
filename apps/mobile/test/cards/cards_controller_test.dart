@@ -1,85 +1,405 @@
-import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/features/auth/data/auth_repository.dart';
+import 'package:simpul/features/auth/presentation/session_controller.dart';
+import 'package:simpul/features/cards/data/cards_cache.dart';
+import 'package:simpul/features/cards/data/cards_repository.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
 import 'package:simpul/features/cards/presentation/cards_controller.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
 import '../support/fake_auth_repository.dart';
-import '../support/pump_app.dart';
+import '../support/fake_cards_cache.dart';
+import '../support/fake_cards_repository.dart';
 
-Future<ProviderContainer> _container(WidgetTester tester) async {
-  await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
-  return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+MemberCard _card(
+  String id, {
+  bool favorite = false,
+  int order = 0,
+  String number = '123456',
+}) => MemberCard(
+  id: id,
+  name: 'Card $id',
+  number: number,
+  format: CodeFormat.code128,
+  color: const Color(0xFF3B3EC4),
+  favorite: favorite,
+  sortOrder: order,
+);
+
+DioException _offline() => DioException.connectionError(
+  requestOptions: RequestOptions(path: '/cards'),
+  reason: 'no network',
+);
+
+List<String> _ids(ProviderContainer c) => [
+  for (final x in c.read(cardsProvider).requireValue.cards) x.id,
+];
+
+typedef _Setup = ({
+  ProviderContainer container,
+  FakeCardsRepository repo,
+  FakeCardsCache cache,
+});
+
+Future<_Setup> _setup({
+  List<MemberCard> remote = const [],
+  FakeCardsCache? cache,
+  bool onboarded = true,
+  bool sample = false,
+  FakeAuthRepository? auth,
+}) async {
+  final repo = FakeCardsRepository(remote);
+  final store = cache ?? FakeCardsCache();
+  final container = ProviderContainer(
+    overrides: [
+      authRepositoryProvider.overrideWithValue(
+        auth ??
+            (FakeAuthRepository()
+              ..restored = fakeSession(isOnboarded: onboarded)),
+      ),
+      apiCardsRepositoryProvider.overrideWithValue(repo),
+      cardsCacheProvider.overrideWithValue(store),
+    ],
+  );
+  addTearDown(container.dispose);
+  await container.read(sessionControllerProvider.future);
+  if (sample) container.read(sampleDataProvider.notifier).use();
+  return (container: container, repo: repo, cache: store);
 }
 
-MemberCard? _add(ProviderContainer c, String name) => c
-    .read(cardsProvider.notifier)
-    .add(
-      name: name,
-      number: '123456',
-      format: CodeFormat.code128,
-      colorIndex: 0,
-      design: CardDesign.rings,
-    );
-
 void main() {
-  testWidgets('a normal user starts with no cards', (tester) async {
-    final c = await _container(tester);
-    expect(c.read(cardsProvider), isEmpty);
-  });
+  group('server mode', () {
+    test(
+      'loads the list, favourites first, and keeps a copy for offline',
+      () async {
+        final s = await _setup(
+          remote: [_card('a', order: 0), _card('b', order: 1, favorite: true)],
+        );
+        final state = await s.container.read(cardsProvider.future);
 
-  testWidgets('the sample data brings five cards, favourites first', (
-    tester,
-  ) async {
-    final c = await _container(tester);
-    c.read(sampleDataProvider.notifier).use();
-    final cards = c.read(cardsProvider);
-
-    expect(
-      [for (final card in cards) card.name],
-      ['Alfamart', 'Indomaret', 'Toko Buku', 'Gym', 'Kopi Tetangga'],
+        expect([for (final c in state.cards) c.id], ['b', 'a']);
+        expect(state.offline, isFalse);
+        expect([for (final c in s.cache.cards!) c.id], ['b', 'a']);
+      },
     );
-    expect(
-      [for (final card in cards) card.favorite],
-      [true, true, false, false, false],
+
+    test(
+      'an unreachable server shows the saved copy, marked offline',
+      () async {
+        final s = await _setup(remote: [_card('a')]);
+        await s.container.read(cardsProvider.future);
+        s.repo.failures['list'] = _offline();
+
+        s.container.invalidate(cardsProvider);
+        final state = await s.container.read(cardsProvider.future);
+
+        expect(state.offline, isTrue);
+        expect([for (final c in state.cards) c.id], ['a']);
+      },
     );
-    for (final card in cards) {
-      expect(validateCardNumber(card.number, card.format), isNull);
-    }
+
+    test('a server error (5xx) also falls back to the saved copy', () async {
+      final s = await _setup(remote: [_card('a')]);
+      await s.container.read(cardsProvider.future);
+      s.repo.failures['list'] = problemError(503, 'UNAVAILABLE');
+
+      s.container.invalidate(cardsProvider);
+
+      expect((await s.container.read(cardsProvider.future)).offline, isTrue);
+    });
+
+    test(
+      'with no saved copy the load is an error, and refresh retries',
+      () async {
+        final s = await _setup(remote: [_card('a')]);
+        s.repo.failures['list'] = _offline();
+
+        await expectLater(
+          s.container.read(cardsProvider.future),
+          throwsA(isA<DioException>()),
+        );
+        expect(s.container.read(cardsProvider).hasError, isTrue);
+
+        s.repo.failures.remove('list');
+        await s.container.read(cardsProvider.notifier).refresh();
+        expect(_ids(s.container), ['a']);
+        expect(s.container.read(cardsProvider).requireValue.offline, isFalse);
+      },
+    );
+
+    test('a refused call (4xx) never shows the saved copy', () async {
+      final s = await _setup(
+        remote: [_card('a')],
+        cache: FakeCardsCache(userId: 'x', cards: [_card('old')]),
+      );
+      s.repo.failures['list'] = problemError(403, 'ONBOARDING_REQUIRED');
+
+      await expectLater(
+        s.container.read(cardsProvider.future),
+        throwsA(isA<DioException>()),
+      );
+    });
+
+    test('a saved copy of another user is not shown', () async {
+      final s = await _setup(
+        cache: FakeCardsCache(userId: 'someone-else', cards: [_card('old')]),
+      );
+      s.repo.failures['list'] = _offline();
+
+      await expectLater(
+        s.container.read(cardsProvider.future),
+        throwsA(isA<DioException>()),
+      );
+    });
+
+    test('a store that cannot be reached does not break the list', () async {
+      final s = await _setup(
+        remote: [_card('a')],
+        cache: FakeCardsCache(fails: true),
+      );
+      final state = await s.container.read(cardsProvider.future);
+      expect([for (final c in state.cards) c.id], ['a']);
+    });
   });
 
-  testWidgets('a new card goes below the favourites with a fresh id', (
-    tester,
-  ) async {
-    final c = await _container(tester);
-    final a = _add(c, 'A')!;
-    final b = _add(c, 'B')!;
-    expect(a.id, isNot(b.id));
+  group('writes', () {
+    test('create goes below the favourites and into the saved copy', () async {
+      final s = await _setup(remote: [_card('a', favorite: true)]);
+      await s.container.read(cardsProvider.future);
 
-    c.read(cardsProvider.notifier).toggleFavorite(b.id);
-    expect([for (final x in c.read(cardsProvider)) x.name], ['B', 'A']);
+      final created = await s.container
+          .read(cardsProvider.notifier)
+          .create(
+            name: ' New ',
+            number: '999',
+            format: CodeFormat.code39,
+            color: const Color(0xFF14160F),
+            note: 'n',
+          );
 
-    c.read(cardsProvider.notifier).toggleFavorite(b.id);
-    expect([for (final x in c.read(cardsProvider)) x.name], ['B', 'A']);
-    c.read(cardsProvider.notifier).toggleFavorite(a.id);
-    expect([for (final x in c.read(cardsProvider)) x.name], ['A', 'B']);
+      expect(_ids(s.container), ['a', created.id]);
+      expect([for (final c in s.cache.cards!) c.id], ['a', created.id]);
+    });
+
+    test('a refused create keeps the list and throws the problem', () async {
+      final s = await _setup(remote: [_card('a')]);
+      await s.container.read(cardsProvider.future);
+      s.repo.failures['create'] = problemError(409, 'LIMIT_REACHED');
+
+      await expectLater(
+        s.container
+            .read(cardsProvider.notifier)
+            .create(
+              name: 'x',
+              number: '1',
+              format: CodeFormat.code128,
+              color: const Color(0xFF14160F),
+            ),
+        throwsA(isA<DioException>()),
+      );
+      expect(_ids(s.container), ['a']);
+    });
+
+    test('edit replaces the card and keeps its place', () async {
+      final s = await _setup(remote: [_card('a'), _card('b', order: 1)]);
+      await s.container.read(cardsProvider.future);
+
+      await s.container
+          .read(cardsProvider.notifier)
+          .edit(
+            'a',
+            name: 'Renamed',
+            number: '555',
+            format: CodeFormat.code128,
+            color: const Color(0xFF475569),
+            note: '',
+          );
+
+      final a = s.container.read(cardsProvider).requireValue.cards.first;
+      expect((a.id, a.name, a.number, a.note), ('a', 'Renamed', '555', null));
+    });
+
+    test('toggleFavorite sends the flag and sorts favourites first', () async {
+      final s = await _setup(remote: [_card('a'), _card('b', order: 1)]);
+      await s.container.read(cardsProvider.future);
+
+      await s.container.read(cardsProvider.notifier).toggleFavorite('b');
+      expect(_ids(s.container), ['b', 'a']);
+      expect(
+        s.container.read(cardsProvider).requireValue.cards.first.favorite,
+        isTrue,
+      );
+
+      await s.container.read(cardsProvider.notifier).toggleFavorite('b');
+      expect(_ids(s.container), ['a', 'b']);
+    });
+
+    test(
+      'move sends sortOrder only for the cards whose place changed',
+      () async {
+        final s = await _setup(
+          remote: [_card('a'), _card('b', order: 1), _card('c', order: 2)],
+        );
+        await s.container.read(cardsProvider.future);
+        s.repo.calls.clear();
+
+        await s.container.read(cardsProvider.notifier).move('c', -1);
+
+        expect(_ids(s.container), ['a', 'c', 'b']);
+        expect(s.repo.calls, unorderedEquals(['update:b', 'update:c']));
+        expect([for (final c in await s.repo.list()) c.id], ['a', 'c', 'b']);
+      },
+    );
+
+    test(
+      'move stops at the edge and between favourites and the rest',
+      () async {
+        final s = await _setup(
+          remote: [_card('f', favorite: true), _card('a', order: 1)],
+        );
+        await s.container.read(cardsProvider.future);
+        s.repo.calls.clear();
+        final notifier = s.container.read(cardsProvider.notifier);
+
+        await notifier.move('f', -1);
+        await notifier.move('f', 1);
+        await notifier.move('a', -1);
+        await notifier.move('a', 1);
+
+        expect(s.repo.calls, isEmpty);
+      },
+    );
+
+    test('a failed move reloads the order from the server', () async {
+      final s = await _setup(
+        remote: [_card('a'), _card('b', order: 1), _card('c', order: 2)],
+      );
+      await s.container.read(cardsProvider.future);
+      s.repo.failures['update:c'] = _offline();
+
+      await expectLater(
+        s.container.read(cardsProvider.notifier).move('c', -1),
+        throwsA(isA<DioException>()),
+      );
+
+      // b was already moved on the server when c failed.
+      expect(_ids(s.container), [for (final c in await s.repo.list()) c.id]);
+    });
+
+    test('remove deletes and drops the card from the copy', () async {
+      final s = await _setup(remote: [_card('a'), _card('b', order: 1)]);
+      await s.container.read(cardsProvider.future);
+
+      await s.container.read(cardsProvider.notifier).remove('a');
+
+      expect(_ids(s.container), ['b']);
+      expect([for (final c in s.cache.cards!) c.id], ['b']);
+    });
+
+    test(
+      'removing a card another device already deleted is not an error',
+      () async {
+        final s = await _setup(remote: [_card('a')]);
+        await s.container.read(cardsProvider.future);
+        s.repo.failures['delete:a'] = problemError(404, 'NOT_FOUND');
+
+        await s.container.read(cardsProvider.notifier).remove('a');
+
+        expect(_ids(s.container), isEmpty);
+      },
+    );
+
+    test('a failed remove keeps the card', () async {
+      final s = await _setup(remote: [_card('a')]);
+      await s.container.read(cardsProvider.future);
+      s.repo.failures['delete:a'] = _offline();
+
+      await expectLater(
+        s.container.read(cardsProvider.notifier).remove('a'),
+        throwsA(isA<DioException>()),
+      );
+      expect(_ids(s.container), ['a']);
+    });
   });
 
-  testWidgets('remove drops the card', (tester) async {
-    final c = await _container(tester);
-    final a = _add(c, 'A')!;
-    _add(c, 'B');
-    c.read(cardsProvider.notifier).remove(a.id);
-    expect([for (final x in c.read(cardsProvider)) x.name], ['B']);
+  group('local mode', () {
+    test(
+      'a demo on sample data has five cards and never calls the server',
+      () async {
+        final s = await _setup(sample: true);
+        final state = await s.container.read(cardsProvider.future);
+
+        expect(
+          [for (final c in state.cards) c.name],
+          ['Alfamart', 'Indomaret', 'Toko Buku', 'Gym', 'Kopi Tetangga'],
+        );
+        for (final c in state.cards) {
+          expect(validateCardNumber(c.number, c.format), isNull);
+        }
+        await s.container
+            .read(cardsProvider.notifier)
+            .create(
+              name: 'x',
+              number: '1',
+              format: CodeFormat.code128,
+              color: const Color(0xFF14160F),
+            );
+        expect(s.repo.calls, isEmpty);
+        expect(s.cache.cards, isNull);
+      },
+    );
+
+    test('a user not onboarded on the server starts empty', () async {
+      final s = await _setup(onboarded: false);
+      final state = await s.container.read(cardsProvider.future);
+      expect(state.cards, isEmpty);
+      expect(s.repo.calls, isEmpty);
+    });
+
+    test('the 51st card is refused with LIMIT_REACHED (BR-41)', () async {
+      final s = await _setup(sample: true);
+      final notifier = s.container.read(cardsProvider.notifier);
+      await s.container.read(cardsProvider.future);
+      Future<void> add() => notifier.create(
+        name: 'x',
+        number: '1',
+        format: CodeFormat.code128,
+        color: const Color(0xFF14160F),
+      );
+      for (var i = 5; i < maxCards; i++) {
+        await add();
+      }
+      await expectLater(
+        add(),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.response?.data,
+            'problem',
+            containsPair('code', 'LIMIT_REACHED'),
+          ),
+        ),
+      );
+    });
   });
 
-  testWidgets('the 51st card is refused (BR-41)', (tester) async {
-    final c = await _container(tester);
-    for (var i = 0; i < maxCards; i++) {
-      expect(_add(c, 'C$i'), isNotNull);
-    }
-    expect(_add(c, 'one more'), isNull);
-    expect(c.read(cardsProvider), hasLength(maxCards));
+  test('logging out wipes the saved copy', () async {
+    final s = await _setup(
+      remote: [_card('a')],
+      cache: FakeCardsCache(userId: 'u', cards: [_card('a')]),
+    );
+    await s.container.read(sessionControllerProvider.notifier).logout();
+    await Future<void>.delayed(Duration.zero);
+    expect(s.cache.cleared, 1);
+  });
+
+  test('another user starts with nothing of the previous one', () async {
+    final s = await _setup(remote: [_card('a')]);
+    await s.container.read(cardsProvider.future);
+    await s.container.read(sessionControllerProvider.notifier).logout();
+    final state = await s.container.read(cardsProvider.future);
+    expect(state.cards, isEmpty);
   });
 }

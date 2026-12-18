@@ -1299,21 +1299,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get cardsPreviewName => 'Nama kartu';
 
   @override
-  String get cardsDesign => 'Desain';
-
-  @override
-  String get cardsDesignRings => 'Cincin';
-
-  @override
-  String get cardsDesignWaves => 'Gelombang';
-
-  @override
-  String get cardsDesignSquares => 'Kotak';
-
-  @override
-  String get cardsDesignPlain => 'Polos';
-
-  @override
   String cardsColor(int n) {
     return 'Warna $n';
   }
@@ -1349,7 +1334,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get cardsErrRequired => 'Wajib diisi.';
 
   @override
-  String get cardsErrNameLong => 'Maksimal 40 karakter.';
+  String get cardsErrNameLong => 'Maksimal 60 karakter.';
 
   @override
   String get cardsErrNumberLong => 'Maksimal 64 karakter.';
@@ -1359,16 +1344,67 @@ class AppLocalizationsId extends AppLocalizations {
       'Ada karakter yang tidak bisa digambar format ini.';
 
   @override
-  String get cardsErrEanLength => 'Isi 12 atau 13 angka.';
+  String get cardsErrEanLength => 'Isi 13 angka.';
 
   @override
   String get cardsErrCheckDigit =>
       'Angka terakhir tidak cocok. Periksa nomornya.';
 
   @override
-  String cardsErrLimit(int max) {
-    return 'Maksimal $max kartu.';
-  }
+  String get cardsErrLimit =>
+      'Batas kartu tercapai. Hapus kartu yang tidak dipakai, lalu simpan lagi.';
+
+  @override
+  String get cardsErrNumberInvalid =>
+      'Nomor ini tidak cocok dengan format kode. Periksa lagi.';
+
+  @override
+  String get cardsErrNoteLong => 'Maksimal 140 karakter.';
+
+  @override
+  String get cardsErrOffline =>
+      'Tidak ada koneksi. Sambungkan internet, lalu coba lagi.';
+
+  @override
+  String get cardsErrGone =>
+      'Kartu ini sudah dihapus di perangkat lain. Daftar sudah diperbarui.';
+
+  @override
+  String get cardsLoading => 'Memuat kartu...';
+
+  @override
+  String get cardsLoadFailed =>
+      'Kartu tidak bisa dimuat. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get cardsRetry => 'Coba lagi';
+
+  @override
+  String get cardsOffline =>
+      'Menampilkan salinan yang tersimpan di perangkat ini. Mengubah kartu butuh internet.';
+
+  @override
+  String get cardsEditTitle => 'Ubah kartu';
+
+  @override
+  String get cardsEdit => 'Ubah kartu';
+
+  @override
+  String get cardsMoveUp => 'Geser ke atas';
+
+  @override
+  String get cardsMoveDown => 'Geser ke bawah';
+
+  @override
+  String get cardsFormatQr => 'QR';
+
+  @override
+  String get cardsCodeUnavailable =>
+      'Kode ini belum bisa digambar di perangkat ini. Pakai nomor di bawahnya.';
+
+  @override
+  String get cardsBrightnessRaised =>
+      'Kecerahan layar dinaikkan selama kartu ini terbuka.';
 
   @override
   String tourStepOf(int n, int total) {

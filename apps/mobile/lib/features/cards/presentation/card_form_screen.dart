@@ -2,26 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api_error.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
-import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/member_card.dart';
 import 'card_face.dart';
 import 'cards_controller.dart';
+import 'cards_messages.dart';
 
-/// Colours of the four design tiles, as drawn in the mockup.
-const _tileColor = {
-  CardDesign.rings: 1,
-  CardDesign.waves: 6,
-  CardDesign.squares: 2,
-  CardDesign.plain: 5,
-};
-
-/// S62: a new card with a live preview.
+/// S62: a new card with a live preview; with an [id], the same page edits that
+/// card (an edit is a page of its own, never a popup).
 class CardFormScreen extends ConsumerStatefulWidget {
-  const CardFormScreen({super.key});
+  const CardFormScreen({super.key, this.id});
+
+  final String? id;
 
   @override
   ConsumerState<CardFormScreen> createState() => _CardFormScreenState();
@@ -32,11 +28,39 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
   final _number = TextEditingController();
   final _note = TextEditingController();
   var _format = CodeFormat.code128;
-  var _color = 0;
-  var _design = CardDesign.rings;
+  var _color = colorOfHex(cardPalette.first);
+  // QR cannot be drawn yet, so it is offered only to a card that already is QR.
+  var _offerQr = false;
+  CardDesign _design = CardDesign.rings;
   // Errors show once the user has tried to save.
   var _submitted = false;
-  var _full = false;
+  var _sending = false;
+  // `field -> code` the server refused, until that field is edited.
+  var _serverErrors = <String, String>{};
+  Object? _failure;
+
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.id;
+    final card = id == null
+        ? null
+        : ref
+              .read(cardsProvider)
+              .value
+              ?.cards
+              .where((c) => c.id == id)
+              .firstOrNull;
+    if (card != null) {
+      _name.text = card.name;
+      _number.text = card.number;
+      _note.text = card.note ?? '';
+      _format = card.format;
+      _offerQr = card.format == CodeFormat.qr;
+      _color = card.color;
+      _design = card.design;
+    }
+  }
 
   @override
   void dispose() {
@@ -48,41 +72,79 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
 
   void _close() => context.canPop() ? context.pop() : context.go('/cards');
 
-  String? _message(AppLocalizations l10n, String? key, {required bool name}) =>
-      switch (key) {
-        null => null,
-        CardError.required => l10n.cardsErrRequired,
-        CardError.tooLong =>
-          name ? l10n.cardsErrNameLong : l10n.cardsErrNumberLong,
-        CardError.charset => l10n.cardsErrCharset,
-        CardError.ean13Length => l10n.cardsErrEanLength,
-        _ => l10n.cardsErrCheckDigit,
-      };
+  String? _message(AppLocalizations l10n, String field, String? local) {
+    final key = local ?? _serverErrors[field];
+    return switch (key) {
+      null => null,
+      CardError.required || 'REQUIRED' => l10n.cardsErrRequired,
+      CardError.tooLong || 'TOO_LONG' => switch (field) {
+        'name' => l10n.cardsErrNameLong,
+        'note' => l10n.cardsErrNoteLong,
+        _ => l10n.cardsErrNumberLong,
+      },
+      CardError.charset => l10n.cardsErrCharset,
+      CardError.ean13Length => l10n.cardsErrEanLength,
+      CardError.checkDigit => l10n.cardsErrCheckDigit,
+      _ => l10n.cardsErrNumberInvalid,
+    };
+  }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_sending) return;
     final invalid =
         validateCardName(_name.text) != null ||
-        validateCardNumber(_number.text, _format) != null;
+        validateCardNumber(_number.text, _format) != null ||
+        validateCardNote(_note.text) != null;
     if (invalid) {
       setState(() => _submitted = true);
       return;
     }
-    final card = ref
-        .read(cardsProvider.notifier)
-        .add(
+    setState(() {
+      _sending = true;
+      _failure = null;
+      _serverErrors = {};
+    });
+    final controller = ref.read(cardsProvider.notifier);
+    final id = widget.id;
+    try {
+      if (id == null) {
+        await controller.create(
           name: _name.text,
-          note: _note.text,
           number: _number.text,
           format: _format,
-          colorIndex: _color,
-          design: _design,
+          color: _color,
+          note: _note.text,
         );
-    if (card == null) {
-      setState(() => _full = true);
-      return;
+      } else {
+        await controller.edit(
+          id,
+          name: _name.text,
+          number: _number.text,
+          format: _format,
+          color: _color,
+          note: _note.text,
+        );
+      }
+      if (mounted) _close();
+    } catch (e) {
+      if (!mounted) return;
+      final shown = {
+        for (final f in fieldErrors(e).entries)
+          if (const {'name', 'cardNumber', 'note'}.contains(f.key))
+            f.key: f.value,
+      };
+      setState(() {
+        _sending = false;
+        _serverErrors = shown;
+        _failure = shown.isEmpty ? e : null;
+      });
     }
-    _close();
   }
+
+  void _edited(String field) => setState(() {
+    _serverErrors = {..._serverErrors}..remove(field);
+    _failure = null;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -96,40 +158,51 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
     final numberError = _submitted
         ? validateCardNumber(_number.text, _format)
         : null;
-    void refresh(String _) => setState(() => _full = false);
+    final noteError = _submitted ? validateCardNote(_note.text) : null;
+    final editing = widget.id != null;
 
     final formats = [
+      if (_offerQr) (CodeFormat.qr, 'qr', l10n.cardsFormatQr),
       (CodeFormat.code128, 'code128', l10n.cardsFormatCode128),
       (CodeFormat.ean13, 'ean13', l10n.cardsFormatEan13),
       (CodeFormat.code39, 'code39', l10n.cardsFormatCode39),
     ];
-    final designs = [
-      (CardDesign.rings, l10n.cardsDesignRings),
-      (CardDesign.waves, l10n.cardsDesignWaves),
-      (CardDesign.squares, l10n.cardsDesignSquares),
-      (CardDesign.plain, l10n.cardsDesignPlain),
-    ];
 
     return SimpulPage(
       compact: true,
-      title: l10n.cardsNewTitle,
+      title: editing ? l10n.cardsEditTitle : l10n.cardsNewTitle,
       backId: SemanticsIds.cardFormCloseButton,
       backIcon: Icons.close,
       onBack: _close,
       actions: [
-        if (_full)
+        if (_failure case final e?)
           Semantics(
             identifier: SemanticsIds.cardFormErrorText,
             liveRegion: true,
             child: Text(
-              l10n.cardsErrLimit(maxCards),
+              cardsFailureText(l10n, e),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall!.copyWith(color: colors.error),
             ),
           ),
         Semantics(
           identifier: SemanticsIds.cardFormSaveButton,
-          child: FilledButton(onPressed: _save, child: Text(l10n.cardsSave)),
+          child: FilledButton(
+            onPressed: _sending ? null : _save,
+            child: _sending
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 10,
+                    children: [
+                      const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      Text(l10n.reviewSaving),
+                    ],
+                  )
+                : Text(l10n.cardsSave),
+          ),
         ),
       ],
       children: [
@@ -147,45 +220,22 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
                   ? number
                   : number.substring(number.length - 4),
               favorite: false,
-              colorIndex: _color,
+              color: _color,
               design: _design,
             ),
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          l10n.cardsDesign,
-          style: theme.textTheme.bodySmall!.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          spacing: 8,
-          children: [
-            for (final (design, label) in designs)
-              Expanded(
-                child: _DesignTile(
-                  id: '${SemanticsIds.cardFormDesignItem}.${design.name}',
-                  label: label,
-                  colorIndex: _tileColor[design]!,
-                  selected: design == _design,
-                  onTap: () => setState(() => _design = design),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           children: [
-            for (var i = 0; i < cardColorCount; i++)
+            for (final (i, hex) in cardPalette.indexed)
               _ColorDot(
                 id: '${SemanticsIds.cardFormColorItem}.$i',
                 label: l10n.cardsColor(i + 1),
-                color: cardBaseColor(i),
-                selected: i == _color,
-                onTap: () => setState(() => _color = i),
+                color: colorOfHex(hex),
+                selected: colorOfHex(hex) == _color,
+                onTap: () => setState(() => _color = colorOfHex(hex)),
               ),
           ],
         ),
@@ -195,9 +245,9 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           child: SimpulField(
             label: l10n.cardsName,
             controller: _name,
-            error: _message(l10n, nameError, name: true),
+            error: _message(l10n, 'name', nameError),
             textCapitalization: TextCapitalization.words,
-            onChanged: refresh,
+            onChanged: (_) => _edited('name'),
           ),
         ),
         const SizedBox(height: 8),
@@ -206,14 +256,14 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           child: SimpulField(
             label: l10n.cardsNumber,
             controller: _number,
-            error: _message(l10n, numberError, name: false),
+            error: _message(l10n, 'cardNumber', numberError),
             keyboardType: _format == CodeFormat.ean13
                 ? TextInputType.number
                 : TextInputType.text,
             textCapitalization: _format == CodeFormat.code39
                 ? TextCapitalization.characters
                 : TextCapitalization.none,
-            onChanged: refresh,
+            onChanged: (_) => _edited('cardNumber'),
           ),
         ),
         const SizedBox(height: 8),
@@ -223,7 +273,8 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
             label: l10n.cardsNote,
             hint: l10n.cardsNoteHint,
             controller: _note,
-            onChanged: refresh,
+            error: _message(l10n, 'note', noteError),
+            onChanged: (_) => _edited('note'),
           ),
         ),
         const SizedBox(height: 8),
@@ -252,7 +303,10 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
                           borderRadius: BorderRadius.circular(10),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(10),
-                            onTap: () => setState(() => _format = value),
+                            onTap: () => setState(() {
+                              _format = value;
+                              _edited('cardNumber');
+                            }),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(minHeight: 44),
                               child: Center(
@@ -276,64 +330,6 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _DesignTile extends StatelessWidget {
-  const _DesignTile({
-    required this.id,
-    required this.label,
-    required this.colorIndex,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String id;
-  final String label;
-  final int colorIndex;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final (from, to) = cardGradient(colorIndex);
-    final radius = BorderRadius.circular(14);
-    return Semantics(
-      identifier: id,
-      selected: selected,
-      button: true,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Ink(
-          height: 48,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [from, to],
-            ),
-            border: selected
-                ? Border.all(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    width: 2,
-                  )
-                : null,
-          ),
-          child: Center(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium!.copyWith(color: Palet.putih),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

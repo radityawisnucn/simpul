@@ -1332,21 +1332,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsPreviewName => 'Card name';
 
   @override
-  String get cardsDesign => 'Design';
-
-  @override
-  String get cardsDesignRings => 'Rings';
-
-  @override
-  String get cardsDesignWaves => 'Waves';
-
-  @override
-  String get cardsDesignSquares => 'Squares';
-
-  @override
-  String get cardsDesignPlain => 'Plain';
-
-  @override
   String cardsColor(int n) {
     return 'Colour $n';
   }
@@ -1382,7 +1367,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsErrRequired => 'Required.';
 
   @override
-  String get cardsErrNameLong => 'At most 40 characters.';
+  String get cardsErrNameLong => 'At most 60 characters.';
 
   @override
   String get cardsErrNumberLong => 'At most 64 characters.';
@@ -1391,16 +1376,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsErrCharset => 'A character this format cannot draw.';
 
   @override
-  String get cardsErrEanLength => 'Enter 12 or 13 digits.';
+  String get cardsErrEanLength => 'Enter 13 digits.';
 
   @override
   String get cardsErrCheckDigit =>
       'The last digit does not match. Check the number.';
 
   @override
-  String cardsErrLimit(int max) {
-    return 'At most $max cards.';
-  }
+  String get cardsErrLimit =>
+      'You have reached the card limit. Delete a card you no longer use, then save again.';
+
+  @override
+  String get cardsErrNumberInvalid =>
+      'This number does not fit the code format. Check it.';
+
+  @override
+  String get cardsErrNoteLong => 'At most 140 characters.';
+
+  @override
+  String get cardsErrOffline =>
+      'No connection. Connect to the internet, then try again.';
+
+  @override
+  String get cardsErrGone =>
+      'This card was deleted on another device. The list is up to date now.';
+
+  @override
+  String get cardsLoading => 'Loading cards...';
+
+  @override
+  String get cardsLoadFailed =>
+      'Cards could not be loaded. Check your connection, then try again.';
+
+  @override
+  String get cardsRetry => 'Try again';
+
+  @override
+  String get cardsOffline =>
+      'Showing the copy saved on this device. Changing cards needs internet.';
+
+  @override
+  String get cardsEditTitle => 'Edit card';
+
+  @override
+  String get cardsEdit => 'Edit card';
+
+  @override
+  String get cardsMoveUp => 'Move up';
+
+  @override
+  String get cardsMoveDown => 'Move down';
+
+  @override
+  String get cardsFormatQr => 'QR';
+
+  @override
+  String get cardsCodeUnavailable =>
+      'This code cannot be drawn on this device yet. Use the number below.';
+
+  @override
+  String get cardsBrightnessRaised =>
+      'Screen brightness is raised while this card is open.';
 
   @override
   String tourStepOf(int n, int total) {

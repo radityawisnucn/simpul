@@ -227,16 +227,23 @@ abstract final class SemanticsIds {
   static const wealthFormNowPriceInput = 'wealthForm.nowPrice.input';
   static const wealthFormSaveButton = 'wealthForm.save.button';
 
-  // Member cards. Items end in .<card id>, .<design>, .<colour index> or
-  // .<format>.
+  // Member cards. Items end in .<card id>, .<colour index> or .<format>.
   static const cardsBackButton = 'cards.back.button';
   static const cardsAddButton = 'cards.add.button';
   static const cardsEmptyAddButton = 'cards.emptyAdd.button';
   static const cardsEmptyText = 'cards.empty.text';
+  static const cardsLoadingIndicator = 'cards.loading.indicator';
+  static const cardsErrorText = 'cards.error.text';
+  static const cardsRetryButton = 'cards.retry.button';
+  static const cardsOfflineText = 'cards.offline.text';
+  static const cardsOfflineRetryButton = 'cards.offlineRetry.button';
   static const cardsCardItem = 'cards.card.item';
   static const cardDetailBackButton = 'cardDetail.back.button';
   static const cardDetailMenuButton = 'cardDetail.menu.button';
   static const cardDetailFavoriteItem = 'cardDetail.favorite.item';
+  static const cardDetailEditItem = 'cardDetail.edit.item';
+  static const cardDetailMoveUpItem = 'cardDetail.moveUp.item';
+  static const cardDetailMoveDownItem = 'cardDetail.moveDown.item';
   static const cardDetailCopyItem = 'cardDetail.copy.item';
   static const cardDetailDeleteItem = 'cardDetail.delete.item';
   static const cardDetailDeleteConfirmButton =
@@ -244,10 +251,12 @@ abstract final class SemanticsIds {
   static const cardDetailDeleteCancelButton = 'cardDetail.deleteCancel.button';
   static const cardDetailBarcodeImage = 'cardDetail.barcode.image';
   static const cardDetailNumberText = 'cardDetail.number.text';
+  static const cardDetailCodeUnavailableText =
+      'cardDetail.codeUnavailable.text';
+  static const cardDetailHintText = 'cardDetail.hint.text';
   static const cardDetailDoneButton = 'cardDetail.done.button';
   static const cardFormCloseButton = 'cardForm.close.button';
   static const cardFormPreviewImage = 'cardForm.preview.image';
-  static const cardFormDesignItem = 'cardForm.design.item';
   static const cardFormColorItem = 'cardForm.color.item';
   static const cardFormNameInput = 'cardForm.name.input';
   static const cardFormNumberInput = 'cardForm.number.input';
