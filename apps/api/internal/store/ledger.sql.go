@@ -129,6 +129,32 @@ func (q *Queries) GetJournal(ctx context.Context, arg GetJournalParams) (Journal
 	return i, err
 }
 
+const getLastAllocation = `-- name: GetLastAllocation :one
+SELECT j.id, j.occurred_at FROM journal_entries j
+WHERE j.user_id = $1 AND j.type = 'ALLOCATION' AND j.reversed_at IS NULL
+  AND EXISTS (SELECT 1 FROM postings p WHERE p.user_id = $1 AND p.journal_id = j.id AND p.account_id = $2)
+ORDER BY j.occurred_at DESC, j.created_at DESC, j.id DESC
+LIMIT 1
+`
+
+type GetLastAllocationParams struct {
+	UserID    uuid.UUID
+	AccountID uuid.UUID
+}
+
+type GetLastAllocationRow struct {
+	ID         uuid.UUID
+	OccurredAt time.Time
+}
+
+// FR-TRF-07: the newest ALLOCATION of the account still in force. An amended one is already reversed, so the chain's newest wins.
+func (q *Queries) GetLastAllocation(ctx context.Context, arg GetLastAllocationParams) (GetLastAllocationRow, error) {
+	row := q.db.QueryRow(ctx, getLastAllocation, arg.UserID, arg.AccountID)
+	var i GetLastAllocationRow
+	err := row.Scan(&i.ID, &i.OccurredAt)
+	return i, err
+}
+
 const insertJournal = `-- name: InsertJournal :one
 INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -211,6 +237,45 @@ func (q *Queries) InsertPosting(ctx context.Context, arg InsertPostingParams) (P
 		&i.OccurredAt,
 	)
 	return i, err
+}
+
+const listAllocationLines = `-- name: ListAllocationLines :many
+SELECT p.envelope_id::uuid AS envelope_id, p.amount_minor
+FROM postings p
+JOIN envelopes e ON e.id = p.envelope_id AND e.user_id = p.user_id
+WHERE p.user_id = $1 AND p.journal_id = $2 AND p.amount_minor > 0 AND NOT e.is_archived
+ORDER BY p.id
+`
+
+type ListAllocationLinesParams struct {
+	UserID    uuid.UUID
+	JournalID uuid.UUID
+}
+
+type ListAllocationLinesRow struct {
+	EnvelopeID  uuid.UUID
+	AmountMinor int64
+}
+
+// The Budget lines of an allocation (the Free Funds posting is the negative one); archived Budgets are left out.
+func (q *Queries) ListAllocationLines(ctx context.Context, arg ListAllocationLinesParams) ([]ListAllocationLinesRow, error) {
+	rows, err := q.db.Query(ctx, listAllocationLines, arg.UserID, arg.JournalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAllocationLinesRow
+	for rows.Next() {
+		var i ListAllocationLinesRow
+		if err := rows.Scan(&i.EnvelopeID, &i.AmountMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCorrections = `-- name: ListCorrections :many

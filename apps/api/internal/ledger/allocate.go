@@ -2,10 +2,12 @@ package ledger
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
@@ -194,4 +196,40 @@ func Allocate(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool
 		}
 	}
 	return j, nil
+}
+
+// LastAllocation is the allocation that "Repeat last" pre-fills from. JournalID is uuid.Nil and Lines
+// empty when the account has none in force.
+type LastAllocation struct {
+	JournalID  uuid.UUID
+	OccurredAt time.Time
+	Lines      []AllocationLine
+}
+
+// LastAllocation returns the newest allocation of the account that is not voided (FR-TRF-07). An amended
+// allocation counts through its newest version, and Budgets archived since are left out.
+func (s *Service) LastAllocation(ctx context.Context, userID, accountID uuid.UUID) (LastAllocation, error) {
+	q := store.New(s.pool)
+	if _, err := q.GetAccount(ctx, store.GetAccountParams{UserID: userID, ID: accountID}); errors.Is(err, pgx.ErrNoRows) {
+		return LastAllocation{}, ErrNotFound
+	} else if err != nil {
+		return LastAllocation{}, fmt.Errorf("ledger: last allocation: get account: %w", err)
+	}
+	out := LastAllocation{Lines: []AllocationLine{}}
+	j, err := q.GetLastAllocation(ctx, store.GetLastAllocationParams{UserID: userID, AccountID: accountID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, nil
+	}
+	if err != nil {
+		return LastAllocation{}, fmt.Errorf("ledger: last allocation: %w", err)
+	}
+	rows, err := q.ListAllocationLines(ctx, store.ListAllocationLinesParams{UserID: userID, JournalID: j.ID})
+	if err != nil {
+		return LastAllocation{}, fmt.Errorf("ledger: last allocation: list lines: %w", err)
+	}
+	out.JournalID, out.OccurredAt = j.ID, j.OccurredAt
+	for _, r := range rows {
+		out.Lines = append(out.Lines, AllocationLine{EnvelopeID: r.EnvelopeID, AmountMinor: r.AmountMinor})
+	}
+	return out, nil
 }
