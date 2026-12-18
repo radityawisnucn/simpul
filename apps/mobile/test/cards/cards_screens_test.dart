@@ -712,7 +712,6 @@ void main() {
 
       expect(repo.calls, contains('update:a'));
       expect((await repo.list()).single.name, 'Alfamidi');
-      // Back on the detail page with the new name.
       expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
       expect(find.text('Alfamidi'), findsWidgets);
     });

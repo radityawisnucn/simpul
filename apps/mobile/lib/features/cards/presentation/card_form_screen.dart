@@ -303,10 +303,10 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
                           borderRadius: BorderRadius.circular(10),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(10),
-                            onTap: () => setState(() {
-                              _format = value;
+                            onTap: () {
                               _edited('cardNumber');
-                            }),
+                              setState(() => _format = value);
+                            },
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(minHeight: 44),
                               child: Center(

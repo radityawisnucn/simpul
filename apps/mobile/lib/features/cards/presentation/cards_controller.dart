@@ -61,7 +61,9 @@ class CardsController extends AsyncNotifier<CardsState> {
   }
 
   // The copy is a courtesy: a store that fails must not fail the screen.
+  // A list that lands after the user signed out must not be saved again.
   Future<void> _remember(String user, List<MemberCard> cards) async {
+    if (ref.read(serverUserProvider) != user) return;
     try {
       await ref.read(cardsCacheProvider).write(user, cards);
     } catch (_) {}
@@ -77,8 +79,12 @@ class CardsController extends AsyncNotifier<CardsState> {
 
   /// Load again; the list on screen stays until the answer comes.
   Future<void> refresh() async {
+    final before = state.value;
     final next = await AsyncValue.guard(_load);
-    state = next;
+    final error = next.error;
+    state = before != null && error != null && _unreachable(error)
+        ? AsyncData(CardsState(before.cards, offline: true))
+        : next;
   }
 
   Future<MemberCard> create({

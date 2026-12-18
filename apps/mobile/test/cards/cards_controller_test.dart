@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,6 +131,32 @@ void main() {
         expect(s.container.read(cardsProvider).requireValue.offline, isFalse);
       },
     );
+
+    test('a refresh that fails keeps the list and marks it offline', () async {
+      final s = await _setup(remote: [_card('a')]);
+      await s.container.read(cardsProvider.future);
+      s.repo.failures['list'] = _offline();
+      s.cache.cards = null;
+
+      await s.container.read(cardsProvider.notifier).refresh();
+
+      final state = s.container.read(cardsProvider).requireValue;
+      expect([for (final c in state.cards) c.id], ['a']);
+      expect(state.offline, isTrue);
+    });
+
+    test('a list that arrives after sign-out is not saved', () async {
+      final s = await _setup(remote: [_card('a')]);
+      s.repo.gate = Completer();
+      s.container.read(cardsProvider.future).ignore();
+      await Future<void>.delayed(Duration.zero);
+
+      await s.container.read(sessionControllerProvider.notifier).logout();
+      s.repo.gate!.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(s.cache.cards, isNull);
+    });
 
     test('a refused call (4xx) never shows the saved copy', () async {
       final s = await _setup(
@@ -285,7 +313,6 @@ void main() {
         throwsA(isA<DioException>()),
       );
 
-      // b was already moved on the server when c failed.
       expect(_ids(s.container), [for (final c in await s.repo.list()) c.id]);
     });
 

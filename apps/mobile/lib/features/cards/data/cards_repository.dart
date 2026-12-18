@@ -65,6 +65,7 @@ class ApiCardsRepository implements CardsRepository {
     required Color color,
     String? note,
   }) async {
+    final trimmedNote = note?.trim();
     final response = await _cards.createCard(
       memberCardCreate: api.MemberCardCreate(
         (b) => b
@@ -72,7 +73,9 @@ class ApiCardsRepository implements CardsRepository {
           ..cardNumber = number.trim()
           ..codeFormat = _wireFormat(format)
           ..color = hexOf(color)
-          ..note = note?.trim().isEmpty ?? true ? null : note!.trim(),
+          ..note = trimmedNote == null || trimmedNote.isEmpty
+              ? null
+              : trimmedNote,
       ),
     );
     return memberCardOf(response.data!);
