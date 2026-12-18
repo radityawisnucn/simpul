@@ -129,8 +129,8 @@ func (q *Queries) GetJournal(ctx context.Context, arg GetJournalParams) (Journal
 }
 
 const insertJournal = `-- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, fx_rate)
+VALUES ($1, $2, $3, $4, $5, $6, $7::text::numeric)
 RETURNING id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at
 `
 
@@ -141,6 +141,7 @@ type InsertJournalParams struct {
 	Note       *string
 	ReversalOf *uuid.UUID
 	AmendsID   *uuid.UUID
+	FxRate     *string
 }
 
 func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (JournalEntry, error) {
@@ -151,6 +152,7 @@ func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (J
 		arg.Note,
 		arg.ReversalOf,
 		arg.AmendsID,
+		arg.FxRate,
 	)
 	var i JournalEntry
 	err := row.Scan(
