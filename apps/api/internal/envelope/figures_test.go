@@ -379,8 +379,8 @@ func TestFigures_RequiredIgnoresSavingSpentBeforeToggle(t *testing.T) {
 	}
 }
 
-// BR-29: a void keeps the original's occurred_at, so voiding a saving made before the period or inside
-// it leaves the required figure consistent with what the Budget holds now.
+// BR-29: a void keeps the original's occurred_at, so a void in this period leaves the figure and a void
+// of an earlier period's saving raises it.
 func TestFigures_RequiredAfterVoidingASaving(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
@@ -400,7 +400,7 @@ func TestFigures_RequiredAfterVoidingASaving(t *testing.T) {
 	want := func(label string, v int64) {
 		t.Helper()
 		if got := w.get(t, saving.ID).RequiredPerPeriodMinor; got == nil || *got != v {
-			t.Errorf("%s: required %v, want %d", label, deref(got), v)
+			t.Errorf("%s: required %v, want %d", label, got, v)
 		}
 	}
 
@@ -416,11 +416,4 @@ func TestFigures_RequiredAfterVoidingASaving(t *testing.T) {
 		t.Fatalf("void last period's saving: %v", err)
 	}
 	want("void from an earlier period moves the start total", 300_000)
-}
-
-func deref(p *int64) any {
-	if p == nil {
-		return nil
-	}
-	return *p
 }
