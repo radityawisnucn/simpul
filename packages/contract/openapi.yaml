@@ -1543,7 +1543,7 @@ paths:
       description: |
         `netWorthMinor` adds the balances of the active accounts in the base currency, Wallets and tracking accounts alike; a Wallet that has Pockets holds nothing itself, so its Pockets are counted once. Assets and debts join it with TKT-20. `periodInflowMinor` and `periodOutflowMinor` are INCOME and EXPENSE journals in the income period that holds today (BR-21), by their local date (BR-20), voided journals netted out (BR-24) and an amended journal counted once; transfers, allocations, adjustments and opening balances are no flow (BR-35). `freeFundsTotalMinor` is Free Funds on budgeted, active accounts in the base currency.
 
-        Exchange rates arrive with TKT-19. Until then a journal in another currency is left out of every figure: `foreignCurrencyExcluded` is true and `excludedJournalCount` counts the live journals of the period concerned. `approximated` stays false. `displayCurrency` other than the base currency is 400 VALIDATION_FAILED with code UNSUPPORTED.
+        Exchange rates arrive with TKT-19. Until then a journal in another currency is left out of every figure: `foreignCurrencyExcluded` is true and `excludedJournalCount` counts the live journals of the period concerned. In this summary the flag is also true when an active account in another currency holds money, because net worth leaves it out. `approximated` stays false. `displayCurrency` other than the base currency is 400 VALIDATION_FAILED with code UNSUPPORTED.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
