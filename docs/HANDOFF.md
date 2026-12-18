@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-18, TKT-21 sisi backend di branch `tkt-21-member-cards` (lihat bagian TKT-21 backend); sebelumnya 2026-12-17 (PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
+Terakhir diperbarui: 2026-12-18, TKT-21 sisi backend di branch `tkt-21-member-cards` dan sisi mobile di `tkt-21-member-cards-mobile` (lihat dua bagian TKT-21 di bawah); sebelumnya 2026-12-17 (PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
 
 ## Status
 
@@ -42,11 +42,11 @@ Perlu keputusan owner atau ADR sebelum dibangun:
 
 | Hal | Catatan |
 | --- | --- |
-| QR di kartu member | FR-CRD-01 menyebut QR; butuh encoder sendiri atau paket baru, jadi ADR dulu |
-| Pola desain kartu (Cincin, Gelombang, Kotak, Polos) | Ada di mockup, tidak ada di FR-CRD-01 atau API; hanya di memori |
+| QR di kartu member | FR-CRD-01 menyebut QR; butuh encoder sendiri atau paket baru: ADR-0024 (Proposed) |
+| Pola desain kartu (Cincin, Gelombang, Kotak, Polos) | Ada di mockup, tidak ada di FR-CRD-01 atau API; dilepas dari form di TKT-21 mobile (D-80) |
 | Welcome 4 slide (S02a sampai S02d) | Spec dan ADR-0022 menetapkan welcome satu layar |
 | Spotlight putih di tur (T04, T05) dan tile "Target baru" | Tidak dibangun; target tabungan ikut TKT-18 |
-| Kecerahan layar saat kartu terbuka (FR-CRD-04) | Butuh plugin; teks petunjuk saja |
+| Kecerahan layar saat kartu terbuka (FR-CRD-04) | Selesai di TKT-21 mobile lewat channel native, tanpa plugin |
 
 Ditunda dengan sengaja (hasil review):
 
@@ -54,7 +54,7 @@ Ditunda dengan sengaja (hasil review):
 - FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan; FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
 - BR-41: batas 50 tagihan dan 100 aset belum dipasang (kartu sudah).
 - Aset: belum ada jenis Utang, kurs mata uang kutipan, suku bunga dan tanggal jatuh tempo deposito (TKT-20).
-- Kartu: ubah kartu dan urutan manual (FR-CRD-05).
+- Kartu: ubah kartu dan urutan manual sudah ada di TKT-21 mobile.
 - Tiga controller dalam memori mengulang pola reset sesi dan sampel; satukan saat endpoint pertama datang.
 
 ## TKT-21 backend: kartu member (2026-12-18)
@@ -67,7 +67,20 @@ Branch `tkt-21-member-cards` (belum di-push, belum ada PR). Rencana: `docs/super
 - Konfigurasi baru: `CARD_ENC_KEY` (32 byte, base64) wajib di semua environment; API menolak start bila kosong atau salah. `.env.example` punya nilai lokal; `infra/.env.example` meminta nilai sendiri; staging dan produksi memakai kunci berbeda. Kunci hilang = nomor kartu tersimpan tidak bisa dibuka lagi.
 - Migrasi bernomor 00011 karena 00008 sampai 00010 dipakai branch lain yang belum di-merge. Saat rebase, ganti nomor bila salah satunya masuk lebih dulu.
 - Review baris demi baris oleh owner: `cipher.go` (nonce, AAD), `service.go` (kunci baris user untuk batas BR-41, `LockCard`), `cards.sql`, dan pemetaan error di `httpapi/errors.go`.
-- Belum dikerjakan: seluruh sisi mobile (UI dompet kartu, render kode, cache offline, kecerahan layar FR-CRD-04; QR butuh ADR untuk encoder), rotasi kunci, dan `GET /cards/{id}` bila owner memilih daftar tanpa nomor (D-79 butir 1).
+- Sisi mobile: lihat bagian berikutnya. Belum dikerjakan: rotasi kunci dan `GET /cards/{id}` bila owner memilih daftar tanpa nomor (D-79 butir 1).
+
+## TKT-21 mobile: kartu member (2026-12-18)
+
+Branch `tkt-21-member-cards-mobile`, dari `tkt-21-member-cards` (belum di-push, belum ada PR). Rencana: `docs/superpowers/plans/2026-12-18-tkt-21-member-cards-mobile.md`. Keputusan default: D-80 (menunggu review owner).
+
+- Layar `/cards`, `/cards/new`, `/cards/:id`, `/cards/:id/edit` memakai `GET/POST/PATCH/DELETE /cards` lewat `CardsRepository` (`features/cards/data/`). Daftar, buat, ubah (halaman sendiri), favorit, geser urutan (menu detail, `sortOrder` dinomori ulang), hapus dengan konfirmasi. Loading, error dengan tombol coba lagi, kosong, dan banner "salinan tersimpan" saat offline. `LIMIT_REACHED`, `NOT_FOUND`, dan jaringan putus jadi pesan dengan langkah perbaikan; `VALIDATION_FAILED` tampil di bawah field-nya.
+- Demo sample dan user yang belum onboarded di server memakai `InMemoryCardsRepository` (tanpa panggilan API); user nyata mulai kosong. Titik override tes: `apiCardsRepositoryProvider`, `cardsCacheProvider`, `screenBrightnessProvider`.
+- Kode digambar lokal untuk CODE128, EAN13, CODE39. Kartu QR (dari klien lain) menampilkan nomor dan catatan; QR tidak ditawarkan di form.
+- Salinan offline: `CardsCache`; Android = satu entri `flutter_secure_storage` (terenkripsi Keystore), PWA = tidak menyimpan apa pun. Dihapus saat logout dan hapus akun (`SessionController`). Nomor kartu tidak pernah ke log.
+- Kecerahan (FR-CRD-04): channel `id.simpul.simpul/brightness` di `MainActivity.kt` (kecerahan jendela, tanpa izin, tanpa paket); PWA hanya petunjuk. Kotlin dikompilasi lewat `flutter build apk --debug`, belum dijalankan di perangkat.
+- Pola desain kartu (Cincin, Gelombang, Kotak, Polos) dilepas dari form karena API tidak punya field-nya; pola kini diturunkan dari id kartu. Batas nama 60 dan catatan 140 (API), bukan 40.
+
+Menunggu keputusan owner: ADR-0024 (encoder QR: paket `qr`, tulis sendiri, atau buang QR) dan ADR-0025 (salinan offline PWA: IndexedDB dengan kunci tak-ekstrak, terima tanpa enkripsi, atau tanpa offline PWA; apakah drift tetap dipakai di Android). Belum bisa dilihat berjalan: layar di perangkat atau emulator Android sungguhan (kecerahan, Keystore), dan PWA.
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
