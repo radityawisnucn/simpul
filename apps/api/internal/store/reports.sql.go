@@ -12,6 +12,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countForeignBalances = `-- name: CountForeignBalances :one
+SELECT count(*)::bigint AS accounts FROM accounts a
+WHERE a.user_id = $1 AND a.currency <> $2 AND NOT a.is_archived AND a.balance_minor <> 0
+  AND NOT EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = a.id AND c.user_id = a.user_id AND NOT c.is_archived)
+`
+
+type CountForeignBalancesParams struct {
+	UserID   uuid.UUID
+	Currency string
+}
+
+// Accounts the net worth leaves out for want of a rate: active leaf accounts in another currency that hold money.
+func (q *Queries) CountForeignBalances(ctx context.Context, arg CountForeignBalancesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countForeignBalances, arg.UserID, arg.Currency)
+	var accounts int64
+	err := row.Scan(&accounts)
+	return accounts, err
+}
+
 const countForeignJournals = `-- name: CountForeignJournals :one
 SELECT count(*)::bigint AS journals FROM journal_entries j
 WHERE j.user_id = $1 AND j.type IN ('INCOME', 'EXPENSE') AND j.reversed_at IS NULL
@@ -28,8 +47,7 @@ type CountForeignJournalsParams struct {
 	Currency string
 }
 
-// Live INCOME and EXPENSE journals in the window that have a posting outside the base currency: the ones the
-// figures above leave out. A voided journal or an amended original has reversed_at set and is not counted.
+// Live journals (reversed_at null) with a posting outside the base currency: the ones the flow leaves out.
 func (q *Queries) CountForeignJournals(ctx context.Context, arg CountForeignJournalsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countForeignJournals,
 		arg.UserID,
@@ -44,7 +62,6 @@ func (q *Queries) CountForeignJournals(ctx context.Context, arg CountForeignJour
 }
 
 const listDailyFlow = `-- name: ListDailyFlow :many
-
 SELECT (p.occurred_at AT TIME ZONE $1::text)::date AS day,
   COALESCE(sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'INCOME'), 0)::bigint AS inflow_minor,
   COALESCE(-sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'EXPENSE'), 0)::bigint AS outflow_minor
@@ -72,12 +89,8 @@ type ListDailyFlowRow struct {
 	OutflowMinor int64
 }
 
-// Read-only figures for /reports (FR-RPT-01..02). No query here writes.
-// The window filters the journal, whose occurred_at every posting copies, so ix_journal_user_time narrows the read to the range.
-// BR-35: INCOME and EXPENSE per local day in the user's base currency. A reversal keeps the original
-// occurred_at and counts under its original's type, so a voided journal nets to zero on its own day (BR-24),
-// and an amend chain counts once. Transfers, allocations, adjustments and opening balances never match.
-// Foreign-currency postings are left out until TKT-19 brings rates (D-81).
+// BR-35: INCOME and EXPENSE per local day, base currency only (D-81). A reversal counts under its original's type
+// and date (BR-24). The window bounds j.occurred_at, which postings copy, so ix_journal_user_time serves it.
 func (q *Queries) ListDailyFlow(ctx context.Context, arg ListDailyFlowParams) ([]ListDailyFlowRow, error) {
 	rows, err := q.db.Query(ctx, listDailyFlow,
 		arg.Timezone,
@@ -130,8 +143,7 @@ type ListSpentByKindRow struct {
 	SpentMinor int64
 }
 
-// BR-39: spending of the window by Budget kind. Free Funds, a tracking account (no envelope) and nothing else
-// come back with a NULL kind: "Unassigned".
+// BR-39: a NULL kind is Free Funds or a tracking account: "Unassigned".
 func (q *Queries) ListSpentByKind(ctx context.Context, arg ListSpentByKindParams) ([]ListSpentByKindRow, error) {
 	rows, err := q.db.Query(ctx, listSpentByKind,
 		arg.UserID,
@@ -188,8 +200,7 @@ type SumNetWorthAccountsParams struct {
 	Currency string
 }
 
-// Cash and tracking balances in the base currency. A Wallet with active Pockets holds nothing itself (INV-9), and the
-// NOT EXISTS keeps it that way even if that ever changes, so a Pocket is never counted twice.
+// Leaf accounts only, so a Wallet with active Pockets never counts its Pockets twice.
 func (q *Queries) SumNetWorthAccounts(ctx context.Context, arg SumNetWorthAccountsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, sumNetWorthAccounts, arg.UserID, arg.Currency)
 	var total_minor int64

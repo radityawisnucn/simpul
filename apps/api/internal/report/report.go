@@ -43,7 +43,7 @@ type calendar struct {
 	ratio              [3]int16 // needs, wants, savings
 }
 
-// read runs fn in one read-only REPEATABLE READ transaction, so every figure of a response comes from one snapshot.
+// read runs fn in one read-only REPEATABLE READ transaction: every figure of a response comes from one snapshot.
 func (s *Service) read(ctx context.Context, userID uuid.UUID, fn func(q *store.Queries, cal calendar) error) error {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
@@ -107,10 +107,16 @@ type Summary struct {
 // displayCurrency may only be the base currency until TKT-19; empty means the base currency.
 func (s *Service) Summary(ctx context.Context, userID uuid.UUID, displayCurrency string) (Summary, error) {
 	var out Summary
-	err := s.read(ctx, userID, func(q *store.Queries, cal calendar) error {
-		if displayCurrency != "" && displayCurrency != cal.currency {
-			return &auth.ValidationError{Fields: []auth.FieldError{{Field: "displayCurrency", Code: "UNSUPPORTED"}}}
+	if displayCurrency != "" {
+		u, err := store.New(s.pool).GetUserByID(ctx, userID)
+		if err != nil {
+			return out, fmt.Errorf("report: get user: %w", err)
 		}
+		if displayCurrency != u.BaseCurrency {
+			return out, &auth.ValidationError{Fields: []auth.FieldError{{Field: "displayCurrency", Code: "UNSUPPORTED"}}}
+		}
+	}
+	err := s.read(ctx, userID, func(q *store.Queries, cal calendar) error {
 		out.Currency, out.Period = cal.currency, cal.schedule.Period(cal.today)
 		var err error
 		if out.NetWorthMinor, err = q.SumNetWorthAccounts(ctx, store.SumNetWorthAccountsParams{UserID: userID, Currency: cal.currency}); err != nil {
@@ -127,8 +133,15 @@ func (s *Service) Summary(ctx context.Context, userID uuid.UUID, displayCurrency
 			out.PeriodInflowMinor += d.InflowMinor
 			out.PeriodOutflowMinor += d.OutflowMinor
 		}
-		out.Excluded, err = cal.excluded(ctx, q, userID, out.Period)
-		return err
+		if out.Excluded, err = cal.excluded(ctx, q, userID, out.Period); err != nil {
+			return err
+		}
+		held, err := q.CountForeignBalances(ctx, store.CountForeignBalancesParams{UserID: userID, Currency: cal.currency})
+		if err != nil {
+			return fmt.Errorf("report: foreign balances: %w", err)
+		}
+		out.ForeignCurrencyExcluded = out.ForeignCurrencyExcluded || held > 0
+		return nil
 	})
 	return out, err
 }
@@ -199,7 +212,11 @@ func (s *Service) Cashflow(ctx context.Context, userID uuid.UUID, from, to time.
 			out.Series = append(out.Series, Point{Start: b})
 		}
 		for _, d := range days {
-			p := &out.Series[at[bucketStart(d.Day.Time, granularity)]]
+			i, ok := at[bucketStart(d.Day.Time, granularity)]
+			if !ok {
+				return fmt.Errorf("report: day %s is outside the %s buckets", d.Day.Time.Format(time.DateOnly), granularity)
+			}
+			p := &out.Series[i]
 			p.InflowMinor += d.InflowMinor
 			p.OutflowMinor += d.OutflowMinor
 			p.NetMinor += d.InflowMinor - d.OutflowMinor
@@ -257,7 +274,7 @@ func (s *Service) Ratio(ctx context.Context, userID uuid.UUID) (Ratio, error) {
 		var total int64
 		for _, r := range rows {
 			if r.Kind == nil {
-				out.UnassignedMinor += r.SpentMinor
+				out.UnassignedMinor = max(r.SpentMinor, 0)
 				continue
 			}
 			for i := range out.Kinds {

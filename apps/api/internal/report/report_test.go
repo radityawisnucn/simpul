@@ -54,15 +54,31 @@ func newWorld(t *testing.T) *world {
 	now := at(t, "2026-12-16T10:00:00+07:00")
 	clock := func() time.Time { return now }
 	w := &world{pool: pool, ledger: ledger.NewService(pool, clock), budgets: envelope.NewService(pool, clock), reports: report.NewService(pool, clock)}
+	w.uid = newUser(t, pool)
+	w.account = w.wallet(t, "Utama", "IDR", true)
+	return w
+}
+
+func newUser(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
+	t.Helper()
+	var id uuid.UUID
 	err := pool.QueryRow(context.Background(), `INSERT INTO users
 		(email, password_hash, display_name, is_onboarded, income_frequency, income_anchor, timezone, ratio_needs, ratio_wants, ratio_savings)
 		VALUES ($1, 'x', 'User', true, 'MONTHLY', '2026-12-25', 'Asia/Jakarta', 50, 30, 20) RETURNING id`,
-		fmt.Sprintf("u%s@example.com", uuid.NewString())).Scan(&w.uid)
+		fmt.Sprintf("u%s@example.com", uuid.NewString())).Scan(&id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	w.account = w.wallet(t, "Utama", "IDR", true)
-	return w
+	return id
+}
+
+// another is a second user of the same database, with a funded Wallet.
+func (w *world) another(t *testing.T) *world {
+	t.Helper()
+	b := *w
+	b.uid = newUser(t, w.pool)
+	b.account = b.wallet(t, "Lain", "IDR", true)
+	return &b
 }
 
 func (w *world) wallet(t *testing.T, name, currency string, budgeted bool) uuid.UUID {
@@ -404,5 +420,199 @@ func TestRatio_NoSpendingIsZeroShares(t *testing.T) {
 		if k.SpentMinor != 0 || k.ShareTenths != 0 {
 			t.Errorf("kind = %+v", k)
 		}
+	}
+}
+
+// BR-35: voided income nets out, and transfers, allocations and opening balances are no flow, in summary and cashflow.
+func TestFlow_VoidedIncomeAndNonFlowJournals(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	food := w.budget(t, "Makan", "NEEDS")
+	w.income(t, w.account, 1_000_000, "2026-12-02T09:00:00+07:00")
+	voided := w.income(t, w.account, 500_000, "2026-12-02T10:00:00+07:00")
+	if _, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, voided); err != nil {
+		t.Fatal(err)
+	}
+	tracking := w.wallet(t, "Bursa", "IDR", false)
+	if _, err := w.ledger.AccountTransfer(ctx, w.uid, idempotency.Key{}, ledger.AccountTransferInput{
+		FromAccountID: w.account, ToAccountID: tracking, AmountMinor: 200_000, OccurredAt: at(t, "2026-12-02T11:00:00+07:00")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.ledger.AllocateJournal(ctx, w.uid, idempotency.Key{}, ledger.AllocateInput{
+		AccountID: w.account, OccurredAt: at(t, "2026-12-02T12:00:00+07:00"), Lines: []ledger.AllocationLine{{EnvelopeID: food, AmountMinor: 100_000}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := account.NewService(w.pool).Create(ctx, w.uid, account.CreateInput{
+		Name: "Baru", Type: "BANK", InstitutionName: "BCA", Currency: "IDR", IsBudgeted: ptr(true), OpeningBalanceMinor: 300_000}); err != nil {
+		t.Fatal(err)
+	}
+
+	if s := w.summary(t); s.PeriodInflowMinor != 1_000_000 || s.PeriodOutflowMinor != 0 {
+		t.Errorf("summary = %d in, %d out, want 1000000 in, 0 out", s.PeriodInflowMinor, s.PeriodOutflowMinor)
+	}
+	cf, err := w.reports.Cashflow(ctx, w.uid, day(t, "2026-11-25"), day(t, "2026-12-24"), "month")
+	if err != nil || len(cf.Series) != 2 {
+		t.Fatalf("cashflow = %+v %v", cf, err)
+	}
+	// 25 to 30 November hold nothing; December holds the income.
+	if cf.Series[0].InflowMinor != 0 || cf.Series[1].InflowMinor != 1_000_000 || cf.Series[1].OutflowMinor != 0 {
+		t.Errorf("series = %+v", cf.Series)
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// An amend is a reversal and a new journal: cashflow and ratio count the new amount once.
+func TestAmend_CountsOnceInCashflowAndRatio(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	food := w.budget(t, "Makan", "NEEDS")
+	w.income(t, w.account, 1_000_000, "2026-12-01T09:00:00+07:00")
+	w.move(t, food, 500_000, "2026-12-01T10:00:00+07:00")
+	id := w.spend(t, w.account, food, 100_000, "2026-12-05T12:00:00+07:00")
+	if _, err := w.ledger.Amend(ctx, w.uid, idempotency.Key{}, id, ledger.AmendInput{
+		AccountID: &w.account, EnvelopeID: &food, AmountMinor: 150_000, OccurredAt: at(t, "2026-12-06T12:00:00+07:00")}); err != nil {
+		t.Fatal(err)
+	}
+	cf, err := w.reports.Cashflow(ctx, w.uid, day(t, "2026-12-05"), day(t, "2026-12-06"), "day")
+	if err != nil || cf.Series[0].OutflowMinor != 0 || cf.Series[1].OutflowMinor != 150_000 {
+		t.Fatalf("cashflow = %+v %v", cf.Series, err)
+	}
+	r, err := w.reports.Ratio(ctx, w.uid)
+	if err != nil || r.Kinds[0].SpentMinor != 150_000 || r.Kinds[0].ShareTenths != 1000 {
+		t.Fatalf("ratio = %+v %v", r.Kinds, err)
+	}
+}
+
+// D-81: a USD journal and a USD balance are flagged in every report that leaves them out.
+func TestForeignFlag_AllReports(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	usd := w.wallet(t, "Dollar", "USD", false)
+	w.income(t, usd, 5_000, "2026-12-02T09:00:00+07:00")
+	w.spend(t, usd, uuid.Nil, 100, "2026-12-03T09:00:00+07:00")
+
+	cf, err := w.reports.Cashflow(ctx, w.uid, day(t, "2026-12-01"), day(t, "2026-12-05"), "day")
+	if err != nil || !cf.ForeignCurrencyExcluded || cf.ExcludedJournalCount != 2 {
+		t.Errorf("cashflow = %v %d %v", cf.ForeignCurrencyExcluded, cf.ExcludedJournalCount, err)
+	}
+	r, err := w.reports.Ratio(ctx, w.uid)
+	if err != nil || !r.ForeignCurrencyExcluded || r.ExcludedJournalCount != 2 || r.UnassignedMinor != 0 {
+		t.Errorf("ratio = %v %d %d %v", r.ForeignCurrencyExcluded, r.ExcludedJournalCount, r.UnassignedMinor, err)
+	}
+	// Outside the range the journals are not counted.
+	cf, err = w.reports.Cashflow(ctx, w.uid, day(t, "2026-12-10"), day(t, "2026-12-12"), "day")
+	if err != nil || cf.ForeignCurrencyExcluded || cf.ExcludedJournalCount != 0 {
+		t.Errorf("cashflow elsewhere = %v %d %v", cf.ForeignCurrencyExcluded, cf.ExcludedJournalCount, err)
+	}
+}
+
+// A foreign account holding money is dropped from net worth, so the summary flags it even with no foreign journal in the period.
+func TestSummary_ForeignBalanceWithoutJournalsIsFlagged(t *testing.T) {
+	w := newWorld(t)
+	if _, err := account.NewService(w.pool).Create(context.Background(), w.uid, account.CreateInput{
+		Name: "Dollar", Type: "BANK", InstitutionName: "BCA", Currency: "USD", IsBudgeted: ptr(false), OpeningBalanceMinor: 5_000}); err != nil {
+		t.Fatal(err)
+	}
+	s := w.summary(t)
+	if !s.ForeignCurrencyExcluded || s.ExcludedJournalCount != 0 || s.NetWorthMinor != 0 {
+		t.Errorf("summary = %+v", s)
+	}
+	if empty := newWorld(t).summary(t); empty.ForeignCurrencyExcluded {
+		t.Error("an empty USD wallet or none must not set the flag")
+	}
+}
+
+// A reversal dated in the period for an expense of an earlier one nets a kind below zero; it counts as zero.
+func TestRatio_NegativeNetCountsAsZero(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	food := w.budget(t, "Makan", "NEEDS")
+	w.income(t, w.account, 1_000_000, "2026-11-01T09:00:00+07:00")
+	w.move(t, food, 500_000, "2026-11-01T10:00:00+07:00")
+	old := w.spend(t, w.account, food, 100_000, "2026-11-02T12:00:00+07:00")
+	oldFree := w.spend(t, w.account, uuid.Nil, 50_000, "2026-11-02T12:00:00+07:00")
+	for _, c := range []struct {
+		orig uuid.UUID
+		env  *uuid.UUID
+		amt  int64
+	}{{old, &food, 100_000}, {oldFree, nil, 50_000}} {
+		var rev uuid.UUID
+		if err := w.pool.QueryRow(ctx, `INSERT INTO journal_entries (user_id, type, occurred_at, reversal_of)
+			VALUES ($1, 'REVERSAL', $2, $3) RETURNING id`, w.uid, at(t, "2026-12-02T09:00:00+07:00"), c.orig).Scan(&rev); err != nil {
+			t.Fatal(err)
+		}
+		env := c.env
+		if env == nil {
+			ff := w.freeFunds(t)
+			env = &ff
+		}
+		if _, err := w.pool.Exec(ctx, `INSERT INTO postings (journal_id, user_id, account_id, envelope_id, amount_minor, currency, occurred_at)
+			VALUES ($1, $2, $3, $4, $5, 'IDR', $6)`, rev, w.uid, w.account, env, c.amt, at(t, "2026-12-02T09:00:00+07:00")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, err := w.reports.Ratio(ctx, w.uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Kinds[0].SpentMinor != 0 || r.Kinds[0].ShareTenths != 0 || r.UnassignedMinor != 0 {
+		t.Errorf("ratio = %+v unassigned %d", r.Kinds, r.UnassignedMinor)
+	}
+}
+
+// BR-20 with a timezone behind UTC: 04:30Z on 25 Nov is still 24 Nov in New York, 05:30Z is the 25th.
+func TestSummary_TimezoneBehindUTC(t *testing.T) {
+	w := newWorld(t)
+	if _, err := w.pool.Exec(context.Background(), `UPDATE users SET timezone = 'America/New_York' WHERE id = $1`, w.uid); err != nil {
+		t.Fatal(err)
+	}
+	w.income(t, w.account, 700_000, "2026-11-25T04:30:00Z")
+	w.income(t, w.account, 30_000, "2026-11-25T05:30:00Z")
+	s := w.summary(t)
+	if s.Period.Start != day(t, "2026-11-25") || s.PeriodInflowMinor != 30_000 {
+		t.Errorf("summary = %v %d, want the period from 25 Nov and 30000 inflow", s.Period, s.PeriodInflowMinor)
+	}
+	cf, err := w.reports.Cashflow(context.Background(), w.uid, day(t, "2026-11-24"), day(t, "2026-11-25"), "day")
+	if err != nil || cf.Series[0].InflowMinor != 700_000 || cf.Series[1].InflowMinor != 30_000 {
+		t.Errorf("cashflow = %+v %v", cf.Series, err)
+	}
+}
+
+// Every endpoint reads the user's own journals only.
+func TestUserIsolation(t *testing.T) {
+	a := newWorld(t)
+	ctx := context.Background()
+	b := a.another(t)
+	food := b.budget(t, "Makan", "WANTS")
+	b.income(t, b.account, 9_000_000, "2026-12-02T09:00:00+07:00")
+	b.move(t, food, 1_000_000, "2026-12-02T10:00:00+07:00")
+	b.spend(t, b.account, food, 400_000, "2026-12-03T09:00:00+07:00")
+	b.spend(t, b.account, uuid.Nil, 70_000, "2026-12-03T09:00:00+07:00")
+	usd := b.wallet(t, "Dollar", "USD", false)
+	b.income(t, usd, 100, "2026-12-03T09:00:00+07:00")
+
+	if s := a.summary(t); s.NetWorthMinor != 0 || s.PeriodInflowMinor != 0 || s.PeriodOutflowMinor != 0 || s.FreeFundsTotalMinor != 0 || s.ForeignCurrencyExcluded {
+		t.Errorf("A summary = %+v", s)
+	}
+	cf, err := a.reports.Cashflow(ctx, a.uid, day(t, "2026-12-01"), day(t, "2026-12-05"), "day")
+	if err != nil || cf.ForeignCurrencyExcluded {
+		t.Fatal(err)
+	}
+	for _, p := range cf.Series {
+		if p.InflowMinor != 0 || p.OutflowMinor != 0 {
+			t.Errorf("A cashflow = %+v", p)
+		}
+	}
+	r, err := a.reports.Ratio(ctx, a.uid)
+	if err != nil || r.UnassignedMinor != 0 || r.Kinds[1].SpentMinor != 0 || r.ForeignCurrencyExcluded {
+		t.Errorf("A ratio = %+v %v", r, err)
+	}
+	// B sees its own.
+	if s := b.summary(t); s.PeriodInflowMinor != 9_000_000 || s.PeriodOutflowMinor != 470_000 || !s.ForeignCurrencyExcluded {
+		t.Errorf("B summary = %+v", s)
+	}
+	if r, _ := b.reports.Ratio(ctx, b.uid); r.Kinds[1].SpentMinor != 400_000 || r.UnassignedMinor != 70_000 {
+		t.Errorf("B ratio = %+v", r)
 	}
 }

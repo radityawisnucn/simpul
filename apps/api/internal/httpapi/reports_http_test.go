@@ -1,11 +1,28 @@
 package httpapi_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"testing"
 	"time"
 )
+
+// midday puts the user in the fixed-offset zone where it is about noon now, so a DAILY period cannot change
+// between the journal and the request, whatever time the test runs.
+func midday(t *testing.T, e *authEnv, u acctUser) {
+	t.Helper()
+	offset := time.Now().UTC().Hour() - 12 // local = UTC - offset; Etc/GMT+N is N hours behind UTC
+	zone := "Etc/GMT"
+	if offset > 0 {
+		zone += fmt.Sprintf("+%d", offset)
+	} else if offset < 0 {
+		zone += fmt.Sprintf("-%d", -offset)
+	}
+	if _, err := e.pool.Exec(context.Background(), `UPDATE users SET timezone = $2 WHERE id = $1`, u.id, zone); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestReportsHTTP_RequireAuthAndOnboarding(t *testing.T) {
 	e := newAuthEnv(t, true)
@@ -18,8 +35,10 @@ func TestReportsHTTP_RequireAuthAndOnboarding(t *testing.T) {
 func TestReportsHTTP_Summary(t *testing.T) {
 	e := newAuthEnv(t, true)
 	u, other := onboardedUser(t, e, "a@mail.com"), onboardedUser(t, e, "b@mail.com")
+	midday(t, e, u)
 	acc := fundedWallet(t, e, u, 50_000)
-	fundedWallet(t, e, other, 9_000_000)
+	otherAcc := fundedWallet(t, e, other, 9_000_000)
+	postJournal(t, e, other, "/journals/income", fmt.Sprintf(`{"accountId":%q,"amountMinor":4000,"occurredAt":%q}`, otherAcc, time.Now().UTC().Format(time.RFC3339)))
 	postJournal(t, e, u, "/journals/income", fmt.Sprintf(`{"accountId":%q,"amountMinor":7000,"occurredAt":%q}`, acc, time.Now().UTC().Format(time.RFC3339)))
 
 	s := decode(t, u.call(e, http.MethodGet, "/reports/summary", ""))
@@ -35,6 +54,20 @@ func TestReportsHTTP_Summary(t *testing.T) {
 	}
 	p := wantProblem(t, u.call(e, http.MethodGet, "/reports/summary?displayCurrency=USD", ""), http.StatusBadRequest, "VALIDATION_FAILED")
 	wantFieldError(t, p, "displayCurrency", "UNSUPPORTED")
+
+	// The other user's own figures, and nothing of ours in them.
+	o := decode(t, other.call(e, http.MethodGet, "/reports/summary", ""))
+	if o["netWorthMinor"] != float64(9_004_000) || o["periodInflowMinor"] != float64(4_000) {
+		t.Errorf("other summary = %v", o)
+	}
+	today := time.Now().UTC().Format(time.DateOnly)
+	oc := decode(t, other.call(e, http.MethodGet, "/reports/cashflow?from="+today+"&to="+today+"&granularity=day", ""))
+	if len(oc["series"].([]any)) != 1 {
+		t.Errorf("other cashflow = %v", oc)
+	}
+	if r := decode(t, other.call(e, http.MethodGet, "/reports/ratio", "")); r["unassignedMinor"] != float64(0) {
+		t.Errorf("other ratio = %v", r)
+	}
 }
 
 func TestReportsHTTP_Cashflow(t *testing.T) {
@@ -65,6 +98,7 @@ func TestReportsHTTP_Cashflow(t *testing.T) {
 func TestReportsHTTP_Ratio(t *testing.T) {
 	e := newAuthEnv(t, true)
 	u := onboardedUser(t, e, "a@mail.com")
+	midday(t, e, u)
 	acc := fundedWallet(t, e, u, 100_000)
 	food := newBudget(t, e, u, "Makan")
 	// The opening balance is no income; spending from a Budget needs money in its cell.

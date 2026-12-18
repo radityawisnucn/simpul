@@ -1,10 +1,5 @@
--- Read-only figures for /reports (FR-RPT-01..02). No query here writes.
-
--- The window filters the journal, whose occurred_at every posting copies, so ix_journal_user_time narrows the read to the range.
--- BR-35: INCOME and EXPENSE per local day in the user's base currency. A reversal keeps the original
--- occurred_at and counts under its original's type, so a voided journal nets to zero on its own day (BR-24),
--- and an amend chain counts once. Transfers, allocations, adjustments and opening balances never match.
--- Foreign-currency postings are left out until TKT-19 brings rates (D-81).
+-- BR-35: INCOME and EXPENSE per local day, base currency only (D-81). A reversal counts under its original's type
+-- and date (BR-24). The window bounds j.occurred_at, which postings copy, so ix_journal_user_time serves it.
 -- name: ListDailyFlow :many
 SELECT (p.occurred_at AT TIME ZONE sqlc.arg('timezone')::text)::date AS day,
   COALESCE(sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'INCOME'), 0)::bigint AS inflow_minor,
@@ -18,8 +13,7 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::tex
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
 GROUP BY 1;
 
--- Live INCOME and EXPENSE journals in the window that have a posting outside the base currency: the ones the
--- figures above leave out. A voided journal or an amended original has reversed_at set and is not counted.
+-- Live journals (reversed_at null) with a posting outside the base currency: the ones the flow leaves out.
 -- name: CountForeignJournals :one
 SELECT count(*)::bigint AS journals FROM journal_entries j
 WHERE j.user_id = sqlc.arg('user_id') AND j.type IN ('INCOME', 'EXPENSE') AND j.reversed_at IS NULL
@@ -27,8 +21,7 @@ WHERE j.user_id = sqlc.arg('user_id') AND j.type IN ('INCOME', 'EXPENSE') AND j.
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND EXISTS (SELECT 1 FROM postings p WHERE p.journal_id = j.id AND p.user_id = j.user_id AND p.currency <> sqlc.arg('currency')::text);
 
--- Cash and tracking balances in the base currency. A Wallet with active Pockets holds nothing itself (INV-9), and the
--- NOT EXISTS keeps it that way even if that ever changes, so a Pocket is never counted twice.
+-- Leaf accounts only, so a Wallet with active Pockets never counts its Pockets twice.
 -- name: SumNetWorthAccounts :one
 SELECT COALESCE(sum(a.balance_minor), 0)::bigint AS total_minor FROM accounts a
 WHERE a.user_id = $1 AND a.currency = $2 AND NOT a.is_archived
@@ -40,8 +33,7 @@ JOIN envelopes e ON e.id = c.envelope_id AND e.user_id = c.user_id
 JOIN accounts a ON a.id = c.account_id AND a.user_id = c.user_id
 WHERE c.user_id = $1 AND e.is_system AND a.currency = $2 AND a.is_budgeted AND NOT a.is_archived;
 
--- BR-39: spending of the window by Budget kind. Free Funds, a tracking account (no envelope) and nothing else
--- come back with a NULL kind: "Unassigned".
+-- BR-39: a NULL kind is Free Funds or a tracking account: "Unassigned".
 -- name: ListSpentByKind :many
 SELECT e.kind AS kind, (-sum(p.amount_minor))::bigint AS spent_minor
 FROM postings p
@@ -53,3 +45,9 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::tex
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND COALESCE(o.type, j.type) = 'EXPENSE'
 GROUP BY 1;
+
+-- Accounts the net worth leaves out for want of a rate: active leaf accounts in another currency that hold money.
+-- name: CountForeignBalances :one
+SELECT count(*)::bigint AS accounts FROM accounts a
+WHERE a.user_id = $1 AND a.currency <> $2 AND NOT a.is_archived AND a.balance_minor <> 0
+  AND NOT EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = a.id AND c.user_id = a.user_id AND NOT c.is_archived);

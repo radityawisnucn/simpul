@@ -21,6 +21,11 @@ func toReportPeriod(w budget.Window) ReportPeriod {
 	return ReportPeriod{Start: openapi_types.Date{Time: w.Start}, End: openapi_types.Date{Time: w.End}}
 }
 
+// excludedOf maps the shared fields of the three report bodies. Nothing is approximated before TKT-19.
+func excludedOf(e report.Excluded) (approximated, foreign bool, count int) {
+	return false, e.ForeignCurrencyExcluded, e.ExcludedJournalCount
+}
+
 func (s *server) GetReportSummary(ctx context.Context, req GetReportSummaryRequestObject) (GetReportSummaryResponseObject, error) {
 	var display string
 	if req.Params.DisplayCurrency != nil {
@@ -30,8 +35,9 @@ func (s *server) GetReportSummary(ctx context.Context, req GetReportSummaryReque
 	if err != nil {
 		return nil, err
 	}
+	approximated, foreign, excluded := excludedOf(r.Excluded)
 	return GetReportSummary200JSONResponse{Body: ReportSummary{
-		Approximated: false, ForeignCurrencyExcluded: r.ForeignCurrencyExcluded, ExcludedJournalCount: r.ExcludedJournalCount,
+		Approximated: approximated, ForeignCurrencyExcluded: foreign, ExcludedJournalCount: excluded,
 		Currency: Currency(r.Currency), Period: toReportPeriod(r.Period),
 		NetWorthMinor: r.NetWorthMinor, PeriodInflowMinor: r.PeriodInflowMinor, PeriodOutflowMinor: r.PeriodOutflowMinor,
 		FreeFundsTotalMinor: r.FreeFundsTotalMinor,
@@ -48,8 +54,9 @@ func (s *server) GetReportCashflow(ctx context.Context, req GetReportCashflowReq
 	for i, pt := range r.Series {
 		series[i] = ReportCashflowPoint{Start: openapi_types.Date{Time: pt.Start}, InflowMinor: pt.InflowMinor, OutflowMinor: pt.OutflowMinor, NetMinor: pt.NetMinor}
 	}
+	approximated, foreign, excluded := excludedOf(r.Excluded)
 	return GetReportCashflow200JSONResponse{Body: ReportCashflow{
-		Approximated: false, ForeignCurrencyExcluded: r.ForeignCurrencyExcluded, ExcludedJournalCount: r.ExcludedJournalCount,
+		Approximated: approximated, ForeignCurrencyExcluded: foreign, ExcludedJournalCount: excluded,
 		Currency: Currency(r.Currency), Granularity: ReportCashflowGranularity(r.Granularity),
 		From: openapi_types.Date{Time: r.From}, To: openapi_types.Date{Time: r.To}, Series: series,
 	}}, nil
@@ -64,8 +71,9 @@ func (s *server) GetReportRatio(ctx context.Context, _ GetReportRatioRequestObje
 	for i, k := range r.Kinds {
 		kinds[i] = ReportRatioKind{Kind: ReportRatioKindKind(k.Kind), SpentMinor: k.SpentMinor, ShareTenths: k.ShareTenths, TargetPercent: k.TargetPercent}
 	}
+	approximated, foreign, excluded := excludedOf(r.Excluded)
 	return GetReportRatio200JSONResponse{Body: ReportRatio{
-		Approximated: false, ForeignCurrencyExcluded: r.ForeignCurrencyExcluded, ExcludedJournalCount: r.ExcludedJournalCount,
+		Approximated: approximated, ForeignCurrencyExcluded: foreign, ExcludedJournalCount: excluded,
 		Currency: Currency(r.Currency), Period: toReportPeriod(r.Period),
 		Kinds: kinds, UnassignedMinor: r.UnassignedMinor,
 	}}, nil
