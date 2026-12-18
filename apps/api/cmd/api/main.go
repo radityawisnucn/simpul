@@ -18,6 +18,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
@@ -39,6 +40,10 @@ func main() {
 
 func run() error {
 	cfg, err := config.Load(os.Getenv)
+	if err != nil {
+		return err
+	}
+	cardCipher, err := card.NewCipher(cfg.CardEncKey)
 	if err != nil {
 		return err
 	}
@@ -97,7 +102,7 @@ func run() error {
 	})
 
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Auth: authSvc, Accounts: account.NewService(pool), Catalog: catalog.Source{}, Envelopes: envelope.NewService(pool, time.Now), Journals: ledger.NewService(pool, time.Now), Onboarding: onboarding.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
+		Auth: authSvc, Accounts: account.NewService(pool), Cards: card.NewService(pool, cardCipher), Catalog: catalog.Source{}, Envelopes: envelope.NewService(pool, time.Now), Journals: ledger.NewService(pool, time.Now), Onboarding: onboarding.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}))

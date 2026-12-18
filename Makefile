@@ -34,7 +34,7 @@ infra-test: ## Smoke-test the api image and compose stack, shellcheck the script
 	docker run --rm -v "$(CURDIR)":/mnt -w /mnt koalaman/shellcheck:v0.10.0 infra/test/*.sh
 
 stack-up: ## Run the production-like stack locally (api on 127.0.0.1:18080)
-	@test -f infra/.env || { cp infra/.env.example infra/.env; echo "created infra/.env: set POSTGRES_PASSWORD and JWT_SECRET"; }
+	@test -f infra/.env || { cp infra/.env.example infra/.env; echo "created infra/.env: set POSTGRES_PASSWORD, JWT_SECRET and CARD_ENC_KEY"; }
 	docker build -q -t simpul-api:local apps/api
 	$(COMPOSE_LOCAL) up -d --wait
 	@# The api has no compose healthcheck (distroless has no curl), so --wait only means "running".

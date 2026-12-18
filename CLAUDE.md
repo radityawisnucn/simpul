@@ -20,7 +20,7 @@ UI follows the FigCraft mockups (ADR-0022, D-74): tokens from `docs/design/color
 - generate: `make generate` (oapi-codegen, sqlc, dart client)
 - mobile: `cd apps/mobile && flutter analyze && flutter test && flutter run`
 - web: `flutter build web --release`, serve `build/web` on port 5050 (APP_ORIGIN; macOS AirPlay owns 5000)
-- stack: `make stack-up` / `make stack-down` (api image + Postgres from `infra/docker-compose.yml`, api on 127.0.0.1:18080; set POSTGRES_PASSWORD and JWT_SECRET in `infra/.env`); `make infra-test` smoke-tests the image
+- stack: `make stack-up` / `make stack-down` (api image + Postgres from `infra/docker-compose.yml`, api on 127.0.0.1:18080; set POSTGRES_PASSWORD, JWT_SECRET and CARD_ENC_KEY in `infra/.env`); `make infra-test` smoke-tests the image
 - all: `make lint test` from the root
 
 ## Hard rules

@@ -20,6 +20,7 @@ type Deps struct {
 	Ready        func(context.Context) error
 	Auth         AuthService
 	Accounts     AccountService
+	Cards        CardService
 	Catalog      CatalogSource
 	Envelopes    EnvelopeService
 	Journals     JournalService

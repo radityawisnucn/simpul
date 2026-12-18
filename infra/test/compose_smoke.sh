@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # Compose prefers shell variables over --env-file; only smoke.env may configure this run.
-unset API_IMAGE API_TAG API_HOST_PORT APP_ENV APP_ORIGIN LOG_LEVEL POSTGRES_PASSWORD JWT_SECRET
+unset API_IMAGE API_TAG API_HOST_PORT APP_ENV APP_ORIGIN LOG_LEVEL POSTGRES_PASSWORD JWT_SECRET CARD_ENC_KEY
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 compose=(docker compose -f "$root/infra/docker-compose.yml" -p simpul-smoke --env-file "$root/infra/test/smoke.env")

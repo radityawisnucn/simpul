@@ -205,3 +205,23 @@ func TestPurgeExpired_RemovesJournalsPostingsAndKeys(t *testing.T) {
 		}
 	}
 }
+
+// The cascade must also take cards: soft-deleted ones too, or the purge would stall on a foreign key.
+func TestPurgeExpired_RemovesCards(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	t0 := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	sess, err := newService(pool, t0).StartDemo(ctx, auth.ClientWeb, "ua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO member_cards (user_id, name, card_number_enc, card_number_last4, deleted_at)
+		VALUES ($1, 'a', '\x01', '1234', NULL), ($1, 'b', '\x01', '5678', now())`, sess.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	mustPurge(t, pool, t0.Add(24*time.Hour), 1)
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM member_cards WHERE user_id = $1`, sess.User.ID).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("cards left after purge: n=%d err=%v", n, err)
+	}
+}
