@@ -308,8 +308,10 @@ type ListNetSinceRow struct {
 	NetMinor   int64
 }
 
-// BR-29: net movement per Budget since a local day. No account filter on purpose: money moved
-// out of an archived account still counts (archiving requires zero cells).
+// BR-29: net movement per Budget since a local day. No account filter on purpose: the start-of-period
+// total counts every account that was budgeted then. An account archived or toggled to tracking since
+// has zero cells, so its past postings net against the account that received the money; filtering
+// them out would make a plain move between accounts look like new saving.
 func (q *Queries) ListNetSince(ctx context.Context, arg ListNetSinceParams) ([]ListNetSinceRow, error) {
 	rows, err := q.db.Query(ctx, listNetSince,
 		arg.UserID,
