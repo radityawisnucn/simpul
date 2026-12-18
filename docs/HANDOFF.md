@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-18 (TKT-15 sisi backend di branch `tkt-15-allocate-income`, TKT-16 sisi backend di `tkt-16-bills-recurring` yang ditumpuk di atasnya; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
+Terakhir diperbarui: 2026-12-18 (TKT-15 sisi backend di branch `tkt-15-allocate-income`, TKT-16 sisi backend di `tkt-16-bills-recurring` yang ditumpuk di atasnya, TKT-18 audit di `tkt-18-savings-targets` di atas TKT-16; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
 
 ## Status
 
