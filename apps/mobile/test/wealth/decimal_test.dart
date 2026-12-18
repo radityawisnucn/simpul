@@ -43,6 +43,36 @@ void main() {
     expect(valueMinor('0', '5', 0), 0);
   });
 
+  test('valueFits refuses a value past the ledger ceiling', () {
+    expect(valueFits('200', '9700', 0), isTrue);
+    expect(valueFits('1', '999999999999', 0), isTrue);
+    expect(valueFits('1', '1000000000000', 0), isFalse);
+    expect(valueFits('2', '999999999999', 0), isFalse);
+    // 10^24 x 10^20 would wrap a 64-bit integer; it must still be refused.
+    expect(
+      valueFits('9999999999999999.99999999', '9999999999999999.9999', 2),
+      isFalse,
+    );
+  });
+
+  test('parsePrice reads grouping and decimal marks per currency', () {
+    expect(parsePrice('9700', 'IDR'), '9700');
+    expect(parsePrice('9.700', 'IDR'), '9700');
+    expect(parsePrice('1.250.000', 'IDR'), '1250000');
+    expect(parsePrice('0.125', 'IDR'), '0.125');
+    expect(parsePrice('1,5', 'IDR'), '1.5');
+    expect(parsePrice('190.25', 'USD'), '190.25');
+    expect(parsePrice('190,25', 'USD'), '190.25');
+    expect(parsePrice('1.234,5', 'USD'), '1234.5');
+    expect(parsePrice('1,234.5', 'USD'), '1234.5');
+    expect(parsePrice('0.1234', 'USD'), '0.1234');
+    expect(parsePrice('1.23456', 'USD'), isNull);
+    expect(parsePrice('', 'IDR'), isNull);
+    expect(parsePrice('abc', 'IDR'), isNull);
+    expect(parsePrice('0', 'IDR'), isNull);
+    expect(parsePrice('0,00', 'USD'), isNull);
+  });
+
   test('tenths reads a percent with one decimal', () {
     expect(tenths('12.8'), 128);
     expect(tenths('-4.3'), -43);

@@ -6,11 +6,7 @@ final _plain = RegExp(r'^(\d*)(?:[.,](\d+))?$');
 
 /// [text] as a normalised decimal string ("2,50" is "2.5"), or null when it is
 /// empty, negative, not a number, or longer than the API accepts.
-String? parseDecimal(
-  String text, {
-  int maxFraction = 8,
-  int maxInteger = 16,
-}) {
+String? parseDecimal(String text, {int maxFraction = 8, int maxInteger = 16}) {
   final m = _plain.firstMatch(text.trim());
   if (m == null) return null;
   final whole = m[1]!.replaceFirst(RegExp(r'^0+(?=\d)'), '');
@@ -56,12 +52,48 @@ BigInt _divHalfEven(BigInt n, BigInt d) {
   return q;
 }
 
-/// `round_half_even(quantity x price x 10^exponent)` in minor units (BR-30).
-int valueMinor(String quantity, String price, int exponent) {
+BigInt _valueBig(String quantity, String price, int exponent) {
   final (q, qs) = _scaled(quantity);
   final (p, ps) = _scaled(price);
   final scaled = q * p * BigInt.from(10).pow(exponent);
-  return _divHalfEven(scaled, BigInt.from(10).pow(qs + ps)).toInt();
+  return _divHalfEven(scaled, BigInt.from(10).pow(qs + ps));
+}
+
+/// The ledger ceiling for one amount (999,999,999,999 minor units).
+final _ceiling = BigInt.parse('999999999999');
+
+/// `round_half_even(quantity x price x 10^exponent)` in minor units (BR-30).
+/// Check [valueFits] first: a value past the ceiling is not an `int`.
+int valueMinor(String quantity, String price, int exponent) =>
+    _valueBig(quantity, price, exponent).toInt();
+
+/// False when the value would pass the ledger ceiling, which the API answers
+/// with 400 `INVALID`.
+bool valueFits(String quantity, String price, int exponent) =>
+    _valueBig(quantity, price, exponent) <= _ceiling;
+
+/// A price above zero from what the user typed, as a decimal string with up
+/// to four decimals; null when it is none. Marks: with both kinds the last one
+/// is the decimal mark; one mark repeated is grouping; a single mark is
+/// grouping only when exactly three digits follow it on a rupiah price (and
+/// the part before it is not 0), else it is the decimal mark.
+String? parsePrice(String text, String currency) {
+  var t = text.trim().replaceAll(RegExp(r'\s'), '');
+  final point = t.contains('.'), comma = t.contains(',');
+  if (point && comma) {
+    final decimal = t.lastIndexOf('.') > t.lastIndexOf(',') ? '.' : ',';
+    final group = decimal == '.' ? ',' : '.';
+    t = t.replaceAll(group, '').replaceAll(decimal, '.');
+  } else if (point || comma) {
+    final mark = point ? '.' : ',';
+    final parts = t.split(mark);
+    final grouping =
+        parts.length > 2 ||
+        (currency != 'USD' && parts.last.length == 3 && parts.first != '0');
+    t = grouping ? parts.join() : parts.join('.');
+  }
+  final value = parseDecimal(t, maxFraction: 4);
+  return value == null || value == '0' ? null : value;
 }
 
 /// [pnlMinor] over [costMinor] in tenths of a percent, half to even; null
@@ -81,6 +113,10 @@ int tenths(String pct) {
   final value = int.parse('${parts[0]}$first');
   return negative ? -value : value;
 }
+
+/// [tenths] of a percent as the API writes it: 32 is "3.2", -5 is "-0.5".
+String tenthsText(int tenths) =>
+    '${tenths < 0 ? '-' : ''}${tenths.abs() ~/ 10}.${tenths.abs() % 10}';
 
 String _group(String digits, String mark) {
   final out = StringBuffer();
