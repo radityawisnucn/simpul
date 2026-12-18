@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
@@ -48,6 +49,7 @@ type EntryInput struct {
 	AmountMinor int64
 	OccurredAt  time.Time
 	Note        *string
+	CategoryID  *uuid.UUID // INCOME or EXPENSE category (BR-10); an expense on a Budget defaults to the Budget's
 }
 
 type Posting struct {
@@ -113,7 +115,11 @@ func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.K
 		if err != nil {
 			return Result{}, err
 		}
-		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: typ, OccurredAt: in.OccurredAt, Note: in.Note})
+		cat, err := entryCategory(ctx, q, userID, typ, in.CategoryID, lines[0].envelopeID)
+		if err != nil {
+			return Result{}, err
+		}
+		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: typ, OccurredAt: in.OccurredAt, Note: in.Note, CategoryID: cat})
 		if err != nil {
 			return Result{}, err
 		}
@@ -131,6 +137,22 @@ func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.K
 		return Result{}, fmt.Errorf("ledger: %s: %w", strings.ToLower(typ), err)
 	}
 	return res, nil
+}
+
+// entryCategory applies BR-10: the requested category must be of the journal's type, and an expense
+// without one takes the default category of its Budget.
+func entryCategory(ctx context.Context, q *store.Queries, userID uuid.UUID, typ string, requested, envelopeID *uuid.UUID) (*uuid.UUID, error) {
+	if err := category.Check(ctx, q, requested, typ, "categoryId"); err != nil {
+		return nil, err
+	}
+	if requested != nil || typ != "EXPENSE" || envelopeID == nil {
+		return requested, nil
+	}
+	e, err := q.GetEnvelope(ctx, store.GetEnvelopeParams{UserID: userID, ID: *envelopeID})
+	if err != nil {
+		return nil, fmt.Errorf("get envelope: %w", err)
+	}
+	return e.DefaultCategoryID, nil
 }
 
 // entryLines is the single posting of an income or an expense (BR-04).

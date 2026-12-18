@@ -11,13 +11,16 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
 // JournalDetail is one journal with its links to the corrections around it (FR-TXN-08).
 type JournalDetail struct {
 	Journal
+	CategoryID                                  *uuid.UUID
 	CreatedAt                                   time.Time
 	ReversedAt                                  *time.Time
 	ReversalOf, ReversedBy, AmendsID, AmendedBy *uuid.UUID
@@ -31,8 +34,8 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (JournalDetail,
 		return JournalDetail{}, fmt.Errorf("ledger: get journal: %w", err)
 	}
 	d := JournalDetail{
-		Journal:   Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, Postings: postings},
-		CreatedAt: j.CreatedAt, ReversedAt: j.ReversedAt, ReversalOf: j.ReversalOf, AmendsID: j.AmendsID,
+		Journal:    Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, Postings: postings},
+		CategoryID: j.CategoryID, CreatedAt: j.CreatedAt, ReversedAt: j.ReversedAt, ReversalOf: j.ReversalOf, AmendsID: j.AmendsID,
 	}
 	linked, err := q.ListCorrections(ctx, store.ListCorrectionsParams{UserID: userID, ID: id})
 	if err != nil {
@@ -49,19 +52,57 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (JournalDetail,
 	return d, nil
 }
 
-// SetNote edits the note of a journal in place (FR-TXN-05); an empty or nil note clears it. One
-// statement on a column no balance depends on, so it takes no account lock.
+// EditInput is what PATCH may change in place (FR-TXN-05, BR-09). A field is touched only when its Set flag is
+// on; a nil Note or CategoryID with the flag on clears it.
+type EditInput struct {
+	Note        *string
+	SetNote     bool
+	CategoryID  *uuid.UUID
+	SetCategory bool
+}
+
+// SetNote edits the note of a journal in place; an empty or nil note clears it.
 func (s *Service) SetNote(ctx context.Context, userID, id uuid.UUID, note *string) (JournalDetail, error) {
-	note, code := trimNote(note)
-	if code != "" {
+	return s.Edit(ctx, userID, id, EditInput{Note: note, SetNote: true})
+}
+
+// Edit changes the note and the category of a journal in one transaction. It takes no account lock:
+// neither column feeds a balance. Only INCOME and EXPENSE journals take a category (BR-10); a
+// REVERSAL keeps the one it copied.
+func (s *Service) Edit(ctx context.Context, userID, id uuid.UUID, in EditInput) (JournalDetail, error) {
+	note, code := trimNote(in.Note)
+	if in.SetNote && code != "" {
 		return JournalDetail{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: "note", Code: code}}}
 	}
-	n, err := store.New(s.pool).SetJournalNote(ctx, store.SetJournalNoteParams{UserID: userID, ID: id, Note: note})
+	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		j, err := q.GetJournal(ctx, store.GetJournalParams{UserID: userID, ID: id})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrJournalNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("get journal: %w", err)
+		}
+		if in.SetCategory {
+			if j.Type != "INCOME" && j.Type != "EXPENSE" {
+				if in.CategoryID != nil {
+					return &auth.ValidationError{Fields: []auth.FieldError{{Field: "categoryId", Code: "NOT_ALLOWED"}}}
+				}
+			} else if err := category.Check(ctx, q, in.CategoryID, j.Type, "categoryId"); err != nil {
+				return err
+			}
+			if _, err := q.SetJournalCategory(ctx, store.SetJournalCategoryParams{UserID: userID, ID: id, CategoryID: in.CategoryID}); err != nil {
+				return fmt.Errorf("set category: %w", err)
+			}
+		}
+		if in.SetNote {
+			if _, err := q.SetJournalNote(ctx, store.SetJournalNoteParams{UserID: userID, ID: id, Note: note}); err != nil {
+				return fmt.Errorf("set note: %w", err)
+			}
+		}
+		return nil
+	})
 	if err != nil {
-		return JournalDetail{}, fmt.Errorf("ledger: set note: %w", err)
-	}
-	if n == 0 {
-		return JournalDetail{}, fmt.Errorf("ledger: set note: %w", ErrJournalNotFound)
+		return JournalDetail{}, fmt.Errorf("ledger: edit journal: %w", err)
 	}
 	return s.Get(ctx, userID, id)
 }
@@ -104,6 +145,7 @@ type AmendInput struct {
 	AmountMinor                   int64
 	OccurredAt                    time.Time
 	Note                          *string
+	CategoryID                    *uuid.UUID // INCOME and EXPENSE; absent keeps the original's category
 }
 
 // amendIDs lists, per amendable type, the ids it needs and the ones it may also take.
@@ -156,7 +198,14 @@ func (s *Service) Amend(ctx context.Context, userID uuid.UUID, key idempotency.K
 		if err != nil {
 			return TransferResult{}, err
 		}
-		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: orig.Type, OccurredAt: in.OccurredAt, Note: in.Note, AmendsID: &orig.ID})
+		cat := orig.CategoryID
+		if in.CategoryID != nil {
+			if err := category.Check(ctx, q, in.CategoryID, orig.Type, "categoryId"); err != nil {
+				return TransferResult{}, err
+			}
+			cat = in.CategoryID
+		}
+		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: orig.Type, OccurredAt: in.OccurredAt, Note: in.Note, AmendsID: &orig.ID, CategoryID: cat})
 		if err != nil {
 			return TransferResult{}, err
 		}
@@ -186,6 +235,9 @@ func (s *Service) validateAmend(typ string, in AmendInput) (AmendInput, error) {
 		case f.id != nil && !required && !slices.Contains(want.optional, f.name):
 			fields = append(fields, auth.FieldError{Field: f.name, Code: "NOT_ALLOWED"})
 		}
+	}
+	if in.CategoryID != nil && typ != "INCOME" && typ != "EXPENSE" {
+		fields = append(fields, auth.FieldError{Field: "categoryId", Code: "NOT_ALLOWED"})
 	}
 	if len(fields) > 0 {
 		return in, &auth.ValidationError{Fields: fields}
@@ -325,7 +377,7 @@ func reversal(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool
 		}
 		lines[i] = line{a, p.EnvelopeID, -p.AmountMinor}
 	}
-	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "REVERSAL", OccurredAt: orig.OccurredAt, ReversalOf: &orig.ID})
+	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "REVERSAL", OccurredAt: orig.OccurredAt, ReversalOf: &orig.ID, CategoryID: orig.CategoryID})
 	if err != nil {
 		return draft{}, err
 	}

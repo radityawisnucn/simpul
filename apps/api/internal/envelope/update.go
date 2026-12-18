@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
@@ -25,12 +26,16 @@ type UpdateInput struct {
 	TargetMinor *int64
 	TargetDate  *time.Time
 	SortOrder   *int32
+
+	// DefaultCategoryID is applied only when SetDefaultCategory is on; nil then clears it.
+	DefaultCategoryID  *uuid.UUID
+	SetDefaultCategory bool
 }
 
 // changesIdentity says whether the patch touches what Free Funds may not change (FR-ENV-01).
 func (in UpdateInput) changesIdentity() bool {
 	return in.Name != nil || in.Kind != nil || in.Period != nil || in.LimitMinor != nil ||
-		in.TargetMinor != nil || in.TargetDate != nil
+		in.TargetMinor != nil || in.TargetDate != nil || in.SetDefaultCategory
 }
 
 func (in UpdateInput) apply(row store.Envelope) fields {
@@ -94,6 +99,13 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 		if err := f.validate(); err != nil {
 			return err
 		}
+		defaultCategory := row.DefaultCategoryID
+		if in.SetDefaultCategory {
+			if err := category.Check(ctx, q, in.DefaultCategoryID, "EXPENSE", "defaultCategoryId"); err != nil {
+				return err
+			}
+			defaultCategory = in.DefaultCategoryID
+		}
 		sortOrder := row.SortOrder
 		if in.SortOrder != nil {
 			sortOrder = *in.SortOrder
@@ -102,7 +114,7 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 			Name: f.Name, Kind: f.Kind, Icon: f.Icon, Color: f.Color,
 			BudgetPeriod: f.Period, BudgetLimitMinor: f.LimitMinor,
 			TargetMinor: f.TargetMinor, TargetDate: toDate(f.TargetDate),
-			SortOrder: sortOrder, ID: id, UserID: userID,
+			SortOrder: sortOrder, DefaultCategoryID: defaultCategory, ID: id, UserID: userID,
 		})
 		if err != nil {
 			return err
@@ -189,7 +201,7 @@ func toEnvelope(r store.Envelope) Envelope {
 	return Envelope{
 		ID: r.ID, Name: r.Name, IsSystem: r.IsSystem, Kind: r.Kind, Icon: r.Icon, Color: r.Color,
 		Period: r.BudgetPeriod, LimitMinor: r.BudgetLimitMinor, TargetMinor: r.TargetMinor,
-		TargetDate: fromDate(r.TargetDate), SortOrder: r.SortOrder, IsArchived: r.IsArchived,
+		TargetDate: fromDate(r.TargetDate), DefaultCategoryID: r.DefaultCategoryID, SortOrder: r.SortOrder, IsArchived: r.IsArchived,
 		Version: r.Version, CreatedAt: r.CreatedAt,
 	}
 }

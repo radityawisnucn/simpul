@@ -29,7 +29,7 @@ func (q *Queries) GetCategory(ctx context.Context, id uuid.UUID) (Category, erro
 }
 
 const listCategories = `-- name: ListCategories :many
-SELECT id, code, type, icon, sort FROM categories ORDER BY type DESC, sort, code
+SELECT id, code, type, icon, sort FROM categories ORDER BY type, sort, code
 `
 
 func (q *Queries) ListCategories(ctx context.Context) ([]Category, error) {
