@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -417,6 +418,8 @@ func TestList_Validation(t *testing.T) {
 		{"to before from", "to", ledger.HistoryFilter{From: &later, To: &earlier}},
 		{"NUL in search", "q", ledger.HistoryFilter{Search: "a\x00"}},
 		{"invalid UTF-8 in search", "q", ledger.HistoryFilter{Search: "\xff"}},
+		{"search longer than a note", "q", ledger.HistoryFilter{Search: strings.Repeat("é", 141)}},
+		{"cursor longer than any cursor", "cursor", ledger.HistoryFilter{Cursor: strings.Repeat("A", 257)}},
 		{"cursor not base64", "cursor", ledger.HistoryFilter{Cursor: "***"}},
 		{"cursor too short", "cursor", ledger.HistoryFilter{Cursor: b64("2026-12-10T10:00:00Z " + uuid.NewString())}},
 		{"cursor without a time", "cursor", ledger.HistoryFilter{Cursor: b64("x 2026-12-10T10:00:00Z true " + uuid.NewString())}},
@@ -432,5 +435,25 @@ func TestList_Validation(t *testing.T) {
 				t.Errorf("err = %v %+v, want field %s", err, ve, tt.field)
 			}
 		})
+	}
+}
+
+// The caps sit exactly at the longest valid input: a note holds 140 characters, a cursor about 150.
+func TestList_LengthCapsAllowTheLongestValidInput(t *testing.T) {
+	svc, pool := setup(t)
+	user := newUser(t, pool, false)
+	acc := newAccount(t, pool, user, true)
+	incomeAt(t, svc, user, acc, 1, now)
+	one := 1
+	incomeAt(t, svc, user, acc, 1, now.Add(-time.Hour))
+	if _, err := svc.List(context.Background(), user, ledger.HistoryFilter{Search: strings.Repeat("é", 140)}); err != nil {
+		t.Errorf("140-character search: %v", err)
+	}
+	first := history(t, svc, user, ledger.HistoryFilter{Limit: &one})
+	if first.NextCursor == nil || len(*first.NextCursor) > 256 {
+		t.Fatalf("cursor = %v", first.NextCursor)
+	}
+	if _, err := svc.List(context.Background(), user, ledger.HistoryFilter{Cursor: *first.NextCursor}); err != nil {
+		t.Errorf("real cursor: %v", err)
 	}
 }

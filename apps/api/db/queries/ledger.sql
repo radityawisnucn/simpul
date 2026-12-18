@@ -66,44 +66,70 @@ WHERE user_id = @user_id AND (reversal_of = @id::uuid OR amends_id = @id::uuid);
 UPDATE journal_entries SET reversed_at = now() WHERE user_id = $1 AND id = $2 AND reversed_at IS NULL;
 
 -- History (FR-TXN-04), newest first (BR-45). Amended journals and their amendment reversals are left out (BR-07).
--- The order key (occurred_at, created_at, not a reversal, id) is the same in the window, ORDER BY and cursor.
--- running_balance_minor needs account_id (covers Pockets). shortcut: it re-sums postings per page; store it if slow.
+-- The order key (occurred_at, created_at, not a reversal, id) is the same in every window, ORDER BY and cursor.
+-- running_balance_minor needs account_id (a Wallet covers its Pockets). It is the balance of every visible journal
+-- older than the page (one sum) plus a window sum over the postings from the oldest to the newest page row only.
+-- postings.occurred_at is the journal's (post() copies it, journal_guard freezes it), so the p.occurred_at bounds only help the index.
+-- shortcut: the older sum still reads that history on every page; the trigger to store a running balance is in BR-45.
 -- name: ListJournals :many
 WITH visible AS NOT MATERIALIZED (
   SELECT j.* FROM journal_entries j
   WHERE j.user_id = @user_id AND NOT EXISTS (
     SELECT 1 FROM journal_entries n WHERE n.user_id = @user_id AND n.amends_id = COALESCE(j.reversal_of, j.id))
-), running AS (
-  SELECT v.id, sum(sum(p.amount_minor)) OVER (ORDER BY v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) AS balance_minor
+), tree AS (
+  SELECT a.id FROM accounts a
+  WHERE a.user_id = @user_id AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid)
+), page AS (
+  SELECT v.* FROM visible v
+  WHERE (sqlc.narg('account_id')::uuid IS NULL OR EXISTS (
+      SELECT 1 FROM postings p WHERE p.user_id = @user_id AND p.journal_id = v.id AND p.account_id IN (SELECT id FROM tree)))
+    AND (sqlc.narg('envelope_id')::uuid IS NULL OR EXISTS (
+      SELECT 1 FROM postings p
+      WHERE p.user_id = @user_id AND p.journal_id = v.id AND p.envelope_id = sqlc.narg('envelope_id')::uuid
+        AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT id FROM tree))))
+    AND (sqlc.narg('type')::text IS NULL OR v.type = sqlc.narg('type')::text)
+    AND (sqlc.narg('from_date')::date IS NULL OR v.occurred_at >=
+      sqlc.narg('from_date')::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
+    AND (sqlc.narg('to_date')::date IS NULL OR v.occurred_at <
+      (sqlc.narg('to_date')::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
+    AND (sqlc.narg('search')::text IS NULL OR strpos(lower(v.note), lower(sqlc.narg('search')::text)) > 0)
+    AND (sqlc.narg('before_at')::timestamptz IS NULL
+      OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < (sqlc.narg('before_at')::timestamptz,
+        sqlc.narg('before_created_at')::timestamptz, sqlc.narg('before_not_reversal')::boolean, sqlc.narg('before_id')::uuid))
+  ORDER BY v.occurred_at DESC, v.created_at DESC, v.type <> 'REVERSAL' DESC, v.id DESC
+  LIMIT @max_rows
+), oldest AS (
+  SELECT occurred_at, created_at, type <> 'REVERSAL' AS not_reversal, id FROM page
+  ORDER BY occurred_at, created_at, type <> 'REVERSAL', id LIMIT 1
+), newest AS (
+  SELECT occurred_at, created_at, type <> 'REVERSAL' AS not_reversal, id FROM page
+  ORDER BY occurred_at DESC, created_at DESC, type <> 'REVERSAL' DESC, id DESC LIMIT 1
+), span AS (
+  SELECT v.id, sum(sum(p.amount_minor)) OVER (ORDER BY v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) AS moved_minor
   FROM visible v
   JOIN postings p ON p.journal_id = v.id AND p.user_id = @user_id
-  WHERE p.account_id IN (
-    SELECT a.id FROM accounts a
-    WHERE a.user_id = @user_id AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid))
+  CROSS JOIN oldest o CROSS JOIN newest n
+  WHERE sqlc.narg('account_id')::uuid IS NOT NULL
+    AND p.account_id IN (SELECT id FROM tree)
+    AND p.occurred_at BETWEEN o.occurred_at AND n.occurred_at
+    AND (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) >= (o.occurred_at, o.created_at, o.not_reversal, o.id)
+    AND (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) <= (n.occurred_at, n.created_at, n.not_reversal, n.id)
   GROUP BY v.id, v.occurred_at, v.created_at, v.type
+), before_page AS (
+  SELECT COALESCE(sum(p.amount_minor), 0) AS balance_minor
+  FROM visible v
+  JOIN postings p ON p.journal_id = v.id AND p.user_id = @user_id
+  CROSS JOIN oldest o
+  WHERE sqlc.narg('account_id')::uuid IS NOT NULL
+    AND p.account_id IN (SELECT id FROM tree)
+    AND p.occurred_at <= o.occurred_at
+    AND (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < (o.occurred_at, o.created_at, o.not_reversal, o.id)
 )
-SELECT v.id, v.type, v.occurred_at, v.created_at, v.note, v.reversed_at, v.reversal_of, v.amends_id,
-  COALESCE(r.balance_minor, 0)::bigint AS running_balance_minor
-FROM visible v
-LEFT JOIN running r ON r.id = v.id
-WHERE (sqlc.narg('account_id')::uuid IS NULL OR r.id IS NOT NULL)
-  AND (sqlc.narg('envelope_id')::uuid IS NULL OR EXISTS (
-    SELECT 1 FROM postings p
-    JOIN accounts a ON a.id = p.account_id AND a.user_id = p.user_id
-    WHERE p.user_id = @user_id AND p.journal_id = v.id AND p.envelope_id = sqlc.narg('envelope_id')::uuid
-      AND (sqlc.narg('account_id')::uuid IS NULL OR a.id = sqlc.narg('account_id')::uuid
-        OR a.parent_account_id = sqlc.narg('account_id')::uuid)))
-  AND (sqlc.narg('type')::text IS NULL OR v.type = sqlc.narg('type')::text)
-  AND (sqlc.narg('from_date')::date IS NULL OR v.occurred_at >=
-    sqlc.narg('from_date')::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
-  AND (sqlc.narg('to_date')::date IS NULL OR v.occurred_at <
-    (sqlc.narg('to_date')::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
-  AND (sqlc.narg('search')::text IS NULL OR strpos(lower(v.note), lower(sqlc.narg('search')::text)) > 0)
-  AND (sqlc.narg('before_at')::timestamptz IS NULL
-    OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < (sqlc.narg('before_at')::timestamptz,
-      sqlc.narg('before_created_at')::timestamptz, sqlc.narg('before_not_reversal')::boolean, sqlc.narg('before_id')::uuid))
-ORDER BY v.occurred_at DESC, v.created_at DESC, v.type <> 'REVERSAL' DESC, v.id DESC
-LIMIT @max_rows;
+SELECT pg.id, pg.type, pg.occurred_at, pg.created_at, pg.note, pg.reversed_at, pg.reversal_of, pg.amends_id,
+  (COALESCE(s.moved_minor, 0) + (SELECT b.balance_minor FROM before_page b))::bigint AS running_balance_minor
+FROM page pg
+LEFT JOIN span s ON s.id = pg.id
+ORDER BY pg.occurred_at DESC, pg.created_at DESC, pg.type <> 'REVERSAL' DESC, pg.id DESC;
 
 -- name: ListPostingsByJournals :many
 SELECT * FROM postings WHERE user_id = @user_id AND journal_id = ANY(@journal_ids::uuid[]) ORDER BY id;

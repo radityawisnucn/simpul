@@ -22,6 +22,8 @@ import (
 const (
 	defaultPageSize = 20
 	maxPageSize     = 100
+	maxSearchRunes  = 140 // same as maxLength in openapi.yaml; a note holds 140 characters, so a longer search cannot match
+	maxCursorLen    = 256 // same as maxLength in openapi.yaml; a real cursor is shorter
 )
 
 var journalTypes = []string{"INCOME", "EXPENSE", "ENVELOPE_TRANSFER", "ALLOCATION", "ACCOUNT_TRANSFER",
@@ -146,14 +148,14 @@ func historyParams(userID uuid.UUID, f HistoryFilter) (store.ListJournalsParams,
 	}
 	if search := strings.TrimSpace(f.Search); search != "" {
 		// Postgres text takes neither, so they would surface as a 500.
-		if !utf8.ValidString(search) || strings.ContainsRune(search, 0) {
+		if !utf8.ValidString(search) || strings.ContainsRune(search, 0) || utf8.RuneCountInString(search) > maxSearchRunes {
 			bad("q")
 		}
 		p.Search = &search
 	}
 	if f.Cursor != "" {
 		at, ok := decodeCursor(f.Cursor)
-		if !ok {
+		if !ok || len(f.Cursor) > maxCursorLen {
 			bad("cursor")
 		}
 		p.BeforeAt, p.BeforeCreatedAt, p.BeforeNotReversal, p.BeforeID = &at.occurred, &at.created, &at.notReversal, &at.id
