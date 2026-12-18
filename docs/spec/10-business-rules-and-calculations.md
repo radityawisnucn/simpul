@@ -52,7 +52,7 @@
 | ID | Rule |
 | --- | --- |
 | BR-36 | Next due date = anchor advanced by n cycles, where n is the number of settled occurrences since the anchor; MONTHLY, QUARTERLY, YEARLY clamp to the last day of the month (anchor 31 gives 28 or 29 Feb, then 31 Mar, not 28 Mar). |
-| BR-37 | Pausing keeps `next_due_date`; resuming moves it to the first occurrence ≥ today. Paused items are excluded from reminders, projection and monthly totals. |
+| BR-37 | Pausing keeps `next_due_date`; resuming moves it to the first occurrence ≥ today, and so does a new anchor or cycle. Paused items are excluded from reminders, projection and monthly totals. A new item starts at its anchor (at most 366 days back); settling moves it one occurrence on from the stored date, not to the first one after today (D-80). |
 | BR-38 | Streaks are computed over closed income periods, newest first, at most 24 back. NEEDS streak: periods in which every NEEDS envelope total was ≥ 0 at the period end. SAVINGS streak: periods in which the combined SAVINGS envelope total grew. The current open period never breaks a streak. |
 | BR-39 | Ratio: shares of current-period spending by envelope kind; spending from Free Funds shows as "Unassigned" and is excluded from the ratio. Target ratio is the user's ratio (steps of 5, sum 100). |
 

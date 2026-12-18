@@ -30,7 +30,7 @@ erDiagram
 
 UUID primary keys (`gen_random_uuid()`), except `postings` and `audit_log` (bigint identity). `timestamptz` in UTC. Money columns end in `_minor` and are `bigint`. Decimals are `numeric(p,s)`. Every user-owned table has `user_id` with `ON DELETE CASCADE`, and every query filters by it. Names in snake_case; API in camelCase.
 
-### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08), 00005_envelopes (TKT-09: `envelopes` without `default_category_id` until categories exist, `account_envelope_balances`, and the trigger `users_free_funds` that gives every new user Free Funds), 00006_ledger (TKT-10: `journal_entries` without `category_id` and `recurring_item_id` until their tables exist, `postings`, `idempotency_keys`, the append-only guards), 00007_journal_guard (TKT-12: `journal_guard` lets an UPDATE change only `note` and a first `reversed_at`), 00008_categories (TKT-15: `categories` seeded with the 13 EXPENSE and 7 INCOME codes below, `envelopes.default_category_id`, `journal_entries.category_id` with the type CHECK, and `journal_guard` also lets `category_id` change, BR-09); later tables arrive in later migrations)
+### 8.3 DDL (goose migrations in `apps/api/db/migrations/`: 00001_users, 00002_refresh_tokens, 00003_password_reset_and_audit, 00004_accounts (TKT-08), 00005_envelopes (TKT-09: `envelopes` without `default_category_id` until categories exist, `account_envelope_balances`, and the trigger `users_free_funds` that gives every new user Free Funds), 00006_ledger (TKT-10: `journal_entries` without `category_id` and `recurring_item_id` until their tables exist, `postings`, `idempotency_keys`, the append-only guards), 00007_journal_guard (TKT-12: `journal_guard` lets an UPDATE change only `note` and a first `reversed_at`), 00008_categories (TKT-15: `categories` seeded with the 13 EXPENSE and 7 INCOME codes below, `envelopes.default_category_id`, `journal_entries.category_id` with the type CHECK, and `journal_guard` also lets `category_id` change, BR-09), 00009_recurring_items (TKT-16: `recurring_items`, `journal_entries.recurring_item_id`, and `journal_guard` also lets `recurring_item_id` change, to null only, because `ON DELETE SET NULL` is an UPDATE); later tables arrive in later migrations)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS citext;
@@ -232,11 +232,13 @@ BEGIN
     IF current_setting('simpul.allow_purge', true) = 'on' THEN RETURN OLD; END IF;
     RAISE EXCEPTION 'journal_entries are append-only';
   END IF;
-  -- The whole row is compared, so a new column is immutable until it is exempted here (as of 00008: note,
-  -- reversed_at, category_id). The migration that adds recurring_item_id must add it to both lists
-  -- (ON DELETE SET NULL on recurring_item_id is an UPDATE).
-  IF to_jsonb(NEW) - '{note,reversed_at,category_id}'::text[] <> to_jsonb(OLD) - '{note,reversed_at,category_id}'::text[]
-     OR (OLD.reversed_at IS NOT NULL AND NEW.reversed_at IS DISTINCT FROM OLD.reversed_at) THEN
+  -- The whole row is compared, so a new column is immutable until it is exempted here (as of 00009: note,
+  -- reversed_at, category_id, recurring_item_id). ON DELETE SET NULL on recurring_item_id is an UPDATE, so that
+  -- column may change, but only to null.
+  IF to_jsonb(NEW) - '{note,reversed_at,category_id,recurring_item_id}'::text[]
+       <> to_jsonb(OLD) - '{note,reversed_at,category_id,recurring_item_id}'::text[]
+     OR (OLD.reversed_at IS NOT NULL AND NEW.reversed_at IS DISTINCT FROM OLD.reversed_at)
+     OR (NEW.recurring_item_id IS NOT NULL AND NEW.recurring_item_id IS DISTINCT FROM OLD.recurring_item_id) THEN
     RAISE EXCEPTION 'journal fields are immutable except note, category_id and a first reversed_at';
   END IF;
   RETURN NEW;

@@ -144,7 +144,7 @@
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
 | FR-REC-01 | Create, update, pause, resume, delete recurring items: kind EXPENSE or INCOME, name, amount, account (currency follows the account), envelope (EXPENSE on budgeted accounts), category, cycle WEEKLY, BIWEEKLY, MONTHLY, QUARTERLY, YEARLY, anchor date, note. | M | B A P |
-| FR-REC-02 | List with next due date, countdown, monthly-equivalent total in base currency (active items only). | M | B A P |
+| FR-REC-02 | List with next due date, countdown, monthly-equivalent total in base currency (active EXPENSE items only; items in another currency are listed but left out of the total until exchange rates exist, D-80). | M | B A P |
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |

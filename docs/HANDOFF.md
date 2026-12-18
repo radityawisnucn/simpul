@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-18 (TKT-15 sisi backend di branch `tkt-15-allocate-income`; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
+Terakhir diperbarui: 2026-12-18 (TKT-15 sisi backend di branch `tkt-15-allocate-income`, TKT-16 sisi backend di `tkt-16-bills-recurring` yang ditumpuk di atasnya; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
 
 ## Status
 
@@ -31,6 +31,7 @@ Terakhir diperbarui: 2026-12-18 (TKT-15 sisi backend di branch `tkt-15-allocate-
 12. Review baris demi baris yang masih menunggu owner: matematika budget TKT-14 (BR-29, BR-46), kunci dan idempotency TKT-12, urutan dan kursor riwayat TKT-13.
 13. TKT-15 backend: review baris demi baris yang menunggu owner: migrasi 00008 (`journal_guard` kini juga mengizinkan `category_id`), `AllocateJournal` dan amend ALLOCATION (kunci akun, Free Funds pada net), tes balapan 20 goroutine. Default produk di D-79. Sisi mobile (kartu Dana Bebas, layar Alokasi dengan Repeat last dan Fill shortfalls, pilih kategori) belum.
 14. Sisi mobile TKT-14: `load()` dari `GET /budget/current`, angka Home dari server, review transfer ke `POST /transfers/*`; riwayat (`GET /journals`) ke layar Activity.
+15. TKT-16 backend (branch `tkt-16-bills-recurring`, menunggu PR TKT-15 di-merge): review baris demi baris yang menunggu owner: migrasi 00009 (`journal_guard` mengizinkan `recurring_item_id` berubah hanya ke null, karena `ON DELETE SET NULL` adalah UPDATE), `recurring.Service.Settle` (urutan kunci: idempotency, user demo, akun, lalu baris item; baris dibaca ulang dan `updated_at` dibandingkan, selisih berarti 409 `VERSION_CONFLICT`), `ledger.EntryTx` (jalur income dan expense di dalam transaksi pemanggil), `recurring.DueBy` dan `Occurrences` (BR-31, BR-46), `MonthlyEquivalent` (BR-34, kalikan dulu baru bagi). Default produk di D-80 (anchor boleh sampai 366 hari lalu, total bulanan hanya EXPENSE, item mata uang asing tidak masuk total sampai TKT-19, settle maju satu kemunculan). Belum ada: sisi mobile (layar Tagihan masih data di memori; kartu 7 hari di Home adalah filter klien atas `GET /recurring-items`), undo-settle (void jurnal tidak memundurkan tanggal jatuh tempo).
 
 ## UI mobile: Tagihan, Kekayaan, Kartu member, tur produk (2026-12-17)
 
@@ -52,7 +53,7 @@ Perlu keputusan owner atau ADR sebelum dibangun:
 Ditunda dengan sengaja (hasil review):
 
 - FR-REC-04: kartu tagihan jatuh tempo 7 hari di Home belum ada. Di daftar Tagihan, "Segera" memakai jendela 30 hari seperti mockup.
-- FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan; FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
+- FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan (endpoint sudah ada sejak TKT-16 backend, layar belum disambung); FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
 - BR-41: batas 50 tagihan dan 100 aset belum dipasang (kartu sudah).
 - Aset: belum ada jenis Utang, kurs mata uang kutipan, suku bunga dan tanggal jatuh tempo deposito (TKT-20).
 - Kartu: ubah kartu dan urutan manual (FR-CRD-05).
@@ -70,6 +71,7 @@ Ditunda dengan sengaja (hasil review):
 | TKT-13 | Riwayat: `GET /journals` dengan filter, kursor dan jumlah berjalan. Di-merge lewat PR #19; indeks dan jumlah berjalan: issue #23 | M |
 | TKT-14 | Budget engine: fungsi periode, angka periode per Budget, `GET /budget/current`. Backend di-merge lewat PR #20; sisi mobile belum | L |
 | TKT-15 | Alokasi pemasukan: `POST /allocations`, `GET /allocations/last` dan `/shortfalls`, amend ALLOCATION, tabel `categories` (migrasi 00008) dengan `categoryId` di income, expense, PATCH jurnal dan `defaultCategoryId` di Budget. Backend selesai di branch `tkt-15-allocate-income` (belum di-merge); kartu Dana Bebas dan layar Alokasi (sisi mobile) belum. Default di D-79 | M |
+| TKT-16 | Tagihan dan berulang: `GET/POST /recurring-items`, `PATCH/DELETE /recurring-items/{id}`, `POST /recurring-items/{id}/settle`, tabel `recurring_items` (migrasi 00009), `projection.incomeDueMinor` dan `billsDueMinor` di `/budget/current` (BR-31, BR-46), D-80. Backend selesai di branch `tkt-16-bills-recurring`; sisi mobile belum | M |
 
 Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
