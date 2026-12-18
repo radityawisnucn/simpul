@@ -69,7 +69,8 @@ UPDATE journal_entries SET reversed_at = now() WHERE user_id = $1 AND id = $2 AN
 -- The order key (occurred_at, created_at, not a reversal, id) is the same in every window, ORDER BY and cursor.
 -- running_balance_minor needs account_id (a Wallet covers its Pockets). It is the balance of every visible journal
 -- older than the page (one sum) plus a window sum over the postings from the oldest to the newest page row only.
--- shortcut: the older sum still reads that history on every page; store a running balance when a user passes ~100k journals.
+-- postings.occurred_at is the journal's (post() copies it, journal_guard freezes it), so the p.occurred_at bounds only help the index.
+-- shortcut: the older sum still reads that history on every page; the trigger to store a running balance is in BR-45.
 -- name: ListJournals :many
 WITH visible AS NOT MATERIALIZED (
   SELECT j.* FROM journal_entries j
