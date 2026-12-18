@@ -19,6 +19,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AccountUpdate.serializer)
       ..add(AllocationCreate.serializer)
       ..add(AllocationLine.serializer)
+      ..add(AllocationShortfall.serializer)
+      ..add(AllocationShortfallBasisEnum.serializer)
+      ..add(AllocationShortfalls.serializer)
       ..add(BudgetEnvelope.serializer)
       ..add(BudgetPeriod.serializer)
       ..add(BudgetProjection.serializer)
@@ -59,6 +62,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(JournalResultWarningsEnum.serializer)
       ..add(JournalTypeEnum.serializer)
       ..add(JournalUpdate.serializer)
+      ..add(LastAllocation.serializer)
       ..add(LoginRequest.serializer)
       ..add(Me.serializer)
       ..add(MeBaseCurrencyEnum.serializer)
@@ -120,6 +124,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(AllocationLine)]),
           () => ListBuilder<AllocationLine>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AllocationLine)]),
+          () => ListBuilder<AllocationLine>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AllocationShortfall)]),
+          () => ListBuilder<AllocationShortfall>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(BudgetEnvelope)]),
           () => ListBuilder<BudgetEnvelope>())

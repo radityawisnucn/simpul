@@ -1161,6 +1161,78 @@ paths:
           $ref: "#/components/responses/Problem"
         "428":
           $ref: "#/components/responses/Problem"
+  /allocations/last:
+    get:
+      tags: [allocations]
+      operationId: getLastAllocation
+      summary: The last allocation of an account (Repeat last)
+      description: |
+        The Budget lines of the newest allocation of the account that is not voided (FR-TRF-07); an amended allocation counts through its newest version, and archived Budgets are left out. An account without one answers 200 with empty `lines` and no `journalId`.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: accountId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lines to pre-fill
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LastAllocation"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /allocations/shortfalls:
+    get:
+      tags: [allocations]
+      operationId: getAllocationShortfalls
+      summary: Suggested amounts for the Budgets of an account (Fill shortfalls)
+      description: |
+        Per active Budget what the account's cell lacks (FR-TRF-08): for a Budget with a limit, what it may still spend in its window less what its cell on this account holds; for a SAVINGS Budget with a target date, `requiredPerPeriodMinor` (BR-29). Budgets that lack nothing are left out; nothing is capped by Free Funds, the client compares the total with it. A tracking account has none.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: accountId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Suggestions
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AllocationShortfalls"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /allocations:
     post:
       tags: [allocations]
@@ -2370,6 +2442,43 @@ components:
           format: int64
           minimum: 1
           maximum: 999999999999
+    LastAllocation:
+      type: object
+      required: [lines]
+      properties:
+        journalId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllocationLine"
+    AllocationShortfall:
+      type: object
+      required: [envelopeId, suggestedMinor, basis]
+      properties:
+        envelopeId:
+          type: string
+          format: uuid
+        suggestedMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        basis:
+          type: string
+          enum: [LIMIT, TARGET]
+          description: LIMIT is what the Budget may still spend in its window; TARGET is the SAVINGS contribution per income period.
+    AllocationShortfalls:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllocationShortfall"
     AllocationCreate:
       type: object
       required: [accountId, lines]

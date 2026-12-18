@@ -146,3 +146,63 @@ func postJournalDetail(t *testing.T, e *authEnv, u acctUser, path, body string) 
 	}
 	return decode(t, w)["id"].(string)
 }
+
+func TestAllocationsLastHTTP(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u, other := onboardedUser(t, e, "a@mail.com"), onboardedUser(t, e, "b@mail.com")
+	acc := fundedWallet(t, e, u, 1_000_000)
+	food, savings := newBudget(t, e, u, "Makan"), newBudget(t, e, u, "Dana Darurat")
+	path := "/allocations/last?accountId=" + acc
+
+	wantProblem(t, send(e.r, http.MethodGet, "/api/v1"+path, "", "X-Client", "android"), http.StatusUnauthorized, "UNAUTHENTICATED")
+	// No allocation yet is an empty list, not 404.
+	w := u.call(e, http.MethodGet, path, "")
+	got := decode(t, w)
+	if lines, ok := got["lines"].([]any); w.Code != http.StatusOK || !ok || len(lines) != 0 || got["journalId"] != nil {
+		t.Fatalf("empty: %d %s", w.Code, w.Body)
+	}
+
+	id := postAllocation(t, e, u, allocBody(acc, allocLine(food, 100_000), allocLine(savings, 50_000)))
+	got = decode(t, u.call(e, http.MethodGet, path, ""))
+	lines := got["lines"].([]any)
+	if got["journalId"] != id || got["occurredAt"] == nil || len(lines) != 2 ||
+		lines[0].(map[string]any)["envelopeId"] != food || lines[0].(map[string]any)["amountMinor"] != float64(100_000) {
+		t.Errorf("last = %v", got)
+	}
+	// A voided allocation is skipped.
+	u.call(e, http.MethodPost, "/journals/"+id+"/reverse", "")
+	if got := decode(t, u.call(e, http.MethodGet, path, "")); len(got["lines"].([]any)) != 0 {
+		t.Errorf("after void: %v", got)
+	}
+
+	wantProblem(t, other.call(e, http.MethodGet, path, ""), http.StatusNotFound, "NOT_FOUND")
+	for _, bad := range []string{"/allocations/last", "/allocations/last?accountId=x"} {
+		wantProblem(t, u.call(e, http.MethodGet, bad, ""), http.StatusBadRequest, "VALIDATION_FAILED")
+	}
+}
+
+func TestAllocationsShortfallsHTTP(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u, other := onboardedUser(t, e, "a@mail.com"), onboardedUser(t, e, "b@mail.com")
+	acc := fundedWallet(t, e, u, 1_000_000)
+	w := u.call(e, http.MethodPost, "/envelopes", `{"name":"Sewa","kind":"NEEDS","budgetPeriod":"MONTHLY","budgetLimitMinor":700000}`)
+	if w.Code != http.StatusCreated {
+		t.Fatal(w.Body)
+	}
+	rent := decode(t, w)["id"].(string)
+	newBudget(t, e, u, "Bebas") // no limit: not listed
+	postAllocation(t, e, u, allocBody(acc, allocLine(rent, 200_000)))
+
+	path := "/allocations/shortfalls?accountId=" + acc
+	wantProblem(t, send(e.r, http.MethodGet, "/api/v1"+path, "", "X-Client", "android"), http.StatusUnauthorized, "UNAUTHENTICATED")
+	w = u.call(e, http.MethodGet, path, "")
+	items, ok := decode(t, w)["items"].([]any)
+	if w.Code != http.StatusOK || !ok || len(items) != 1 {
+		t.Fatalf("shortfalls: %d %s", w.Code, w.Body)
+	}
+	if it := items[0].(map[string]any); it["envelopeId"] != rent || it["suggestedMinor"] != float64(500_000) || it["basis"] != "LIMIT" {
+		t.Errorf("item = %v", it)
+	}
+	wantProblem(t, other.call(e, http.MethodGet, path, ""), http.StatusNotFound, "NOT_FOUND")
+	wantProblem(t, u.call(e, http.MethodGet, "/allocations/shortfalls", ""), http.StatusBadRequest, "VALIDATION_FAILED")
+}

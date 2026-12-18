@@ -77,6 +77,8 @@ Class | Method | HTTP request | Description
 [*AccountsApi*](doc/AccountsApi.md) | [**listAccounts**](doc/AccountsApi.md#listaccounts) | **GET** /accounts | List Wallets grouped by institution, Pockets nested
 [*AccountsApi*](doc/AccountsApi.md) | [**updateAccount**](doc/AccountsApi.md#updateaccount) | **PATCH** /accounts/{id} | Update account metadata
 [*AllocationsApi*](doc/AllocationsApi.md) | [**createAllocation**](doc/AllocationsApi.md#createallocation) | **POST** /allocations | Allocate Free Funds of one account to Budgets
+[*AllocationsApi*](doc/AllocationsApi.md) | [**getAllocationShortfalls**](doc/AllocationsApi.md#getallocationshortfalls) | **GET** /allocations/shortfalls | Suggested amounts for the Budgets of an account (Fill shortfalls)
+[*AllocationsApi*](doc/AllocationsApi.md) | [**getLastAllocation**](doc/AllocationsApi.md#getlastallocation) | **GET** /allocations/last | The last allocation of an account (Repeat last)
 [*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
 [*AuthApi*](doc/AuthApi.md) | [**patchMe**](doc/AuthApi.md#patchme) | **PATCH** /me | Change profile fields
@@ -124,6 +126,8 @@ Class | Method | HTTP request | Description
  - [AccountUpdate](doc/AccountUpdate.md)
  - [AllocationCreate](doc/AllocationCreate.md)
  - [AllocationLine](doc/AllocationLine.md)
+ - [AllocationShortfall](doc/AllocationShortfall.md)
+ - [AllocationShortfalls](doc/AllocationShortfalls.md)
  - [BudgetEnvelope](doc/BudgetEnvelope.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
  - [BudgetProjection](doc/BudgetProjection.md)
@@ -157,6 +161,7 @@ Class | Method | HTTP request | Description
  - [JournalResult](doc/JournalResult.md)
  - [JournalResultBalances](doc/JournalResultBalances.md)
  - [JournalUpdate](doc/JournalUpdate.md)
+ - [LastAllocation](doc/LastAllocation.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)

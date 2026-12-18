@@ -18,6 +18,7 @@ type EnvelopeService interface {
 	Update(ctx context.Context, userID, id uuid.UUID, in envelope.UpdateInput) (envelope.Envelope, error)
 	Archive(ctx context.Context, userID, id uuid.UUID) error
 	Current(ctx context.Context, userID uuid.UUID) (envelope.Current, error)
+	Shortfalls(ctx context.Context, userID, accountID uuid.UUID) ([]envelope.Shortfall, error)
 }
 
 func toEnvelopeDTO(e envelope.Envelope) Envelope {

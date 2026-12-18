@@ -31,6 +31,8 @@ lib/src/model/account_type.dart
 lib/src/model/account_update.dart
 lib/src/model/allocation_create.dart
 lib/src/model/allocation_line.dart
+lib/src/model/allocation_shortfall.dart
+lib/src/model/allocation_shortfalls.dart
 lib/src/model/budget_envelope.dart
 lib/src/model/budget_period.dart
 lib/src/model/budget_projection.dart
@@ -65,6 +67,7 @@ lib/src/model/journal_posting.dart
 lib/src/model/journal_result.dart
 lib/src/model/journal_result_balances.dart
 lib/src/model/journal_update.dart
+lib/src/model/last_allocation.dart
 lib/src/model/login_request.dart
 lib/src/model/me.dart
 lib/src/model/me_update.dart

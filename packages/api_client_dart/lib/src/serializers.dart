@@ -26,6 +26,8 @@ import 'package:simpul_api/src/model/account_type.dart';
 import 'package:simpul_api/src/model/account_update.dart';
 import 'package:simpul_api/src/model/allocation_create.dart';
 import 'package:simpul_api/src/model/allocation_line.dart';
+import 'package:simpul_api/src/model/allocation_shortfall.dart';
+import 'package:simpul_api/src/model/allocation_shortfalls.dart';
 import 'package:simpul_api/src/model/budget_envelope.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
 import 'package:simpul_api/src/model/budget_projection.dart';
@@ -59,6 +61,7 @@ import 'package:simpul_api/src/model/journal_posting.dart';
 import 'package:simpul_api/src/model/journal_result.dart';
 import 'package:simpul_api/src/model/journal_result_balances.dart';
 import 'package:simpul_api/src/model/journal_update.dart';
+import 'package:simpul_api/src/model/last_allocation.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
 import 'package:simpul_api/src/model/me_update.dart';
@@ -97,6 +100,8 @@ part 'serializers.g.dart';
   AccountUpdate,
   AllocationCreate,
   AllocationLine,
+  AllocationShortfall,
+  AllocationShortfalls,
   BudgetEnvelope,
   BudgetPeriod,
   BudgetProjection,
@@ -130,6 +135,7 @@ part 'serializers.g.dart';
   JournalResult,
   JournalResultBalances,
   JournalUpdate,
+  LastAllocation,
   LoginRequest,
   Me,
   MeUpdate,
@@ -213,6 +219,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JournalListItem)]),
         () => ListBuilder<JournalListItem>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AllocationShortfall)]),
+        () => ListBuilder<AllocationShortfall>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EnvelopeCell)]),
