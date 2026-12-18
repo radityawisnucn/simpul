@@ -19,6 +19,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
+	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
@@ -52,9 +53,10 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 		AppOrigin:    appOrigin,
 		Ready:        func(context.Context) error { return nil },
 		Auth:         svc,
-		Accounts:     account.NewService(pool),
+		Accounts:     account.NewService(pool).WithClock(clock),
 		Catalog:      catalog.Source{},
 		Envelopes:    envelope.NewService(pool, clock),
+		Fx:           fx.NewService(pool, nil, clock, slog.New(slog.NewJSONHandler(io.Discard, nil))),
 		Journals:     ledger.NewService(pool, clock),
 		Onboarding:   onboarding.NewService(pool),
 		Tokens:       e.tokens,

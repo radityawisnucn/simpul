@@ -22,6 +22,7 @@ type Deps struct {
 	Accounts     AccountService
 	Catalog      CatalogSource
 	Envelopes    EnvelopeService
+	Fx           FxService
 	Journals     JournalService
 	Onboarding   OnboardingService
 	Tokens       AccessTokens

@@ -68,6 +68,15 @@ type Envelope struct {
 	UpdatedAt        time.Time
 }
 
+type FxRate struct {
+	BaseCurrency  string
+	QuoteCurrency string
+	RateDate      pgtype.Date
+	Rate          pgtype.Numeric
+	Source        string
+	FetchedAt     time.Time
+}
+
 type IdempotencyKey struct {
 	UserID         uuid.UUID
 	Key            uuid.UUID

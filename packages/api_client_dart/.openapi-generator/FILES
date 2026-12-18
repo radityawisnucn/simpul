@@ -7,6 +7,7 @@ lib/src/api/accounts_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/budget_api.dart
 lib/src/api/envelopes_api.dart
+lib/src/api/fx_api.dart
 lib/src/api/journals_api.dart
 lib/src/api/onboarding_api.dart
 lib/src/api/system_api.dart
@@ -48,6 +49,9 @@ lib/src/model/envelope_transfer_create.dart
 lib/src/model/envelope_update.dart
 lib/src/model/expense_create.dart
 lib/src/model/field_error.dart
+lib/src/model/fx_latest.dart
+lib/src/model/fx_ref.dart
+lib/src/model/fx_transfer_create.dart
 lib/src/model/google_request.dart
 lib/src/model/health_status.dart
 lib/src/model/income_create.dart

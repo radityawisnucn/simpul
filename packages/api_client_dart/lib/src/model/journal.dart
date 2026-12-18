@@ -17,6 +17,7 @@ part 'journal.g.dart';
 /// * [type] 
 /// * [occurredAt] 
 /// * [note] 
+/// * [fxRate] - Implied IDR per USD of an FX_TRANSFER, a decimal string; absent on every other type.
 /// * [postings] 
 @BuiltValue()
 abstract class Journal implements Built<Journal, JournalBuilder> {
@@ -32,6 +33,10 @@ abstract class Journal implements Built<Journal, JournalBuilder> {
 
   @BuiltValueField(wireName: r'note')
   String? get note;
+
+  /// Implied IDR per USD of an FX_TRANSFER, a decimal string; absent on every other type.
+  @BuiltValueField(wireName: r'fxRate')
+  String? get fxRate;
 
   @BuiltValueField(wireName: r'postings')
   BuiltList<JournalPosting> get postings;
@@ -79,6 +84,13 @@ class _$JournalSerializer implements PrimitiveSerializer<Journal> {
       object.note,
       specifiedType: const FullType.nullable(String),
     );
+    if (object.fxRate != null) {
+      yield r'fxRate';
+      yield serializers.serialize(
+        object.fxRate,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     yield r'postings';
     yield serializers.serialize(
       object.postings,
@@ -135,6 +147,14 @@ class _$JournalSerializer implements PrimitiveSerializer<Journal> {
           ) as String?;
           if (valueDes == null) continue;
           result.note = valueDes;
+          break;
+        case r'fxRate':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.fxRate = valueDes;
           break;
         case r'postings':
           final valueDes = serializers.deserialize(
