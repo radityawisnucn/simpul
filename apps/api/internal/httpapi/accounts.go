@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
@@ -67,7 +68,15 @@ func toAccountListDTO(l account.List) AccountList {
 			Accounts: accounts, Subtotals: toMoneys(g.Subtotals),
 		}
 	}
-	return AccountList{Groups: groups, Totals: toMoneys(l.Totals)}
+	out := AccountList{Groups: groups, Totals: toMoneys(l.Totals)}
+	if l.GrandTotal != nil {
+		m := toMoney(*l.GrandTotal)
+		out.GrandTotal = &m
+	}
+	if l.Fx != nil {
+		out.Fx = &FxRef{Rate: l.Fx.Rate, RateDate: openapi_types.Date{Time: l.Fx.Date}, Stale: l.Fx.Stale}
+	}
+	return out
 }
 
 func (s *server) ListAccounts(ctx context.Context, req ListAccountsRequestObject) (ListAccountsResponseObject, error) {

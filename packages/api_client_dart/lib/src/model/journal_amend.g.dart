@@ -20,6 +20,8 @@ class _$JournalAmend extends JournalAmend {
   @override
   final String? toEnvelopeId;
   @override
+  final int? amountInMinor;
+  @override
   final int amountMinor;
   @override
   final DateTime occurredAt;
@@ -36,6 +38,7 @@ class _$JournalAmend extends JournalAmend {
       this.fromEnvelopeId,
       this.toAccountId,
       this.toEnvelopeId,
+      this.amountInMinor,
       required this.amountMinor,
       required this.occurredAt,
       this.note})
@@ -57,6 +60,7 @@ class _$JournalAmend extends JournalAmend {
         fromEnvelopeId == other.fromEnvelopeId &&
         toAccountId == other.toAccountId &&
         toEnvelopeId == other.toEnvelopeId &&
+        amountInMinor == other.amountInMinor &&
         amountMinor == other.amountMinor &&
         occurredAt == other.occurredAt &&
         note == other.note;
@@ -71,6 +75,7 @@ class _$JournalAmend extends JournalAmend {
     _$hash = $jc(_$hash, fromEnvelopeId.hashCode);
     _$hash = $jc(_$hash, toAccountId.hashCode);
     _$hash = $jc(_$hash, toEnvelopeId.hashCode);
+    _$hash = $jc(_$hash, amountInMinor.hashCode);
     _$hash = $jc(_$hash, amountMinor.hashCode);
     _$hash = $jc(_$hash, occurredAt.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
@@ -87,6 +92,7 @@ class _$JournalAmend extends JournalAmend {
           ..add('fromEnvelopeId', fromEnvelopeId)
           ..add('toAccountId', toAccountId)
           ..add('toEnvelopeId', toEnvelopeId)
+          ..add('amountInMinor', amountInMinor)
           ..add('amountMinor', amountMinor)
           ..add('occurredAt', occurredAt)
           ..add('note', note))
@@ -124,6 +130,11 @@ class JournalAmendBuilder
   String? get toEnvelopeId => _$this._toEnvelopeId;
   set toEnvelopeId(String? toEnvelopeId) => _$this._toEnvelopeId = toEnvelopeId;
 
+  int? _amountInMinor;
+  int? get amountInMinor => _$this._amountInMinor;
+  set amountInMinor(int? amountInMinor) =>
+      _$this._amountInMinor = amountInMinor;
+
   int? _amountMinor;
   int? get amountMinor => _$this._amountMinor;
   set amountMinor(int? amountMinor) => _$this._amountMinor = amountMinor;
@@ -149,6 +160,7 @@ class JournalAmendBuilder
       _fromEnvelopeId = $v.fromEnvelopeId;
       _toAccountId = $v.toAccountId;
       _toEnvelopeId = $v.toEnvelopeId;
+      _amountInMinor = $v.amountInMinor;
       _amountMinor = $v.amountMinor;
       _occurredAt = $v.occurredAt;
       _note = $v.note;
@@ -179,6 +191,7 @@ class JournalAmendBuilder
           fromEnvelopeId: fromEnvelopeId,
           toAccountId: toAccountId,
           toEnvelopeId: toEnvelopeId,
+          amountInMinor: amountInMinor,
           amountMinor: BuiltValueNullFieldError.checkNotNull(
               amountMinor, r'JournalAmend', 'amountMinor'),
           occurredAt: BuiltValueNullFieldError.checkNotNull(
