@@ -118,6 +118,8 @@ class _$Journal extends Journal {
   @override
   final String? note;
   @override
+  final String? fxRate;
+  @override
   final BuiltList<JournalPosting> postings;
 
   factory _$Journal([void Function(JournalBuilder)? updates]) =>
@@ -128,6 +130,7 @@ class _$Journal extends Journal {
       required this.type,
       required this.occurredAt,
       this.note,
+      this.fxRate,
       required this.postings})
       : super._();
   @override
@@ -145,6 +148,7 @@ class _$Journal extends Journal {
         type == other.type &&
         occurredAt == other.occurredAt &&
         note == other.note &&
+        fxRate == other.fxRate &&
         postings == other.postings;
   }
 
@@ -155,6 +159,7 @@ class _$Journal extends Journal {
     _$hash = $jc(_$hash, type.hashCode);
     _$hash = $jc(_$hash, occurredAt.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
+    _$hash = $jc(_$hash, fxRate.hashCode);
     _$hash = $jc(_$hash, postings.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -167,6 +172,7 @@ class _$Journal extends Journal {
           ..add('type', type)
           ..add('occurredAt', occurredAt)
           ..add('note', note)
+          ..add('fxRate', fxRate)
           ..add('postings', postings))
         .toString();
   }
@@ -191,6 +197,10 @@ class JournalBuilder implements Builder<Journal, JournalBuilder> {
   String? get note => _$this._note;
   set note(String? note) => _$this._note = note;
 
+  String? _fxRate;
+  String? get fxRate => _$this._fxRate;
+  set fxRate(String? fxRate) => _$this._fxRate = fxRate;
+
   ListBuilder<JournalPosting>? _postings;
   ListBuilder<JournalPosting> get postings =>
       _$this._postings ??= ListBuilder<JournalPosting>();
@@ -208,6 +218,7 @@ class JournalBuilder implements Builder<Journal, JournalBuilder> {
       _type = $v.type;
       _occurredAt = $v.occurredAt;
       _note = $v.note;
+      _fxRate = $v.fxRate;
       _postings = $v.postings.toBuilder();
       _$v = null;
     }
@@ -238,6 +249,7 @@ class JournalBuilder implements Builder<Journal, JournalBuilder> {
             occurredAt: BuiltValueNullFieldError.checkNotNull(
                 occurredAt, r'Journal', 'occurredAt'),
             note: note,
+            fxRate: fxRate,
             postings: postings.build(),
           );
     } catch (_) {

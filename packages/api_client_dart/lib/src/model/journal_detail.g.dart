@@ -118,6 +118,8 @@ class _$JournalDetail extends JournalDetail {
   @override
   final String? note;
   @override
+  final String? fxRate;
+  @override
   final BuiltList<JournalPosting> postings;
   @override
   final DateTime createdAt;
@@ -140,6 +142,7 @@ class _$JournalDetail extends JournalDetail {
       required this.type,
       required this.occurredAt,
       this.note,
+      this.fxRate,
       required this.postings,
       required this.createdAt,
       this.reversedAt,
@@ -163,6 +166,7 @@ class _$JournalDetail extends JournalDetail {
         type == other.type &&
         occurredAt == other.occurredAt &&
         note == other.note &&
+        fxRate == other.fxRate &&
         postings == other.postings &&
         createdAt == other.createdAt &&
         reversedAt == other.reversedAt &&
@@ -179,6 +183,7 @@ class _$JournalDetail extends JournalDetail {
     _$hash = $jc(_$hash, type.hashCode);
     _$hash = $jc(_$hash, occurredAt.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
+    _$hash = $jc(_$hash, fxRate.hashCode);
     _$hash = $jc(_$hash, postings.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
     _$hash = $jc(_$hash, reversedAt.hashCode);
@@ -197,6 +202,7 @@ class _$JournalDetail extends JournalDetail {
           ..add('type', type)
           ..add('occurredAt', occurredAt)
           ..add('note', note)
+          ..add('fxRate', fxRate)
           ..add('postings', postings)
           ..add('createdAt', createdAt)
           ..add('reversedAt', reversedAt)
@@ -227,6 +233,10 @@ class JournalDetailBuilder
   String? _note;
   String? get note => _$this._note;
   set note(String? note) => _$this._note = note;
+
+  String? _fxRate;
+  String? get fxRate => _$this._fxRate;
+  set fxRate(String? fxRate) => _$this._fxRate = fxRate;
 
   ListBuilder<JournalPosting>? _postings;
   ListBuilder<JournalPosting> get postings =>
@@ -269,6 +279,7 @@ class JournalDetailBuilder
       _type = $v.type;
       _occurredAt = $v.occurredAt;
       _note = $v.note;
+      _fxRate = $v.fxRate;
       _postings = $v.postings.toBuilder();
       _createdAt = $v.createdAt;
       _reversedAt = $v.reversedAt;
@@ -306,6 +317,7 @@ class JournalDetailBuilder
             occurredAt: BuiltValueNullFieldError.checkNotNull(
                 occurredAt, r'JournalDetail', 'occurredAt'),
             note: note,
+            fxRate: fxRate,
             postings: postings.build(),
             createdAt: BuiltValueNullFieldError.checkNotNull(
                 createdAt, r'JournalDetail', 'createdAt'),

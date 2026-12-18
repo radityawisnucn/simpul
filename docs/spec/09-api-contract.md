@@ -58,7 +58,8 @@
 | POST /journals/{id}/reverse | void | onboarded | yes |
 | POST /journals/{id}/amend | edit by reversal + new journal | onboarded | yes |
 | POST /transfers/envelope | envelope to envelope in one account | onboarded | yes |
-| POST /transfers/account | account to account (same or different currency) | onboarded | yes |
+| POST /transfers/account | account to account, same currency | onboarded | yes |
+| POST /transfers/fx | account to account, USD and IDR (FR-TRF-03) | onboarded | yes |
 | POST /allocations | allocate Free Funds of one account to envelopes | onboarded | yes |
 | GET /allocations/last?accountId= | last allocation of an account (for Repeat last) | onboarded | no |
 | GET /allocations/shortfalls?accountId= | suggested amounts (Fill shortfalls) | onboarded | no |
@@ -168,8 +169,13 @@
 // GET /accounts?includeArchived=false   (200)
 { "groups": [ { "institutionCode": "JAGO", "institutionName": "Bank Jago", "accounts": [ /* Wallets, Pockets nested */ ],
                 "subtotals": [ { "amountMinor": 0, "currency": "IDR" } ] } ],
-  "totals": [ { "amountMinor": 0, "currency": "IDR" } ] }
-// subtotals and totals hold one Money per currency, Wallets only (a Pocket is already inside its Wallet). Conversion to the base currency (FR-ACC-02) arrives with TKT-19.
+  "totals": [ { "amountMinor": 0, "currency": "IDR" } ],
+  "grandTotal": { "amountMinor": 0, "currency": "IDR" },
+  "fx": { "rate": "18500", "rateDate": "2026-12-17", "stale": false } }
+// subtotals and totals hold one Money per currency, Wallets only (a Pocket is already inside its Wallet).
+// grandTotal (FR-ACC-02, TKT-19) is every Wallet in the user's base currency: each Wallet is converted with BR-28 at the latest reference rate and rounded,
+// then summed (BR-32). fx names that rate (IDR per USD), its rate date and whether it is stale (older than 4 days, FR-FX-03); it is null when no
+// Wallet needed a conversion. When one is needed and no rate is stored, grandTotal and fx are both null (never a guess) and the rest of the list is unchanged.
 // Groups are keyed by lower(institutionName) and ordered by their first Wallet (sortOrder, then creation time). Wallets and Pockets use the same order.
 // PATCH /accounts/{id}   (version required: a missing or null version is 400 VALIDATION_FAILED with field `version` code REQUIRED; a non-integer version is 400 VALIDATION_FAILED without a field list, because the generated binder rejects it; 0 is a valid version; 200 Account; 409 VERSION_CONFLICT when stale)
 { "version": 0, "name": "Tabungan utama", "color": "#34C759", "institutionCode": "JAGO", "institutionName": "Bank Jago", "sortOrder": 1, "isBudgeted": false }
@@ -212,17 +218,25 @@ TKT-10 builds `POST /journals/expense` and `POST /journals/income` (the same bod
 { "fromAccountId": "uuid", "fromEnvelopeId": "uuid|null", "toAccountId": "uuid", "toEnvelopeId": "uuid|null",
   "amountMinor": 200000, "occurredAt": "...", "note": null }
 
-// POST /transfers/account (different currency)
-{ "fromAccountId": "uuid", "fromEnvelopeId": "uuid", "toAccountId": "uuid", "toEnvelopeId": null,
+// POST /transfers/fx (different currencies, TKT-19, D-79)
+{ "fromAccountId": "uuid", "fromEnvelopeId": "uuid|null", "toAccountId": "uuid", "toEnvelopeId": null,
   "amountOutMinor": 1850000, "amountInMinor": 10000, "occurredAt": "...", "note": "Top up Bybit" }
-// 201 includes "impliedRate": "18500.0000000000", "referenceRate": "18412.0000000000", "warnings": []
+// 201 TransferResult: journal.type FX_TRANSFER, journal.fxRate "18500" (the implied IDR per USD, stored on the journal),
+// "referenceRate": "18412" (null when no rate is stored), "warnings": []  (or ["FX_RATE_DEVIATION"])
+
+// GET /fx/latest   (200; any signed-in user)
+{ "base": "USD", "quote": "IDR", "rate": "18447.5", "rateDate": "2026-12-17", "source": "frankfurter-ecb",
+  "fetchedAt": "2026-12-17T17:30:02Z", "stale": false }
+// stale is true when rateDate is more than 4 days before today in Asia/Jakarta (FR-FX-03). 503 FX_UNAVAILABLE when no rate is stored yet.
 ```
 
-TKT-11 builds `POST /transfers/envelope` (`accountId`, `fromEnvelopeId`, `toEnvelopeId`, `amountMinor`, `occurredAt`, `note`) and the same-currency form of `POST /transfers/account`; the different-currency form above arrives with TKT-19, and until then two currencies are 400 `CURRENCY_MISMATCH`. Both need `Idempotency-Key` and behave as in TKT-10 (428, replay, 422 `IDEMPOTENCY_KEY_REUSED`; a stored key is answered before validation). Validation of `amountMinor`, `occurredAt` and `note` is the same as for income and expense. Defaults (D-73): the same account on both sides of `/transfers/account` is 400 `SAME_SOURCE_AND_TARGET` (moving between Budgets of one account is `/transfers/envelope`; the same Budget on both sides of that one is also `SAME_SOURCE_AND_TARGET`); a budgeted source without `fromEnvelopeId` takes from Free Funds; a missing `toEnvelopeId` (BR-14) lands in the source Budget when both accounts are budgeted, in Free Funds when only the target is budgeted, and nowhere on a tracking target; an envelope id on a tracking side is 400 `ENVELOPE_NOT_ALLOWED`. The response is 201 `TransferResult`: `journal` (type `ENVELOPE_TRANSFER` or `ACCOUNT_TRANSFER`), `balances` with `accounts` and `cells` (every touched row, never null) and `warnings`, which holds `CELL_OVERSPENT` when the source cell ends below zero (cells may go negative, BR-03). Other errors: 409 `INSUFFICIENT_FUNDS` (a source account would go below zero), `ARCHIVED` (either Budget or either account), `ACCOUNT_HAS_POCKETS` (a Wallet with active Pockets on either side, INV-9), 404 `NOT_FOUND` (account or Budget is not the user's), 409 `LIMIT_REACHED` (demo user at 500 journals), 400 `VALIDATION_FAILED`.
+TKT-11 builds `POST /transfers/envelope` (`accountId`, `fromEnvelopeId`, `toEnvelopeId`, `amountMinor`, `occurredAt`, `note`) and the same-currency form of `POST /transfers/account`; two currencies there stay 400 `CURRENCY_MISMATCH`, because the different-currency form is its own endpoint, `POST /transfers/fx` (TKT-19, D-79). Both need `Idempotency-Key` and behave as in TKT-10 (428, replay, 422 `IDEMPOTENCY_KEY_REUSED`; a stored key is answered before validation). Validation of `amountMinor`, `occurredAt` and `note` is the same as for income and expense. Defaults (D-73): the same account on both sides of `/transfers/account` is 400 `SAME_SOURCE_AND_TARGET` (moving between Budgets of one account is `/transfers/envelope`; the same Budget on both sides of that one is also `SAME_SOURCE_AND_TARGET`); a budgeted source without `fromEnvelopeId` takes from Free Funds; a missing `toEnvelopeId` (BR-14) lands in the source Budget when both accounts are budgeted, in Free Funds when only the target is budgeted, and nowhere on a tracking target; an envelope id on a tracking side is 400 `ENVELOPE_NOT_ALLOWED`. The response is 201 `TransferResult`: `journal` (type `ENVELOPE_TRANSFER` or `ACCOUNT_TRANSFER`), `balances` with `accounts` and `cells` (every touched row, never null) and `warnings`, which holds `CELL_OVERSPENT` when the source cell ends below zero (cells may go negative, BR-03). Other errors: 409 `INSUFFICIENT_FUNDS` (a source account would go below zero), `ARCHIVED` (either Budget or either account), `ACCOUNT_HAS_POCKETS` (a Wallet with active Pockets on either side, INV-9), 404 `NOT_FOUND` (account or Budget is not the user's), 409 `LIMIT_REACHED` (demo user at 500 journals), 400 `VALIDATION_FAILED`.
+
+TKT-19 builds `POST /transfers/fx` and `GET /fx/latest`. The transfer needs `Idempotency-Key` and behaves like the other transfers (428, replay, 422 `IDEMPOTENCY_KEY_REUSED`, accounts locked in ascending id order, foreign ids 404). `amountOutMinor` leaves the source in its currency and `amountInMinor` arrives in the target's; both are 1 to 999,999,999,999. The two accounts must differ in currency (400 `SAME_CURRENCY`; the same account twice is 400 `SAME_SOURCE_AND_TARGET`). The implied rate is IDR minor × 100 / USD minor whichever side is USD, rounded half-even to the ten decimals of `fx_rate` and stored on the journal; a rate that does not fit `numeric(20,10)` (above 9,999,999,999) is 400 `VALIDATION_FAILED` on `amountInMinor`. A missing `fromEnvelopeId` or `toEnvelopeId` on a budgeted side means Free Funds; an envelope id on a tracking side is 400 `ENVELOPE_NOT_ALLOWED`. The reference rate for the deviation check (BR-33) is the one of the journal's local date, as in BR-35: the latest rate on or before it, else the oldest stored one. It is returned as `referenceRate`; with no rate stored it is null and no warning is computed. The job that fills `fx_rates` runs at 00:30 Asia/Jakarta (FR-FX-01), retries hourly up to 6 times, and on an empty table also loads the 5 years before the oldest stored rate in chunks of at most a year (D-79).
 
 TKT-12 builds the corrections. Both need `Idempotency-Key`, answer 201 with the same `TransferResult` as a transfer, and `note` is 140 characters at most.
 
-- `POST /journals/{id}/amend` replaces the journal in full: it reverses it (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction, checking balances on the net result. `amountMinor` (1 to 999,999,999,999) and `occurredAt` (BR-05) are required. The original type decides the ids: INCOME takes `accountId`; EXPENSE `accountId` and optionally `envelopeId`; ENVELOPE_TRANSFER `accountId`, `fromEnvelopeId`, `toEnvelopeId`; ACCOUNT_TRANSFER `fromAccountId`, `toAccountId` and optionally `fromEnvelopeId`, `toEnvelopeId`. A missing id is 400 `REQUIRED`, an id of another type 400 `NOT_ALLOWED`. Other types are 409 `NOT_REVERSIBLE`; a journal already reversed or amended is 409 `ALREADY_REVERSED`.
+- `POST /journals/{id}/amend` replaces the journal in full (FX_TRANSFER too since TKT-19: it takes the ids of ACCOUNT_TRANSFER plus `amountInMinor`, with `amountMinor` the amount that leaves the source; the new journal stores its own implied rate and may carry `FX_RATE_DEVIATION`): it reverses it (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction, checking balances on the net result. `amountMinor` (1 to 999,999,999,999) and `occurredAt` (BR-05) are required. The original type decides the ids: INCOME takes `accountId`; EXPENSE `accountId` and optionally `envelopeId`; ENVELOPE_TRANSFER `accountId`, `fromEnvelopeId`, `toEnvelopeId`; ACCOUNT_TRANSFER `fromAccountId`, `toAccountId` and optionally `fromEnvelopeId`, `toEnvelopeId`. A missing id is 400 `REQUIRED`, an id of another type 400 `NOT_ALLOWED`. Other types (ALLOCATION until TKT-15) are 409 `NOT_REVERSIBLE`; a journal already reversed or amended is 409 `ALREADY_REVERSED`.
 - `POST /journals/{id}/reverse` voids a journal (BR-06) with a REVERSAL at the original `occurredAt`. It needs `Idempotency-Key` and answers 201 with a `TransferResult`. A REVERSAL, an OPENING_BALANCE, or a journal whose account changed `isBudgeted` after it was written is 409 `NOT_REVERSIBLE`; the last one because its cells would no longer add up (INV-5). Reverse and amend of a journal that touches a Wallet with active Pockets are 409 `ACCOUNT_HAS_POCKETS` (INV-9).
 - `POST /accounts/{id}/adjust` takes `{ "balanceMinor": 34500, "note": null }`: what the account really holds, 0 to 999,999,999,999. It records an ADJUSTMENT for the difference, at the time of the request, on the Free Funds cell of a budgeted account (which may go negative and warns) or on a tracking account (BR-08). A missing or null `balanceMinor` is 400 `REQUIRED` (0 is valid); no difference is 400 `UNCHANGED` on `balanceMinor`.
 
@@ -315,7 +329,7 @@ TKT-21 builds the backend of member cards (`GET /cards`, `POST /cards`, `PATCH /
 
 - **Fields.** `name` and `cardNumber` are required on create; `codeFormat` defaults to `QR` and `color` to `#14160F`. A `note` of only spaces is stored as null. `PATCH` takes any of `name`, `cardNumber`, `codeFormat`, `color`, `note`, `isFavorite`, `sortOrder`; `note` sent as `""` clears it. A new card goes last in the manual order and is not a favorite. Cards carry no `version`: a PATCH is last write wins.
 - **BR-40.** The number is trimmed, then checked per format on the state the card will have after the request: a `PATCH` that changes only `codeFormat` checks the stored number, one that changes only `cardNumber` checks the stored format. 400 `VALIDATION_FAILED` with `cardNumber` and `REQUIRED`, `TOO_LONG` (over 64) or `INVALID`; `codeFormat` and `color` with `INVALID`; `name` (60) and `note` (140) with `REQUIRED` or `TOO_LONG`. The error never repeats the number.
-- **Plaintext.** Every card the owner receives, list included, carries `cardNumber` in plaintext, because the app renders the code and caches the list for offline use (FR-CRD-02). `cardNumberLast4` is for masked display. At rest only the AES-256-GCM blob and the last four characters exist (FR-CRD-06, D-79); the number is not written to logs or error bodies.
+- **Plaintext.** Every card the owner receives, list included, carries `cardNumber` in plaintext, because the app renders the code and caches the list for offline use (FR-CRD-02). `cardNumberLast4` is for masked display. At rest only the AES-256-GCM blob and the last four characters exist (FR-CRD-06, D-83); the number is not written to logs or error bodies.
 - **Order.** Favorites first, then `sortOrder`, then creation time.
 - **Delete.** Soft delete, 204; the card disappears from every endpoint and no longer counts toward the limit. Another user's id, an unknown id and an already deleted card are all 404 `NOT_FOUND`.
 - **Limit.** 409 `LIMIT_REACHED` at 50 active cards, 25 for a demo user (BR-41). The check runs under a `FOR NO KEY UPDATE` lock on the user row, as for accounts and Budgets.
@@ -329,6 +343,7 @@ TKT-21 builds the backend of member cards (`GET /cards`, `POST /cards`, `PATCH /
 | 400 | ENVELOPE_NOT_ALLOWED | envelope given for a tracking account |
 | 400 | ENVELOPE_REQUIRED | allocation line or transfer side on a budgeted account without envelope where one is needed |
 | 400 | CURRENCY_MISMATCH | same-currency transfer with different currencies, or budgeted account not in base currency |
+| 400 | SAME_CURRENCY | `POST /transfers/fx` between two accounts of one currency (use `/transfers/account`) |
 | 400 | SOURCE_NOT_SUPPORTED | source other than MANUAL |
 | 401 | UNAUTHENTICATED | missing or invalid access token |
 | 401 | INVALID_CREDENTIALS | login failure (generic) |
@@ -341,7 +356,7 @@ TKT-21 builds the backend of member cards (`GET /cards`, `POST /cards`, `PATCH /
 | 405 | METHOD_NOT_ALLOWED | known path, wrong HTTP method |
 | 409 | INSUFFICIENT_FUNDS | account would go below zero |
 | 409 | ALREADY_REVERSED | journal reversed before |
-| 409 | NOT_REVERSIBLE | reverse of a REVERSAL or OPENING_BALANCE; amend of any type other than INCOME, EXPENSE, ENVELOPE_TRANSFER or ACCOUNT_TRANSFER; reverse or amend where an account changed `isBudgeted` since the journal was written |
+| 409 | NOT_REVERSIBLE | reverse of a REVERSAL or OPENING_BALANCE; amend of any type other than INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER or FX_TRANSFER; reverse or amend where an account changed `isBudgeted` since the journal was written |
 | 409 | ACCOUNT_NOT_EMPTY | archive or budgeted toggle with a non-zero balance or cells |
 | 409 | ACCOUNT_HAS_POCKETS | income or expense on a Wallet that has active Pockets; post to one of them (INV-9) |
 | 409 | ENVELOPE_NOT_EMPTY | archive envelope with non-zero cells |

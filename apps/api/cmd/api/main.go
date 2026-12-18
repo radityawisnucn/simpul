@@ -23,6 +23,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
+	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
@@ -101,8 +102,14 @@ func run() error {
 		})
 	})
 
+	fxSvc := fx.NewService(pool, fx.NewClient(&http.Client{Timeout: fxTimeout}, fx.DefaultBaseURL), time.Now, log)
+	jobs.Go(func() {
+		syncRates, wait := fxSvc.Job()
+		platform.Every(jobCtx, 0, wait, log, "fx-sync", syncRates)
+	})
+
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Auth: authSvc, Accounts: account.NewService(pool), Cards: card.NewService(pool, cardCipher), Catalog: catalog.Source{}, Envelopes: envelope.NewService(pool, time.Now), Journals: ledger.NewService(pool, time.Now), Onboarding: onboarding.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
+		Auth: authSvc, Accounts: account.NewService(pool), Cards: card.NewService(pool, cardCipher), Catalog: catalog.Source{}, Envelopes: envelope.NewService(pool, time.Now), Fx: fxSvc, Journals: ledger.NewService(pool, time.Now), Onboarding: onboarding.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}))
@@ -137,6 +144,9 @@ const (
 	purgeInterval = 55 * time.Minute
 	purgeJitter   = 5 * time.Minute
 )
+
+// fxTimeout bounds each call to the rate provider, so a hung one cannot stall the sync job.
+const fxTimeout = 15 * time.Second
 
 const googleCertsURL = "https://www.googleapis.com/oauth2/v3/certs"
 

@@ -25,6 +25,8 @@ type TransferResult struct {
 	Accounts []AccountBalance // ascending account id
 	Cells    []CellBalance    // posting order: source first
 	Warnings []string
+	// ReferenceRate is the rate the FX deviation was judged against; nil on other journals and when none is stored.
+	ReferenceRate *string
 }
 
 // EnvelopeTransfer moves money from one cell of an account to another. The account balance does not change.

@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-18, TKT-21 sisi backend di branch `tkt-21-member-cards` (lihat bagian TKT-21 backend); sebelumnya 2026-12-17 (PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
+Terakhir diperbarui: 2026-12-18 (TKT-19 backend sudah di-merge lewat PR #28; TKT-21 sisi backend di branch `tkt-21-member-cards`, lihat bagian TKT-21 backend; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API).
 
 ## Status
 
@@ -12,6 +12,7 @@ Terakhir diperbarui: 2026-12-18, TKT-21 sisi backend di branch `tkt-21-member-ca
 | PR terbuka | #21 `claude/splash-screen-money-tracker-17cf27` (splash beranimasi dan pager Welcome). #24 `claude/figcraft-dark-light-prototype-9ceb7a` (UI tagihan, kekayaan, kartu member dan tur produk; data in-memory, tanpa perubahan backend). PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). Issue terbuka: #22 (`ListNetSince` BR-29) dan #23 (indeks riwayat dan jumlah berjalan). |
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
+| TKT-19 FX (backend) | Selesai di branch `tkt-19-fx`, belum di-push: tabel `fx_rates` (migrasi 00009; 00008 dipakai TKT-15 s.d. 18), `internal/fx` (konversi BR-28 dengan `math/big`, klien Frankfurter, job 00:30 WIB dengan retry tiap jam maksimal 6 kali dan backfill 5 tahun yang bisa dilanjutkan), `GET /fx/latest`, `POST /transfers/fx` (peringatan `FX_RATE_DEVIATION`), amend FX_TRANSFER, `grandTotal` dan `fx` di `GET /accounts`. Keputusan: D-79 (menunggu review owner). Belum: sisi mobile (form transfer FX, label "kurs per tanggal", total gabungan, toggle tampilan IDR/USD), konversi kekayaan (TKT-20), setting `FX_SOURCE_URL`. |
 
 ## Belum selesai
 
@@ -59,7 +60,7 @@ Ditunda dengan sengaja (hasil review):
 
 ## TKT-21 backend: kartu member (2026-12-18)
 
-Branch `tkt-21-member-cards` (belum di-push, belum ada PR). Rencana: `docs/superpowers/plans/2026-12-18-tkt-21-member-cards.md`. Keputusan default: D-79 (menunggu review owner).
+Branch `tkt-21-member-cards` (belum di-push, belum ada PR). Rencana: `docs/superpowers/plans/2026-12-18-tkt-21-member-cards.md`. Keputusan default: D-83 (menunggu review owner).
 
 - Kontrak (`packages/contract/openapi.yaml`, klien Dart sudah di-generate, commit terpisah di awal branch): `GET /cards` (200 `{items: MemberCard[]}`), `POST /cards` (201 `MemberCard`), `PATCH /cards/{id}` (200 `MemberCard`), `DELETE /cards/{id}` (204). Semuanya Bearer, onboarded (403 `ONBOARDING_REQUIRED`). `MemberCard`: `id, name, cardNumber, cardNumberLast4, codeFormat (QR|CODE128|EAN13|CODE39), color, note (nullable), isFavorite, sortOrder, createdAt, updatedAt`. Create: `name` dan `cardNumber` wajib, `codeFormat` default `QR`, `color` default `#14160F`. Update: semua opsional, `note: ""` menghapus catatan, tanpa `version`.
 - Error: 400 `VALIDATION_FAILED` (field `cardNumber`, `name`, `codeFormat`, `color`, `note`; kode `REQUIRED`, `INVALID`, `TOO_LONG`), 404 `NOT_FOUND` (id milik user lain, tidak ada, atau sudah dihapus), 409 `LIMIT_REACHED` (50 kartu aktif, 25 untuk demo).
@@ -67,7 +68,7 @@ Branch `tkt-21-member-cards` (belum di-push, belum ada PR). Rencana: `docs/super
 - Konfigurasi baru: `CARD_ENC_KEY` (32 byte, base64) wajib di semua environment; API menolak start bila kosong atau salah. `.env.example` punya nilai lokal; `infra/.env.example` meminta nilai sendiri; staging dan produksi memakai kunci berbeda. Kunci hilang = nomor kartu tersimpan tidak bisa dibuka lagi.
 - Migrasi bernomor 00011 karena 00008 sampai 00010 dipakai branch lain yang belum di-merge. Saat rebase, ganti nomor bila salah satunya masuk lebih dulu.
 - Review baris demi baris oleh owner: `cipher.go` (nonce, AAD), `service.go` (kunci baris user untuk batas BR-41, `LockCard`), `cards.sql`, dan pemetaan error di `httpapi/errors.go`.
-- Belum dikerjakan: seluruh sisi mobile (UI dompet kartu, render kode, cache offline, kecerahan layar FR-CRD-04; QR butuh ADR untuk encoder), rotasi kunci, dan `GET /cards/{id}` bila owner memilih daftar tanpa nomor (D-79 butir 1).
+- Belum dikerjakan: seluruh sisi mobile (UI dompet kartu, render kode, cache offline, kecerahan layar FR-CRD-04; QR butuh ADR untuk encoder), rotasi kunci, dan `GET /cards/{id}` bila owner memilih daftar tanpa nomor (D-83 butir 1).
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
@@ -77,7 +78,7 @@ Branch `tkt-21-member-cards` (belum di-push, belum ada PR). Rencana: `docs/super
 | TKT-10 | Ledger dan jurnal. Di-merge lewat PR #14 | L |
 | TKT-11 | Transfers: transfer Budget, transfer antar akun satu mata uang, tes konkurensi (100 goroutine) dan properti (1.000 operasi acak). Di-merge lewat PR #15 | L |
 | TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018; tur produk di TKT-34), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini. Di-merge lewat PR #17 (backend dan penyambungan Flutter) | L |
-| TKT-12 | Koreksi jurnal: detail, void, amend (INCOME, EXPENSE, transfer Budget dan akun), adjust, edit catatan. Di-merge lewat PR #18; amend FX_TRANSFER dan ALLOCATION menunggu TKT-19 dan TKT-15 | M |
+| TKT-12 | Koreksi jurnal: detail, void, amend (INCOME, EXPENSE, transfer Budget dan akun), adjust, edit catatan. Di-merge lewat PR #18; amend ALLOCATION menunggu TKT-15 (FX_TRANSFER sudah di TKT-19) | M |
 | TKT-13 | Riwayat: `GET /journals` dengan filter, kursor dan jumlah berjalan. Di-merge lewat PR #19; indeks dan jumlah berjalan: issue #23 | M |
 | TKT-14 | Budget engine: fungsi periode, angka periode per Budget, `GET /budget/current`. Backend di-merge lewat PR #20; sisi mobile belum | L |
 
