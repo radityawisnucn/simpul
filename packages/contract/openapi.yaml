@@ -892,6 +892,7 @@ paths:
           description: Text contained in the note, ignoring case.
           schema:
             type: string
+            maxLength: 140
         - name: limit
           in: query
           required: false
@@ -906,6 +907,7 @@ paths:
           description: "`nextCursor` of the previous page; opaque."
           schema:
             type: string
+            maxLength: 256
       responses:
         "200":
           description: One page of journals
