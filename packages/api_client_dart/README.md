@@ -76,6 +76,7 @@ Class | Method | HTTP request | Description
 [*AccountsApi*](doc/AccountsApi.md) | [**getAccount**](doc/AccountsApi.md#getaccount) | **GET** /accounts/{id} | One account
 [*AccountsApi*](doc/AccountsApi.md) | [**listAccounts**](doc/AccountsApi.md#listaccounts) | **GET** /accounts | List Wallets grouped by institution, Pockets nested
 [*AccountsApi*](doc/AccountsApi.md) | [**updateAccount**](doc/AccountsApi.md#updateaccount) | **PATCH** /accounts/{id} | Update account metadata
+[*AllocationsApi*](doc/AllocationsApi.md) | [**createAllocation**](doc/AllocationsApi.md#createallocation) | **POST** /allocations | Allocate Free Funds of one account to Budgets
 [*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
 [*AuthApi*](doc/AuthApi.md) | [**patchMe**](doc/AuthApi.md#patchme) | **PATCH** /me | Change profile fields
@@ -121,6 +122,8 @@ Class | Method | HTTP request | Description
  - [AccountTransferCreate](doc/AccountTransferCreate.md)
  - [AccountType](doc/AccountType.md)
  - [AccountUpdate](doc/AccountUpdate.md)
+ - [AllocationCreate](doc/AllocationCreate.md)
+ - [AllocationLine](doc/AllocationLine.md)
  - [BudgetEnvelope](doc/BudgetEnvelope.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
  - [BudgetProjection](doc/BudgetProjection.md)

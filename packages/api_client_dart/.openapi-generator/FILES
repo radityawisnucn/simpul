@@ -4,6 +4,7 @@ analysis_options.yaml
 lib/simpul_api.dart
 lib/src/api.dart
 lib/src/api/accounts_api.dart
+lib/src/api/allocations_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/budget_api.dart
 lib/src/api/envelopes_api.dart
@@ -28,6 +29,8 @@ lib/src/model/account_list.dart
 lib/src/model/account_transfer_create.dart
 lib/src/model/account_type.dart
 lib/src/model/account_update.dart
+lib/src/model/allocation_create.dart
+lib/src/model/allocation_line.dart
 lib/src/model/budget_envelope.dart
 lib/src/model/budget_period.dart
 lib/src/model/budget_projection.dart

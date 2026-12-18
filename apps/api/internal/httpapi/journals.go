@@ -23,6 +23,7 @@ type JournalService interface {
 	Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EnvelopeTransferInput) (ledger.TransferResult, error)
 	AccountTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.AccountTransferInput) (ledger.TransferResult, error)
+	AllocateJournal(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.AllocateInput) (ledger.JournalDetail, error)
 }
 
 func toPostings(in []ledger.Posting) []JournalPosting {
@@ -155,11 +156,18 @@ func (s *server) AmendJournal(ctx context.Context, req AmendJournalRequestObject
 	if err != nil {
 		return nil, err
 	}
-	res, err := s.deps.Journals.Amend(ctx, userIDFrom(ctx), key, req.Id, ledger.AmendInput{
+	in := ledger.AmendInput{
 		AccountID: b.AccountId, EnvelopeID: b.EnvelopeId, FromAccountID: b.FromAccountId, FromEnvelopeID: b.FromEnvelopeId,
-		ToAccountID: b.ToAccountId, ToEnvelopeID: b.ToEnvelopeId, AmountMinor: b.AmountMinor, OccurredAt: b.OccurredAt, Note: b.Note,
+		ToAccountID: b.ToAccountId, ToEnvelopeID: b.ToEnvelopeId, OccurredAt: b.OccurredAt, Note: b.Note,
 		CategoryID: b.CategoryId,
-	})
+	}
+	if b.AmountMinor != nil {
+		in.AmountMinor = *b.AmountMinor
+	}
+	if b.Lines != nil {
+		in.Lines = toAllocationLines(*b.Lines)
+	}
+	res, err := s.deps.Journals.Amend(ctx, userIDFrom(ctx), key, req.Id, in)
 	if err != nil {
 		return nil, err
 	}

@@ -24,6 +24,8 @@ import 'package:simpul_api/src/model/account_list.dart';
 import 'package:simpul_api/src/model/account_transfer_create.dart';
 import 'package:simpul_api/src/model/account_type.dart';
 import 'package:simpul_api/src/model/account_update.dart';
+import 'package:simpul_api/src/model/allocation_create.dart';
+import 'package:simpul_api/src/model/allocation_line.dart';
 import 'package:simpul_api/src/model/budget_envelope.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
 import 'package:simpul_api/src/model/budget_projection.dart';
@@ -93,6 +95,8 @@ part 'serializers.g.dart';
   AccountTransferCreate,
   AccountType,
   AccountUpdate,
+  AllocationCreate,
+  AllocationLine,
   BudgetEnvelope,
   BudgetPeriod,
   BudgetProjection,
@@ -221,6 +225,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Money)]),
         () => ListBuilder<Money>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AllocationLine)]),
+        () => ListBuilder<AllocationLine>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(String)]),

@@ -17,6 +17,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AccountTransferCreate.serializer)
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
+      ..add(AllocationCreate.serializer)
+      ..add(AllocationLine.serializer)
       ..add(BudgetEnvelope.serializer)
       ..add(BudgetPeriod.serializer)
       ..add(BudgetProjection.serializer)
@@ -112,6 +114,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AllocationLine)]),
+          () => ListBuilder<AllocationLine>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AllocationLine)]),
+          () => ListBuilder<AllocationLine>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(BudgetEnvelope)]),
           () => ListBuilder<BudgetEnvelope>())

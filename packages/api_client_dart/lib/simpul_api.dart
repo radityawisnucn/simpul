@@ -11,6 +11,7 @@ export 'package:simpul_api/src/serializers.dart';
 export 'package:simpul_api/src/model/date.dart';
 
 export 'package:simpul_api/src/api/accounts_api.dart';
+export 'package:simpul_api/src/api/allocations_api.dart';
 export 'package:simpul_api/src/api/auth_api.dart';
 export 'package:simpul_api/src/api/budget_api.dart';
 export 'package:simpul_api/src/api/envelopes_api.dart';
@@ -29,6 +30,8 @@ export 'package:simpul_api/src/model/account_list.dart';
 export 'package:simpul_api/src/model/account_transfer_create.dart';
 export 'package:simpul_api/src/model/account_type.dart';
 export 'package:simpul_api/src/model/account_update.dart';
+export 'package:simpul_api/src/model/allocation_create.dart';
+export 'package:simpul_api/src/model/allocation_line.dart';
 export 'package:simpul_api/src/model/budget_envelope.dart';
 export 'package:simpul_api/src/model/budget_period.dart';
 export 'package:simpul_api/src/model/budget_projection.dart';

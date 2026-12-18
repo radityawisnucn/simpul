@@ -25,6 +25,8 @@ tags:
     description: Income and expense journals
   - name: transfers
     description: Moving money between envelopes or accounts
+  - name: allocations
+    description: Giving Free Funds to Budgets
   - name: budget
     description: Figures of the current income period
 paths:
@@ -1035,7 +1037,7 @@ paths:
       operationId: amendJournal
       summary: Edit a journal
       description: |
-        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER and ACCOUNT_TRANSFER; other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
+        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -1145,6 +1147,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/JournalResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /allocations:
+    post:
+      tags: [allocations]
+      operationId: createAllocation
+      summary: Allocate Free Funds of one account to Budgets
+      description: |
+        Moves money from the Free Funds cell of one budgeted account into 1 to 30 Budget cells of the same account in one ALLOCATION journal (BR-04, FR-TRF-06); the account balance does not change. A total above that Free Funds cell is 409 INSUFFICIENT_FUNDS and writes nothing. Free Funds as a line, a Budget twice and an amount outside 1 to 999999999999 are 400 field errors on `lines[i]`; an archived Budget or account is 409 ARCHIVED, a tracking account 400 ENVELOPE_NOT_ALLOWED, a Wallet with active Pockets 409 ACCOUNT_HAS_POCKETS. `occurredAt` defaults to now. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AllocationCreate"
+      responses:
+        "201":
+          description: Allocation recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalDetail"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -2312,13 +2357,43 @@ components:
         note:
           type: string
           maxLength: 140
+    AllocationLine:
+      type: object
+      required: [envelopeId, amountMinor]
+      properties:
+        envelopeId:
+          type: string
+          format: uuid
+          description: A Budget; not Free Funds.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+    AllocationCreate:
+      type: object
+      required: [accountId, lines]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now; now when absent.
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/AllocationLine"
     JournalAmend:
       type: object
       description: >-
         The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and
         optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId,
-        toAccountId and optionally fromEnvelopeId and toEnvelopeId. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
-      required: [amountMinor, occurredAt]
+        toAccountId and optionally fromEnvelopeId and toEnvelopeId; ALLOCATION accountId and lines. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
+      required: [occurredAt]
       properties:
         accountId:
           type: string
@@ -2326,6 +2401,11 @@ components:
         envelopeId:
           type: string
           format: uuid
+        lines:
+          type: array
+          description: ALLOCATION only, as in POST /allocations (1 to 30 lines); `amountMinor` is then not allowed.
+          items:
+            $ref: "#/components/schemas/AllocationLine"
         fromAccountId:
           type: string
           format: uuid

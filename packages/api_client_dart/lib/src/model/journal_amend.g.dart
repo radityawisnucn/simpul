@@ -12,6 +12,8 @@ class _$JournalAmend extends JournalAmend {
   @override
   final String? envelopeId;
   @override
+  final BuiltList<AllocationLine>? lines;
+  @override
   final String? fromAccountId;
   @override
   final String? fromEnvelopeId;
@@ -20,7 +22,7 @@ class _$JournalAmend extends JournalAmend {
   @override
   final String? toEnvelopeId;
   @override
-  final int amountMinor;
+  final int? amountMinor;
   @override
   final DateTime occurredAt;
   @override
@@ -34,11 +36,12 @@ class _$JournalAmend extends JournalAmend {
   _$JournalAmend._(
       {this.accountId,
       this.envelopeId,
+      this.lines,
       this.fromAccountId,
       this.fromEnvelopeId,
       this.toAccountId,
       this.toEnvelopeId,
-      required this.amountMinor,
+      this.amountMinor,
       required this.occurredAt,
       this.categoryId,
       this.note})
@@ -56,6 +59,7 @@ class _$JournalAmend extends JournalAmend {
     return other is JournalAmend &&
         accountId == other.accountId &&
         envelopeId == other.envelopeId &&
+        lines == other.lines &&
         fromAccountId == other.fromAccountId &&
         fromEnvelopeId == other.fromEnvelopeId &&
         toAccountId == other.toAccountId &&
@@ -71,6 +75,7 @@ class _$JournalAmend extends JournalAmend {
     var _$hash = 0;
     _$hash = $jc(_$hash, accountId.hashCode);
     _$hash = $jc(_$hash, envelopeId.hashCode);
+    _$hash = $jc(_$hash, lines.hashCode);
     _$hash = $jc(_$hash, fromAccountId.hashCode);
     _$hash = $jc(_$hash, fromEnvelopeId.hashCode);
     _$hash = $jc(_$hash, toAccountId.hashCode);
@@ -88,6 +93,7 @@ class _$JournalAmend extends JournalAmend {
     return (newBuiltValueToStringHelper(r'JournalAmend')
           ..add('accountId', accountId)
           ..add('envelopeId', envelopeId)
+          ..add('lines', lines)
           ..add('fromAccountId', fromAccountId)
           ..add('fromEnvelopeId', fromEnvelopeId)
           ..add('toAccountId', toAccountId)
@@ -111,6 +117,11 @@ class JournalAmendBuilder
   String? _envelopeId;
   String? get envelopeId => _$this._envelopeId;
   set envelopeId(String? envelopeId) => _$this._envelopeId = envelopeId;
+
+  ListBuilder<AllocationLine>? _lines;
+  ListBuilder<AllocationLine> get lines =>
+      _$this._lines ??= ListBuilder<AllocationLine>();
+  set lines(ListBuilder<AllocationLine>? lines) => _$this._lines = lines;
 
   String? _fromAccountId;
   String? get fromAccountId => _$this._fromAccountId;
@@ -155,6 +166,7 @@ class JournalAmendBuilder
     if ($v != null) {
       _accountId = $v.accountId;
       _envelopeId = $v.envelopeId;
+      _lines = $v.lines?.toBuilder();
       _fromAccountId = $v.fromAccountId;
       _fromEnvelopeId = $v.fromEnvelopeId;
       _toAccountId = $v.toAccountId;
@@ -182,21 +194,34 @@ class JournalAmendBuilder
   JournalAmend build() => _build();
 
   _$JournalAmend _build() {
-    final _$result = _$v ??
-        _$JournalAmend._(
-          accountId: accountId,
-          envelopeId: envelopeId,
-          fromAccountId: fromAccountId,
-          fromEnvelopeId: fromEnvelopeId,
-          toAccountId: toAccountId,
-          toEnvelopeId: toEnvelopeId,
-          amountMinor: BuiltValueNullFieldError.checkNotNull(
-              amountMinor, r'JournalAmend', 'amountMinor'),
-          occurredAt: BuiltValueNullFieldError.checkNotNull(
-              occurredAt, r'JournalAmend', 'occurredAt'),
-          categoryId: categoryId,
-          note: note,
-        );
+    _$JournalAmend _$result;
+    try {
+      _$result = _$v ??
+          _$JournalAmend._(
+            accountId: accountId,
+            envelopeId: envelopeId,
+            lines: _lines?.build(),
+            fromAccountId: fromAccountId,
+            fromEnvelopeId: fromEnvelopeId,
+            toAccountId: toAccountId,
+            toEnvelopeId: toEnvelopeId,
+            amountMinor: amountMinor,
+            occurredAt: BuiltValueNullFieldError.checkNotNull(
+                occurredAt, r'JournalAmend', 'occurredAt'),
+            categoryId: categoryId,
+            note: note,
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'lines';
+        _lines?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'JournalAmend', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }
