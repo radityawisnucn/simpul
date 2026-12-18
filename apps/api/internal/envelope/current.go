@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/budget"
+	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
@@ -17,14 +18,15 @@ type Current struct {
 	Period                 budget.Window
 	FreeFundsTotalMinor    int64
 	ExpectedLeftMinor      int64      // BR-31
+	IncomeDueMinor         int64      // active INCOME items due by the period end, overdue included (BR-31)
+	BillsDueMinor          int64      // the same for EXPENSE items (BR-31, BR-46)
 	SafeToSpendPerDayMinor int64      // BR-46
 	Budgets                []Envelope // active ones with their cells, Free Funds left out
 }
 
 // Current adds up the active Budgets and Free Funds for the period that holds today.
-//
-// shortcut: there are no recurring items yet, so the projection is what budgeted accounts hold and
-// nothing is kept back for bills. TKT-16 adds both to ExpectedLeftMinor and SafeToSpendPerDayMinor.
+// Recurring items on budgeted accounts add their income to the projection and take their bills out of it and
+// out of what is safe to spend (BR-31, BR-46).
 func (s *Service) Current(ctx context.Context, userID uuid.UUID) (Current, error) {
 	q := store.New(s.pool)
 	rows, err := q.ListEnvelopes(ctx, store.ListEnvelopesParams{UserID: userID})
@@ -61,7 +63,12 @@ func (s *Service) Current(ctx context.Context, userID uuid.UUID) (Current, error
 			pool += max(c.Balance.AmountMinor, 0)
 		}
 	}
-	out.SafeToSpendPerDayMinor = budget.SafeToSpendPerDay(pool, cal.today, out.Period.End)
+	out.IncomeDueMinor, out.BillsDueMinor, err = recurring.DueBy(ctx, q, userID, out.Period.End)
+	if err != nil {
+		return Current{}, fmt.Errorf("envelope: current: %w", err)
+	}
+	out.ExpectedLeftMinor += out.IncomeDueMinor - out.BillsDueMinor
+	out.SafeToSpendPerDayMinor = budget.SafeToSpendPerDay(pool-out.BillsDueMinor, cal.today, out.Period.End)
 	return out, nil
 }
 
