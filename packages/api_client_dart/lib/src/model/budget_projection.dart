@@ -12,7 +12,7 @@ part 'budget_projection.g.dart';
 ///
 /// Properties:
 /// * [expectedLeftMinor] - Balances of budgeted accounts plus `incomeDueMinor` minus `billsDueMinor` (BR-31).
-/// * [incomeDueMinor] - Active INCOME items on budgeted accounts, every occurrence due by the period end, overdue ones included.
+/// * [incomeDueMinor] - Active INCOME items on budgeted accounts, every occurrence due from today to the period end; overdue income is not counted.
 /// * [billsDueMinor] - The same for EXPENSE items; BR-46 keeps this much out of what is safe to spend.
 @BuiltValue()
 abstract class BudgetProjection implements Built<BudgetProjection, BudgetProjectionBuilder> {
@@ -20,7 +20,7 @@ abstract class BudgetProjection implements Built<BudgetProjection, BudgetProject
   @BuiltValueField(wireName: r'expectedLeftMinor')
   int get expectedLeftMinor;
 
-  /// Active INCOME items on budgeted accounts, every occurrence due by the period end, overdue ones included.
+  /// Active INCOME items on budgeted accounts, every occurrence due from today to the period end; overdue income is not counted.
   @BuiltValueField(wireName: r'incomeDueMinor')
   int get incomeDueMinor;
 

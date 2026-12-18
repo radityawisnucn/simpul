@@ -377,7 +377,7 @@ class RecurringApi {
   }
 
   /// Edit, pause or resume a recurring item
-  /// Present fields change, null clears &#x60;envelopeId&#x60;, &#x60;categoryId&#x60; and &#x60;note&#x60;; &#x60;kind&#x60; cannot change. Pausing (&#x60;isActive&#x60; false) keeps &#x60;nextDueDate&#x60;; resuming, or a new &#x60;anchorDate&#x60; or &#x60;cycle&#x60;, moves it to the first occurrence on or after today (BR-37). A paused item is left out of reminders, projections and the monthly total. 
+  /// Present fields change (an &#x60;accountId&#x60; in another currency is 400 CURRENCY_MISMATCH), null clears &#x60;envelopeId&#x60;, &#x60;categoryId&#x60; and &#x60;note&#x60;; &#x60;kind&#x60; cannot change. Pausing (&#x60;isActive&#x60; false) keeps &#x60;nextDueDate&#x60;; resuming, or a new &#x60;anchorDate&#x60; or &#x60;cycle&#x60;, moves it to the first occurrence on or after today (BR-37). A paused item is left out of reminders, projections and the monthly total. 
   ///
   /// Parameters:
   /// * [id] 

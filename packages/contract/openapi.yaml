@@ -825,7 +825,7 @@ paths:
       operationId: getCurrentBudget
       summary: The current income period with every Budget
       description: |
-        Nothing is stored: the period comes from the user's pay cycle, timezone and today (FR-BUD-02). `envelopes` holds the active Budgets without Free Funds, in the order of GET /envelopes. `projection` (BR-31) and `safeToSpendPerDayMinor` (BR-46) count the active recurring items on budgeted accounts: every occurrence that is overdue or due by the period end.
+        Nothing is stored: the period comes from the user's pay cycle, timezone and today (FR-BUD-02). `envelopes` holds the active Budgets without Free Funds, in the order of GET /envelopes. `projection` (BR-31) and `safeToSpendPerDayMinor` (BR-46) count the active recurring items on budgeted accounts: every EXPENSE occurrence that is overdue or due by the period end and every INCOME occurrence due from today to the period end.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -1347,7 +1347,7 @@ paths:
       operationId: updateRecurringItem
       summary: Edit, pause or resume a recurring item
       description: |
-        Present fields change, null clears `envelopeId`, `categoryId` and `note`; `kind` cannot change. Pausing (`isActive` false) keeps `nextDueDate`; resuming, or a new `anchorDate` or `cycle`, moves it to the first occurrence on or after today (BR-37). A paused item is left out of reminders, projections and the monthly total.
+        Present fields change (an `accountId` in another currency is 400 CURRENCY_MISMATCH), null clears `envelopeId`, `categoryId` and `note`; `kind` cannot change. Pausing (`isActive` false) keeps `nextDueDate`; resuming, or a new `anchorDate` or `cycle`, moves it to the first occurrence on or after today (BR-37). A paused item is left out of reminders, projections and the monthly total.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -2204,7 +2204,7 @@ components:
         incomeDueMinor:
           type: integer
           format: int64
-          description: Active INCOME items on budgeted accounts, every occurrence due by the period end, overdue ones included.
+          description: Active INCOME items on budgeted accounts, every occurrence due from today to the period end; overdue income is not counted.
         billsDueMinor:
           type: integer
           format: int64
