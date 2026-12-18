@@ -59,7 +59,7 @@ func (q *Queries) EnvelopeHasNonZeroCell(ctx context.Context, arg EnvelopeHasNon
 }
 
 const getEnvelope = `-- name: GetEnvelope :one
-SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at FROM envelopes WHERE user_id = $1 AND id = $2
+SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at, default_category_id FROM envelopes WHERE user_id = $1 AND id = $2
 `
 
 type GetEnvelopeParams struct {
@@ -87,26 +87,28 @@ func (q *Queries) GetEnvelope(ctx context.Context, arg GetEnvelopeParams) (Envel
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DefaultCategoryID,
 	)
 	return i, err
 }
 
 const insertEnvelope = `-- name: InsertEnvelope :one
-INSERT INTO envelopes (user_id, name, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at
+INSERT INTO envelopes (user_id, name, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, default_category_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at, default_category_id
 `
 
 type InsertEnvelopeParams struct {
-	UserID           uuid.UUID
-	Name             string
-	Kind             *string
-	Icon             string
-	Color            string
-	BudgetPeriod     string
-	BudgetLimitMinor *int64
-	TargetMinor      *int64
-	TargetDate       pgtype.Date
+	UserID            uuid.UUID
+	Name              string
+	Kind              *string
+	Icon              string
+	Color             string
+	BudgetPeriod      string
+	BudgetLimitMinor  *int64
+	TargetMinor       *int64
+	TargetDate        pgtype.Date
+	DefaultCategoryID *uuid.UUID
 }
 
 func (q *Queries) InsertEnvelope(ctx context.Context, arg InsertEnvelopeParams) (Envelope, error) {
@@ -120,6 +122,7 @@ func (q *Queries) InsertEnvelope(ctx context.Context, arg InsertEnvelopeParams) 
 		arg.BudgetLimitMinor,
 		arg.TargetMinor,
 		arg.TargetDate,
+		arg.DefaultCategoryID,
 	)
 	var i Envelope
 	err := row.Scan(
@@ -139,6 +142,7 @@ func (q *Queries) InsertEnvelope(ctx context.Context, arg InsertEnvelopeParams) 
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DefaultCategoryID,
 	)
 	return i, err
 }
@@ -241,7 +245,7 @@ func (q *Queries) ListDailySpent(ctx context.Context, arg ListDailySpentParams) 
 }
 
 const listEnvelopes = `-- name: ListEnvelopes :many
-SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at FROM envelopes
+SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at, default_category_id FROM envelopes
 WHERE user_id = $1 AND ($2::boolean OR NOT is_archived)
 ORDER BY is_system DESC, sort_order, created_at, id
 `
@@ -277,6 +281,7 @@ func (q *Queries) ListEnvelopes(ctx context.Context, arg ListEnvelopesParams) ([
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DefaultCategoryID,
 		); err != nil {
 			return nil, err
 		}
@@ -336,7 +341,7 @@ func (q *Queries) ListNetSince(ctx context.Context, arg ListNetSinceParams) ([]L
 }
 
 const lockEnvelope = `-- name: LockEnvelope :one
-SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at FROM envelopes WHERE user_id = $1 AND id = $2 FOR NO KEY UPDATE
+SELECT id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at, default_category_id FROM envelopes WHERE user_id = $1 AND id = $2 FOR NO KEY UPDATE
 `
 
 type LockEnvelopeParams struct {
@@ -365,6 +370,7 @@ func (q *Queries) LockEnvelope(ctx context.Context, arg LockEnvelopeParams) (Env
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DefaultCategoryID,
 	)
 	return i, err
 }
@@ -399,23 +405,25 @@ UPDATE envelopes SET
   name = $1, kind = $2, icon = $3, color = $4,
   budget_period = $5, budget_limit_minor = $6,
   target_minor = $7, target_date = $8, sort_order = $9,
+  default_category_id = $10,
   version = version + 1, updated_at = now()
-WHERE id = $10 AND user_id = $11
-RETURNING id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at
+WHERE id = $11 AND user_id = $12
+RETURNING id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at, default_category_id
 `
 
 type UpdateEnvelopeParams struct {
-	Name             string
-	Kind             *string
-	Icon             string
-	Color            string
-	BudgetPeriod     string
-	BudgetLimitMinor *int64
-	TargetMinor      *int64
-	TargetDate       pgtype.Date
-	SortOrder        int32
-	ID               uuid.UUID
-	UserID           uuid.UUID
+	Name              string
+	Kind              *string
+	Icon              string
+	Color             string
+	BudgetPeriod      string
+	BudgetLimitMinor  *int64
+	TargetMinor       *int64
+	TargetDate        pgtype.Date
+	SortOrder         int32
+	DefaultCategoryID *uuid.UUID
+	ID                uuid.UUID
+	UserID            uuid.UUID
 }
 
 // The caller holds the row lock and has checked the version.
@@ -430,6 +438,7 @@ func (q *Queries) UpdateEnvelope(ctx context.Context, arg UpdateEnvelopeParams) 
 		arg.TargetMinor,
 		arg.TargetDate,
 		arg.SortOrder,
+		arg.DefaultCategoryID,
 		arg.ID,
 		arg.UserID,
 	)
@@ -451,6 +460,7 @@ func (q *Queries) UpdateEnvelope(ctx context.Context, arg UpdateEnvelopeParams) 
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DefaultCategoryID,
 	)
 	return i, err
 }

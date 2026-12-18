@@ -15,8 +15,8 @@ SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id =
 SELECT id FROM envelopes WHERE user_id = $1 AND is_system;
 
 -- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: InsertPosting :one
@@ -49,9 +49,12 @@ SELECT count(*) FROM journal_entries WHERE user_id = $1;
 -- name: GetJournal :one
 SELECT * FROM journal_entries WHERE user_id = $1 AND id = $2;
 
--- The only column edited in place (FR-TXN-05).
+-- The columns edited in place (FR-TXN-05, BR-09).
 -- name: SetJournalNote :execrows
 UPDATE journal_entries SET note = @note WHERE user_id = @user_id AND id = @id;
+
+-- name: SetJournalCategory :execrows
+UPDATE journal_entries SET category_id = @category_id WHERE user_id = @user_id AND id = @id;
 
 -- name: ListPostings :many
 SELECT * FROM postings WHERE user_id = $1 AND journal_id = $2 ORDER BY id;
