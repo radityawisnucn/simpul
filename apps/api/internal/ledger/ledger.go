@@ -176,8 +176,7 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 	if in.AmountMinor < 1 || in.AmountMinor > MaxAmountMinor {
 		bad("amountMinor", "INVALID")
 	}
-	now := s.clock()
-	if in.OccurredAt.Before(now.AddDate(-5, 0, 0)) || in.OccurredAt.After(now.Add(5*time.Minute)) {
+	if s.outsideWindow(in.OccurredAt) {
 		bad("occurredAt", "INVALID")
 	}
 	note, code := trimNote(in.Note)
@@ -192,6 +191,12 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 		return in, &auth.ValidationError{Fields: fields}
 	}
 	return in, nil
+}
+
+// outsideWindow is BR-05: a journal lies between five years ago and five minutes ahead.
+func (s *Service) outsideWindow(at time.Time) bool {
+	now := s.clock()
+	return at.Before(now.AddDate(-5, 0, 0)) || at.After(now.Add(5*time.Minute))
 }
 
 // trimNote trims a note and drops an empty one. code is the field error when the note is refused:
