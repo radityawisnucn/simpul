@@ -2200,6 +2200,24 @@ TKT-14 builds `GET /budget/current` and the period figures of every Envelope. No
 - `requiredPerPeriodMinor` is BR-29, set on active Budgets with a target date. It is computed from the total at the start of the income period, so it stays the same while money is moved in or out during the period.
 - `safeToSpendPerDayMinor` is BR-46 and `projection.expectedLeftMinor` is BR-31, both without recurring items: there are none yet. TKT-16 counts them and adds `incomeDueMinor` and `billsDueMinor` to `projection`.
 
+TKT-21 builds the backend of member cards (`GET /cards`, `POST /cards`, `PATCH /cards/{id}`, `DELETE /cards/{id}`; all need a Bearer token and an onboarded user). The app renders the code itself, so there is no image endpoint.
+
+```json
+// POST /cards   (201; the same object comes back from GET /cards in "items", and from PATCH)
+{ "name": "Alfamart", "cardNumber": "4006381333931", "codeFormat": "EAN13", "color": "#0050A0", "note": "member sejak 2020" }
+// 201
+{ "id": "uuid", "name": "Alfamart", "cardNumber": "4006381333931", "cardNumberLast4": "3931", "codeFormat": "EAN13",
+  "color": "#0050A0", "note": "member sejak 2020", "isFavorite": false, "sortOrder": 0,
+  "createdAt": "...", "updatedAt": "..." }
+```
+
+- **Fields.** `name` and `cardNumber` are required on create; `codeFormat` defaults to `QR` and `color` to `#14160F`. A `note` of only spaces is stored as null. `PATCH` takes any of `name`, `cardNumber`, `codeFormat`, `color`, `note`, `isFavorite`, `sortOrder`; `note` sent as `""` clears it. A new card goes last in the manual order and is not a favorite. Cards carry no `version`: a PATCH is last write wins.
+- **BR-40.** The number is trimmed, then checked per format on the state the card will have after the request: a `PATCH` that changes only `codeFormat` checks the stored number, one that changes only `cardNumber` checks the stored format. 400 `VALIDATION_FAILED` with `cardNumber` and `REQUIRED`, `TOO_LONG` (over 64) or `INVALID`; `codeFormat` and `color` with `INVALID`; `name` (60) and `note` (140) with `REQUIRED` or `TOO_LONG`. The error never repeats the number.
+- **Plaintext.** Every card the owner receives, list included, carries `cardNumber` in plaintext, because the app renders the code and caches the list for offline use (FR-CRD-02). `cardNumberLast4` is for masked display. At rest only the AES-256-GCM blob and the last four characters exist (FR-CRD-06, D-79); the number is not written to logs or error bodies.
+- **Order.** Favorites first, then `sortOrder`, then creation time.
+- **Delete.** Soft delete, 204; the card disappears from every endpoint and no longer counts toward the limit. Another user's id, an unknown id and an already deleted card are all 404 `NOT_FOUND`.
+- **Limit.** 409 `LIMIT_REACHED` at 50 active cards, 25 for a demo user (BR-41). The check runs under a `FOR NO KEY UPDATE` lock on the user row, as for accounts and Budgets.
+
 ### 9.4 Error codes
 
 | HTTP | code | When |
@@ -2536,7 +2554,7 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (32 bytes base64), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (TKT-24), `ADMIN_EMAILS`, `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (required in every environment: exactly 32 bytes, base64, generate with `openssl rand -base64 32`; the API refuses to start without it), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (TKT-24), `ADMIN_EMAILS`, `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
 
 Demo start limit (FR-SYS-03): 10 per hour per client IP, fixed in code for v1.0 and not part of `RATE_LIMITS`. The client IP comes from `CLIENT_IP_HEADER` only when the direct peer is inside `TRUSTED_PROXY_CIDRS`: set both or neither. Behind cloudflared use `CLIENT_IP_HEADER=CF-Connecting-IP` and the compose network CIDR in `TRUSTED_PROXY_CIDRS`. If both are empty every visitor shares the proxy IP and the 11th demo start of the hour is refused for everyone.
 
@@ -2626,7 +2644,7 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-18 | Savings targets (streaks cut, D-66) | 14 | required contribution | S |
 | TKT-19 | FX | 11 | daily Frankfurter job with retries, 5-year backfill, /fx/latest, FX transfer, display toggle, net worth conversion, converted grand total on `GET /accounts` (FR-ACC-02) | M |
 | TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, PnL, debts, demo limit (BR-41) | M |
-| TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness, demo limit (BR-41) | L |
+| TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness, demo limit (BR-41). Backend and contract done (D-79): `GET/POST /cards`, `PATCH/DELETE /cards/{id}`, `CARD_ENC_KEY`, BR-40, limit 50 or 25. Not here: the Flutter UI, code rendering, offline cache and brightness | L |
 | TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |
 | TKT-23 | ~~App lock and notifications~~ cut (D-66) | - | - | - |
 | TKT-24 | Hardening | 13, 19 | rate limits, headers, CORS, CSP, log hygiene, daily reconciliation job, depguard rules, gitleaks, govulncheck | M |
@@ -2790,6 +2808,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-76 | Owner-approved 2026-12-16 for TKT-12 to TKT-14: (1) history order and running balance use `occurred_at`, then `created_at`, reversal first, then `id` (BR-45); (2) Wallets with Pockets keep refusing reverse and amend of old journals (INV-9); (3) BR-29 counts from the total at the start of the income period, so money set aside in the current period, onboarding allocations included, counts from the next one; (4) `PATCH /journals/{id}` edits the note only until categories exist | owner, 2026-12-16 | BR-29, BR-45, INV-9 |
 | D-77 | Welcome is a pager of five slides with the way in fixed below it (Monveo's pattern, Worthful's wording); no separate intro route, no seen flag; splash and router wait for the splash intro itself. Owner chose four slides on 2026-12-17 and found the separate-carousel cut odd the same day; ADR-0023 Proposed. | ADR-0023 |
 | D-78 | BR-29 `ListNetSince` keeps no `is_budgeted` or `is_archived` filter (issue #22). Tests show no drift: an archived or toggled account has zero cells, so its postings net against the account that received the money or leave the Budget. Filtering like `ListCells` would turn a move between accounts into new saving and shift `requiredPerPeriodMinor` | issue #22 | BR-26, BR-29, D-76 |
+| D-79 | TKT-21 backend defaults (proposed by the implementing agent, owner review pending; branch `tkt-21-member-cards`): (1) every card response, the list too, carries the plaintext `cardNumber` next to `cardNumberLast4`, because the app renders the code and caches the list offline (FR-CRD-02) and a list without numbers would force one request per card; the alternative is a `GET /cards/{id}` that reveals and a masked list; (2) the sealed blob is `0x01 || nonce(12) || AES-256-GCM ciphertext`, the additional data is the card id followed by the user id, so a blob copied to another row or user does not open; the leading version byte allows a later key rotation, which is not built; (3) `CARD_ENC_KEY` is required in every environment, local included (like `JWT_SECRET`), and the API refuses to start when it is empty, not base64 or not 32 bytes; `.env.example` holds a local-only value; losing the key makes saved numbers unreadable; (4) `member_cards` has no `version` column (spec 8.3), so PATCH is last write wins and there is no `VERSION_CONFLICT`; (5) a new card goes last in the manual order (highest `sort_order` plus one) and favorite and order change only through PATCH; (6) card names are not unique; (7) migration number 00011 because 00008 to 00010 live on unmerged branches; goose refuses a lower version that arrives after a higher one was applied, so renumber on rebase if one of them merges first | agent proposal, owner review pending | FR-CRD-01 to 06, BR-40, BR-41 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
