@@ -10,6 +10,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
+	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
@@ -97,6 +98,10 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusBadRequest, "SAME_SOURCE_AND_TARGET", "source and target must differ")
 		case errors.Is(err, ledger.ErrCurrencyMismatch):
 			writeProblem(c, http.StatusBadRequest, "CURRENCY_MISMATCH", "both accounts must use the same currency")
+		case errors.Is(err, ledger.ErrSameCurrency):
+			writeProblem(c, http.StatusBadRequest, "SAME_CURRENCY", "an FX transfer needs accounts of different currencies; use /transfers/account")
+		case errors.Is(err, fx.ErrNoRate):
+			writeProblem(c, http.StatusServiceUnavailable, "FX_UNAVAILABLE", "no reference rate stored yet")
 		case errors.Is(err, ledger.ErrLimitReached):
 			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "journal limit reached")
 		default:

@@ -77,6 +77,15 @@ type Envelope struct {
 	DefaultCategoryID *uuid.UUID
 }
 
+type FxRate struct {
+	BaseCurrency  string
+	QuoteCurrency string
+	RateDate      pgtype.Date
+	Rate          pgtype.Numeric
+	Source        string
+	FetchedAt     time.Time
+}
+
 type IdempotencyKey struct {
 	UserID         uuid.UUID
 	Key            uuid.UUID

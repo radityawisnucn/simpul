@@ -9,9 +9,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/category"
+	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
@@ -28,7 +30,7 @@ type JournalDetail struct {
 
 func newDetail(j store.JournalEntry, postings []Posting) JournalDetail {
 	return JournalDetail{
-		Journal:    Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, Postings: postings},
+		Journal:    Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, FxRate: fxRateText(j.FxRate), Postings: postings},
 		CategoryID: j.CategoryID, CreatedAt: j.CreatedAt, ReversedAt: j.ReversedAt, ReversalOf: j.ReversalOf, AmendsID: j.AmendsID,
 	}
 }
@@ -54,6 +56,21 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (JournalDetail,
 		}
 	}
 	return d, nil
+}
+
+// fxRateText is the canonical decimal of a stored rate, nil when the journal has none.
+func fxRateText(n pgtype.Numeric) *string {
+	v, err := n.Value()
+	str, ok := v.(string)
+	if err != nil || !ok {
+		return nil
+	}
+	r, err := fx.ParseRate(str)
+	if err != nil {
+		return nil
+	}
+	out := r.String()
+	return &out
 }
 
 // EditInput is what PATCH may change in place (FR-TXN-05, BR-09). A field is touched only when its Set flag is
@@ -147,7 +164,8 @@ type AmendInput struct {
 	AccountID, EnvelopeID         *uuid.UUID // INCOME and EXPENSE; AccountID also ENVELOPE_TRANSFER
 	FromAccountID, FromEnvelopeID *uuid.UUID // transfers
 	ToAccountID, ToEnvelopeID     *uuid.UUID
-	AmountMinor                   int64
+	AmountMinor                   int64 // for FX_TRANSFER the amount that leaves the source
+	AmountInMinor                 int64 // FX_TRANSFER only: the amount that arrives in the target
 	OccurredAt                    time.Time
 	Note                          *string
 	CategoryID                    *uuid.UUID       // INCOME and EXPENSE; absent keeps the original's category
@@ -155,13 +173,13 @@ type AmendInput struct {
 }
 
 // amendIDs lists, per amendable type, the ids it needs and the ones it may also take.
-// shortcut: BR-07 also allows FX_TRANSFER, add it with TKT-19 which creates it.
 var amendIDs = map[string]struct{ required, optional []string }{
 	"INCOME":            {required: []string{"accountId"}},
 	"EXPENSE":           {required: []string{"accountId"}, optional: []string{"envelopeId"}},
 	"ENVELOPE_TRANSFER": {required: []string{"accountId", "fromEnvelopeId", "toEnvelopeId"}},
 	"ACCOUNT_TRANSFER":  {required: []string{"fromAccountId", "toAccountId"}, optional: []string{"fromEnvelopeId", "toEnvelopeId"}},
 	"ALLOCATION":        {required: []string{"accountId"}},
+	"FX_TRANSFER":       {required: []string{"fromAccountId", "toAccountId", "amountInMinor"}, optional: []string{"fromEnvelopeId", "toEnvelopeId"}},
 }
 
 // Amend corrects a journal: its reversal and a new journal with amends_id, in one transaction (BR-07).
@@ -212,13 +230,25 @@ func (s *Service) Amend(ctx context.Context, userID uuid.UUID, key idempotency.K
 			}
 			cat = in.CategoryID
 		}
-		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: orig.Type, OccurredAt: in.OccurredAt, Note: in.Note, AmendsID: &orig.ID, CategoryID: cat})
+		var plan *fxPlan
+		insert := store.InsertJournalParams{UserID: userID, Type: orig.Type, OccurredAt: in.OccurredAt, Note: in.Note, AmendsID: &orig.ID, CategoryID: cat}
+		if orig.Type == "FX_TRANSFER" {
+			p, err := s.planFx(ctx, q, accts[*in.FromAccountID], accts[*in.ToAccountID], in.AmountMinor, in.AmountInMinor, in.OccurredAt)
+			if err != nil {
+				return TransferResult{}, err
+			}
+			plan, insert.FxRate = &p, &p.implied
+		}
+		j, err := insertJournal(ctx, q, demo, insert)
 		if err != nil {
 			return TransferResult{}, err
 		}
 		out, err := write(ctx, q, userID, rev, draft{j, lines})
 		if err != nil {
 			return TransferResult{}, err
+		}
+		if plan != nil {
+			plan.apply(&out)
 		}
 		// Allocate's rule on the net: the reversal gave the old total back before the new one was taken.
 		if orig.Type == "ALLOCATION" {
@@ -259,6 +289,12 @@ func (s *Service) validateAmend(typ string, in AmendInput) (AmendInput, error) {
 		fields = append(fields, auth.FieldError{Field: "categoryId", Code: "NOT_ALLOWED"})
 	}
 	amount := in.AmountMinor
+	switch needsIn := slices.Contains(want.required, "amountInMinor"); {
+	case needsIn && in.AmountInMinor == 0:
+		fields = append(fields, auth.FieldError{Field: "amountInMinor", Code: "REQUIRED"})
+	case !needsIn && in.AmountInMinor != 0:
+		fields = append(fields, auth.FieldError{Field: "amountInMinor", Code: "NOT_ALLOWED"})
+	}
 	switch {
 	case typ != "ALLOCATION" && len(in.Lines) > 0:
 		fields = append(fields, auth.FieldError{Field: "lines", Code: "NOT_ALLOWED"})
@@ -271,6 +307,11 @@ func (s *Service) validateAmend(typ string, in AmendInput) (AmendInput, error) {
 	}
 	if len(fields) > 0 {
 		return in, &auth.ValidationError{Fields: fields}
+	}
+	if typ == "FX_TRANSFER" {
+		v, err := s.validateFx(FxTransferInput{AmountOutMinor: in.AmountMinor, AmountInMinor: in.AmountInMinor, OccurredAt: in.OccurredAt, Note: in.Note})
+		in.Note = v.Note
+		return in, err
 	}
 	v, err := s.validate(typ, EntryInput{AmountMinor: amount, OccurredAt: in.OccurredAt, Note: in.Note})
 	if err != nil {
@@ -300,6 +341,20 @@ func amendLines(ctx context.Context, q *store.Queries, userID uuid.UUID, typ str
 		})
 	case "ALLOCATION":
 		return allocationDraftLines(ctx, q, userID, accts[*in.AccountID], in.Lines)
+	case "FX_TRANSFER":
+		if *in.FromAccountID == *in.ToAccountID {
+			return nil, ErrSameSourceAndTarget
+		}
+		from, to := accts[*in.FromAccountID], accts[*in.ToAccountID]
+		fromEnv, err := envelopeFor(ctx, q, userID, from, in.FromEnvelopeID)
+		if err != nil {
+			return nil, err
+		}
+		toEnv, err := envelopeFor(ctx, q, userID, to, in.ToEnvelopeID)
+		if err != nil {
+			return nil, err
+		}
+		return []line{{from, fromEnv, -in.AmountMinor}, {to, toEnv, in.AmountInMinor}}, nil
 	default:
 		return entryLines(ctx, q, userID, typ, accts[*in.AccountID], EntryInput{EnvelopeID: in.EnvelopeID, AmountMinor: in.AmountMinor})
 	}
