@@ -87,6 +87,13 @@ import 'package:simpul_api/src/model/password_forgot_request.dart';
 import 'package:simpul_api/src/model/password_reset_request.dart';
 import 'package:simpul_api/src/model/problem.dart';
 import 'package:simpul_api/src/model/ratio.dart';
+import 'package:simpul_api/src/model/recurring_cycle.dart';
+import 'package:simpul_api/src/model/recurring_item.dart';
+import 'package:simpul_api/src/model/recurring_item_create.dart';
+import 'package:simpul_api/src/model/recurring_item_list.dart';
+import 'package:simpul_api/src/model/recurring_item_update.dart';
+import 'package:simpul_api/src/model/recurring_kind.dart';
+import 'package:simpul_api/src/model/recurring_settle.dart';
 import 'package:simpul_api/src/model/refresh_request.dart';
 import 'package:simpul_api/src/model/register_request.dart';
 import 'package:simpul_api/src/model/session.dart';
@@ -169,6 +176,13 @@ part 'serializers.g.dart';
   PasswordResetRequest,
   Problem,
   Ratio,
+  RecurringCycle,
+  RecurringItem,
+  RecurringItemCreate,
+  RecurringItemList,
+  RecurringItemUpdate,
+  RecurringKind,
+  RecurringSettle,
   RefreshRequest,
   RegisterRequest,
   Session,
@@ -259,6 +273,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JournalListItem)]),
         () => ListBuilder<JournalListItem>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(RecurringItem)]),
+        () => ListBuilder<RecurringItem>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AllocationLine)]),

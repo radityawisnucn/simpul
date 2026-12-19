@@ -15,6 +15,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
+	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 )
 
 // handlerError maps service errors to stable problem codes (spec 9.4); anything unknown is a 500.
@@ -77,6 +78,14 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "card not found")
 		case errors.Is(err, card.ErrLimitReached):
 			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "card limit reached")
+		case errors.Is(err, recurring.ErrNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "recurring item not found")
+		case errors.Is(err, recurring.ErrLimitReached):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "recurring item limit reached")
+		case errors.Is(err, recurring.ErrPaused):
+			writeProblem(c, http.StatusConflict, "RECURRING_PAUSED", "the item is paused; resume it first")
+		case errors.Is(err, recurring.ErrChanged):
+			writeProblem(c, http.StatusConflict, "VERSION_CONFLICT", "the item was changed or settled by another request; reload and retry")
 		case errors.Is(err, errKeyRequired):
 			writeProblem(c, http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED", "send an Idempotency-Key header with a UUID")
 		case errors.Is(err, idempotency.ErrReused):

@@ -11,12 +11,22 @@ part 'budget_projection.g.dart';
 /// BudgetProjection
 ///
 /// Properties:
-/// * [expectedLeftMinor] - Expected money left until payday (BR-31).
+/// * [expectedLeftMinor] - Balances of budgeted accounts plus `incomeDueMinor` minus `billsDueMinor` (BR-31).
+/// * [incomeDueMinor] - Active INCOME items on budgeted accounts, every occurrence due from today to the period end; overdue income is not counted.
+/// * [billsDueMinor] - The same for EXPENSE items; BR-46 keeps this much out of what is safe to spend.
 @BuiltValue()
 abstract class BudgetProjection implements Built<BudgetProjection, BudgetProjectionBuilder> {
-  /// Expected money left until payday (BR-31).
+  /// Balances of budgeted accounts plus `incomeDueMinor` minus `billsDueMinor` (BR-31).
   @BuiltValueField(wireName: r'expectedLeftMinor')
   int get expectedLeftMinor;
+
+  /// Active INCOME items on budgeted accounts, every occurrence due from today to the period end; overdue income is not counted.
+  @BuiltValueField(wireName: r'incomeDueMinor')
+  int get incomeDueMinor;
+
+  /// The same for EXPENSE items; BR-46 keeps this much out of what is safe to spend.
+  @BuiltValueField(wireName: r'billsDueMinor')
+  int get billsDueMinor;
 
   BudgetProjection._();
 
@@ -44,6 +54,16 @@ class _$BudgetProjectionSerializer implements PrimitiveSerializer<BudgetProjecti
     yield r'expectedLeftMinor';
     yield serializers.serialize(
       object.expectedLeftMinor,
+      specifiedType: const FullType(int),
+    );
+    yield r'incomeDueMinor';
+    yield serializers.serialize(
+      object.incomeDueMinor,
+      specifiedType: const FullType(int),
+    );
+    yield r'billsDueMinor';
+    yield serializers.serialize(
+      object.billsDueMinor,
       specifiedType: const FullType(int),
     );
   }
@@ -75,6 +95,20 @@ class _$BudgetProjectionSerializer implements PrimitiveSerializer<BudgetProjecti
             specifiedType: const FullType(int),
           ) as int;
           result.expectedLeftMinor = valueDes;
+          break;
+        case r'incomeDueMinor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.incomeDueMinor = valueDes;
+          break;
+        case r'billsDueMinor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.billsDueMinor = valueDes;
           break;
         default:
           unhandled.add(key);

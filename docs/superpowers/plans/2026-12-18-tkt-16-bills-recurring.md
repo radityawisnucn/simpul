@@ -22,8 +22,8 @@ Same as TKT-15 (minor units, ledger-only postings, idempotency, user_id filters,
 - EXPENSE envelope on a tracking account: 400 `ENVELOPE_NOT_ALLOWED`; INCOME with envelope: 400.
 
 ## Tasks
-### Task 1: Migration 00009 recurring_items
-- `apps/api/db/migrations/00009_recurring_items.sql`: table per spec 8.3 (with `category_id`), `ix_recurring_due`; `ALTER journal_entries ADD recurring_item_id uuid REFERENCES recurring_items(id) ON DELETE SET NULL`. `journal_guard` must still allow the cascade `SET NULL` update of that column (only that change, only from the FK action); test it.
+### Task 1: Migration 00011 recurring_items
+- `apps/api/db/migrations/00011_recurring_items.sql`: table per spec 8.3 (with `category_id`), `ix_recurring_due`; `ALTER journal_entries ADD recurring_item_id uuid REFERENCES recurring_items(id) ON DELETE SET NULL`. `journal_guard` must still allow the cascade `SET NULL` update of that column (only that change, only from the FK action); test it.
 - [ ] failing migration test, [ ] migration, [ ] sqlc `recurring.sql`, [ ] generate, [ ] commit.
 
 ### Task 2: Pure date and amount functions

@@ -12,6 +12,7 @@ lib/src/api/envelopes_api.dart
 lib/src/api/fx_api.dart
 lib/src/api/journals_api.dart
 lib/src/api/onboarding_api.dart
+lib/src/api/recurring_api.dart
 lib/src/api/system_api.dart
 lib/src/api/transfers_api.dart
 lib/src/api_util.dart
@@ -95,6 +96,13 @@ lib/src/model/password_forgot_request.dart
 lib/src/model/password_reset_request.dart
 lib/src/model/problem.dart
 lib/src/model/ratio.dart
+lib/src/model/recurring_cycle.dart
+lib/src/model/recurring_item.dart
+lib/src/model/recurring_item_create.dart
+lib/src/model/recurring_item_list.dart
+lib/src/model/recurring_item_update.dart
+lib/src/model/recurring_kind.dart
+lib/src/model/recurring_settle.dart
 lib/src/model/refresh_request.dart
 lib/src/model/register_request.dart
 lib/src/model/session.dart
