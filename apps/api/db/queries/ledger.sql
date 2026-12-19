@@ -15,8 +15,8 @@ SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id =
 SELECT id FROM envelopes WHERE user_id = $1 AND is_system;
 
 -- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate)
+VALUES (@user_id, @type, @occurred_at, @note, @reversal_of, @amends_id, @category_id, @recurring_item_id, sqlc.narg(fx_rate)::text::numeric)
 RETURNING *;
 
 -- name: InsertPosting :one

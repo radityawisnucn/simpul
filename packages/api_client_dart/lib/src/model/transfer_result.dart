@@ -17,6 +17,7 @@ part 'transfer_result.g.dart';
 /// * [journal] 
 /// * [balances] 
 /// * [warnings] 
+/// * [referenceRate] - FX transfer only. The reference rate (IDR per USD) the implied rate in `journal.fxRate` was judged against; null when none is stored (no warning is computed then, BR-33) and on other journals.
 @BuiltValue()
 abstract class TransferResult implements Built<TransferResult, TransferResultBuilder> {
   @BuiltValueField(wireName: r'journal')
@@ -27,7 +28,11 @@ abstract class TransferResult implements Built<TransferResult, TransferResultBui
 
   @BuiltValueField(wireName: r'warnings')
   BuiltList<TransferResultWarningsEnum> get warnings;
-  // enum warningsEnum {  CELL_OVERSPENT,  };
+  // enum warningsEnum {  CELL_OVERSPENT,  FX_RATE_DEVIATION,  };
+
+  /// FX transfer only. The reference rate (IDR per USD) the implied rate in `journal.fxRate` was judged against; null when none is stored (no warning is computed then, BR-33) and on other journals.
+  @BuiltValueField(wireName: r'referenceRate')
+  String? get referenceRate;
 
   TransferResult._();
 
@@ -67,6 +72,13 @@ class _$TransferResultSerializer implements PrimitiveSerializer<TransferResult> 
       object.warnings,
       specifiedType: const FullType(BuiltList, [FullType(TransferResultWarningsEnum)]),
     );
+    if (object.referenceRate != null) {
+      yield r'referenceRate';
+      yield serializers.serialize(
+        object.referenceRate,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
   }
 
   @override
@@ -111,6 +123,14 @@ class _$TransferResultSerializer implements PrimitiveSerializer<TransferResult> 
           ) as BuiltList<TransferResultWarningsEnum>;
           result.warnings.replace(valueDes);
           break;
+        case r'referenceRate':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.referenceRate = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -145,6 +165,8 @@ class TransferResultWarningsEnum extends EnumClass {
 
   @BuiltValueEnumConst(wireName: r'CELL_OVERSPENT')
   static const TransferResultWarningsEnum CELL_OVERSPENT = _$transferResultWarningsEnum_CELL_OVERSPENT;
+  @BuiltValueEnumConst(wireName: r'FX_RATE_DEVIATION')
+  static const TransferResultWarningsEnum FX_RATE_DEVIATION = _$transferResultWarningsEnum_FX_RATE_DEVIATION;
 
   static Serializer<TransferResultWarningsEnum> get serializer => _$transferResultWarningsEnumSerializer;
 

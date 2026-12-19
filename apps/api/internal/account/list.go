@@ -2,12 +2,15 @@ package account
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
@@ -21,6 +24,17 @@ type Group struct {
 type List struct {
 	Groups []Group
 	Totals []Money
+	// GrandTotal is every Wallet in the user's base currency (FR-ACC-02, BR-32); nil when a conversion is
+	// needed and no rate is stored. Fx is the rate it used, nil when none was needed.
+	GrandTotal *Money
+	Fx         *FxInfo
+}
+
+// FxInfo is the reference rate behind a converted figure.
+type FxInfo struct {
+	Rate  string
+	Date  time.Time
+	Stale bool
 }
 
 // List returns the user's Wallets grouped by institution, with Pockets nested (spec 9.3).
@@ -62,7 +76,48 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, includeArchived bo
 		out.Groups[i].Subtotals = sortedMoney(groupSums[i])
 	}
 	out.Totals = sortedMoney(totals)
+	if err := s.grandTotal(ctx, userID, &out); err != nil {
+		return List{}, err
+	}
 	return out, nil
+}
+
+// grandTotal converts each Wallet to the base currency and rounds it (BR-28), then sums (BR-32). With one
+// currency nothing is converted and no rate is read.
+func (s *Service) grandTotal(ctx context.Context, userID uuid.UUID, l *List) error {
+	q := store.New(s.pool)
+	u, err := q.GetUserByID(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("account: list: user: %w", err)
+	}
+	var ref *fx.Reference
+	var sum int64
+	for _, g := range l.Groups {
+		for _, w := range g.Accounts {
+			if w.Currency != u.BaseCurrency && ref == nil {
+				r, err := fx.Latest(ctx, q, s.clock())
+				if errors.Is(err, fx.ErrNoRate) {
+					return nil
+				}
+				if err != nil {
+					return fmt.Errorf("account: list: %w", err)
+				}
+				ref = &r
+			}
+			amount := w.Balance.AmountMinor
+			if w.Currency != u.BaseCurrency {
+				if amount, err = fx.Convert(amount, w.Currency, u.BaseCurrency, ref.Rate); err != nil {
+					return fmt.Errorf("account: list: convert: %w", err)
+				}
+			}
+			sum += amount
+		}
+	}
+	l.GrandTotal = &Money{AmountMinor: sum, Currency: u.BaseCurrency}
+	if ref != nil {
+		l.Fx = &FxInfo{Rate: ref.Rate.String(), Date: ref.Date, Stale: ref.Stale}
+	}
+	return nil
 }
 
 // Get returns one account by id with its cells; archived accounts stay readable.

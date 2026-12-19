@@ -14,6 +14,7 @@ import 'package:simpul_api/src/api/allocations_api.dart';
 import 'package:simpul_api/src/api/auth_api.dart';
 import 'package:simpul_api/src/api/budget_api.dart';
 import 'package:simpul_api/src/api/envelopes_api.dart';
+import 'package:simpul_api/src/api/fx_api.dart';
 import 'package:simpul_api/src/api/journals_api.dart';
 import 'package:simpul_api/src/api/onboarding_api.dart';
 import 'package:simpul_api/src/api/recurring_api.dart';
@@ -142,6 +143,12 @@ class SimpulApi {
   /// by doing that all interceptors will not be executed
   EnvelopesApi getEnvelopesApi() {
     return EnvelopesApi(dio, serializers);
+  }
+
+  /// Get FxApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  FxApi getFxApi() {
+    return FxApi(dio, serializers);
   }
 
   /// Get JournalsApi instance, base route and serializer can be overridden by a given but be careful,

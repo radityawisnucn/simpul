@@ -19,6 +19,7 @@ part 'journal_detail.g.dart';
 /// * [note] 
 /// * [categoryId] - INCOME and EXPENSE journals, and the REVERSAL of one, may carry a category (BR-10).
 /// * [recurringItemId] - The recurring item this journal settled; null when it was never settled from one or the item was deleted.
+/// * [fxRate] - Implied IDR per USD of an FX_TRANSFER, a decimal string; null on every other type.
 /// * [postings] 
 /// * [createdAt] 
 /// * [reversedAt] - Set once, when the journal is voided or amended.
@@ -48,6 +49,10 @@ abstract class JournalDetail implements Built<JournalDetail, JournalDetailBuilde
   /// The recurring item this journal settled; null when it was never settled from one or the item was deleted.
   @BuiltValueField(wireName: r'recurringItemId')
   String? get recurringItemId;
+
+  /// Implied IDR per USD of an FX_TRANSFER, a decimal string; null on every other type.
+  @BuiltValueField(wireName: r'fxRate')
+  String? get fxRate;
 
   @BuiltValueField(wireName: r'postings')
   BuiltList<JournalPosting> get postings;
@@ -128,6 +133,13 @@ class _$JournalDetailSerializer implements PrimitiveSerializer<JournalDetail> {
       object.recurringItemId,
       specifiedType: const FullType.nullable(String),
     );
+    if (object.fxRate != null) {
+      yield r'fxRate';
+      yield serializers.serialize(
+        object.fxRate,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     yield r'postings';
     yield serializers.serialize(
       object.postings,
@@ -230,6 +242,14 @@ class _$JournalDetailSerializer implements PrimitiveSerializer<JournalDetail> {
           ) as String?;
           if (valueDes == null) continue;
           result.recurringItemId = valueDes;
+          break;
+        case r'fxRate':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.fxRate = valueDes;
           break;
         case r'postings':
           final valueDes = serializers.deserialize(

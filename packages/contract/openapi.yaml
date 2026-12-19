@@ -31,6 +31,8 @@ tags:
     description: Figures of the current income period
   - name: recurring
     description: Bills and expected income that repeat
+  - name: fx
+    description: Reference exchange rate
 paths:
   /health/live:
     get:
@@ -1039,7 +1041,7 @@ paths:
       operationId: amendJournal
       summary: Edit a journal
       description: |
-        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
+        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER (plus amountInMinor) and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -1533,6 +1535,75 @@ paths:
           $ref: "#/components/responses/Problem"
         "428":
           $ref: "#/components/responses/Problem"
+  /transfers/fx:
+    post:
+      tags: [transfers]
+      operationId: createFxTransfer
+      summary: Move money between a USD and an IDR account
+      description: |
+        Moves money between two accounts of different currencies (FR-TRF-03). The client sends what leaves the source in its currency and what arrives in the target's; the implied rate (IDR per USD, ten decimals) is stored on the journal. `warnings` holds `FX_RATE_DEVIATION` when the implied rate is more than 5% from the reference rate of the day, and nothing when no reference rate exists (BR-33). The source account cannot go below zero. `Idempotency-Key` is required.
+        The money keeps no Budget on a side that is budgeted unless `fromEnvelopeId` or `toEnvelopeId` says so: it leaves from and lands in Free Funds. A tracking side takes no envelope.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FxTransferCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /fx/latest:
+    get:
+      tags: [fx]
+      operationId: getFxLatest
+      summary: Latest USD to IDR reference rate
+      description: |
+        The newest stored rate (ECB via Frankfurter, FR-FX-02). `stale` is true when its rate date is more than four days old (FR-FX-03). 503 `FX_UNAVAILABLE` when no rate is stored yet.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Latest rate
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxLatest"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -1922,6 +1993,20 @@ components:
           description: One Money per currency, Wallets only.
           items:
             $ref: "#/components/schemas/Money"
+        grandTotal:
+          description: >-
+            Every Wallet in the user's base currency (FR-ACC-02): each Wallet converted and rounded with BR-28, then
+            summed (BR-32). Null when a conversion is needed and no reference rate exists; `fx` is then null too.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          nullable: true
+        fx:
+          description: The rate behind `grandTotal`. Null when no conversion was needed (one currency) or no rate exists.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/FxRef"
+          nullable: true
     AccountCreate:
       type: object
       required: [name]
@@ -2851,7 +2936,8 @@ components:
       description: >-
         The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and
         optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId,
-        toAccountId and optionally fromEnvelopeId and toEnvelopeId; ALLOCATION accountId and lines. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
+        toAccountId and optionally fromEnvelopeId and toEnvelopeId; FX_TRANSFER the same ids as ACCOUNT_TRANSFER plus amountInMinor, with amountMinor
+        as the amount that leaves the source; ALLOCATION accountId and lines. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
       required: [occurredAt]
       properties:
         accountId:
@@ -2877,6 +2963,12 @@ components:
         toEnvelopeId:
           type: string
           format: uuid
+        amountInMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+          description: "FX_TRANSFER only, the amount that arrives in the target, in the target's currency."
         amountMinor:
           type: integer
           format: int64
@@ -2908,6 +3000,85 @@ components:
         note:
           type: string
           maxLength: 140
+    FxRef:
+      type: object
+      required: [rate, rateDate, stale]
+      properties:
+        rate:
+          type: string
+          description: IDR per USD, a decimal string with at most ten decimals.
+          example: "16789.1234"
+        rateDate:
+          type: string
+          format: date
+        stale:
+          type: boolean
+          description: The rate date is more than four days old (FR-FX-03).
+    FxLatest:
+      type: object
+      required: [base, quote, rate, rateDate, source, fetchedAt, stale]
+      properties:
+        base:
+          type: string
+          enum: [USD]
+        quote:
+          type: string
+          enum: [IDR]
+        rate:
+          type: string
+          description: How many IDR one USD buys, a decimal string with at most ten decimals.
+          example: "16789.1234"
+        rateDate:
+          type: string
+          format: date
+        source:
+          type: string
+          example: frankfurter-ecb
+        fetchedAt:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+          description: The rate date is more than four days old (FR-FX-03).
+    FxTransferCreate:
+      type: object
+      required: [fromAccountId, toAccountId, amountOutMinor, amountInMinor, occurredAt]
+      properties:
+        fromAccountId:
+          type: string
+          format: uuid
+        fromEnvelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Budgeted source only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+        toAccountId:
+          type: string
+          format: uuid
+        toEnvelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Budgeted target only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+        amountOutMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+          description: Leaves the source, in the source's currency.
+        amountInMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+          description: Arrives in the target, in the target's currency.
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
     TransferResult:
       type: object
       required: [journal, balances, warnings]
@@ -2931,7 +3102,12 @@ components:
           type: array
           items:
             type: string
-            enum: [CELL_OVERSPENT]
+            enum: [CELL_OVERSPENT, FX_RATE_DEVIATION]
+        referenceRate:
+          type: string
+          nullable: true
+          description: FX transfer only. The reference rate (IDR per USD) the implied rate in `journal.fxRate` was judged against; null when none is stored (no warning is computed then, BR-33) and on other journals.
+          example: "16789.1234"
     JournalPosting:
       type: object
       required: [accountId, envelopeId, amountMinor, currency]
@@ -2965,6 +3141,11 @@ components:
         note:
           type: string
           nullable: true
+        fxRate:
+          type: string
+          nullable: true
+          description: Implied IDR per USD of an FX_TRANSFER, a decimal string; absent on every other type.
+          example: "16789.1234"
         postings:
           type: array
           items:
@@ -3073,6 +3254,11 @@ components:
           format: uuid
           nullable: true
           description: The recurring item this journal settled; null when it was never settled from one or the item was deleted.
+        fxRate:
+          type: string
+          nullable: true
+          description: Implied IDR per USD of an FX_TRANSFER, a decimal string; null on every other type.
+          example: "16789.1234"
         postings:
           type: array
           items:
