@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-18 (TKT-19 dan TKT-15 backend sudah di-merge lewat PR #28 dan #29; TKT-16 sisi backend di PR #31; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API).
+Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak diubah per PR supaya cabang yang jalan bersamaan tidak bentrok.
 
 ## Status
 
