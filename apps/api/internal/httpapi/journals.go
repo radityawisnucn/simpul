@@ -23,6 +23,15 @@ type JournalService interface {
 	Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EnvelopeTransferInput) (ledger.TransferResult, error)
 	AccountTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.AccountTransferInput) (ledger.TransferResult, error)
+	FxTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.FxTransferInput) (ledger.TransferResult, error)
+}
+
+func deref[T any](p *T) T {
+	var zero T
+	if p == nil {
+		return zero
+	}
+	return *p
 }
 
 func toPostings(in []ledger.Posting) []JournalPosting {
@@ -39,7 +48,7 @@ func toJournalResult(r ledger.Result) JournalResult {
 		warnings[i] = JournalResultWarnings(w)
 	}
 	out := JournalResult{
-		Journal:  Journal{Id: r.Journal.ID, Type: JournalType(r.Journal.Type), OccurredAt: r.Journal.OccurredAt, Note: r.Journal.Note, Postings: toPostings(r.Journal.Postings)},
+		Journal:  Journal{Id: r.Journal.ID, Type: JournalType(r.Journal.Type), OccurredAt: r.Journal.OccurredAt, Note: r.Journal.Note, FxRate: r.Journal.FxRate, Postings: toPostings(r.Journal.Postings)},
 		Warnings: warnings,
 	}
 	out.Balances.Account = AccountBalance{Id: r.Account.ID, BalanceMinor: r.Account.BalanceMinor}
@@ -111,7 +120,7 @@ func (s *server) UpdateJournal(ctx context.Context, req UpdateJournalRequestObje
 
 func toJournalDetail(d ledger.JournalDetail) JournalDetail {
 	return JournalDetail{
-		Id: d.ID, Type: JournalDetailType(d.Type), OccurredAt: d.OccurredAt, Note: d.Note, Postings: toPostings(d.Postings),
+		Id: d.ID, Type: JournalDetailType(d.Type), OccurredAt: d.OccurredAt, Note: d.Note, FxRate: d.FxRate, Postings: toPostings(d.Postings),
 		CreatedAt: d.CreatedAt, ReversedAt: d.ReversedAt, ReversalOf: d.ReversalOf, ReversedBy: d.ReversedBy,
 		AmendsId: d.AmendsID, AmendedBy: d.AmendedBy,
 	}
@@ -137,7 +146,8 @@ func (s *server) AmendJournal(ctx context.Context, req AmendJournalRequestObject
 	}
 	res, err := s.deps.Journals.Amend(ctx, userIDFrom(ctx), key, req.Id, ledger.AmendInput{
 		AccountID: b.AccountId, EnvelopeID: b.EnvelopeId, FromAccountID: b.FromAccountId, FromEnvelopeID: b.FromEnvelopeId,
-		ToAccountID: b.ToAccountId, ToEnvelopeID: b.ToEnvelopeId, AmountMinor: b.AmountMinor, OccurredAt: b.OccurredAt, Note: b.Note,
+		ToAccountID: b.ToAccountId, ToEnvelopeID: b.ToEnvelopeId, AmountMinor: b.AmountMinor, AmountInMinor: deref(b.AmountInMinor),
+		OccurredAt: b.OccurredAt, Note: b.Note,
 	})
 	if err != nil {
 		return nil, err

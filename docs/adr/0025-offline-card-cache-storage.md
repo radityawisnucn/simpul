@@ -1,9 +1,9 @@
 # ADR-0025: Where the offline copy of member cards lives
 
-Date: 2026-12-18. Status: Proposed (owner decision needed; the Android part is built as an interim). Relates to FR-CRD-02, FR-CRD-06, D-07, D-45, D-79, D-80.
+Date: 2026-12-18. Status: Proposed (owner decision needed; the Android part is built as an interim). Relates to FR-CRD-02, FR-CRD-06, D-07, D-45, D-83, D-84.
 
 ## Context
-FR-CRD-02: the app caches the cards so they open without internet, "drift on Android, IndexedDB on PWA" (spec 12.7 repeats it). A card number is the one value in the app that is both secret and needed offline: whoever holds the number can use the loyalty account. The API returns it in plaintext to its owner (D-79), the server stores it encrypted (FR-CRD-06), and the app must never write it in plain storage or logs.
+FR-CRD-02: the app caches the cards so they open without internet, "drift on Android, IndexedDB on PWA" (spec 12.7 repeats it). A card number is the one value in the app that is both secret and needed offline: whoever holds the number can use the loyalty account. The API returns it in plaintext to its owner (D-83), the server stores it encrypted (FR-CRD-06), and the app must never write it in plain storage or logs.
 
 Neither `drift` nor an IndexedDB wrapper is in `pubspec.yaml`, and CLAUDE.md requires an ADR for a new dependency. Both are also wrong tools for what is cached today: at most 50 cards, about 300 bytes each, one list per user, replaced as a whole. drift (SQLite) does not encrypt, so using it for this would put numbers in a plain database file unless SQLCipher is added as well, which is another dependency and native build.
 

@@ -1,6 +1,6 @@
 # ADR-0024: QR encoder for member cards
 
-Date: 2026-12-18. Status: Proposed (owner decision needed before any code). Relates to D-07, D-79, D-80, FR-CRD-01, FR-CRD-02.
+Date: 2026-12-18. Status: Proposed (owner decision needed before any code). Relates to D-07, D-83, D-84, FR-CRD-01, FR-CRD-02.
 
 ## Context
 FR-CRD-01 lists four code formats: QR, CODE128, EAN13, CODE39, and the API default for a new card is QR. The app draws the three linear codes itself (`apps/mobile/lib/features/cards/domain/barcode.dart`, about 120 lines of tables, no dependency). It has nothing that turns a number into a QR matrix. QR needs a version choice, a Reed-Solomon error-correction code over GF(256), eight mask patterns and a penalty score to pick one, and format and version information. The code reads cards at a till, so a wrong module is a card that does not scan, and nobody here can test a scan on a phone camera in CI.

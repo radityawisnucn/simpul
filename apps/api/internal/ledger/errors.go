@@ -14,6 +14,7 @@ var (
 
 	ErrSameSourceAndTarget = errors.New("transfer source and target are the same")
 	ErrCurrencyMismatch    = errors.New("transfer accounts have different currencies")
+	ErrSameCurrency        = errors.New("fx transfer accounts have the same currency")
 
 	ErrAlreadyReversed = errors.New("journal was reversed before")
 	ErrNotReversible   = errors.New("journal cannot be reversed or amended")

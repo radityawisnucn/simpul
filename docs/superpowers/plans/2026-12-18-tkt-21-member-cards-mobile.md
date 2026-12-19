@@ -8,7 +8,7 @@
 
 **Tech Stack:** Flutter, Riverpod 3, go_router, dio via `simpul_api` (`CardsApi`, `MemberCard`, already generated), gen-l10n.
 
-**Spec:** FR-CRD-01 to 05 (`docs/spec/02-requirements.md`), BR-40 and BR-41 (`docs/spec/10-business-rules-and-calculations.md`), `docs/spec/09-api-contract.md` (cards), D-79 (`docs/spec/18-decision-log-assumptions-backlog.md`), TKT-21 row in `docs/spec/16-delivery-plan-tickets-risks.md`. Pattern: `docs/superpowers/plans/2026-12-15-connect-mobile-to-api.md`.
+**Spec:** FR-CRD-01 to 05 (`docs/spec/02-requirements.md`), BR-40 and BR-41 (`docs/spec/10-business-rules-and-calculations.md`), `docs/spec/09-api-contract.md` (cards), D-83 (`docs/spec/18-decision-log-assumptions-backlog.md`), TKT-21 row in `docs/spec/16-delivery-plan-tickets-risks.md`. Pattern: `docs/superpowers/plans/2026-12-15-connect-mobile-to-api.md`.
 
 ## Global Constraints
 
