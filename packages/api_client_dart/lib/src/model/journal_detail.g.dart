@@ -120,6 +120,8 @@ class _$JournalDetail extends JournalDetail {
   @override
   final String? categoryId;
   @override
+  final String? recurringItemId;
+  @override
   final String? fxRate;
   @override
   final BuiltList<JournalPosting> postings;
@@ -145,6 +147,7 @@ class _$JournalDetail extends JournalDetail {
       required this.occurredAt,
       this.note,
       this.categoryId,
+      this.recurringItemId,
       this.fxRate,
       required this.postings,
       required this.createdAt,
@@ -170,6 +173,7 @@ class _$JournalDetail extends JournalDetail {
         occurredAt == other.occurredAt &&
         note == other.note &&
         categoryId == other.categoryId &&
+        recurringItemId == other.recurringItemId &&
         fxRate == other.fxRate &&
         postings == other.postings &&
         createdAt == other.createdAt &&
@@ -188,6 +192,7 @@ class _$JournalDetail extends JournalDetail {
     _$hash = $jc(_$hash, occurredAt.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jc(_$hash, categoryId.hashCode);
+    _$hash = $jc(_$hash, recurringItemId.hashCode);
     _$hash = $jc(_$hash, fxRate.hashCode);
     _$hash = $jc(_$hash, postings.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
@@ -208,6 +213,7 @@ class _$JournalDetail extends JournalDetail {
           ..add('occurredAt', occurredAt)
           ..add('note', note)
           ..add('categoryId', categoryId)
+          ..add('recurringItemId', recurringItemId)
           ..add('fxRate', fxRate)
           ..add('postings', postings)
           ..add('createdAt', createdAt)
@@ -243,6 +249,11 @@ class JournalDetailBuilder
   String? _categoryId;
   String? get categoryId => _$this._categoryId;
   set categoryId(String? categoryId) => _$this._categoryId = categoryId;
+
+  String? _recurringItemId;
+  String? get recurringItemId => _$this._recurringItemId;
+  set recurringItemId(String? recurringItemId) =>
+      _$this._recurringItemId = recurringItemId;
 
   String? _fxRate;
   String? get fxRate => _$this._fxRate;
@@ -290,6 +301,7 @@ class JournalDetailBuilder
       _occurredAt = $v.occurredAt;
       _note = $v.note;
       _categoryId = $v.categoryId;
+      _recurringItemId = $v.recurringItemId;
       _fxRate = $v.fxRate;
       _postings = $v.postings.toBuilder();
       _createdAt = $v.createdAt;
@@ -329,6 +341,7 @@ class JournalDetailBuilder
                 occurredAt, r'JournalDetail', 'occurredAt'),
             note: note,
             categoryId: categoryId,
+            recurringItemId: recurringItemId,
             fxRate: fxRate,
             postings: postings.build(),
             createdAt: BuiltValueNullFieldError.checkNotNull(

@@ -42,7 +42,7 @@ func TestCurrentBudgetHTTP(t *testing.T) {
 		t.Errorf("totals = %v", got)
 	}
 	projection := got["projection"].(map[string]any)
-	if len(projection) != 1 || projection["expectedLeftMinor"] != float64(80_000) {
+	if len(projection) != 3 || projection["expectedLeftMinor"] != float64(80_000) || projection["incomeDueMinor"] != float64(0) || projection["billsDueMinor"] != float64(0) {
 		t.Errorf("projection = %v", projection)
 	}
 	item := got["envelopes"].([]any)[0].(map[string]any)
@@ -60,5 +60,22 @@ func TestCurrentBudgetHTTP(t *testing.T) {
 	}
 	if v, has := item["requiredPerPeriodMinor"]; !has || v != nil {
 		t.Errorf("requiredPerPeriodMinor = %#v, want null", v)
+	}
+}
+
+// BR-31 and BR-46 through the API: a bill due today comes out of the projection and of what is safe to spend.
+func TestCurrentBudgetHTTP_CountsRecurringItems(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "rani@example.com") // DAILY income, so the period is today
+	acc := fundedWallet(t, e, u, 100_000)
+	today := e.now.In(time.FixedZone("WIB", 7*3600)).Format(time.DateOnly)
+	createRecurring(t, e, u, fmt.Sprintf(`{"kind":"EXPENSE","name":"Listrik","amountMinor":30000,"accountId":%q,"cycle":"MONTHLY","anchorDate":%q}`, acc, today))
+	createRecurring(t, e, u, fmt.Sprintf(`{"kind":"INCOME","name":"Gaji","amountMinor":7000,"accountId":%q,"cycle":"MONTHLY","anchorDate":%q}`, acc, today))
+
+	got := decode(t, u.call(e, http.MethodGet, "/budget/current", ""))
+	p := got["projection"].(map[string]any)
+	if p["billsDueMinor"] != float64(30_000) || p["incomeDueMinor"] != float64(7_000) || p["expectedLeftMinor"] != float64(77_000) ||
+		got["safeToSpendPerDayMinor"] != float64(70_000) {
+		t.Errorf("projection = %v, safe = %v", p, got["safeToSpendPerDayMinor"])
 	}
 }

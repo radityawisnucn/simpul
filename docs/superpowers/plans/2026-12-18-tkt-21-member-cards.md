@@ -20,7 +20,7 @@
 - Soft delete only (`deleted_at`); deleted cards are invisible (404) and do not count toward the limit.
 - Order: `is_favorite DESC, sort_order, created_at, id` (index `ix_cards_user_order`).
 - No hard-coded UI strings (server sends codes only). No new dependency.
-- Migration number 00011 (00008 to 00010 belong to unmerged branches; renumber on rebase if they merge first).
+- Migration number 00012 (00008 to 00010 belong to unmerged branches; renumber on rebase if they merge first).
 - Commit messages: Conventional Commits, end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. No push.
 
 ## Review Focus
@@ -52,7 +52,7 @@
 ### Task 2: Migration and queries
 
 **Files:**
-- Create: `apps/api/db/migrations/00011_member_cards.sql` (DDL of spec 8.3 verbatim, goose Up and Down)
+- Create: `apps/api/db/migrations/00012_member_cards.sql` (DDL of spec 8.3 verbatim, goose Up and Down)
 - Create: `apps/api/db/queries/cards.sql`
 - Generated: `apps/api/internal/store/*`
 

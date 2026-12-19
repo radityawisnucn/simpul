@@ -158,7 +158,7 @@ func (s *server) GetCurrentBudget(ctx context.Context, _ GetCurrentBudgetRequest
 		Currency:               Currency(c.Currency),
 		FreeFundsTotalMinor:    c.FreeFundsTotalMinor,
 		SafeToSpendPerDayMinor: c.SafeToSpendPerDayMinor,
-		Projection:             BudgetProjection{ExpectedLeftMinor: c.ExpectedLeftMinor},
+		Projection:             BudgetProjection{ExpectedLeftMinor: c.ExpectedLeftMinor, IncomeDueMinor: c.IncomeDueMinor, BillsDueMinor: c.BillsDueMinor},
 		Envelopes:              items,
 	}}, nil
 }

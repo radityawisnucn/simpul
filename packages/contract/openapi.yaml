@@ -31,6 +31,8 @@ tags:
     description: Figures of the current income period
   - name: cards
     description: Member cards (loyalty numbers shown as a code)
+  - name: recurring
+    description: Bills and expected income that repeat
   - name: fx
     description: Reference exchange rate
 paths:
@@ -953,7 +955,7 @@ paths:
       operationId: getCurrentBudget
       summary: The current income period with every Budget
       description: |
-        Nothing is stored: the period comes from the user's pay cycle, timezone and today (FR-BUD-02). `envelopes` holds the active Budgets without Free Funds, in the order of GET /envelopes. `projection.expectedLeftMinor` (BR-31) and `safeToSpendPerDayMinor` (BR-46) have no recurring items to count yet.
+        Nothing is stored: the period comes from the user's pay cycle, timezone and today (FR-BUD-02). `envelopes` holds the active Budgets without Free Funds, in the order of GET /envelopes. `projection` (BR-31) and `safeToSpendPerDayMinor` (BR-46) count the active recurring items on budgeted accounts: every EXPENSE occurrence that is overdue or due by the period end and every INCOME occurrence due from today to the period end.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -1406,6 +1408,175 @@ paths:
           $ref: "#/components/responses/Problem"
         "428":
           $ref: "#/components/responses/Problem"
+  /recurring-items:
+    get:
+      tags: [recurring]
+      operationId: listRecurringItems
+      summary: Recurring items with their next due date and the monthly total
+      description: |
+        Active items first, then by next due date. `monthlyTotalMinor` adds the monthly equivalents (BR-34) of the active EXPENSE items in the base currency. An item in another currency is listed with a null `monthlyEquivalentMinor` and is left out of the total (`monthlyTotalExcludesForeign` is then true): exchange rates arrive with TKT-19. A paused item has a null `daysUntilDue`.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Recurring items
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringItemList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [recurring]
+      operationId: createRecurringItem
+      summary: Create a recurring item
+      description: |
+        The currency follows the account. `nextDueDate` starts at `anchorDate` (BR-36), which may be up to a year in the past (an overdue item). `envelopeId` is for an EXPENSE on a budgeted account; an INCOME with one is 400 NOT_ALLOWED and a tracking account 400 ENVELOPE_NOT_ALLOWED. The category must be of the item's kind (BR-10). A user holds 50 items, a demo user 25 (BR-41): beyond that 409 LIMIT_REACHED.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringItemCreate"
+      responses:
+        "201":
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringItem"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /recurring-items/{id}:
+    patch:
+      tags: [recurring]
+      operationId: updateRecurringItem
+      summary: Edit, pause or resume a recurring item
+      description: |
+        Present fields change (an `accountId` in another currency is 400 CURRENCY_MISMATCH), null clears `envelopeId`, `categoryId` and `note`; `kind` cannot change. Pausing (`isActive` false) keeps `nextDueDate`; resuming, or a new `anchorDate` or `cycle`, moves it to the first occurrence on or after today (BR-37). A paused item is left out of reminders, projections and the monthly total.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/RecurringItemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringItemUpdate"
+      responses:
+        "200":
+          description: Updated
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringItem"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [recurring]
+      operationId: deleteRecurringItem
+      summary: Delete a recurring item
+      description: Journals it settled stay and lose their `recurringItemId`.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/RecurringItemId"
+      responses:
+        "204":
+          description: Deleted
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /recurring-items/{id}/settle:
+    post:
+      tags: [recurring]
+      operationId: settleRecurringItem
+      summary: Mark a bill as paid or income as received
+      description: |
+        Writes an EXPENSE (or INCOME) journal on the item's account, Budget and category with `recurringItemId` set, and moves `nextDueDate` to the next occurrence in the same transaction. `amountMinor` and `occurredAt` default to the item's amount and now. A paused item is 409 RECURRING_PAUSED; an expense the account cannot cover is 409 INSUFFICIENT_FUNDS and the item stays as it was; an item changed or settled by another request meanwhile is 409 VERSION_CONFLICT. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/RecurringItemId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringSettle"
+      responses:
+        "201":
+          description: Settled
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
   /transfers/envelope:
     post:
       tags: [transfers]
@@ -1606,6 +1777,13 @@ components:
         type: string
         format: uuid
     CardId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RecurringItemId:
       name: id
       in: path
       required: true
@@ -2035,6 +2213,170 @@ components:
         end:
           type: string
           format: date
+    RecurringItem:
+      type: object
+      required: [id, kind, name, amountMinor, currency, accountId, envelopeId, categoryId, cycle, anchorDate, nextDueDate, daysUntilDue, monthlyEquivalentMinor, isActive, note, lastSettledAt, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/RecurringKind"
+        name:
+          type: string
+        amountMinor:
+          type: integer
+          format: int64
+        currency:
+          $ref: "#/components/schemas/Currency"
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        cycle:
+          $ref: "#/components/schemas/RecurringCycle"
+        anchorDate:
+          type: string
+          format: date
+        nextDueDate:
+          type: string
+          format: date
+        daysUntilDue:
+          type: integer
+          nullable: true
+          description: Days from today in the user's timezone to `nextDueDate`, negative when overdue; null when paused.
+        monthlyEquivalentMinor:
+          type: integer
+          format: int64
+          nullable: true
+          description: BR-34 in the base currency; null for an item in another currency.
+        isActive:
+          type: boolean
+        note:
+          type: string
+          nullable: true
+        lastSettledAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    RecurringKind:
+      type: string
+      enum: [EXPENSE, INCOME]
+    RecurringCycle:
+      type: string
+      enum: [WEEKLY, BIWEEKLY, MONTHLY, QUARTERLY, YEARLY]
+    RecurringItemList:
+      type: object
+      required: [items, currency, monthlyTotalMinor, monthlyTotalExcludesForeign]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecurringItem"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        monthlyTotalMinor:
+          type: integer
+          format: int64
+          description: Monthly equivalents (BR-34) of the active EXPENSE items in the base currency. INCOME items are listed but not added in, so the total reads as what bills cost a month (D-80).
+        monthlyTotalExcludesForeign:
+          type: boolean
+          description: True when an active EXPENSE item in another currency is not in the total.
+    RecurringItemCreate:
+      type: object
+      required: [kind, name, amountMinor, accountId, cycle, anchorDate]
+      properties:
+        kind:
+          $ref: "#/components/schemas/RecurringKind"
+        name:
+          type: string
+          description: Trimmed, 1 to 60 characters.
+        amountMinor:
+          type: integer
+          format: int64
+          description: 1 to 999999999999.
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        cycle:
+          $ref: "#/components/schemas/RecurringCycle"
+        anchorDate:
+          type: string
+          format: date
+        note:
+          type: string
+          nullable: true
+          description: Trimmed, 140 characters at most.
+    RecurringItemUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        amountMinor:
+          type: integer
+          format: int64
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          x-go-type: json.RawMessage # raw so the handler can tell an absent field from null
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+        cycle:
+          $ref: "#/components/schemas/RecurringCycle"
+        anchorDate:
+          type: string
+          format: date
+        note:
+          type: string
+          nullable: true
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+        isActive:
+          type: boolean
+    RecurringSettle:
+      type: object
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          description: Defaults to the item's amount.
+        occurredAt:
+          type: string
+          format: date-time
+          description: Defaults to now (BR-05).
     CurrentBudget:
       type: object
       required: [period, currency, freeFundsTotalMinor, safeToSpendPerDayMinor, projection, envelopes]
@@ -2073,12 +2415,20 @@ components:
           enum: [DAILY, WEEKLY, BIWEEKLY, MONTHLY]
     BudgetProjection:
       type: object
-      required: [expectedLeftMinor]
+      required: [expectedLeftMinor, incomeDueMinor, billsDueMinor]
       properties:
         expectedLeftMinor:
           type: integer
           format: int64
-          description: Expected money left until payday (BR-31).
+          description: Balances of budgeted accounts plus `incomeDueMinor` minus `billsDueMinor` (BR-31).
+        incomeDueMinor:
+          type: integer
+          format: int64
+          description: Active INCOME items on budgeted accounts, every occurrence due from today to the period end; overdue income is not counted.
+        billsDueMinor:
+          type: integer
+          format: int64
+          description: The same for EXPENSE items; BR-46 keeps this much out of what is safe to spend.
     BudgetEnvelope:
       type: object
       required:
@@ -3103,7 +3453,7 @@ components:
     JournalDetail:
       type: object
       description: A Journal plus its links to the corrections around it (FR-TXN-08).
-      required: [id, type, occurredAt, note, categoryId, postings, createdAt, reversedAt, reversalOf, reversedBy, amendsId, amendedBy]
+      required: [id, type, occurredAt, note, categoryId, recurringItemId, postings, createdAt, reversedAt, reversalOf, reversedBy, amendsId, amendedBy]
       properties:
         id:
           type: string
@@ -3122,6 +3472,11 @@ components:
           format: uuid
           nullable: true
           description: INCOME and EXPENSE journals, and the REVERSAL of one, may carry a category (BR-10).
+        recurringItemId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The recurring item this journal settled; null when it was never settled from one or the item was deleted.
         fxRate:
           type: string
           nullable: true

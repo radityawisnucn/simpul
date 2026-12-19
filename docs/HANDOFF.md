@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-18 (TKT-19 dan TKT-15 backend sudah di-merge lewat PR #28 dan #29; TKT-21 sisi backend di PR #33; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API).
+Terakhir diperbarui: 2026-12-18 (TKT-19, TKT-15 dan TKT-16 backend sudah di-merge lewat PR #28, #29 dan #31; TKT-21 sisi backend di PR #33; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API).
 
 ## Status
 
@@ -32,6 +32,7 @@ Terakhir diperbarui: 2026-12-18 (TKT-19 dan TKT-15 backend sudah di-merge lewat 
 12. Review baris demi baris yang masih menunggu owner: matematika budget TKT-14 (BR-29, BR-46), kunci dan idempotency TKT-12, urutan dan kursor riwayat TKT-13.
 13. TKT-15 backend: review baris demi baris yang menunggu owner: migrasi 00008 (`journal_guard` kini juga mengizinkan `category_id`), `AllocateJournal` dan amend ALLOCATION (kunci akun, Free Funds pada net), tes balapan 20 goroutine. Default produk di D-85. Sisi mobile (kartu Dana Bebas, layar Alokasi dengan Repeat last dan Fill shortfalls, pilih kategori) belum.
 14. Sisi mobile TKT-14: `load()` dari `GET /budget/current`, angka Home dari server, review transfer ke `POST /transfers/*`; riwayat (`GET /journals`) ke layar Activity.
+15. TKT-16 backend (PR #31): review baris demi baris yang menunggu owner: migrasi 00011 (`journal_guard` mengizinkan `recurring_item_id` berubah hanya ke null, karena `ON DELETE SET NULL` adalah UPDATE), `recurring.Service.Settle` (urutan kunci: idempotency, user demo, akun, lalu baris item; baris dibaca ulang dan `updated_at` dibandingkan, selisih berarti 409 `VERSION_CONFLICT`), `ledger.EntryTx` (jalur income dan expense di dalam transaksi pemanggil), `recurring.DueBy` dan `Occurrences` (BR-31, BR-46), `MonthlyEquivalent` (BR-34, kalikan dulu baru bagi). Default produk di D-86 (anchor boleh sampai 366 hari lalu, total bulanan hanya EXPENSE, item mata uang asing tidak masuk total sampai TKT-19, settle maju satu kemunculan). Belum ada: sisi mobile (layar Tagihan masih data di memori; kartu 7 hari di Home adalah filter klien atas `GET /recurring-items`), undo-settle (void jurnal tidak memundurkan tanggal jatuh tempo).
 
 ## UI mobile: Tagihan, Kekayaan, Kartu member, tur produk (2026-12-17)
 
@@ -53,7 +54,7 @@ Perlu keputusan owner atau ADR sebelum dibangun:
 Ditunda dengan sengaja (hasil review):
 
 - FR-REC-04: kartu tagihan jatuh tempo 7 hari di Home belum ada. Di daftar Tagihan, "Segera" memakai jendela 30 hari seperti mockup.
-- FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan; FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
+- FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan (endpoint sudah ada sejak TKT-16 backend, layar belum disambung); FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
 - BR-41: batas 50 tagihan dan 100 aset belum dipasang (kartu sudah).
 - Aset: belum ada jenis Utang, kurs mata uang kutipan, suku bunga dan tanggal jatuh tempo deposito (TKT-20).
 - Kartu: ubah kartu dan urutan manual (FR-CRD-05).
@@ -65,9 +66,9 @@ Branch `tkt-21-member-cards` (belum di-push, belum ada PR). Rencana: `docs/super
 
 - Kontrak (`packages/contract/openapi.yaml`, klien Dart sudah di-generate, commit terpisah di awal branch): `GET /cards` (200 `{items: MemberCard[]}`), `POST /cards` (201 `MemberCard`), `PATCH /cards/{id}` (200 `MemberCard`), `DELETE /cards/{id}` (204). Semuanya Bearer, onboarded (403 `ONBOARDING_REQUIRED`). `MemberCard`: `id, name, cardNumber, cardNumberLast4, codeFormat (QR|CODE128|EAN13|CODE39), color, note (nullable), isFavorite, sortOrder, createdAt, updatedAt`. Create: `name` dan `cardNumber` wajib, `codeFormat` default `QR`, `color` default `#14160F`. Update: semua opsional, `note: ""` menghapus catatan, tanpa `version`.
 - Error: 400 `VALIDATION_FAILED` (field `cardNumber`, `name`, `codeFormat`, `color`, `note`; kode `REQUIRED`, `INVALID`, `TOO_LONG`), 404 `NOT_FOUND` (id milik user lain, tidak ada, atau sudah dihapus), 409 `LIMIT_REACHED` (50 kartu aktif, 25 untuk demo).
-- Kode: paket `apps/api/internal/card` (`validate.go` BR-40, `cipher.go` AES-256-GCM, `service.go`), `apps/api/internal/httpapi/cards.go`, migrasi `00011_member_cards.sql`, kueri `db/queries/cards.sql`.
+- Kode: paket `apps/api/internal/card` (`validate.go` BR-40, `cipher.go` AES-256-GCM, `service.go`), `apps/api/internal/httpapi/cards.go`, migrasi `00012_member_cards.sql`, kueri `db/queries/cards.sql`.
 - Konfigurasi baru: `CARD_ENC_KEY` (32 byte, base64) wajib di semua environment; API menolak start bila kosong atau salah. `.env.example` punya nilai lokal; `infra/.env.example` meminta nilai sendiri; staging dan produksi memakai kunci berbeda. Kunci hilang = nomor kartu tersimpan tidak bisa dibuka lagi.
-- Migrasi bernomor 00011 karena 00008 sampai 00010 dipakai branch lain yang belum di-merge. Saat rebase, ganti nomor bila salah satunya masuk lebih dulu.
+- Migrasi bernomor 00012 karena 00008 sampai 00010 dipakai branch lain yang belum di-merge. Saat rebase, ganti nomor bila salah satunya masuk lebih dulu.
 - Review baris demi baris oleh owner: `cipher.go` (nonce, AAD), `service.go` (kunci baris user untuk batas BR-41, `LockCard`), `cards.sql`, dan pemetaan error di `httpapi/errors.go`.
 - Belum dikerjakan: seluruh sisi mobile (UI dompet kartu, render kode, cache offline, kecerahan layar FR-CRD-04; QR butuh ADR untuk encoder), rotasi kunci, dan `GET /cards/{id}` bila owner memilih daftar tanpa nomor (D-83 butir 1).
 
@@ -83,6 +84,7 @@ Branch `tkt-21-member-cards` (belum di-push, belum ada PR). Rencana: `docs/super
 | TKT-13 | Riwayat: `GET /journals` dengan filter, kursor dan jumlah berjalan. Di-merge lewat PR #19; indeks dan jumlah berjalan: issue #23 | M |
 | TKT-14 | Budget engine: fungsi periode, angka periode per Budget, `GET /budget/current`. Backend di-merge lewat PR #20; sisi mobile belum | L |
 | TKT-15 | Alokasi pemasukan: `POST /allocations`, `GET /allocations/last` dan `/shortfalls`, amend ALLOCATION, tabel `categories` (migrasi 00008) dengan `categoryId` di income, expense, PATCH jurnal dan `defaultCategoryId` di Budget. Backend selesai di branch `tkt-15-allocate-income` (belum di-merge); kartu Dana Bebas dan layar Alokasi (sisi mobile) belum. Default di D-85 | M |
+| TKT-16 | Tagihan dan berulang: `GET/POST /recurring-items`, `PATCH/DELETE /recurring-items/{id}`, `POST /recurring-items/{id}/settle`, tabel `recurring_items` (migrasi 00011), `projection.incomeDueMinor` dan `billsDueMinor` di `/budget/current` (BR-31, BR-46), D-86. Backend selesai di branch `tkt-16-bills-recurring`; sisi mobile belum | M |
 
 Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
