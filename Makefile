@@ -2,7 +2,7 @@
 COMPOSE_DEV := docker compose -f infra/docker-compose.dev.yml
 COMPOSE_LOCAL := docker compose -f infra/docker-compose.yml -p simpul-local --env-file infra/.env
 
-.PHONY: help generate spec sync-main lint contract-lint test dev-db dev-db-down infra-test stack-up stack-down
+.PHONY: help generate spec sync-main check-numbers lint contract-lint test dev-db dev-db-down infra-test stack-up stack-down
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -18,7 +18,10 @@ spec: ## Rebuild the single-file spec from docs/spec
 sync-main: ## Merge origin/main into this branch, regenerating generated files
 	scripts/sync-main.sh
 
-lint: contract-lint ## Lint contract, API and mobile app
+check-numbers: ## Fail on a duplicate decision id or migration number
+	scripts/check-numbers.sh
+
+lint: check-numbers contract-lint ## Lint contract, API and mobile app
 	$(MAKE) -C apps/api lint
 	cd apps/mobile && dart format --output=none --set-exit-if-changed lib test && flutter analyze
 
