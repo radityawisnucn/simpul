@@ -76,6 +76,9 @@ Class | Method | HTTP request | Description
 [*AccountsApi*](doc/AccountsApi.md) | [**getAccount**](doc/AccountsApi.md#getaccount) | **GET** /accounts/{id} | One account
 [*AccountsApi*](doc/AccountsApi.md) | [**listAccounts**](doc/AccountsApi.md#listaccounts) | **GET** /accounts | List Wallets grouped by institution, Pockets nested
 [*AccountsApi*](doc/AccountsApi.md) | [**updateAccount**](doc/AccountsApi.md#updateaccount) | **PATCH** /accounts/{id} | Update account metadata
+[*AllocationsApi*](doc/AllocationsApi.md) | [**createAllocation**](doc/AllocationsApi.md#createallocation) | **POST** /allocations | Allocate Free Funds of one account to Budgets
+[*AllocationsApi*](doc/AllocationsApi.md) | [**getAllocationShortfalls**](doc/AllocationsApi.md#getallocationshortfalls) | **GET** /allocations/shortfalls | Suggested amounts for the Budgets of an account (Fill shortfalls)
+[*AllocationsApi*](doc/AllocationsApi.md) | [**getLastAllocation**](doc/AllocationsApi.md#getlastallocation) | **GET** /allocations/last | The last allocation of an account (Repeat last)
 [*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
 [*AuthApi*](doc/AuthApi.md) | [**patchMe**](doc/AuthApi.md#patchme) | **PATCH** /me | Change profile fields
@@ -105,7 +108,7 @@ Class | Method | HTTP request | Description
 [*JournalsApi*](doc/JournalsApi.md) | [**getJournal**](doc/JournalsApi.md#getjournal) | **GET** /journals/{id} | One journal with its postings and correction links
 [*JournalsApi*](doc/JournalsApi.md) | [**listJournals**](doc/JournalsApi.md#listjournals) | **GET** /journals | History, newest first
 [*JournalsApi*](doc/JournalsApi.md) | [**reverseJournal**](doc/JournalsApi.md#reversejournal) | **POST** /journals/{id}/reverse | Void a journal
-[*JournalsApi*](doc/JournalsApi.md) | [**updateJournal**](doc/JournalsApi.md#updatejournal) | **PATCH** /journals/{id} | Edit the note of a journal
+[*JournalsApi*](doc/JournalsApi.md) | [**updateJournal**](doc/JournalsApi.md#updatejournal) | **PATCH** /journals/{id} | Edit the note and category of a journal
 [*OnboardingApi*](doc/OnboardingApi.md) | [**completeOnboarding**](doc/OnboardingApi.md#completeonboarding) | **POST** /onboarding/complete | Finish setup in one transaction
 [*OnboardingApi*](doc/OnboardingApi.md) | [**getOnboardingCatalog**](doc/OnboardingApi.md#getonboardingcatalog) | **GET** /onboarding/catalog | Institutions and currencies the setup wizard offers
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
@@ -127,11 +130,16 @@ Class | Method | HTTP request | Description
  - [AccountTransferCreate](doc/AccountTransferCreate.md)
  - [AccountType](doc/AccountType.md)
  - [AccountUpdate](doc/AccountUpdate.md)
+ - [AllocationCreate](doc/AllocationCreate.md)
+ - [AllocationLine](doc/AllocationLine.md)
+ - [AllocationShortfall](doc/AllocationShortfall.md)
+ - [AllocationShortfalls](doc/AllocationShortfalls.md)
  - [BudgetEnvelope](doc/BudgetEnvelope.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
  - [BudgetProjection](doc/BudgetProjection.md)
  - [BudgetWindow](doc/BudgetWindow.md)
  - [Catalog](doc/Catalog.md)
+ - [CatalogCategory](doc/CatalogCategory.md)
  - [CatalogInstitution](doc/CatalogInstitution.md)
  - [CellBalance](doc/CellBalance.md)
  - [Currency](doc/Currency.md)
@@ -162,6 +170,7 @@ Class | Method | HTTP request | Description
  - [JournalResult](doc/JournalResult.md)
  - [JournalResultBalances](doc/JournalResultBalances.md)
  - [JournalUpdate](doc/JournalUpdate.md)
+ - [LastAllocation](doc/LastAllocation.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)

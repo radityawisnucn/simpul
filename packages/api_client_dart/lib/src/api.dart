@@ -10,6 +10,7 @@ import 'package:simpul_api/src/auth/basic_auth.dart';
 import 'package:simpul_api/src/auth/bearer_auth.dart';
 import 'package:simpul_api/src/auth/oauth.dart';
 import 'package:simpul_api/src/api/accounts_api.dart';
+import 'package:simpul_api/src/api/allocations_api.dart';
 import 'package:simpul_api/src/api/auth_api.dart';
 import 'package:simpul_api/src/api/budget_api.dart';
 import 'package:simpul_api/src/api/cards_api.dart';
@@ -118,6 +119,12 @@ class SimpulApi {
   /// by doing that all interceptors will not be executed
   AccountsApi getAccountsApi() {
     return AccountsApi(dio, serializers);
+  }
+
+  /// Get AllocationsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AllocationsApi getAllocationsApi() {
+    return AllocationsApi(dio, serializers);
   }
 
   /// Get AuthApi instance, base route and serializer can be overridden by a given but be careful,

@@ -12,17 +12,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
+	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
 // JournalDetail is one journal with its links to the corrections around it (FR-TXN-08).
 type JournalDetail struct {
 	Journal
+	CategoryID                                  *uuid.UUID
 	CreatedAt                                   time.Time
 	ReversedAt                                  *time.Time
 	ReversalOf, ReversedBy, AmendsID, AmendedBy *uuid.UUID
+}
+
+func newDetail(j store.JournalEntry, postings []Posting) JournalDetail {
+	return JournalDetail{
+		Journal:    Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, FxRate: fxRateText(j.FxRate), Postings: postings},
+		CategoryID: j.CategoryID, CreatedAt: j.CreatedAt, ReversedAt: j.ReversedAt, ReversalOf: j.ReversalOf, AmendsID: j.AmendsID,
+	}
 }
 
 // Get returns a journal of the user. It takes no lock: postings never change.
@@ -32,10 +42,7 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (JournalDetail,
 	if err != nil {
 		return JournalDetail{}, fmt.Errorf("ledger: get journal: %w", err)
 	}
-	d := JournalDetail{
-		Journal:   Journal{ID: j.ID, Type: j.Type, OccurredAt: j.OccurredAt, Note: j.Note, FxRate: fxRateText(j.FxRate), Postings: postings},
-		CreatedAt: j.CreatedAt, ReversedAt: j.ReversedAt, ReversalOf: j.ReversalOf, AmendsID: j.AmendsID,
-	}
+	d := newDetail(j, postings)
 	linked, err := q.ListCorrections(ctx, store.ListCorrectionsParams{UserID: userID, ID: id})
 	if err != nil {
 		return JournalDetail{}, fmt.Errorf("ledger: get journal: list corrections: %w", err)
@@ -66,19 +73,58 @@ func fxRateText(n pgtype.Numeric) *string {
 	return &out
 }
 
-// SetNote edits the note of a journal in place (FR-TXN-05); an empty or nil note clears it. One
-// statement on a column no balance depends on, so it takes no account lock.
+// EditInput is what PATCH may change in place (FR-TXN-05, BR-09). A field is touched only when its Set flag is
+// on; a nil Note or CategoryID with the flag on clears it.
+type EditInput struct {
+	Note        *string
+	SetNote     bool
+	CategoryID  *uuid.UUID
+	SetCategory bool
+}
+
+// SetNote edits the note of a journal in place; an empty or nil note clears it.
 func (s *Service) SetNote(ctx context.Context, userID, id uuid.UUID, note *string) (JournalDetail, error) {
-	note, code := trimNote(note)
-	if code != "" {
+	return s.Edit(ctx, userID, id, EditInput{Note: note, SetNote: true})
+}
+
+// Edit changes the note and the category of a journal in one transaction, without an account lock
+// (neither feeds a balance). Only a live INCOME or EXPENSE journal takes a category (BR-09, BR-10).
+func (s *Service) Edit(ctx context.Context, userID, id uuid.UUID, in EditInput) (JournalDetail, error) {
+	note, code := trimNote(in.Note)
+	if in.SetNote && code != "" {
 		return JournalDetail{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: "note", Code: code}}}
 	}
-	n, err := store.New(s.pool).SetJournalNote(ctx, store.SetJournalNoteParams{UserID: userID, ID: id, Note: note})
+	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		j, err := q.GetJournal(ctx, store.GetJournalParams{UserID: userID, ID: id})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrJournalNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("get journal: %w", err)
+		}
+		if in.SetCategory {
+			switch {
+			case j.Type != "INCOME" && j.Type != "EXPENSE":
+				return &auth.ValidationError{Fields: []auth.FieldError{{Field: "categoryId", Code: "NOT_ALLOWED"}}}
+			case j.ReversedAt != nil: // voided or amended away: its reversal copied the category, the pair must stay equal
+				return ErrNotReversible
+			}
+			if err := category.Check(ctx, q, in.CategoryID, j.Type, "categoryId"); err != nil {
+				return err
+			}
+			if _, err := q.SetJournalCategory(ctx, store.SetJournalCategoryParams{UserID: userID, ID: id, CategoryID: in.CategoryID}); err != nil {
+				return fmt.Errorf("set category: %w", err)
+			}
+		}
+		if in.SetNote {
+			if _, err := q.SetJournalNote(ctx, store.SetJournalNoteParams{UserID: userID, ID: id, Note: note}); err != nil {
+				return fmt.Errorf("set note: %w", err)
+			}
+		}
+		return nil
+	})
 	if err != nil {
-		return JournalDetail{}, fmt.Errorf("ledger: set note: %w", err)
-	}
-	if n == 0 {
-		return JournalDetail{}, fmt.Errorf("ledger: set note: %w", ErrJournalNotFound)
+		return JournalDetail{}, fmt.Errorf("ledger: edit journal: %w", err)
 	}
 	return s.Get(ctx, userID, id)
 }
@@ -122,15 +168,17 @@ type AmendInput struct {
 	AmountInMinor                 int64 // FX_TRANSFER only: the amount that arrives in the target
 	OccurredAt                    time.Time
 	Note                          *string
+	CategoryID                    *uuid.UUID       // INCOME and EXPENSE; absent keeps the original's category
+	Lines                         []AllocationLine // ALLOCATION only, as in POST /allocations
 }
 
 // amendIDs lists, per amendable type, the ids it needs and the ones it may also take.
-// shortcut: BR-07 also allows ALLOCATION, add it with TKT-15 which creates it.
 var amendIDs = map[string]struct{ required, optional []string }{
 	"INCOME":            {required: []string{"accountId"}},
 	"EXPENSE":           {required: []string{"accountId"}, optional: []string{"envelopeId"}},
 	"ENVELOPE_TRANSFER": {required: []string{"accountId", "fromEnvelopeId", "toEnvelopeId"}},
 	"ACCOUNT_TRANSFER":  {required: []string{"fromAccountId", "toAccountId"}, optional: []string{"fromEnvelopeId", "toEnvelopeId"}},
+	"ALLOCATION":        {required: []string{"accountId"}},
 	"FX_TRANSFER":       {required: []string{"fromAccountId", "toAccountId", "amountInMinor"}, optional: []string{"fromEnvelopeId", "toEnvelopeId"}},
 }
 
@@ -175,8 +223,15 @@ func (s *Service) Amend(ctx context.Context, userID uuid.UUID, key idempotency.K
 		if err != nil {
 			return TransferResult{}, err
 		}
+		cat := orig.CategoryID
+		if in.CategoryID != nil {
+			if err := category.Check(ctx, q, in.CategoryID, orig.Type, "categoryId"); err != nil {
+				return TransferResult{}, err
+			}
+			cat = in.CategoryID
+		}
 		var plan *fxPlan
-		insert := store.InsertJournalParams{UserID: userID, Type: orig.Type, OccurredAt: in.OccurredAt, Note: in.Note, AmendsID: &orig.ID}
+		insert := store.InsertJournalParams{UserID: userID, Type: orig.Type, OccurredAt: in.OccurredAt, Note: in.Note, AmendsID: &orig.ID, CategoryID: cat}
 		if orig.Type == "FX_TRANSFER" {
 			p, err := s.planFx(ctx, q, accts[*in.FromAccountID], accts[*in.ToAccountID], in.AmountMinor, in.AmountInMinor, in.OccurredAt)
 			if err != nil {
@@ -188,14 +243,22 @@ func (s *Service) Amend(ctx context.Context, userID uuid.UUID, key idempotency.K
 		if err != nil {
 			return TransferResult{}, err
 		}
-		res, err := write(ctx, q, userID, rev, draft{j, lines})
+		out, err := write(ctx, q, userID, rev, draft{j, lines})
 		if err != nil {
 			return TransferResult{}, err
 		}
 		if plan != nil {
-			plan.apply(&res)
+			plan.apply(&out)
 		}
-		return res, nil
+		// Allocate's rule on the net: the reversal gave the old total back before the new one was taken.
+		if orig.Type == "ALLOCATION" {
+			for _, c := range out.Cells {
+				if c.EnvelopeID == *lines[0].envelopeID && c.AccountID == lines[0].acct.ID && c.BalanceMinor < 0 {
+					return TransferResult{}, ErrInsufficientFunds
+				}
+			}
+		}
+		return out, nil
 	})
 	if err != nil {
 		return TransferResult{}, fmt.Errorf("ledger: amend: %w", err)
@@ -222,11 +285,25 @@ func (s *Service) validateAmend(typ string, in AmendInput) (AmendInput, error) {
 			fields = append(fields, auth.FieldError{Field: f.name, Code: "NOT_ALLOWED"})
 		}
 	}
+	if in.CategoryID != nil && typ != "INCOME" && typ != "EXPENSE" {
+		fields = append(fields, auth.FieldError{Field: "categoryId", Code: "NOT_ALLOWED"})
+	}
+	amount := in.AmountMinor
 	switch needsIn := slices.Contains(want.required, "amountInMinor"); {
 	case needsIn && in.AmountInMinor == 0:
 		fields = append(fields, auth.FieldError{Field: "amountInMinor", Code: "REQUIRED"})
 	case !needsIn && in.AmountInMinor != 0:
 		fields = append(fields, auth.FieldError{Field: "amountInMinor", Code: "NOT_ALLOWED"})
+	}
+	switch {
+	case typ != "ALLOCATION" && len(in.Lines) > 0:
+		fields = append(fields, auth.FieldError{Field: "lines", Code: "NOT_ALLOWED"})
+	case typ == "ALLOCATION":
+		if amount != 0 {
+			fields = append(fields, auth.FieldError{Field: "amountMinor", Code: "NOT_ALLOWED"})
+		}
+		fields = append(fields, allocationFields(in.Lines)...)
+		amount = 1 // the total comes from the lines; only the date and the note are left for validate
 	}
 	if len(fields) > 0 {
 		return in, &auth.ValidationError{Fields: fields}
@@ -236,7 +313,7 @@ func (s *Service) validateAmend(typ string, in AmendInput) (AmendInput, error) {
 		in.Note = v.Note
 		return in, err
 	}
-	v, err := s.validate(typ, EntryInput{AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt, Note: in.Note})
+	v, err := s.validate(typ, EntryInput{AmountMinor: amount, OccurredAt: in.OccurredAt, Note: in.Note})
 	if err != nil {
 		return in, err
 	}
@@ -262,6 +339,8 @@ func amendLines(ctx context.Context, q *store.Queries, userID uuid.UUID, typ str
 		return accountTransferLines(ctx, q, userID, accts[*in.FromAccountID], accts[*in.ToAccountID], AccountTransferInput{
 			FromEnvelopeID: in.FromEnvelopeID, ToEnvelopeID: in.ToEnvelopeID, AmountMinor: in.AmountMinor,
 		})
+	case "ALLOCATION":
+		return allocationDraftLines(ctx, q, userID, accts[*in.AccountID], in.Lines)
 	case "FX_TRANSFER":
 		if *in.FromAccountID == *in.ToAccountID {
 			return nil, ErrSameSourceAndTarget
@@ -385,7 +464,7 @@ func reversal(ctx context.Context, q *store.Queries, userID uuid.UUID, demo bool
 		}
 		lines[i] = line{a, p.EnvelopeID, -p.AmountMinor}
 	}
-	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "REVERSAL", OccurredAt: orig.OccurredAt, ReversalOf: &orig.ID})
+	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "REVERSAL", OccurredAt: orig.OccurredAt, ReversalOf: &orig.ID, CategoryID: orig.CategoryID})
 	if err != nil {
 		return draft{}, err
 	}

@@ -18,6 +18,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
@@ -57,6 +58,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 		Accounts:     account.NewService(pool).WithClock(clock),
 		Cards:        card.NewService(pool, testCardCipher(t)),
 		Catalog:      catalog.Source{},
+		Categories:   category.NewService(pool),
 		Envelopes:    envelope.NewService(pool, clock),
 		Fx:           fx.NewService(pool, nil, clock, slog.New(slog.NewJSONHandler(io.Discard, nil))),
 		Journals:     ledger.NewService(pool, clock),

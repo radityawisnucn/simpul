@@ -29,7 +29,7 @@ class JournalsApi {
   const JournalsApi(this._dio, this._serializers);
 
   /// Edit a journal
-  /// Reverses the journal (BR-06) and records the corrected one of the same type with &#x60;amendsId&#x60;, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER and ACCOUNT_TRANSFER; other types answer 409 NOT_REVERSIBLE. Balances are checked on the net result. &#x60;Idempotency-Key&#x60; is required. 
+  /// Reverses the journal (BR-06) and records the corrected one of the same type with &#x60;amendsId&#x60;, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER (plus amountInMinor) and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. &#x60;categoryId&#x60; is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. &#x60;Idempotency-Key&#x60; is required. 
   ///
   /// Parameters:
   /// * [id] 
@@ -632,8 +632,8 @@ class JournalsApi {
     );
   }
 
-  /// Edit the note of a journal
-  /// Changes the note in place (FR-TXN-05); everything else is corrected with reverse or amend. &#x60;note&#x60; must be present: null or an empty string clears it. Category follows when categories exist. No &#x60;Idempotency-Key&#x60;. 
+  /// Edit the note and category of a journal
+  /// Changes the note and the category in place (FR-TXN-05, BR-09); everything else is corrected with reverse or amend. A field that is present is changed, null or an empty note clears it; with neither field the answer is 400 REQUIRED on &#x60;note&#x60;. The category must be of the journal type (400 WRONG_TYPE, UNKNOWN) and only INCOME and EXPENSE journals take one (400 NOT_ALLOWED). Both changes are made together or not at all. A REVERSAL takes no category edit (400 NOT_ALLOWED), and a journal already voided or replaced by an amendment is 409 NOT_REVERSIBLE for one; its note can still change. No &#x60;Idempotency-Key&#x60;. 
   ///
   /// Parameters:
   /// * [id] 

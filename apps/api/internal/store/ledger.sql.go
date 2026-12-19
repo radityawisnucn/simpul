@@ -101,7 +101,7 @@ func (q *Queries) GetFreeFundsID(ctx context.Context, userID uuid.UUID) (uuid.UU
 }
 
 const getJournal = `-- name: GetJournal :one
-SELECT id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at FROM journal_entries WHERE user_id = $1 AND id = $2
+SELECT id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at, category_id FROM journal_entries WHERE user_id = $1 AND id = $2
 `
 
 type GetJournalParams struct {
@@ -124,14 +124,41 @@ func (q *Queries) GetJournal(ctx context.Context, arg GetJournalParams) (Journal
 		&i.AmendsID,
 		&i.ReversedAt,
 		&i.CreatedAt,
+		&i.CategoryID,
 	)
 	return i, err
 }
 
+const getLastAllocation = `-- name: GetLastAllocation :one
+SELECT j.id, j.occurred_at FROM journal_entries j
+WHERE j.user_id = $1 AND j.type = 'ALLOCATION' AND j.reversed_at IS NULL
+  AND EXISTS (SELECT 1 FROM postings p WHERE p.user_id = $1 AND p.journal_id = j.id AND p.account_id = $2)
+ORDER BY j.occurred_at DESC, j.created_at DESC, j.id DESC
+LIMIT 1
+`
+
+type GetLastAllocationParams struct {
+	UserID    uuid.UUID
+	AccountID uuid.UUID
+}
+
+type GetLastAllocationRow struct {
+	ID         uuid.UUID
+	OccurredAt time.Time
+}
+
+// FR-TRF-07: the newest ALLOCATION of the account still in force. An amended one is already reversed, so the chain's newest wins.
+func (q *Queries) GetLastAllocation(ctx context.Context, arg GetLastAllocationParams) (GetLastAllocationRow, error) {
+	row := q.db.QueryRow(ctx, getLastAllocation, arg.UserID, arg.AccountID)
+	var i GetLastAllocationRow
+	err := row.Scan(&i.ID, &i.OccurredAt)
+	return i, err
+}
+
 const insertJournal = `-- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, fx_rate)
-VALUES ($1, $2, $3, $4, $5, $6, $7::text::numeric)
-RETURNING id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, fx_rate)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::numeric)
+RETURNING id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at, category_id
 `
 
 type InsertJournalParams struct {
@@ -141,6 +168,7 @@ type InsertJournalParams struct {
 	Note       *string
 	ReversalOf *uuid.UUID
 	AmendsID   *uuid.UUID
+	CategoryID *uuid.UUID
 	FxRate     *string
 }
 
@@ -152,6 +180,7 @@ func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (J
 		arg.Note,
 		arg.ReversalOf,
 		arg.AmendsID,
+		arg.CategoryID,
 		arg.FxRate,
 	)
 	var i JournalEntry
@@ -167,6 +196,7 @@ func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (J
 		&i.AmendsID,
 		&i.ReversedAt,
 		&i.CreatedAt,
+		&i.CategoryID,
 	)
 	return i, err
 }
@@ -211,6 +241,45 @@ func (q *Queries) InsertPosting(ctx context.Context, arg InsertPostingParams) (P
 	return i, err
 }
 
+const listAllocationLines = `-- name: ListAllocationLines :many
+SELECT p.envelope_id::uuid AS envelope_id, p.amount_minor
+FROM postings p
+JOIN envelopes e ON e.id = p.envelope_id AND e.user_id = p.user_id
+WHERE p.user_id = $1 AND p.journal_id = $2 AND p.amount_minor > 0 AND NOT e.is_archived
+ORDER BY p.id
+`
+
+type ListAllocationLinesParams struct {
+	UserID    uuid.UUID
+	JournalID uuid.UUID
+}
+
+type ListAllocationLinesRow struct {
+	EnvelopeID  uuid.UUID
+	AmountMinor int64
+}
+
+// The Budget lines of an allocation (the Free Funds posting is the negative one); archived Budgets are left out.
+func (q *Queries) ListAllocationLines(ctx context.Context, arg ListAllocationLinesParams) ([]ListAllocationLinesRow, error) {
+	rows, err := q.db.Query(ctx, listAllocationLines, arg.UserID, arg.JournalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAllocationLinesRow
+	for rows.Next() {
+		var i ListAllocationLinesRow
+		if err := rows.Scan(&i.EnvelopeID, &i.AmountMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCorrections = `-- name: ListCorrections :many
 SELECT id, reversal_of, amends_id FROM journal_entries
 WHERE user_id = $1 AND (reversal_of = $2::uuid OR amends_id = $2::uuid)
@@ -250,14 +319,14 @@ func (q *Queries) ListCorrections(ctx context.Context, arg ListCorrectionsParams
 
 const listJournals = `-- name: ListJournals :many
 WITH visible AS NOT MATERIALIZED (
-  SELECT j.id, j.user_id, j.type, j.occurred_at, j.note, j.source, j.fx_rate, j.reversal_of, j.amends_id, j.reversed_at, j.created_at FROM journal_entries j
+  SELECT j.id, j.user_id, j.type, j.occurred_at, j.note, j.source, j.fx_rate, j.reversal_of, j.amends_id, j.reversed_at, j.created_at, j.category_id FROM journal_entries j
   WHERE j.user_id = $1 AND NOT EXISTS (
     SELECT 1 FROM journal_entries n WHERE n.user_id = $1 AND n.amends_id = COALESCE(j.reversal_of, j.id))
 ), tree AS (
   SELECT a.id FROM accounts a
   WHERE a.user_id = $1 AND (a.id = $2::uuid OR a.parent_account_id = $2::uuid)
 ), page AS (
-  SELECT v.id, v.user_id, v.type, v.occurred_at, v.note, v.source, v.fx_rate, v.reversal_of, v.amends_id, v.reversed_at, v.created_at FROM visible v
+  SELECT v.id, v.user_id, v.type, v.occurred_at, v.note, v.source, v.fx_rate, v.reversal_of, v.amends_id, v.reversed_at, v.created_at, v.category_id FROM visible v
   WHERE ($2::uuid IS NULL OR EXISTS (
       SELECT 1 FROM postings p WHERE p.user_id = $1 AND p.journal_id = v.id AND p.account_id IN (SELECT id FROM tree)))
     AND ($3::uuid IS NULL OR EXISTS (
@@ -615,6 +684,24 @@ func (q *Queries) MarkJournalReversed(ctx context.Context, arg MarkJournalRevers
 	return result.RowsAffected(), nil
 }
 
+const setJournalCategory = `-- name: SetJournalCategory :execrows
+UPDATE journal_entries SET category_id = $1 WHERE user_id = $2 AND id = $3
+`
+
+type SetJournalCategoryParams struct {
+	CategoryID *uuid.UUID
+	UserID     uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) SetJournalCategory(ctx context.Context, arg SetJournalCategoryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setJournalCategory, arg.CategoryID, arg.UserID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setJournalNote = `-- name: SetJournalNote :execrows
 UPDATE journal_entries SET note = $1 WHERE user_id = $2 AND id = $3
 `
@@ -625,7 +712,7 @@ type SetJournalNoteParams struct {
 	ID     uuid.UUID
 }
 
-// The only column edited in place (FR-TXN-05).
+// The columns edited in place (FR-TXN-05, BR-09).
 func (q *Queries) SetJournalNote(ctx context.Context, arg SetJournalNoteParams) (int64, error) {
 	result, err := q.db.Exec(ctx, setJournalNote, arg.Note, arg.UserID, arg.ID)
 	if err != nil {
