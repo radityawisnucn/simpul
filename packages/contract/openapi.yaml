@@ -1039,7 +1039,7 @@ paths:
       operationId: amendJournal
       summary: Edit a journal
       description: |
-        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
+        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER (plus amountInMinor) and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
       security:
         - bearerAuth: []
       x-requires-onboarded: true

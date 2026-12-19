@@ -12,7 +12,7 @@ Terakhir diperbarui: 2026-12-18 (TKT-19 backend sudah di-merge lewat PR #28; TKT
 | PR terbuka | #21 `claude/splash-screen-money-tracker-17cf27` (splash beranimasi dan pager Welcome). #24 `claude/figcraft-dark-light-prototype-9ceb7a` (UI tagihan, kekayaan, kartu member dan tur produk; data in-memory, tanpa perubahan backend). PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). Issue terbuka: #22 (`ListNetSince` BR-29) dan #23 (indeks riwayat dan jumlah berjalan). |
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
-| TKT-19 FX (backend) | Selesai di branch `tkt-19-fx`, belum di-push: tabel `fx_rates` (migrasi 00009; 00008 dipakai TKT-15 s.d. 18), `internal/fx` (konversi BR-28 dengan `math/big`, klien Frankfurter, job 00:30 WIB dengan retry tiap jam maksimal 6 kali dan backfill 5 tahun yang bisa dilanjutkan), `GET /fx/latest`, `POST /transfers/fx` (peringatan `FX_RATE_DEVIATION`), amend FX_TRANSFER, `grandTotal` dan `fx` di `GET /accounts`. Keputusan: D-79 (menunggu review owner). Belum: sisi mobile (form transfer FX, label "kurs per tanggal", total gabungan, toggle tampilan IDR/USD), konversi kekayaan (TKT-20), setting `FX_SOURCE_URL`. |
+| TKT-19 FX (backend) | Di-merge lewat PR #28: tabel `fx_rates` (migrasi 00009; 00008 dipakai TKT-15 s.d. 18), `internal/fx` (konversi BR-28 dengan `math/big`, klien Frankfurter, job 00:30 WIB dengan retry tiap jam maksimal 6 kali dan backfill 5 tahun yang bisa dilanjutkan), `GET /fx/latest`, `POST /transfers/fx` (peringatan `FX_RATE_DEVIATION`), amend FX_TRANSFER, `grandTotal` dan `fx` di `GET /accounts`. Keputusan: D-79 (menunggu review owner). Belum: sisi mobile (form transfer FX, label "kurs per tanggal", total gabungan, toggle tampilan IDR/USD), konversi kekayaan (TKT-20), setting `FX_SOURCE_URL`. |
 
 ## Belum selesai
 
@@ -164,7 +164,7 @@ Ditunda dengan sengaja:
 | --- | --- | --- |
 | `cells` di detail akun; arsip dan toggle juga mengecek setiap sel | TKT-09 | Tabel sel belum ada |
 | Riwayat jurnal di detail | TKT-13 | Butuh posting |
-| Total gabungan terkonversi (`totals` sekarang per mata uang) | TKT-19 | Butuh kurs |
+| Total gabungan terkonversi (`totals` sekarang per mata uang) | TKT-19 (selesai, PR #28) | Butuh kurs |
 | ~~Kode institusi dicek ke katalog~~ | TKT-07 | Sudah: `catalog.Known` dipakai saat create dan update akun (branch `tkt-07-connect-api`) |
 | Angka periode akun di header detail (ADR-0018 R5) | tiket setelah TKT-33 (belum dijadwalkan) | ADR-0018 Accepted (D-71) |
 | Layar Flutter accounts | Bersama TKT-07 | Tidak terjangkau sebelum onboarding; container tanpa Flutter dan Dart |
@@ -242,13 +242,13 @@ Review baris demi baris:
 Yang perlu kamu tahu:
 
 - Kunci idempotency yang sudah tersimpan dijawab sebelum validasi, sama seperti TKT-10.
-- Transfer antar mata uang berbeda dijawab 400 `CURRENCY_MISMATCH` sampai TKT-19.
+- Transfer antar mata uang berbeda dijawab 400 `CURRENCY_MISMATCH`; `POST /transfers/fx` melayaninya sejak TKT-19 (PR #28).
 
 Ditunda dengan sengaja:
 
 | Hal | Ditunda ke | Alasan |
 | --- | --- | --- |
-| Transfer FX (mata uang berbeda) | TKT-19 | Butuh kurs |
+| Transfer FX (mata uang berbeda) | TKT-19 (selesai, PR #28) | Butuh kurs |
 | Layar transfer beserta review sudah ada di PR #16 `tkt-14-home-ui` (data in-memory), belum terhubung ke API | TKT-14 | Klien Dart sudah di-generate; menyambungkannya ke `POST /transfers/*` ikut TKT-14 (D-73 butir 6) |
 | Alokasi, reversal, amend, adjust di tes properti | TKT-12 dan 15 | Operasinya belum ada |
 
