@@ -2,7 +2,7 @@
 COMPOSE_DEV := docker compose -f infra/docker-compose.dev.yml
 COMPOSE_LOCAL := docker compose -f infra/docker-compose.yml -p simpul-local --env-file infra/.env
 
-.PHONY: help generate lint contract-lint test dev-db dev-db-down infra-test stack-up stack-down
+.PHONY: help generate spec sync-main lint contract-lint test dev-db dev-db-down infra-test stack-up stack-down
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -11,6 +11,12 @@ generate: ## Regenerate code from the contract and SQL
 	$(MAKE) -C apps/api generate
 	cd packages/contract && npm ci --no-fund --no-audit --silent && npx openapi-generator-cli generate -g dart-dio -i openapi.yaml -o ../api_client_dart --additional-properties=pubName=simpul_api > /dev/null
 	cd packages/api_client_dart && dart pub get > /dev/null && dart run build_runner build --delete-conflicting-outputs > /dev/null
+
+spec: ## Rebuild the single-file spec from docs/spec
+	{ head -12 docs/SIMPUL-SPEC-v1.0.md; sep=; for f in docs/spec/[0-9]*.md; do printf "$$sep"; sed '1,2d' "$$f"; sep='\n---\n\n'; done; } > spec.tmp && mv spec.tmp docs/SIMPUL-SPEC-v1.0.md
+
+sync-main: ## Merge origin/main into this branch, regenerating generated files
+	scripts/sync-main.sh
 
 lint: contract-lint ## Lint contract, API and mobile app
 	$(MAKE) -C apps/api lint

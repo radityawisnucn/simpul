@@ -53,3 +53,10 @@ wealth, bills, member cards. Go API + Flutter (Android APK, PWA). Spec: docs/spe
 ### 17.3 Prompt hygiene
 
 One ticket per session; paste the ticket and the relevant spec parts, not the whole pack; ask for tests first; reject changes outside the ticket's scope; record any new decision as an ADR before coding it.
+
+### 17.x Parallel branches (keep merges conflict-free)
+
+- Merge a branch with `make sync-main`: it merges `origin/main`, takes `main`'s generated files and regenerates them (`make generate`, `make spec`), and stops only on hand-written conflicts.
+- Do not edit the generated files by hand, and do not rewrite shared status lines (the HANDOFF header) in a ticket branch.
+- Wire a new service in `cmd/api/main.go` and in the test `Deps` with one assignment per line, in alphabetical order.
+- Decision ids and migration numbers are first come first served: before the first commit of a branch, read `origin/main` and the open PRs (`gh pr list`) for the highest `D-n` and `000NN_` in use and take the next free ones; record them in the PR description. If another branch lands first, renumber in the later branch.
