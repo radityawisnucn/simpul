@@ -28,6 +28,8 @@ class _$Envelope extends Envelope {
   @override
   final Date? targetDate;
   @override
+  final String? defaultCategoryId;
+  @override
   final int sortOrder;
   @override
   final bool isArchived;
@@ -64,6 +66,7 @@ class _$Envelope extends Envelope {
       this.budgetLimitMinor,
       this.targetMinor,
       this.targetDate,
+      this.defaultCategoryId,
       required this.sortOrder,
       required this.isArchived,
       required this.version,
@@ -97,6 +100,7 @@ class _$Envelope extends Envelope {
         budgetLimitMinor == other.budgetLimitMinor &&
         targetMinor == other.targetMinor &&
         targetDate == other.targetDate &&
+        defaultCategoryId == other.defaultCategoryId &&
         sortOrder == other.sortOrder &&
         isArchived == other.isArchived &&
         version == other.version &&
@@ -123,6 +127,7 @@ class _$Envelope extends Envelope {
     _$hash = $jc(_$hash, budgetLimitMinor.hashCode);
     _$hash = $jc(_$hash, targetMinor.hashCode);
     _$hash = $jc(_$hash, targetDate.hashCode);
+    _$hash = $jc(_$hash, defaultCategoryId.hashCode);
     _$hash = $jc(_$hash, sortOrder.hashCode);
     _$hash = $jc(_$hash, isArchived.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
@@ -151,6 +156,7 @@ class _$Envelope extends Envelope {
           ..add('budgetLimitMinor', budgetLimitMinor)
           ..add('targetMinor', targetMinor)
           ..add('targetDate', targetDate)
+          ..add('defaultCategoryId', defaultCategoryId)
           ..add('sortOrder', sortOrder)
           ..add('isArchived', isArchived)
           ..add('version', version)
@@ -210,6 +216,11 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
   Date? _targetDate;
   Date? get targetDate => _$this._targetDate;
   set targetDate(Date? targetDate) => _$this._targetDate = targetDate;
+
+  String? _defaultCategoryId;
+  String? get defaultCategoryId => _$this._defaultCategoryId;
+  set defaultCategoryId(String? defaultCategoryId) =>
+      _$this._defaultCategoryId = defaultCategoryId;
 
   int? _sortOrder;
   int? get sortOrder => _$this._sortOrder;
@@ -275,6 +286,7 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
       _budgetLimitMinor = $v.budgetLimitMinor;
       _targetMinor = $v.targetMinor;
       _targetDate = $v.targetDate;
+      _defaultCategoryId = $v.defaultCategoryId;
       _sortOrder = $v.sortOrder;
       _isArchived = $v.isArchived;
       _version = $v.version;
@@ -324,6 +336,7 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
             budgetLimitMinor: budgetLimitMinor,
             targetMinor: targetMinor,
             targetDate: targetDate,
+            defaultCategoryId: defaultCategoryId,
             sortOrder: BuiltValueNullFieldError.checkNotNull(
                 sortOrder, r'Envelope', 'sortOrder'),
             isArchived: BuiltValueNullFieldError.checkNotNull(

@@ -4,6 +4,7 @@ analysis_options.yaml
 lib/simpul_api.dart
 lib/src/api.dart
 lib/src/api/accounts_api.dart
+lib/src/api/allocations_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/budget_api.dart
 lib/src/api/cards_api.dart
@@ -30,11 +31,16 @@ lib/src/model/account_list.dart
 lib/src/model/account_transfer_create.dart
 lib/src/model/account_type.dart
 lib/src/model/account_update.dart
+lib/src/model/allocation_create.dart
+lib/src/model/allocation_line.dart
+lib/src/model/allocation_shortfall.dart
+lib/src/model/allocation_shortfalls.dart
 lib/src/model/budget_envelope.dart
 lib/src/model/budget_period.dart
 lib/src/model/budget_projection.dart
 lib/src/model/budget_window.dart
 lib/src/model/catalog.dart
+lib/src/model/catalog_category.dart
 lib/src/model/catalog_institution.dart
 lib/src/model/cell_balance.dart
 lib/src/model/currency.dart
@@ -66,6 +72,7 @@ lib/src/model/journal_posting.dart
 lib/src/model/journal_result.dart
 lib/src/model/journal_result_balances.dart
 lib/src/model/journal_update.dart
+lib/src/model/last_allocation.dart
 lib/src/model/login_request.dart
 lib/src/model/me.dart
 lib/src/model/me_update.dart

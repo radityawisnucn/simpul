@@ -18,13 +18,14 @@ type EnvelopeService interface {
 	Update(ctx context.Context, userID, id uuid.UUID, in envelope.UpdateInput) (envelope.Envelope, error)
 	Archive(ctx context.Context, userID, id uuid.UUID) error
 	Current(ctx context.Context, userID uuid.UUID) (envelope.Current, error)
+	Shortfalls(ctx context.Context, userID, accountID uuid.UUID) ([]envelope.Shortfall, error)
 }
 
 func toEnvelopeDTO(e envelope.Envelope) Envelope {
 	out := Envelope{
 		Id: e.ID, Name: e.Name, IsSystem: e.IsSystem, Kind: e.Kind, Icon: e.Icon, Color: e.Color,
 		BudgetPeriod: BudgetPeriod(e.Period), BudgetLimitMinor: e.LimitMinor, TargetMinor: e.TargetMinor,
-		SortOrder: e.SortOrder, IsArchived: e.IsArchived, Version: int(e.Version), CreatedAt: e.CreatedAt,
+		DefaultCategoryId: e.DefaultCategoryID, SortOrder: e.SortOrder, IsArchived: e.IsArchived, Version: int(e.Version), CreatedAt: e.CreatedAt,
 		Total: toMoney(e.Total), Overspent: e.Overspent,
 		Window: toWindow(e), SpentMinor: e.SpentMinor, RemainingMinor: e.RemainingMinor,
 		RequiredPerPeriodMinor: e.RequiredPerPeriodMinor,
@@ -75,6 +76,7 @@ func (s *server) CreateEnvelope(ctx context.Context, req CreateEnvelopeRequestOb
 	in := envelope.CreateInput{
 		Name: b.Name, Kind: string(b.Kind), Icon: b.Icon, Color: b.Color,
 		LimitMinor: b.BudgetLimitMinor, TargetMinor: b.TargetMinor, TargetDate: dateOf(b.TargetDate),
+		DefaultCategoryID: b.DefaultCategoryId,
 	}
 	if b.BudgetPeriod != nil {
 		in.Period = string(*b.BudgetPeriod)
@@ -103,6 +105,10 @@ func (s *server) UpdateEnvelope(ctx context.Context, req UpdateEnvelopeRequestOb
 		Version: *b.Version, Name: b.Name, Icon: b.Icon, Color: b.Color,
 		LimitMinor: b.BudgetLimitMinor, TargetMinor: b.TargetMinor, TargetDate: dateOf(b.TargetDate),
 		SortOrder: b.SortOrder,
+	}
+	var fe *auth.FieldError
+	if in.DefaultCategoryID, in.SetDefaultCategory, fe = rawUUID(b.DefaultCategoryId, "defaultCategoryId"); fe != nil {
+		return nil, &auth.ValidationError{Fields: []auth.FieldError{*fe}}
 	}
 	if b.Kind != nil {
 		kind := string(*b.Kind)
