@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-18 (TKT-19, TKT-15 dan TKT-16 backend sudah di-merge lewat PR #28, #29 dan #31; TKT-21 sisi backend di PR #33; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API).
+Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak diubah per PR supaya cabang yang jalan bersamaan tidak bentrok.
 
 ## Status
 
@@ -59,18 +59,6 @@ Ditunda dengan sengaja (hasil review):
 - Aset: belum ada jenis Utang, kurs mata uang kutipan, suku bunga dan tanggal jatuh tempo deposito (TKT-20).
 - Kartu: ubah kartu dan urutan manual (FR-CRD-05).
 - Tiga controller dalam memori mengulang pola reset sesi dan sampel; satukan saat endpoint pertama datang.
-
-## TKT-21 backend: kartu member (2026-12-18)
-
-Branch `tkt-21-member-cards` (belum di-push, belum ada PR). Rencana: `docs/superpowers/plans/2026-12-18-tkt-21-member-cards.md`. Keputusan default: D-83 (menunggu review owner).
-
-- Kontrak (`packages/contract/openapi.yaml`, klien Dart sudah di-generate, commit terpisah di awal branch): `GET /cards` (200 `{items: MemberCard[]}`), `POST /cards` (201 `MemberCard`), `PATCH /cards/{id}` (200 `MemberCard`), `DELETE /cards/{id}` (204). Semuanya Bearer, onboarded (403 `ONBOARDING_REQUIRED`). `MemberCard`: `id, name, cardNumber, cardNumberLast4, codeFormat (QR|CODE128|EAN13|CODE39), color, note (nullable), isFavorite, sortOrder, createdAt, updatedAt`. Create: `name` dan `cardNumber` wajib, `codeFormat` default `QR`, `color` default `#14160F`. Update: semua opsional, `note: ""` menghapus catatan, tanpa `version`.
-- Error: 400 `VALIDATION_FAILED` (field `cardNumber`, `name`, `codeFormat`, `color`, `note`; kode `REQUIRED`, `INVALID`, `TOO_LONG`), 404 `NOT_FOUND` (id milik user lain, tidak ada, atau sudah dihapus), 409 `LIMIT_REACHED` (50 kartu aktif, 25 untuk demo).
-- Kode: paket `apps/api/internal/card` (`validate.go` BR-40, `cipher.go` AES-256-GCM, `service.go`), `apps/api/internal/httpapi/cards.go`, migrasi `00012_member_cards.sql`, kueri `db/queries/cards.sql`.
-- Konfigurasi baru: `CARD_ENC_KEY` (32 byte, base64) wajib di semua environment; API menolak start bila kosong atau salah. `.env.example` punya nilai lokal; `infra/.env.example` meminta nilai sendiri; staging dan produksi memakai kunci berbeda. Kunci hilang = nomor kartu tersimpan tidak bisa dibuka lagi.
-- Migrasi bernomor 00012 karena 00008 sampai 00010 dipakai branch lain yang belum di-merge. Saat rebase, ganti nomor bila salah satunya masuk lebih dulu.
-- Review baris demi baris oleh owner: `cipher.go` (nonce, AAD), `service.go` (kunci baris user untuk batas BR-41, `LockCard`), `cards.sql`, dan pemetaan error di `httpapi/errors.go`.
-- Belum dikerjakan: seluruh sisi mobile (UI dompet kartu, render kode, cache offline, kecerahan layar FR-CRD-04; QR butuh ADR untuk encoder), rotasi kunci, dan `GET /cards/{id}` bila owner memilih daftar tanpa nomor (D-83 butir 1).
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 

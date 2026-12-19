@@ -2783,6 +2783,13 @@ wealth, bills, member cards. Go API + Flutter (Android APK, PWA). Spec: docs/spe
 
 One ticket per session; paste the ticket and the relevant spec parts, not the whole pack; ask for tests first; reject changes outside the ticket's scope; record any new decision as an ADR before coding it.
 
+### 17.4 Parallel branches (keep merges conflict-free)
+
+- Merge a branch with `make sync-main`: it merges `origin/main`, takes `main`'s generated files and regenerates them (`make generate`, `make spec`), and stops only on hand-written conflicts.
+- Do not edit the generated files by hand, and do not rewrite shared status lines (the HANDOFF header) in a ticket branch.
+- Wire a new service in `cmd/api/main.go` with one `deps.X = ...` assignment per line, in alphabetical order.
+- Decision ids and migration numbers are first come first served: before the first commit of a branch, read `origin/main` and the open PRs (`gh pr list`) for the highest `D-n` and `000NN_` in use and take the next free ones; record them in the PR description. If another branch lands first, renumber in the later branch. `make lint` runs `scripts/check-numbers.sh`, which fails on a duplicate `D-n` or migration number (the union merge of spec 18 would otherwise keep both silently).
+
 ---
 
 ## 18. Decision Log, Assumptions, Backlog
