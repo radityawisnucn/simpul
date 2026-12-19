@@ -24,6 +24,12 @@ import 'package:simpul_api/src/model/account_list.dart';
 import 'package:simpul_api/src/model/account_transfer_create.dart';
 import 'package:simpul_api/src/model/account_type.dart';
 import 'package:simpul_api/src/model/account_update.dart';
+import 'package:simpul_api/src/model/asset.dart';
+import 'package:simpul_api/src/model/asset_class.dart';
+import 'package:simpul_api/src/model/asset_create.dart';
+import 'package:simpul_api/src/model/asset_group.dart';
+import 'package:simpul_api/src/model/asset_list.dart';
+import 'package:simpul_api/src/model/asset_update.dart';
 import 'package:simpul_api/src/model/budget_envelope.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
 import 'package:simpul_api/src/model/budget_projection.dart';
@@ -81,6 +87,11 @@ import 'package:simpul_api/src/model/register_request.dart';
 import 'package:simpul_api/src/model/session.dart';
 import 'package:simpul_api/src/model/transfer_result.dart';
 import 'package:simpul_api/src/model/transfer_result_balances.dart';
+import 'package:simpul_api/src/model/wealth_allocation.dart';
+import 'package:simpul_api/src/model/wealth_asset.dart';
+import 'package:simpul_api/src/model/wealth_fx.dart';
+import 'package:simpul_api/src/model/wealth_pnl.dart';
+import 'package:simpul_api/src/model/wealth_summary.dart';
 
 part 'serializers.g.dart';
 
@@ -95,6 +106,12 @@ part 'serializers.g.dart';
   AccountTransferCreate,
   AccountType,
   AccountUpdate,
+  Asset,
+  AssetClass,
+  AssetCreate,
+  AssetGroup,
+  AssetList,
+  AssetUpdate,
   BudgetEnvelope,
   BudgetPeriod,
   BudgetProjection,
@@ -152,6 +169,11 @@ part 'serializers.g.dart';
   Session,
   TransferResult,
   TransferResultBalances,
+  WealthAllocation,
+  WealthAsset,
+  WealthFx,
+  WealthPnl,
+  WealthSummary,
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
@@ -163,52 +185,28 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<BudgetEnvelope>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(CellBalance)]),
-        () => ListBuilder<CellBalance>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(OnboardingEnvelope)]),
-        () => ListBuilder<OnboardingEnvelope>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(FieldError)]),
-        () => ListBuilder<FieldError>(),
+        const FullType(BuiltList, [FullType(AssetGroup)]),
+        () => ListBuilder<AssetGroup>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountGroup)]),
         () => ListBuilder<AccountGroup>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(CatalogInstitution)]),
-        () => ListBuilder<CatalogInstitution>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Currency)]),
-        () => ListBuilder<Currency>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OnboardingAccount)]),
         () => ListBuilder<OnboardingAccount>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(JsonObject)]),
-        () => ListBuilder<JsonObject>(),
+        const FullType(BuiltList, [FullType(WealthAllocation)]),
+        () => ListBuilder<WealthAllocation>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Account)]),
-        () => ListBuilder<Account>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Envelope)]),
-        () => ListBuilder<Envelope>(),
+        const FullType(BuiltList, [FullType(WealthAsset)]),
+        () => ListBuilder<WealthAsset>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JournalPosting)]),
         () => ListBuilder<JournalPosting>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(JournalListItem)]),
-        () => ListBuilder<JournalListItem>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EnvelopeCell)]),
@@ -223,12 +221,52 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<Money>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(String)]),
-        () => ListBuilder<String>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OverspentCell)]),
         () => ListBuilder<OverspentCell>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CellBalance)]),
+        () => ListBuilder<CellBalance>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(OnboardingEnvelope)]),
+        () => ListBuilder<OnboardingEnvelope>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(FieldError)]),
+        () => ListBuilder<FieldError>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CatalogInstitution)]),
+        () => ListBuilder<CatalogInstitution>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Currency)]),
+        () => ListBuilder<Currency>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(JsonObject)]),
+        () => ListBuilder<JsonObject>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Account)]),
+        () => ListBuilder<Account>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Asset)]),
+        () => ListBuilder<Asset>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Envelope)]),
+        () => ListBuilder<Envelope>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(JournalListItem)]),
+        () => ListBuilder<JournalListItem>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(String)]),
+        () => ListBuilder<String>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountBalance)]),

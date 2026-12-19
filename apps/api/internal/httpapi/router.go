@@ -26,6 +26,7 @@ type Deps struct {
 	Journals     JournalService
 	Onboarding   OnboardingService
 	Tokens       AccessTokens
+	Wealth       WealthService
 	Demo         DemoStarter
 	CookieSecure bool // false only for local http (config.CookieSecure)
 	// DemoLimiter caps POST /auth/demo per client IP; nil means no limit.

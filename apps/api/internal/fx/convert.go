@@ -201,3 +201,9 @@ func roundSig(x *big.Rat, digits int) *big.Rat {
 	}
 	return roundDecimals(x, digits-e)
 }
+
+// RoundHalfEven is the integer nearest x, a tie going to the even one (BR-28, BR-30).
+func RoundHalfEven(x *big.Rat) *big.Int { return roundHalfEven(x) }
+
+// Exponent is the minor-unit exponent of a currency (BR-27).
+func Exponent(cur string) (int, error) { return exponent(cur) }
