@@ -111,11 +111,25 @@ func run() error {
 	})
 
 	ledgerSvc := ledger.NewService(pool, time.Now)
-	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Auth: authSvc, Accounts: account.NewService(pool), Cards: card.NewService(pool, cardCipher), Catalog: catalog.Source{}, Categories: category.NewService(pool), Envelopes: envelope.NewService(pool, time.Now), Fx: fxSvc, Journals: ledgerSvc, Recurring: recurring.NewService(pool, ledgerSvc, time.Now), Onboarding: onboarding.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
+	// One assignment per line so two branches adding a service do not touch the same line.
+	deps := httpapi.Deps{
+		Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping, CookieSecure: cfg.CookieSecure,
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
-	}))
+	}
+	deps.Accounts = account.NewService(pool)
+	deps.Auth = authSvc
+	deps.Cards = card.NewService(pool, cardCipher)
+	deps.Catalog = catalog.Source{}
+	deps.Categories = category.NewService(pool)
+	deps.Demo = demoSvc
+	deps.Envelopes = envelope.NewService(pool, time.Now)
+	deps.Fx = fxSvc
+	deps.Journals = ledgerSvc
+	deps.Onboarding = onboarding.NewService(pool)
+	deps.Recurring = recurring.NewService(pool, ledgerSvc, time.Now)
+	deps.Tokens = tokens
+	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(deps))
 	errc := make(chan error, 1)
 	go func() {
 		log.Info("listening", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)

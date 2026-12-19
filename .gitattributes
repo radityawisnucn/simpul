@@ -1,0 +1,8 @@
+# Rows that are independent lines: keep both sides on a merge instead of conflicting.
+docs/spec/18-decision-log-assumptions-backlog.md merge=union
+docs/adr/README.md merge=union
+# Generated; scripts/sync-main.sh rebuilds them.
+docs/SIMPUL-SPEC-v1.0.md linguist-generated
+apps/api/internal/httpapi/api.gen.go linguist-generated
+apps/api/internal/store/*.sql.go linguist-generated
+packages/api_client_dart/** linguist-generated
