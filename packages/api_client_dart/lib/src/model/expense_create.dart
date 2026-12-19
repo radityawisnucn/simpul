@@ -15,6 +15,7 @@ part 'expense_create.g.dart';
 /// * [envelopeId] - Budgeted account only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
 /// * [amountMinor] 
 /// * [occurredAt] - Between five years ago and five minutes from now.
+/// * [categoryId] - An EXPENSE category; defaults to the default category of the Budget (BR-10).
 /// * [note] 
 @BuiltValue()
 abstract class ExpenseCreate implements Built<ExpenseCreate, ExpenseCreateBuilder> {
@@ -31,6 +32,10 @@ abstract class ExpenseCreate implements Built<ExpenseCreate, ExpenseCreateBuilde
   /// Between five years ago and five minutes from now.
   @BuiltValueField(wireName: r'occurredAt')
   DateTime get occurredAt;
+
+  /// An EXPENSE category; defaults to the default category of the Budget (BR-10).
+  @BuiltValueField(wireName: r'categoryId')
+  String? get categoryId;
 
   @BuiltValueField(wireName: r'note')
   String? get note;
@@ -80,6 +85,13 @@ class _$ExpenseCreateSerializer implements PrimitiveSerializer<ExpenseCreate> {
       object.occurredAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.categoryId != null) {
+      yield r'categoryId';
+      yield serializers.serialize(
+        object.categoryId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     if (object.note != null) {
       yield r'note';
       yield serializers.serialize(
@@ -138,6 +150,14 @@ class _$ExpenseCreateSerializer implements PrimitiveSerializer<ExpenseCreate> {
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.occurredAt = valueDes;
+          break;
+        case r'categoryId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.categoryId = valueDes;
           break;
         case r'note':
           final valueDes = serializers.deserialize(

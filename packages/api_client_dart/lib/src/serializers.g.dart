@@ -17,11 +17,18 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AccountTransferCreate.serializer)
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
+      ..add(AllocationCreate.serializer)
+      ..add(AllocationLine.serializer)
+      ..add(AllocationShortfall.serializer)
+      ..add(AllocationShortfallBasisEnum.serializer)
+      ..add(AllocationShortfalls.serializer)
       ..add(BudgetEnvelope.serializer)
       ..add(BudgetPeriod.serializer)
       ..add(BudgetProjection.serializer)
       ..add(BudgetWindow.serializer)
       ..add(Catalog.serializer)
+      ..add(CatalogCategory.serializer)
+      ..add(CatalogCategoryTypeEnum.serializer)
       ..add(CatalogInstitution.serializer)
       ..add(CellBalance.serializer)
       ..add(Currency.serializer)
@@ -60,6 +67,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(JournalResultWarningsEnum.serializer)
       ..add(JournalTypeEnum.serializer)
       ..add(JournalUpdate.serializer)
+      ..add(LastAllocation.serializer)
       ..add(LoginRequest.serializer)
       ..add(Me.serializer)
       ..add(MeBaseCurrencyEnum.serializer)
@@ -116,11 +124,27 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AllocationLine)]),
+          () => ListBuilder<AllocationLine>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AllocationLine)]),
+          () => ListBuilder<AllocationLine>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AllocationLine)]),
+          () => ListBuilder<AllocationLine>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AllocationShortfall)]),
+          () => ListBuilder<AllocationShortfall>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(BudgetEnvelope)]),
           () => ListBuilder<BudgetEnvelope>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(CatalogInstitution)]),
           () => ListBuilder<CatalogInstitution>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CatalogCategory)]),
+          () => ListBuilder<CatalogCategory>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Currency)]),
           () => ListBuilder<Currency>())

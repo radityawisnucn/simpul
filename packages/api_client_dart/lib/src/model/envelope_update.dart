@@ -24,6 +24,7 @@ part 'envelope_update.g.dart';
 /// * [targetMinor] 
 /// * [targetDate] 
 /// * [sortOrder] 
+/// * [defaultCategoryId] - An EXPENSE category; null removes it, absent keeps it. Not on Free Funds (409 SYSTEM_ENVELOPE).
 @BuiltValue()
 abstract class EnvelopeUpdate implements Built<EnvelopeUpdate, EnvelopeUpdateBuilder> {
   @BuiltValueField(wireName: r'version')
@@ -57,6 +58,10 @@ abstract class EnvelopeUpdate implements Built<EnvelopeUpdate, EnvelopeUpdateBui
 
   @BuiltValueField(wireName: r'sortOrder')
   int? get sortOrder;
+
+  /// An EXPENSE category; null removes it, absent keeps it. Not on Free Funds (409 SYSTEM_ENVELOPE).
+  @BuiltValueField(wireName: r'defaultCategoryId')
+  String? get defaultCategoryId;
 
   EnvelopeUpdate._();
 
@@ -147,6 +152,13 @@ class _$EnvelopeUpdateSerializer implements PrimitiveSerializer<EnvelopeUpdate> 
       yield serializers.serialize(
         object.sortOrder,
         specifiedType: const FullType(int),
+      );
+    }
+    if (object.defaultCategoryId != null) {
+      yield r'defaultCategoryId';
+      yield serializers.serialize(
+        object.defaultCategoryId,
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -250,6 +262,14 @@ class _$EnvelopeUpdateSerializer implements PrimitiveSerializer<EnvelopeUpdate> 
           ) as int?;
           if (valueDes == null) continue;
           result.sortOrder = valueDes;
+          break;
+        case r'defaultCategoryId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.defaultCategoryId = valueDes;
           break;
         default:
           unhandled.add(key);

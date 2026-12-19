@@ -10,12 +10,17 @@ class _$Catalog extends Catalog {
   @override
   final BuiltList<CatalogInstitution> institutions;
   @override
+  final BuiltList<CatalogCategory> categories;
+  @override
   final BuiltList<Currency> currencies;
 
   factory _$Catalog([void Function(CatalogBuilder)? updates]) =>
       (CatalogBuilder()..update(updates))._build();
 
-  _$Catalog._({required this.institutions, required this.currencies})
+  _$Catalog._(
+      {required this.institutions,
+      required this.categories,
+      required this.currencies})
       : super._();
   @override
   Catalog rebuild(void Function(CatalogBuilder) updates) =>
@@ -29,6 +34,7 @@ class _$Catalog extends Catalog {
     if (identical(other, this)) return true;
     return other is Catalog &&
         institutions == other.institutions &&
+        categories == other.categories &&
         currencies == other.currencies;
   }
 
@@ -36,6 +42,7 @@ class _$Catalog extends Catalog {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, institutions.hashCode);
+    _$hash = $jc(_$hash, categories.hashCode);
     _$hash = $jc(_$hash, currencies.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -45,6 +52,7 @@ class _$Catalog extends Catalog {
   String toString() {
     return (newBuiltValueToStringHelper(r'Catalog')
           ..add('institutions', institutions)
+          ..add('categories', categories)
           ..add('currencies', currencies))
         .toString();
   }
@@ -58,6 +66,12 @@ class CatalogBuilder implements Builder<Catalog, CatalogBuilder> {
       _$this._institutions ??= ListBuilder<CatalogInstitution>();
   set institutions(ListBuilder<CatalogInstitution>? institutions) =>
       _$this._institutions = institutions;
+
+  ListBuilder<CatalogCategory>? _categories;
+  ListBuilder<CatalogCategory> get categories =>
+      _$this._categories ??= ListBuilder<CatalogCategory>();
+  set categories(ListBuilder<CatalogCategory>? categories) =>
+      _$this._categories = categories;
 
   ListBuilder<Currency>? _currencies;
   ListBuilder<Currency> get currencies =>
@@ -73,6 +87,7 @@ class CatalogBuilder implements Builder<Catalog, CatalogBuilder> {
     final $v = _$v;
     if ($v != null) {
       _institutions = $v.institutions.toBuilder();
+      _categories = $v.categories.toBuilder();
       _currencies = $v.currencies.toBuilder();
       _$v = null;
     }
@@ -98,6 +113,7 @@ class CatalogBuilder implements Builder<Catalog, CatalogBuilder> {
       _$result = _$v ??
           _$Catalog._(
             institutions: institutions.build(),
+            categories: categories.build(),
             currencies: currencies.build(),
           );
     } catch (_) {
@@ -105,6 +121,8 @@ class CatalogBuilder implements Builder<Catalog, CatalogBuilder> {
       try {
         _$failedField = 'institutions';
         institutions.build();
+        _$failedField = 'categories';
+        categories.build();
         _$failedField = 'currencies';
         currencies.build();
       } catch (e) {

@@ -14,6 +14,8 @@ class _$IncomeCreate extends IncomeCreate {
   @override
   final DateTime occurredAt;
   @override
+  final String? categoryId;
+  @override
   final String? note;
 
   factory _$IncomeCreate([void Function(IncomeCreateBuilder)? updates]) =>
@@ -23,6 +25,7 @@ class _$IncomeCreate extends IncomeCreate {
       {required this.accountId,
       required this.amountMinor,
       required this.occurredAt,
+      this.categoryId,
       this.note})
       : super._();
   @override
@@ -39,6 +42,7 @@ class _$IncomeCreate extends IncomeCreate {
         accountId == other.accountId &&
         amountMinor == other.amountMinor &&
         occurredAt == other.occurredAt &&
+        categoryId == other.categoryId &&
         note == other.note;
   }
 
@@ -48,6 +52,7 @@ class _$IncomeCreate extends IncomeCreate {
     _$hash = $jc(_$hash, accountId.hashCode);
     _$hash = $jc(_$hash, amountMinor.hashCode);
     _$hash = $jc(_$hash, occurredAt.hashCode);
+    _$hash = $jc(_$hash, categoryId.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -59,6 +64,7 @@ class _$IncomeCreate extends IncomeCreate {
           ..add('accountId', accountId)
           ..add('amountMinor', amountMinor)
           ..add('occurredAt', occurredAt)
+          ..add('categoryId', categoryId)
           ..add('note', note))
         .toString();
   }
@@ -80,6 +86,10 @@ class IncomeCreateBuilder
   DateTime? get occurredAt => _$this._occurredAt;
   set occurredAt(DateTime? occurredAt) => _$this._occurredAt = occurredAt;
 
+  String? _categoryId;
+  String? get categoryId => _$this._categoryId;
+  set categoryId(String? categoryId) => _$this._categoryId = categoryId;
+
   String? _note;
   String? get note => _$this._note;
   set note(String? note) => _$this._note = note;
@@ -94,6 +104,7 @@ class IncomeCreateBuilder
       _accountId = $v.accountId;
       _amountMinor = $v.amountMinor;
       _occurredAt = $v.occurredAt;
+      _categoryId = $v.categoryId;
       _note = $v.note;
       _$v = null;
     }
@@ -122,6 +133,7 @@ class IncomeCreateBuilder
               amountMinor, r'IncomeCreate', 'amountMinor'),
           occurredAt: BuiltValueNullFieldError.checkNotNull(
               occurredAt, r'IncomeCreate', 'occurredAt'),
+          categoryId: categoryId,
           note: note,
         );
     replace(_$result);

@@ -49,23 +49,32 @@ type AuditLog struct {
 	CreatedAt time.Time
 }
 
+type Category struct {
+	ID   uuid.UUID
+	Code string
+	Type string
+	Icon string
+	Sort int16
+}
+
 type Envelope struct {
-	ID               uuid.UUID
-	UserID           uuid.UUID
-	Name             string
-	IsSystem         bool
-	Kind             *string
-	Icon             string
-	Color            string
-	BudgetPeriod     string
-	BudgetLimitMinor *int64
-	TargetMinor      *int64
-	TargetDate       pgtype.Date
-	SortOrder        int32
-	IsArchived       bool
-	Version          int64
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	ID                uuid.UUID
+	UserID            uuid.UUID
+	Name              string
+	IsSystem          bool
+	Kind              *string
+	Icon              string
+	Color             string
+	BudgetPeriod      string
+	BudgetLimitMinor  *int64
+	TargetMinor       *int64
+	TargetDate        pgtype.Date
+	SortOrder         int32
+	IsArchived        bool
+	Version           int64
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	DefaultCategoryID *uuid.UUID
 }
 
 type FxRate struct {
@@ -98,6 +107,7 @@ type JournalEntry struct {
 	AmendsID   *uuid.UUID
 	ReversedAt *time.Time
 	CreatedAt  time.Time
+	CategoryID *uuid.UUID
 }
 
 type PasswordResetOtp struct {

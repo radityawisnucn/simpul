@@ -25,6 +25,8 @@ tags:
     description: Income and expense journals
   - name: transfers
     description: Moving money between envelopes or accounts
+  - name: allocations
+    description: Giving Free Funds to Budgets
   - name: budget
     description: Figures of the current income period
   - name: fx
@@ -960,9 +962,9 @@ paths:
     patch:
       tags: [journals]
       operationId: updateJournal
-      summary: Edit the note of a journal
+      summary: Edit the note and category of a journal
       description: |
-        Changes the note in place (FR-TXN-05); everything else is corrected with reverse or amend. `note` must be present: null or an empty string clears it. Category follows when categories exist. No `Idempotency-Key`.
+        Changes the note and the category in place (FR-TXN-05, BR-09); everything else is corrected with reverse or amend. A field that is present is changed, null or an empty note clears it; with neither field the answer is 400 REQUIRED on `note`. The category must be of the journal type (400 WRONG_TYPE, UNKNOWN) and only INCOME and EXPENSE journals take one (400 NOT_ALLOWED). Both changes are made together or not at all. A REVERSAL takes no category edit (400 NOT_ALLOWED), and a journal already voided or replaced by an amendment is 409 NOT_REVERSIBLE for one; its note can still change. No `Idempotency-Key`.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -1037,7 +1039,7 @@ paths:
       operationId: amendJournal
       summary: Edit a journal
       description: |
-        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER and ACCOUNT_TRANSFER; other types answer 409 NOT_REVERSIBLE. Balances are checked on the net result. `Idempotency-Key` is required.
+        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER (plus amountInMinor) and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -1147,6 +1149,121 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/JournalResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /allocations/last:
+    get:
+      tags: [allocations]
+      operationId: getLastAllocation
+      summary: The last allocation of an account (Repeat last)
+      description: |
+        The Budget lines of the newest allocation of the account that is not voided (FR-TRF-07); an amended allocation counts through its newest version, and archived Budgets are left out. An account without one answers 200 with empty `lines` and no `journalId`.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: accountId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lines to pre-fill
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LastAllocation"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /allocations/shortfalls:
+    get:
+      tags: [allocations]
+      operationId: getAllocationShortfalls
+      summary: Suggested amounts for the Budgets of an account (Fill shortfalls)
+      description: |
+        Per active Budget what the account's cell lacks (FR-TRF-08): for a Budget with a limit, what it may still spend in its window less what its cell on this account holds; for a SAVINGS Budget with a target date, `requiredPerPeriodMinor` (BR-29). Budgets that lack nothing are left out; nothing is capped by Free Funds, the client compares the total with it. A tracking account has none.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: accountId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Suggestions
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AllocationShortfalls"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /allocations:
+    post:
+      tags: [allocations]
+      operationId: createAllocation
+      summary: Allocate Free Funds of one account to Budgets
+      description: |
+        Moves money from the Free Funds cell of one budgeted account into 1 to 30 Budget cells of the same account in one ALLOCATION journal (BR-04, FR-TRF-06); the account balance does not change. A total above that Free Funds cell is 409 INSUFFICIENT_FUNDS and writes nothing. Free Funds as a line, a Budget twice and an amount outside 1 to 999999999999 are 400 field errors on `lines[i]`; an archived Budget or account is 409 ARCHIVED, a tracking account 400 ENVELOPE_NOT_ALLOWED, a Wallet with active Pockets 409 ACCOUNT_HAS_POCKETS. `occurredAt` defaults to now. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AllocationCreate"
+      responses:
+        "201":
+          description: Allocation recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalDetail"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -1519,14 +1636,34 @@ components:
         budgeted:
           type: boolean
           description: False for brokers and exchanges, which take no Budgets.
+    CatalogCategory:
+      type: object
+      required: [id, code, type, icon]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: Stable code; clients localize the name by it.
+        type:
+          type: string
+          enum: [INCOME, EXPENSE]
+        icon:
+          type: string
     Catalog:
       type: object
-      required: [institutions, currencies]
+      required: [institutions, currencies, categories]
       properties:
         institutions:
           type: array
           items:
             $ref: "#/components/schemas/CatalogInstitution"
+        categories:
+          type: array
+          description: System categories, EXPENSE first, in display order (BR-10).
+          items:
+            $ref: "#/components/schemas/CatalogCategory"
         currencies:
           type: array
           items:
@@ -1877,6 +2014,7 @@ components:
         - budgetLimitMinor
         - targetMinor
         - targetDate
+        - defaultCategoryId
         - sortOrder
         - isArchived
         - version
@@ -1918,6 +2056,11 @@ components:
           type: string
           format: date
           nullable: true
+        defaultCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: An EXPENSE category; an expense on this Budget without a category takes it (BR-10).
         sortOrder:
           type: integer
           format: int32
@@ -1996,6 +2139,10 @@ components:
         targetDate:
           type: string
           format: date
+        defaultCategoryId:
+          type: string
+          format: uuid
+          description: An EXPENSE category (400 WRONG_TYPE or UNKNOWN).
     EnvelopeUpdate:
       type: object
       description: >-
@@ -2030,6 +2177,15 @@ components:
         sortOrder:
           type: integer
           format: int32
+        defaultCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: An EXPENSE category; null removes it, absent keeps it. Not on Free Funds (409 SYSTEM_ENVELOPE).
+          x-go-type: json.RawMessage # raw so the handler can tell an absent field from null
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
     AccountCell:
       type: object
       required: [envelopeId, balance]
@@ -2265,6 +2421,11 @@ components:
           type: string
           format: date-time
           description: Between five years ago and five minutes from now.
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: An INCOME category (BR-10).
         note:
           type: string
           maxLength: 140
@@ -2288,6 +2449,11 @@ components:
           type: string
           format: date-time
           description: Between five years ago and five minutes from now.
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: An EXPENSE category; defaults to the default category of the Budget (BR-10).
         note:
           type: string
           maxLength: 140
@@ -2348,14 +2514,81 @@ components:
         note:
           type: string
           maxLength: 140
+    AllocationLine:
+      type: object
+      required: [envelopeId, amountMinor]
+      properties:
+        envelopeId:
+          type: string
+          format: uuid
+          description: A Budget; not Free Funds.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+    LastAllocation:
+      type: object
+      required: [lines]
+      properties:
+        journalId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllocationLine"
+    AllocationShortfall:
+      type: object
+      required: [envelopeId, suggestedMinor, basis]
+      properties:
+        envelopeId:
+          type: string
+          format: uuid
+        suggestedMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        basis:
+          type: string
+          enum: [LIMIT, TARGET]
+          description: LIMIT is what the Budget may still spend in its window; TARGET is the SAVINGS contribution per income period.
+    AllocationShortfalls:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllocationShortfall"
+    AllocationCreate:
+      type: object
+      required: [accountId, lines]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now; now when absent.
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/AllocationLine"
     JournalAmend:
       type: object
       description: >-
         The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and
         optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId,
         toAccountId and optionally fromEnvelopeId and toEnvelopeId; FX_TRANSFER the same ids as ACCOUNT_TRANSFER plus amountInMinor, with amountMinor
-        as the amount that leaves the source. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
-      required: [amountMinor, occurredAt]
+        as the amount that leaves the source; ALLOCATION accountId and lines. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
+      required: [occurredAt]
       properties:
         accountId:
           type: string
@@ -2363,6 +2596,11 @@ components:
         envelopeId:
           type: string
           format: uuid
+        lines:
+          type: array
+          description: ALLOCATION only, as in POST /allocations (1 to 30 lines); `amountMinor` is then not allowed.
+          items:
+            $ref: "#/components/schemas/AllocationLine"
         fromAccountId:
           type: string
           format: uuid
@@ -2390,6 +2628,11 @@ components:
           type: string
           format: date-time
           description: Between five years ago and five minutes from now.
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: INCOME or EXPENSE only (400 NOT_ALLOWED otherwise); absent or null keeps the category of the original.
         note:
           type: string
           maxLength: 140
@@ -2559,13 +2802,22 @@ components:
             $ref: "#/components/schemas/JournalPosting"
     JournalUpdate:
       type: object
-      required: [note]
+      description: At least one of note and categoryId; with neither the answer is 400 REQUIRED on note.
       properties:
         note:
           type: string
           nullable: true
           description: Trimmed, 140 characters at most; null or empty clears it.
           x-go-type: json.RawMessage # raw so the handler can tell an absent note from null
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: INCOME or EXPENSE journals only, of the journal type (BR-10); null clears it.
+          x-go-type: json.RawMessage
           x-go-type-import:
             path: encoding/json
           x-go-type-skip-optional-pointer: true
@@ -2628,7 +2880,7 @@ components:
     JournalDetail:
       type: object
       description: A Journal plus its links to the corrections around it (FR-TXN-08).
-      required: [id, type, occurredAt, note, postings, createdAt, reversedAt, reversalOf, reversedBy, amendsId, amendedBy]
+      required: [id, type, occurredAt, note, categoryId, postings, createdAt, reversedAt, reversalOf, reversedBy, amendsId, amendedBy]
       properties:
         id:
           type: string
@@ -2642,6 +2894,11 @@ components:
         note:
           type: string
           nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: INCOME and EXPENSE journals, and the REVERSAL of one, may carry a category (BR-10).
         fxRate:
           type: string
           nullable: true

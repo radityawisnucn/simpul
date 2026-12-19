@@ -8,15 +8,20 @@ import 'package:built_value/serializer.dart';
 
 part 'journal_update.g.dart';
 
-/// JournalUpdate
+/// At least one of note and categoryId; with neither the answer is 400 REQUIRED on note.
 ///
 /// Properties:
 /// * [note] - Trimmed, 140 characters at most; null or empty clears it.
+/// * [categoryId] - INCOME or EXPENSE journals only, of the journal type (BR-10); null clears it.
 @BuiltValue()
 abstract class JournalUpdate implements Built<JournalUpdate, JournalUpdateBuilder> {
   /// Trimmed, 140 characters at most; null or empty clears it.
   @BuiltValueField(wireName: r'note')
   String? get note;
+
+  /// INCOME or EXPENSE journals only, of the journal type (BR-10); null clears it.
+  @BuiltValueField(wireName: r'categoryId')
+  String? get categoryId;
 
   JournalUpdate._();
 
@@ -41,11 +46,20 @@ class _$JournalUpdateSerializer implements PrimitiveSerializer<JournalUpdate> {
     JournalUpdate object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'note';
-    yield object.note == null ? null : serializers.serialize(
-      object.note,
-      specifiedType: const FullType.nullable(String),
-    );
+    if (object.note != null) {
+      yield r'note';
+      yield serializers.serialize(
+        object.note,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.categoryId != null) {
+      yield r'categoryId';
+      yield serializers.serialize(
+        object.categoryId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
   }
 
   @override
@@ -76,6 +90,14 @@ class _$JournalUpdateSerializer implements PrimitiveSerializer<JournalUpdate> {
           ) as String?;
           if (valueDes == null) continue;
           result.note = valueDes;
+          break;
+        case r'categoryId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.categoryId = valueDes;
           break;
         default:
           unhandled.add(key);

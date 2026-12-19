@@ -88,6 +88,8 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusBadRequest, "ENVELOPE_NOT_ALLOWED", "a tracking account takes no envelope")
 		case errors.Is(err, ledger.ErrAccountHasPockets):
 			writeProblem(c, http.StatusConflict, "ACCOUNT_HAS_POCKETS", "this Wallet has active Pockets; use one of them")
+		case errors.Is(err, ledger.ErrInvalidAllocation):
+			writeProblem(c, http.StatusBadRequest, "VALIDATION_FAILED", "an allocation line is invalid")
 		case errors.Is(err, ledger.ErrAlreadyReversed):
 			writeProblem(c, http.StatusConflict, "ALREADY_REVERSED", "this journal was reversed before")
 		case errors.Is(err, ledger.ErrNotReversible):
