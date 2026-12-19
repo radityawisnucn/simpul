@@ -26,6 +26,7 @@ type Deps struct {
 	Fx           FxService
 	Journals     JournalService
 	Onboarding   OnboardingService
+	Recurring    RecurringService
 	Tokens       AccessTokens
 	Demo         DemoStarter
 	CookieSecure bool // false only for local http (config.CookieSecure)

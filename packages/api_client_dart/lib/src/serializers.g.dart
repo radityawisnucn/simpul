@@ -93,6 +93,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(PasswordResetRequest.serializer)
       ..add(Problem.serializer)
       ..add(Ratio.serializer)
+      ..add(RecurringCycle.serializer)
+      ..add(RecurringItem.serializer)
+      ..add(RecurringItemCreate.serializer)
+      ..add(RecurringItemList.serializer)
+      ..add(RecurringItemUpdate.serializer)
+      ..add(RecurringKind.serializer)
+      ..add(RecurringSettle.serializer)
       ..add(RefreshRequest.serializer)
       ..add(RegisterRequest.serializer)
       ..add(Session.serializer)
@@ -198,6 +205,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(OverspentCell)]),
           () => ListBuilder<OverspentCell>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(RecurringItem)]),
+          () => ListBuilder<RecurringItem>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(TransferResultWarningsEnum)]),

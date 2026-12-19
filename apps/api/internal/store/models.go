@@ -96,18 +96,19 @@ type IdempotencyKey struct {
 }
 
 type JournalEntry struct {
-	ID         uuid.UUID
-	UserID     uuid.UUID
-	Type       string
-	OccurredAt time.Time
-	Note       *string
-	Source     string
-	FxRate     pgtype.Numeric
-	ReversalOf *uuid.UUID
-	AmendsID   *uuid.UUID
-	ReversedAt *time.Time
-	CreatedAt  time.Time
-	CategoryID *uuid.UUID
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	Type            string
+	OccurredAt      time.Time
+	Note            *string
+	Source          string
+	FxRate          pgtype.Numeric
+	ReversalOf      *uuid.UUID
+	AmendsID        *uuid.UUID
+	ReversedAt      *time.Time
+	CreatedAt       time.Time
+	CategoryID      *uuid.UUID
+	RecurringItemID *uuid.UUID
 }
 
 type PasswordResetOtp struct {
@@ -129,6 +130,26 @@ type Posting struct {
 	AmountMinor int64
 	Currency    string
 	OccurredAt  time.Time
+}
+
+type RecurringItem struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	Kind          string
+	Name          string
+	AmountMinor   int64
+	Currency      string
+	AccountID     uuid.UUID
+	EnvelopeID    *uuid.UUID
+	CategoryID    *uuid.UUID
+	Cycle         string
+	AnchorDate    pgtype.Date
+	NextDueDate   pgtype.Date
+	IsActive      bool
+	Note          *string
+	LastSettledAt *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type RefreshToken struct {

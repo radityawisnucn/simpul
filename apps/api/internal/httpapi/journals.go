@@ -142,7 +142,7 @@ func (s *server) UpdateJournal(ctx context.Context, req UpdateJournalRequestObje
 
 func toJournalDetail(d ledger.JournalDetail) JournalDetail {
 	return JournalDetail{
-		Id: d.ID, Type: JournalDetailType(d.Type), OccurredAt: d.OccurredAt, Note: d.Note, CategoryId: d.CategoryID, FxRate: d.FxRate, Postings: toPostings(d.Postings),
+		Id: d.ID, Type: JournalDetailType(d.Type), OccurredAt: d.OccurredAt, Note: d.Note, CategoryId: d.CategoryID, RecurringItemId: d.RecurringItemID, FxRate: d.FxRate, Postings: toPostings(d.Postings),
 		CreatedAt: d.CreatedAt, ReversedAt: d.ReversedAt, ReversalOf: d.ReversalOf, ReversedBy: d.ReversedBy,
 		AmendsId: d.AmendsID, AmendedBy: d.AmendedBy,
 	}
