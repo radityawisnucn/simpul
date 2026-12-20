@@ -13,6 +13,7 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
 | TKT-19 FX (backend) | Di-merge lewat PR #28: tabel `fx_rates` (migrasi 00009; 00008 dipakai TKT-15 s.d. 18), `internal/fx` (konversi BR-28 dengan `math/big`, klien Frankfurter, job 00:30 WIB dengan retry tiap jam maksimal 6 kali dan backfill 5 tahun yang bisa dilanjutkan), `GET /fx/latest`, `POST /transfers/fx` (peringatan `FX_RATE_DEVIATION`), amend FX_TRANSFER, `grandTotal` dan `fx` di `GET /accounts`. Keputusan: D-79 (menunggu review owner). Belum: sisi mobile (form transfer FX, label "kurs per tanggal", total gabungan, toggle tampilan IDR/USD), konversi kekayaan (TKT-20), setting `FX_SOURCE_URL`. |
+| TKT-20 Wealth (backend) | Selesai (PR #30, dibawa ke `main` lewat PR dari `tkt-19-fx`): tabel `assets` (migrasi 00010), `internal/wealth` (nilai BR-30 dengan `math/big`, PnL dan PnL % satu desimal, batas 100 aset dan 50 untuk demo), `GET/POST /assets`, `PATCH /assets/{id}`, `POST /assets/{id}/archive`, `GET /wealth/summary` (net worth BR-32, alokasi, PnL, blok `fx` dengan `rate`, `rateDate`, `rateFetchedAt`, `stale`; 503 `FX_UNAVAILABLE` bila perlu kurs). Keputusan: D-80 (menunggu review owner; nomor bisa bentrok dengan cabang lain). Belum: layar Wealth di mobile masih data in-memori (sambungkan ke endpoint ini, lot = lembar / 100 hanya di UI, toggle IDR/USD, label "kurs per tanggal"), net worth di Home. |
 
 ## Belum selesai
 
@@ -55,8 +56,8 @@ Ditunda dengan sengaja (hasil review):
 
 - FR-REC-04: kartu tagihan jatuh tempo 7 hari di Home belum ada. Di daftar Tagihan, "Segera" memakai jendela 30 hari seperti mockup.
 - FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan (endpoint sudah ada sejak TKT-16 backend, layar belum disambung); FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
-- BR-41: batas 50 tagihan dan 100 aset belum dipasang (kartu sudah).
-- Aset: belum ada jenis Utang, kurs mata uang kutipan, suku bunga dan tanggal jatuh tempo deposito (TKT-20).
+- BR-41: batas 50 tagihan belum dipasang (kartu dan 100 aset sudah).
+- Aset: jenis Utang, kurs mata uang kutipan, suku bunga dan tanggal jatuh tempo deposito sudah ada di backend (TKT-20, `tkt-20-wealth`); layar mobile belum disambungkan.
 - Kartu: ubah kartu dan urutan manual (FR-CRD-05).
 - Tiga controller dalam memori mengulang pola reset sesi dan sampel; satukan saat endpoint pertama datang.
 

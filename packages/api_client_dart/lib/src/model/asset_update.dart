@@ -1,0 +1,264 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:simpul_api/src/model/date.dart';
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'asset_update.g.dart';
+
+/// AssetUpdate
+///
+/// Properties:
+/// * [version] 
+/// * [name] 
+/// * [symbol] - Empty string clears it.
+/// * [quantity] 
+/// * [avgBuyPrice] - Empty string clears it.
+/// * [currentPrice] 
+/// * [maturityDate] 
+/// * [interestRatePct] - Empty string clears it.
+/// * [note] - Empty string clears it.
+@BuiltValue()
+abstract class AssetUpdate implements Built<AssetUpdate, AssetUpdateBuilder> {
+  @BuiltValueField(wireName: r'version')
+  int get version;
+
+  @BuiltValueField(wireName: r'name')
+  String? get name;
+
+  /// Empty string clears it.
+  @BuiltValueField(wireName: r'symbol')
+  String? get symbol;
+
+  @BuiltValueField(wireName: r'quantity')
+  String? get quantity;
+
+  /// Empty string clears it.
+  @BuiltValueField(wireName: r'avgBuyPrice')
+  String? get avgBuyPrice;
+
+  @BuiltValueField(wireName: r'currentPrice')
+  String? get currentPrice;
+
+  @BuiltValueField(wireName: r'maturityDate')
+  Date? get maturityDate;
+
+  /// Empty string clears it.
+  @BuiltValueField(wireName: r'interestRatePct')
+  String? get interestRatePct;
+
+  /// Empty string clears it.
+  @BuiltValueField(wireName: r'note')
+  String? get note;
+
+  AssetUpdate._();
+
+  factory AssetUpdate([void updates(AssetUpdateBuilder b)]) = _$AssetUpdate;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(AssetUpdateBuilder b) => b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<AssetUpdate> get serializer => _$AssetUpdateSerializer();
+}
+
+class _$AssetUpdateSerializer implements PrimitiveSerializer<AssetUpdate> {
+  @override
+  final Iterable<Type> types = const [AssetUpdate, _$AssetUpdate];
+
+  @override
+  final String wireName = r'AssetUpdate';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    AssetUpdate object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    yield r'version';
+    yield serializers.serialize(
+      object.version,
+      specifiedType: const FullType(int),
+    );
+    if (object.name != null) {
+      yield r'name';
+      yield serializers.serialize(
+        object.name,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.symbol != null) {
+      yield r'symbol';
+      yield serializers.serialize(
+        object.symbol,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.quantity != null) {
+      yield r'quantity';
+      yield serializers.serialize(
+        object.quantity,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.avgBuyPrice != null) {
+      yield r'avgBuyPrice';
+      yield serializers.serialize(
+        object.avgBuyPrice,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.currentPrice != null) {
+      yield r'currentPrice';
+      yield serializers.serialize(
+        object.currentPrice,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.maturityDate != null) {
+      yield r'maturityDate';
+      yield serializers.serialize(
+        object.maturityDate,
+        specifiedType: const FullType(Date),
+      );
+    }
+    if (object.interestRatePct != null) {
+      yield r'interestRatePct';
+      yield serializers.serialize(
+        object.interestRatePct,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.note != null) {
+      yield r'note';
+      yield serializers.serialize(
+        object.note,
+        specifiedType: const FullType(String),
+      );
+    }
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    AssetUpdate object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required AssetUpdateBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.version = valueDes;
+          break;
+        case r'name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.name = valueDes;
+          break;
+        case r'symbol':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.symbol = valueDes;
+          break;
+        case r'quantity':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.quantity = valueDes;
+          break;
+        case r'avgBuyPrice':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.avgBuyPrice = valueDes;
+          break;
+        case r'currentPrice':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.currentPrice = valueDes;
+          break;
+        case r'maturityDate':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
+          if (valueDes == null) continue;
+          result.maturityDate = valueDes;
+          break;
+        case r'interestRatePct':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.interestRatePct = valueDes;
+          break;
+        case r'note':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.note = valueDes;
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  AssetUpdate deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = AssetUpdateBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}
+
+

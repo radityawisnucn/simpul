@@ -33,6 +33,7 @@ type Deps struct {
 	Reconciler   Reconciler
 	Recurring    RecurringService
 	Tokens       AccessTokens
+	Wealth       WealthService
 	Demo         DemoStarter
 	CookieSecure bool // false only for local http (config.CookieSecure)
 	// AuthLimiter caps the credential routes per client IP, UserLimiter every bearer route per user,
