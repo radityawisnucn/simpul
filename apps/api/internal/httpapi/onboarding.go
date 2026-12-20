@@ -8,6 +8,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
@@ -18,7 +19,20 @@ type CatalogSource interface {
 	Institutions() []catalog.Institution
 }
 
-func (s *server) GetOnboardingCatalog(_ context.Context, _ GetOnboardingCatalogRequestObject) (GetOnboardingCatalogResponseObject, error) {
+// CategorySource lists the system categories.
+type CategorySource interface {
+	List(ctx context.Context) ([]category.Category, error)
+}
+
+func (s *server) GetOnboardingCatalog(ctx context.Context, _ GetOnboardingCatalogRequestObject) (GetOnboardingCatalogResponseObject, error) {
+	cats, err := s.deps.Categories.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	categories := make([]CatalogCategory, len(cats))
+	for i, c := range cats {
+		categories[i] = CatalogCategory{Id: c.ID, Code: c.Code, Type: CatalogCategoryType(c.Type), Icon: c.Icon}
+	}
 	src := s.deps.Catalog.Institutions()
 	out := make([]CatalogInstitution, len(src))
 	for i, in := range src {
@@ -27,7 +41,7 @@ func (s *server) GetOnboardingCatalog(_ context.Context, _ GetOnboardingCatalogR
 			Currency: Currency(in.Currency), Budgeted: in.Budgeted,
 		}
 	}
-	return GetOnboardingCatalog200JSONResponse{Body: Catalog{Institutions: out, Currencies: []Currency{CurrencyIDR, CurrencyUSD}}}, nil
+	return GetOnboardingCatalog200JSONResponse{Body: Catalog{Institutions: out, Currencies: []Currency{CurrencyIDR, CurrencyUSD}, Categories: categories}}, nil
 }
 
 type OnboardingService interface {

@@ -27,6 +27,8 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
   final Date? targetDate;
   @override
   final int? sortOrder;
+  @override
+  final String? defaultCategoryId;
 
   factory _$EnvelopeUpdate([void Function(EnvelopeUpdateBuilder)? updates]) =>
       (EnvelopeUpdateBuilder()..update(updates))._build();
@@ -41,7 +43,8 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
       this.budgetLimitMinor,
       this.targetMinor,
       this.targetDate,
-      this.sortOrder})
+      this.sortOrder,
+      this.defaultCategoryId})
       : super._();
   @override
   EnvelopeUpdate rebuild(void Function(EnvelopeUpdateBuilder) updates) =>
@@ -63,7 +66,8 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
         budgetLimitMinor == other.budgetLimitMinor &&
         targetMinor == other.targetMinor &&
         targetDate == other.targetDate &&
-        sortOrder == other.sortOrder;
+        sortOrder == other.sortOrder &&
+        defaultCategoryId == other.defaultCategoryId;
   }
 
   @override
@@ -79,6 +83,7 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
     _$hash = $jc(_$hash, targetMinor.hashCode);
     _$hash = $jc(_$hash, targetDate.hashCode);
     _$hash = $jc(_$hash, sortOrder.hashCode);
+    _$hash = $jc(_$hash, defaultCategoryId.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -95,7 +100,8 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
           ..add('budgetLimitMinor', budgetLimitMinor)
           ..add('targetMinor', targetMinor)
           ..add('targetDate', targetDate)
-          ..add('sortOrder', sortOrder))
+          ..add('sortOrder', sortOrder)
+          ..add('defaultCategoryId', defaultCategoryId))
         .toString();
   }
 }
@@ -146,6 +152,11 @@ class EnvelopeUpdateBuilder
   int? get sortOrder => _$this._sortOrder;
   set sortOrder(int? sortOrder) => _$this._sortOrder = sortOrder;
 
+  String? _defaultCategoryId;
+  String? get defaultCategoryId => _$this._defaultCategoryId;
+  set defaultCategoryId(String? defaultCategoryId) =>
+      _$this._defaultCategoryId = defaultCategoryId;
+
   EnvelopeUpdateBuilder() {
     EnvelopeUpdate._defaults(this);
   }
@@ -163,6 +174,7 @@ class EnvelopeUpdateBuilder
       _targetMinor = $v.targetMinor;
       _targetDate = $v.targetDate;
       _sortOrder = $v.sortOrder;
+      _defaultCategoryId = $v.defaultCategoryId;
       _$v = null;
     }
     return this;
@@ -195,6 +207,7 @@ class EnvelopeUpdateBuilder
           targetMinor: targetMinor,
           targetDate: targetDate,
           sortOrder: sortOrder,
+          defaultCategoryId: defaultCategoryId,
         );
     replace(_$result);
     return _$result;

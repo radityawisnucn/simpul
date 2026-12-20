@@ -9,11 +9,13 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
+	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
 )
 
@@ -73,6 +75,18 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusConflict, "ARCHIVED", "account is archived")
 		case errors.Is(err, account.ErrCurrencyMismatch):
 			writeProblem(c, http.StatusBadRequest, "CURRENCY_MISMATCH", "a budgeted account must use the base currency")
+		case errors.Is(err, card.ErrNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "card not found")
+		case errors.Is(err, card.ErrLimitReached):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "card limit reached")
+		case errors.Is(err, recurring.ErrNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "recurring item not found")
+		case errors.Is(err, recurring.ErrLimitReached):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "recurring item limit reached")
+		case errors.Is(err, recurring.ErrPaused):
+			writeProblem(c, http.StatusConflict, "RECURRING_PAUSED", "the item is paused; resume it first")
+		case errors.Is(err, recurring.ErrChanged):
+			writeProblem(c, http.StatusConflict, "VERSION_CONFLICT", "the item was changed or settled by another request; reload and retry")
 		case errors.Is(err, wealth.ErrNotFound):
 			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "asset not found")
 		case errors.Is(err, wealth.ErrLimitReached):
@@ -97,6 +111,8 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusBadRequest, "ENVELOPE_NOT_ALLOWED", "a tracking account takes no envelope")
 		case errors.Is(err, ledger.ErrAccountHasPockets):
 			writeProblem(c, http.StatusConflict, "ACCOUNT_HAS_POCKETS", "this Wallet has active Pockets; use one of them")
+		case errors.Is(err, ledger.ErrInvalidAllocation):
+			writeProblem(c, http.StatusBadRequest, "VALIDATION_FAILED", "an allocation line is invalid")
 		case errors.Is(err, ledger.ErrAlreadyReversed):
 			writeProblem(c, http.StatusConflict, "ALREADY_REVERSED", "this journal was reversed before")
 		case errors.Is(err, ledger.ErrNotReversible):

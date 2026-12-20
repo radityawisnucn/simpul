@@ -25,8 +25,14 @@ tags:
     description: Income and expense journals
   - name: transfers
     description: Moving money between envelopes or accounts
+  - name: allocations
+    description: Giving Free Funds to Budgets
   - name: budget
     description: Figures of the current income period
+  - name: cards
+    description: Member cards (loyalty numbers shown as a code)
+  - name: recurring
+    description: Bills and expected income that repeat
   - name: fx
     description: Reference exchange rate
   - name: wealth
@@ -819,13 +825,139 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
 
+  /cards:
+    get:
+      tags: [cards]
+      operationId: listCards
+      summary: List the user's member cards, favorites first
+      description: >-
+        Order is favorites first, then `sortOrder`, then creation time. Every card carries its plaintext
+        `cardNumber`, because the app renders the code locally and caches the list for offline use (FR-CRD-02);
+        only the owner ever receives it.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Active cards
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberCardList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [cards]
+      operationId: createCard
+      summary: Add a member card
+      description: >-
+        The number is trimmed and checked per format (BR-40). The card goes last in the manual order.
+        409 LIMIT_REACHED at 50 active cards (25 for a demo user, BR-41).
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberCardCreate"
+      responses:
+        "201":
+          description: Card created
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberCard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /cards/{id}:
+    patch:
+      tags: [cards]
+      operationId: updateCard
+      summary: Update a member card
+      description: >-
+        Partial update, last write wins (cards carry no version). A new `cardNumber` or `codeFormat` is
+        checked against the other as stored (BR-40). `note` sent as an empty string clears it.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/CardId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberCardUpdate"
+      responses:
+        "200":
+          description: Updated card
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberCard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [cards]
+      operationId: deleteCard
+      summary: Delete a member card (soft delete)
+      description: A deleted card is gone from every endpoint and frees a slot of the limit; deleting it again is 404.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/CardId"
+      responses:
+        "204":
+          description: Deleted
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+
   /budget/current:
     get:
       tags: [budget]
       operationId: getCurrentBudget
       summary: The current income period with every Budget
       description: |
-        Nothing is stored: the period comes from the user's pay cycle, timezone and today (FR-BUD-02). `envelopes` holds the active Budgets without Free Funds, in the order of GET /envelopes. `projection.expectedLeftMinor` (BR-31) and `safeToSpendPerDayMinor` (BR-46) have no recurring items to count yet.
+        Nothing is stored: the period comes from the user's pay cycle, timezone and today (FR-BUD-02). `envelopes` holds the active Budgets without Free Funds, in the order of GET /envelopes. `projection` (BR-31) and `safeToSpendPerDayMinor` (BR-46) count the active recurring items on budgeted accounts: every EXPENSE occurrence that is overdue or due by the period end and every INCOME occurrence due from today to the period end.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -962,9 +1094,9 @@ paths:
     patch:
       tags: [journals]
       operationId: updateJournal
-      summary: Edit the note of a journal
+      summary: Edit the note and category of a journal
       description: |
-        Changes the note in place (FR-TXN-05); everything else is corrected with reverse or amend. `note` must be present: null or an empty string clears it. Category follows when categories exist. No `Idempotency-Key`.
+        Changes the note and the category in place (FR-TXN-05, BR-09); everything else is corrected with reverse or amend. A field that is present is changed, null or an empty note clears it; with neither field the answer is 400 REQUIRED on `note`. The category must be of the journal type (400 WRONG_TYPE, UNKNOWN) and only INCOME and EXPENSE journals take one (400 NOT_ALLOWED). Both changes are made together or not at all. A REVERSAL takes no category edit (400 NOT_ALLOWED), and a journal already voided or replaced by an amendment is 409 NOT_REVERSIBLE for one; its note can still change. No `Idempotency-Key`.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -1039,7 +1171,7 @@ paths:
       operationId: amendJournal
       summary: Edit a journal
       description: |
-        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER and ACCOUNT_TRANSFER; other types answer 409 NOT_REVERSIBLE. Balances are checked on the net result. `Idempotency-Key` is required.
+        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER (plus amountInMinor) and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -1149,6 +1281,290 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/JournalResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /allocations/last:
+    get:
+      tags: [allocations]
+      operationId: getLastAllocation
+      summary: The last allocation of an account (Repeat last)
+      description: |
+        The Budget lines of the newest allocation of the account that is not voided (FR-TRF-07); an amended allocation counts through its newest version, and archived Budgets are left out. An account without one answers 200 with empty `lines` and no `journalId`.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: accountId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lines to pre-fill
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LastAllocation"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /allocations/shortfalls:
+    get:
+      tags: [allocations]
+      operationId: getAllocationShortfalls
+      summary: Suggested amounts for the Budgets of an account (Fill shortfalls)
+      description: |
+        Per active Budget what the account's cell lacks (FR-TRF-08): for a Budget with a limit, what it may still spend in its window less what its cell on this account holds; for a SAVINGS Budget with a target date, `requiredPerPeriodMinor` (BR-29). Budgets that lack nothing are left out; nothing is capped by Free Funds, the client compares the total with it. A tracking account has none.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: accountId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Suggestions
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AllocationShortfalls"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /allocations:
+    post:
+      tags: [allocations]
+      operationId: createAllocation
+      summary: Allocate Free Funds of one account to Budgets
+      description: |
+        Moves money from the Free Funds cell of one budgeted account into 1 to 30 Budget cells of the same account in one ALLOCATION journal (BR-04, FR-TRF-06); the account balance does not change. A total above that Free Funds cell is 409 INSUFFICIENT_FUNDS and writes nothing. Free Funds as a line, a Budget twice and an amount outside 1 to 999999999999 are 400 field errors on `lines[i]`; an archived Budget or account is 409 ARCHIVED, a tracking account 400 ENVELOPE_NOT_ALLOWED, a Wallet with active Pockets 409 ACCOUNT_HAS_POCKETS. `occurredAt` defaults to now. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AllocationCreate"
+      responses:
+        "201":
+          description: Allocation recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /recurring-items:
+    get:
+      tags: [recurring]
+      operationId: listRecurringItems
+      summary: Recurring items with their next due date and the monthly total
+      description: |
+        Active items first, then by next due date. `monthlyTotalMinor` adds the monthly equivalents (BR-34) of the active EXPENSE items in the base currency. An item in another currency is listed with a null `monthlyEquivalentMinor` and is left out of the total (`monthlyTotalExcludesForeign` is then true): exchange rates arrive with TKT-19. A paused item has a null `daysUntilDue`.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Recurring items
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringItemList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [recurring]
+      operationId: createRecurringItem
+      summary: Create a recurring item
+      description: |
+        The currency follows the account. `nextDueDate` starts at `anchorDate` (BR-36), which may be up to a year in the past (an overdue item). `envelopeId` is for an EXPENSE on a budgeted account; an INCOME with one is 400 NOT_ALLOWED and a tracking account 400 ENVELOPE_NOT_ALLOWED. The category must be of the item's kind (BR-10). A user holds 50 items, a demo user 25 (BR-41): beyond that 409 LIMIT_REACHED.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringItemCreate"
+      responses:
+        "201":
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringItem"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /recurring-items/{id}:
+    patch:
+      tags: [recurring]
+      operationId: updateRecurringItem
+      summary: Edit, pause or resume a recurring item
+      description: |
+        Present fields change (an `accountId` in another currency is 400 CURRENCY_MISMATCH), null clears `envelopeId`, `categoryId` and `note`; `kind` cannot change. Pausing (`isActive` false) keeps `nextDueDate`; resuming, or a new `anchorDate` or `cycle`, moves it to the first occurrence on or after today (BR-37). A paused item is left out of reminders, projections and the monthly total.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/RecurringItemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringItemUpdate"
+      responses:
+        "200":
+          description: Updated
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringItem"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [recurring]
+      operationId: deleteRecurringItem
+      summary: Delete a recurring item
+      description: Journals it settled stay and lose their `recurringItemId`.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/RecurringItemId"
+      responses:
+        "204":
+          description: Deleted
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /recurring-items/{id}/settle:
+    post:
+      tags: [recurring]
+      operationId: settleRecurringItem
+      summary: Mark a bill as paid or income as received
+      description: |
+        Writes an EXPENSE (or INCOME) journal on the item's account, Budget and category with `recurringItemId` set, and moves `nextDueDate` to the next occurrence in the same transaction. `amountMinor` and `occurredAt` default to the item's amount and now. A paused item is 409 RECURRING_PAUSED; an expense the account cannot cover is 409 INSUFFICIENT_FUNDS and the item stays as it was; an item changed or settled by another request meanwhile is 409 VERSION_CONFLICT. `Idempotency-Key` is required.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/RecurringItemId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringSettle"
+      responses:
+        "201":
+          description: Settled
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalDetail"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -1552,6 +1968,20 @@ components:
       schema:
         type: string
         format: uuid
+    CardId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RecurringItemId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -1711,14 +2141,34 @@ components:
         budgeted:
           type: boolean
           description: False for brokers and exchanges, which take no Budgets.
+    CatalogCategory:
+      type: object
+      required: [id, code, type, icon]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: Stable code; clients localize the name by it.
+        type:
+          type: string
+          enum: [INCOME, EXPENSE]
+        icon:
+          type: string
     Catalog:
       type: object
-      required: [institutions, currencies]
+      required: [institutions, currencies, categories]
       properties:
         institutions:
           type: array
           items:
             $ref: "#/components/schemas/CatalogInstitution"
+        categories:
+          type: array
+          description: System categories, EXPENSE first, in display order (BR-10).
+          items:
+            $ref: "#/components/schemas/CatalogCategory"
         currencies:
           type: array
           items:
@@ -1955,6 +2405,170 @@ components:
         end:
           type: string
           format: date
+    RecurringItem:
+      type: object
+      required: [id, kind, name, amountMinor, currency, accountId, envelopeId, categoryId, cycle, anchorDate, nextDueDate, daysUntilDue, monthlyEquivalentMinor, isActive, note, lastSettledAt, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/RecurringKind"
+        name:
+          type: string
+        amountMinor:
+          type: integer
+          format: int64
+        currency:
+          $ref: "#/components/schemas/Currency"
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        cycle:
+          $ref: "#/components/schemas/RecurringCycle"
+        anchorDate:
+          type: string
+          format: date
+        nextDueDate:
+          type: string
+          format: date
+        daysUntilDue:
+          type: integer
+          nullable: true
+          description: Days from today in the user's timezone to `nextDueDate`, negative when overdue; null when paused.
+        monthlyEquivalentMinor:
+          type: integer
+          format: int64
+          nullable: true
+          description: BR-34 in the base currency; null for an item in another currency.
+        isActive:
+          type: boolean
+        note:
+          type: string
+          nullable: true
+        lastSettledAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    RecurringKind:
+      type: string
+      enum: [EXPENSE, INCOME]
+    RecurringCycle:
+      type: string
+      enum: [WEEKLY, BIWEEKLY, MONTHLY, QUARTERLY, YEARLY]
+    RecurringItemList:
+      type: object
+      required: [items, currency, monthlyTotalMinor, monthlyTotalExcludesForeign]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecurringItem"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        monthlyTotalMinor:
+          type: integer
+          format: int64
+          description: Monthly equivalents (BR-34) of the active EXPENSE items in the base currency. INCOME items are listed but not added in, so the total reads as what bills cost a month (D-80).
+        monthlyTotalExcludesForeign:
+          type: boolean
+          description: True when an active EXPENSE item in another currency is not in the total.
+    RecurringItemCreate:
+      type: object
+      required: [kind, name, amountMinor, accountId, cycle, anchorDate]
+      properties:
+        kind:
+          $ref: "#/components/schemas/RecurringKind"
+        name:
+          type: string
+          description: Trimmed, 1 to 60 characters.
+        amountMinor:
+          type: integer
+          format: int64
+          description: 1 to 999999999999.
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        cycle:
+          $ref: "#/components/schemas/RecurringCycle"
+        anchorDate:
+          type: string
+          format: date
+        note:
+          type: string
+          nullable: true
+          description: Trimmed, 140 characters at most.
+    RecurringItemUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        amountMinor:
+          type: integer
+          format: int64
+        accountId:
+          type: string
+          format: uuid
+        envelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          x-go-type: json.RawMessage # raw so the handler can tell an absent field from null
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+        cycle:
+          $ref: "#/components/schemas/RecurringCycle"
+        anchorDate:
+          type: string
+          format: date
+        note:
+          type: string
+          nullable: true
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+        isActive:
+          type: boolean
+    RecurringSettle:
+      type: object
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          description: Defaults to the item's amount.
+        occurredAt:
+          type: string
+          format: date-time
+          description: Defaults to now (BR-05).
     CurrentBudget:
       type: object
       required: [period, currency, freeFundsTotalMinor, safeToSpendPerDayMinor, projection, envelopes]
@@ -1993,12 +2607,20 @@ components:
           enum: [DAILY, WEEKLY, BIWEEKLY, MONTHLY]
     BudgetProjection:
       type: object
-      required: [expectedLeftMinor]
+      required: [expectedLeftMinor, incomeDueMinor, billsDueMinor]
       properties:
         expectedLeftMinor:
           type: integer
           format: int64
-          description: Expected money left until payday (BR-31).
+          description: Balances of budgeted accounts plus `incomeDueMinor` minus `billsDueMinor` (BR-31).
+        incomeDueMinor:
+          type: integer
+          format: int64
+          description: Active INCOME items on budgeted accounts, every occurrence due from today to the period end; overdue income is not counted.
+        billsDueMinor:
+          type: integer
+          format: int64
+          description: The same for EXPENSE items; BR-46 keeps this much out of what is safe to spend.
     BudgetEnvelope:
       type: object
       required:
@@ -2069,6 +2691,7 @@ components:
         - budgetLimitMinor
         - targetMinor
         - targetDate
+        - defaultCategoryId
         - sortOrder
         - isArchived
         - version
@@ -2110,6 +2733,11 @@ components:
           type: string
           format: date
           nullable: true
+        defaultCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: An EXPENSE category; an expense on this Budget without a category takes it (BR-10).
         sortOrder:
           type: integer
           format: int32
@@ -2188,6 +2816,10 @@ components:
         targetDate:
           type: string
           format: date
+        defaultCategoryId:
+          type: string
+          format: uuid
+          description: An EXPENSE category (400 WRONG_TYPE or UNKNOWN).
     EnvelopeUpdate:
       type: object
       description: >-
@@ -2219,6 +2851,103 @@ components:
         targetDate:
           type: string
           format: date
+        sortOrder:
+          type: integer
+          format: int32
+        defaultCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: An EXPENSE category; null removes it, absent keeps it. Not on Free Funds (409 SYSTEM_ENVELOPE).
+          x-go-type: json.RawMessage # raw so the handler can tell an absent field from null
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+    MemberCardFormat:
+      type: string
+      enum: [QR, CODE128, EAN13, CODE39]
+    MemberCard:
+      type: object
+      required: [id, name, cardNumber, cardNumberLast4, codeFormat, color, note, isFavorite, sortOrder, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 60
+        cardNumber:
+          type: string
+          maxLength: 64
+          description: Plaintext, owner only. Never logged.
+        cardNumberLast4:
+          type: string
+          maxLength: 4
+          description: The last four characters (the whole number when shorter), for masked display.
+        codeFormat:
+          $ref: "#/components/schemas/MemberCardFormat"
+        color:
+          type: string
+          description: "#RRGGBB"
+        note:
+          type: string
+          nullable: true
+          maxLength: 140
+        isFavorite:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    MemberCardList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberCard"
+    MemberCardCreate:
+      type: object
+      description: A missing codeFormat is QR.
+      required: [name, cardNumber]
+      properties:
+        name:
+          type: string
+        cardNumber:
+          type: string
+          description: >-
+            Trimmed, then 1 to 64 characters. EAN13 needs 13 digits with a valid check digit; CODE39 takes
+            A-Z, 0-9, space and - . $ / + %; QR and CODE128 take printable ASCII (BR-40).
+        codeFormat:
+          $ref: "#/components/schemas/MemberCardFormat"
+        color:
+          type: string
+          description: "#RRGGBB; #14160F when absent."
+        note:
+          type: string
+    MemberCardUpdate:
+      type: object
+      description: Partial update; every field is optional.
+      properties:
+        name:
+          type: string
+        cardNumber:
+          type: string
+        codeFormat:
+          $ref: "#/components/schemas/MemberCardFormat"
+        color:
+          type: string
+        note:
+          type: string
+          description: Empty string clears the note.
+        isFavorite:
+          type: boolean
         sortOrder:
           type: integer
           format: int32
@@ -2457,6 +3186,11 @@ components:
           type: string
           format: date-time
           description: Between five years ago and five minutes from now.
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: An INCOME category (BR-10).
         note:
           type: string
           maxLength: 140
@@ -2480,6 +3214,11 @@ components:
           type: string
           format: date-time
           description: Between five years ago and five minutes from now.
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: An EXPENSE category; defaults to the default category of the Budget (BR-10).
         note:
           type: string
           maxLength: 140
@@ -2540,14 +3279,81 @@ components:
         note:
           type: string
           maxLength: 140
+    AllocationLine:
+      type: object
+      required: [envelopeId, amountMinor]
+      properties:
+        envelopeId:
+          type: string
+          format: uuid
+          description: A Budget; not Free Funds.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+    LastAllocation:
+      type: object
+      required: [lines]
+      properties:
+        journalId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllocationLine"
+    AllocationShortfall:
+      type: object
+      required: [envelopeId, suggestedMinor, basis]
+      properties:
+        envelopeId:
+          type: string
+          format: uuid
+        suggestedMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        basis:
+          type: string
+          enum: [LIMIT, TARGET]
+          description: LIMIT is what the Budget may still spend in its window; TARGET is the SAVINGS contribution per income period.
+    AllocationShortfalls:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllocationShortfall"
+    AllocationCreate:
+      type: object
+      required: [accountId, lines]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now; now when absent.
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/AllocationLine"
     JournalAmend:
       type: object
       description: >-
         The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and
         optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId,
         toAccountId and optionally fromEnvelopeId and toEnvelopeId; FX_TRANSFER the same ids as ACCOUNT_TRANSFER plus amountInMinor, with amountMinor
-        as the amount that leaves the source. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
-      required: [amountMinor, occurredAt]
+        as the amount that leaves the source; ALLOCATION accountId and lines. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
+      required: [occurredAt]
       properties:
         accountId:
           type: string
@@ -2555,6 +3361,11 @@ components:
         envelopeId:
           type: string
           format: uuid
+        lines:
+          type: array
+          description: ALLOCATION only, as in POST /allocations (1 to 30 lines); `amountMinor` is then not allowed.
+          items:
+            $ref: "#/components/schemas/AllocationLine"
         fromAccountId:
           type: string
           format: uuid
@@ -2582,6 +3393,11 @@ components:
           type: string
           format: date-time
           description: Between five years ago and five minutes from now.
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: INCOME or EXPENSE only (400 NOT_ALLOWED otherwise); absent or null keeps the category of the original.
         note:
           type: string
           maxLength: 140
@@ -3014,13 +3830,22 @@ components:
             $ref: "#/components/schemas/JournalPosting"
     JournalUpdate:
       type: object
-      required: [note]
+      description: At least one of note and categoryId; with neither the answer is 400 REQUIRED on note.
       properties:
         note:
           type: string
           nullable: true
           description: Trimmed, 140 characters at most; null or empty clears it.
           x-go-type: json.RawMessage # raw so the handler can tell an absent note from null
+          x-go-type-import:
+            path: encoding/json
+          x-go-type-skip-optional-pointer: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: INCOME or EXPENSE journals only, of the journal type (BR-10); null clears it.
+          x-go-type: json.RawMessage
           x-go-type-import:
             path: encoding/json
           x-go-type-skip-optional-pointer: true
@@ -3083,7 +3908,7 @@ components:
     JournalDetail:
       type: object
       description: A Journal plus its links to the corrections around it (FR-TXN-08).
-      required: [id, type, occurredAt, note, postings, createdAt, reversedAt, reversalOf, reversedBy, amendsId, amendedBy]
+      required: [id, type, occurredAt, note, categoryId, recurringItemId, postings, createdAt, reversedAt, reversalOf, reversedBy, amendsId, amendedBy]
       properties:
         id:
           type: string
@@ -3097,6 +3922,16 @@ components:
         note:
           type: string
           nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: INCOME and EXPENSE journals, and the REVERSAL of one, may carry a category (BR-10).
+        recurringItemId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The recurring item this journal settled; null when it was never settled from one or the item was deleted.
         fxRate:
           type: string
           nullable: true

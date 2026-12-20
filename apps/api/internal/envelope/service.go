@@ -18,6 +18,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/budget"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
@@ -37,22 +38,23 @@ const (
 var colorRe = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
 type Envelope struct {
-	ID          uuid.UUID
-	Name        string
-	IsSystem    bool
-	Kind        *string // nil on Free Funds
-	Icon, Color string
-	Period      string
-	LimitMinor  *int64
-	TargetMinor *int64
-	TargetDate  *time.Time
-	SortOrder   int32
-	IsArchived  bool
-	Version     int64
-	CreatedAt   time.Time
-	Total       account.Money
-	Overspent   bool
-	Cells       []Cell // detail only
+	ID                uuid.UUID
+	Name              string
+	IsSystem          bool
+	Kind              *string // nil on Free Funds
+	Icon, Color       string
+	Period            string
+	LimitMinor        *int64
+	TargetMinor       *int64
+	TargetDate        *time.Time
+	DefaultCategoryID *uuid.UUID // an EXPENSE category (BR-10)
+	SortOrder         int32
+	IsArchived        bool
+	Version           int64
+	CreatedAt         time.Time
+	Total             account.Money
+	Overspent         bool
+	Cells             []Cell // detail only
 
 	// Period figures, computed on read (FR-BUD-02).
 	Window                 budget.Window // of the limit; the income period without one (BR-23)
@@ -78,6 +80,8 @@ type CreateInput struct {
 	LimitMinor  *int64
 	TargetMinor *int64
 	TargetDate  *time.Time
+
+	DefaultCategoryID *uuid.UUID // an EXPENSE category (BR-10)
 }
 
 type Service struct {
@@ -262,6 +266,9 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	}
 	var out []Envelope
 	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		if err := category.Check(ctx, q, in.DefaultCategoryID, "EXPENSE", "defaultCategoryId"); err != nil {
+			return err
+		}
 		e, err := CreateTx(ctx, q, userID, in)
 		if err != nil {
 			return err
@@ -323,7 +330,7 @@ func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in Create
 	row, err := q.InsertEnvelope(ctx, store.InsertEnvelopeParams{
 		UserID: userID, Name: in.Name, Kind: &in.Kind, Icon: *in.Icon, Color: *in.Color,
 		BudgetPeriod: in.Period, BudgetLimitMinor: in.LimitMinor,
-		TargetMinor: in.TargetMinor, TargetDate: toDate(in.TargetDate),
+		TargetMinor: in.TargetMinor, TargetDate: toDate(in.TargetDate), DefaultCategoryID: in.DefaultCategoryID,
 	})
 	if isNameTaken(err) {
 		return Envelope{}, ErrNameTaken

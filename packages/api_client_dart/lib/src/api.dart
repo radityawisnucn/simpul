@@ -10,12 +10,15 @@ import 'package:simpul_api/src/auth/basic_auth.dart';
 import 'package:simpul_api/src/auth/bearer_auth.dart';
 import 'package:simpul_api/src/auth/oauth.dart';
 import 'package:simpul_api/src/api/accounts_api.dart';
+import 'package:simpul_api/src/api/allocations_api.dart';
 import 'package:simpul_api/src/api/auth_api.dart';
 import 'package:simpul_api/src/api/budget_api.dart';
+import 'package:simpul_api/src/api/cards_api.dart';
 import 'package:simpul_api/src/api/envelopes_api.dart';
 import 'package:simpul_api/src/api/fx_api.dart';
 import 'package:simpul_api/src/api/journals_api.dart';
 import 'package:simpul_api/src/api/onboarding_api.dart';
+import 'package:simpul_api/src/api/recurring_api.dart';
 import 'package:simpul_api/src/api/system_api.dart';
 import 'package:simpul_api/src/api/transfers_api.dart';
 import 'package:simpul_api/src/api/wealth_api.dart';
@@ -120,6 +123,12 @@ class SimpulApi {
     return AccountsApi(dio, serializers);
   }
 
+  /// Get AllocationsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AllocationsApi getAllocationsApi() {
+    return AllocationsApi(dio, serializers);
+  }
+
   /// Get AuthApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   AuthApi getAuthApi() {
@@ -130,6 +139,12 @@ class SimpulApi {
   /// by doing that all interceptors will not be executed
   BudgetApi getBudgetApi() {
     return BudgetApi(dio, serializers);
+  }
+
+  /// Get CardsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  CardsApi getCardsApi() {
+    return CardsApi(dio, serializers);
   }
 
   /// Get EnvelopesApi instance, base route and serializer can be overridden by a given but be careful,
@@ -154,6 +169,12 @@ class SimpulApi {
   /// by doing that all interceptors will not be executed
   OnboardingApi getOnboardingApi() {
     return OnboardingApi(dio, serializers);
+  }
+
+  /// Get RecurringApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  RecurringApi getRecurringApi() {
+    return RecurringApi(dio, serializers);
   }
 
   /// Get SystemApi instance, base route and serializer can be overridden by a given but be careful,

@@ -16,6 +16,8 @@ class _$ExpenseCreate extends ExpenseCreate {
   @override
   final DateTime occurredAt;
   @override
+  final String? categoryId;
+  @override
   final String? note;
 
   factory _$ExpenseCreate([void Function(ExpenseCreateBuilder)? updates]) =>
@@ -26,6 +28,7 @@ class _$ExpenseCreate extends ExpenseCreate {
       this.envelopeId,
       required this.amountMinor,
       required this.occurredAt,
+      this.categoryId,
       this.note})
       : super._();
   @override
@@ -43,6 +46,7 @@ class _$ExpenseCreate extends ExpenseCreate {
         envelopeId == other.envelopeId &&
         amountMinor == other.amountMinor &&
         occurredAt == other.occurredAt &&
+        categoryId == other.categoryId &&
         note == other.note;
   }
 
@@ -53,6 +57,7 @@ class _$ExpenseCreate extends ExpenseCreate {
     _$hash = $jc(_$hash, envelopeId.hashCode);
     _$hash = $jc(_$hash, amountMinor.hashCode);
     _$hash = $jc(_$hash, occurredAt.hashCode);
+    _$hash = $jc(_$hash, categoryId.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -65,6 +70,7 @@ class _$ExpenseCreate extends ExpenseCreate {
           ..add('envelopeId', envelopeId)
           ..add('amountMinor', amountMinor)
           ..add('occurredAt', occurredAt)
+          ..add('categoryId', categoryId)
           ..add('note', note))
         .toString();
   }
@@ -90,6 +96,10 @@ class ExpenseCreateBuilder
   DateTime? get occurredAt => _$this._occurredAt;
   set occurredAt(DateTime? occurredAt) => _$this._occurredAt = occurredAt;
 
+  String? _categoryId;
+  String? get categoryId => _$this._categoryId;
+  set categoryId(String? categoryId) => _$this._categoryId = categoryId;
+
   String? _note;
   String? get note => _$this._note;
   set note(String? note) => _$this._note = note;
@@ -105,6 +115,7 @@ class ExpenseCreateBuilder
       _envelopeId = $v.envelopeId;
       _amountMinor = $v.amountMinor;
       _occurredAt = $v.occurredAt;
+      _categoryId = $v.categoryId;
       _note = $v.note;
       _$v = null;
     }
@@ -134,6 +145,7 @@ class ExpenseCreateBuilder
               amountMinor, r'ExpenseCreate', 'amountMinor'),
           occurredAt: BuiltValueNullFieldError.checkNotNull(
               occurredAt, r'ExpenseCreate', 'occurredAt'),
+          categoryId: categoryId,
           note: note,
         );
     replace(_$result);

@@ -1,6 +1,6 @@
 # Handoff: status proyek dan cara melanjutkan
 
-Terakhir diperbarui: 2026-12-18 (TKT-20 backend di branch `tkt-20-wealth`, dicabang dari `tkt-19-fx`; TKT-19 backend di branch `tkt-19-fx`; PR #13 sampai #20 di-merge: TKT-09 sampai TKT-14 sisi backend, UI mobile dan penyambungan API; PR terbuka: #21 dan #24).
+Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak diubah per PR supaya cabang yang jalan bersamaan tidak bentrok.
 
 ## Status
 
@@ -12,9 +12,9 @@ Terakhir diperbarui: 2026-12-18 (TKT-20 backend di branch `tkt-20-wealth`, dicab
 | PR terbuka | #21 `claude/splash-screen-money-tracker-17cf27` (splash beranimasi dan pager Welcome). #24 `claude/figcraft-dark-light-prototype-9ceb7a` (UI tagihan, kekayaan, kartu member dan tur produk; data in-memory, tanpa perubahan backend). PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). Issue terbuka: #22 (`ListNetSince` BR-29) dan #23 (indeks riwayat dan jumlah berjalan). |
 | Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
-| TKT-19 FX (backend) | Selesai di branch `tkt-19-fx`, belum di-push: tabel `fx_rates` (migrasi 00009; 00008 dipakai TKT-15 s.d. 18), `internal/fx` (konversi BR-28 dengan `math/big`, klien Frankfurter, job 00:30 WIB dengan retry tiap jam maksimal 6 kali dan backfill 5 tahun yang bisa dilanjutkan), `GET /fx/latest`, `POST /transfers/fx` (peringatan `FX_RATE_DEVIATION`), amend FX_TRANSFER, `grandTotal` dan `fx` di `GET /accounts`. Keputusan: D-79 (menunggu review owner). Belum: sisi mobile (form transfer FX, label "kurs per tanggal", total gabungan, toggle tampilan IDR/USD), konversi kekayaan (TKT-20), setting `FX_SOURCE_URL`. |
-| TKT-20 Wealth (backend) | Selesai di branch `tkt-20-wealth` (dicabang dari `tkt-19-fx`, PR #28 harus di-merge dulu), belum di-push: tabel `assets` (migrasi 00010), `internal/wealth` (nilai BR-30 dengan `math/big`, PnL dan PnL % satu desimal, batas 100 aset dan 50 untuk demo), `GET/POST /assets`, `PATCH /assets/{id}`, `POST /assets/{id}/archive`, `GET /wealth/summary` (net worth BR-32, alokasi, PnL, blok `fx` dengan `rate`, `rateDate`, `rateFetchedAt`, `stale`; 503 `FX_UNAVAILABLE` bila perlu kurs). Keputusan: D-80 (menunggu review owner; nomor bisa bentrok dengan cabang lain). Belum: net worth di Home. |
-| TKT-20 Wealth (mobile) | Selesai di branch `tkt-20-wealth-mobile` (bertumpu pada `tkt-20-wealth`, jadi pada PR #30 dan #28; belum di-push). Layar S50, S55, S56 membaca dan menulis lewat `WealthRepository` (klien Dart), rencana: `docs/superpowers/plans/2026-12-18-tkt-20-wealth-mobile.md`. Ada: daftar, buat, ubah dan arsip (konfirmasi) aset dan utang, ringkasan dari `GET /wealth/summary`, lot = lembar / 100 hanya di UI, toggle IDR/USD ke server, label "Kurs <tanggal>" dan peringatan kurs lama, `FX_UNAVAILABLE` yang bisa dipulihkan, `LIMIT_REACHED`, `VERSION_CONFLICT`. Demo dengan data contoh memakai repository dalam memori (tanpa panggilan server, D-75). Default sisi klien (menunggu review owner): harga IDR diketik rupiah penuh dengan titik sebagai pemisah ribuan hanya bila tiga digit mengikutinya, USD sampai empat desimal; harga beli opsional; kelas dan mata uang tidak bisa diubah di halaman ubah; tidak ada `Idempotency-Key` pada aset (D-80 butir 5), jadi simpan yang timeout lalu diulang bisa menggandakan. Belum: net worth di Home (belum ada slotnya), diagram alokasi (ringkasan sudah membawa `allocation`, mockup belum punya), `POST /onboarding/complete` tetap menolak `assets`, batas 50 aset demo di repository contoh. |
+| TKT-19 FX (backend) | Di-merge lewat PR #28: tabel `fx_rates` (migrasi 00009; 00008 dipakai TKT-15 s.d. 18), `internal/fx` (konversi BR-28 dengan `math/big`, klien Frankfurter, job 00:30 WIB dengan retry tiap jam maksimal 6 kali dan backfill 5 tahun yang bisa dilanjutkan), `GET /fx/latest`, `POST /transfers/fx` (peringatan `FX_RATE_DEVIATION`), amend FX_TRANSFER, `grandTotal` dan `fx` di `GET /accounts`. Keputusan: D-79 (menunggu review owner). Belum: sisi mobile (form transfer FX, label "kurs per tanggal", total gabungan, toggle tampilan IDR/USD), konversi kekayaan (TKT-20), setting `FX_SOURCE_URL`. |
+| TKT-20 Wealth (backend) | Selesai (PR #30, dibawa ke `main` lewat PR dari `tkt-19-fx`): tabel `assets` (migrasi 00010), `internal/wealth` (nilai BR-30 dengan `math/big`, PnL dan PnL % satu desimal, batas 100 aset dan 50 untuk demo), `GET/POST /assets`, `PATCH /assets/{id}`, `POST /assets/{id}/archive`, `GET /wealth/summary` (net worth BR-32, alokasi, PnL, blok `fx` dengan `rate`, `rateDate`, `rateFetchedAt`, `stale`; 503 `FX_UNAVAILABLE` bila perlu kurs). Keputusan: D-80 (menunggu review owner; nomor bisa bentrok dengan cabang lain). Belum: layar Wealth di mobile masih data in-memori (sambungkan ke endpoint ini, lot = lembar / 100 hanya di UI, toggle IDR/USD, label "kurs per tanggal"), net worth di Home. |
+| TKT-20 Wealth (mobile) | Selesai (PR #35, dibawa ke `main` lewat PR dari `tkt-20-wealth`). Layar S50, S55, S56 membaca dan menulis lewat `WealthRepository` (klien Dart), rencana: `docs/superpowers/plans/2026-12-18-tkt-20-wealth-mobile.md`. Ada: daftar, buat, ubah dan arsip (konfirmasi) aset dan utang, ringkasan dari `GET /wealth/summary`, lot = lembar / 100 hanya di UI, toggle IDR/USD ke server, label "Kurs <tanggal>" dan peringatan kurs lama, `FX_UNAVAILABLE` yang bisa dipulihkan, `LIMIT_REACHED`, `VERSION_CONFLICT`. Demo dengan data contoh memakai repository dalam memori (tanpa panggilan server, D-75). Default sisi klien (menunggu review owner): harga IDR diketik rupiah penuh dengan titik sebagai pemisah ribuan hanya bila tiga digit mengikutinya, USD sampai empat desimal; harga beli opsional; kelas dan mata uang tidak bisa diubah di halaman ubah; tidak ada `Idempotency-Key` pada aset (D-80 butir 5), jadi simpan yang timeout lalu diulang bisa menggandakan. Belum: net worth di Home (belum ada slotnya), diagram alokasi (ringkasan sudah membawa `allocation`, mockup belum punya), `POST /onboarding/complete` tetap menolak `assets`, batas 50 aset demo di repository contoh. |
 
 ## Belum selesai
 
@@ -32,7 +32,9 @@ Terakhir diperbarui: 2026-12-18 (TKT-20 backend di branch `tkt-20-wealth`, dicab
 10. D-75 (default TKT-07) sudah disetujui owner 2026-12-16; yang tersisa hanya review kode baris demi baris di bagian "TKT-07 backend" dan "Sambungan API mobile" di bawah.
 11. ~~Buka PR untuk branch `tkt-07-connect-api`.~~ PR #17 sudah di-merge.
 12. Review baris demi baris yang masih menunggu owner: matematika budget TKT-14 (BR-29, BR-46), kunci dan idempotency TKT-12, urutan dan kursor riwayat TKT-13.
-13. Sisi mobile TKT-14: `load()` dari `GET /budget/current`, angka Home dari server, review transfer ke `POST /transfers/*`; riwayat (`GET /journals`) ke layar Activity.
+13. TKT-15 backend: review baris demi baris yang menunggu owner: migrasi 00008 (`journal_guard` kini juga mengizinkan `category_id`), `AllocateJournal` dan amend ALLOCATION (kunci akun, Free Funds pada net), tes balapan 20 goroutine. Default produk di D-85. Sisi mobile (kartu Dana Bebas, layar Alokasi dengan Repeat last dan Fill shortfalls, pilih kategori) belum.
+14. Sisi mobile TKT-14: `load()` dari `GET /budget/current`, angka Home dari server, review transfer ke `POST /transfers/*`; riwayat (`GET /journals`) ke layar Activity.
+15. TKT-16 backend (PR #31): review baris demi baris yang menunggu owner: migrasi 00011 (`journal_guard` mengizinkan `recurring_item_id` berubah hanya ke null, karena `ON DELETE SET NULL` adalah UPDATE), `recurring.Service.Settle` (urutan kunci: idempotency, user demo, akun, lalu baris item; baris dibaca ulang dan `updated_at` dibandingkan, selisih berarti 409 `VERSION_CONFLICT`), `ledger.EntryTx` (jalur income dan expense di dalam transaksi pemanggil), `recurring.DueBy` dan `Occurrences` (BR-31, BR-46), `MonthlyEquivalent` (BR-34, kalikan dulu baru bagi). Default produk di D-86 (anchor boleh sampai 366 hari lalu, total bulanan hanya EXPENSE, item mata uang asing tidak masuk total sampai TKT-19, settle maju satu kemunculan). Belum ada: sisi mobile (layar Tagihan masih data di memori; kartu 7 hari di Home adalah filter klien atas `GET /recurring-items`), undo-settle (void jurnal tidak memundurkan tanggal jatuh tempo).
 
 ## UI mobile: Tagihan, Kekayaan, Kartu member, tur produk (2026-12-17)
 
@@ -54,8 +56,8 @@ Perlu keputusan owner atau ADR sebelum dibangun:
 Ditunda dengan sengaja (hasil review):
 
 - FR-REC-04: kartu tagihan jatuh tempo 7 hari di Home belum ada. Di daftar Tagihan, "Segera" memakai jendela 30 hari seperti mockup.
-- FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan; FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
-- BR-41: batas 50 tagihan belum dipasang (kartu sudah; batas 100 aset sudah di backend TKT-20).
+- FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan (endpoint sudah ada sejak TKT-16 backend, layar belum disambung); FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
+- BR-41: batas 50 tagihan belum dipasang (kartu dan 100 aset sudah).
 - Aset: jenis Utang, mata uang kutipan, suku bunga dan tanggal jatuh tempo sudah tersambung di mobile (`tkt-20-wealth-mobile`).
 - Kartu: ubah kartu dan urutan manual (FR-CRD-05).
 - Tiga controller dalam memori mengulang pola reset sesi dan sampel; satukan saat endpoint pertama datang.
@@ -68,9 +70,11 @@ Ditunda dengan sengaja (hasil review):
 | TKT-10 | Ledger dan jurnal. Di-merge lewat PR #14 | L |
 | TKT-11 | Transfers: transfer Budget, transfer antar akun satu mata uang, tes konkurensi (100 goroutine) dan properti (1.000 operasi acak). Di-merge lewat PR #15 | L |
 | TKT-07 | Onboarding: catalog endpoint, institution catalog JSON, wizard setup (urutan ADR-0020, tipe budget ADR-0018; tur produk di TKT-34), complete atomik, route guard, draft persistence; layar Flutter accounts ikut di sini. Di-merge lewat PR #17 (backend dan penyambungan Flutter) | L |
-| TKT-12 | Koreksi jurnal: detail, void, amend (INCOME, EXPENSE, transfer Budget dan akun), adjust, edit catatan. Di-merge lewat PR #18; amend ALLOCATION menunggu TKT-15 (FX_TRANSFER sudah di TKT-19) | M |
+| TKT-12 | Koreksi jurnal: detail, void, amend (INCOME, EXPENSE, transfer Budget dan akun), adjust, edit catatan. Di-merge lewat PR #18; amend FX_TRANSFER (TKT-19) dan ALLOCATION (TKT-15) sudah didukung | M |
 | TKT-13 | Riwayat: `GET /journals` dengan filter, kursor dan jumlah berjalan. Di-merge lewat PR #19; indeks dan jumlah berjalan: issue #23 | M |
 | TKT-14 | Budget engine: fungsi periode, angka periode per Budget, `GET /budget/current`. Backend di-merge lewat PR #20; sisi mobile belum | L |
+| TKT-15 | Alokasi pemasukan: `POST /allocations`, `GET /allocations/last` dan `/shortfalls`, amend ALLOCATION, tabel `categories` (migrasi 00008) dengan `categoryId` di income, expense, PATCH jurnal dan `defaultCategoryId` di Budget. Backend selesai di branch `tkt-15-allocate-income` (belum di-merge); kartu Dana Bebas dan layar Alokasi (sisi mobile) belum. Default di D-85 | M |
+| TKT-16 | Tagihan dan berulang: `GET/POST /recurring-items`, `PATCH/DELETE /recurring-items/{id}`, `POST /recurring-items/{id}/settle`, tabel `recurring_items` (migrasi 00011), `projection.incomeDueMinor` dan `billsDueMinor` di `/budget/current` (BR-31, BR-46), D-86. Backend selesai di branch `tkt-16-bills-recurring`; sisi mobile belum | M |
 
 Jadwal: beta 2027-04-30, rilis publik 2027-06-30, 20 jam/minggu, cut list di spec 16.6.
 
@@ -164,7 +168,7 @@ Ditunda dengan sengaja:
 | --- | --- | --- |
 | `cells` di detail akun; arsip dan toggle juga mengecek setiap sel | TKT-09 | Tabel sel belum ada |
 | Riwayat jurnal di detail | TKT-13 | Butuh posting |
-| Total gabungan terkonversi (`totals` sekarang per mata uang) | TKT-19 | Butuh kurs |
+| Total gabungan terkonversi (`totals` sekarang per mata uang) | TKT-19 (selesai, PR #28) | Butuh kurs |
 | ~~Kode institusi dicek ke katalog~~ | TKT-07 | Sudah: `catalog.Known` dipakai saat create dan update akun (branch `tkt-07-connect-api`) |
 | Angka periode akun di header detail (ADR-0018 R5) | tiket setelah TKT-33 (belum dijadwalkan) | ADR-0018 Accepted (D-71) |
 | Layar Flutter accounts | Bersama TKT-07 | Tidak terjangkau sebelum onboarding; container tanpa Flutter dan Dart |
@@ -242,13 +246,13 @@ Review baris demi baris:
 Yang perlu kamu tahu:
 
 - Kunci idempotency yang sudah tersimpan dijawab sebelum validasi, sama seperti TKT-10.
-- Transfer antar mata uang berbeda dijawab 400 `CURRENCY_MISMATCH` sampai TKT-19.
+- Transfer antar mata uang berbeda dijawab 400 `CURRENCY_MISMATCH`; `POST /transfers/fx` melayaninya sejak TKT-19 (PR #28).
 
 Ditunda dengan sengaja:
 
 | Hal | Ditunda ke | Alasan |
 | --- | --- | --- |
-| Transfer FX (mata uang berbeda) | TKT-19 | Butuh kurs |
+| Transfer FX (mata uang berbeda) | TKT-19 (selesai, PR #28) | Butuh kurs |
 | Layar transfer beserta review sudah ada di PR #16 `tkt-14-home-ui` (data in-memory), belum terhubung ke API | TKT-14 | Klien Dart sudah di-generate; menyambungkannya ke `POST /transfers/*` ikut TKT-14 (D-73 butir 6) |
 | Alokasi, reversal, amend, adjust di tes properti | TKT-12 dan 15 | Operasinya belum ada |
 

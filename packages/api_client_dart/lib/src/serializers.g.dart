@@ -17,6 +17,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AccountTransferCreate.serializer)
       ..add(AccountType.serializer)
       ..add(AccountUpdate.serializer)
+      ..add(AllocationCreate.serializer)
+      ..add(AllocationLine.serializer)
+      ..add(AllocationShortfall.serializer)
+      ..add(AllocationShortfallBasisEnum.serializer)
+      ..add(AllocationShortfalls.serializer)
       ..add(Asset.serializer)
       ..add(AssetClass.serializer)
       ..add(AssetCreate.serializer)
@@ -28,6 +33,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(BudgetProjection.serializer)
       ..add(BudgetWindow.serializer)
       ..add(Catalog.serializer)
+      ..add(CatalogCategory.serializer)
+      ..add(CatalogCategoryTypeEnum.serializer)
       ..add(CatalogInstitution.serializer)
       ..add(CellBalance.serializer)
       ..add(Currency.serializer)
@@ -66,6 +73,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(JournalResultWarningsEnum.serializer)
       ..add(JournalTypeEnum.serializer)
       ..add(JournalUpdate.serializer)
+      ..add(LastAllocation.serializer)
       ..add(LoginRequest.serializer)
       ..add(Me.serializer)
       ..add(MeBaseCurrencyEnum.serializer)
@@ -75,6 +83,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(MeUpdate.serializer)
       ..add(MeUpdateIncomeFrequencyEnum.serializer)
       ..add(MeUpdateLocaleEnum.serializer)
+      ..add(MemberCard.serializer)
+      ..add(MemberCardCreate.serializer)
+      ..add(MemberCardFormat.serializer)
+      ..add(MemberCardList.serializer)
+      ..add(MemberCardUpdate.serializer)
       ..add(Money.serializer)
       ..add(OnboardingAccount.serializer)
       ..add(OnboardingAllocation.serializer)
@@ -91,6 +104,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(PasswordResetRequest.serializer)
       ..add(Problem.serializer)
       ..add(Ratio.serializer)
+      ..add(RecurringCycle.serializer)
+      ..add(RecurringItem.serializer)
+      ..add(RecurringItemCreate.serializer)
+      ..add(RecurringItemList.serializer)
+      ..add(RecurringItemUpdate.serializer)
+      ..add(RecurringKind.serializer)
+      ..add(RecurringSettle.serializer)
       ..add(RefreshRequest.serializer)
       ..add(RegisterRequest.serializer)
       ..add(Session.serializer)
@@ -127,6 +147,19 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Money)]),
           () => ListBuilder<Money>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AllocationLine)]),
+          () => ListBuilder<AllocationLine>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AllocationLine)]),
+          () => ListBuilder<AllocationLine>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AllocationLine)]),
+          () => ListBuilder<AllocationLine>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AllocationShortfall)]),
+          () => ListBuilder<AllocationShortfall>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Asset)]),
           () => ListBuilder<Asset>())
       ..addBuilderFactory(
@@ -138,6 +171,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(CatalogInstitution)]),
           () => ListBuilder<CatalogInstitution>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CatalogCategory)]),
+          () => ListBuilder<CatalogCategory>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Currency)]),
           () => ListBuilder<Currency>())
@@ -167,6 +203,9 @@ Serializers _$serializers = (Serializers().toBuilder()
               BuiltList, const [const FullType(JournalResultWarningsEnum)]),
           () => ListBuilder<JournalResultWarningsEnum>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(MemberCard)]),
+          () => ListBuilder<MemberCard>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(OnboardingAccount)]),
           () => ListBuilder<OnboardingAccount>())
       ..addBuilderFactory(
@@ -191,6 +230,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(OverspentCell)]),
           () => ListBuilder<OverspentCell>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(RecurringItem)]),
+          () => ListBuilder<RecurringItem>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(TransferResultWarningsEnum)]),

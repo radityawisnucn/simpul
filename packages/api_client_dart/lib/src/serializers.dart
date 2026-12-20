@@ -24,6 +24,10 @@ import 'package:simpul_api/src/model/account_list.dart';
 import 'package:simpul_api/src/model/account_transfer_create.dart';
 import 'package:simpul_api/src/model/account_type.dart';
 import 'package:simpul_api/src/model/account_update.dart';
+import 'package:simpul_api/src/model/allocation_create.dart';
+import 'package:simpul_api/src/model/allocation_line.dart';
+import 'package:simpul_api/src/model/allocation_shortfall.dart';
+import 'package:simpul_api/src/model/allocation_shortfalls.dart';
 import 'package:simpul_api/src/model/asset.dart';
 import 'package:simpul_api/src/model/asset_class.dart';
 import 'package:simpul_api/src/model/asset_create.dart';
@@ -35,6 +39,7 @@ import 'package:simpul_api/src/model/budget_period.dart';
 import 'package:simpul_api/src/model/budget_projection.dart';
 import 'package:simpul_api/src/model/budget_window.dart';
 import 'package:simpul_api/src/model/catalog.dart';
+import 'package:simpul_api/src/model/catalog_category.dart';
 import 'package:simpul_api/src/model/catalog_institution.dart';
 import 'package:simpul_api/src/model/cell_balance.dart';
 import 'package:simpul_api/src/model/currency.dart';
@@ -65,9 +70,15 @@ import 'package:simpul_api/src/model/journal_posting.dart';
 import 'package:simpul_api/src/model/journal_result.dart';
 import 'package:simpul_api/src/model/journal_result_balances.dart';
 import 'package:simpul_api/src/model/journal_update.dart';
+import 'package:simpul_api/src/model/last_allocation.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
 import 'package:simpul_api/src/model/me_update.dart';
+import 'package:simpul_api/src/model/member_card.dart';
+import 'package:simpul_api/src/model/member_card_create.dart';
+import 'package:simpul_api/src/model/member_card_format.dart';
+import 'package:simpul_api/src/model/member_card_list.dart';
+import 'package:simpul_api/src/model/member_card_update.dart';
 import 'package:simpul_api/src/model/money.dart';
 import 'package:simpul_api/src/model/onboarding_account.dart';
 import 'package:simpul_api/src/model/onboarding_allocation.dart';
@@ -82,6 +93,13 @@ import 'package:simpul_api/src/model/password_forgot_request.dart';
 import 'package:simpul_api/src/model/password_reset_request.dart';
 import 'package:simpul_api/src/model/problem.dart';
 import 'package:simpul_api/src/model/ratio.dart';
+import 'package:simpul_api/src/model/recurring_cycle.dart';
+import 'package:simpul_api/src/model/recurring_item.dart';
+import 'package:simpul_api/src/model/recurring_item_create.dart';
+import 'package:simpul_api/src/model/recurring_item_list.dart';
+import 'package:simpul_api/src/model/recurring_item_update.dart';
+import 'package:simpul_api/src/model/recurring_kind.dart';
+import 'package:simpul_api/src/model/recurring_settle.dart';
 import 'package:simpul_api/src/model/refresh_request.dart';
 import 'package:simpul_api/src/model/register_request.dart';
 import 'package:simpul_api/src/model/session.dart';
@@ -106,6 +124,10 @@ part 'serializers.g.dart';
   AccountTransferCreate,
   AccountType,
   AccountUpdate,
+  AllocationCreate,
+  AllocationLine,
+  AllocationShortfall,
+  AllocationShortfalls,
   Asset,
   AssetClass,
   AssetCreate,
@@ -117,6 +139,7 @@ part 'serializers.g.dart';
   BudgetProjection,
   BudgetWindow,
   Catalog,
+  CatalogCategory,
   CatalogInstitution,
   CellBalance,
   Currency,
@@ -147,9 +170,15 @@ part 'serializers.g.dart';
   JournalResult,
   JournalResultBalances,
   JournalUpdate,
+  LastAllocation,
   LoginRequest,
   Me,
   MeUpdate,
+  MemberCard,
+  MemberCardCreate,
+  MemberCardFormat,
+  MemberCardList,
+  MemberCardUpdate,
   Money,
   OnboardingAccount,
   OnboardingAllocation,
@@ -164,6 +193,13 @@ part 'serializers.g.dart';
   PasswordResetRequest,
   Problem,
   Ratio,
+  RecurringCycle,
+  RecurringItem,
+  RecurringItemCreate,
+  RecurringItemList,
+  RecurringItemUpdate,
+  RecurringKind,
+  RecurringSettle,
   RefreshRequest,
   RegisterRequest,
   Session,
@@ -209,6 +245,14 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<JournalPosting>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AllocationShortfall)]),
+        () => ListBuilder<AllocationShortfall>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(MemberCard)]),
+        () => ListBuilder<MemberCard>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EnvelopeCell)]),
         () => ListBuilder<EnvelopeCell>(),
       )
@@ -245,6 +289,10 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<Currency>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CatalogCategory)]),
+        () => ListBuilder<CatalogCategory>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JsonObject)]),
         () => ListBuilder<JsonObject>(),
       )
@@ -263,6 +311,14 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JournalListItem)]),
         () => ListBuilder<JournalListItem>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(RecurringItem)]),
+        () => ListBuilder<RecurringItem>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AllocationLine)]),
+        () => ListBuilder<AllocationLine>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(String)]),

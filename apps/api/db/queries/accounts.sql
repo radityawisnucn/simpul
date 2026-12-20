@@ -55,3 +55,6 @@ SELECT EXISTS (
   JOIN accounts a ON a.id = c.account_id AND a.user_id = c.user_id
   WHERE c.user_id = $1 AND (a.id = $2 OR a.parent_account_id = $2) AND c.balance_minor <> 0
 );
+
+-- name: GetAccount :one
+SELECT * FROM accounts WHERE user_id = $1 AND id = $2;

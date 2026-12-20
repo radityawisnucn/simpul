@@ -15,8 +15,8 @@ SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id =
 SELECT id FROM envelopes WHERE user_id = $1 AND is_system;
 
 -- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, fx_rate)
-VALUES (@user_id, @type, @occurred_at, @note, @reversal_of, @amends_id, sqlc.narg(fx_rate)::text::numeric)
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate)
+VALUES (@user_id, @type, @occurred_at, @note, @reversal_of, @amends_id, @category_id, @recurring_item_id, sqlc.narg(fx_rate)::text::numeric)
 RETURNING *;
 
 -- name: InsertPosting :one
@@ -49,9 +49,12 @@ SELECT count(*) FROM journal_entries WHERE user_id = $1;
 -- name: GetJournal :one
 SELECT * FROM journal_entries WHERE user_id = $1 AND id = $2;
 
--- The only column edited in place (FR-TXN-05).
+-- The columns edited in place (FR-TXN-05, BR-09).
 -- name: SetJournalNote :execrows
 UPDATE journal_entries SET note = @note WHERE user_id = @user_id AND id = @id;
+
+-- name: SetJournalCategory :execrows
+UPDATE journal_entries SET category_id = @category_id WHERE user_id = @user_id AND id = @id;
 
 -- name: ListPostings :many
 SELECT * FROM postings WHERE user_id = $1 AND journal_id = $2 ORDER BY id;
@@ -149,3 +152,19 @@ FROM chain c
 JOIN journal_entries j ON j.id = c.id AND j.user_id = @user_id AND j.amends_id IS NULL
 JOIN postings p ON p.journal_id = j.id AND p.user_id = @user_id
 ORDER BY c.newest_id, p.amount_minor;
+
+-- FR-TRF-07: the newest ALLOCATION of the account still in force. An amended one is already reversed, so the chain's newest wins.
+-- name: GetLastAllocation :one
+SELECT j.id, j.occurred_at FROM journal_entries j
+WHERE j.user_id = @user_id AND j.type = 'ALLOCATION' AND j.reversed_at IS NULL
+  AND EXISTS (SELECT 1 FROM postings p WHERE p.user_id = @user_id AND p.journal_id = j.id AND p.account_id = @account_id)
+ORDER BY j.occurred_at DESC, j.created_at DESC, j.id DESC
+LIMIT 1;
+
+-- The Budget lines of an allocation (the Free Funds posting is the negative one); archived Budgets are left out.
+-- name: ListAllocationLines :many
+SELECT p.envelope_id::uuid AS envelope_id, p.amount_minor
+FROM postings p
+JOIN envelopes e ON e.id = p.envelope_id AND e.user_id = p.user_id
+WHERE p.user_id = @user_id AND p.journal_id = @journal_id AND p.amount_minor > 0 AND NOT e.is_archived
+ORDER BY p.id;
