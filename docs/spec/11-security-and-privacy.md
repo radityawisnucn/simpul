@@ -38,7 +38,8 @@
 ### 11.4 Configuration and headers
 
 - Secrets only in environment, loaded from a `.env` file on the homelab that is not in git; each `.env.example` lists names, with values only for local development that are not secrets (the root file matches `infra/docker-compose.dev.yml`; `infra/.env.example` leaves the password empty).
-- CORS: allow origin `https://app.simpul.my.id` (and `http://localhost:*` in development) with credentials; no wildcard.
-- Headers on the API: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on authenticated responses.
-- PWA host (Cloudflare Pages `_headers`): CSP allowing self, the API origin, Google sign-in origins; `frame-ancestors 'none'`.
+- CORS: allow origin `https://app.simpul.my.id` (and `http://localhost:<port>` when `APP_ENV=local`) with credentials; the matched origin is echoed, never a wildcard.
+- Headers on the API: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on authenticated responses (every bearer route, the 401 included, and the `/auth` routes). HSTS is sent when `APP_ENV` is not local.
+- PWA host (Cloudflare Pages `_headers`, `apps/mobile/web/_headers`): CSP allowing self, the API origins, Google sign-in origins and Flutter's fallback font host; `frame-ancestors 'none'`. The web build uses `--no-web-resources-cdn`, so CanvasKit is served from the PWA host and no script origin beyond Google sign-in is allowed.
+- Logs: never an email, token, OTP, card number or password. Request and panic text is not logged either (a rejected query value or a panic message can hold user data); the log gets the error type. `TestLogs_*` guard this.
 - Gitleaks in CI; dependency scanning with govulncheck and `dart pub outdated` review per milestone.

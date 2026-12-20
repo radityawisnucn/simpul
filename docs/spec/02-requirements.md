@@ -173,10 +173,10 @@
 | --- | --- | --- | --- |
 | FR-SYS-01 | /health/live and /health/ready (database reachable, migrations applied). | M | B |
 | FR-SYS-02 | OpenAPI 3.0 document and Swagger UI served by the backend. | M | B |
-| FR-SYS-03 | Rate limits: auth 10 per minute per IP, OTP request 3 per hour per email, demo 10 per hour per IP, other endpoints 120 per minute per user. | M | B |
+| FR-SYS-03 | Rate limits: auth 10 per minute per IP, OTP request 3 per hour per email, demo 10 per hour per IP, other endpoints 120 per minute per user. "Auth" means `POST` on register, login, google, password/forgot and password/reset; refresh, logout, change-password and health are not counted there. An IPv6 client is counted per /64. A refused call answers 429 `RATE_LIMITED` with `Retry-After`. | M | B |
 | FR-SYS-04 | Hourly job deletes expired demo users and all their data. | M | B |
 | FR-SYS-05 | X-Request-Id accepted or generated, echoed in responses, logs and error bodies; a client value longer than 64 characters is replaced by a generated id. | M | B |
-| FR-SYS-06 | Daily reconciliation job and POST /admin/reconcile (ADMIN) run INV-1 and INV-2 checks; any drift is logged at error level. | M | B |
+| FR-SYS-06 | Daily reconciliation job and POST /admin/reconcile (ADMIN) run INV-1 and INV-2 checks; any drift is logged at error level (one record per broken invariant, with the ids). The endpoint answers 200 with `ok` and `violations`, also when there is drift. | M | B |
 | FR-SYS-07 | Deterministic seed for tests. | M | B |
 | FR-SYS-08 | Export the user's journals and postings as CSV (UTF-8). Text cells starting with = + - @ or a tab are escaped against spreadsheet formula injection. | S | B A P |
 

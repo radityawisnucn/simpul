@@ -117,9 +117,9 @@ Ditunda dengan sengaja:
 | --- | --- | --- |
 | Batas demo BR-41 (20 rekening, 15 amplop, 25 kartu, 50 aset, 25 recurring, 500 jurnal) | TKT-08, 09, 10, 16, 20, 21 | Tabelnya belum ada; tiap tiket memasang batasnya sendiri (tertulis di spec 16) |
 | Free Funds untuk user demo baru | TKT-09 | Tabel amplop belum ada (`shortcut:` di `demo.StartDemo`) |
-| Kunci rate limit IPv6 per /64, limiter di Redis atau DB untuk lebih dari satu instance API | TKT-24 atau sebelum TKT-02D publik | Satu proses API di homelab sudah cukup untuk beta |
+| Limiter di Redis atau DB untuk lebih dari satu instance API (kunci IPv6 per /64 sudah ada sejak TKT-24) | sebelum ada instance kedua | Satu proses API di homelab sudah cukup untuk beta |
 | `platform.Every`: log error shutdown dan alasan kegagalan di log (panic sudah dipulihkan sejak TKT-10) | keputusan owner | Tes `ErrorIsLoggedNotFatal` sengaja menjaga detail error keluar dari log (data pengguna) |
-| Job bersih-bersih lain di spec 8.6 (OTP, refresh token, audit log) | Tiket yang membuat tabelnya, atau TKT-24 | Kunci idempotency sudah dibersihkan per jam sejak TKT-10 |
+| Job bersih-bersih lain di spec 8.6 (OTP, refresh token, audit log) | Keputusan owner (D-87 butir 14); tanpa migrasi, satu job harian | Kunci idempotency sudah dibersihkan per jam sejak TKT-10 |
 
 ## TKT-08: yang harus kamu jalankan sendiri, dan yang ditunda
 
@@ -229,7 +229,7 @@ Ditunda dengan sengaja:
 | Daftar dan detail jurnal | TKT-13 dan TKT-12 | Di luar TKT-10 |
 | Transfer, alokasi, void, amend, adjust | TKT-11, 12, 15 | Tiket sendiri; tes konkurensi 100 goroutine dan tes properti 1.000 operasi ikut TKT-11 |
 | Batas saldo akun (overflow int64 setelah sekitar sembilan juta posting maksimal) | bila pemakaian mendekati | `shortcut:` di `ledger.go` |
-| Job rekonsiliasi harian | TKT-24 | `ledger.Reconcile` sudah ada dan dipakai tes |
+| ~~Job rekonsiliasi harian~~ | Selesai di TKT-24 | `ledger.LogReconcile` dan `POST /admin/reconcile` |
 
 ## TKT-11: yang perlu kamu review, dan yang ditunda
 
@@ -323,6 +323,26 @@ Review baris demi baris:
 - Perilaku idempotency dan replay: kunci yang sama dengan body sama menjawab 201 yang pertama; body lain 422 `IDEMPOTENCY_KEY_REUSED`; kunci baru setelah onboarding sukses 409 `ONBOARDING_ALREADY_COMPLETED`.
 - `serverMoneyProvider` (`apps/mobile/lib/features/money_view/money_view_provider.dart`): family `autoDispose` per user id; nilai lama tetap terbaca saat reload dan saat gagal, tidak pernah data user lain, dan login ulang memuat baru.
 - Aturan prioritas bahasa (`apps/mobile/lib/app/locale_controller.dart`): pilihan di perangkat, lalu bahasa akun setelah login, lalu bahasa perangkat. Bahasa akun tidak pernah ditulis ke perangkat. Memilih di Settings menyimpan ke perangkat dan ke akun; PATCH yang berhasil tidak dibatalkan oleh refresh sesi.
+
+## TKT-24 hardening: yang perlu kamu review, dan yang ditunda
+
+Branch `tkt-24-hardening` (dari `origin/main`), **belum ada PR** (menunggu TKT-23 dikerjakan). Tanpa migrasi (nomor 00013 masih bebas); keputusan D-87; rencana `docs/superpowers/plans/2026-12-20-tkt-24-hardening.md`.
+
+Review baris demi baris:
+
+- `apps/api/internal/httpapi/ratelimit.go`: rute mana yang dihitung (D-87 butir 1 dan 2) dan urutan middleware di `router.go` (limit per user berjalan setelah `requireUser`).
+- `apps/api/internal/httpapi/authmw.go`, `requireAdmin`, dan `ledger.LogReconcile`: peran ADMIN hanya dari database; drift dicatat error, bukan error job.
+- `apps/api/internal/platform/cors.go`, `isLocalhostOrigin`: pencocokan ketat supaya `http://localhost.evil.com` tidak lolos.
+- `apps/mobile/web/_headers`: CSP. Build web wajib memakai `--no-web-resources-cdn` (sudah di `mobile.yml` dan `CLAUDE.md`). Diperiksa di browser pane terhadap build rilis: splash tampil, satu-satunya pelanggaran adalah API default `http://localhost:8080`, yang memang bukan host produksi. Jalur Google sign-in mengikuti panduan CSP Google dan belum dicoba tanpa client id; header di Cloudflare Pages baru bisa dicek di TKT-02D.
+- `.github/workflows/security.yml` dan `.gitleaks.toml`: gitleaks belum pernah dijalankan (tidak terpasang di Mac ini); proses pertama di CI adalah uji pertamanya, dan allowlist-nya bisa perlu disetel.
+
+Yang perlu kamu jalankan sendiri di Mac:
+
+- `brew upgrade go` (toolchain lokal 1.27.4; govulncheck menandai empat temuan stdlib yang diperbaiki di 1.27.5). Modul `quic-go`, `x/net`, `x/crypto` sudah dinaikkan.
+- Admin pertama: `UPDATE users SET role = 'ADMIN' WHERE email = '...';`, lalu `POST /api/v1/admin/reconcile` dengan token user itu. Runbook: `docs/runbooks/reconciliation-drift.md`.
+- Sebelum PR dibuka: `make sync-main`, lalu `make lint test`, dan tulis `D-87` serta "tanpa migrasi" di deskripsi PR.
+
+Ditunda: limiter bersama untuk lebih dari satu instance, job bersih-bersih OTP, refresh token dan audit log (D-87 butir 5 dan 14), sisi mobile untuk 429 (pesan "terlalu banyak percobaan"), CSP untuk host API (hanya JSON).
 
 ## Lingkungan lokal (Mac owner)
 
