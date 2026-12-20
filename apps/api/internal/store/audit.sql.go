@@ -16,6 +16,7 @@ const deleteOldAudit = `-- name: DeleteOldAudit :execrows
 DELETE FROM audit_log WHERE created_at < $1
 `
 
+// Global cleanup job, not user-scoped (spec 8.6: kept 180 days).
 func (q *Queries) DeleteOldAudit(ctx context.Context, createdAt time.Time) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteOldAudit, createdAt)
 	if err != nil {

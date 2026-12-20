@@ -130,7 +130,7 @@ func TestCORS_LocalhostAnyPortAllowedOnlyInLocal(t *testing.T) {
 func TestCORS_RejectsLookalikeLocalOrigins(t *testing.T) {
 	for _, o := range []string{
 		"http://localhost.evil.com", "http://localhost:80@evil.com", "https://localhost:3000",
-		"http://localhost:", "http://localhost:3000.evil.com", "http://localhost:123456", "http://evil.com/http://localhost:3000",
+		"http://localhost:", "http://localhost:3000.evil.com", "http://localhost:30a", "http://localhost:123456", "http://evil.com/http://localhost:3000",
 	} {
 		if got := corsOrigin(true, o); got != "" {
 			t.Errorf("origin %q was allowed", o)

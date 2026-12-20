@@ -23,7 +23,7 @@ func (f *fixture) rows(t *testing.T, query string, args ...any) int {
 func TestPurgeResetOTPs_DeletesOnlyThoseExpiredMoreThanADayAgo(t *testing.T) {
 	f := newFixture(t)
 	u := f.register(t, "otp@mail.com", auth.ClientAndroid).User
-	for _, expires := range []time.Duration{-25 * time.Hour, -23 * time.Hour, time.Hour} {
+	for _, expires := range []time.Duration{-(24*time.Hour + time.Minute), -(24*time.Hour - time.Minute), time.Hour} {
 		if _, err := f.pool.Exec(context.Background(),
 			`INSERT INTO password_reset_otps (user_id, code_hash, expires_at) VALUES ($1, repeat('a', 64), $2)`,
 			u.ID, f.now.Add(expires)); err != nil {
@@ -61,11 +61,11 @@ func TestPurgeRefreshTokens_DeletesSevenDaysAfterExpiryOrRevocation(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	old, recent := -8*oneDay, -6*oneDay
-	add(old, nil)           // expired 8 days ago: deleted
-	add(recent, nil)        // expired 6 days ago: kept
-	add(30*oneDay, &old)    // revoked 8 days ago, still unexpired: deleted
-	add(30*oneDay, &recent) // revoked 6 days ago: kept
+	old, recent := -(7*oneDay + time.Minute), -(7*oneDay - time.Minute)
+	add(old, nil)           // expired 7 days and a minute ago: deleted
+	add(recent, nil)        // expired 7 days less a minute ago: kept
+	add(30*oneDay, &old)    // revoked 7 days and a minute ago, still unexpired: deleted
+	add(30*oneDay, &recent) // revoked 7 days less a minute ago: kept
 	add(30*oneDay, nil)     // live: kept
 	n, err := f.svc.PurgeRefreshTokens(context.Background())
 	if err != nil || n != 2 {
@@ -83,7 +83,7 @@ func TestPurgeAudit_DeletesRowsOlderThan180Days(t *testing.T) {
 	for _, row := range []struct {
 		user *uuid.UUID
 		age  time.Duration
-	}{{nil, 181 * oneDay}, {&u.ID, 181 * oneDay}, {&u.ID, 179 * oneDay}, {nil, oneDay}} {
+	}{{nil, 180*oneDay + time.Minute}, {&u.ID, 180*oneDay + time.Minute}, {&u.ID, 180*oneDay - time.Minute}, {nil, oneDay}} {
 		if _, err := f.pool.Exec(context.Background(),
 			`INSERT INTO audit_log (user_id, action, created_at) VALUES ($1, 'PASSWORD_RESET', $2)`,
 			row.user, f.now.Add(-row.age)); err != nil {
