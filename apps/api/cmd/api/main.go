@@ -32,6 +32,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
+	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
 )
 
 func main() {
@@ -117,7 +118,8 @@ func run() error {
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}
-	deps.Accounts = account.NewService(pool)
+	accounts := account.NewService(pool)
+	deps.Accounts = accounts
 	deps.Auth = authSvc
 	deps.Cards = card.NewService(pool, cardCipher)
 	deps.Catalog = catalog.Source{}
@@ -129,6 +131,7 @@ func run() error {
 	deps.Onboarding = onboarding.NewService(pool)
 	deps.Recurring = recurring.NewService(pool, ledgerSvc, time.Now)
 	deps.Tokens = tokens
+	deps.Wealth = wealth.NewService(pool, accounts, time.Now)
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(deps))
 	errc := make(chan error, 1)
 	go func() {
