@@ -32,6 +32,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
+	"github.com/radityawisnucn/simpul/apps/api/internal/report"
 	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
 )
 
@@ -130,6 +131,7 @@ func run() error {
 	deps.Journals = ledgerSvc
 	deps.Onboarding = onboarding.NewService(pool)
 	deps.Recurring = recurring.NewService(pool, ledgerSvc, time.Now)
+	deps.Reports = report.NewService(pool, time.Now)
 	deps.Tokens = tokens
 	deps.Wealth = wealth.NewService(pool, accounts, time.Now)
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(deps))

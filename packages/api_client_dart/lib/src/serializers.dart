@@ -102,6 +102,13 @@ import 'package:simpul_api/src/model/recurring_kind.dart';
 import 'package:simpul_api/src/model/recurring_settle.dart';
 import 'package:simpul_api/src/model/refresh_request.dart';
 import 'package:simpul_api/src/model/register_request.dart';
+import 'package:simpul_api/src/model/report_cashflow.dart';
+import 'package:simpul_api/src/model/report_cashflow_point.dart';
+import 'package:simpul_api/src/model/report_excluded.dart';
+import 'package:simpul_api/src/model/report_period.dart';
+import 'package:simpul_api/src/model/report_ratio.dart';
+import 'package:simpul_api/src/model/report_ratio_kind.dart';
+import 'package:simpul_api/src/model/report_summary.dart';
 import 'package:simpul_api/src/model/session.dart';
 import 'package:simpul_api/src/model/transfer_result.dart';
 import 'package:simpul_api/src/model/transfer_result_balances.dart';
@@ -202,6 +209,13 @@ part 'serializers.g.dart';
   RecurringSettle,
   RefreshRequest,
   RegisterRequest,
+  ReportCashflow,
+  ReportCashflowPoint,
+  ReportExcluded,$ReportExcluded,
+  ReportPeriod,
+  ReportRatio,
+  ReportRatioKind,
+  ReportSummary,
   Session,
   TransferResult,
   TransferResultBalances,
@@ -223,6 +237,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AssetGroup)]),
         () => ListBuilder<AssetGroup>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ReportCashflowPoint)]),
+        () => ListBuilder<ReportCashflowPoint>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountGroup)]),
@@ -267,6 +285,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OverspentCell)]),
         () => ListBuilder<OverspentCell>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ReportRatioKind)]),
+        () => ListBuilder<ReportRatioKind>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(CellBalance)]),
@@ -332,6 +354,7 @@ Serializers serializers = (_$serializers.toBuilder()
         const FullType(BuiltList, [FullType(OnboardingAllocation)]),
         () => ListBuilder<OnboardingAllocation>(),
       )
+      ..add(ReportExcluded.serializer)
       ..add(const OneOfSerializer())
       ..add(const AnyOfSerializer())
       ..add(const DateSerializer())

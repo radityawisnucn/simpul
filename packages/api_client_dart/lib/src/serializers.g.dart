@@ -7,6 +7,7 @@ part of 'serializers.dart';
 // **************************************************************************
 
 Serializers _$serializers = (Serializers().toBuilder()
+      ..add($ReportExcluded.serializer)
       ..add(Account.serializer)
       ..add(AccountAdjust.serializer)
       ..add(AccountBalance.serializer)
@@ -113,6 +114,14 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(RecurringSettle.serializer)
       ..add(RefreshRequest.serializer)
       ..add(RegisterRequest.serializer)
+      ..add(ReportCashflow.serializer)
+      ..add(ReportCashflowGranularityEnum.serializer)
+      ..add(ReportCashflowPoint.serializer)
+      ..add(ReportPeriod.serializer)
+      ..add(ReportRatio.serializer)
+      ..add(ReportRatioKind.serializer)
+      ..add(ReportRatioKindKindEnum.serializer)
+      ..add(ReportSummary.serializer)
       ..add(Session.serializer)
       ..add(TransferResult.serializer)
       ..add(TransferResultBalances.serializer)
@@ -233,6 +242,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(RecurringItem)]),
           () => ListBuilder<RecurringItem>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(ReportCashflowPoint)]),
+          () => ListBuilder<ReportCashflowPoint>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ReportRatioKind)]),
+          () => ListBuilder<ReportRatioKind>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(TransferResultWarningsEnum)]),
