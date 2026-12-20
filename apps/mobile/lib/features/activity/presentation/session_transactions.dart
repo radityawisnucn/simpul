@@ -50,9 +50,13 @@ List<TransactionView> sessionTransactions(
   ];
 }
 
-/// The rows Home, Activity and a Budget show: what the server accepted this
-/// session in server mode (D-75 decision 5), the in-memory list otherwise.
-List<TransactionView> transactionsOf(WidgetRef ref, AppLocalizations l10n) =>
-    ref.watch(serverUserProvider) == null
-    ? ref.watch(moneyViewProvider).transactions
-    : sessionTransactions(ref.watch(sessionActivityProvider), l10n);
+/// The rows Home, Activity and a Budget show: the server's journals in
+/// server mode, the in-memory list otherwise.
+List<TransactionView> transactionsOf(WidgetRef ref, AppLocalizations l10n) {
+  final user = ref.watch(serverUserProvider);
+  if (user == null) return ref.watch(moneyViewProvider).transactions;
+  return sessionTransactions(
+    ref.watch(serverActivityProvider(user)).value ?? const [],
+    l10n,
+  );
+}

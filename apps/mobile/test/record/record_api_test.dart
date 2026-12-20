@@ -20,6 +20,17 @@ final _timeout = DioException.connectionTimeout(
   requestOptions: RequestOptions(path: '/journals/expense'),
 );
 
+/// What the server's history answers once an expense of [amount] is in.
+List<ActivityRecord> _spent(ActivitySide from, int amount) => [
+  ActivityRecord(
+    kind: ActivityKind.expense,
+    from: from,
+    amountMinor: amount,
+    currency: 'IDR',
+    occurredAt: DateTime.now(),
+  ),
+];
+
 void main() {
   testWidgets('an expense posts once with the Budget id and minor units', (
     tester,
@@ -29,6 +40,12 @@ void main() {
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
     await type(tester, '25 000');
+    money.activity = _spent((
+      place: (walletId: 'a1', pocket: null, budget: 'e1'),
+      account: 'Jago · Utama',
+      budget: 'Makan',
+      budgeted: true,
+    ), 25000);
     await tapId(tester, SemanticsIds.addSaveButton);
 
     expect(money.calls, hasLength(1));
@@ -184,6 +201,12 @@ void main() {
     await tapId(tester, SemanticsIds.addAccountButton);
     await tapId(tester, '${SemanticsIds.addAccountOption}.t1');
     await type(tester, '5 000');
+    money.activity = _spent((
+      place: (walletId: 't1', pocket: null, budget: null),
+      account: 'Tunai · Dompet',
+      budget: null,
+      budgeted: false,
+    ), 5000);
     await tapId(tester, SemanticsIds.addSaveButton);
 
     expect(money.calls.single.args['accountId'], 't1');
