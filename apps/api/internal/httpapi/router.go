@@ -31,7 +31,10 @@ type Deps struct {
 	Tokens       AccessTokens
 	Demo         DemoStarter
 	CookieSecure bool // false only for local http (config.CookieSecure)
-	// DemoLimiter caps POST /auth/demo per client IP; nil means no limit.
+	// AuthLimiter caps the credential routes per client IP, UserLimiter every bearer route per user,
+	// DemoLimiter POST /auth/demo per client IP; nil means no limit.
+	AuthLimiter *platform.RateLimiter
+	UserLimiter *platform.RateLimiter
 	DemoLimiter *platform.RateLimiter
 	// TrustedProxies are the peers whose ClientIPHeader is believed; empty trusts nobody.
 	TrustedProxies []string
@@ -72,7 +75,7 @@ func NewRouter(deps Deps) *gin.Engine {
 	})
 	RegisterHandlersWithOptions(api, handler, GinServerOptions{
 		ErrorHandler: func(c *gin.Context, err error, _ int) { validationError(deps.Logger)(c, err) },
-		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), demoRateLimit(deps.DemoLimiter), requireUser(deps.Tokens), requireOnboarded(deps.Auth, deps.Logger)},
+		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), demoRateLimit(deps.DemoLimiter), authRateLimit(deps.AuthLimiter), requireUser(deps.Tokens), userRateLimit(deps.UserLimiter), requireOnboarded(deps.Auth, deps.Logger)},
 	})
 	return r
 }

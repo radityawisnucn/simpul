@@ -114,7 +114,9 @@ func run() error {
 	// One assignment per line so two branches adding a service do not touch the same line.
 	deps := httpapi.Deps{
 		Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping, CookieSecure: cfg.CookieSecure,
+		AuthLimiter:    platform.NewRateLimiter(cfg.AuthPerMinute, time.Minute, time.Now),
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
+		UserLimiter:    platform.NewRateLimiter(cfg.UserPerMinute, time.Minute, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}
 	deps.Accounts = account.NewService(pool)
