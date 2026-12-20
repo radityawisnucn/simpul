@@ -76,6 +76,9 @@ Class | Method | HTTP request | Description
 [*AccountsApi*](doc/AccountsApi.md) | [**getAccount**](doc/AccountsApi.md#getaccount) | **GET** /accounts/{id} | One account
 [*AccountsApi*](doc/AccountsApi.md) | [**listAccounts**](doc/AccountsApi.md#listaccounts) | **GET** /accounts | List Wallets grouped by institution, Pockets nested
 [*AccountsApi*](doc/AccountsApi.md) | [**updateAccount**](doc/AccountsApi.md#updateaccount) | **PATCH** /accounts/{id} | Update account metadata
+[*AllocationsApi*](doc/AllocationsApi.md) | [**createAllocation**](doc/AllocationsApi.md#createallocation) | **POST** /allocations | Allocate Free Funds of one account to Budgets
+[*AllocationsApi*](doc/AllocationsApi.md) | [**getAllocationShortfalls**](doc/AllocationsApi.md#getallocationshortfalls) | **GET** /allocations/shortfalls | Suggested amounts for the Budgets of an account (Fill shortfalls)
+[*AllocationsApi*](doc/AllocationsApi.md) | [**getLastAllocation**](doc/AllocationsApi.md#getlastallocation) | **GET** /allocations/last | The last allocation of an account (Repeat last)
 [*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
 [*AuthApi*](doc/AuthApi.md) | [**patchMe**](doc/AuthApi.md#patchme) | **PATCH** /me | Change profile fields
@@ -89,6 +92,10 @@ Class | Method | HTTP request | Description
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRefresh**](doc/AuthApi.md#postauthrefresh) | **POST** /auth/refresh | Rotate the refresh token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRegister**](doc/AuthApi.md#postauthregister) | **POST** /auth/register | Register with email and password
 [*BudgetApi*](doc/BudgetApi.md) | [**getCurrentBudget**](doc/BudgetApi.md#getcurrentbudget) | **GET** /budget/current | The current income period with every Budget
+[*CardsApi*](doc/CardsApi.md) | [**createCard**](doc/CardsApi.md#createcard) | **POST** /cards | Add a member card
+[*CardsApi*](doc/CardsApi.md) | [**deleteCard**](doc/CardsApi.md#deletecard) | **DELETE** /cards/{id} | Delete a member card (soft delete)
+[*CardsApi*](doc/CardsApi.md) | [**listCards**](doc/CardsApi.md#listcards) | **GET** /cards | List the user&#39;s member cards, favorites first
+[*CardsApi*](doc/CardsApi.md) | [**updateCard**](doc/CardsApi.md#updatecard) | **PATCH** /cards/{id} | Update a member card
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**archiveEnvelope**](doc/EnvelopesApi.md#archiveenvelope) | **POST** /envelopes/{id}/archive | Archive a Budget (every cell zero)
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**createEnvelope**](doc/EnvelopesApi.md#createenvelope) | **POST** /envelopes | Create a Budget
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**getEnvelope**](doc/EnvelopesApi.md#getenvelope) | **GET** /envelopes/{id} | One Budget with its cells
@@ -101,9 +108,14 @@ Class | Method | HTTP request | Description
 [*JournalsApi*](doc/JournalsApi.md) | [**getJournal**](doc/JournalsApi.md#getjournal) | **GET** /journals/{id} | One journal with its postings and correction links
 [*JournalsApi*](doc/JournalsApi.md) | [**listJournals**](doc/JournalsApi.md#listjournals) | **GET** /journals | History, newest first
 [*JournalsApi*](doc/JournalsApi.md) | [**reverseJournal**](doc/JournalsApi.md#reversejournal) | **POST** /journals/{id}/reverse | Void a journal
-[*JournalsApi*](doc/JournalsApi.md) | [**updateJournal**](doc/JournalsApi.md#updatejournal) | **PATCH** /journals/{id} | Edit the note of a journal
+[*JournalsApi*](doc/JournalsApi.md) | [**updateJournal**](doc/JournalsApi.md#updatejournal) | **PATCH** /journals/{id} | Edit the note and category of a journal
 [*OnboardingApi*](doc/OnboardingApi.md) | [**completeOnboarding**](doc/OnboardingApi.md#completeonboarding) | **POST** /onboarding/complete | Finish setup in one transaction
 [*OnboardingApi*](doc/OnboardingApi.md) | [**getOnboardingCatalog**](doc/OnboardingApi.md#getonboardingcatalog) | **GET** /onboarding/catalog | Institutions and currencies the setup wizard offers
+[*RecurringApi*](doc/RecurringApi.md) | [**createRecurringItem**](doc/RecurringApi.md#createrecurringitem) | **POST** /recurring-items | Create a recurring item
+[*RecurringApi*](doc/RecurringApi.md) | [**deleteRecurringItem**](doc/RecurringApi.md#deleterecurringitem) | **DELETE** /recurring-items/{id} | Delete a recurring item
+[*RecurringApi*](doc/RecurringApi.md) | [**listRecurringItems**](doc/RecurringApi.md#listrecurringitems) | **GET** /recurring-items | Recurring items with their next due date and the monthly total
+[*RecurringApi*](doc/RecurringApi.md) | [**settleRecurringItem**](doc/RecurringApi.md#settlerecurringitem) | **POST** /recurring-items/{id}/settle | Mark a bill as paid or income as received
+[*RecurringApi*](doc/RecurringApi.md) | [**updateRecurringItem**](doc/RecurringApi.md#updaterecurringitem) | **PATCH** /recurring-items/{id} | Edit, pause or resume a recurring item
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
 [*TransfersApi*](doc/TransfersApi.md) | [**createAccountTransfer**](doc/TransfersApi.md#createaccounttransfer) | **POST** /transfers/account | Move money between two accounts
@@ -128,6 +140,10 @@ Class | Method | HTTP request | Description
  - [AccountTransferCreate](doc/AccountTransferCreate.md)
  - [AccountType](doc/AccountType.md)
  - [AccountUpdate](doc/AccountUpdate.md)
+ - [AllocationCreate](doc/AllocationCreate.md)
+ - [AllocationLine](doc/AllocationLine.md)
+ - [AllocationShortfall](doc/AllocationShortfall.md)
+ - [AllocationShortfalls](doc/AllocationShortfalls.md)
  - [Asset](doc/Asset.md)
  - [AssetClass](doc/AssetClass.md)
  - [AssetCreate](doc/AssetCreate.md)
@@ -139,6 +155,7 @@ Class | Method | HTTP request | Description
  - [BudgetProjection](doc/BudgetProjection.md)
  - [BudgetWindow](doc/BudgetWindow.md)
  - [Catalog](doc/Catalog.md)
+ - [CatalogCategory](doc/CatalogCategory.md)
  - [CatalogInstitution](doc/CatalogInstitution.md)
  - [CellBalance](doc/CellBalance.md)
  - [Currency](doc/Currency.md)
@@ -169,9 +186,15 @@ Class | Method | HTTP request | Description
  - [JournalResult](doc/JournalResult.md)
  - [JournalResultBalances](doc/JournalResultBalances.md)
  - [JournalUpdate](doc/JournalUpdate.md)
+ - [LastAllocation](doc/LastAllocation.md)
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)
+ - [MemberCard](doc/MemberCard.md)
+ - [MemberCardCreate](doc/MemberCardCreate.md)
+ - [MemberCardFormat](doc/MemberCardFormat.md)
+ - [MemberCardList](doc/MemberCardList.md)
+ - [MemberCardUpdate](doc/MemberCardUpdate.md)
  - [Money](doc/Money.md)
  - [OnboardingAccount](doc/OnboardingAccount.md)
  - [OnboardingAllocation](doc/OnboardingAllocation.md)
@@ -186,6 +209,13 @@ Class | Method | HTTP request | Description
  - [PasswordResetRequest](doc/PasswordResetRequest.md)
  - [Problem](doc/Problem.md)
  - [Ratio](doc/Ratio.md)
+ - [RecurringCycle](doc/RecurringCycle.md)
+ - [RecurringItem](doc/RecurringItem.md)
+ - [RecurringItemCreate](doc/RecurringItemCreate.md)
+ - [RecurringItemList](doc/RecurringItemList.md)
+ - [RecurringItemUpdate](doc/RecurringItemUpdate.md)
+ - [RecurringKind](doc/RecurringKind.md)
+ - [RecurringSettle](doc/RecurringSettle.md)
  - [RefreshRequest](doc/RefreshRequest.md)
  - [RegisterRequest](doc/RegisterRequest.md)
  - [Session](doc/Session.md)

@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
@@ -51,6 +52,9 @@ type EntryInput struct {
 	AmountMinor int64
 	OccurredAt  time.Time
 	Note        *string
+	CategoryID  *uuid.UUID // INCOME or EXPENSE category (BR-10); an expense on a Budget defaults to the Budget's
+
+	RecurringItemID *uuid.UUID // set by recurring settle only (FR-REC-03)
 }
 
 type Posting struct {
@@ -100,41 +104,84 @@ func (s *Service) Expense(ctx context.Context, userID uuid.UUID, key idempotency
 
 func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.Key, typ string, in EntryInput) (Result, error) {
 	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (Result, error) {
-		// Validated inside Run, so a stored key answers first: a replay must not fail on a moved clock.
-		in, err := s.validate(typ, in)
-		if err != nil {
-			return Result{}, err
-		}
-		demo, err := begin(ctx, q, userID)
-		if err != nil {
-			return Result{}, err
-		}
-		acct, err := lockLeaf(ctx, q, userID, in.AccountID)
-		if err != nil {
-			return Result{}, err
-		}
-		lines, err := entryLines(ctx, q, userID, typ, acct, in)
-		if err != nil {
-			return Result{}, err
-		}
-		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: typ, OccurredAt: in.OccurredAt, Note: in.Note})
-		if err != nil {
-			return Result{}, err
-		}
-		w, err := write(ctx, q, userID, draft{j, lines})
-		if err != nil {
-			return Result{}, err
-		}
-		res := Result{Journal: w.Journal, Account: w.Accounts[0], Warnings: w.Warnings}
-		if len(w.Cells) == 1 {
-			res.Cell = &w.Cells[0]
-		}
-		return res, nil
+		return s.EntryTx(ctx, q, userID, typ, in, nil)
 	})
 	if err != nil {
 		return Result{}, fmt.Errorf("ledger: %s: %w", strings.ToLower(typ), err)
 	}
 	return res, nil
+}
+
+// EntryTx is Income or Expense (typ) inside the caller's transaction, which must roll back on any error and
+// start with the idempotency key (idempotency.Run). locked, when set, runs once the account row is locked and
+// before anything is written: it is where a caller takes its own row lock, after the account's (ADR-0006).
+func (s *Service) EntryTx(ctx context.Context, q *store.Queries, userID uuid.UUID, typ string, in EntryInput, locked func(store.Account) error) (Result, error) {
+	// Validated inside Run, so a stored key answers first: a replay must not fail on a moved clock.
+	in, err := s.validate(typ, in)
+	if err != nil {
+		return Result{}, err
+	}
+	demo, err := begin(ctx, q, userID)
+	if err != nil {
+		return Result{}, err
+	}
+	acct, err := lockLeaf(ctx, q, userID, in.AccountID)
+	if err != nil {
+		return Result{}, err
+	}
+	if locked != nil {
+		if err := locked(acct); err != nil {
+			return Result{}, err
+		}
+	}
+	lines, err := entryLines(ctx, q, userID, typ, acct, in)
+	if err != nil {
+		return Result{}, err
+	}
+	cat, err := entryCategory(ctx, q, userID, typ, in.CategoryID, lines[0].envelopeID)
+	if err != nil {
+		return Result{}, err
+	}
+	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{
+		UserID: userID, Type: typ, OccurredAt: in.OccurredAt, Note: in.Note, CategoryID: cat, RecurringItemID: in.RecurringItemID,
+	})
+	if err != nil {
+		return Result{}, err
+	}
+	w, err := write(ctx, q, userID, draft{j, lines})
+	if err != nil {
+		return Result{}, err
+	}
+	res := Result{Journal: w.Journal, Account: w.Accounts[0], Warnings: w.Warnings}
+	if len(w.Cells) == 1 {
+		res.Cell = &w.Cells[0]
+	}
+	return res, nil
+}
+
+// DetailTx reads a journal of the user inside the caller's transaction.
+func DetailTx(ctx context.Context, q *store.Queries, userID, id uuid.UUID) (JournalDetail, error) {
+	j, postings, err := readJournal(ctx, q, userID, id)
+	if err != nil {
+		return JournalDetail{}, err
+	}
+	return newDetail(j, postings), nil
+}
+
+// entryCategory applies BR-10: the requested category must be of the journal's type, and an expense
+// without one takes the default category of its Budget.
+func entryCategory(ctx context.Context, q *store.Queries, userID uuid.UUID, typ string, requested, envelopeID *uuid.UUID) (*uuid.UUID, error) {
+	if err := category.Check(ctx, q, requested, typ, "categoryId"); err != nil {
+		return nil, err
+	}
+	if requested != nil || typ != "EXPENSE" || envelopeID == nil {
+		return requested, nil
+	}
+	e, err := q.GetEnvelope(ctx, store.GetEnvelopeParams{UserID: userID, ID: *envelopeID})
+	if err != nil {
+		return nil, fmt.Errorf("get envelope: %w", err)
+	}
+	return e.DefaultCategoryID, nil
 }
 
 // entryLines is the single posting of an income or an expense (BR-04).
@@ -158,8 +205,7 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 	if in.AmountMinor < 1 || in.AmountMinor > MaxAmountMinor {
 		bad("amountMinor", "INVALID")
 	}
-	now := s.clock()
-	if in.OccurredAt.Before(now.AddDate(-5, 0, 0)) || in.OccurredAt.After(now.Add(5*time.Minute)) {
+	if s.outsideWindow(in.OccurredAt) {
 		bad("occurredAt", "INVALID")
 	}
 	note, code := trimNote(in.Note)
@@ -174,6 +220,12 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 		return in, &auth.ValidationError{Fields: fields}
 	}
 	return in, nil
+}
+
+// outsideWindow is BR-05: a journal lies between five years ago and five minutes ahead.
+func (s *Service) outsideWindow(at time.Time) bool {
+	now := s.clock()
+	return at.Before(now.AddDate(-5, 0, 0)) || at.After(now.Add(5*time.Minute))
 }
 
 // trimNote trims a note and drops an empty one. code is the field error when the note is refused:

@@ -27,6 +27,7 @@ part 'envelope.g.dart';
 /// * [budgetLimitMinor] 
 /// * [targetMinor] 
 /// * [targetDate] 
+/// * [defaultCategoryId] - An EXPENSE category; an expense on this Budget without a category takes it (BR-10).
 /// * [sortOrder] 
 /// * [isArchived] 
 /// * [version] 
@@ -72,6 +73,10 @@ abstract class Envelope implements Built<Envelope, EnvelopeBuilder> {
 
   @BuiltValueField(wireName: r'targetDate')
   Date? get targetDate;
+
+  /// An EXPENSE category; an expense on this Budget without a category takes it (BR-10).
+  @BuiltValueField(wireName: r'defaultCategoryId')
+  String? get defaultCategoryId;
 
   @BuiltValueField(wireName: r'sortOrder')
   int get sortOrder;
@@ -183,6 +188,11 @@ class _$EnvelopeSerializer implements PrimitiveSerializer<Envelope> {
     yield object.targetDate == null ? null : serializers.serialize(
       object.targetDate,
       specifiedType: const FullType.nullable(Date),
+    );
+    yield r'defaultCategoryId';
+    yield object.defaultCategoryId == null ? null : serializers.serialize(
+      object.defaultCategoryId,
+      specifiedType: const FullType.nullable(String),
     );
     yield r'sortOrder';
     yield serializers.serialize(
@@ -337,6 +347,14 @@ class _$EnvelopeSerializer implements PrimitiveSerializer<Envelope> {
           ) as Date?;
           if (valueDes == null) continue;
           result.targetDate = valueDes;
+          break;
+        case r'defaultCategoryId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.defaultCategoryId = valueDes;
           break;
         case r'sortOrder':
           final valueDes = serializers.deserialize(

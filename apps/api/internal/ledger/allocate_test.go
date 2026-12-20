@@ -23,7 +23,8 @@ func allocate(t *testing.T, pool *pgxpool.Pool, user, account uuid.UUID, lines .
 		if err != nil || len(rows) != 1 {
 			t.Fatalf("lock account: %v", err)
 		}
-		return ledger.Allocate(context.Background(), q, user, demo, rows[0], lines, now)
+		_, err = ledger.Allocate(context.Background(), q, user, demo, rows[0], lines, now)
+		return err
 	})
 }
 

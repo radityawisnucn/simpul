@@ -17,12 +17,14 @@ type JournalService interface {
 	Adjust(ctx context.Context, userID uuid.UUID, key idempotency.Key, accountID uuid.UUID, in ledger.AdjustInput) (ledger.TransferResult, error)
 	Reverse(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID) (ledger.TransferResult, error)
 	Get(ctx context.Context, userID, id uuid.UUID) (ledger.JournalDetail, error)
-	SetNote(ctx context.Context, userID, id uuid.UUID, note *string) (ledger.JournalDetail, error)
+	Edit(ctx context.Context, userID, id uuid.UUID, in ledger.EditInput) (ledger.JournalDetail, error)
 	List(ctx context.Context, userID uuid.UUID, f ledger.HistoryFilter) (ledger.HistoryPage, error)
 	Income(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	Expense(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EntryInput) (ledger.Result, error)
 	EnvelopeTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.EnvelopeTransferInput) (ledger.TransferResult, error)
 	AccountTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.AccountTransferInput) (ledger.TransferResult, error)
+	LastAllocation(ctx context.Context, userID, accountID uuid.UUID) (ledger.LastAllocation, error)
+	AllocateJournal(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.AllocateInput) (ledger.JournalDetail, error)
 	FxTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in ledger.FxTransferInput) (ledger.TransferResult, error)
 }
 
@@ -99,19 +101,39 @@ func (s *server) GetJournal(ctx context.Context, req GetJournalRequestObject) (G
 	return GetJournal200JSONResponse{Body: toJournalDetail(d)}, nil
 }
 
+// rawUUID reads a nullable id sent as raw JSON, so an absent field (set false) differs from null (set, nil).
+func rawUUID(raw json.RawMessage, field string) (id *uuid.UUID, set bool, fe *auth.FieldError) {
+	if len(raw) == 0 {
+		return nil, false, nil
+	}
+	if err := json.Unmarshal(raw, &id); err != nil {
+		return nil, true, &auth.FieldError{Field: field, Code: "INVALID"}
+	}
+	return id, true, nil
+}
+
 func (s *server) UpdateJournal(ctx context.Context, req UpdateJournalRequestObject) (UpdateJournalResponseObject, error) {
-	var note *string
-	var code string
+	var in ledger.EditInput
+	var fields []auth.FieldError
+	var fe *auth.FieldError
+	in.CategoryID, in.SetCategory, fe = rawUUID(req.Body.CategoryId, "categoryId")
+	if fe != nil {
+		fields = append(fields, *fe)
+	}
 	switch raw := req.Body.Note; {
 	case len(raw) == 0: // absent, unlike null, changes nothing
-		code = "REQUIRED"
-	case json.Unmarshal(raw, &note) != nil:
-		code = "INVALID"
+		if !in.SetCategory {
+			fields = append(fields, auth.FieldError{Field: "note", Code: "REQUIRED"})
+		}
+	case json.Unmarshal(raw, &in.Note) != nil:
+		fields = append(fields, auth.FieldError{Field: "note", Code: "INVALID"})
+	default:
+		in.SetNote = true
 	}
-	if code != "" {
-		return nil, &auth.ValidationError{Fields: []auth.FieldError{{Field: "note", Code: code}}}
+	if len(fields) > 0 {
+		return nil, &auth.ValidationError{Fields: fields}
 	}
-	d, err := s.deps.Journals.SetNote(ctx, userIDFrom(ctx), req.Id, note)
+	d, err := s.deps.Journals.Edit(ctx, userIDFrom(ctx), req.Id, in)
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +142,7 @@ func (s *server) UpdateJournal(ctx context.Context, req UpdateJournalRequestObje
 
 func toJournalDetail(d ledger.JournalDetail) JournalDetail {
 	return JournalDetail{
-		Id: d.ID, Type: JournalDetailType(d.Type), OccurredAt: d.OccurredAt, Note: d.Note, FxRate: d.FxRate, Postings: toPostings(d.Postings),
+		Id: d.ID, Type: JournalDetailType(d.Type), OccurredAt: d.OccurredAt, Note: d.Note, CategoryId: d.CategoryID, RecurringItemId: d.RecurringItemID, FxRate: d.FxRate, Postings: toPostings(d.Postings),
 		CreatedAt: d.CreatedAt, ReversedAt: d.ReversedAt, ReversalOf: d.ReversalOf, ReversedBy: d.ReversedBy,
 		AmendsId: d.AmendsID, AmendedBy: d.AmendedBy,
 	}
@@ -144,11 +166,18 @@ func (s *server) AmendJournal(ctx context.Context, req AmendJournalRequestObject
 	if err != nil {
 		return nil, err
 	}
-	res, err := s.deps.Journals.Amend(ctx, userIDFrom(ctx), key, req.Id, ledger.AmendInput{
+	in := ledger.AmendInput{
 		AccountID: b.AccountId, EnvelopeID: b.EnvelopeId, FromAccountID: b.FromAccountId, FromEnvelopeID: b.FromEnvelopeId,
-		ToAccountID: b.ToAccountId, ToEnvelopeID: b.ToEnvelopeId, AmountMinor: b.AmountMinor, AmountInMinor: deref(b.AmountInMinor),
-		OccurredAt: b.OccurredAt, Note: b.Note,
-	})
+		ToAccountID: b.ToAccountId, ToEnvelopeID: b.ToEnvelopeId, AmountInMinor: deref(b.AmountInMinor), OccurredAt: b.OccurredAt, Note: b.Note,
+		CategoryID: b.CategoryId,
+	}
+	if b.AmountMinor != nil {
+		in.AmountMinor = *b.AmountMinor
+	}
+	if b.Lines != nil {
+		in.Lines = toAllocationLines(*b.Lines)
+	}
+	res, err := s.deps.Journals.Amend(ctx, userIDFrom(ctx), key, req.Id, in)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +207,7 @@ func (s *server) CreateIncome(ctx context.Context, req CreateIncomeRequestObject
 		return nil, err
 	}
 	res, err := s.deps.Journals.Income(ctx, userIDFrom(ctx), key,
-		ledger.EntryInput{AccountID: b.AccountId, AmountMinor: b.AmountMinor, OccurredAt: b.OccurredAt, Note: b.Note})
+		ledger.EntryInput{AccountID: b.AccountId, AmountMinor: b.AmountMinor, OccurredAt: b.OccurredAt, Note: b.Note, CategoryID: b.CategoryId})
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +221,7 @@ func (s *server) CreateExpense(ctx context.Context, req CreateExpenseRequestObje
 		return nil, err
 	}
 	res, err := s.deps.Journals.Expense(ctx, userIDFrom(ctx), key,
-		ledger.EntryInput{AccountID: b.AccountId, EnvelopeID: b.EnvelopeId, AmountMinor: b.AmountMinor, OccurredAt: b.OccurredAt, Note: b.Note})
+		ledger.EntryInput{AccountID: b.AccountId, EnvelopeID: b.EnvelopeId, AmountMinor: b.AmountMinor, OccurredAt: b.OccurredAt, Note: b.Note, CategoryID: b.CategoryId})
 	if err != nil {
 		return nil, err
 	}

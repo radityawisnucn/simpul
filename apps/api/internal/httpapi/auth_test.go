@@ -16,13 +16,16 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
+	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
 	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
 )
@@ -47,6 +50,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 	now := time.Now()
 	e := &authEnv{pool: pool, now: &now, mail: &fakeMailer{}}
 	clock := func() time.Time { return *e.now }
+	ledgerSvc := ledger.NewService(pool, clock)
 	e.tokens = auth.NewTokens([]byte("test-secret-test-secret-test-secret"), clock)
 	svc := auth.NewService(pool, e.tokens, clock).WithGoogle(fakeGoogle{"good": {Sub: "sub-1", Email: "g@mail.com", Name: "Gita"}}).WithMailer(e.mail)
 	accounts := account.NewService(pool).WithClock(clock)
@@ -56,11 +60,14 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 		Ready:        func(context.Context) error { return nil },
 		Auth:         svc,
 		Accounts:     accounts,
+		Cards:        card.NewService(pool, testCardCipher(t)),
 		Wealth:       wealth.NewService(pool, accounts, clock),
 		Catalog:      catalog.Source{},
+		Categories:   category.NewService(pool),
 		Envelopes:    envelope.NewService(pool, clock),
 		Fx:           fx.NewService(pool, nil, clock, slog.New(slog.NewJSONHandler(io.Discard, nil))),
-		Journals:     ledger.NewService(pool, clock),
+		Journals:     ledgerSvc,
+		Recurring:    recurring.NewService(pool, ledgerSvc, clock),
 		Onboarding:   onboarding.NewService(pool),
 		Tokens:       e.tokens,
 		Demo:         demo.NewService(pool, svc, clock),

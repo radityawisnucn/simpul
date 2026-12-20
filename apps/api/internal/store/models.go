@@ -69,23 +69,32 @@ type AuditLog struct {
 	CreatedAt time.Time
 }
 
+type Category struct {
+	ID   uuid.UUID
+	Code string
+	Type string
+	Icon string
+	Sort int16
+}
+
 type Envelope struct {
-	ID               uuid.UUID
-	UserID           uuid.UUID
-	Name             string
-	IsSystem         bool
-	Kind             *string
-	Icon             string
-	Color            string
-	BudgetPeriod     string
-	BudgetLimitMinor *int64
-	TargetMinor      *int64
-	TargetDate       pgtype.Date
-	SortOrder        int32
-	IsArchived       bool
-	Version          int64
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	ID                uuid.UUID
+	UserID            uuid.UUID
+	Name              string
+	IsSystem          bool
+	Kind              *string
+	Icon              string
+	Color             string
+	BudgetPeriod      string
+	BudgetLimitMinor  *int64
+	TargetMinor       *int64
+	TargetDate        pgtype.Date
+	SortOrder         int32
+	IsArchived        bool
+	Version           int64
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	DefaultCategoryID *uuid.UUID
 }
 
 type FxRate struct {
@@ -107,17 +116,35 @@ type IdempotencyKey struct {
 }
 
 type JournalEntry struct {
-	ID         uuid.UUID
-	UserID     uuid.UUID
-	Type       string
-	OccurredAt time.Time
-	Note       *string
-	Source     string
-	FxRate     pgtype.Numeric
-	ReversalOf *uuid.UUID
-	AmendsID   *uuid.UUID
-	ReversedAt *time.Time
-	CreatedAt  time.Time
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	Type            string
+	OccurredAt      time.Time
+	Note            *string
+	Source          string
+	FxRate          pgtype.Numeric
+	ReversalOf      *uuid.UUID
+	AmendsID        *uuid.UUID
+	ReversedAt      *time.Time
+	CreatedAt       time.Time
+	CategoryID      *uuid.UUID
+	RecurringItemID *uuid.UUID
+}
+
+type MemberCard struct {
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	Name            string
+	CardNumberEnc   []byte
+	CardNumberLast4 string
+	CodeFormat      string
+	Color           string
+	Note            *string
+	IsFavorite      bool
+	SortOrder       int32
+	DeletedAt       *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 }
 
 type PasswordResetOtp struct {
@@ -139,6 +166,26 @@ type Posting struct {
 	AmountMinor int64
 	Currency    string
 	OccurredAt  time.Time
+}
+
+type RecurringItem struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	Kind          string
+	Name          string
+	AmountMinor   int64
+	Currency      string
+	AccountID     uuid.UUID
+	EnvelopeID    *uuid.UUID
+	CategoryID    *uuid.UUID
+	Cycle         string
+	AnchorDate    pgtype.Date
+	NextDueDate   pgtype.Date
+	IsActive      bool
+	Note          *string
+	LastSettledAt *time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type RefreshToken struct {

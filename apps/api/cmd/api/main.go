@@ -18,7 +18,9 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
@@ -29,6 +31,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
+	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
 )
 
@@ -41,6 +44,10 @@ func main() {
 
 func run() error {
 	cfg, err := config.Load(os.Getenv)
+	if err != nil {
+		return err
+	}
+	cardCipher, err := card.NewCipher(cfg.CardEncKey)
 	if err != nil {
 		return err
 	}
@@ -104,12 +111,28 @@ func run() error {
 		platform.Every(jobCtx, 0, wait, log, "fx-sync", syncRates)
 	})
 
-	accounts := account.NewService(pool)
-	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Auth: authSvc, Accounts: accounts, Wealth: wealth.NewService(pool, accounts, time.Now), Catalog: catalog.Source{}, Envelopes: envelope.NewService(pool, time.Now), Fx: fxSvc, Journals: ledger.NewService(pool, time.Now), Onboarding: onboarding.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
+	ledgerSvc := ledger.NewService(pool, time.Now)
+	// One assignment per line so two branches adding a service do not touch the same line.
+	deps := httpapi.Deps{
+		Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping, CookieSecure: cfg.CookieSecure,
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
-	}))
+	}
+	accounts := account.NewService(pool)
+	deps.Accounts = accounts
+	deps.Auth = authSvc
+	deps.Cards = card.NewService(pool, cardCipher)
+	deps.Catalog = catalog.Source{}
+	deps.Categories = category.NewService(pool)
+	deps.Demo = demoSvc
+	deps.Envelopes = envelope.NewService(pool, time.Now)
+	deps.Fx = fxSvc
+	deps.Journals = ledgerSvc
+	deps.Onboarding = onboarding.NewService(pool)
+	deps.Recurring = recurring.NewService(pool, ledgerSvc, time.Now)
+	deps.Tokens = tokens
+	deps.Wealth = wealth.NewService(pool, accounts, time.Now)
+	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(deps))
 	errc := make(chan error, 1)
 	go func() {
 		log.Info("listening", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)

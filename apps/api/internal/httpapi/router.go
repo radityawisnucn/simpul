@@ -20,11 +20,14 @@ type Deps struct {
 	Ready        func(context.Context) error
 	Auth         AuthService
 	Accounts     AccountService
+	Cards        CardService
 	Catalog      CatalogSource
+	Categories   CategorySource
 	Envelopes    EnvelopeService
 	Fx           FxService
 	Journals     JournalService
 	Onboarding   OnboardingService
+	Recurring    RecurringService
 	Tokens       AccessTokens
 	Wealth       WealthService
 	Demo         DemoStarter

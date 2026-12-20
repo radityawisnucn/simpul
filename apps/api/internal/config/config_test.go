@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"encoding/base64"
 	"reflect"
 	"strings"
 	"testing"
@@ -8,9 +9,18 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
 )
 
+// env gives every test a valid CARD_ENC_KEY unless the map sets one (an empty value counts as set).
 func env(m map[string]string) func(string) string {
-	return func(k string) string { return m[k] }
+	return func(k string) string {
+		if v, ok := m[k]; ok || k != "CARD_ENC_KEY" {
+			return v
+		}
+		return cardKey32
+	}
 }
+
+// 32 bytes of 0x61, base64.
+const cardKey32 = "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE="
 
 func TestLoad_RequiresDatabaseURL(t *testing.T) {
 	_, err := config.Load(env(map[string]string{"JWT_SECRET": secret32}))
@@ -194,6 +204,31 @@ func TestLoad_RejectsMatchAllTrustedProxyCIDR(t *testing.T) {
 		_, err := config.Load(env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "TRUSTED_PROXY_CIDRS": cidr, "CLIENT_IP_HEADER": "X-Forwarded-For"}))
 		if err == nil || !strings.Contains(err.Error(), "TRUSTED_PROXY_CIDRS") {
 			t.Errorf("%s: want error mentioning TRUSTED_PROXY_CIDRS, got %v", cidr, err)
+		}
+	}
+}
+
+func TestLoad_CardEncKey(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32}
+	c, err := config.Load(env(base))
+	if err != nil || string(c.CardEncKey) != strings.Repeat("a", 32) {
+		t.Fatalf("valid key: %q, %v", c.CardEncKey, err)
+	}
+	for name, v := range map[string]string{
+		"empty":        "",
+		"not base64":   "not base64 at all!!",
+		"31 bytes":     base64.StdEncoding.EncodeToString([]byte(strings.Repeat("a", 31))),
+		"33 bytes":     base64.StdEncoding.EncodeToString([]byte(strings.Repeat("a", 33))),
+		"raw 32 chars": strings.Repeat("a", 32),
+	} {
+		m := map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "CARD_ENC_KEY": v}
+		_, err := config.Load(env(m))
+		if err == nil || !strings.Contains(err.Error(), "CARD_ENC_KEY") {
+			t.Errorf("%s: want CARD_ENC_KEY error, got %v", name, err)
+			continue
+		}
+		if v != "" && strings.Contains(err.Error(), v) {
+			t.Errorf("%s: error repeats the key value: %v", name, err)
 		}
 	}
 }

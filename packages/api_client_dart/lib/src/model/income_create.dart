@@ -14,6 +14,7 @@ part 'income_create.g.dart';
 /// * [accountId] 
 /// * [amountMinor] 
 /// * [occurredAt] - Between five years ago and five minutes from now.
+/// * [categoryId] - An INCOME category (BR-10).
 /// * [note] 
 @BuiltValue()
 abstract class IncomeCreate implements Built<IncomeCreate, IncomeCreateBuilder> {
@@ -26,6 +27,10 @@ abstract class IncomeCreate implements Built<IncomeCreate, IncomeCreateBuilder> 
   /// Between five years ago and five minutes from now.
   @BuiltValueField(wireName: r'occurredAt')
   DateTime get occurredAt;
+
+  /// An INCOME category (BR-10).
+  @BuiltValueField(wireName: r'categoryId')
+  String? get categoryId;
 
   @BuiltValueField(wireName: r'note')
   String? get note;
@@ -68,6 +73,13 @@ class _$IncomeCreateSerializer implements PrimitiveSerializer<IncomeCreate> {
       object.occurredAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.categoryId != null) {
+      yield r'categoryId';
+      yield serializers.serialize(
+        object.categoryId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     if (object.note != null) {
       yield r'note';
       yield serializers.serialize(
@@ -118,6 +130,14 @@ class _$IncomeCreateSerializer implements PrimitiveSerializer<IncomeCreate> {
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.occurredAt = valueDes;
+          break;
+        case r'categoryId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.categoryId = valueDes;
           break;
         case r'note':
           final valueDes = serializers.deserialize(

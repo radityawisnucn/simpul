@@ -12,6 +12,8 @@ class _$JournalAmend extends JournalAmend {
   @override
   final String? envelopeId;
   @override
+  final BuiltList<AllocationLine>? lines;
+  @override
   final String? fromAccountId;
   @override
   final String? fromEnvelopeId;
@@ -22,9 +24,11 @@ class _$JournalAmend extends JournalAmend {
   @override
   final int? amountInMinor;
   @override
-  final int amountMinor;
+  final int? amountMinor;
   @override
   final DateTime occurredAt;
+  @override
+  final String? categoryId;
   @override
   final String? note;
 
@@ -34,13 +38,15 @@ class _$JournalAmend extends JournalAmend {
   _$JournalAmend._(
       {this.accountId,
       this.envelopeId,
+      this.lines,
       this.fromAccountId,
       this.fromEnvelopeId,
       this.toAccountId,
       this.toEnvelopeId,
       this.amountInMinor,
-      required this.amountMinor,
+      this.amountMinor,
       required this.occurredAt,
+      this.categoryId,
       this.note})
       : super._();
   @override
@@ -56,6 +62,7 @@ class _$JournalAmend extends JournalAmend {
     return other is JournalAmend &&
         accountId == other.accountId &&
         envelopeId == other.envelopeId &&
+        lines == other.lines &&
         fromAccountId == other.fromAccountId &&
         fromEnvelopeId == other.fromEnvelopeId &&
         toAccountId == other.toAccountId &&
@@ -63,6 +70,7 @@ class _$JournalAmend extends JournalAmend {
         amountInMinor == other.amountInMinor &&
         amountMinor == other.amountMinor &&
         occurredAt == other.occurredAt &&
+        categoryId == other.categoryId &&
         note == other.note;
   }
 
@@ -71,6 +79,7 @@ class _$JournalAmend extends JournalAmend {
     var _$hash = 0;
     _$hash = $jc(_$hash, accountId.hashCode);
     _$hash = $jc(_$hash, envelopeId.hashCode);
+    _$hash = $jc(_$hash, lines.hashCode);
     _$hash = $jc(_$hash, fromAccountId.hashCode);
     _$hash = $jc(_$hash, fromEnvelopeId.hashCode);
     _$hash = $jc(_$hash, toAccountId.hashCode);
@@ -78,6 +87,7 @@ class _$JournalAmend extends JournalAmend {
     _$hash = $jc(_$hash, amountInMinor.hashCode);
     _$hash = $jc(_$hash, amountMinor.hashCode);
     _$hash = $jc(_$hash, occurredAt.hashCode);
+    _$hash = $jc(_$hash, categoryId.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -88,6 +98,7 @@ class _$JournalAmend extends JournalAmend {
     return (newBuiltValueToStringHelper(r'JournalAmend')
           ..add('accountId', accountId)
           ..add('envelopeId', envelopeId)
+          ..add('lines', lines)
           ..add('fromAccountId', fromAccountId)
           ..add('fromEnvelopeId', fromEnvelopeId)
           ..add('toAccountId', toAccountId)
@@ -95,6 +106,7 @@ class _$JournalAmend extends JournalAmend {
           ..add('amountInMinor', amountInMinor)
           ..add('amountMinor', amountMinor)
           ..add('occurredAt', occurredAt)
+          ..add('categoryId', categoryId)
           ..add('note', note))
         .toString();
   }
@@ -111,6 +123,11 @@ class JournalAmendBuilder
   String? _envelopeId;
   String? get envelopeId => _$this._envelopeId;
   set envelopeId(String? envelopeId) => _$this._envelopeId = envelopeId;
+
+  ListBuilder<AllocationLine>? _lines;
+  ListBuilder<AllocationLine> get lines =>
+      _$this._lines ??= ListBuilder<AllocationLine>();
+  set lines(ListBuilder<AllocationLine>? lines) => _$this._lines = lines;
 
   String? _fromAccountId;
   String? get fromAccountId => _$this._fromAccountId;
@@ -143,6 +160,10 @@ class JournalAmendBuilder
   DateTime? get occurredAt => _$this._occurredAt;
   set occurredAt(DateTime? occurredAt) => _$this._occurredAt = occurredAt;
 
+  String? _categoryId;
+  String? get categoryId => _$this._categoryId;
+  set categoryId(String? categoryId) => _$this._categoryId = categoryId;
+
   String? _note;
   String? get note => _$this._note;
   set note(String? note) => _$this._note = note;
@@ -156,6 +177,7 @@ class JournalAmendBuilder
     if ($v != null) {
       _accountId = $v.accountId;
       _envelopeId = $v.envelopeId;
+      _lines = $v.lines?.toBuilder();
       _fromAccountId = $v.fromAccountId;
       _fromEnvelopeId = $v.fromEnvelopeId;
       _toAccountId = $v.toAccountId;
@@ -163,6 +185,7 @@ class JournalAmendBuilder
       _amountInMinor = $v.amountInMinor;
       _amountMinor = $v.amountMinor;
       _occurredAt = $v.occurredAt;
+      _categoryId = $v.categoryId;
       _note = $v.note;
       _$v = null;
     }
@@ -183,21 +206,35 @@ class JournalAmendBuilder
   JournalAmend build() => _build();
 
   _$JournalAmend _build() {
-    final _$result = _$v ??
-        _$JournalAmend._(
-          accountId: accountId,
-          envelopeId: envelopeId,
-          fromAccountId: fromAccountId,
-          fromEnvelopeId: fromEnvelopeId,
-          toAccountId: toAccountId,
-          toEnvelopeId: toEnvelopeId,
-          amountInMinor: amountInMinor,
-          amountMinor: BuiltValueNullFieldError.checkNotNull(
-              amountMinor, r'JournalAmend', 'amountMinor'),
-          occurredAt: BuiltValueNullFieldError.checkNotNull(
-              occurredAt, r'JournalAmend', 'occurredAt'),
-          note: note,
-        );
+    _$JournalAmend _$result;
+    try {
+      _$result = _$v ??
+          _$JournalAmend._(
+            accountId: accountId,
+            envelopeId: envelopeId,
+            lines: _lines?.build(),
+            fromAccountId: fromAccountId,
+            fromEnvelopeId: fromEnvelopeId,
+            toAccountId: toAccountId,
+            toEnvelopeId: toEnvelopeId,
+            amountInMinor: amountInMinor,
+            amountMinor: amountMinor,
+            occurredAt: BuiltValueNullFieldError.checkNotNull(
+                occurredAt, r'JournalAmend', 'occurredAt'),
+            categoryId: categoryId,
+            note: note,
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'lines';
+        _lines?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'JournalAmend', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

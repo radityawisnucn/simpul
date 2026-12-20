@@ -315,7 +315,7 @@ func complete(ctx context.Context, q *store.Queries, userID uuid.UUID, p plan) (
 		for i, l := range p.lines[ref] {
 			lines[i] = ledger.AllocationLine{EnvelopeID: envIDs[l.EnvelopeRef], AmountMinor: l.AmountMinor}
 		}
-		if err := ledger.Allocate(ctx, q, userID, user.IsDemo, *acc, lines, at); err != nil {
+		if _, err := ledger.Allocate(ctx, q, userID, user.IsDemo, *acc, lines, at); err != nil {
 			return Result{}, err
 		}
 	}

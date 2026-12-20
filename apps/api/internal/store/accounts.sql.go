@@ -58,6 +58,39 @@ func (q *Queries) CountActiveAccounts(ctx context.Context, userID uuid.UUID) (in
 	return count, err
 }
 
+const getAccount = `-- name: GetAccount :one
+SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at FROM accounts WHERE user_id = $1 AND id = $2
+`
+
+type GetAccountParams struct {
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+func (q *Queries) GetAccount(ctx context.Context, arg GetAccountParams) (Account, error) {
+	row := q.db.QueryRow(ctx, getAccount, arg.UserID, arg.ID)
+	var i Account
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ParentAccountID,
+		&i.Name,
+		&i.Type,
+		&i.InstitutionCode,
+		&i.InstitutionName,
+		&i.Currency,
+		&i.IsBudgeted,
+		&i.BalanceMinor,
+		&i.Color,
+		&i.SortOrder,
+		&i.IsArchived,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertAccount = `-- name: InsertAccount :one
 INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
