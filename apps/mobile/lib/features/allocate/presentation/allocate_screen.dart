@@ -7,6 +7,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money/data/money_repository.dart';
+import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
@@ -150,17 +151,40 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
     final lines = form.lines;
     final request =
         '$accountId|${[for (final l in lines) '${l.budgetId}:${l.amountMinor}'].join(',')}';
-    final outcome = await post(
-      request,
-      null,
-      (repo, key, at) => repo.allocate(
-        accountId: accountId,
-        lines: lines,
-        idempotencyKey: key,
-        occurredAt: at,
-      ),
-    );
-    if (outcome == null) return;
+    if (serverMode) {
+      final outcome = await post(
+        request,
+        null,
+        (repo, key, at) => repo.allocate(
+          accountId: accountId,
+          lines: lines,
+          idempotencyKey: key,
+          occurredAt: at,
+        ),
+      );
+      if (outcome == null) return;
+    } else {
+      // The sample and a draft keep their money in memory: one move of Free
+      // Funds into the Budget per line.
+      final names = {for (final b in a.budgets) b.key: b.name};
+      for (final l in lines) {
+        ref
+            .read(journalProvider.notifier)
+            .add(
+              Entry(
+                from: (walletId: a.walletId, pocket: a.pocket, budget: null),
+                to: (
+                  walletId: a.walletId,
+                  pocket: a.pocket,
+                  budget: l.budgetId,
+                ),
+                amountMinor: l.amountMinor,
+                title: l10n.transferTitle(l10n.freeFunds, names[l.budgetId]!),
+                detail: l10n.transferNotSpent,
+              ),
+            );
+      }
+    }
     if (mounted) _close();
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.allocateSaved(money, lines.length))),
@@ -417,7 +441,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
             Semantics(
               identifier: SemanticsIds.allocateSaveButton,
               child: FilledButton(
-                onPressed: !form.canSave || sending || !server
+                onPressed: !form.canSave || sending
                     ? null
                     : () => _save(account, form, money(form.totalMinor)),
                 child: saveLabel(l10n.allocateSave),
