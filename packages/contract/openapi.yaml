@@ -29,8 +29,12 @@ tags:
     description: Giving Free Funds to Budgets
   - name: budget
     description: Figures of the current income period
+  - name: cards
+    description: Member cards (loyalty numbers shown as a code)
   - name: recurring
     description: Bills and expected income that repeat
+  - name: fx
+    description: Reference exchange rate
 paths:
   /health/live:
     get:
@@ -819,6 +823,132 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
 
+  /cards:
+    get:
+      tags: [cards]
+      operationId: listCards
+      summary: List the user's member cards, favorites first
+      description: >-
+        Order is favorites first, then `sortOrder`, then creation time. Every card carries its plaintext
+        `cardNumber`, because the app renders the code locally and caches the list for offline use (FR-CRD-02);
+        only the owner ever receives it.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Active cards
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberCardList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [cards]
+      operationId: createCard
+      summary: Add a member card
+      description: >-
+        The number is trimmed and checked per format (BR-40). The card goes last in the manual order.
+        409 LIMIT_REACHED at 50 active cards (25 for a demo user, BR-41).
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberCardCreate"
+      responses:
+        "201":
+          description: Card created
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberCard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /cards/{id}:
+    patch:
+      tags: [cards]
+      operationId: updateCard
+      summary: Update a member card
+      description: >-
+        Partial update, last write wins (cards carry no version). A new `cardNumber` or `codeFormat` is
+        checked against the other as stored (BR-40). `note` sent as an empty string clears it.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/CardId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberCardUpdate"
+      responses:
+        "200":
+          description: Updated card
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberCard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [cards]
+      operationId: deleteCard
+      summary: Delete a member card (soft delete)
+      description: A deleted card is gone from every endpoint and frees a slot of the limit; deleting it again is 404.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/CardId"
+      responses:
+        "204":
+          description: Deleted
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+
   /budget/current:
     get:
       tags: [budget]
@@ -1039,7 +1169,7 @@ paths:
       operationId: amendJournal
       summary: Edit a journal
       description: |
-        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
+        Reverses the journal (BR-06) and records the corrected one of the same type with `amendsId`, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER (plus amountInMinor) and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. `categoryId` is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. `Idempotency-Key` is required.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -1533,6 +1663,75 @@ paths:
           $ref: "#/components/responses/Problem"
         "428":
           $ref: "#/components/responses/Problem"
+  /transfers/fx:
+    post:
+      tags: [transfers]
+      operationId: createFxTransfer
+      summary: Move money between a USD and an IDR account
+      description: |
+        Moves money between two accounts of different currencies (FR-TRF-03). The client sends what leaves the source in its currency and what arrives in the target's; the implied rate (IDR per USD, ten decimals) is stored on the journal. `warnings` holds `FX_RATE_DEVIATION` when the implied rate is more than 5% from the reference rate of the day, and nothing when no reference rate exists (BR-33). The source account cannot go below zero. `Idempotency-Key` is required.
+        The money keeps no Budget on a side that is budgeted unless `fromEnvelopeId` or `toEnvelopeId` says so: it leaves from and lands in Free Funds. A tracking side takes no envelope.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FxTransferCreate"
+      responses:
+        "201":
+          description: Journal recorded
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /fx/latest:
+    get:
+      tags: [fx]
+      operationId: getFxLatest
+      summary: Latest USD to IDR reference rate
+      description: |
+        The newest stored rate (ECB via Frankfurter, FR-FX-02). `stale` is true when its rate date is more than four days old (FR-FX-03). 503 `FX_UNAVAILABLE` when no rate is stored yet.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Latest rate
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxLatest"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -1571,6 +1770,13 @@ components:
         type: string
         format: uuid
     EnvelopeId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CardId:
       name: id
       in: path
       required: true
@@ -1922,6 +2128,20 @@ components:
           description: One Money per currency, Wallets only.
           items:
             $ref: "#/components/schemas/Money"
+        grandTotal:
+          description: >-
+            Every Wallet in the user's base currency (FR-ACC-02): each Wallet converted and rounded with BR-28, then
+            summed (BR-32). Null when a conversion is needed and no reference rate exists; `fx` is then null too.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          nullable: true
+        fx:
+          description: The rate behind `grandTotal`. Null when no conversion was needed (one currency) or no rate exists.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/FxRef"
+          nullable: true
     AccountCreate:
       type: object
       required: [name]
@@ -2451,6 +2671,94 @@ components:
           x-go-type-import:
             path: encoding/json
           x-go-type-skip-optional-pointer: true
+    MemberCardFormat:
+      type: string
+      enum: [QR, CODE128, EAN13, CODE39]
+    MemberCard:
+      type: object
+      required: [id, name, cardNumber, cardNumberLast4, codeFormat, color, note, isFavorite, sortOrder, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 60
+        cardNumber:
+          type: string
+          maxLength: 64
+          description: Plaintext, owner only. Never logged.
+        cardNumberLast4:
+          type: string
+          maxLength: 4
+          description: The last four characters (the whole number when shorter), for masked display.
+        codeFormat:
+          $ref: "#/components/schemas/MemberCardFormat"
+        color:
+          type: string
+          description: "#RRGGBB"
+        note:
+          type: string
+          nullable: true
+          maxLength: 140
+        isFavorite:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    MemberCardList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberCard"
+    MemberCardCreate:
+      type: object
+      description: A missing codeFormat is QR.
+      required: [name, cardNumber]
+      properties:
+        name:
+          type: string
+        cardNumber:
+          type: string
+          description: >-
+            Trimmed, then 1 to 64 characters. EAN13 needs 13 digits with a valid check digit; CODE39 takes
+            A-Z, 0-9, space and - . $ / + %; QR and CODE128 take printable ASCII (BR-40).
+        codeFormat:
+          $ref: "#/components/schemas/MemberCardFormat"
+        color:
+          type: string
+          description: "#RRGGBB; #14160F when absent."
+        note:
+          type: string
+    MemberCardUpdate:
+      type: object
+      description: Partial update; every field is optional.
+      properties:
+        name:
+          type: string
+        cardNumber:
+          type: string
+        codeFormat:
+          $ref: "#/components/schemas/MemberCardFormat"
+        color:
+          type: string
+        note:
+          type: string
+          description: Empty string clears the note.
+        isFavorite:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
     AccountCell:
       type: object
       required: [envelopeId, balance]
@@ -2851,7 +3159,8 @@ components:
       description: >-
         The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and
         optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId,
-        toAccountId and optionally fromEnvelopeId and toEnvelopeId; ALLOCATION accountId and lines. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
+        toAccountId and optionally fromEnvelopeId and toEnvelopeId; FX_TRANSFER the same ids as ACCOUNT_TRANSFER plus amountInMinor, with amountMinor
+        as the amount that leaves the source; ALLOCATION accountId and lines. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
       required: [occurredAt]
       properties:
         accountId:
@@ -2877,6 +3186,12 @@ components:
         toEnvelopeId:
           type: string
           format: uuid
+        amountInMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+          description: "FX_TRANSFER only, the amount that arrives in the target, in the target's currency."
         amountMinor:
           type: integer
           format: int64
@@ -2908,6 +3223,85 @@ components:
         note:
           type: string
           maxLength: 140
+    FxRef:
+      type: object
+      required: [rate, rateDate, stale]
+      properties:
+        rate:
+          type: string
+          description: IDR per USD, a decimal string with at most ten decimals.
+          example: "16789.1234"
+        rateDate:
+          type: string
+          format: date
+        stale:
+          type: boolean
+          description: The rate date is more than four days old (FR-FX-03).
+    FxLatest:
+      type: object
+      required: [base, quote, rate, rateDate, source, fetchedAt, stale]
+      properties:
+        base:
+          type: string
+          enum: [USD]
+        quote:
+          type: string
+          enum: [IDR]
+        rate:
+          type: string
+          description: How many IDR one USD buys, a decimal string with at most ten decimals.
+          example: "16789.1234"
+        rateDate:
+          type: string
+          format: date
+        source:
+          type: string
+          example: frankfurter-ecb
+        fetchedAt:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+          description: The rate date is more than four days old (FR-FX-03).
+    FxTransferCreate:
+      type: object
+      required: [fromAccountId, toAccountId, amountOutMinor, amountInMinor, occurredAt]
+      properties:
+        fromAccountId:
+          type: string
+          format: uuid
+        fromEnvelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Budgeted source only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+        toAccountId:
+          type: string
+          format: uuid
+        toEnvelopeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Budgeted target only (400 ENVELOPE_NOT_ALLOWED on a tracking account); Free Funds when absent.
+        amountOutMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+          description: Leaves the source, in the source's currency.
+        amountInMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 999999999999
+          description: Arrives in the target, in the target's currency.
+        occurredAt:
+          type: string
+          format: date-time
+          description: Between five years ago and five minutes from now.
+        note:
+          type: string
+          maxLength: 140
     TransferResult:
       type: object
       required: [journal, balances, warnings]
@@ -2931,7 +3325,12 @@ components:
           type: array
           items:
             type: string
-            enum: [CELL_OVERSPENT]
+            enum: [CELL_OVERSPENT, FX_RATE_DEVIATION]
+        referenceRate:
+          type: string
+          nullable: true
+          description: FX transfer only. The reference rate (IDR per USD) the implied rate in `journal.fxRate` was judged against; null when none is stored (no warning is computed then, BR-33) and on other journals.
+          example: "16789.1234"
     JournalPosting:
       type: object
       required: [accountId, envelopeId, amountMinor, currency]
@@ -2965,6 +3364,11 @@ components:
         note:
           type: string
           nullable: true
+        fxRate:
+          type: string
+          nullable: true
+          description: Implied IDR per USD of an FX_TRANSFER, a decimal string; absent on every other type.
+          example: "16789.1234"
         postings:
           type: array
           items:
@@ -3073,6 +3477,11 @@ components:
           format: uuid
           nullable: true
           description: The recurring item this journal settled; null when it was never settled from one or the item was deleted.
+        fxRate:
+          type: string
+          nullable: true
+          description: Implied IDR per USD of an FX_TRANSFER, a decimal string; null on every other type.
+          example: "16789.1234"
         postings:
           type: array
           items:

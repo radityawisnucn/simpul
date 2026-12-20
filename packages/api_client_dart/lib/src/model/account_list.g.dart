@@ -11,11 +11,17 @@ class _$AccountList extends AccountList {
   final BuiltList<AccountGroup> groups;
   @override
   final BuiltList<Money> totals;
+  @override
+  final Money? grandTotal;
+  @override
+  final FxRef? fx;
 
   factory _$AccountList([void Function(AccountListBuilder)? updates]) =>
       (AccountListBuilder()..update(updates))._build();
 
-  _$AccountList._({required this.groups, required this.totals}) : super._();
+  _$AccountList._(
+      {required this.groups, required this.totals, this.grandTotal, this.fx})
+      : super._();
   @override
   AccountList rebuild(void Function(AccountListBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -28,7 +34,9 @@ class _$AccountList extends AccountList {
     if (identical(other, this)) return true;
     return other is AccountList &&
         groups == other.groups &&
-        totals == other.totals;
+        totals == other.totals &&
+        grandTotal == other.grandTotal &&
+        fx == other.fx;
   }
 
   @override
@@ -36,6 +44,8 @@ class _$AccountList extends AccountList {
     var _$hash = 0;
     _$hash = $jc(_$hash, groups.hashCode);
     _$hash = $jc(_$hash, totals.hashCode);
+    _$hash = $jc(_$hash, grandTotal.hashCode);
+    _$hash = $jc(_$hash, fx.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -44,7 +54,9 @@ class _$AccountList extends AccountList {
   String toString() {
     return (newBuiltValueToStringHelper(r'AccountList')
           ..add('groups', groups)
-          ..add('totals', totals))
+          ..add('totals', totals)
+          ..add('grandTotal', grandTotal)
+          ..add('fx', fx))
         .toString();
   }
 }
@@ -61,6 +73,14 @@ class AccountListBuilder implements Builder<AccountList, AccountListBuilder> {
   ListBuilder<Money> get totals => _$this._totals ??= ListBuilder<Money>();
   set totals(ListBuilder<Money>? totals) => _$this._totals = totals;
 
+  MoneyBuilder? _grandTotal;
+  MoneyBuilder get grandTotal => _$this._grandTotal ??= MoneyBuilder();
+  set grandTotal(MoneyBuilder? grandTotal) => _$this._grandTotal = grandTotal;
+
+  FxRefBuilder? _fx;
+  FxRefBuilder get fx => _$this._fx ??= FxRefBuilder();
+  set fx(FxRefBuilder? fx) => _$this._fx = fx;
+
   AccountListBuilder() {
     AccountList._defaults(this);
   }
@@ -70,6 +90,8 @@ class AccountListBuilder implements Builder<AccountList, AccountListBuilder> {
     if ($v != null) {
       _groups = $v.groups.toBuilder();
       _totals = $v.totals.toBuilder();
+      _grandTotal = $v.grandTotal?.toBuilder();
+      _fx = $v.fx?.toBuilder();
       _$v = null;
     }
     return this;
@@ -95,6 +117,8 @@ class AccountListBuilder implements Builder<AccountList, AccountListBuilder> {
           _$AccountList._(
             groups: groups.build(),
             totals: totals.build(),
+            grandTotal: _grandTotal?.build(),
+            fx: _fx?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -103,6 +127,10 @@ class AccountListBuilder implements Builder<AccountList, AccountListBuilder> {
         groups.build();
         _$failedField = 'totals';
         totals.build();
+        _$failedField = 'grandTotal';
+        _grandTotal?.build();
+        _$failedField = 'fx';
+        _fx?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'AccountList', _$failedField, e.toString());

@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net"
@@ -16,6 +17,8 @@ type Config struct {
 	LogLevel    string
 	AppOrigin   string
 	JWTSecret   []byte
+	// CardEncKey seals member card numbers (AES-256-GCM, FR-CRD-06); 32 bytes, given as base64.
+	CardEncKey []byte
 	// CookieSecure is false only for local, where the API is served over plain http.
 	CookieSecure bool
 	// GoogleClientIDs are the OAuth client IDs whose ID tokens are accepted (web, Android).
@@ -81,6 +84,11 @@ func Load(getenv func(string) string) (Config, error) {
 	default:
 		return Config{}, fmt.Errorf("config: APP_ENV must be local, staging or prod, got %q", c.AppEnv)
 	}
+	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(getenv("CARD_ENC_KEY")))
+	if err != nil || len(key) != 32 {
+		return Config{}, errors.New("config: CARD_ENC_KEY is required in every environment: 32 random bytes, base64 (openssl rand -base64 32)")
+	}
+	c.CardEncKey = key
 	if c.AppEnv != "local" && getenv("APP_ORIGIN") == "" {
 		return Config{}, errors.New("config: APP_ORIGIN is required outside local")
 	}

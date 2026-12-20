@@ -92,11 +92,16 @@ Class | Method | HTTP request | Description
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRefresh**](doc/AuthApi.md#postauthrefresh) | **POST** /auth/refresh | Rotate the refresh token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRegister**](doc/AuthApi.md#postauthregister) | **POST** /auth/register | Register with email and password
 [*BudgetApi*](doc/BudgetApi.md) | [**getCurrentBudget**](doc/BudgetApi.md#getcurrentbudget) | **GET** /budget/current | The current income period with every Budget
+[*CardsApi*](doc/CardsApi.md) | [**createCard**](doc/CardsApi.md#createcard) | **POST** /cards | Add a member card
+[*CardsApi*](doc/CardsApi.md) | [**deleteCard**](doc/CardsApi.md#deletecard) | **DELETE** /cards/{id} | Delete a member card (soft delete)
+[*CardsApi*](doc/CardsApi.md) | [**listCards**](doc/CardsApi.md#listcards) | **GET** /cards | List the user&#39;s member cards, favorites first
+[*CardsApi*](doc/CardsApi.md) | [**updateCard**](doc/CardsApi.md#updatecard) | **PATCH** /cards/{id} | Update a member card
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**archiveEnvelope**](doc/EnvelopesApi.md#archiveenvelope) | **POST** /envelopes/{id}/archive | Archive a Budget (every cell zero)
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**createEnvelope**](doc/EnvelopesApi.md#createenvelope) | **POST** /envelopes | Create a Budget
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**getEnvelope**](doc/EnvelopesApi.md#getenvelope) | **GET** /envelopes/{id} | One Budget with its cells
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**listEnvelopes**](doc/EnvelopesApi.md#listenvelopes) | **GET** /envelopes | List Budgets with their totals, Free Funds first
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**updateEnvelope**](doc/EnvelopesApi.md#updateenvelope) | **PATCH** /envelopes/{id} | Update a Budget
+[*FxApi*](doc/FxApi.md) | [**getFxLatest**](doc/FxApi.md#getfxlatest) | **GET** /fx/latest | Latest USD to IDR reference rate
 [*JournalsApi*](doc/JournalsApi.md) | [**amendJournal**](doc/JournalsApi.md#amendjournal) | **POST** /journals/{id}/amend | Edit a journal
 [*JournalsApi*](doc/JournalsApi.md) | [**createExpense**](doc/JournalsApi.md#createexpense) | **POST** /journals/expense | Record an expense
 [*JournalsApi*](doc/JournalsApi.md) | [**createIncome**](doc/JournalsApi.md#createincome) | **POST** /journals/income | Record income
@@ -115,6 +120,7 @@ Class | Method | HTTP request | Description
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
 [*TransfersApi*](doc/TransfersApi.md) | [**createAccountTransfer**](doc/TransfersApi.md#createaccounttransfer) | **POST** /transfers/account | Move money between two accounts
 [*TransfersApi*](doc/TransfersApi.md) | [**createEnvelopeTransfer**](doc/TransfersApi.md#createenvelopetransfer) | **POST** /transfers/envelope | Move money between two envelopes of one account
+[*TransfersApi*](doc/TransfersApi.md) | [**createFxTransfer**](doc/TransfersApi.md#createfxtransfer) | **POST** /transfers/fx | Move money between a USD and an IDR account
 
 
 ## Documentation For Models
@@ -153,6 +159,9 @@ Class | Method | HTTP request | Description
  - [EnvelopeUpdate](doc/EnvelopeUpdate.md)
  - [ExpenseCreate](doc/ExpenseCreate.md)
  - [FieldError](doc/FieldError.md)
+ - [FxLatest](doc/FxLatest.md)
+ - [FxRef](doc/FxRef.md)
+ - [FxTransferCreate](doc/FxTransferCreate.md)
  - [GoogleRequest](doc/GoogleRequest.md)
  - [HealthStatus](doc/HealthStatus.md)
  - [IncomeCreate](doc/IncomeCreate.md)
@@ -170,6 +179,11 @@ Class | Method | HTTP request | Description
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)
+ - [MemberCard](doc/MemberCard.md)
+ - [MemberCardCreate](doc/MemberCardCreate.md)
+ - [MemberCardFormat](doc/MemberCardFormat.md)
+ - [MemberCardList](doc/MemberCardList.md)
+ - [MemberCardUpdate](doc/MemberCardUpdate.md)
  - [Money](doc/Money.md)
  - [OnboardingAccount](doc/OnboardingAccount.md)
  - [OnboardingAllocation](doc/OnboardingAllocation.md)

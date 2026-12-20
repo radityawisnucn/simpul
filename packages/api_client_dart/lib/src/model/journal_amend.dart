@@ -10,7 +10,7 @@ import 'package:built_value/serializer.dart';
 
 part 'journal_amend.g.dart';
 
-/// The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId, toAccountId and optionally fromEnvelopeId and toEnvelopeId; ALLOCATION accountId and lines. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
+/// The corrected journal in full. The original's type decides the ids: INCOME takes accountId; EXPENSE accountId and optionally envelopeId; ENVELOPE_TRANSFER accountId, fromEnvelopeId and toEnvelopeId; ACCOUNT_TRANSFER fromAccountId, toAccountId and optionally fromEnvelopeId and toEnvelopeId; FX_TRANSFER the same ids as ACCOUNT_TRANSFER plus amountInMinor, with amountMinor as the amount that leaves the source; ALLOCATION accountId and lines. Another id answers 400 NOT_ALLOWED, a missing one REQUIRED.
 ///
 /// Properties:
 /// * [accountId] 
@@ -20,6 +20,7 @@ part 'journal_amend.g.dart';
 /// * [fromEnvelopeId] 
 /// * [toAccountId] 
 /// * [toEnvelopeId] 
+/// * [amountInMinor] - FX_TRANSFER only, the amount that arrives in the target, in the target's currency.
 /// * [amountMinor] 
 /// * [occurredAt] - Between five years ago and five minutes from now.
 /// * [categoryId] - INCOME or EXPENSE only (400 NOT_ALLOWED otherwise); absent or null keeps the category of the original.
@@ -47,6 +48,10 @@ abstract class JournalAmend implements Built<JournalAmend, JournalAmendBuilder> 
 
   @BuiltValueField(wireName: r'toEnvelopeId')
   String? get toEnvelopeId;
+
+  /// FX_TRANSFER only, the amount that arrives in the target, in the target's currency.
+  @BuiltValueField(wireName: r'amountInMinor')
+  int? get amountInMinor;
 
   @BuiltValueField(wireName: r'amountMinor')
   int? get amountMinor;
@@ -132,6 +137,13 @@ class _$JournalAmendSerializer implements PrimitiveSerializer<JournalAmend> {
       yield serializers.serialize(
         object.toEnvelopeId,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.amountInMinor != null) {
+      yield r'amountInMinor';
+      yield serializers.serialize(
+        object.amountInMinor,
+        specifiedType: const FullType(int),
       );
     }
     if (object.amountMinor != null) {
@@ -238,6 +250,14 @@ class _$JournalAmendSerializer implements PrimitiveSerializer<JournalAmend> {
           ) as String?;
           if (valueDes == null) continue;
           result.toEnvelopeId = valueDes;
+          break;
+        case r'amountInMinor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.amountInMinor = valueDes;
           break;
         case r'amountMinor':
           final valueDes = serializers.deserialize(

@@ -48,6 +48,9 @@ import 'package:simpul_api/src/model/envelope_transfer_create.dart';
 import 'package:simpul_api/src/model/envelope_update.dart';
 import 'package:simpul_api/src/model/expense_create.dart';
 import 'package:simpul_api/src/model/field_error.dart';
+import 'package:simpul_api/src/model/fx_latest.dart';
+import 'package:simpul_api/src/model/fx_ref.dart';
+import 'package:simpul_api/src/model/fx_transfer_create.dart';
 import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
 import 'package:simpul_api/src/model/income_create.dart';
@@ -65,6 +68,11 @@ import 'package:simpul_api/src/model/last_allocation.dart';
 import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
 import 'package:simpul_api/src/model/me_update.dart';
+import 'package:simpul_api/src/model/member_card.dart';
+import 'package:simpul_api/src/model/member_card_create.dart';
+import 'package:simpul_api/src/model/member_card_format.dart';
+import 'package:simpul_api/src/model/member_card_list.dart';
+import 'package:simpul_api/src/model/member_card_update.dart';
 import 'package:simpul_api/src/model/money.dart';
 import 'package:simpul_api/src/model/onboarding_account.dart';
 import 'package:simpul_api/src/model/onboarding_allocation.dart';
@@ -129,6 +137,9 @@ part 'serializers.g.dart';
   EnvelopeUpdate,
   ExpenseCreate,
   FieldError,
+  FxLatest,
+  FxRef,
+  FxTransferCreate,
   GoogleRequest,
   HealthStatus,
   IncomeCreate,
@@ -146,6 +157,11 @@ part 'serializers.g.dart';
   LoginRequest,
   Me,
   MeUpdate,
+  MemberCard,
+  MemberCardCreate,
+  MemberCardFormat,
+  MemberCardList,
+  MemberCardUpdate,
   Money,
   OnboardingAccount,
   OnboardingAllocation,
@@ -197,6 +213,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AllocationShortfall)]),
         () => ListBuilder<AllocationShortfall>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(MemberCard)]),
+        () => ListBuilder<MemberCard>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EnvelopeCell)]),

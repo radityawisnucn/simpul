@@ -29,6 +29,9 @@ const (
 	// WarningCellOverspent is returned when an expense leaves its cell below zero (TXN-02).
 	WarningCellOverspent = "CELL_OVERSPENT"
 
+	// WarningFxRateDeviation is returned when an FX transfer's implied rate is more than 5% off the reference (BR-33).
+	WarningFxRateDeviation = "FX_RATE_DEVIATION"
+
 	maxNoteLen = 140
 )
 
@@ -66,6 +69,7 @@ type Journal struct {
 	Type       string
 	OccurredAt time.Time
 	Note       *string
+	FxRate     *string // implied IDR per USD, FX_TRANSFER only
 	Postings   []Posting
 }
 

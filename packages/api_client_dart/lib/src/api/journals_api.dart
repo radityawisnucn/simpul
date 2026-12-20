@@ -29,7 +29,7 @@ class JournalsApi {
   const JournalsApi(this._dio, this._serializers);
 
   /// Edit a journal
-  /// Reverses the journal (BR-06) and records the corrected one of the same type with &#x60;amendsId&#x60;, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. &#x60;categoryId&#x60; is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. &#x60;Idempotency-Key&#x60; is required. 
+  /// Reverses the journal (BR-06) and records the corrected one of the same type with &#x60;amendsId&#x60;, in one transaction. The body replaces the journal in full. For INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER (plus amountInMinor) and ALLOCATION (accountId and lines, no amountMinor); other types answer 409 NOT_REVERSIBLE. &#x60;categoryId&#x60; is for INCOME and EXPENSE and replaces the category of the original; without it the new journal keeps that one. Balances are checked on the net result. &#x60;Idempotency-Key&#x60; is required. 
   ///
   /// Parameters:
   /// * [id] 

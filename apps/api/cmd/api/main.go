@@ -18,11 +18,13 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
 	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
+	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
@@ -41,6 +43,10 @@ func main() {
 
 func run() error {
 	cfg, err := config.Load(os.Getenv)
+	if err != nil {
+		return err
+	}
+	cardCipher, err := card.NewCipher(cfg.CardEncKey)
 	if err != nil {
 		return err
 	}
@@ -98,12 +104,32 @@ func run() error {
 		})
 	})
 
+	fxSvc := fx.NewService(pool, fx.NewClient(&http.Client{Timeout: fxTimeout}, fx.DefaultBaseURL), time.Now, log)
+	jobs.Go(func() {
+		syncRates, wait := fxSvc.Job()
+		platform.Every(jobCtx, 0, wait, log, "fx-sync", syncRates)
+	})
+
 	ledgerSvc := ledger.NewService(pool, time.Now)
-	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(httpapi.Deps{Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping,
-		Auth: authSvc, Accounts: account.NewService(pool), Catalog: catalog.Source{}, Categories: category.NewService(pool), Envelopes: envelope.NewService(pool, time.Now), Journals: ledgerSvc, Recurring: recurring.NewService(pool, ledgerSvc, time.Now), Onboarding: onboarding.NewService(pool), Tokens: tokens, Demo: demoSvc, CookieSecure: cfg.CookieSecure,
+	// One assignment per line so two branches adding a service do not touch the same line.
+	deps := httpapi.Deps{
+		Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping, CookieSecure: cfg.CookieSecure,
 		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
 		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
-	}))
+	}
+	deps.Accounts = account.NewService(pool)
+	deps.Auth = authSvc
+	deps.Cards = card.NewService(pool, cardCipher)
+	deps.Catalog = catalog.Source{}
+	deps.Categories = category.NewService(pool)
+	deps.Demo = demoSvc
+	deps.Envelopes = envelope.NewService(pool, time.Now)
+	deps.Fx = fxSvc
+	deps.Journals = ledgerSvc
+	deps.Onboarding = onboarding.NewService(pool)
+	deps.Recurring = recurring.NewService(pool, ledgerSvc, time.Now)
+	deps.Tokens = tokens
+	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(deps))
 	errc := make(chan error, 1)
 	go func() {
 		log.Info("listening", "addr", cfg.HTTPAddr, "env", cfg.AppEnv)
@@ -135,6 +161,9 @@ const (
 	purgeInterval = 55 * time.Minute
 	purgeJitter   = 5 * time.Minute
 )
+
+// fxTimeout bounds each call to the rate provider, so a hung one cannot stall the sync job.
+const fxTimeout = 15 * time.Second
 
 const googleCertsURL = "https://www.googleapis.com/oauth2/v3/certs"
 

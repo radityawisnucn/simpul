@@ -21,7 +21,7 @@ type Shortfall struct {
 
 // Shortfalls suggests per Budget what the account's cell lacks (FR-TRF-08): remaining (BR-25) less the cell
 // for a limit, or the BR-29 contribution for a target date. Nothing is capped by Free Funds.
-// shortcut: the SAVINGS figure is not netted by money set aside this period (D-79).
+// shortcut: the SAVINGS figure is not netted by money set aside this period (D-85).
 func (s *Service) Shortfalls(ctx context.Context, userID, accountID uuid.UUID) ([]Shortfall, error) {
 	a, err := store.New(s.pool).GetAccount(ctx, store.GetAccountParams{UserID: userID, ID: accountID})
 	if errors.Is(err, pgx.ErrNoRows) {

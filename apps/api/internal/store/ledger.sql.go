@@ -157,8 +157,8 @@ func (q *Queries) GetLastAllocation(ctx context.Context, arg GetLastAllocationPa
 }
 
 const insertJournal = `-- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric)
 RETURNING id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at, category_id, recurring_item_id
 `
 
@@ -171,6 +171,7 @@ type InsertJournalParams struct {
 	AmendsID        *uuid.UUID
 	CategoryID      *uuid.UUID
 	RecurringItemID *uuid.UUID
+	FxRate          *string
 }
 
 func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (JournalEntry, error) {
@@ -183,6 +184,7 @@ func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (J
 		arg.AmendsID,
 		arg.CategoryID,
 		arg.RecurringItemID,
+		arg.FxRate,
 	)
 	var i JournalEntry
 	err := row.Scan(

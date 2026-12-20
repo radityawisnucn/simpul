@@ -44,7 +44,7 @@
 
 ### Task 4: GET /allocations/last and /allocations/shortfalls
 - `GET /allocations/last?accountId=`: lines of the newest non-reversed ALLOCATION on that account (amend chain: newest), `{journalId, occurredAt, lines[]}`, or `{lines: []}`.
-- `GET /allocations/shortfalls?accountId=` (FR-TRF-08): per active Budget, `suggestedMinor = max(remaining - held, 0)` for Budgets with a limit (`remaining` = limit - spent in the BR-23 to 25 window, `held` = that Budget's cell on this account; as built, see D-79), or `requiredPerPeriodMinor` (BR-29, not netted) for SAVINGS with target date; reduce nothing, cap nothing: the client compares with Free Funds. Default (record in spec 18): a Budget already at or above its figure is omitted; overspent cells are not covered.
+- `GET /allocations/shortfalls?accountId=` (FR-TRF-08): per active Budget, `suggestedMinor = max(remaining - held, 0)` for Budgets with a limit (`remaining` = limit - spent in the BR-23 to 25 window, `held` = that Budget's cell on this account; as built, see D-85), or `requiredPerPeriodMinor` (BR-29, not netted) for SAVINGS with target date; reduce nothing, cap nothing: the client compares with Free Funds. Default (record in spec 18): a Budget already at or above its figure is omitted; overspent cells are not covered.
 - Reuse `internal/budget` and `envelope.Current`; no new period math.
 - Tests: last with amend chain and void; shortfalls with limit, over limit, SAVINGS target, none.
 - [ ] tests, [ ] contract + generate, [ ] code, [ ] commit.
