@@ -60,6 +60,10 @@ func TestOnboardedRoutes_FromContract(t *testing.T) {
 		"GET " + basePath + "/accounts/:id",
 		"PATCH " + basePath + "/accounts/:id",
 		"POST " + basePath + "/accounts/:id/archive",
+		"GET " + basePath + "/cards",
+		"POST " + basePath + "/cards",
+		"PATCH " + basePath + "/cards/:id",
+		"DELETE " + basePath + "/cards/:id",
 	} {
 		if !routes[k] {
 			t.Errorf("%q is not marked x-requires-onboarded: %v", k, routes)

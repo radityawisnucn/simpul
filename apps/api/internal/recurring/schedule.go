@@ -24,7 +24,7 @@ func (c Cycle) Valid() bool {
 }
 
 // maxOccurrences caps Occurrences. An anchor is at most 366 days back at create (53 weekly occurrences), so it
-// is reached only by an item left unsettled for about 19 years; D-80 accepts the silent cut there.
+// is reached only by an item left unsettled for about 19 years; D-86 accepts the silent cut there.
 const maxOccurrences = 1000
 
 // NextDue is the n-th due date: the anchor advanced by n cycles (BR-36). Monthly cycles clamp to the last day

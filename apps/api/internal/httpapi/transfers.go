@@ -10,8 +10,9 @@ import (
 // toTransferResult always emits accounts, cells and warnings as arrays, never null.
 func toTransferResult(r ledger.TransferResult) TransferResult {
 	out := TransferResult{
-		Journal:  toJournalResult(ledger.Result{Journal: r.Journal}).Journal,
-		Warnings: make([]TransferResultWarnings, len(r.Warnings)),
+		Journal:       toJournalResult(ledger.Result{Journal: r.Journal}).Journal,
+		Warnings:      make([]TransferResultWarnings, len(r.Warnings)),
+		ReferenceRate: r.ReferenceRate,
 	}
 	out.Balances.Accounts = make([]AccountBalance, len(r.Accounts))
 	for i, a := range r.Accounts {
@@ -58,4 +59,21 @@ func (s *server) CreateAccountTransfer(ctx context.Context, req CreateAccountTra
 		return nil, err
 	}
 	return CreateAccountTransfer201JSONResponse{Body: toTransferResult(res)}, nil
+}
+
+func (s *server) CreateFxTransfer(ctx context.Context, req CreateFxTransferRequestObject) (CreateFxTransferResponseObject, error) {
+	b := req.Body
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/transfers/fx", b)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.deps.Journals.FxTransfer(ctx, userIDFrom(ctx), key, ledger.FxTransferInput{
+		FromAccountID: b.FromAccountId, FromEnvelopeID: b.FromEnvelopeId,
+		ToAccountID: b.ToAccountId, ToEnvelopeID: b.ToEnvelopeId,
+		AmountOutMinor: b.AmountOutMinor, AmountInMinor: b.AmountInMinor, OccurredAt: b.OccurredAt, Note: b.Note,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return CreateFxTransfer201JSONResponse{Body: toTransferResult(res)}, nil
 }

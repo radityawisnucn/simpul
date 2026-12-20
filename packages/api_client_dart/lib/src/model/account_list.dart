@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:simpul_api/src/model/account_group.dart';
+import 'package:simpul_api/src/model/fx_ref.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:simpul_api/src/model/money.dart';
 import 'package:built_value/built_value.dart';
@@ -16,6 +17,8 @@ part 'account_list.g.dart';
 /// Properties:
 /// * [groups] 
 /// * [totals] - One Money per currency, Wallets only.
+/// * [grandTotal] - Every Wallet in the user's base currency (FR-ACC-02): each Wallet converted and rounded with BR-28, then summed (BR-32). Null when a conversion is needed and no reference rate exists; `fx` is then null too.
+/// * [fx] - The rate behind `grandTotal`. Null when no conversion was needed (one currency) or no rate exists.
 @BuiltValue()
 abstract class AccountList implements Built<AccountList, AccountListBuilder> {
   @BuiltValueField(wireName: r'groups')
@@ -24,6 +27,14 @@ abstract class AccountList implements Built<AccountList, AccountListBuilder> {
   /// One Money per currency, Wallets only.
   @BuiltValueField(wireName: r'totals')
   BuiltList<Money> get totals;
+
+  /// Every Wallet in the user's base currency (FR-ACC-02): each Wallet converted and rounded with BR-28, then summed (BR-32). Null when a conversion is needed and no reference rate exists; `fx` is then null too.
+  @BuiltValueField(wireName: r'grandTotal')
+  Money? get grandTotal;
+
+  /// The rate behind `grandTotal`. Null when no conversion was needed (one currency) or no rate exists.
+  @BuiltValueField(wireName: r'fx')
+  FxRef? get fx;
 
   AccountList._();
 
@@ -58,6 +69,20 @@ class _$AccountListSerializer implements PrimitiveSerializer<AccountList> {
       object.totals,
       specifiedType: const FullType(BuiltList, [FullType(Money)]),
     );
+    if (object.grandTotal != null) {
+      yield r'grandTotal';
+      yield serializers.serialize(
+        object.grandTotal,
+        specifiedType: const FullType.nullable(Money),
+      );
+    }
+    if (object.fx != null) {
+      yield r'fx';
+      yield serializers.serialize(
+        object.fx,
+        specifiedType: const FullType.nullable(FxRef),
+      );
+    }
   }
 
   @override
@@ -94,6 +119,22 @@ class _$AccountListSerializer implements PrimitiveSerializer<AccountList> {
             specifiedType: const FullType(BuiltList, [FullType(Money)]),
           ) as BuiltList<Money>;
           result.totals.replace(valueDes);
+          break;
+        case r'grandTotal':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(Money),
+          ) as Money?;
+          if (valueDes == null) continue;
+          result.grandTotal.replace(valueDes);
+          break;
+        case r'fx':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(FxRef),
+          ) as FxRef?;
+          if (valueDes == null) continue;
+          result.fx.replace(valueDes);
           break;
         default:
           unhandled.add(key);

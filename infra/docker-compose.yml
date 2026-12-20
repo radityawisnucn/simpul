@@ -34,6 +34,7 @@ services:
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5050}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in infra/.env}
+      CARD_ENC_KEY: ${CARD_ENC_KEY:?set CARD_ENC_KEY in infra/.env}
       GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}

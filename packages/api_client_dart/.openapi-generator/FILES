@@ -7,7 +7,9 @@ lib/src/api/accounts_api.dart
 lib/src/api/allocations_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/budget_api.dart
+lib/src/api/cards_api.dart
 lib/src/api/envelopes_api.dart
+lib/src/api/fx_api.dart
 lib/src/api/journals_api.dart
 lib/src/api/onboarding_api.dart
 lib/src/api/recurring_api.dart
@@ -56,6 +58,9 @@ lib/src/model/envelope_transfer_create.dart
 lib/src/model/envelope_update.dart
 lib/src/model/expense_create.dart
 lib/src/model/field_error.dart
+lib/src/model/fx_latest.dart
+lib/src/model/fx_ref.dart
+lib/src/model/fx_transfer_create.dart
 lib/src/model/google_request.dart
 lib/src/model/health_status.dart
 lib/src/model/income_create.dart
@@ -73,6 +78,11 @@ lib/src/model/last_allocation.dart
 lib/src/model/login_request.dart
 lib/src/model/me.dart
 lib/src/model/me_update.dart
+lib/src/model/member_card.dart
+lib/src/model/member_card_create.dart
+lib/src/model/member_card_format.dart
+lib/src/model/member_card_list.dart
+lib/src/model/member_card_update.dart
 lib/src/model/money.dart
 lib/src/model/onboarding_account.dart
 lib/src/model/onboarding_allocation.dart
