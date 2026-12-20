@@ -93,6 +93,15 @@ final moneyLoadProvider = Provider<AsyncValue<MoneyView>>((ref) {
       : ref.watch(serverMoneyProvider(user));
 });
 
+/// The money loaded but the history never did: the lists would say there is
+/// nothing, so the shell shows its reload banner. Its retry reloads both.
+final historyFailedProvider = Provider<bool>((ref) {
+  final user = ref.watch(serverUserProvider);
+  if (user == null) return false;
+  final history = ref.watch(serverActivityProvider(user));
+  return history.hasError && !history.hasValue;
+});
+
 /// The one place the money screens read from. The sample and a draft in
 /// setup fold the in-memory journal; server data never does, or a recorded
 /// move would count twice once the server has it.

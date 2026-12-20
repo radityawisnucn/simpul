@@ -25,7 +25,7 @@ class FakeMoneyRepository implements MoneyRepository {
 
   /// What [history] answers; the server's journals as rows, oldest first.
   List<ActivityRecord> activity = const [];
-  var historyLoads = 0;
+  Object? historyError;
 
   final calls = <JournalCall>[];
   Object? journalError;
@@ -42,7 +42,7 @@ class FakeMoneyRepository implements MoneyRepository {
 
   @override
   Future<List<ActivityRecord>> history(MoneyView view) async {
-    historyLoads++;
+    if (historyError case final e?) throw e;
     return activity;
   }
 

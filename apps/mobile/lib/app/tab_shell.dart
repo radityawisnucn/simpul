@@ -64,7 +64,8 @@ class TabShell extends ConsumerWidget {
         ? shell.currentIndex + 1
         : shell.currentIndex;
 
-    final stale = load.hasValue && load.hasError;
+    final stale =
+        load.hasValue && (load.hasError || ref.watch(historyFailedProvider));
     final body = load.hasValue
         // One tree with or without the banner, so the tabs keep their state.
         ? Column(
