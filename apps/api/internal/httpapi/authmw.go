@@ -56,12 +56,14 @@ func bearerRoutesOf(spec *openapi3.T) map[string]bool {
 }
 
 // requireUser answers 401 UNAUTHENTICATED on bearer routes without a valid access token.
+// Every bearer response, the 401 included, is marked no-store (spec 11.4).
 func requireUser(tokens AccessTokens) MiddlewareFunc {
 	routes := bearerRoutes()
 	return func(c *gin.Context) {
 		if !routes[c.Request.Method+" "+c.FullPath()] {
 			return
 		}
+		c.Header("Cache-Control", "no-store")
 		raw, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
 		if !ok || raw == "" {
 			abortUnauthenticated(c)
