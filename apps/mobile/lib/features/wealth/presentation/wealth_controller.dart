@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api_error.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view_provider.dart';
+import '../data/sample_wealth_repository.dart';
+import '../data/wealth_repository.dart';
 import '../domain/asset.dart';
 
 /// Today, replaceable in tests.
@@ -9,70 +12,132 @@ final wealthClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
 
-/// The data of mockups S50 and S55, for a demo.
-final sampleAssets = [
-  Asset(
-    id: 'stock',
-    name: 'Bank Central Asia',
-    symbol: 'BBCA',
-    klass: AssetClass.stock,
-    // 2 lot of 100 shares.
-    quantityMilli: 200000,
-    avgPriceMinor: 9400,
-    currentPriceMinor: 9700,
-    priceDate: DateTime(2026, 12, 7),
-  ),
-  Asset(
-    id: 'gold',
-    name: 'Emas',
-    klass: AssetClass.gold,
-    quantityMilli: 5000,
-    avgPriceMinor: 1365000,
-    currentPriceMinor: 1450000,
-    priceDate: DateTime(2026, 12, 1),
-  ),
-  Asset(
-    id: 'deposit',
-    name: 'Deposito Jago',
-    klass: AssetClass.deposit,
-    quantityMilli: 1000,
-    avgPriceMinor: 7050000,
-    currentPriceMinor: 7050000,
-    priceDate: DateTime(2026, 12, 1),
-    rateBp: 400,
-    maturesOn: DateTime(2027, 3, 12),
-  ),
-];
+/// Wealth has data to read: an onboarded user on the server, or a demo on
+/// sample data. Signed out, or still in setup, there is nothing to ask for.
+final wealthEnabledProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(serverUserProvider) != null || ref.watch(sampleDataProvider),
+);
 
-/// Holdings kept in memory until the wealth endpoint exists (TKT-20): a demo
-/// on sample data sees the sample, everyone else starts empty. Another user
-/// starts over.
-class AssetsController extends Notifier<List<Asset>> {
-  var _seq = 0;
+/// A demo on sample data holds its assets in memory and never calls the
+/// server (D-75); everyone else goes to the API.
+final wealthRepositoryProvider = Provider<WealthRepository>((ref) {
+  if (!ref.watch(sampleDataProvider)) {
+    return ref.watch(wealthApiRepositoryProvider);
+  }
+  return SampleWealthRepository(
+    seed: sampleAssets,
+    rate: FxRate(idrPerUsd: 16250, asOf: DateTime(2026, 12, 7)),
+    now: ref.read(wealthClockProvider),
+    wallets: () {
+      final view = ref.read(moneyViewProvider);
+      return (currency: view.currency, totalMinor: view.totalMinor);
+    },
+  );
+});
 
+/// Failures that say the asset on screen is not what the server holds.
+const _gone = {'VERSION_CONFLICT', 'ARCHIVED', 'NOT_FOUND'};
+
+/// The user's active assets. Mutations throw the repository's `DioException`
+/// for the form to read; on a conflict the list reloads first.
+class AssetsController extends AsyncNotifier<List<Asset>> {
   @override
-  List<Asset> build() {
+  Future<List<Asset>> build() async {
+    // Another user starts over.
     ref.watch(sessionControllerProvider.select((s) => s.value?.id));
-    _seq = 0;
-    return ref.watch(sampleDataProvider) ? sampleAssets : const [];
+    if (!ref.watch(wealthEnabledProvider)) return const [];
+    return ref.watch(wealthRepositoryProvider).list();
   }
 
-  String newId() => 'asset-${_seq++}';
+  WealthRepository get _repo => ref.read(wealthRepositoryProvider);
 
-  void add(Asset asset) => state = [...state, asset];
+  /// Runs [call]; a conflict, an archived or a missing asset reloads the list.
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } catch (e) {
+      if (_gone.contains(problemCode(e))) ref.invalidateSelf();
+      rethrow;
+    }
+  }
+
+  void _set(List<Asset> assets) {
+    state = AsyncData(assets);
+    ref.invalidate(wealthSummaryProvider);
+  }
+
+  Future<Asset> create(AssetInput input) => _guard(() async {
+    final made = await _repo.create(input);
+    // A list that was loading while this saved may already hold it.
+    _set([
+      for (final a in state.value ?? const <Asset>[])
+        if (a.id != made.id) a,
+      made,
+    ]);
+    return made;
+  });
+
+  Future<Asset> edit(Asset asset, AssetPatch patch) => _guard(() async {
+    final saved = await _repo.update(asset.id, asset.version, patch);
+    _set([
+      for (final a in state.value ?? const <Asset>[])
+        if (a.id == saved.id) saved else a,
+    ]);
+    return saved;
+  });
+
+  Future<void> archive(Asset asset) => _guard(() async {
+    await _repo.archive(asset.id);
+    _set([
+      for (final a in state.value ?? const <Asset>[])
+        if (a.id != asset.id) a,
+    ]);
+  });
 }
 
-final assetsProvider = NotifierProvider<AssetsController, List<Asset>>(
+final assetsProvider = AsyncNotifierProvider<AssetsController, List<Asset>>(
   AssetsController.new,
+  // The screens offer a retry; no silent retries behind it.
+  retry: (_, _) => null,
 );
 
-final wealthSummaryProvider = Provider<WealthSummary>(
-  (ref) => wealthOf(ref.watch(moneyViewProvider), ref.watch(assetsProvider)),
+/// What the user picked on the toggle; null shows the base currency.
+class DisplayCurrency extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+    return null;
+  }
+
+  void pick(String? currency) => state = currency;
+}
+
+final displayCurrencyProvider = NotifierProvider<DisplayCurrency, String?>(
+  DisplayCurrency.new,
 );
 
-/// The reference rate. Until the rates endpoint exists only a demo has one.
-final fxRateProvider = Provider<FxRate?>(
-  (ref) => ref.watch(sampleDataProvider)
-      ? FxRate(idrPerUsd: 16250, asOf: DateTime(2026, 12, 7))
-      : null,
+/// The currency the figures are shown in.
+final shownCurrencyProvider = Provider<String>(
+  (ref) =>
+      ref.watch(displayCurrencyProvider) ??
+      ref.watch(moneyViewProvider.select((v) => v.currency)),
 );
+
+/// Net worth and the converted figures in one currency. A change in the
+/// Wallets' money or in the assets reloads it.
+final wealthSummaryProvider = FutureProvider.autoDispose
+    .family<WealthSummary, String>((ref, currency) async {
+      ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+      ref.watch(moneyViewProvider);
+      if (!ref.watch(wealthEnabledProvider)) {
+        return WealthSummary(
+          currency: currency,
+          accountsMinor: 0,
+          investmentsMinor: 0,
+          debtsMinor: 0,
+          netMinor: 0,
+        );
+      }
+      return ref.watch(wealthRepositoryProvider).summary(currency);
+    }, retry: (_, _) => null);
