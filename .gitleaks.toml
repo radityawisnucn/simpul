@@ -10,4 +10,6 @@ paths = [
   '''(^|/)\.env\.example$''',
   '''(^|/)infra/test/smoke\.env$''',
   '''_test\.go$''',
+  # oapi-codegen embeds the gzipped OpenAPI spec as base64 chunks; the contract itself stays scanned.
+  '''(^|/)apps/api/internal/httpapi/api\.gen\.go$''',
 ]
