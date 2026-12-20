@@ -75,9 +75,16 @@ class ApiMoneyRepository implements MoneyRepository {
   Future<MoneyView> load() async {
     // Future.wait rethrows the first DioException as it is; a record's
     // `.wait` would wrap it.
-    final [accounts, envelopes] = await Future.wait<Response<Object?>>([
+    final [
+      accounts,
+      envelopes,
+      current,
+      summary,
+    ] = await Future.wait<Response<Object?>>([
       _accounts.listAccounts(),
       _api.getEnvelopesApi().listEnvelopes(),
+      _api.getBudgetApi().getCurrentBudget(),
+      _api.getReportsApi().getReportSummary(),
     ]);
     final list = accounts.data! as AccountList;
 
@@ -102,6 +109,8 @@ class ApiMoneyRepository implements MoneyRepository {
       accounts: list,
       envelopes: envelopes.data! as EnvelopeList,
       cells: cells,
+      current: current.data! as CurrentBudget,
+      summary: summary.data! as ReportSummary,
     );
   }
 

@@ -34,9 +34,17 @@ Map<String, Object?> _journalResult(List<String> warnings) => {
   'warnings': warnings,
 };
 
+/// The two period reads `load` makes next to the lists.
+FakeReply? _period(String path) => switch (path) {
+  '/budget/current' => FakeReply(200, currentBudgetJson()),
+  '/reports/summary' => FakeReply(200, reportSummaryJson()),
+  _ => null,
+};
+
 void main() {
   test('load reads the lists and one Wallet for its cells', () async {
     final (repo, adapter) = _repo((r) async {
+      if (_period(r.path) case final reply?) return reply;
       switch (r.path) {
         case '/accounts':
           return FakeReply(
@@ -97,20 +105,64 @@ void main() {
 
   test('load of no Wallets is an empty view', () async {
     final (repo, _) = _repo(
-      (r) async => r.path == '/accounts'
-          ? FakeReply(200, accountListJson([]))
-          : FakeReply(
-              200,
-              envelopeListJson([
-                envelopeJson('ff', 'Dana Bebas', system: true),
-              ]),
-            ),
+      (r) async =>
+          _period(r.path) ??
+          (r.path == '/accounts'
+              ? FakeReply(200, accountListJson([]))
+              : FakeReply(
+                  200,
+                  envelopeListJson([
+                    envelopeJson('ff', 'Dana Bebas', system: true),
+                  ]),
+                )),
     );
 
     final view = await repo.load();
 
     expect(view.wallets, isEmpty);
     expect(view.totalMinor, 0);
+  });
+
+  test('load reads the period figures', () async {
+    final (repo, adapter) = _repo(
+      (r) async =>
+          _period(r.path) ??
+          (r.path == '/accounts'
+              ? FakeReply(200, accountListJson([]))
+              : FakeReply(
+                  200,
+                  envelopeListJson([
+                    envelopeJson('ff', 'Dana Bebas', system: true),
+                  ]),
+                )),
+    );
+
+    final view = await repo.load();
+
+    expect(adapter.to('/budget/current'), hasLength(1));
+    expect(adapter.to('/reports/summary'), hasLength(1));
+    expect(view.safePerDayMinor, 118000);
+    expect(view.spentMinor, 5230000);
+    expect(view.incomeMinor, 8500000);
+    expect(view.plannedIncomeMinor, 10000000);
+  });
+
+  test('load fails when the report fails', () async {
+    final (repo, _) = _repo(
+      (r) async => r.path == '/reports/summary'
+          ? FakeReply.problem(503, 'UNAVAILABLE')
+          : _period(r.path) ??
+                (r.path == '/accounts'
+                    ? FakeReply(200, accountListJson([]))
+                    : FakeReply(
+                        200,
+                        envelopeListJson([
+                          envelopeJson('ff', 'Dana Bebas', system: true),
+                        ]),
+                      )),
+    );
+
+    await expectLater(repo.load(), throwsA(isA<DioException>()));
   });
 
   test('a failed call surfaces the problem code', () async {
