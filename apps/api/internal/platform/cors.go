@@ -14,7 +14,7 @@ func CORS(origin string, allowLocal bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Vary on every response, so caches never reuse a response across origins.
 		c.Writer.Header().Add("Vary", "Origin")
-		if o := c.GetHeader("Origin"); o != origin && !(allowLocal && isLocalhostOrigin(o)) {
+		if o := c.GetHeader("Origin"); o != origin && (!allowLocal || !isLocalhostOrigin(o)) {
 			c.Next()
 			return
 		}
