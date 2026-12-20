@@ -50,31 +50,11 @@ List<TransactionView> sessionTransactions(
   ];
 }
 
-/// The rows Home, Activity and a Budget show: what the server accepted this
-/// session in server mode (D-75 decision 5), the in-memory list otherwise.
-List<TransactionView> transactionsOf(WidgetRef ref, AppLocalizations l10n) =>
-    ref.watch(serverUserProvider) == null
-    ? ref.watch(moneyViewProvider).transactions
-    : sessionTransactions(ref.watch(sessionActivityProvider), l10n);
-
-/// Home's Spent and Income in server mode, until the budget engine
-/// (TKT-14): this session's expenses and incomes in [currency]; transfers
-/// move money without spending or earning it (D-75 decision 7).
-({int spentMinor, int incomeMinor}) sessionFlows(
-  List<ActivityRecord> records,
-  String currency,
-) {
-  var spent = 0;
-  var income = 0;
-  for (final r in records.where((r) => r.currency == currency)) {
-    switch (r.kind) {
-      case ActivityKind.expense:
-        spent += r.amountMinor;
-      case ActivityKind.income:
-        income += r.amountMinor;
-      case ActivityKind.transferBudgets || ActivityKind.transferAccounts:
-        break;
-    }
-  }
-  return (spentMinor: spent, incomeMinor: income);
+/// The rows Home, Activity and a Budget show: the server's journals in
+/// server mode, the in-memory list otherwise.
+List<TransactionView> transactionsOf(WidgetRef ref, AppLocalizations l10n) {
+  final view = ref.watch(moneyViewProvider);
+  return ref.watch(serverUserProvider) == null
+      ? view.transactions
+      : sessionTransactions(view.activity, l10n);
 }

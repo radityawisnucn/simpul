@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/presentation/session_controller.dart';
 import '../money/data/money_repository.dart';
 import '../setup/presentation/setup_controller.dart';
+import 'activity_record.dart';
 import 'journal.dart';
 import 'money_view.dart';
+
+export 'activity_record.dart';
 
 /// True after a demo user picked the sample data; another user starts over.
 class SampleData extends Notifier<bool> {
@@ -32,40 +35,9 @@ class Journal extends Notifier<List<Entry>> {
 
 final journalProvider = NotifierProvider<Journal, List<Entry>>(Journal.new);
 
-enum ActivityKind { expense, income, transferBudgets, transferAccounts }
-
-/// One side of a recorded move: where, and the names it had then. A null
-/// [budget] is Dana Bebas on a [budgeted] account.
-typedef ActivitySide = ({
-  Place place,
-  String account,
-  String? budget,
-  bool budgeted,
-});
-
-/// A move the server accepted, kept for display only (D-75 decision 5). It
-/// holds no localized text, so a language switch relabels it.
-class ActivityRecord {
-  const ActivityRecord({
-    required this.kind,
-    this.from,
-    this.to,
-    required this.amountMinor,
-    required this.currency,
-    required this.occurredAt,
-    this.note,
-  });
-
-  final ActivityKind kind;
-  final ActivitySide? from;
-  final ActivitySide? to;
-  final int amountMinor;
-  final String currency;
-  final DateTime occurredAt;
-  final String? note;
-}
-
-/// What the server accepted since sign-in, until history exists (TKT-13).
+/// What the server accepted since sign-in: the Add screen reads its last
+/// record to preselect a place, and the tour counts it. The lists read
+/// the server's `MoneyView.activity`.
 class SessionActivity extends Notifier<List<ActivityRecord>> {
   @override
   List<ActivityRecord> build() {

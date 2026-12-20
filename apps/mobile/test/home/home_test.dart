@@ -26,7 +26,7 @@ Future<void> _home(WidgetTester tester, [MoneyView? view]) => pumpApp(
     if (view != null) ...[
       moneyViewProvider.overrideWithValue(view),
       // An injected view is not the server's: its transactions show, as in
-      // the sample (server mode lists only this session's activity).
+      // the sample (server mode lists the journals of the server).
       serverUserProvider.overrideWithValue(null),
     ],
   ],

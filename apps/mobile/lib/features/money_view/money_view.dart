@@ -3,6 +3,7 @@
 library;
 
 import '../setup/domain/setup_draft.dart';
+import 'activity_record.dart';
 
 class BudgetView {
   const BudgetView({
@@ -143,6 +144,7 @@ class MoneyView {
     this.plannedIncomeMinor = 0,
     this.safePerDayMinor,
     this.transactions = const [],
+    this.activity = const [],
     this.sample = false,
   });
 
@@ -170,6 +172,10 @@ class MoneyView {
   /// From the server (BR-46); null hides the line.
   final int? safePerDayMinor;
   final List<TransactionView> transactions;
+
+  /// The server's newest journals, oldest first; the sample and a draft keep
+  /// their rows in [transactions].
+  final List<ActivityRecord> activity;
   final bool sample;
 
   int get totalMinor => wallets
@@ -184,6 +190,7 @@ class MoneyView {
     int? incomeMinor,
     bool dropSafePerDay = false,
     List<TransactionView>? transactions,
+    List<ActivityRecord>? activity,
   }) => MoneyView(
     currency: currency,
     wallets: wallets ?? this.wallets,
@@ -195,6 +202,7 @@ class MoneyView {
     plannedIncomeMinor: plannedIncomeMinor,
     safePerDayMinor: dropSafePerDay ? null : safePerDayMinor,
     transactions: transactions ?? this.transactions,
+    activity: activity ?? this.activity,
     sample: sample,
   );
 
