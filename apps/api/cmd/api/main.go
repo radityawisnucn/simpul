@@ -106,7 +106,24 @@ func run() error {
 	})
 
 	jobs.Go(func() {
-		platform.Every(jobCtx, reconcileInterval, jitter, log, "reconcile", func(ctx context.Context) error {
+		platform.Every(jobCtx, purgeInterval, jitter, log, "otp-purge", func(ctx context.Context) error {
+			n, err := authSvc.PurgeResetOTPs(ctx)
+			if err == nil {
+				log.Info("otp purge", "deleted", n)
+			}
+			return err
+		})
+	})
+	jobs.Go(func() {
+		platform.Every(jobCtx, dailyInterval, jitter, log, "retention-purge", func(ctx context.Context) error {
+			tokens, errTokens := authSvc.PurgeRefreshTokens(ctx)
+			audit, errAudit := authSvc.PurgeAudit(ctx)
+			log.Info("retention purge", "refreshTokens", tokens, "audit", audit)
+			return errors.Join(errTokens, errAudit)
+		})
+	})
+	jobs.Go(func() {
+		platform.Every(jobCtx, dailyInterval, jitter, log, "reconcile", func(ctx context.Context) error {
 			return ledger.LogReconcile(ctx, pool, log)
 		})
 	})
@@ -174,8 +191,9 @@ const (
 	purgeJitter   = 5 * time.Minute
 )
 
-// reconcileInterval is the gap between daily reconciliation runs (FR-SYS-06); the first run is at startup.
-const reconcileInterval = 24 * time.Hour
+// dailyInterval is the gap between runs of the daily jobs (spec 8.6 retention, FR-SYS-06 reconciliation);
+// the first run is at startup.
+const dailyInterval = 24 * time.Hour
 
 // fxTimeout bounds each call to the rate provider, so a hung one cannot stall the sync job.
 const fxTimeout = 15 * time.Second

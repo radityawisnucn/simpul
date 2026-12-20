@@ -7,9 +7,22 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const deleteOldAudit = `-- name: DeleteOldAudit :execrows
+DELETE FROM audit_log WHERE created_at < $1
+`
+
+func (q *Queries) DeleteOldAudit(ctx context.Context, createdAt time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldAudit, createdAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
 
 const insertAudit = `-- name: InsertAudit :exec
 INSERT INTO audit_log (user_id, action, entity, entity_id, meta, request_id)

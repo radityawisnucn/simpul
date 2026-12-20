@@ -120,7 +120,7 @@ Ditunda dengan sengaja:
 | Free Funds untuk user demo baru | TKT-09 | Tabel amplop belum ada (`shortcut:` di `demo.StartDemo`) |
 | Limiter di Redis atau DB untuk lebih dari satu instance API (kunci IPv6 per /64 sudah ada sejak TKT-24) | sebelum ada instance kedua | Satu proses API di homelab sudah cukup untuk beta |
 | `platform.Every`: log error shutdown dan alasan kegagalan di log (panic sudah dipulihkan sejak TKT-10) | keputusan owner | Tes `ErrorIsLoggedNotFatal` sengaja menjaga detail error keluar dari log (data pengguna) |
-| Job bersih-bersih lain di spec 8.6 (OTP, refresh token, audit log) | Keputusan owner (D-87 butir 14); tanpa migrasi, satu job harian | Kunci idempotency sudah dibersihkan per jam sejak TKT-10 |
+| ~~Job bersih-bersih lain di spec 8.6 (OTP, refresh token, audit log)~~ | Selesai di TKT-24 (D-87 butir 14) | Job `otp-purge` per jam, `retention-purge` harian |
 
 ## TKT-08: yang harus kamu jalankan sendiri, dan yang ditunda
 
@@ -332,6 +332,7 @@ Branch `tkt-24-hardening` (dari `origin/main`), **belum ada PR** (menunggu TKT-2
 Review baris demi baris:
 
 - `apps/api/internal/httpapi/ratelimit.go`: rute mana yang dihitung (D-87 butir 1 dan 2) dan urutan middleware di `router.go` (limit per user berjalan setelah `requireUser`).
+- `apps/api/internal/auth/purge.go` dan tiga query `Delete*` baru: umur yang dihapus (OTP 24 jam setelah kedaluwarsa, refresh token 7 hari setelah kedaluwarsa atau dicabut, audit 180 hari). Ini penghapusan data pengguna, jadi cek batasnya.
 - `apps/api/internal/httpapi/authmw.go`, `requireAdmin`, dan `ledger.LogReconcile`: peran ADMIN hanya dari database; drift dicatat error, bukan error job.
 - `apps/api/internal/platform/cors.go`, `isLocalhostOrigin`: pencocokan ketat supaya `http://localhost.evil.com` tidak lolos.
 - `apps/mobile/web/_headers`: CSP. Build web wajib memakai `--no-web-resources-cdn` (sudah di `mobile.yml` dan `CLAUDE.md`). Diperiksa di browser pane terhadap build rilis: splash tampil, satu-satunya pelanggaran adalah API default `http://localhost:8080`, yang memang bukan host produksi. Jalur Google sign-in mengikuti panduan CSP Google dan belum dicoba tanpa client id; header di Cloudflare Pages baru bisa dicek di TKT-02D.
@@ -343,7 +344,7 @@ Yang perlu kamu jalankan sendiri di Mac:
 - Admin pertama: `UPDATE users SET role = 'ADMIN' WHERE email = '...';`, lalu `POST /api/v1/admin/reconcile` dengan token user itu. Runbook: `docs/runbooks/reconciliation-drift.md`.
 - Sebelum PR dibuka: `make sync-main`, lalu `make lint test`, dan tulis `D-87` serta "tanpa migrasi" di deskripsi PR.
 
-Ditunda: limiter bersama untuk lebih dari satu instance, job bersih-bersih OTP, refresh token dan audit log (D-87 butir 5 dan 14), sisi mobile untuk 429 (pesan "terlalu banyak percobaan"), CSP untuk host API (hanya JSON).
+Ditunda: limiter bersama untuk lebih dari satu instance (D-87 butir 5), sisi mobile untuk 429 (pesan "terlalu banyak percobaan"), CSP untuk host API (hanya JSON).
 
 ## Lingkungan lokal (Mac owner)
 
