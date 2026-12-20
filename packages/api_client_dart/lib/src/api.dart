@@ -21,6 +21,7 @@ import 'package:simpul_api/src/api/onboarding_api.dart';
 import 'package:simpul_api/src/api/recurring_api.dart';
 import 'package:simpul_api/src/api/system_api.dart';
 import 'package:simpul_api/src/api/transfers_api.dart';
+import 'package:simpul_api/src/api/wealth_api.dart';
 
 class SimpulApi {
   static const String basePath = r'/api/v1';
@@ -186,5 +187,11 @@ class SimpulApi {
   /// by doing that all interceptors will not be executed
   TransfersApi getTransfersApi() {
     return TransfersApi(dio, serializers);
+  }
+
+  /// Get WealthApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  WealthApi getWealthApi() {
+    return WealthApi(dio, serializers);
   }
 }

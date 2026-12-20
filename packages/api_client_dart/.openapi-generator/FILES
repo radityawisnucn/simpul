@@ -15,6 +15,7 @@ lib/src/api/onboarding_api.dart
 lib/src/api/recurring_api.dart
 lib/src/api/system_api.dart
 lib/src/api/transfers_api.dart
+lib/src/api/wealth_api.dart
 lib/src/api_util.dart
 lib/src/auth/api_key_auth.dart
 lib/src/auth/auth.dart
@@ -36,6 +37,12 @@ lib/src/model/allocation_create.dart
 lib/src/model/allocation_line.dart
 lib/src/model/allocation_shortfall.dart
 lib/src/model/allocation_shortfalls.dart
+lib/src/model/asset.dart
+lib/src/model/asset_class.dart
+lib/src/model/asset_create.dart
+lib/src/model/asset_group.dart
+lib/src/model/asset_list.dart
+lib/src/model/asset_update.dart
 lib/src/model/budget_envelope.dart
 lib/src/model/budget_period.dart
 lib/src/model/budget_projection.dart
@@ -108,5 +115,10 @@ lib/src/model/register_request.dart
 lib/src/model/session.dart
 lib/src/model/transfer_result.dart
 lib/src/model/transfer_result_balances.dart
+lib/src/model/wealth_allocation.dart
+lib/src/model/wealth_asset.dart
+lib/src/model/wealth_fx.dart
+lib/src/model/wealth_pnl.dart
+lib/src/model/wealth_summary.dart
 lib/src/serializers.dart
 pubspec.yaml

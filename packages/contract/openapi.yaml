@@ -35,6 +35,8 @@ tags:
     description: Bills and expected income that repeat
   - name: fx
     description: Reference exchange rate
+  - name: wealth
+    description: Assets, debts and the wealth summary
 paths:
   /health/live:
     get:
@@ -1732,6 +1734,189 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+  /assets:
+    get:
+      tags: [wealth]
+      operationId: listAssets
+      summary: List assets grouped by class (FR-WLT-04)
+      description: |
+        Classes come in a fixed order (STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT), assets oldest first.
+        `value`, `cost` and `unrealizedPnl` are in the asset's quote currency (BR-30); `cost`, `unrealizedPnl` and
+        `unrealizedPnlPct` are null without `avgBuyPrice`. Stocks are in shares; the UI shows lots as shares / 100.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: assetClass
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AssetClass"
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Assets by class
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [wealth]
+      operationId: createAsset
+      summary: Create an asset or a debt (FR-WLT-01)
+      description: |
+        Quantity and prices are decimal strings: quantity up to 16 integer and 8 decimal digits and above 0, prices up
+        to 16 integer and 4 decimal digits. DEPOSIT and DEBT take quantity 1 (left out means 1); `maturityDate` and
+        `interestRatePct` (0 to 100, 3 decimals) are for DEPOSIT and DEBT only. Value and cost must stay below
+        999,999,999,999 minor units. 409 LIMIT_REACHED at 100 active assets (50 for a demo user, BR-41).
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetCreate"
+      responses:
+        "201":
+          description: Asset created
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /assets/{id}:
+    patch:
+      tags: [wealth]
+      operationId: updateAsset
+      summary: Update an asset
+      description: |
+        Stale `version` answers 409 VERSION_CONFLICT; an archived asset 409 ARCHIVED. Class and quote currency are
+        immutable. An empty string clears `symbol`, `avgBuyPrice`, `interestRatePct` and `note`; `maturityDate`
+        can be changed but not cleared. A new `currentPrice` moves `priceUpdatedAt` (FR-WLT-06).
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/AssetId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetUpdate"
+      responses:
+        "200":
+          description: Updated asset
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /assets/{id}/archive:
+    post:
+      tags: [wealth]
+      operationId: archiveAsset
+      summary: Archive an asset
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "204":
+          description: Archived
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /wealth/summary:
+    get:
+      tags: [wealth]
+      operationId: getWealthSummary
+      summary: Total investments, debts, net worth, allocation and unrealized PnL (FR-WLT-03, BR-32)
+      description: |
+        Every figure is in `displayCurrency` (default: the user's base currency). Each account balance and each
+        asset is converted with BR-28 and rounded on its own, then summed. `fx` states the rate used: its date,
+        when it was last stored and whether it is stale (older than 4 days); it is null when nothing needed a rate.
+        503 FX_UNAVAILABLE when a conversion is needed and no rate is stored. Debts carry no PnL.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: displayCurrency
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Currency"
+      responses:
+        "200":
+          description: Wealth summary
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WealthSummary"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -1756,6 +1941,13 @@ components:
         type: string
         enum: [web, android]
     AccountId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AssetId:
       name: id
       in: path
       required: true
@@ -3237,6 +3429,269 @@ components:
         stale:
           type: boolean
           description: The rate date is more than four days old (FR-FX-03).
+    AssetClass:
+      type: string
+      enum: [STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT]
+    Asset:
+      type: object
+      required: [id, assetClass, name, symbol, quantity, avgBuyPrice, currentPrice, quoteCurrency, maturityDate,
+        interestRatePct, note, priceUpdatedAt, isArchived, version, createdAt, value, cost, unrealizedPnl, unrealizedPnlPct]
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetClass:
+          $ref: "#/components/schemas/AssetClass"
+        name:
+          type: string
+        symbol:
+          type: string
+          nullable: true
+        quantity:
+          type: string
+          description: Decimal string. Stocks are in shares (1 lot = 100 shares, shown in the UI only).
+          example: "250"
+        avgBuyPrice:
+          type: string
+          nullable: true
+          description: Price per unit in the quote currency; null when unknown, which makes cost and PnL null.
+        currentPrice:
+          type: string
+          description: Price per unit in the quote currency, entered by hand (FR-WLT-06).
+        quoteCurrency:
+          $ref: "#/components/schemas/Currency"
+        maturityDate:
+          type: string
+          format: date
+          nullable: true
+        interestRatePct:
+          type: string
+          nullable: true
+          description: Percent per year, information only.
+        note:
+          type: string
+          nullable: true
+        priceUpdatedAt:
+          type: string
+          format: date-time
+        isArchived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        value:
+          description: round_half_even(quantity x currentPrice x 10^e) in the quote currency (BR-30).
+          allOf:
+            - $ref: "#/components/schemas/Money"
+        cost:
+          description: The same with avgBuyPrice. Null without it.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          nullable: true
+        unrealizedPnl:
+          description: value minus cost, in the quote currency. Null without avgBuyPrice.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          nullable: true
+        unrealizedPnlPct:
+          type: string
+          nullable: true
+          description: PnL / cost in percent with one decimal ("12.8"). Null without avgBuyPrice or when cost is 0.
+    AssetGroup:
+      type: object
+      required: [assetClass, assets]
+      properties:
+        assetClass:
+          $ref: "#/components/schemas/AssetClass"
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Asset"
+    AssetList:
+      type: object
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetGroup"
+    AssetCreate:
+      type: object
+      required: [assetClass, name, currentPrice, quoteCurrency]
+      properties:
+        assetClass:
+          $ref: "#/components/schemas/AssetClass"
+        name:
+          type: string
+          maxLength: 60
+        symbol:
+          type: string
+          maxLength: 20
+        quantity:
+          type: string
+          description: Required except for DEPOSIT and DEBT, which take 1.
+          example: "250"
+        avgBuyPrice:
+          type: string
+        currentPrice:
+          type: string
+        quoteCurrency:
+          $ref: "#/components/schemas/Currency"
+        maturityDate:
+          type: string
+          format: date
+        interestRatePct:
+          type: string
+        note:
+          type: string
+          maxLength: 140
+    AssetUpdate:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          format: int64
+          x-go-type: "*int64" # pointer so the handler can tell an absent version from 0
+        name:
+          type: string
+          maxLength: 60
+        symbol:
+          type: string
+          description: Empty string clears it.
+        quantity:
+          type: string
+        avgBuyPrice:
+          type: string
+          description: Empty string clears it.
+        currentPrice:
+          type: string
+        maturityDate:
+          type: string
+          format: date
+        interestRatePct:
+          type: string
+          description: Empty string clears it.
+        note:
+          type: string
+          description: Empty string clears it.
+    WealthAllocation:
+      type: object
+      required: [assetClass, value, sharePct]
+      properties:
+        assetClass:
+          $ref: "#/components/schemas/AssetClass"
+        value:
+          $ref: "#/components/schemas/Money"
+        sharePct:
+          type: string
+          description: Share of the total investments with one decimal ("33.3").
+    WealthPnl:
+      type: object
+      required: [amount, pct]
+      properties:
+        amount:
+          $ref: "#/components/schemas/Money"
+        pct:
+          type: string
+          nullable: true
+          description: Over the converted cost of the assets counted, one decimal. Null when that cost is 0.
+    WealthAsset:
+      type: object
+      required: [id, assetClass, name, symbol, quoteCurrency, value, unrealizedPnl, unrealizedPnlPct]
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetClass:
+          $ref: "#/components/schemas/AssetClass"
+        name:
+          type: string
+        symbol:
+          type: string
+          nullable: true
+        quoteCurrency:
+          $ref: "#/components/schemas/Currency"
+        value:
+          description: In the display currency.
+          allOf:
+            - $ref: "#/components/schemas/Money"
+        unrealizedPnl:
+          description: In the display currency. Null for a debt and without avgBuyPrice.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          nullable: true
+        unrealizedPnlPct:
+          type: string
+          nullable: true
+    WealthFx:
+      type: object
+      required: [rate, rateDate, rateFetchedAt, stale]
+      properties:
+        rate:
+          type: string
+          description: IDR per USD, a decimal string with at most ten decimals.
+          example: "18447.5"
+        rateDate:
+          type: string
+          format: date
+          description: The date of the reference rate the converted figures used.
+        rateFetchedAt:
+          type: string
+          format: date-time
+          description: When that rate was last stored.
+        stale:
+          type: boolean
+          description: The rate date is more than four days old (FR-FX-03).
+    WealthSummary:
+      type: object
+      required: [displayCurrency, accountsTotal, totalInvestments, debts, netWorth, allocation, unrealizedPnl, assets, fx]
+      properties:
+        displayCurrency:
+          $ref: "#/components/schemas/Currency"
+        accountsTotal:
+          description: Active Wallets (a Wallet with Pockets counts its Pockets once), each converted then summed.
+          allOf:
+            - $ref: "#/components/schemas/Money"
+        totalInvestments:
+          description: Every asset except DEBT.
+          allOf:
+            - $ref: "#/components/schemas/Money"
+        debts:
+          description: DEBT assets, as a positive amount that net worth subtracts.
+          allOf:
+            - $ref: "#/components/schemas/Money"
+        netWorth:
+          description: accountsTotal + totalInvestments - debts (BR-32).
+          allOf:
+            - $ref: "#/components/schemas/Money"
+        allocation:
+          type: array
+          description: Per class of the non-debt assets, in class order; classes without assets are left out.
+          items:
+            $ref: "#/components/schemas/WealthAllocation"
+        unrealizedPnl:
+          description: Sum of the converted PnL of the non-debt assets that have avgBuyPrice. Null when none has.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/WealthPnl"
+          nullable: true
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/WealthAsset"
+        fx:
+          description: The rate behind every converted figure. Null when nothing needed a rate.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/WealthFx"
+          nullable: true
     FxLatest:
       type: object
       required: [base, quote, rate, rateDate, source, fetchedAt, stale]
