@@ -104,6 +104,12 @@ func run() error {
 		})
 	})
 
+	jobs.Go(func() {
+		platform.Every(jobCtx, reconcileInterval, jitter, log, "reconcile", func(ctx context.Context) error {
+			return ledger.LogReconcile(ctx, pool, log)
+		})
+	})
+
 	fxSvc := fx.NewService(pool, fx.NewClient(&http.Client{Timeout: fxTimeout}, fx.DefaultBaseURL), time.Now, log)
 	jobs.Go(func() {
 		syncRates, wait := fxSvc.Job()
@@ -163,6 +169,9 @@ const (
 	purgeInterval = 55 * time.Minute
 	purgeJitter   = 5 * time.Minute
 )
+
+// reconcileInterval is the gap between daily reconciliation runs (FR-SYS-06); the first run is at startup.
+const reconcileInterval = 24 * time.Hour
 
 // fxTimeout bounds each call to the rate provider, so a hung one cannot stall the sync job.
 const fxTimeout = 15 * time.Second
