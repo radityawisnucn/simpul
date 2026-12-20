@@ -346,7 +346,7 @@ Rules the database cannot express alone and the service enforces (each has a tes
 | INV-8 | A posting's currency equals its account's currency | LedgerService; verification query |
 | INV-9 | A Wallet that has active Pockets has `balance_minor = 0` and no non-zero cell; its displayed balance is the sum of its active Pockets (ADR-0020). A Wallet whose Pockets are all archived is a leaf again. Postings, cells and Free Funds live on leaf accounts only | LedgerService (rejects a posting to an account that has active children); verification query |
 
-Reconciliation queries (each must return zero rows). `ledger.Reconcile` runs these for INV-1, 2a, 2b and 9 and adds INV-4 (same-currency transfer, allocation and envelope transfer journals sum to zero), INV-7 (an archived account or Budget has every cell at zero) and INV-8 (posting currency equals account currency); the daily job (`ledger.LogReconcile`, FR-SYS-06) and `POST /admin/reconcile` call it:
+Reconciliation queries (each must return zero rows). `ledger.Reconcile` runs these for INV-1, 2a, 2b and 9 and adds INV-4 (same-currency transfer, allocation and envelope transfer journals sum to zero), INV-7 (an archived account or Budget has every cell at zero) and INV-8 (posting currency equals account currency); the daily job (`(*ledger.Service).Reconcile`, FR-SYS-06) and `POST /admin/reconcile` call it:
 
 ```sql
 -- INV-1

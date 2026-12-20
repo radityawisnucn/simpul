@@ -247,7 +247,7 @@ Ditunda dengan sengaja:
 | Daftar dan detail jurnal | TKT-13 dan TKT-12 | Di luar TKT-10 |
 | Transfer, alokasi, void, amend, adjust | TKT-11, 12, 15 | Tiket sendiri; tes konkurensi 100 goroutine dan tes properti 1.000 operasi ikut TKT-11 |
 | Batas saldo akun (overflow int64 setelah sekitar sembilan juta posting maksimal) | bila pemakaian mendekati | `shortcut:` di `ledger.go` |
-| ~~Job rekonsiliasi harian~~ | Selesai di TKT-24 | `ledger.LogReconcile` dan `POST /admin/reconcile` |
+| ~~Job rekonsiliasi harian~~ | Selesai di TKT-24 | `(*ledger.Service).Reconcile` (job `reconcile` dan `POST /admin/reconcile`) |
 
 ## TKT-11: yang perlu kamu review, dan yang ditunda
 
@@ -350,7 +350,7 @@ Review baris demi baris:
 
 - `apps/api/internal/httpapi/ratelimit.go`: rute mana yang dihitung (D-87 butir 1 dan 2) dan urutan middleware di `router.go` (limit per user berjalan setelah `requireUser`).
 - `apps/api/internal/auth/purge.go` dan tiga query `Delete*` baru: umur yang dihapus (OTP 24 jam setelah kedaluwarsa, refresh token 7 hari setelah kedaluwarsa atau dicabut, audit 180 hari). Ini penghapusan data pengguna, jadi cek batasnya.
-- `apps/api/internal/httpapi/authmw.go`, `requireAdmin`, dan `ledger.LogReconcile`: peran ADMIN hanya dari database; drift dicatat error, bukan error job.
+- `apps/api/internal/httpapi/authmw.go`, `requireAdmin`, dan `(*ledger.Service).Reconcile`: peran ADMIN hanya dari database; drift dicatat error, bukan error job.
 - `apps/api/internal/platform/cors.go`, `isLocalhostOrigin`: pencocokan ketat supaya `http://localhost.evil.com` tidak lolos.
 - `apps/mobile/web/_headers`: CSP. Build web wajib memakai `--no-web-resources-cdn` (sudah di `mobile.yml` dan `CLAUDE.md`). Diperiksa di browser pane terhadap build rilis: splash tampil, satu-satunya pelanggaran adalah API default `http://localhost:8080`, yang memang bukan host produksi. Jalur Google sign-in mengikuti panduan CSP Google dan belum dicoba tanpa client id; header di Cloudflare Pages baru bisa dicek di TKT-02D.
 - `.github/workflows/security.yml` dan `.gitleaks.toml`: gitleaks belum pernah dijalankan (tidak terpasang di Mac ini); proses pertama di CI adalah uji pertamanya, dan allowlist-nya bisa perlu disetel.
