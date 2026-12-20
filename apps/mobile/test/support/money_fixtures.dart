@@ -88,3 +88,38 @@ Map<String, Object?> envelopeListJson(
   List<Map<String, Object?>> items, {
   int total = 0,
 }) => {'items': items, 'total': money(total)};
+
+Map<String, Object?> currentBudgetJson({
+  int safePerDay = 118000,
+  int incomeDue = 1500000,
+}) => {
+  'period': {
+    'start': '2026-12-01',
+    'end': '2026-12-31',
+    'frequency': 'MONTHLY',
+  },
+  'currency': 'IDR',
+  'freeFundsTotalMinor': 0,
+  'safeToSpendPerDayMinor': safePerDay,
+  'projection': {
+    'expectedLeftMinor': 0,
+    'incomeDueMinor': incomeDue,
+    'billsDueMinor': 0,
+  },
+  'envelopes': <Object?>[],
+};
+
+Map<String, Object?> reportSummaryJson({
+  int inflow = 8500000,
+  int outflow = 5230000,
+}) => {
+  'approximated': false,
+  'foreignCurrencyExcluded': false,
+  'excludedJournalCount': 0,
+  'currency': 'IDR',
+  'period': {'start': '2026-12-01', 'end': '2026-12-31'},
+  'netWorthMinor': 0,
+  'periodInflowMinor': inflow,
+  'periodOutflowMinor': outflow,
+  'freeFundsTotalMinor': 0,
+};

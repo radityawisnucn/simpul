@@ -5,11 +5,16 @@ import '../../money_view/money_view.dart';
 /// Maps the account and Budget lists into what the screens show.
 ///
 /// [cells] holds the cells of each Pocket, and of each Wallet without
-/// Pockets, by account id: the list endpoints carry none.
+/// Pockets, by account id: the list endpoints carry none. [current] and
+/// [summary] fill Home's period figures; without them those stay unset.
+// shortcut: summary.foreignCurrencyExcluded is not shown, add a notice when
+// the FX mobile half lands (TKT-19).
 MoneyView moneyViewOf({
   required AccountList accounts,
   required EnvelopeList envelopes,
   required Map<String, Iterable<AccountCell>> cells,
+  CurrentBudget? current,
+  ReportSummary? summary,
 }) {
   final freeFunds = envelopes.items.where((e) => e.isSystem).firstOrNull;
   final budgets = {
@@ -75,6 +80,12 @@ MoneyView moneyViewOf({
     ]),
     freeFundsMinor: freeFunds?.total.amountMinor ?? 0,
     freeFundsId: freeFunds?.id,
+    spentMinor: summary?.periodOutflowMinor ?? 0,
+    incomeMinor: summary?.periodInflowMinor ?? 0,
+    plannedIncomeMinor:
+        (summary?.periodInflowMinor ?? 0) +
+        (current?.projection.incomeDueMinor ?? 0),
+    safePerDayMinor: current?.safeToSpendPerDayMinor,
   );
 }
 

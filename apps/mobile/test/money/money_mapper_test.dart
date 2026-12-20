@@ -21,6 +21,16 @@ List<AccountCell> _cells(List<(String, int)> cells) => [
     )!,
 ];
 
+CurrentBudget _current() => standardSerializers.deserializeWith(
+  CurrentBudget.serializer,
+  currentBudgetJson(),
+)!;
+
+ReportSummary _summary() => standardSerializers.deserializeWith(
+  ReportSummary.serializer,
+  reportSummaryJson(),
+)!;
+
 void main() {
   final freeFunds = envelopeJson(
     'ff',
@@ -174,5 +184,33 @@ void main() {
     expect([for (final p in pockets) p.id], ['p1']);
     expect([for (final b in pockets.single.budgets) b.id], ['e1']);
     expect([for (final b in view.budgets) b.id], ['e1']);
+  });
+
+  test('period figures come from the budget and the summary', () {
+    final view = moneyViewOf(
+      accounts: _accounts([]),
+      envelopes: _envelopes([freeFunds]),
+      cells: {},
+      current: _current(),
+      summary: _summary(),
+    );
+
+    expect(view.safePerDayMinor, 118000);
+    expect(view.spentMinor, 5230000);
+    expect(view.incomeMinor, 8500000);
+    expect(view.plannedIncomeMinor, 10000000);
+  });
+
+  test('without them the figures stay unset', () {
+    final view = moneyViewOf(
+      accounts: _accounts([]),
+      envelopes: _envelopes([freeFunds]),
+      cells: {},
+    );
+
+    expect(view.safePerDayMinor, isNull);
+    expect(view.spentMinor, 0);
+    expect(view.incomeMinor, 0);
+    expect(view.plannedIncomeMinor, 0);
   });
 }
