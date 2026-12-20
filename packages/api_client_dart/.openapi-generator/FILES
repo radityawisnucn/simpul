@@ -13,6 +13,7 @@ lib/src/api/fx_api.dart
 lib/src/api/journals_api.dart
 lib/src/api/onboarding_api.dart
 lib/src/api/recurring_api.dart
+lib/src/api/reports_api.dart
 lib/src/api/system_api.dart
 lib/src/api/transfers_api.dart
 lib/src/api/wealth_api.dart
@@ -112,6 +113,13 @@ lib/src/model/recurring_kind.dart
 lib/src/model/recurring_settle.dart
 lib/src/model/refresh_request.dart
 lib/src/model/register_request.dart
+lib/src/model/report_cashflow.dart
+lib/src/model/report_cashflow_point.dart
+lib/src/model/report_excluded.dart
+lib/src/model/report_period.dart
+lib/src/model/report_ratio.dart
+lib/src/model/report_ratio_kind.dart
+lib/src/model/report_summary.dart
 lib/src/model/session.dart
 lib/src/model/transfer_result.dart
 lib/src/model/transfer_result_balances.dart

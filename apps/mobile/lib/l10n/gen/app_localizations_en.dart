@@ -1251,7 +1251,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wealthFieldCoins => 'Coins';
 
   @override
-  String get wealthFieldBuyPrice => 'Buy price';
+  String get wealthFieldBuyPrice => 'Buy price (optional)';
 
   @override
   String get wealthFieldNowPrice => 'Current price';
@@ -1270,6 +1270,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wealthErrorAmount => 'Enter a valid amount above 0.';
+
+  @override
+  String wealthErrorTooLong(int max) {
+    return 'Too long. Use at most $max characters.';
+  }
+
+  @override
+  String get wealthClassDebt => 'Debts';
+
+  @override
+  String get wealthFieldOriginal => 'Original amount';
+
+  @override
+  String get wealthFieldOwed => 'Amount owed';
+
+  @override
+  String get wealthFieldCurrency => 'Currency';
+
+  @override
+  String get wealthFieldMaturity => 'Matures on';
+
+  @override
+  String get wealthPickDate => 'Pick a date';
+
+  @override
+  String get wealthFieldInterest => 'Interest a year (%)';
+
+  @override
+  String get wealthFieldNote => 'Note';
+
+  @override
+  String get wealthEditTitle => 'Edit asset';
+
+  @override
+  String wealthLockedHint(String kind, String currency) {
+    return '$kind, $currency. The type and currency cannot change after saving.';
+  }
+
+  @override
+  String get wealthArchive => 'Archive asset';
+
+  @override
+  String get wealthArchiveTitle => 'Archive this asset?';
+
+  @override
+  String wealthArchiveBody(String name) {
+    return '$name stops counting toward your net worth. The app cannot bring it back yet.';
+  }
+
+  @override
+  String get wealthErrorInvalid =>
+      'Something in this asset is not valid. Check the fields, then try again.';
+
+  @override
+  String get wealthErrorLimit =>
+      'You have reached the limit of assets. Archive one you no longer hold, then try again.';
+
+  @override
+  String get wealthErrorConflict =>
+      'This asset was changed somewhere else. The latest version is loaded and your entries are still here. Save again to overwrite it, or go back to drop them.';
+
+  @override
+  String get wealthErrorGone =>
+      'This asset was archived or removed. Go back to the list.';
+
+  @override
+  String wealthRateStale(String date) {
+    return 'The rate is from $date, more than 4 days old. Converted figures may be off.';
+  }
+
+  @override
+  String get wealthFxUnavailable =>
+      'No USD/IDR rate is stored yet, so these figures cannot be converted. Try again later, or show your base currency.';
+
+  @override
+  String get wealthSummaryFailed =>
+      'Net worth could not be loaded. Check your connection, then try again.';
+
+  @override
+  String get wealthAssetsFailed =>
+      'Your investments could not be loaded. Check your connection, then try again.';
+
+  @override
+  String wealthShowCurrency(String currency) {
+    return 'Show in $currency';
+  }
+
+  @override
+  String get wealthLoading => 'Loading wealth';
 
   @override
   String get cardsAdd => 'Add card';

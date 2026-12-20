@@ -9,11 +9,13 @@ import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/cards/data/cards_cache.dart';
 import 'package:simpul/features/cards/data/cards_repository.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
+import 'package:simpul/features/wealth/data/wealth_repository.dart';
 
 import 'fake_cards_cache.dart';
 import 'fake_cards_repository.dart';
 import 'fake_money_repository.dart';
 import 'fake_screen_brightness.dart';
+import 'fake_wealth_repository.dart';
 
 /// The app without pumping it, for tests that step through the first frames.
 Widget appUnderTest(
@@ -25,6 +27,7 @@ Widget appUnderTest(
   CardsCache? cardsCache,
   ScreenBrightness? brightness,
   PlatformCapabilities? platform,
+  WealthRepository? wealth,
 }) => ProviderScope(
   overrides: [
     authRepositoryProvider.overrideWithValue(repo),
@@ -39,6 +42,9 @@ Widget appUnderTest(
     ),
     if (platform != null)
       platformCapabilitiesProvider.overrideWithValue(platform),
+    wealthApiRepositoryProvider.overrideWithValue(
+      wealth ?? FakeWealthRepository(),
+    ),
     ...overrides,
   ],
   child: SimpulApp(locale: locale),
@@ -54,6 +60,7 @@ Future<void> pumpApp(
   CardsCache? cardsCache,
   ScreenBrightness? brightness,
   PlatformCapabilities? platform,
+  WealthRepository? wealth,
 }) async {
   await tester.pumpWidget(
     appUnderTest(
@@ -65,6 +72,7 @@ Future<void> pumpApp(
       cardsCache: cardsCache,
       brightness: brightness,
       platform: platform,
+      wealth: wealth,
     ),
   );
   await tester.pumpAndSettle();

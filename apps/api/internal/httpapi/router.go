@@ -28,6 +28,7 @@ type Deps struct {
 	Journals     JournalService
 	Onboarding   OnboardingService
 	Recurring    RecurringService
+	Reports      ReportService
 	Tokens       AccessTokens
 	Wealth       WealthService
 	Demo         DemoStarter
