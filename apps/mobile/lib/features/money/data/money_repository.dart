@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import '../../../core/api_client.dart';
-import '../../money_view/activity_record.dart';
 import '../../money_view/money_view.dart';
 import 'money_mapper.dart';
 
@@ -21,10 +20,6 @@ class JournalOutcome {
 /// `Idempotency-Key`: a retry must send the same instant to replay.
 abstract interface class MoneyRepository {
   Future<MoneyView> load();
-
-  /// The newest journals as activity rows, oldest first, named from [view].
-  // shortcut: the first page only (20), add a cursor when Activity scrolls.
-  Future<List<ActivityRecord>> history(MoneyView view);
 
   Future<JournalOutcome> income({
     required String accountId,
@@ -85,11 +80,15 @@ class ApiMoneyRepository implements MoneyRepository {
       envelopes,
       current,
       summary,
+      journals,
     ] = await Future.wait<Response<Object?>>([
       _accounts.listAccounts(),
       _api.getEnvelopesApi().listEnvelopes(),
       _api.getBudgetApi().getCurrentBudget(),
       _api.getReportsApi().getReportSummary(),
+      // shortcut: the first page only (20), add a cursor when Activity
+      // scrolls.
+      _api.getJournalsApi().listJournals(),
     ]);
     final list = accounts.data! as AccountList;
 
@@ -110,19 +109,19 @@ class ApiMoneyRepository implements MoneyRepository {
         cells[p.id] = p.cells ?? const [];
       }
     }
-    return moneyViewOf(
+    final view = moneyViewOf(
       accounts: list,
       envelopes: envelopes.data! as EnvelopeList,
       cells: cells,
       current: current.data! as CurrentBudget,
       summary: summary.data! as ReportSummary,
     );
-  }
-
-  @override
-  Future<List<ActivityRecord>> history(MoneyView view) async {
-    final response = await _api.getJournalsApi().listJournals();
-    return activityOf(response.data!.items.toList(), view);
+    return view.copyWith(
+      activity: activityOf(
+        (journals.data! as JournalList).items.toList(),
+        view,
+      ),
+    );
   }
 
   @override

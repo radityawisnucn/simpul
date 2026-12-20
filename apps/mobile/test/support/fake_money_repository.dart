@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:simpul/features/money/data/money_repository.dart';
-import 'package:simpul/features/money_view/activity_record.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 
 /// One journal call as the screen sent it.
@@ -23,10 +22,6 @@ class FakeMoneyRepository implements MoneyRepository {
   Completer<void>? gate;
   var loads = 0;
 
-  /// What [history] answers; the server's journals as rows, oldest first.
-  List<ActivityRecord> activity = const [];
-  Object? historyError;
-
   final calls = <JournalCall>[];
   Object? journalError;
   Completer<void>? journalGate;
@@ -38,12 +33,6 @@ class FakeMoneyRepository implements MoneyRepository {
     await gate?.future;
     if (error case final e?) throw e;
     return view;
-  }
-
-  @override
-  Future<List<ActivityRecord>> history(MoneyView view) async {
-    if (historyError case final e?) throw e;
-    return activity;
   }
 
   Future<JournalOutcome> _record(

@@ -81,7 +81,7 @@ Future<(FakeMoneyRepository, ProviderContainer)> signedIn(
   void Function(ProviderContainer)? before,
   List<ActivityRecord> activity = const [],
 }) async {
-  final money = FakeMoneyRepository(serverView)..activity = activity;
+  final money = FakeMoneyRepository(serverView.copyWith(activity: activity));
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(),

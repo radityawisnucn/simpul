@@ -37,7 +37,7 @@ final journalProvider = NotifierProvider<Journal, List<Entry>>(Journal.new);
 
 /// What the server accepted since sign-in: the Add screen reads its last
 /// record to preselect a place, and the tour counts it. The lists read
-/// [serverActivityProvider].
+/// the server's `MoneyView.activity`.
 class SessionActivity extends Notifier<List<ActivityRecord>> {
   @override
   List<ActivityRecord> build() {
@@ -75,31 +75,12 @@ final serverMoneyProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
-/// The server's journals as activity rows for one user, named from the
-/// money view it follows: a reload of the money reloads these too. Same
-/// keying and disposal as [serverMoneyProvider]; the previous value stays
-/// readable while it reloads.
-final serverActivityProvider = FutureProvider.autoDispose
-    .family<List<ActivityRecord>, String>((ref, userId) async {
-      final view = await ref.watch(serverMoneyProvider(userId).future);
-      return ref.watch(moneyRepositoryProvider).history(view);
-    }, retry: (_, _) => null);
-
 /// The load state for the tab shell; always data outside server mode.
 final moneyLoadProvider = Provider<AsyncValue<MoneyView>>((ref) {
   final user = ref.watch(serverUserProvider);
   return user == null
       ? AsyncData(ref.watch(moneyViewProvider))
       : ref.watch(serverMoneyProvider(user));
-});
-
-/// The money loaded but the history never did: the lists would say there is
-/// nothing, so the shell shows its reload banner. Its retry reloads both.
-final historyFailedProvider = Provider<bool>((ref) {
-  final user = ref.watch(serverUserProvider);
-  if (user == null) return false;
-  final history = ref.watch(serverActivityProvider(user));
-  return history.hasError && !history.hasValue;
 });
 
 /// The one place the money screens read from. The sample and a draft in

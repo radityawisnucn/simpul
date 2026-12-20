@@ -53,10 +53,8 @@ List<TransactionView> sessionTransactions(
 /// The rows Home, Activity and a Budget show: the server's journals in
 /// server mode, the in-memory list otherwise.
 List<TransactionView> transactionsOf(WidgetRef ref, AppLocalizations l10n) {
-  final user = ref.watch(serverUserProvider);
-  if (user == null) return ref.watch(moneyViewProvider).transactions;
-  return sessionTransactions(
-    ref.watch(serverActivityProvider(user)).value ?? const [],
-    l10n,
-  );
+  final view = ref.watch(moneyViewProvider);
+  return ref.watch(serverUserProvider) == null
+      ? view.transactions
+      : sessionTransactions(view.activity, l10n);
 }

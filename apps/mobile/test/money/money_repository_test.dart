@@ -6,7 +6,6 @@ import 'package:simpul/core/api_error.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul_api/simpul_api.dart';
 
-import '../record/server_fixture.dart' show serverView;
 import '../support/fake_api.dart';
 import '../support/money_fixtures.dart';
 
@@ -35,12 +34,14 @@ Map<String, Object?> _journalResult(List<String> warnings) => {
   'warnings': warnings,
 };
 
-/// The two period reads `load` makes next to the lists.
-FakeReply? _period(String path) => switch (path) {
-  '/budget/current' => FakeReply(200, currentBudgetJson()),
-  '/reports/summary' => FakeReply(200, reportSummaryJson()),
-  _ => null,
-};
+/// The reads `load` makes next to the lists: the period and the journals.
+FakeReply? _period(String path, {Map<String, Object?>? journals}) =>
+    switch (path) {
+      '/budget/current' => FakeReply(200, currentBudgetJson()),
+      '/reports/summary' => FakeReply(200, reportSummaryJson()),
+      '/journals' => FakeReply(200, journals ?? journalListJson([])),
+      _ => null,
+    };
 
 void main() {
   test('load reads the lists and one Wallet for its cells', () async {
@@ -166,23 +167,60 @@ void main() {
     await expectLater(repo.load(), throwsA(isA<DioException>()));
   });
 
-  test('history asks for the journals and maps them', () async {
+  test('load reads the journals as activity', () async {
     final (repo, adapter) = _repo(
-      (_) async => FakeReply(
-        200,
-        journalListJson([
-          journalItemJson('j1', 'EXPENSE', [
-            postingJson('a1', 'e1', -25000),
-          ], note: 'Kopi'),
-        ]),
-      ),
+      (r) async =>
+          _period(
+            r.path,
+            journals: journalListJson([
+              journalItemJson('j1', 'EXPENSE', [
+                postingJson('w1', 'e1', -25000),
+              ], note: 'Kopi'),
+            ]),
+          ) ??
+          (r.path == '/accounts'
+              ? FakeReply(
+                  200,
+                  accountListJson([accountJson('w1', 'Utama', balance: 5)]),
+                )
+              : r.path == '/accounts/w1'
+              ? FakeReply(
+                  200,
+                  accountJson('w1', 'Utama', cells: [cellJson('e1', 100)]),
+                )
+              : FakeReply(
+                  200,
+                  envelopeListJson([
+                    envelopeJson('ff', 'Dana Bebas', system: true),
+                    envelopeJson('e1', 'Makan'),
+                  ]),
+                )),
     );
 
-    final rows = await repo.history(serverView);
+    final view = await repo.load();
 
     expect(adapter.to('/journals'), hasLength(1));
-    expect(rows.single.amountMinor, 25000);
-    expect(rows.single.note, 'Kopi');
+    expect(view.activity.single.amountMinor, 25000);
+    expect(view.activity.single.note, 'Kopi');
+    expect(view.activity.single.from!.budget, 'Makan');
+  });
+
+  test('load fails when the journals fail', () async {
+    final (repo, _) = _repo(
+      (r) async => r.path == '/journals'
+          ? FakeReply.problem(503, 'UNAVAILABLE')
+          : _period(r.path) ??
+                (r.path == '/accounts'
+                    ? FakeReply(200, accountListJson([]))
+                    : FakeReply(
+                        200,
+                        envelopeListJson([
+                          envelopeJson('ff', 'Dana Bebas', system: true),
+                        ]),
+                      )),
+    );
+
+    await expectLater(repo.load(), throwsA(isA<DioException>()));
   });
 
   test('a failed call surfaces the problem code', () async {

@@ -263,26 +263,6 @@ void main() {
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 3.250.000'), findsOneWidget);
   });
 
-  testWidgets('a failed history is not an empty history', (tester) async {
-    final money = FakeMoneyRepository(_server)
-      ..historyError = Exception('offline');
-    await pumpApp(
-      tester,
-      FakeAuthRepository()..restored = fakeSession(),
-      money: money,
-    );
-
-    expect(
-      find.text('Gagal memperbarui. Angka di bawah mungkin belum terbaru.'),
-      findsOneWidget,
-    );
-    expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.250.000'), findsOneWidget);
-
-    money.historyError = null;
-    await _tap(tester, SemanticsIds.tabsBannerRetryButton);
-    expect(byId(SemanticsIds.tabsBannerRetryButton), findsNothing);
-  });
-
   testWidgets('no accounts on the server is the empty Home', (tester) async {
     await _signedIn(tester, MoneyView.empty);
 
