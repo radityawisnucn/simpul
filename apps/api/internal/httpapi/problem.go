@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -31,10 +32,11 @@ func writeInternal(c *gin.Context, log *slog.Logger, msg string, args ...any) {
 }
 
 // validationError maps request binding errors to a fixed detail; the Go error text names internal types.
+// The log gets the error type only: the text quotes the rejected value ("parsing time \"...\"").
 func validationError(log *slog.Logger) func(*gin.Context, error) {
 	return func(c *gin.Context, err error) {
 		ctx := c.Request.Context()
-		log.InfoContext(ctx, "invalid request", "err", err, "requestId", platform.RequestIDFrom(ctx))
+		log.InfoContext(ctx, "invalid request", "errType", fmt.Sprintf("%T", err), "requestId", platform.RequestIDFrom(ctx))
 		writeProblem(c, http.StatusBadRequest, "VALIDATION_FAILED", "request is malformed")
 	}
 }

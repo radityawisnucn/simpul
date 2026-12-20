@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -84,7 +85,8 @@ func NewRouter(deps Deps) *gin.Engine {
 
 func recovery(log *slog.Logger) gin.HandlerFunc {
 	return gin.CustomRecoveryWithWriter(nil, func(c *gin.Context, rec any) {
-		writeInternal(c, log, "panic", "panic", rec)
+		// A panic value can hold user data, so only its type is logged.
+		writeInternal(c, log, "panic", "panicType", fmt.Sprintf("%T", rec))
 		c.Abort()
 	})
 }
