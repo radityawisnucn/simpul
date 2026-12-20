@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"testing"
-
-	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 )
 
 func records(t *testing.T, buf *bytes.Buffer) []map[string]any {
@@ -24,7 +22,7 @@ func records(t *testing.T, buf *bytes.Buffer) []map[string]any {
 	return out
 }
 
-func TestLogReconcile_LogsDriftAtErrorLevel(t *testing.T) {
+func TestServiceReconcile_LogsDriftAtErrorLevel(t *testing.T) {
 	svc, pool := setup(t)
 	user := newUser(t, pool, false)
 	acc := newAccount(t, pool, user, false)
@@ -34,8 +32,8 @@ func TestLogReconcile_LogsDriftAtErrorLevel(t *testing.T) {
 	mustExec(t, pool, `UPDATE accounts SET balance_minor = balance_minor + 1 WHERE id = $1`, acc)
 
 	var buf bytes.Buffer
-	if err := ledger.LogReconcile(context.Background(), pool, slog.New(slog.NewJSONHandler(&buf, nil))); err != nil {
-		t.Fatalf("LogReconcile: %v", err)
+	if _, err := svc.WithLogger(slog.New(slog.NewJSONHandler(&buf, nil))).Reconcile(context.Background()); err != nil {
+		t.Fatalf("Reconcile: %v", err)
 	}
 	recs := records(t, &buf)
 	if len(recs) != 1 || recs[0]["level"] != "ERROR" || recs[0]["msg"] != "reconciliation drift" || recs[0]["invariant"] != "INV-1" {
@@ -46,7 +44,7 @@ func TestLogReconcile_LogsDriftAtErrorLevel(t *testing.T) {
 	}
 }
 
-func TestLogReconcile_CleanDatabaseLogsInfoOnly(t *testing.T) {
+func TestServiceReconcile_CleanDatabaseLogsInfoOnly(t *testing.T) {
 	svc, pool := setup(t)
 	user := newUser(t, pool, false)
 	acc := newAccount(t, pool, user, false)
@@ -54,7 +52,7 @@ func TestLogReconcile_CleanDatabaseLogsInfoOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
-	if err := ledger.LogReconcile(context.Background(), pool, slog.New(slog.NewJSONHandler(&buf, nil))); err != nil {
+	if _, err := svc.WithLogger(slog.New(slog.NewJSONHandler(&buf, nil))).Reconcile(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	recs := records(t, &buf)

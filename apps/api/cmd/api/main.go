@@ -26,7 +26,6 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
-	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
@@ -87,47 +86,10 @@ func run() error {
 		jobs.Wait()
 	}()
 	jitter := func() time.Duration { return rand.N(purgeJitter) } //nolint:gosec // G404: schedule jitter, not a secret
-	jobs.Go(func() {
-		platform.Every(jobCtx, purgeInterval, jitter, log, "demo-purge", func(ctx context.Context) error {
-			n, err := demoSvc.PurgeExpired(ctx)
-			if err == nil {
-				log.Info("demo purge", "deleted", n)
-			}
-			return err
-		})
-	})
-	jobs.Go(func() {
-		platform.Every(jobCtx, purgeInterval, jitter, log, "idempotency-purge", func(ctx context.Context) error {
-			n, err := idempotency.Purge(ctx, pool)
-			if err == nil {
-				log.Info("idempotency purge", "deleted", n)
-			}
-			return err
-		})
-	})
-
-	jobs.Go(func() {
-		platform.Every(jobCtx, purgeInterval, jitter, log, "otp-purge", func(ctx context.Context) error {
-			n, err := authSvc.PurgeResetOTPs(ctx)
-			if err == nil {
-				log.Info("otp purge", "deleted", n)
-			}
-			return err
-		})
-	})
-	jobs.Go(func() {
-		platform.Every(jobCtx, dailyInterval, jitter, log, "retention-purge", func(ctx context.Context) error {
-			tokens, errTokens := authSvc.PurgeRefreshTokens(ctx)
-			audit, errAudit := authSvc.PurgeAudit(ctx)
-			log.Info("retention purge", "refreshTokens", tokens, "audit", audit)
-			return errors.Join(errTokens, errAudit)
-		})
-	})
-	jobs.Go(func() {
-		platform.Every(jobCtx, dailyInterval, jitter, log, "reconcile", func(ctx context.Context) error {
-			return ledger.LogReconcile(ctx, pool, log)
-		})
-	})
+	ledgerSvc := ledger.NewService(pool, time.Now).WithLogger(log)
+	for _, j := range maintenanceJobs(pool, authSvc, demoSvc, ledgerSvc, log) {
+		jobs.Go(func() { platform.Every(jobCtx, j.interval, jitter, log, j.name, j.run) })
+	}
 
 	fxSvc := fx.NewService(pool, fx.NewClient(&http.Client{Timeout: fxTimeout}, fx.DefaultBaseURL), time.Now, log)
 	jobs.Go(func() {
@@ -135,14 +97,15 @@ func run() error {
 		platform.Every(jobCtx, 0, wait, log, "fx-sync", syncRates)
 	})
 
-	ledgerSvc := ledger.NewService(pool, time.Now)
 	// One assignment per line so two branches adding a service do not touch the same line.
+	authLimiter, userLimiter, demoLimiter := apiLimiters(cfg, time.Now)
 	deps := httpapi.Deps{
-		Logger: log, AppOrigin: cfg.AppOrigin, AllowLocalOrigins: cfg.AppEnv == "local", Ready: pool.Ping, CookieSecure: cfg.CookieSecure,
-		AuthLimiter:    platform.NewRateLimiter(cfg.AuthPerMinute, time.Minute, time.Now),
-		DemoLimiter:    platform.NewRateLimiter(demoStartsPerHour, time.Hour, time.Now),
-		UserLimiter:    platform.NewRateLimiter(cfg.UserPerMinute, time.Minute, time.Now),
-		TrustedProxies: cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
+		Logger: log, AppOrigin: cfg.AppOrigin, Ready: pool.Ping, CookieSecure: cfg.CookieSecure,
+		AllowLocalOrigins: cfg.AppEnv == "local",
+		AuthLimiter:       authLimiter,
+		DemoLimiter:       demoLimiter,
+		UserLimiter:       userLimiter,
+		TrustedProxies:    cfg.TrustedProxyCIDRs, ClientIPHeader: cfg.ClientIPHeader,
 	}
 	accounts := account.NewService(pool)
 	deps.Accounts = accounts
@@ -182,6 +145,14 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+// apiLimiters builds the rate limiters of FR-SYS-03: credential routes per IP, bearer routes per
+// user (both from RATE_LIMITS, per minute) and demo starts per IP (fixed, per hour).
+func apiLimiters(cfg config.Config, now func() time.Time) (authL, userL, demoL *platform.RateLimiter) {
+	return platform.NewRateLimiter(cfg.AuthPerMinute, time.Minute, now),
+		platform.NewRateLimiter(cfg.UserPerMinute, time.Minute, now),
+		platform.NewRateLimiter(demoStartsPerHour, time.Hour, now)
 }
 
 // demoStartsPerHour caps POST /auth/demo per client IP (FR-SYS-03).

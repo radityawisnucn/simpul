@@ -1,10 +1,6 @@
 package httpapi
 
-import (
-	"context"
-
-	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
-)
+import "context"
 
 // Reconciler runs the invariant queries of spec 8.4: invariant name to the ids that break it.
 type Reconciler interface {
@@ -16,7 +12,6 @@ func (s *server) Reconcile(ctx context.Context, _ ReconcileRequestObject) (Recon
 	if err != nil {
 		return nil, err
 	}
-	ledger.LogDrift(ctx, s.deps.Logger, broken)
 	if broken == nil {
 		broken = map[string][]string{} // JSON `{}`, not null
 	}
