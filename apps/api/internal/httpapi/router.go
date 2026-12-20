@@ -30,6 +30,7 @@ type Deps struct {
 	Recurring    RecurringService
 	Reports      ReportService
 	Tokens       AccessTokens
+	Wealth       WealthService
 	Demo         DemoStarter
 	CookieSecure bool // false only for local http (config.CookieSecure)
 	// DemoLimiter caps POST /auth/demo per client IP; nil means no limit.

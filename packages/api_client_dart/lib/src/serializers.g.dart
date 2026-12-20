@@ -23,6 +23,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AllocationShortfall.serializer)
       ..add(AllocationShortfallBasisEnum.serializer)
       ..add(AllocationShortfalls.serializer)
+      ..add(Asset.serializer)
+      ..add(AssetClass.serializer)
+      ..add(AssetCreate.serializer)
+      ..add(AssetGroup.serializer)
+      ..add(AssetList.serializer)
+      ..add(AssetUpdate.serializer)
       ..add(BudgetEnvelope.serializer)
       ..add(BudgetPeriod.serializer)
       ..add(BudgetProjection.serializer)
@@ -120,6 +126,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(TransferResult.serializer)
       ..add(TransferResultBalances.serializer)
       ..add(TransferResultWarningsEnum.serializer)
+      ..add(WealthAllocation.serializer)
+      ..add(WealthAsset.serializer)
+      ..add(WealthFx.serializer)
+      ..add(WealthPnl.serializer)
+      ..add(WealthSummary.serializer)
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Account)]),
           () => ListBuilder<Account>())
@@ -157,6 +168,12 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType(AllocationShortfall)]),
           () => ListBuilder<AllocationShortfall>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Asset)]),
+          () => ListBuilder<Asset>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AssetGroup)]),
+          () => ListBuilder<AssetGroup>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(BudgetEnvelope)]),
           () => ListBuilder<BudgetEnvelope>())
@@ -235,7 +252,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(TransferResultWarningsEnum)]),
-          () => ListBuilder<TransferResultWarningsEnum>()))
+          () => ListBuilder<TransferResultWarningsEnum>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(WealthAllocation)]),
+          () => ListBuilder<WealthAllocation>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(WealthAsset)]),
+          () => ListBuilder<WealthAsset>()))
     .build();
 
 // ignore_for_file: deprecated_member_use_from_same_package,type=lint

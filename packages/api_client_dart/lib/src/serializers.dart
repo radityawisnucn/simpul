@@ -28,6 +28,12 @@ import 'package:simpul_api/src/model/allocation_create.dart';
 import 'package:simpul_api/src/model/allocation_line.dart';
 import 'package:simpul_api/src/model/allocation_shortfall.dart';
 import 'package:simpul_api/src/model/allocation_shortfalls.dart';
+import 'package:simpul_api/src/model/asset.dart';
+import 'package:simpul_api/src/model/asset_class.dart';
+import 'package:simpul_api/src/model/asset_create.dart';
+import 'package:simpul_api/src/model/asset_group.dart';
+import 'package:simpul_api/src/model/asset_list.dart';
+import 'package:simpul_api/src/model/asset_update.dart';
 import 'package:simpul_api/src/model/budget_envelope.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
 import 'package:simpul_api/src/model/budget_projection.dart';
@@ -106,6 +112,11 @@ import 'package:simpul_api/src/model/report_summary.dart';
 import 'package:simpul_api/src/model/session.dart';
 import 'package:simpul_api/src/model/transfer_result.dart';
 import 'package:simpul_api/src/model/transfer_result_balances.dart';
+import 'package:simpul_api/src/model/wealth_allocation.dart';
+import 'package:simpul_api/src/model/wealth_asset.dart';
+import 'package:simpul_api/src/model/wealth_fx.dart';
+import 'package:simpul_api/src/model/wealth_pnl.dart';
+import 'package:simpul_api/src/model/wealth_summary.dart';
 
 part 'serializers.g.dart';
 
@@ -124,6 +135,12 @@ part 'serializers.g.dart';
   AllocationLine,
   AllocationShortfall,
   AllocationShortfalls,
+  Asset,
+  AssetClass,
+  AssetCreate,
+  AssetGroup,
+  AssetList,
+  AssetUpdate,
   BudgetEnvelope,
   BudgetPeriod,
   BudgetProjection,
@@ -202,6 +219,11 @@ part 'serializers.g.dart';
   Session,
   TransferResult,
   TransferResultBalances,
+  WealthAllocation,
+  WealthAsset,
+  WealthFx,
+  WealthPnl,
+  WealthSummary,
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
@@ -211,6 +233,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(BudgetEnvelope)]),
         () => ListBuilder<BudgetEnvelope>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AssetGroup)]),
+        () => ListBuilder<AssetGroup>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(ReportCashflowPoint)]),
@@ -223,6 +249,14 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OnboardingAccount)]),
         () => ListBuilder<OnboardingAccount>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(WealthAllocation)]),
+        () => ListBuilder<WealthAllocation>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(WealthAsset)]),
+        () => ListBuilder<WealthAsset>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JournalPosting)]),
@@ -287,6 +321,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Account)]),
         () => ListBuilder<Account>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Asset)]),
+        () => ListBuilder<Asset>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Envelope)]),

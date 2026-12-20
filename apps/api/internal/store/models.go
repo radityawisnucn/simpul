@@ -38,6 +38,26 @@ type AccountEnvelopeBalance struct {
 	UpdatedAt    time.Time
 }
 
+type Asset struct {
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	AssetClass      string
+	Name            string
+	Symbol          *string
+	Quantity        pgtype.Numeric
+	AvgBuyPrice     pgtype.Numeric
+	CurrentPrice    pgtype.Numeric
+	QuoteCurrency   string
+	MaturityDate    pgtype.Date
+	InterestRatePct pgtype.Numeric
+	Note            *string
+	PriceUpdatedAt  time.Time
+	IsArchived      bool
+	Version         int64
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
 type AuditLog struct {
 	ID        int64
 	UserID    *uuid.UUID

@@ -28,6 +28,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 	"github.com/radityawisnucn/simpul/apps/api/internal/report"
 	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
+	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
 )
 
 const (
@@ -53,13 +54,15 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 	ledgerSvc := ledger.NewService(pool, clock)
 	e.tokens = auth.NewTokens([]byte("test-secret-test-secret-test-secret"), clock)
 	svc := auth.NewService(pool, e.tokens, clock).WithGoogle(fakeGoogle{"good": {Sub: "sub-1", Email: "g@mail.com", Name: "Gita"}}).WithMailer(e.mail)
+	accounts := account.NewService(pool).WithClock(clock)
 	e.r = httpapi.NewRouter(httpapi.Deps{
 		Logger:       slog.New(slog.NewJSONHandler(io.Discard, nil)),
 		AppOrigin:    appOrigin,
 		Ready:        func(context.Context) error { return nil },
 		Auth:         svc,
-		Accounts:     account.NewService(pool).WithClock(clock),
+		Accounts:     accounts,
 		Cards:        card.NewService(pool, testCardCipher(t)),
+		Wealth:       wealth.NewService(pool, accounts, clock),
 		Catalog:      catalog.Source{},
 		Categories:   category.NewService(pool),
 		Envelopes:    envelope.NewService(pool, clock),
