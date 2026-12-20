@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import '../../../core/api_client.dart';
+import '../../allocate/domain/allocation.dart';
 import '../../money_view/money_view.dart';
 import 'money_mapper.dart';
 
@@ -20,6 +21,20 @@ class JournalOutcome {
 /// `Idempotency-Key`: a retry must send the same instant to replay.
 abstract interface class MoneyRepository {
   Future<MoneyView> load();
+
+  /// Moves Free Funds of [accountId] into the Budgets of [lines] (BR-04).
+  Future<JournalOutcome> allocate({
+    required String accountId,
+    required List<BudgetShare> lines,
+    required String idempotencyKey,
+    required DateTime occurredAt,
+  });
+
+  /// The lines of the account's newest allocation; empty when there is none.
+  Future<List<BudgetShare>> lastAllocation(String accountId);
+
+  /// What each Budget lacks on the account (FR-TRF-08).
+  Future<List<Shortfall>> shortfalls(String accountId);
 
   Future<JournalOutcome> income({
     required String accountId,
@@ -122,6 +137,61 @@ class ApiMoneyRepository implements MoneyRepository {
         view,
       ),
     );
+  }
+
+  @override
+  Future<JournalOutcome> allocate({
+    required String accountId,
+    required List<BudgetShare> lines,
+    required String idempotencyKey,
+    required DateTime occurredAt,
+  }) async {
+    await _api.getAllocationsApi().createAllocation(
+      idempotencyKey: idempotencyKey,
+      allocationCreate: AllocationCreate(
+        (b) => b
+          ..accountId = accountId
+          ..occurredAt = occurredAt.toUtc()
+          ..lines.replace([
+            for (final l in lines)
+              AllocationLine(
+                (x) => x
+                  ..envelopeId = l.budgetId
+                  ..amountMinor = l.amountMinor,
+              ),
+          ]),
+      ),
+    );
+    // An allocation moves money inside one account: no cell can end below zero.
+    return const JournalOutcome(overspent: false);
+  }
+
+  @override
+  Future<List<BudgetShare>> lastAllocation(String accountId) async {
+    final response = await _api.getAllocationsApi().getLastAllocation(
+      accountId: accountId,
+    );
+    return [
+      for (final l in response.data!.lines)
+        BudgetShare(budgetId: l.envelopeId, amountMinor: l.amountMinor),
+    ];
+  }
+
+  @override
+  Future<List<Shortfall>> shortfalls(String accountId) async {
+    final response = await _api.getAllocationsApi().getAllocationShortfalls(
+      accountId: accountId,
+    );
+    return [
+      for (final s in response.data!.items)
+        Shortfall(
+          budgetId: s.envelopeId,
+          suggestedMinor: s.suggestedMinor,
+          basis: s.basis == AllocationShortfallBasisEnum.TARGET
+              ? ShortfallBasis.target
+              : ShortfallBasis.limit,
+        ),
+    ];
   }
 
   @override
