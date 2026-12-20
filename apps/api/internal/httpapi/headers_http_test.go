@@ -66,3 +66,17 @@ func authHeader(v string) []string {
 	}
 	return []string{"Authorization", v}
 }
+
+// The parameter binder runs before the auth middleware, so its 400 must carry no-store on its own.
+func TestBearerRoutes_BinderErrorsAreNoStoreToo(t *testing.T) {
+	r := httpapi.NewRouter(httpapi.Deps{
+		Logger: slog.New(slog.NewJSONHandler(io.Discard, nil)), AppOrigin: appOrigin, Ready: func(context.Context) error { return nil },
+		Auth: onboardedAuth{}, Tokens: stubTokens{}, CookieSecure: true,
+	})
+	for name, auth := range map[string][]string{"valid token": {"Authorization", "Bearer user-a"}, "no token": nil} {
+		w := send(r, http.MethodGet, "/api/v1/journals?from=notadate", "", append([]string{"X-Client", "android"}, auth...)...)
+		if w.Code != http.StatusBadRequest || w.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("%s: status %d, Cache-Control %q", name, w.Code, w.Header().Get("Cache-Control"))
+		}
+	}
+}

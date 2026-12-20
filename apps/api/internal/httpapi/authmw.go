@@ -56,14 +56,12 @@ func bearerRoutesOf(spec *openapi3.T) map[string]bool {
 }
 
 // requireUser answers 401 UNAUTHENTICATED on bearer routes without a valid access token.
-// Every bearer response, the 401 included, is marked no-store (spec 11.4).
 func requireUser(tokens AccessTokens) MiddlewareFunc {
 	routes := bearerRoutes()
 	return func(c *gin.Context) {
 		if !routes[c.Request.Method+" "+c.FullPath()] {
 			return
 		}
-		c.Header("Cache-Control", "no-store")
 		raw, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
 		if !ok || raw == "" {
 			abortUnauthenticated(c)
@@ -180,12 +178,17 @@ func abortUnauthenticated(c *gin.Context) {
 	c.Abort()
 }
 
-// noStore keeps tokens and profiles out of caches. It runs as router middleware so binder
-// errors and middleware rejections on auth routes carry the header too.
-func noStore(c *gin.Context) {
-	path := c.Request.URL.Path
-	if strings.HasPrefix(path, basePath+"/auth/") || path == basePath+"/me" || strings.HasPrefix(path, basePath+"/me/") {
-		c.Header("Cache-Control", "no-store")
+// noStore keeps tokens, profiles and every authenticated response out of caches (spec 11.4). It
+// runs as router middleware, ahead of the generated wrapper's parameter binder, so a 400 from the
+// binder and a rejection by a later middleware carry the header too.
+func noStore() gin.HandlerFunc {
+	bearer := bearerRoutes()
+	return func(c *gin.Context) {
+		path := c.Request.URL.Path
+		if strings.HasPrefix(path, basePath+"/auth/") || path == basePath+"/me" || strings.HasPrefix(path, basePath+"/me/") ||
+			bearer[c.Request.Method+" "+c.FullPath()] {
+			c.Header("Cache-Control", "no-store")
+		}
 	}
 }
 

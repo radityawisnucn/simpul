@@ -5,7 +5,9 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -152,5 +154,31 @@ func TestUserRateLimit_InvalidTokenDoesNotConsumeBudget(t *testing.T) {
 	}
 	if code := getMe(r, "user-a"); code != http.StatusOK {
 		t.Fatalf("real user after the noise: %d", code)
+	}
+}
+
+func loginFrom(r http.Handler, peer string) int {
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"email":"a@b.co","password":"x"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Client", "android")
+	req.RemoteAddr = peer
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	return w.Code
+}
+
+// Review focus: one IPv6 client rotating addresses inside its /64 must not get a fresh bucket on login.
+func TestAuthRateLimit_IPv6AddressesInOne64ShareTheLimit(t *testing.T) {
+	r := limitsRouter(&clock{t: time.Now()})
+	for i := 1; i <= 10; i++ {
+		if code := loginFrom(r, "[2001:db8:1:2::"+strconv.Itoa(i)+"]:4000"); code != http.StatusOK {
+			t.Fatalf("login %d: %d", i, code)
+		}
+	}
+	if code := loginFrom(r, "[2001:db8:1:2:aaaa::1]:4000"); code != http.StatusTooManyRequests {
+		t.Fatalf("11th from the same /64: %d", code)
+	}
+	if code := loginFrom(r, "[2001:db8:1:3::1]:4000"); code != http.StatusOK {
+		t.Fatalf("other /64: %d", code)
 	}
 }

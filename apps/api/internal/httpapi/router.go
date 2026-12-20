@@ -70,7 +70,7 @@ func NewRouter(deps Deps) *gin.Engine {
 		writeProblem(c, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", c.Request.Method+" is not allowed here")
 	})
 
-	api := r.Group(basePath, noStore)
+	api := r.Group(basePath, noStore())
 	api.GET("/openapi.yaml", serveSpec)
 	api.GET("/docs", serveDocs)
 
