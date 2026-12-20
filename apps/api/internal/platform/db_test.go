@@ -148,7 +148,7 @@ func TestOTPAndAuditQueries(t *testing.T) {
 	if err := q.InsertAudit(ctx, store.InsertAuditParams{UserID: &u.ID, Action: "PASSWORD_RESET", RequestID: ptr("r1")}); err != nil {
 		t.Fatal(err)
 	}
-	if err := q.DeleteExpiredOTPs(ctx, time.Now().Add(time.Hour)); err != nil {
+	if _, err := q.DeleteExpiredOTPs(ctx, time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := q.GetLatestOTPForUpdate(ctx, u.ID); err == nil {

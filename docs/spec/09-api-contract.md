@@ -88,7 +88,7 @@
 | DELETE /cards/{id} | soft delete | onboarded | no |
 | GET /health/live, /health/ready | health | public | no |
 | GET /openapi.yaml, /docs | contract and Swagger UI | public | no |
-| POST /admin/reconcile | run reconciliation | admin | no |
+| POST /admin/reconcile | run reconciliation; 200 `{ok, violations}` where `violations` maps an invariant (`INV-1`, `INV-2a`, `INV-2b`, `INV-4`, `INV-7`, `INV-8`, `INV-9`) to the ids that break it; 403 `FORBIDDEN` unless role ADMIN | admin | no |
 
 "onboarded" = authenticated and is_onboarded; otherwise 403 ONBOARDING_REQUIRED.
 

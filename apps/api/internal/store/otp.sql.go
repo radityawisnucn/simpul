@@ -61,14 +61,17 @@ func (q *Queries) CreateOTP(ctx context.Context, arg CreateOTPParams) (PasswordR
 	return i, err
 }
 
-const deleteExpiredOTPs = `-- name: DeleteExpiredOTPs :exec
+const deleteExpiredOTPs = `-- name: DeleteExpiredOTPs :execrows
 DELETE FROM password_reset_otps WHERE expires_at < $1
 `
 
 // Global cleanup job, not user-scoped.
-func (q *Queries) DeleteExpiredOTPs(ctx context.Context, expiresAt time.Time) error {
-	_, err := q.db.Exec(ctx, deleteExpiredOTPs, expiresAt)
-	return err
+func (q *Queries) DeleteExpiredOTPs(ctx context.Context, expiresAt time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredOTPs, expiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getLatestOTPForUpdate = `-- name: GetLatestOTPForUpdate :one

@@ -232,3 +232,43 @@ func TestLoad_CardEncKey(t *testing.T) {
 		}
 	}
 }
+
+func rateEnv(limits string) func(string) string {
+	return env(map[string]string{"DATABASE_URL": "postgres://x", "JWT_SECRET": secret32, "RATE_LIMITS": limits})
+}
+
+func TestLoad_RateLimitsDefaults(t *testing.T) {
+	c, err := config.Load(rateEnv(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.AuthPerMinute != 10 || c.UserPerMinute != 120 {
+		t.Fatalf("defaults = auth %d, user %d, want 10 and 120", c.AuthPerMinute, c.UserPerMinute)
+	}
+}
+
+func TestLoad_RateLimitsOverride(t *testing.T) {
+	c, err := config.Load(rateEnv("auth=5, user=60"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.AuthPerMinute != 5 || c.UserPerMinute != 60 {
+		t.Fatalf("got auth %d, user %d, want 5 and 60", c.AuthPerMinute, c.UserPerMinute)
+	}
+	c, err = config.Load(rateEnv("user=60"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.AuthPerMinute != 10 || c.UserPerMinute != 60 {
+		t.Fatalf("partial override: auth %d, user %d, want 10 and 60", c.AuthPerMinute, c.UserPerMinute)
+	}
+}
+
+func TestLoad_RateLimitsRejectsBadValues(t *testing.T) {
+	for _, bad := range []string{"auth=0", "auth=-1", "auth=x", "foo=3", "auth", "auth=5,auth=6"} {
+		_, err := config.Load(rateEnv(bad))
+		if err == nil || !strings.Contains(err.Error(), "RATE_LIMITS") {
+			t.Errorf("RATE_LIMITS=%q: want an error naming RATE_LIMITS, got %v", bad, err)
+		}
+	}
+}

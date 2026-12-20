@@ -68,6 +68,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 		Envelopes:    envelope.NewService(pool, clock),
 		Fx:           fx.NewService(pool, nil, clock, slog.New(slog.NewJSONHandler(io.Discard, nil))),
 		Journals:     ledgerSvc,
+		Reconciler:   ledgerSvc,
 		Recurring:    recurring.NewService(pool, ledgerSvc, clock),
 		Reports:      report.NewService(pool, clock),
 		Onboarding:   onboarding.NewService(pool),

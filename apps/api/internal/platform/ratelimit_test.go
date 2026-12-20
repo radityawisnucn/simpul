@@ -105,3 +105,26 @@ func TestRateLimiter_Concurrent(t *testing.T) {
 		t.Fatalf("allowed = %d, want 10", allowed)
 	}
 }
+
+func TestLimitKey_IPv6SharesOneBucketPerSlash64(t *testing.T) {
+	a := platform.LimitKey("2001:db8:1:2::1")
+	if b := platform.LimitKey("2001:db8:1:2:ffff::9"); a != b {
+		t.Fatalf("same /64 got different keys %q and %q", a, b)
+	}
+	if c := platform.LimitKey("2001:db8:1:3::1"); a == c {
+		t.Fatalf("different /64 got the same key %q", a)
+	}
+}
+
+func TestLimitKey_IPv4Unchanged(t *testing.T) {
+	for in, want := range map[string]string{
+		"203.0.113.5":        "203.0.113.5",
+		"::ffff:203.0.113.5": "203.0.113.5",
+		"not-an-ip":          "not-an-ip",
+		"":                   "",
+	} {
+		if got := platform.LimitKey(in); got != want {
+			t.Errorf("LimitKey(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

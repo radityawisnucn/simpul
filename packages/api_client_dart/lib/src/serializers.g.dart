@@ -105,6 +105,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(PasswordResetRequest.serializer)
       ..add(Problem.serializer)
       ..add(Ratio.serializer)
+      ..add(ReconcileResult.serializer)
       ..add(RecurringCycle.serializer)
       ..add(RecurringItem.serializer)
       ..add(RecurringItemCreate.serializer)
@@ -258,7 +259,13 @@ Serializers _$serializers = (Serializers().toBuilder()
           () => ListBuilder<WealthAllocation>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(WealthAsset)]),
-          () => ListBuilder<WealthAsset>()))
+          () => ListBuilder<WealthAsset>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType(BuiltList, const [const FullType(String)])
+          ]),
+          () => MapBuilder<String, BuiltList<String>>()))
     .build();
 
 // ignore_for_file: deprecated_member_use_from_same_package,type=lint

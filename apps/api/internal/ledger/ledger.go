@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -38,10 +39,17 @@ const (
 type Service struct {
 	pool  *pgxpool.Pool
 	clock func() time.Time
+	log   *slog.Logger
 }
 
 func NewService(pool *pgxpool.Pool, clock func() time.Time) *Service {
-	return &Service{pool: pool, clock: clock}
+	return &Service{pool: pool, clock: clock, log: slog.New(slog.DiscardHandler)}
+}
+
+// WithLogger sets where Reconcile reports; without it the report is dropped.
+func (s *Service) WithLogger(l *slog.Logger) *Service {
+	s.log = l
+	return s
 }
 
 // EntryInput is an income or an expense. EnvelopeID is for expenses on a budgeted account only;

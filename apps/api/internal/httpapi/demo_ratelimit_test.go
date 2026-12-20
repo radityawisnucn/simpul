@@ -131,3 +131,20 @@ func TestDemoRateLimit_TrustedPeerWithoutHeaderKeysOnSocketIP(t *testing.T) {
 		t.Fatalf("11th with forged X-Forwarded-For/X-Real-IP: %d", last)
 	}
 }
+
+// One IPv6 client owns a whole /64, so rotating addresses inside it must not buy fresh buckets.
+func TestDemoRateLimit_IPv6AddressesInOne64ShareTheLimit(t *testing.T) {
+	r := limitedRouter(nil, "")
+	for i := 1; i <= 10; i++ {
+		peer := "[2001:db8:1:2::" + strconv.Itoa(i) + "]:4000"
+		if w := startDemo(r, peer); w.Code != http.StatusCreated {
+			t.Fatalf("request %d: %d %s", i, w.Code, w.Body)
+		}
+	}
+	if w := startDemo(r, "[2001:db8:1:2:aaaa::1]:4000"); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("11th from the same /64: %d", w.Code)
+	}
+	if w := startDemo(r, "[2001:db8:1:3::1]:4000"); w.Code != http.StatusCreated {
+		t.Fatalf("other /64: %d %s", w.Code, w.Body)
+	}
+}
