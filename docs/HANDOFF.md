@@ -34,6 +34,7 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 13. TKT-15 backend: review baris demi baris yang menunggu owner: migrasi 00008 (`journal_guard` kini juga mengizinkan `category_id`), `AllocateJournal` dan amend ALLOCATION (kunci akun, Free Funds pada net), tes balapan 20 goroutine. Default produk di D-85. Sisi mobile (kartu Dana Bebas, layar Alokasi dengan Repeat last dan Fill shortfalls, pilih kategori) belum.
 14. Sisi mobile TKT-14: `load()` dari `GET /budget/current`, angka Home dari server, review transfer ke `POST /transfers/*`; riwayat (`GET /journals`) ke layar Activity.
 15. TKT-16 backend (PR #31): review baris demi baris yang menunggu owner: migrasi 00011 (`journal_guard` mengizinkan `recurring_item_id` berubah hanya ke null, karena `ON DELETE SET NULL` adalah UPDATE), `recurring.Service.Settle` (urutan kunci: idempotency, user demo, akun, lalu baris item; baris dibaca ulang dan `updated_at` dibandingkan, selisih berarti 409 `VERSION_CONFLICT`), `ledger.EntryTx` (jalur income dan expense di dalam transaksi pemanggil), `recurring.DueBy` dan `Occurrences` (BR-31, BR-46), `MonthlyEquivalent` (BR-34, kalikan dulu baru bagi). Default produk di D-86 (anchor boleh sampai 366 hari lalu, total bulanan hanya EXPENSE, item mata uang asing tidak masuk total sampai TKT-19, settle maju satu kemunculan). Belum ada: sisi mobile (layar Tagihan masih data di memori; kartu 7 hari di Home adalah filter klien atas `GET /recurring-items`), undo-settle (void jurnal tidak memundurkan tanggal jatuh tempo).
+16. TKT-18 backend (PR #32): hanya audit BR-29 dan tes tambahan, tanpa perubahan kode produksi dan tanpa migrasi (D-82). Review: matematika BR-29 di `budget.Schedule.RequiredPerPeriod` dan `envelope.fillRequired`. Belum ada: tile "Target baru", spotlight tur, progres target di layar.
 
 ## UI mobile: Tagihan, Kekayaan, Kartu member, tur produk (2026-12-17)
 
@@ -49,7 +50,7 @@ Perlu keputusan owner atau ADR sebelum dibangun:
 | QR di kartu member | FR-CRD-01 menyebut QR; butuh encoder sendiri atau paket baru, jadi ADR dulu |
 | Pola desain kartu (Cincin, Gelombang, Kotak, Polos) | Ada di mockup, tidak ada di FR-CRD-01 atau API; hanya di memori |
 | Welcome 4 slide (S02a sampai S02d) | Spec dan ADR-0022 menetapkan welcome satu layar |
-| Spotlight putih di tur (T04, T05) dan tile "Target baru" | Tidak dibangun; target tabungan ikut TKT-18 |
+| Spotlight putih di tur (T04, T05) dan tile "Target baru" | Tidak dibangun; backend target tabungan selesai di TKT-18 (D-82), sisi mobile belum |
 | Kecerahan layar saat kartu terbuka (FR-CRD-04) | Butuh plugin; teks petunjuk saja |
 
 Ditunda dengan sengaja (hasil review):
