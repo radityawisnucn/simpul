@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import '../../../core/api_client.dart';
+import '../../money_view/activity_record.dart';
 import '../../money_view/money_view.dart';
 import 'money_mapper.dart';
 
@@ -20,6 +21,10 @@ class JournalOutcome {
 /// `Idempotency-Key`: a retry must send the same instant to replay.
 abstract interface class MoneyRepository {
   Future<MoneyView> load();
+
+  /// The newest journals as activity rows, oldest first, named from [view].
+  // shortcut: the first page only (20), add a cursor when Activity scrolls.
+  Future<List<ActivityRecord>> history(MoneyView view);
 
   Future<JournalOutcome> income({
     required String accountId,
@@ -112,6 +117,12 @@ class ApiMoneyRepository implements MoneyRepository {
       current: current.data! as CurrentBudget,
       summary: summary.data! as ReportSummary,
     );
+  }
+
+  @override
+  Future<List<ActivityRecord>> history(MoneyView view) async {
+    final response = await _api.getJournalsApi().listJournals();
+    return activityOf(response.data!.items.toList(), view);
   }
 
   @override

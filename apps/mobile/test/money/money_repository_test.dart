@@ -6,6 +6,7 @@ import 'package:simpul/core/api_error.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul_api/simpul_api.dart';
 
+import '../record/server_fixture.dart' show serverView;
 import '../support/fake_api.dart';
 import '../support/money_fixtures.dart';
 
@@ -163,6 +164,25 @@ void main() {
     );
 
     await expectLater(repo.load(), throwsA(isA<DioException>()));
+  });
+
+  test('history asks for the journals and maps them', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(
+        200,
+        journalListJson([
+          journalItemJson('j1', 'EXPENSE', [
+            postingJson('a1', 'e1', -25000),
+          ], note: 'Kopi'),
+        ]),
+      ),
+    );
+
+    final rows = await repo.history(serverView);
+
+    expect(adapter.to('/journals'), hasLength(1));
+    expect(rows.single.amountMinor, 25000);
+    expect(rows.single.note, 'Kopi');
   });
 
   test('a failed call surfaces the problem code', () async {

@@ -123,3 +123,39 @@ Map<String, Object?> reportSummaryJson({
   'periodOutflowMinor': outflow,
   'freeFundsTotalMinor': 0,
 };
+
+Map<String, Object?> postingJson(
+  String accountId,
+  String? envelopeId,
+  int amount,
+) => {
+  'accountId': accountId,
+  'envelopeId': envelopeId,
+  'amountMinor': amount,
+  'currency': 'IDR',
+};
+
+Map<String, Object?> journalItemJson(
+  String id,
+  String type,
+  List<Map<String, Object?>> postings, {
+  String at = '2026-12-15T10:00:00Z',
+  String? note,
+  String? reversedAt,
+}) => {
+  'id': id,
+  'type': type,
+  'occurredAt': at,
+  'note': note,
+  'postings': postings,
+  'reversedAt': reversedAt,
+  'reversalOf': null,
+  'originalAmountMinor': null,
+  'originalCurrency': null,
+  'runningBalanceMinor': null,
+};
+
+Map<String, Object?> journalListJson(List<Map<String, Object?>> items) => {
+  'items': items,
+  'nextCursor': null,
+};

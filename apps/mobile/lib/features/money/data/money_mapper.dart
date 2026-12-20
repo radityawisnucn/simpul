@@ -1,5 +1,7 @@
 import 'package:simpul_api/simpul_api.dart';
 
+import '../../money_view/activity_record.dart';
+import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
 
 /// Maps the account and Budget lists into what the screens show.
@@ -118,4 +120,84 @@ BudgetView _budget(Envelope e, int balanceMinor, bool first) {
     limitMinor: goal == null ? balanceMinor : (first ? goal : 0),
     target: e.kind == 'SAVINGS',
   );
+}
+
+/// The journals of `GET /journals` (newest first) as activity rows, oldest
+/// first, which is what `sessionTransactions` expects.
+///
+/// A voided journal, a REVERSAL, and every type but income, expense and the
+/// two transfers are left out; so is a journal on an account [view] does
+/// not hold (archived). A Budget [view] no longer has keeps the row with
+/// the account only.
+// shortcut: ALLOCATION, ADJUSTMENT, FX_TRANSFER and corrections are not
+// rows yet, add them with the correction and allocation screens.
+List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
+  final accounts = <String, ({Place place, String label, bool budgeted})>{
+    for (final w in view.wallets)
+      if (w.pockets.isEmpty)
+        w.id: (
+          place: (walletId: w.id, pocket: null, budget: null),
+          label: '${w.institutionName} · ${w.name}',
+          budgeted: w.budgeted,
+        )
+      else
+        for (final p in w.pockets)
+          p.key: (
+            place: (walletId: w.id, pocket: p.key, budget: null),
+            label: '${w.institutionName} · ${p.name}',
+            budgeted: w.budgeted,
+          ),
+  };
+  final names = {for (final b in view.budgets) b.key: b.name};
+
+  ActivitySide? side(JournalPosting? p) {
+    final a = accounts[p?.accountId];
+    if (p == null || a == null) return null;
+    final name = names[p.envelopeId];
+    return (
+      place: (
+        walletId: a.place.walletId,
+        pocket: a.place.pocket,
+        budget: name == null ? null : p.envelopeId,
+      ),
+      account: a.label,
+      budget: name,
+      budgeted:
+          a.budgeted && (name != null || p.envelopeId == view.freeFundsId),
+    );
+  }
+
+  final records = <ActivityRecord>[];
+  for (final j in items.reversed) {
+    final kind = switch (j.type) {
+      JournalListItemTypeEnum.INCOME => ActivityKind.income,
+      JournalListItemTypeEnum.EXPENSE => ActivityKind.expense,
+      JournalListItemTypeEnum.ENVELOPE_TRANSFER => ActivityKind.transferBudgets,
+      JournalListItemTypeEnum.ACCOUNT_TRANSFER => ActivityKind.transferAccounts,
+      _ => null,
+    };
+    if (kind == null || j.reversedAt != null) continue;
+    final out = j.postings.where((p) => p.amountMinor < 0).firstOrNull;
+    final into = j.postings.where((p) => p.amountMinor > 0).firstOrNull;
+    final from = kind == ActivityKind.income ? null : side(out);
+    final to = kind == ActivityKind.expense ? null : side(into);
+    // Each side the kind needs must be one the view holds.
+    if ((kind != ActivityKind.income && from == null) ||
+        (kind != ActivityKind.expense && to == null)) {
+      continue;
+    }
+    final posting = kind == ActivityKind.expense ? out! : into!;
+    records.add(
+      ActivityRecord(
+        kind: kind,
+        from: from,
+        to: to,
+        amountMinor: posting.amountMinor.abs(),
+        currency: posting.currency.name,
+        occurredAt: j.occurredAt,
+        note: j.note,
+      ),
+    );
+  }
+  return records;
 }

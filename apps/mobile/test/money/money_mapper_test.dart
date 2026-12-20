@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/money/data/money_mapper.dart';
 import 'package:simpul_api/simpul_api.dart';
 
+import '../record/server_fixture.dart' show serverView;
 import '../support/money_fixtures.dart';
 
 AccountList _accounts(List<Map<String, Object?>> wallets) => standardSerializers
@@ -30,6 +32,12 @@ ReportSummary _summary() => standardSerializers.deserializeWith(
   ReportSummary.serializer,
   reportSummaryJson(),
 )!;
+
+List<JournalListItem> _journals(List<Map<String, Object?>> items) =>
+    standardSerializers
+        .deserializeWith(JournalList.serializer, journalListJson(items))!
+        .items
+        .toList();
 
 void main() {
   final freeFunds = envelopeJson(
@@ -212,5 +220,123 @@ void main() {
     expect(view.spentMinor, 0);
     expect(view.incomeMinor, 0);
     expect(view.plannedIncomeMinor, 0);
+  });
+
+  group('activityOf', () {
+    List<ActivityRecord> of(List<Map<String, Object?>> items) =>
+        activityOf(_journals(items), serverView);
+
+    test('an expense maps the account and the Budget', () {
+      final [r] = of([
+        journalItemJson('j1', 'EXPENSE', [
+          postingJson('a1', 'e1', -25000),
+        ], note: 'Kopi'),
+      ]);
+
+      expect(r.kind, ActivityKind.expense);
+      expect(r.amountMinor, 25000);
+      expect(r.currency, 'IDR');
+      expect(r.note, 'Kopi');
+      expect(r.to, isNull);
+      expect(r.from!.account, 'Jago · Utama');
+      expect(r.from!.budget, 'Makan');
+      expect(r.from!.budgeted, isTrue);
+      expect(r.from!.place, (walletId: 'a1', pocket: null, budget: 'e1'));
+    });
+
+    test('an income lands in Dana Bebas of a Pocket', () {
+      final [r] = of([
+        journalItemJson('j1', 'INCOME', [postingJson('p1', 'ff', 7500000)]),
+      ]);
+
+      expect(r.kind, ActivityKind.income);
+      expect(r.amountMinor, 7500000);
+      expect(r.from, isNull);
+      expect(r.to!.account, 'BCA · Harian');
+      expect(r.to!.budget, isNull);
+      expect(r.to!.place, (walletId: 'w2', pocket: 'p1', budget: null));
+    });
+
+    test('a transfer between Budgets keeps both sides', () {
+      final [r] = of([
+        journalItemJson('j1', 'ENVELOPE_TRANSFER', [
+          postingJson('a1', 'e1', -5000),
+          postingJson('a1', 'ff', 5000),
+        ]),
+      ]);
+
+      expect(r.kind, ActivityKind.transferBudgets);
+      expect(r.amountMinor, 5000);
+      expect(r.from!.budget, 'Makan');
+      expect(r.to!.budget, isNull);
+      expect(r.to!.budgeted, isTrue);
+    });
+
+    test('an account transfer keeps both accounts', () {
+      final [r] = of([
+        journalItemJson('j1', 'ACCOUNT_TRANSFER', [
+          postingJson('a1', 'ff', -9000),
+          postingJson('p1', 'ff', 9000),
+        ]),
+      ]);
+
+      expect(r.kind, ActivityKind.transferAccounts);
+      expect(r.amountMinor, 9000);
+      expect(r.from!.account, 'Jago · Utama');
+      expect(r.to!.account, 'BCA · Harian');
+    });
+
+    test('a tracking account has no Budget side', () {
+      final [r] = of([
+        journalItemJson('j1', 'EXPENSE', [postingJson('t1', null, -1000)]),
+      ]);
+
+      expect(r.from!.budgeted, isFalse);
+      expect(r.from!.account, 'Tunai · Dompet');
+    });
+
+    test('voided journals, reversals and other types are skipped', () {
+      expect(
+        of([
+          journalItemJson('j1', 'EXPENSE', [
+            postingJson('a1', 'e1', -100),
+          ], reversedAt: '2026-12-15T11:00:00Z'),
+          journalItemJson('j2', 'REVERSAL', [postingJson('a1', 'e1', 100)]),
+          journalItemJson('j3', 'ALLOCATION', [postingJson('a1', 'e1', 100)]),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('a journal on an unknown account is skipped, not thrown', () {
+      expect(
+        of([
+          journalItemJson('j1', 'EXPENSE', [postingJson('gone', 'e1', -100)]),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('a Budget the view no longer has keeps the row without its name', () {
+      final [r] = of([
+        journalItemJson('j1', 'EXPENSE', [postingJson('a1', 'old', -100)]),
+      ]);
+
+      expect(r.from!.budgeted, isFalse);
+      expect(r.from!.account, 'Jago · Utama');
+    });
+
+    test('the order is oldest first', () {
+      final rows = of([
+        journalItemJson('j2', 'EXPENSE', [
+          postingJson('a1', 'e1', -2),
+        ], at: '2026-12-16T10:00:00Z'),
+        journalItemJson('j1', 'EXPENSE', [
+          postingJson('a1', 'e1', -1),
+        ], at: '2026-12-15T10:00:00Z'),
+      ]);
+
+      expect(rows.map((r) => r.amountMinor), [1, 2]);
+    });
   });
 }
