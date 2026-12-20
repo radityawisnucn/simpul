@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/app.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
+import 'package:simpul/features/wealth/data/wealth_repository.dart';
 
 import 'fake_money_repository.dart';
+import 'fake_wealth_repository.dart';
 
 /// The app without pumping it, for tests that step through the first frames.
 Widget appUnderTest(
@@ -14,11 +16,15 @@ Widget appUnderTest(
   Locale locale = const Locale('id'),
   List<Override> overrides = const [],
   MoneyRepository? money,
+  WealthRepository? wealth,
 }) => ProviderScope(
   overrides: [
     authRepositoryProvider.overrideWithValue(repo),
     // Never the real API in a widget test; an empty server by default.
     moneyRepositoryProvider.overrideWithValue(money ?? FakeMoneyRepository()),
+    wealthApiRepositoryProvider.overrideWithValue(
+      wealth ?? FakeWealthRepository(),
+    ),
     ...overrides,
   ],
   child: SimpulApp(locale: locale),
@@ -30,9 +36,16 @@ Future<void> pumpApp(
   Locale locale = const Locale('id'),
   List<Override> overrides = const [],
   MoneyRepository? money,
+  WealthRepository? wealth,
 }) async {
   await tester.pumpWidget(
-    appUnderTest(repo, locale: locale, overrides: overrides, money: money),
+    appUnderTest(
+      repo,
+      locale: locale,
+      overrides: overrides,
+      money: money,
+      wealth: wealth,
+    ),
   );
   await tester.pumpAndSettle();
 }

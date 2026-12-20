@@ -26,6 +26,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
 	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
+	"github.com/radityawisnucn/simpul/apps/api/internal/report"
 	"github.com/radityawisnucn/simpul/apps/api/internal/testdb"
 	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
 )
@@ -69,6 +70,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 		Journals:     ledgerSvc,
 		Reconciler:   ledgerSvc,
 		Recurring:    recurring.NewService(pool, ledgerSvc, clock),
+		Reports:      report.NewService(pool, clock),
 		Onboarding:   onboarding.NewService(pool),
 		Tokens:       e.tokens,
 		Demo:         demo.NewService(pool, svc, clock),

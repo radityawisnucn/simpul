@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api_error.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/asset.dart';
 import 'wealth_controller.dart';
@@ -20,13 +20,27 @@ class AssetsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final currency = ref.watch(moneyViewProvider.select((v) => v.currency));
-    final assets = ref.watch(assetsProvider);
-    final summary = ref.watch(wealthSummaryProvider);
-    final locale = l10n.localeName;
-    String money(int minor) => formatMoney(minor, currency, locale);
     final colors = theme.colorScheme;
+    final locale = l10n.localeName;
+    final shown = ref.watch(shownCurrencyProvider);
+    final assets = ref.watch(assetsProvider);
+    final summary = ref.watch(wealthSummaryProvider(shown));
+    final s = summary.value;
+    final values = s?.valueById ?? const <String, int>{};
 
+    // What a row shows: the display currency when the summary is here, else
+    // the asset's own currency, so the list stays usable without a rate.
+    int valueOf(Asset a) => values[a.id] ?? a.valueMinor;
+    String rowMoney(Asset a) => values.containsKey(a.id)
+        ? formatMoney(values[a.id]!, shown, locale)
+        : formatMoney(a.valueMinor, a.currency, locale);
+
+    Widget retry(String id, VoidCallback onPressed) => Semantics(
+      identifier: id,
+      child: FilledButton(onPressed: onPressed, child: Text(l10n.moneyRetry)),
+    );
+
+    final list = assets.value;
     return SimpulPage(
       compact: true,
       title: l10n.wealthAssetsTitle,
@@ -45,7 +59,23 @@ class AssetsScreen extends ConsumerWidget {
           onPressed: () => context.push('/wealth/assets/new'),
         ),
       ),
-      children: assets.isEmpty
+      children: list == null
+          ? [
+              if (assets.isLoading)
+                const WealthLoading()
+              else
+                WealthNotice(
+                  message: l10n.wealthAssetsFailed,
+                  textId: SemanticsIds.wealthAssetsErrorText,
+                  actions: [
+                    retry(
+                      SemanticsIds.wealthAssetsRetryButton,
+                      () => ref.invalidate(assetsProvider),
+                    ),
+                  ],
+                ),
+            ]
+          : list.isEmpty
           ? [
               Text(
                 l10n.wealthInvestmentsEmpty,
@@ -53,27 +83,46 @@ class AssetsScreen extends ConsumerWidget {
               ),
             ]
           : [
-              WealthHero(
-                label: l10n.wealthValueNow,
-                value: money(summary.investmentsMinor),
-                valueId: SemanticsIds.wealthAssetsValueText,
-                lines: [
-                  WealthLine(
-                    label: l10n.wealthUnrealised,
-                    value: signedMoney(summary.gainMinor, currency, locale),
-                    id: SemanticsIds.wealthAssetsGainText,
-                  ),
-                ],
-              ),
-              for (final (klass, group) in groupAssets(assets)) ...[
+              if (s != null)
+                WealthHero(
+                  label: l10n.wealthValueNow,
+                  value: formatMoney(s.investmentsMinor, s.currency, locale),
+                  valueId: SemanticsIds.wealthAssetsValueText,
+                  lines: [
+                    if (s.pnlMinor != null)
+                      WealthLine(
+                        label: l10n.wealthUnrealised,
+                        value: signedMoney(s.pnlMinor!, s.currency, locale),
+                        id: SemanticsIds.wealthAssetsGainText,
+                      ),
+                  ],
+                )
+              else if (summary.isLoading)
+                const WealthLoading()
+              else
+                WealthNotice(
+                  message: problemCode(summary.error!) == 'FX_UNAVAILABLE'
+                      ? l10n.wealthFxUnavailable
+                      : l10n.wealthSummaryFailed,
+                  textId: SemanticsIds.wealthErrorText,
+                  actions: [
+                    retry(
+                      SemanticsIds.wealthRetryButton,
+                      () => ref.invalidate(wealthSummaryProvider),
+                    ),
+                  ],
+                ),
+              for (final (klass, group) in groupAssets(list, valueOf)) ...[
                 WealthSectionTitle(title: assetClassLabel(l10n, klass)),
                 RowCard(
                   children: [
                     for (final a in group)
                       AssetRow(
                         asset: a,
-                        value: money(a.valueMinor),
+                        value: rowMoney(a),
                         id: '${SemanticsIds.wealthAssetsRowItem}.${a.id}',
+                        onTap: () =>
+                            context.push('/wealth/assets/${a.id}/edit'),
                       ),
                   ],
                 ),

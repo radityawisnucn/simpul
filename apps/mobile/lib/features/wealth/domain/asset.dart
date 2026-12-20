@@ -1,97 +1,190 @@
-/// Investments and net worth (SCR-M24 to M26). Integers only: prices are
-/// minor units per unit, quantities are milli-units (1 gram = 1000).
+/// Investments, debts and net worth (SCR-M24 to M26). Quantity and prices are
+/// the API's decimal strings; value, cost and PnL are minor units the server
+/// worked out (BR-30), so nothing here touches a float.
 library;
 
-import '../../money_view/money_view.dart';
-import '../../setup/domain/money.dart';
+import 'decimal.dart';
 
-enum AssetClass { stock, fund, gold, crypto, deposit }
+/// In the API's order, which is also the display order. A debt subtracts from
+/// net worth (FR-WLT-05).
+enum AssetClass { stock, crypto, fund, gold, deposit, debt }
 
-/// One holding. A stock is counted in shares, so 2 lot of 100 is 200000
-/// milli-shares; a deposit is one unit whose price is its value.
+/// A stock is typed and shown in lots; the API counts shares (FR-WLT-02).
+/// 1 lot = 100 shares, which is a shift of the decimal point by this many.
+const lotShift = 2;
+
+/// Decimal digits of the minor unit: USD has cents, the rest has none.
+int exponentOf(String currency) => currency == 'USD' ? 2 : 0;
+
+/// One holding, in its quote currency.
 class Asset {
   const Asset({
     required this.id,
+    required this.version,
+    required this.klass,
     required this.name,
     this.symbol,
-    required this.klass,
-    required this.quantityMilli,
-    required this.avgPriceMinor,
-    required this.currentPriceMinor,
-    required this.priceDate,
-    this.rateBp,
-    this.maturesOn,
+    required this.quantity,
+    this.avgBuyPrice,
+    required this.currentPrice,
+    required this.currency,
+    this.maturityDate,
+    this.interestRatePct,
+    this.note,
+    required this.priceUpdatedAt,
+    required this.valueMinor,
+    this.costMinor,
+    this.pnlMinor,
+    this.pnlPct,
   });
 
   final String id;
+
+  /// Sent back on every update; a stale one is a 409.
+  final int version;
+  final AssetClass klass;
   final String name;
   final String? symbol;
+
+  /// Units, or shares for a stock; 1 for a deposit and a debt.
+  final String quantity;
+  final String? avgBuyPrice;
+  final String currentPrice;
+  final String currency;
+  final DateTime? maturityDate;
+
+  /// Percent a year ("4.5"), information only.
+  final String? interestRatePct;
+  final String? note;
+
+  /// The day the user last filled in the current price (FR-WLT-06).
+  final DateTime priceUpdatedAt;
+
+  final int valueMinor;
+
+  /// Null without [avgBuyPrice].
+  final int? costMinor;
+  final int? pnlMinor;
+
+  /// One decimal ("12.8"); null without a cost.
+  final String? pnlPct;
+
+  bool get hasUnitPrice =>
+      klass != AssetClass.deposit && klass != AssetClass.debt;
+
+  /// Lots for a stock, the quantity as it is for the rest.
+  String get shownQuantity =>
+      klass == AssetClass.stock ? shiftDecimal(quantity, -lotShift) : quantity;
+}
+
+/// What the create form sends. A null [quantity] is left out, which is 1 for a
+/// deposit and a debt.
+class AssetInput {
+  const AssetInput({
+    required this.klass,
+    required this.name,
+    this.symbol,
+    this.quantity,
+    this.avgBuyPrice,
+    required this.currentPrice,
+    required this.currency,
+    this.maturityDate,
+    this.interestRatePct,
+    this.note,
+  });
+
   final AssetClass klass;
-  final int quantityMilli;
-  final int avgPriceMinor;
-  final int currentPriceMinor;
-
-  /// The day the user last filled in the current price.
-  final DateTime priceDate;
-
-  /// Deposit interest per year in basis points (400 = 4,0%).
-  final int? rateBp;
-  final DateTime? maturesOn;
-
-  int get valueMinor => scaleMilli(quantityMilli, currentPriceMinor);
-  int get costMinor => scaleMilli(quantityMilli, avgPriceMinor);
-  int get gainMinor => valueMinor - costMinor;
-
-  /// Gain over cost in tenths of a percent, rounded half away from zero.
-  int get gainPermille =>
-      costMinor == 0 ? 0 : _divRound(gainMinor * 1000, costMinor);
+  final String name;
+  final String? symbol;
+  final String? quantity;
+  final String? avgBuyPrice;
+  final String currentPrice;
+  final String currency;
+  final DateTime? maturityDate;
+  final String? interestRatePct;
+  final String? note;
 }
 
-int _divRound(int n, int d) => ((n.abs() * 2 + d) ~/ (2 * d)) * n.sign;
+/// What the edit form sends: null keeps a field, an empty string clears
+/// [symbol], [avgBuyPrice], [interestRatePct] and [note]. A maturity date can
+/// change but not be cleared.
+class AssetPatch {
+  const AssetPatch({
+    this.name,
+    this.symbol,
+    this.quantity,
+    this.avgBuyPrice,
+    this.currentPrice,
+    this.maturityDate,
+    this.interestRatePct,
+    this.note,
+  });
 
-/// [milli] thousandths of a unit at [priceMinor] each, rounded half up.
-int scaleMilli(int milli, int priceMinor) => (milli * priceMinor + 500) ~/ 1000;
-
-/// False when the value would pass the app limit, which also keeps the
-/// product far below the range where integers stay exact on the web.
-bool valueFits(int quantityMilli, int priceMinor) =>
-    priceMinor == 0 || quantityMilli <= maxAmountMinor * 1000 ~/ priceMinor;
-
-/// Milli-units for what the user typed: "2", "2,5" or "0.25". A mark with one
-/// to three digits after it is the decimal mark. Null when invalid.
-int? parseMilli(String text) {
-  final match = RegExp(r'^(\d*)(?:[.,](\d{1,3}))?$').firstMatch(text.trim());
-  if (match == null) return null;
-  final whole = match[1]!;
-  if (whole.length > 12) return null;
-  final fraction = (match[2] ?? '').padRight(3, '0');
-  final value = int.parse('${whole.isEmpty ? '0' : whole}$fraction');
-  return value > maxAmountMinor ? null : value;
+  final String? name;
+  final String? symbol;
+  final String? quantity;
+  final String? avgBuyPrice;
+  final String? currentPrice;
+  final DateTime? maturityDate;
+  final String? interestRatePct;
+  final String? note;
 }
 
-/// "+3,2%": [permille] is tenths of a percent, so it prints without floating point.
-String formatPercent(int permille, String locale, {bool signed = true}) {
-  final mark = locale.startsWith('id') ? ',' : '.';
-  final sign = permille < 0
-      ? '-'
-      : permille > 0 && signed
-      ? '+'
-      : '';
-  final abs = permille.abs();
-  return '$sign${abs ~/ 10}$mark${abs % 10}%';
+/// The rate behind every converted figure (FR-FX-03, FR-FX-04).
+class FxStamp {
+  const FxStamp({
+    required this.rate,
+    required this.rateDate,
+    required this.stale,
+  });
+
+  /// IDR per USD, a decimal string.
+  final String rate;
+  final DateTime rateDate;
+
+  /// More than four days old.
+  final bool stale;
 }
 
-/// "2" or "2,5": [milli] units without trailing zeros.
-String formatMilli(int milli, String locale) {
-  final fraction = (milli.abs() % 1000).toString().padLeft(3, '0');
-  final trimmed = fraction.replaceFirst(RegExp(r'0+$'), '');
-  final mark = locale.startsWith('id') ? ',' : '.';
-  return '${milli < 0 ? '-' : ''}${milli.abs() ~/ 1000}'
-      '${trimmed.isEmpty ? '' : '$mark$trimmed'}';
+/// `GET /wealth/summary`: every figure in [currency].
+class WealthSummary {
+  const WealthSummary({
+    required this.currency,
+    required this.accountsMinor,
+    required this.investmentsMinor,
+    required this.debtsMinor,
+    required this.netMinor,
+    this.pnlMinor,
+    this.pnlPct,
+    this.valueById = const {},
+    this.fx,
+  });
+
+  final String currency;
+  final int accountsMinor;
+
+  /// Every asset except a debt.
+  final int investmentsMinor;
+  final int debtsMinor;
+  final int netMinor;
+
+  /// Null when no asset has a buy price.
+  final int? pnlMinor;
+  final String? pnlPct;
+
+  /// Each asset's value in [currency], by asset id.
+  final Map<String, int> valueById;
+
+  /// Null when nothing needed a rate.
+  final FxStamp? fx;
 }
 
-/// Classes in display order, each with its assets, biggest first.
-List<(AssetClass, List<Asset>)> groupAssets(List<Asset> assets) => [
+/// Classes in display order, each with its assets, biggest first by
+/// [valueOf].
+List<(AssetClass, List<Asset>)> groupAssets(
+  List<Asset> assets,
+  int Function(Asset) valueOf,
+) => [
   for (final klass in AssetClass.values)
     if (assets.any((a) => a.klass == klass))
       (
@@ -99,37 +192,26 @@ List<(AssetClass, List<Asset>)> groupAssets(List<Asset> assets) => [
         [
           for (final a in assets)
             if (a.klass == klass) a,
-        ]..sort((a, b) => b.valueMinor.compareTo(a.valueMinor)),
+        ]..sort((a, b) => valueOf(b).compareTo(valueOf(a))),
       ),
 ];
 
-class WealthSummary {
-  const WealthSummary({
-    required this.walletsMinor,
-    required this.investmentsMinor,
-    required this.debtsMinor,
-    required this.gainMinor,
-  });
-
-  final int walletsMinor;
-  final int investmentsMinor;
-  final int debtsMinor;
-
-  /// Unrealised gain over every asset.
-  final int gainMinor;
-
-  int get netMinor => walletsMinor + investmentsMinor - debtsMinor;
+/// "+3,2%": [tenths] is tenths of a percent, so it prints without floating point.
+String formatPercent(int tenths, String locale, {bool signed = true}) {
+  final mark = locale.startsWith('id') ? ',' : '.';
+  final sign = tenths < 0
+      ? '-'
+      : tenths > 0 && signed
+      ? '+'
+      : '';
+  final abs = tenths.abs();
+  return '$sign${abs ~/ 10}$mark${abs % 10}%';
 }
 
-/// Debts do not exist yet (no endpoint), so they are zero.
-WealthSummary wealthOf(MoneyView view, List<Asset> assets) => WealthSummary(
-  walletsMinor: view.totalMinor,
-  investmentsMinor: assets.fold(0, (sum, a) => sum + a.valueMinor),
-  debtsMinor: 0,
-  gainMinor: assets.fold(0, (sum, a) => sum + a.gainMinor),
-);
+int _divRound(int n, int d) => ((n.abs() * 2 + d) ~/ (2 * d)) * n.sign;
 
-/// The USD/IDR reference rate: rupiah per dollar, a whole number.
+/// The USD/IDR reference rate: rupiah per dollar, a whole number. Only the
+/// sample data converts on the device; the server converts everything else.
 class FxRate {
   const FxRate({required this.idrPerUsd, required this.asOf});
 

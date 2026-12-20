@@ -202,6 +202,12 @@ abstract final class SemanticsIds {
   static const wealthInvestmentsText = 'wealth.investments.text';
   static const wealthDebtsText = 'wealth.debts.text';
   static const wealthRateText = 'wealth.rate.text';
+  static const wealthRateStaleText = 'wealth.rateStale.text';
+  static const wealthErrorText = 'wealth.error.text';
+  static const wealthRetryButton = 'wealth.retry.button';
+  static const wealthBaseButton = 'wealth.base.button';
+  static const wealthInvestmentsErrorText = 'wealth.investmentsError.text';
+  static const wealthInvestmentsRetryButton = 'wealth.investmentsRetry.button';
   // Items end in .idr or .usd.
   static const wealthCurrencyItem = 'wealth.currency.item';
   static const wealthWalletItem = 'wealth.wallet.item';
@@ -215,17 +221,31 @@ abstract final class SemanticsIds {
   static const wealthAssetsValueText = 'wealthAssets.value.text';
   static const wealthAssetsGainText = 'wealthAssets.gain.text';
   static const wealthAssetsRowItem = 'wealthAssets.row.item';
+  static const wealthAssetsErrorText = 'wealthAssets.error.text';
+  static const wealthAssetsRetryButton = 'wealthAssets.retry.button';
   static const wealthFormBackButton = 'wealthForm.back.button';
   static const wealthFormValueText = 'wealthForm.value.text';
   static const wealthFormCostText = 'wealthForm.cost.text';
-  // Items end in .stock, .fund, .gold, .crypto or .deposit.
+  // Items end in .stock, .crypto, .fund, .gold, .deposit or .debt.
   static const wealthFormClassItem = 'wealthForm.class.item';
+  // Items end in .idr or .usd.
+  static const wealthFormCurrencyItem = 'wealthForm.currency.item';
   static const wealthFormNameInput = 'wealthForm.name.input';
   static const wealthFormSymbolInput = 'wealthForm.symbol.input';
   static const wealthFormQuantityInput = 'wealthForm.quantity.input';
   static const wealthFormBuyPriceInput = 'wealthForm.buyPrice.input';
   static const wealthFormNowPriceInput = 'wealthForm.nowPrice.input';
   static const wealthFormSaveButton = 'wealthForm.save.button';
+  static const wealthFormMaturityButton = 'wealthForm.maturity.button';
+  static const wealthFormInterestInput = 'wealthForm.interest.input';
+  static const wealthFormNoteInput = 'wealthForm.note.input';
+  static const wealthFormErrorText = 'wealthForm.error.text';
+  static const wealthFormGoneText = 'wealthForm.gone.text';
+  static const wealthFormArchiveButton = 'wealthForm.archive.button';
+  static const wealthFormArchiveCancelButton =
+      'wealthForm.archiveCancel.button';
+  static const wealthFormArchiveConfirmButton =
+      'wealthForm.archiveConfirm.button';
 
   // Member cards. Items end in .<card id>, .<design>, .<colour index> or
   // .<format>.

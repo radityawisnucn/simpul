@@ -32,6 +32,7 @@ type Deps struct {
 	Onboarding   OnboardingService
 	Reconciler   Reconciler
 	Recurring    RecurringService
+	Reports      ReportService
 	Tokens       AccessTokens
 	Wealth       WealthService
 	Demo         DemoStarter

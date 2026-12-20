@@ -234,6 +234,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/wealth/assets/new',
         builder: (context, state) => const AssetFormScreen(),
       ),
+      GoRoute(
+        path: '/wealth/assets/:id/edit',
+        builder: (context, state) =>
+            AssetFormScreen(assetId: state.pathParameters['id']),
+      ),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
       GoRoute(
         path: '/bills',

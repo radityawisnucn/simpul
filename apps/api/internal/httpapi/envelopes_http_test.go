@@ -128,3 +128,71 @@ func TestEnvelopesHTTP_PeriodFigures(t *testing.T) {
 		t.Errorf("requiredPerPeriodMinor = %#v, want null", v)
 	}
 }
+
+// BR-29: the list, the single read and /budget/current carry the same required figure.
+func TestEnvelopesHTTP_RequiredPerPeriodIsTheSameEverywhere(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "rani@example.com") // DAILY income
+	today := e.now.In(time.FixedZone("WIB", 7*3600))
+	body := fmt.Sprintf(`{"name":"Liburan","kind":"SAVINGS","targetMinor":1000,"targetDate":%q}`, today.AddDate(0, 0, 3).Format("2006-01-02"))
+	w := u.call(e, http.MethodPost, "/envelopes", body)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+	created := decode(t, w)
+	id := created["id"].(string)
+
+	want := float64(250) // today and three more days: four periods
+	if created["requiredPerPeriodMinor"] != want {
+		t.Errorf("create: %v, want %v", created["requiredPerPeriodMinor"], want)
+	}
+	if got := decode(t, u.call(e, http.MethodGet, "/envelopes/"+id, ""))["requiredPerPeriodMinor"]; got != want {
+		t.Errorf("single read: %v, want %v", got, want)
+	}
+	listed := false
+	for _, it := range items(t, e, u) {
+		if m := it.(map[string]any); m["id"] == id {
+			listed = true
+			if m["requiredPerPeriodMinor"] != want {
+				t.Errorf("list: %v, want %v", m["requiredPerPeriodMinor"], want)
+			}
+		}
+	}
+	if !listed {
+		t.Error("the Budget is missing from the list")
+	}
+	cur := decode(t, u.call(e, http.MethodGet, "/budget/current", ""))["envelopes"].([]any)
+	if len(cur) != 1 || cur[0].(map[string]any)["requiredPerPeriodMinor"] != want {
+		t.Errorf("current: %v, want %v", cur, want)
+	}
+}
+
+// A target belongs to a SAVINGS Budget and a target date needs a target: 400, not 500.
+func TestEnvelopesHTTP_TargetRules(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "rani@example.com")
+
+	p := wantCode(t, e, u, http.MethodPost, "/envelopes", `{"name":"Makan","kind":"NEEDS","targetMinor":1000}`, http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "targetMinor", "NOT_ALLOWED")
+	p = wantCode(t, e, u, http.MethodPost, "/envelopes", `{"name":"Liburan","kind":"SAVINGS","targetDate":"2027-12-01"}`, http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "targetDate", "NOT_ALLOWED")
+	p = wantCode(t, e, u, http.MethodPost, "/envelopes", `{"name":"Liburan","kind":"SAVINGS","targetMinor":-5}`, http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "targetMinor", "INVALID")
+
+	needs := decode(t, u.call(e, http.MethodPost, "/envelopes", `{"name":"Makan","kind":"NEEDS"}`))["id"].(string)
+	p = wantCode(t, e, u, http.MethodPatch, "/envelopes/"+needs, `{"version":0,"targetMinor":1000}`, http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "targetMinor", "NOT_ALLOWED")
+	savings := decode(t, u.call(e, http.MethodPost, "/envelopes", `{"name":"Liburan","kind":"SAVINGS"}`))["id"].(string)
+	p = wantCode(t, e, u, http.MethodPatch, "/envelopes/"+savings, `{"version":0,"targetDate":"2027-12-01"}`, http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "targetDate", "NOT_ALLOWED")
+
+	// Leaving SAVINGS drops the target, its date and the required figure.
+	if w := u.call(e, http.MethodPatch, "/envelopes/"+savings, `{"version":0,"targetMinor":5000,"targetDate":"2027-12-01"}`); w.Code != http.StatusOK {
+		t.Fatalf("set target: %d %s", w.Code, w.Body)
+	}
+	w := u.call(e, http.MethodPatch, "/envelopes/"+savings, `{"version":1,"kind":"WANTS"}`)
+	got := decode(t, w)
+	if w.Code != http.StatusOK || got["targetMinor"] != nil || got["targetDate"] != nil || got["requiredPerPeriodMinor"] != nil {
+		t.Fatalf("kind change: %d %s", w.Code, w.Body)
+	}
+}
