@@ -1610,4 +1610,67 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsTour => 'Ulangi tur produk';
+
+  @override
+  String get allocateTitle => 'Bagikan pemasukan';
+
+  @override
+  String get allocateRepeat => 'Ulangi terakhir';
+
+  @override
+  String get allocateFill => 'Isi kekurangan';
+
+  @override
+  String allocateNeed(String amount) {
+    return 'Butuh $amount';
+  }
+
+  @override
+  String allocateTarget(String amount) {
+    return 'Target $amount';
+  }
+
+  @override
+  String get allocateLeft => 'Sisa di Dana Bebas';
+
+  @override
+  String get allocateSave => 'Simpan pembagian';
+
+  @override
+  String allocateSaved(String amount, int count) {
+    return '$amount dibagikan ke $count Budget';
+  }
+
+  @override
+  String allocateErrorOver(String amount) {
+    return 'Lebih $amount dari Dana Bebas. Kecilkan salah satu jumlah.';
+  }
+
+  @override
+  String get allocateErrorTooMany =>
+      'Satu pembagian paling banyak 30 Budget. Kosongkan beberapa.';
+
+  @override
+  String get allocateErrorFunds =>
+      'Dana Bebas sudah tidak cukup. Periksa jumlahnya, lalu coba lagi.';
+
+  @override
+  String get allocateLastNone => 'Belum ada pembagian sebelumnya di akun ini.';
+
+  @override
+  String get allocateFillNone => 'Tidak ada Budget yang kurang di akun ini.';
+
+  @override
+  String get allocateNoFreeFunds =>
+      'Dana Bebas akun ini kosong. Catat pemasukan dulu.';
+
+  @override
+  String get allocateNoAccounts => 'Belum ada Wallet dengan Budget.';
+
+  @override
+  String get allocateAction => 'Alokasikan';
+
+  @override
+  String get allocateLoadFailed =>
+      'Gagal memuat. Periksa koneksi, lalu coba lagi.';
 }

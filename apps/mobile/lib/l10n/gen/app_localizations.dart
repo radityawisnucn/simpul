@@ -2941,6 +2941,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Replay the tour'**
   String get settingsTour;
+
+  /// No description provided for @allocateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocate income'**
+  String get allocateTitle;
+
+  /// No description provided for @allocateRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat last'**
+  String get allocateRepeat;
+
+  /// No description provided for @allocateFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill shortfalls'**
+  String get allocateFill;
+
+  /// No description provided for @allocateNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs {amount}'**
+  String allocateNeed(String amount);
+
+  /// No description provided for @allocateTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target {amount}'**
+  String allocateTarget(String amount);
+
+  /// No description provided for @allocateLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left in Free Funds'**
+  String get allocateLeft;
+
+  /// No description provided for @allocateSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save allocation'**
+  String get allocateSave;
+
+  /// No description provided for @allocateSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} allocated to {count, plural, =1{1 Budget} other{{count} Budgets}}'**
+  String allocateSaved(String amount, int count);
+
+  /// No description provided for @allocateErrorOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more than Free Funds. Lower one of the amounts.'**
+  String allocateErrorOver(String amount);
+
+  /// No description provided for @allocateErrorTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'An allocation has at most 30 Budgets. Clear some.'**
+  String get allocateErrorTooMany;
+
+  /// No description provided for @allocateErrorFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds is not enough anymore. Check the amounts, then try again.'**
+  String get allocateErrorFunds;
+
+  /// No description provided for @allocateLastNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier allocation on this account.'**
+  String get allocateLastNone;
+
+  /// No description provided for @allocateFillNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No Budget lacks anything on this account.'**
+  String get allocateFillNone;
+
+  /// No description provided for @allocateNoFreeFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds is empty on this account. Record an income first.'**
+  String get allocateNoFreeFunds;
+
+  /// No description provided for @allocateNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No Wallet with Budgets yet.'**
+  String get allocateNoAccounts;
+
+  /// No description provided for @allocateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocate'**
+  String get allocateAction;
+
+  /// No description provided for @allocateLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load that. Check your connection, then try again.'**
+  String get allocateLoadFailed;
 }
 
 class _AppLocalizationsDelegate
