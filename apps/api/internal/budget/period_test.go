@@ -157,12 +157,38 @@ func TestSchedule_RequiredPerPeriod(t *testing.T) {
 		{"weekly", "WEEKLY", 0, 900, "2026-12-18", 450},
 		{"biweekly", "BIWEEKLY", 0, 900, "2027-01-08", 300},
 		{"far target date", "DAILY", 0, 999_999_999_999, "9999-12-31", 343_396},
+		{"target date today", "MONTHLY", 0, 700, "2026-12-16", 700},
+		{"target date the day before this period", "MONTHLY", 0, 700, "2026-11-24", 700},
+		{"one short of the target", "MONTHLY", 999_999, 1_000_000, "2027-02-01", 1},
+		{"exactly at the target", "MONTHLY", 1_000_000, 1_000_000, "2027-02-01", 0},
+		{"largest target over two periods", "MONTHLY", 0, 999_999_999_999, "2026-12-25", 500_000_000_000},
+		{"largest target in one period", "MONTHLY", 0, 999_999_999_999, "2026-12-20", 999_999_999_999},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := budget.Schedule{Frequency: tt.frequency, Anchor: day("2026-12-25")}
 			got := s.RequiredPerPeriod(tt.total, tt.target, day(tt.targetDate), day(wednesday))
 			if got != tt.want {
+				t.Errorf("RequiredPerPeriod = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// BR-29 with an anchor on the 31st: short months start on their last day and still hold one period start.
+func TestSchedule_RequiredPerPeriod_ShortMonths(t *testing.T) {
+	s := budget.Schedule{Frequency: "MONTHLY", Anchor: day("2026-12-31")}
+	today := day("2027-02-10") // inside the period that started 2027-01-31
+	for _, tt := range []struct {
+		name, targetDate string
+		want             int64
+	}{
+		{"target on the short month's payday", "2027-02-28", 450},
+		{"target in the clamped month", "2027-03-05", 450},
+		{"target on the next 31st", "2027-03-31", 300},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := s.RequiredPerPeriod(0, 900, day(tt.targetDate), today); got != tt.want {
 				t.Errorf("RequiredPerPeriod = %d, want %d", got, tt.want)
 			}
 		})
