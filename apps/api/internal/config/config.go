@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -30,6 +31,9 @@ type Config struct {
 	TrustedProxyCIDRs []string
 	// ClientIPHeader carries the client IP from a trusted proxy (CF-Connecting-IP behind cloudflared).
 	ClientIPHeader string
+	// AuthPerMinute caps credential routes per client IP; UserPerMinute caps authenticated calls per user (FR-SYS-03).
+	AuthPerMinute int
+	UserPerMinute int
 }
 
 // Load takes getenv so tests can pass a map instead of touching the process environment.
@@ -70,6 +74,10 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		c.TrustedProxyCIDRs = append(c.TrustedProxyCIDRs, cidr)
 	}
+	var err error
+	if c.AuthPerMinute, c.UserPerMinute, err = parseRateLimits(getenv("RATE_LIMITS")); err != nil {
+		return Config{}, err
+	}
 	if (len(c.TrustedProxyCIDRs) == 0) != (c.ClientIPHeader == "") {
 		return Config{}, errors.New("config: TRUSTED_PROXY_CIDRS and CLIENT_IP_HEADER must be set together or both left empty")
 	}
@@ -105,6 +113,31 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, err
 	}
 	return c, nil
+}
+
+// parseRateLimits reads RATE_LIMITS, a comma list of auth=<n> and user=<n> (calls per minute).
+// A key that is left out keeps the FR-SYS-03 default.
+func parseRateLimits(raw string) (auth, user int, err error) {
+	auth, user = 10, 120
+	seen := map[string]bool{}
+	for _, part := range strings.Split(raw, ",") {
+		if part = strings.TrimSpace(part); part == "" {
+			continue
+		}
+		key, val, ok := strings.Cut(part, "=")
+		n, convErr := strconv.Atoi(strings.TrimSpace(val))
+		key = strings.TrimSpace(key)
+		if !ok || convErr != nil || n < 1 || seen[key] || (key != "auth" && key != "user") {
+			return 0, 0, errors.New("config: RATE_LIMITS must look like auth=10,user=120 (positive calls per minute, each key at most once)")
+		}
+		seen[key] = true
+		if key == "auth" {
+			auth = n
+		} else {
+			user = n
+		}
+	}
+	return auth, user, nil
 }
 
 // checkOrigin requires the exact form browsers send in the Origin header, or CORS fails silently.
