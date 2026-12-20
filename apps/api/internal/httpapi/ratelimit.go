@@ -16,7 +16,7 @@ func demoRateLimit(l *platform.RateLimiter) MiddlewareFunc {
 		if l == nil || c.Request.Method != http.MethodPost || c.FullPath() != basePath+"/auth/demo" {
 			return
 		}
-		if ok, retryAfter := l.Allow(c.ClientIP()); !ok {
+		if ok, retryAfter := l.Allow(platform.LimitKey(c.ClientIP())); !ok {
 			c.Header("Retry-After", strconv.Itoa(int(math.Ceil(retryAfter.Seconds()))))
 			writeProblem(c, http.StatusTooManyRequests, "RATE_LIMITED", "too many demo starts, try again later")
 			c.Abort()
