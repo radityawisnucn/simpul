@@ -20,6 +20,17 @@ final _timeout = DioException.connectionTimeout(
   requestOptions: RequestOptions(path: '/journals/expense'),
 );
 
+/// What the server's history answers once an expense of [amount] is in.
+List<ActivityRecord> _spent(ActivitySide from, int amount) => [
+  ActivityRecord(
+    kind: ActivityKind.expense,
+    from: from,
+    amountMinor: amount,
+    currency: 'IDR',
+    occurredAt: DateTime.now(),
+  ),
+];
+
 void main() {
   testWidgets('an expense posts once with the Budget id and minor units', (
     tester,
@@ -29,6 +40,14 @@ void main() {
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
     await type(tester, '25 000');
+    money.view = money.view.copyWith(
+      activity: _spent((
+        place: (walletId: 'a1', pocket: null, budget: 'e1'),
+        account: 'Jago · Utama',
+        budget: 'Makan',
+        budgeted: true,
+      ), 25000),
+    );
     await tapId(tester, SemanticsIds.addSaveButton);
 
     expect(money.calls, hasLength(1));
@@ -184,6 +203,14 @@ void main() {
     await tapId(tester, SemanticsIds.addAccountButton);
     await tapId(tester, '${SemanticsIds.addAccountOption}.t1');
     await type(tester, '5 000');
+    money.view = money.view.copyWith(
+      activity: _spent((
+        place: (walletId: 't1', pocket: null, budget: null),
+        account: 'Tunai · Dompet',
+        budget: null,
+        budgeted: false,
+      ), 5000),
+    );
     await tapId(tester, SemanticsIds.addSaveButton);
 
     expect(money.calls.single.args['accountId'], 't1');
@@ -276,45 +303,22 @@ void main() {
     });
   });
 
-  testWidgets('Home sums this session\'s income and spending (D-75 item 7)', (
-    tester,
-  ) async {
-    await signedIn(tester);
-    await tapId(tester, SemanticsIds.navAddButton);
-    await tapId(tester, '${SemanticsIds.addKindItem}.income');
-    await type(tester, '100 000');
-    await tapId(tester, SemanticsIds.addSaveButton);
-    await tapId(tester, SemanticsIds.navAddButton);
-    await tapId(tester, SemanticsIds.addBudgetButton);
-    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
-    await type(tester, '25 000');
-    await tapId(tester, SemanticsIds.addSaveButton);
-    await tapId(tester, SemanticsIds.navHomeTab);
+  testWidgets(
+    'Home shows Spent and Income of the server, not of this session',
+    (tester) async {
+      final (money, _) = await signedIn(tester);
+      money.view = serverView.copyWith(spentMinor: 200000, incomeMinor: 800000);
+      await tapId(tester, SemanticsIds.navAddButton);
+      await tapId(tester, '${SemanticsIds.addKindItem}.income');
+      await type(tester, '100 000');
+      await tapId(tester, SemanticsIds.addSaveButton);
+      await tapId(tester, SemanticsIds.navHomeTab);
 
-    expect(find.text('Rp 100.000'), findsOneWidget);
-    expect(find.text('Rp 25.000'), findsOneWidget);
-    expect(find.text('25%'), findsOneWidget, reason: 'spent of income');
-  });
-
-  test('session flows count base-currency income and expenses only', () {
-    ActivityRecord r(ActivityKind kind, int amount, [String cur = 'IDR']) =>
-        ActivityRecord(
-          kind: kind,
-          amountMinor: amount,
-          currency: cur,
-          occurredAt: DateTime.now(),
-        );
-    final flows = sessionFlows([
-      r(ActivityKind.income, 100000),
-      r(ActivityKind.income, 500, 'USD'),
-      r(ActivityKind.expense, 25000),
-      r(ActivityKind.expense, 300, 'USD'),
-      r(ActivityKind.transferBudgets, 7000),
-      r(ActivityKind.transferAccounts, 9000),
-    ], 'IDR');
-
-    expect(flows, (spentMinor: 25000, incomeMinor: 100000));
-  });
+      expect(find.text('Rp 800.000'), findsOneWidget);
+      expect(find.text('Rp 200.000'), findsOneWidget);
+      expect(find.text('25%'), findsOneWidget, reason: 'spent of income');
+    },
+  );
 
   testWidgets('sample mode posts nothing to the API', (tester) async {
     final (money, container) = await signedIn(

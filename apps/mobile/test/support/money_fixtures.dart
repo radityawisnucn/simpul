@@ -88,3 +88,74 @@ Map<String, Object?> envelopeListJson(
   List<Map<String, Object?>> items, {
   int total = 0,
 }) => {'items': items, 'total': money(total)};
+
+Map<String, Object?> currentBudgetJson({
+  int safePerDay = 118000,
+  int incomeDue = 1500000,
+}) => {
+  'period': {
+    'start': '2026-12-01',
+    'end': '2026-12-31',
+    'frequency': 'MONTHLY',
+  },
+  'currency': 'IDR',
+  'freeFundsTotalMinor': 0,
+  'safeToSpendPerDayMinor': safePerDay,
+  'projection': {
+    'expectedLeftMinor': 0,
+    'incomeDueMinor': incomeDue,
+    'billsDueMinor': 0,
+  },
+  'envelopes': <Object?>[],
+};
+
+Map<String, Object?> reportSummaryJson({
+  int inflow = 8500000,
+  int outflow = 5230000,
+}) => {
+  'approximated': false,
+  'foreignCurrencyExcluded': false,
+  'excludedJournalCount': 0,
+  'currency': 'IDR',
+  'period': {'start': '2026-12-01', 'end': '2026-12-31'},
+  'netWorthMinor': 0,
+  'periodInflowMinor': inflow,
+  'periodOutflowMinor': outflow,
+  'freeFundsTotalMinor': 0,
+};
+
+Map<String, Object?> postingJson(
+  String accountId,
+  String? envelopeId,
+  int amount,
+) => {
+  'accountId': accountId,
+  'envelopeId': envelopeId,
+  'amountMinor': amount,
+  'currency': 'IDR',
+};
+
+Map<String, Object?> journalItemJson(
+  String id,
+  String type,
+  List<Map<String, Object?>> postings, {
+  String at = '2026-12-15T10:00:00Z',
+  String? note,
+  String? reversedAt,
+}) => {
+  'id': id,
+  'type': type,
+  'occurredAt': at,
+  'note': note,
+  'postings': postings,
+  'reversedAt': reversedAt,
+  'reversalOf': null,
+  'originalAmountMinor': null,
+  'originalCurrency': null,
+  'runningBalanceMinor': null,
+};
+
+Map<String, Object?> journalListJson(List<Map<String, Object?>> items) => {
+  'items': items,
+  'nextCursor': null,
+};

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_money_repository.dart';
@@ -73,12 +74,14 @@ const serverView = MoneyView(
 );
 
 /// Signed in and onboarded on [serverView]; [before] runs before the
-/// first frame settles (e.g. to pick the sample).
+/// first frame settles (e.g. to pick the sample). [activity] is what the
+/// server's history answers.
 Future<(FakeMoneyRepository, ProviderContainer)> signedIn(
   WidgetTester tester, {
   void Function(ProviderContainer)? before,
+  List<ActivityRecord> activity = const [],
 }) async {
-  final money = FakeMoneyRepository(serverView);
+  final money = FakeMoneyRepository(serverView.copyWith(activity: activity));
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(),
