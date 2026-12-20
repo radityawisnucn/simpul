@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart';
 
+import '../../cards/data/cards_cache.dart';
 import '../data/auth_repository.dart';
 
 /// The signed-in user, or null when signed out.
@@ -39,12 +40,22 @@ class SessionController extends AsyncNotifier<Me?> {
   }
 
   /// The repository already cleared the tokens; the server has no session.
-  void accountDeleted() => state = const AsyncData(null);
+  void accountDeleted() {
+    _wipeCards();
+    state = const AsyncData(null);
+  }
+
+  /// Card numbers on the device go with the session.
+  void _wipeCards() {
+    // The copy is a courtesy: a store that fails must not stop a sign-out.
+    ref.read(cardsCacheProvider).clear().catchError((_) {});
+  }
 
   Future<void> logout() async {
     try {
       await ref.read(authRepositoryProvider).logout();
     } finally {
+      _wipeCards();
       state = const AsyncData(null);
     }
   }

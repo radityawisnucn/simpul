@@ -1,7 +1,12 @@
-/// How the number is drawn. QR is in FR-CRD-01 but needs an encoder (ADR).
-enum CodeFormat { code128, ean13, code39 }
+import 'package:flutter/painting.dart';
+import 'package:simpul_api/simpul_api.dart' as api;
 
-/// The pattern behind the colour on a card face.
+/// How the number is drawn. QR is stored and shown as text only until an
+/// encoder is decided (ADR-0024).
+enum CodeFormat { qr, code128, ean13, code39 }
+
+/// The pattern behind the colour on a card face. The API has no field for it,
+/// so a card takes one from its id.
 enum CardDesign { rings, waves, squares, plain }
 
 /// Error keys of the card form; the UI maps each to a localized message.
@@ -14,13 +19,35 @@ abstract final class CardError {
 }
 
 const maxCardNumberLength = 64;
-const maxCardNameLength = 40;
+const maxCardNameLength = 60;
+const maxCardNoteLength = 140;
 
 /// BR-41: 50 cards per user.
 const maxCards = 50;
 
-/// How many colours the form offers; the face maps an index to a gradient.
-const cardColorCount = 8;
+/// The colours the form offers, as stored (`#RRGGBB`), the same in light and
+/// dark. A card from elsewhere may hold any other colour.
+const cardPalette = [
+  '#3B3EC4',
+  '#4A20D8',
+  '#7A3E9D',
+  '#5838C2',
+  '#6550AC',
+  '#475569',
+  '#0369A1',
+  '#0A0B12',
+];
+
+/// `#RRGGBB`, case-insensitive; anything else is the first palette colour.
+Color colorOfHex(String hex) {
+  final value = RegExp(r'^#([0-9a-fA-F]{6})$').firstMatch(hex)?.group(1);
+  return Color(
+    0xFF000000 | int.parse(value ?? cardPalette.first.substring(1), radix: 16),
+  );
+}
+
+String hexOf(Color color) =>
+    '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 class MemberCard {
   const MemberCard({
@@ -29,9 +56,9 @@ class MemberCard {
     this.note,
     required this.number,
     required this.format,
-    this.colorIndex = 0,
-    this.design = CardDesign.rings,
+    required this.color,
     this.favorite = false,
+    this.sortOrder = 0,
   });
 
   final String id;
@@ -39,9 +66,9 @@ class MemberCard {
   final String? note;
   final String number;
   final CodeFormat format;
-  final int colorIndex;
-  final CardDesign design;
+  final Color color;
   final bool favorite;
+  final int sortOrder;
 
   /// What the list shows instead of the number.
   String get lastFour =>
@@ -55,17 +82,44 @@ class MemberCard {
         ].join(' ')
       : number;
 
-  MemberCard copyWith({String? number, bool? favorite}) => MemberCard(
-    id: id,
-    name: name,
-    note: note,
-    number: number ?? this.number,
-    format: format,
-    colorIndex: colorIndex,
-    design: design,
-    favorite: favorite ?? this.favorite,
-  );
+  /// The pattern on the face; the same on every device.
+  CardDesign get design =>
+      CardDesign.values[id.codeUnits.fold(0, (a, b) => a + b) %
+          CardDesign.values.length];
+
+  MemberCard copyWith({String? number, bool? favorite, int? sortOrder}) =>
+      MemberCard(
+        id: id,
+        name: name,
+        note: note,
+        number: number ?? this.number,
+        format: format,
+        color: color,
+        favorite: favorite ?? this.favorite,
+        sortOrder: sortOrder ?? this.sortOrder,
+      );
 }
+
+/// The list order: favourites first, then the manual order.
+int compareCards(MemberCard a, MemberCard b) => a.favorite == b.favorite
+    ? a.sortOrder.compareTo(b.sortOrder)
+    : (a.favorite ? -1 : 1);
+
+MemberCard memberCardOf(api.MemberCard c) => MemberCard(
+  id: c.id,
+  name: c.name,
+  note: c.note,
+  number: c.cardNumber,
+  format: switch (c.codeFormat) {
+    api.MemberCardFormat.QR => CodeFormat.qr,
+    api.MemberCardFormat.CODE128 => CodeFormat.code128,
+    api.MemberCardFormat.EAN13 => CodeFormat.ean13,
+    _ => CodeFormat.code39,
+  },
+  color: colorOfHex(c.color),
+  favorite: c.isFavorite,
+  sortOrder: c.sortOrder,
+);
 
 String? validateCardName(String name) {
   final trimmed = name.trim();
@@ -73,6 +127,9 @@ String? validateCardName(String name) {
   if (trimmed.length > maxCardNameLength) return CardError.tooLong;
   return null;
 }
+
+String? validateCardNote(String note) =>
+    note.trim().length > maxCardNoteLength ? CardError.tooLong : null;
 
 /// EAN13 check digit of the first twelve digits.
 int ean13CheckDigit(String twelve) {
@@ -89,6 +146,7 @@ String? validateCardNumber(String number, CodeFormat format) {
   if (value.isEmpty) return CardError.required;
   if (value.length > maxCardNumberLength) return CardError.tooLong;
   switch (format) {
+    case CodeFormat.qr:
     case CodeFormat.code128:
       if (!RegExp(r'^[\x20-\x7E]+$').hasMatch(value)) return CardError.charset;
     case CodeFormat.code39:

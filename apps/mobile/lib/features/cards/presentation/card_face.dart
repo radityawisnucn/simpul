@@ -7,29 +7,26 @@ import '../../../core/design/tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/member_card.dart';
 
-/// The eight colours of the form: the same in light and dark, as in the
-/// mockups, all dark enough for white text.
-const _cardColors = [
-  Palet.dataNila,
-  Palet.amethyst500,
-  Palet.dataPlum,
-  Palet.amethystTone25,
-  Palet.amethystTone50,
-  Palet.dataBatuBiru,
-  Palet.dataLangit,
-  Palet.tinta,
-];
-
-Color cardBaseColor(int index) => _cardColors[index % _cardColors.length];
-
 /// Top to bottom of a card face.
-(Color, Color) cardGradient(int index) {
-  final base = cardBaseColor(index);
-  return (
-    Color.lerp(base, Palet.putih, 0.08)!,
-    Color.lerp(base, Palet.tinta, 0.45)!,
-  );
+(Color, Color) cardGradientOf(Color base) => (
+  Color.lerp(base, Palet.putih, 0.08)!,
+  Color.lerp(base, Palet.tinta, 0.45)!,
+);
+
+/// WCAG contrast ratio of two opaque colours.
+double contrastRatio(Color a, Color b) {
+  final (hi, lo) = a.computeLuminance() >= b.computeLuminance()
+      ? (a, b)
+      : (b, a);
+  return (hi.computeLuminance() + 0.05) / (lo.computeLuminance() + 0.05);
 }
+
+/// White or near-black text, whichever reads better on [ground]. The header
+/// of a face sits on the lighter end of the gradient.
+Color cardInk(Color ground) =>
+    contrastRatio(Palet.putih, ground) >= contrastRatio(Palet.tinta, ground)
+    ? Palet.putih
+    : Palet.tinta;
 
 /// Two letters: the initials of two words, or the first two letters.
 String monogram(String name) {
@@ -56,7 +53,7 @@ typedef FaceData = ({
   String? note,
   String lastFour,
   bool favorite,
-  int colorIndex,
+  Color color,
   CardDesign design,
 });
 
@@ -65,7 +62,7 @@ FaceData faceOf(MemberCard c) => (
   note: c.note,
   lastFour: c.lastFour,
   favorite: c.favorite,
-  colorIndex: c.colorIndex,
+  color: c.color,
   design: c.design,
 );
 
@@ -93,8 +90,8 @@ class CardFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
-    final (from, to) = cardGradient(data.colorIndex);
-    const ink = TextStyle(color: Palet.putih);
+    final (from, to) = cardGradientOf(data.color);
+    final ink = TextStyle(color: cardInk(from));
     final masked = '${data.favorite ? '★ ' : ''}••••${data.lastFour}';
     final ends = l10n.cardsEndsIn(data.lastFour);
     return Container(
@@ -108,7 +105,7 @@ class CardFace extends StatelessWidget {
           colors: [from, to],
         ),
         borderRadius: radius,
-        border: Border.all(color: Palet.putih.withValues(alpha: 0.1)),
+        border: Border.all(color: ink.color!.withValues(alpha: 0.1)),
         boxShadow: [
           if (stacked)
             const BoxShadow(
@@ -122,7 +119,9 @@ class CardFace extends StatelessWidget {
         children: [
           Positioned.fill(
             child: ExcludeSemantics(
-              child: CustomPaint(painter: PatternPainter(data.design)),
+              child: CustomPaint(
+                painter: PatternPainter(data.design, ink.color!),
+              ),
             ),
           ),
           Padding(
@@ -198,14 +197,15 @@ class CardFace extends StatelessWidget {
 
 /// Rings, waves and squares in a light tint over the gradient.
 class PatternPainter extends CustomPainter {
-  const PatternPainter(this.design);
+  const PatternPainter(this.design, this.tone);
 
   final CardDesign design;
+  final Color tone;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Palet.putih.withValues(alpha: 0.14)
+      ..color = tone.withValues(alpha: 0.14)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 14;
     final s = math.min(size.width, size.height);
@@ -261,7 +261,8 @@ class PatternPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PatternPainter old) => old.design != design;
+  bool shouldRepaint(PatternPainter old) =>
+      old.design != design || old.tone != tone;
 }
 
 typedef StackedCard = ({String id, MemberCard card, VoidCallback onTap});
@@ -295,7 +296,7 @@ class CardStack extends StatelessWidget {
             top: 0,
             height: 22,
             child: ColoredBox(
-              color: cardGradient(cards[i - 1].card.colorIndex).$2,
+              color: cardGradientOf(cards[i - 1].card.color).$2,
             ),
           ),
         MergeSemantics(

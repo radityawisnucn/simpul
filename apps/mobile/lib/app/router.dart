@@ -70,6 +70,16 @@ final splashDoneProvider = Provider<Completer<void>>(
   (ref) => Completer<void>(),
 );
 
+/// A card route opens only for a card in the loaded list; a link to anything
+/// else lands on the list.
+bool _hasCard(Ref ref, GoRouterState state) =>
+    ref
+        .read(cardsProvider)
+        .value
+        ?.cards
+        .any((c) => c.id == state.pathParameters['id']) ??
+    false;
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Bridges the session into the router: every change re-runs the redirect.
   // Held back until the splash intro is done; later changes pass at once.
@@ -262,13 +272,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: ':id',
             redirect: (context, state) =>
-                ref
-                    .read(cardsProvider)
-                    .any((c) => c.id == state.pathParameters['id'])
-                ? null
-                : '/cards',
+                _hasCard(ref, state) ? null : '/cards',
             builder: (context, state) =>
                 CardDetailScreen(id: state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) =>
+                    CardFormScreen(id: state.pathParameters['id']),
+              ),
+            ],
           ),
         ],
       ),

@@ -60,6 +60,7 @@ List<bool> barModules(String value, CodeFormat format) {
     throw ArgumentError.value(value, 'value', 'not a valid $format: $error');
   }
   return switch (format) {
+    CodeFormat.qr => throw UnsupportedError('no QR encoder yet (ADR-0024)'),
     CodeFormat.code128 => _code128(number),
     CodeFormat.ean13 => _ean13(number),
     CodeFormat.code39 => _code39(number),
