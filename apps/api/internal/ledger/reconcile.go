@@ -55,6 +55,13 @@ func LogReconcile(ctx context.Context, db store.DBTX, log *slog.Logger) error {
 		log.InfoContext(ctx, "reconciliation clean")
 		return nil
 	}
+	LogDrift(ctx, log, broken)
+	return nil
+}
+
+// LogDrift logs one error record per broken invariant with the ids that break it (FR-SYS-06).
+// The daily job and POST /admin/reconcile both call it.
+func LogDrift(ctx context.Context, log *slog.Logger, broken map[string][]string) {
 	names := make([]string, 0, len(broken))
 	for name := range broken {
 		names = append(names, name)
@@ -63,5 +70,4 @@ func LogReconcile(ctx context.Context, db store.DBTX, log *slog.Logger) error {
 	for _, name := range names {
 		log.ErrorContext(ctx, "reconciliation drift", "invariant", name, "count", len(broken[name]), "ids", broken[name])
 	}
-	return nil
 }

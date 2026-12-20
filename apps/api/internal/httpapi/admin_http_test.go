@@ -3,7 +3,13 @@ package httpapi_test
 import (
 	"context"
 	"net/http"
+	"strings"
 	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
 )
 
 func makeRole(t *testing.T, e *authEnv, u acctUser, role string) {
@@ -56,5 +62,34 @@ func TestAdminReconcile_ReportsDriftWith200(t *testing.T) {
 	inv1, _ := body["violations"].(map[string]any)["INV-1"].([]any)
 	if body["ok"] != false || len(inv1) != 1 || inv1[0] != wallet["id"] {
 		t.Fatalf("body = %v, want ok=false and INV-1 [%v]", body, wallet["id"])
+	}
+}
+
+type adminAuth struct{ httpapi.AuthService }
+
+func (adminAuth) Me(context.Context, uuid.UUID) (auth.Profile, error) {
+	return auth.Profile{Role: "ADMIN"}, nil
+}
+
+type driftReconciler struct{}
+
+func (driftReconciler) Reconcile(context.Context) (map[string][]string, error) {
+	return map[string][]string{"INV-1": {"acc-1"}}, nil
+}
+
+// FR-SYS-06: any drift is logged at error level, whoever found it.
+func TestAdminReconcile_LogsDriftAtErrorLevel(t *testing.T) {
+	var buf syncBuffer
+	r := httpapi.NewRouter(httpapi.Deps{
+		Logger: debugLogger(&buf), AppOrigin: appOrigin, Ready: func(context.Context) error { return nil },
+		Auth: adminAuth{}, Tokens: stubTokens{}, Reconciler: driftReconciler{},
+	})
+	if w := send(r, http.MethodPost, "/api/v1/admin/reconcile", "", "Authorization", "Bearer user-a"); w.Code != http.StatusOK {
+		t.Fatalf("status %d %s", w.Code, w.Body)
+	}
+	for _, want := range []string{`"level":"ERROR"`, `"msg":"reconciliation drift"`, `"invariant":"INV-1"`, `acc-1`} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("log lacks %s:\n%s", want, buf.String())
+		}
 	}
 }
