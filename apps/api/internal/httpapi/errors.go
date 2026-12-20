@@ -9,6 +9,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
@@ -73,6 +74,10 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusConflict, "ARCHIVED", "account is archived")
 		case errors.Is(err, account.ErrCurrencyMismatch):
 			writeProblem(c, http.StatusBadRequest, "CURRENCY_MISMATCH", "a budgeted account must use the base currency")
+		case errors.Is(err, card.ErrNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "card not found")
+		case errors.Is(err, card.ErrLimitReached):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "card limit reached")
 		case errors.Is(err, recurring.ErrNotFound):
 			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "recurring item not found")
 		case errors.Is(err, recurring.ErrLimitReached):

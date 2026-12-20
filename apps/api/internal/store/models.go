@@ -111,6 +111,22 @@ type JournalEntry struct {
 	RecurringItemID *uuid.UUID
 }
 
+type MemberCard struct {
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	Name            string
+	CardNumberEnc   []byte
+	CardNumberLast4 string
+	CodeFormat      string
+	Color           string
+	Note            *string
+	IsFavorite      bool
+	SortOrder       int32
+	DeletedAt       *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
 type PasswordResetOtp struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID

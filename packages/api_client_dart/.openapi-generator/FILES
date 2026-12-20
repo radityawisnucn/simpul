@@ -7,6 +7,7 @@ lib/src/api/accounts_api.dart
 lib/src/api/allocations_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/budget_api.dart
+lib/src/api/cards_api.dart
 lib/src/api/envelopes_api.dart
 lib/src/api/fx_api.dart
 lib/src/api/journals_api.dart
@@ -76,6 +77,11 @@ lib/src/model/last_allocation.dart
 lib/src/model/login_request.dart
 lib/src/model/me.dart
 lib/src/model/me_update.dart
+lib/src/model/member_card.dart
+lib/src/model/member_card_create.dart
+lib/src/model/member_card_format.dart
+lib/src/model/member_card_list.dart
+lib/src/model/member_card_update.dart
 lib/src/model/money.dart
 lib/src/model/onboarding_account.dart
 lib/src/model/onboarding_allocation.dart

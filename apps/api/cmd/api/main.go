@@ -18,6 +18,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
 	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
@@ -42,6 +43,10 @@ func main() {
 
 func run() error {
 	cfg, err := config.Load(os.Getenv)
+	if err != nil {
+		return err
+	}
+	cardCipher, err := card.NewCipher(cfg.CardEncKey)
 	if err != nil {
 		return err
 	}
@@ -114,6 +119,7 @@ func run() error {
 	}
 	deps.Accounts = account.NewService(pool)
 	deps.Auth = authSvc
+	deps.Cards = card.NewService(pool, cardCipher)
 	deps.Catalog = catalog.Source{}
 	deps.Categories = category.NewService(pool)
 	deps.Demo = demoSvc

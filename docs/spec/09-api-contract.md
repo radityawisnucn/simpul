@@ -332,6 +332,24 @@ TKT-16 builds the recurring items (FR-REC-01 to 03).
 - **`DELETE /recurring-items/{id}`** answers 204; the journals it settled stay and their `recurringItemId` becomes null. 404 for another user's item.
 - **`POST /recurring-items/{id}/settle`** takes an optional `{ amountMinor?, occurredAt? }` (defaults: the item's amount, now; BR-05 and the amount range as for income and expense) and answers 201 with the `JournalDetail`, whose `recurringItemId` is the item's. It writes an EXPENSE (or INCOME) on the item's account, Budget (Free Funds when none) and category through the ledger and sets `nextDueDate` to the next occurrence after the stored one, `lastSettledAt` to now, in the same transaction. A late item advances one occurrence per settle, so the missed ones stay visible. `Idempotency-Key` is required (428; replay; 422 `IDEMPOTENCY_KEY_REUSED`). Errors: 404 `NOT_FOUND`, 409 `RECURRING_PAUSED`, 409 `INSUFFICIENT_FUNDS` (the item stays as it was), 409 `VERSION_CONFLICT` (the item was edited, or settled by another request, between the read and the lock; nothing is written and the client reloads), plus the errors of income and expense. The mobile "Mark as received" opens Allocate income afterwards (client side). `JournalDetail` has the new field `recurringItemId` (null for any other journal and after the item is deleted).
 
+TKT-21 builds the backend of member cards (`GET /cards`, `POST /cards`, `PATCH /cards/{id}`, `DELETE /cards/{id}`; all need a Bearer token and an onboarded user). The app renders the code itself, so there is no image endpoint.
+
+```json
+// POST /cards   (201; the same object comes back from GET /cards in "items", and from PATCH)
+{ "name": "Alfamart", "cardNumber": "4006381333931", "codeFormat": "EAN13", "color": "#0050A0", "note": "member sejak 2020" }
+// 201
+{ "id": "uuid", "name": "Alfamart", "cardNumber": "4006381333931", "cardNumberLast4": "3931", "codeFormat": "EAN13",
+  "color": "#0050A0", "note": "member sejak 2020", "isFavorite": false, "sortOrder": 0,
+  "createdAt": "...", "updatedAt": "..." }
+```
+
+- **Fields.** `name` and `cardNumber` are required on create; `codeFormat` defaults to `QR` and `color` to `#14160F`. A `note` of only spaces is stored as null. `PATCH` takes any of `name`, `cardNumber`, `codeFormat`, `color`, `note`, `isFavorite`, `sortOrder`; `note` sent as `""` clears it. A new card goes last in the manual order and is not a favorite. Cards carry no `version`: a PATCH is last write wins.
+- **BR-40.** The number is trimmed, then checked per format on the state the card will have after the request: a `PATCH` that changes only `codeFormat` checks the stored number, one that changes only `cardNumber` checks the stored format. 400 `VALIDATION_FAILED` with `cardNumber` and `REQUIRED`, `TOO_LONG` (over 64) or `INVALID`; `codeFormat` and `color` with `INVALID`; `name` (60) and `note` (140) with `REQUIRED` or `TOO_LONG`. The error never repeats the number.
+- **Plaintext.** Every card the owner receives, list included, carries `cardNumber` in plaintext, because the app renders the code and caches the list for offline use (FR-CRD-02). `cardNumberLast4` is for masked display. At rest only the AES-256-GCM blob and the last four characters exist (FR-CRD-06, D-83); the number is not written to logs or error bodies.
+- **Order.** Favorites first, then `sortOrder`, then creation time.
+- **Delete.** Soft delete, 204; the card disappears from every endpoint and no longer counts toward the limit. Another user's id, an unknown id and an already deleted card are all 404 `NOT_FOUND`.
+- **Limit.** 409 `LIMIT_REACHED` at 50 active cards, 25 for a demo user (BR-41). The check runs under a `FOR NO KEY UPDATE` lock on the user row, as for accounts and Budgets.
+
 ### 9.4 Error codes
 
 | HTTP | code | When |

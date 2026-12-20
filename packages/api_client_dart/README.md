@@ -92,6 +92,10 @@ Class | Method | HTTP request | Description
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRefresh**](doc/AuthApi.md#postauthrefresh) | **POST** /auth/refresh | Rotate the refresh token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRegister**](doc/AuthApi.md#postauthregister) | **POST** /auth/register | Register with email and password
 [*BudgetApi*](doc/BudgetApi.md) | [**getCurrentBudget**](doc/BudgetApi.md#getcurrentbudget) | **GET** /budget/current | The current income period with every Budget
+[*CardsApi*](doc/CardsApi.md) | [**createCard**](doc/CardsApi.md#createcard) | **POST** /cards | Add a member card
+[*CardsApi*](doc/CardsApi.md) | [**deleteCard**](doc/CardsApi.md#deletecard) | **DELETE** /cards/{id} | Delete a member card (soft delete)
+[*CardsApi*](doc/CardsApi.md) | [**listCards**](doc/CardsApi.md#listcards) | **GET** /cards | List the user&#39;s member cards, favorites first
+[*CardsApi*](doc/CardsApi.md) | [**updateCard**](doc/CardsApi.md#updatecard) | **PATCH** /cards/{id} | Update a member card
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**archiveEnvelope**](doc/EnvelopesApi.md#archiveenvelope) | **POST** /envelopes/{id}/archive | Archive a Budget (every cell zero)
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**createEnvelope**](doc/EnvelopesApi.md#createenvelope) | **POST** /envelopes | Create a Budget
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**getEnvelope**](doc/EnvelopesApi.md#getenvelope) | **GET** /envelopes/{id} | One Budget with its cells
@@ -175,6 +179,11 @@ Class | Method | HTTP request | Description
  - [LoginRequest](doc/LoginRequest.md)
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)
+ - [MemberCard](doc/MemberCard.md)
+ - [MemberCardCreate](doc/MemberCardCreate.md)
+ - [MemberCardFormat](doc/MemberCardFormat.md)
+ - [MemberCardList](doc/MemberCardList.md)
+ - [MemberCardUpdate](doc/MemberCardUpdate.md)
  - [Money](doc/Money.md)
  - [OnboardingAccount](doc/OnboardingAccount.md)
  - [OnboardingAllocation](doc/OnboardingAllocation.md)

@@ -47,7 +47,7 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-18 | Savings targets (streaks cut, D-66) | 14 | required contribution | S |
 | TKT-19 | FX | 11 | daily Frankfurter job with retries, 5-year backfill, /fx/latest, FX transfer, display toggle, net worth conversion, converted grand total on `GET /accounts` (FR-ACC-02). Backend merged (PR #28; migration 00009, `internal/fx`, `GET /fx/latest`, `POST /transfers/fx`, amend of FX_TRANSFER, `grandTotal` and `fx` on `GET /accounts`, D-79). Not here: the mobile half (FX transfer form, "rate as of" label, grand total and display toggle in the app), net worth conversion (TKT-20), the `FX_SOURCE_URL` setting | M |
 | TKT-20 | Wealth | 19 | assets CRUD, lots, wealth summary, PnL, debts, demo limit (BR-41) | M |
-| TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness, demo limit (BR-41) | L |
+| TKT-21 | Member cards | 03 | encrypted storage, wallet UI, code rendering, offline cache, brightness, demo limit (BR-41). Backend and contract done (D-83): `GET/POST /cards`, `PATCH/DELETE /cards/{id}`, `CARD_ENC_KEY`, BR-40, limit 50 or 25. Not here: the Flutter UI, code rendering, offline cache and brightness | L |
 | TKT-22 | PWA polish | 21 | manifest, icons, service worker update prompt, phone frame on wide screens, capability layer, iOS Safari pass | M |
 | TKT-23 | ~~App lock and notifications~~ cut (D-66) | - | - | - |
 | TKT-24 | Hardening | 13, 19 | rate limits, headers, CORS, CSP, log hygiene, daily reconciliation job, depguard rules, gitleaks, govulncheck | M |
