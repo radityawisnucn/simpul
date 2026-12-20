@@ -35,6 +35,8 @@ tags:
     description: Bills and expected income that repeat
   - name: fx
     description: Reference exchange rate
+  - name: admin
+    description: Operator endpoints (role ADMIN)
 paths:
   /health/live:
     get:
@@ -1732,6 +1734,32 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+  /admin/reconcile:
+    post:
+      tags: [admin]
+      operationId: reconcile
+      summary: Run the reconciliation queries now
+      description: |
+        Runs the invariant queries of spec 8.4 over every user (FR-SYS-06) and answers what they found. Drift is not an error: the answer is 200 with `ok: false` and the ids that break each invariant. The same check runs daily and logs drift at error level. Only a user with role ADMIN may call it; the role is set in the database, never through the API.
+      security:
+        - bearerAuth: []
+      x-requires-admin: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Reconciliation result
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconcileResult"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -2768,6 +2796,20 @@ components:
           format: uuid
         balance:
           $ref: "#/components/schemas/Money"
+    ReconcileResult:
+      type: object
+      required: [ok, violations]
+      properties:
+        ok:
+          type: boolean
+          description: True when no invariant is broken.
+        violations:
+          type: object
+          description: Invariant name (`INV-1`, `INV-2a`, `INV-2b`, `INV-4`, `INV-7`, `INV-8`, `INV-9`) to the ids that break it. Empty when `ok`.
+          additionalProperties:
+            type: array
+            items:
+              type: string
     HealthStatus:
       type: object
       required: [status]

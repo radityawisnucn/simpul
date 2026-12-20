@@ -87,6 +87,7 @@ import 'package:simpul_api/src/model/password_forgot_request.dart';
 import 'package:simpul_api/src/model/password_reset_request.dart';
 import 'package:simpul_api/src/model/problem.dart';
 import 'package:simpul_api/src/model/ratio.dart';
+import 'package:simpul_api/src/model/reconcile_result.dart';
 import 'package:simpul_api/src/model/recurring_cycle.dart';
 import 'package:simpul_api/src/model/recurring_item.dart';
 import 'package:simpul_api/src/model/recurring_item_create.dart';
@@ -176,6 +177,7 @@ part 'serializers.g.dart';
   PasswordResetRequest,
   Problem,
   Ratio,
+  ReconcileResult,
   RecurringCycle,
   RecurringItem,
   RecurringItemCreate,
@@ -261,6 +263,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(JsonObject)]),
         () => ListBuilder<JsonObject>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(String)])]),
+        () => MapBuilder<String, BuiltList<String>>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Account)]),

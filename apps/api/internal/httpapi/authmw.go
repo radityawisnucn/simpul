@@ -89,10 +89,23 @@ func onboardedRoutes() map[string]bool {
 }
 
 func onboardedRoutesOf(spec *openapi3.T) map[string]bool {
+	return extensionRoutesOf(spec, "x-requires-onboarded")
+}
+
+// adminRoutes lists the operations the contract marks `x-requires-admin: true`.
+func adminRoutes() map[string]bool {
+	spec, err := GetSwagger()
+	if err != nil {
+		panic(err) // see bearerRoutes
+	}
+	return extensionRoutesOf(spec, "x-requires-admin")
+}
+
+func extensionRoutesOf(spec *openapi3.T, extension string) map[string]bool {
 	routes := map[string]bool{}
 	for path, item := range spec.Paths.Map() {
 		for method, op := range item.Operations() {
-			if extensionTrue(op.Extensions["x-requires-onboarded"]) {
+			if extensionTrue(op.Extensions[extension]) {
 				routes[method+" "+basePath+pathParam.ReplaceAllString(path, ":$1")] = true
 			}
 		}
@@ -132,6 +145,31 @@ func requireOnboarded(users AuthService, log *slog.Logger) MiddlewareFunc {
 		}
 		if !profile.IsOnboarded {
 			writeProblem(c, http.StatusForbidden, "ONBOARDING_REQUIRED", "finish onboarding first")
+			c.Abort()
+		}
+	}
+}
+
+// requireAdmin answers 403 FORBIDDEN on marked routes unless the user has role ADMIN. The role is
+// set in the database only (spec 11.2). It must run after requireUser, which sets the user id.
+func requireAdmin(users AuthService, log *slog.Logger) MiddlewareFunc {
+	routes := adminRoutes()
+	return func(c *gin.Context) {
+		if !routes[c.Request.Method+" "+c.FullPath()] {
+			return
+		}
+		profile, err := users.Me(c.Request.Context(), userIDFrom(c))
+		if errors.Is(err, auth.ErrUnauthenticated) {
+			abortUnauthenticated(c)
+			return
+		}
+		if err != nil {
+			writeInternal(c, log, "admin check failed", "err", err)
+			c.Abort()
+			return
+		}
+		if profile.Role != "ADMIN" {
+			writeProblem(c, http.StatusForbidden, "FORBIDDEN", "operators only")
 			c.Abort()
 		}
 	}

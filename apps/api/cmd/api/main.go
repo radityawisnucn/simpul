@@ -135,6 +135,7 @@ func run() error {
 	deps.Fx = fxSvc
 	deps.Journals = ledgerSvc
 	deps.Onboarding = onboarding.NewService(pool)
+	deps.Reconciler = ledgerSvc
 	deps.Recurring = recurring.NewService(pool, ledgerSvc, time.Now)
 	deps.Tokens = tokens
 	srv := newServer(cfg.HTTPAddr, httpapi.NewRouter(deps))

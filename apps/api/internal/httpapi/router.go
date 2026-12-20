@@ -30,6 +30,7 @@ type Deps struct {
 	Fx           FxService
 	Journals     JournalService
 	Onboarding   OnboardingService
+	Reconciler   Reconciler
 	Recurring    RecurringService
 	Tokens       AccessTokens
 	Demo         DemoStarter
@@ -78,7 +79,7 @@ func NewRouter(deps Deps) *gin.Engine {
 	})
 	RegisterHandlersWithOptions(api, handler, GinServerOptions{
 		ErrorHandler: func(c *gin.Context, err error, _ int) { validationError(deps.Logger)(c, err) },
-		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), demoRateLimit(deps.DemoLimiter), authRateLimit(deps.AuthLimiter), requireUser(deps.Tokens), userRateLimit(deps.UserLimiter), requireOnboarded(deps.Auth, deps.Logger)},
+		Middlewares:  []MiddlewareFunc{webCookieGuard(deps.AppOrigin), demoRateLimit(deps.DemoLimiter), authRateLimit(deps.AuthLimiter), requireUser(deps.Tokens), userRateLimit(deps.UserLimiter), requireOnboarded(deps.Auth, deps.Logger), requireAdmin(deps.Auth, deps.Logger)},
 	})
 	return r
 }

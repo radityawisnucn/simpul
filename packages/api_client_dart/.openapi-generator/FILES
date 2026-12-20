@@ -4,6 +4,7 @@ analysis_options.yaml
 lib/simpul_api.dart
 lib/src/api.dart
 lib/src/api/accounts_api.dart
+lib/src/api/admin_api.dart
 lib/src/api/allocations_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/budget_api.dart
@@ -96,6 +97,7 @@ lib/src/model/password_forgot_request.dart
 lib/src/model/password_reset_request.dart
 lib/src/model/problem.dart
 lib/src/model/ratio.dart
+lib/src/model/reconcile_result.dart
 lib/src/model/recurring_cycle.dart
 lib/src/model/recurring_item.dart
 lib/src/model/recurring_item_create.dart
