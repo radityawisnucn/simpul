@@ -16,6 +16,8 @@ const basePath = "/api/v1"
 type Deps struct {
 	Logger    *slog.Logger
 	AppOrigin string
+	// AllowLocalOrigins lets any http://localhost:<port> call the API with credentials (local development only).
+	AllowLocalOrigins bool
 	// Ready reports whether the database is reachable (pool.Ping in main).
 	Ready        func(context.Context) error
 	Auth         AuthService
@@ -56,7 +58,7 @@ func NewRouter(deps Deps) *gin.Engine {
 	if deps.ClientIPHeader != "" {
 		r.RemoteIPHeaders = []string{deps.ClientIPHeader}
 	}
-	r.Use(platform.RequestID(), platform.SecureHeaders(deps.CookieSecure), accessLog(deps.Logger), platform.CORS(deps.AppOrigin), recovery(deps.Logger))
+	r.Use(platform.RequestID(), platform.SecureHeaders(deps.CookieSecure), accessLog(deps.Logger), platform.CORS(deps.AppOrigin, deps.AllowLocalOrigins), recovery(deps.Logger))
 	r.NoRoute(func(c *gin.Context) {
 		writeProblem(c, http.StatusNotFound, "NOT_FOUND", "no route for "+c.Request.Method+" "+c.Request.URL.Path)
 	})
