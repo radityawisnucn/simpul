@@ -500,10 +500,11 @@
   "allocateErrorOver": "Lebih {amount} dari Dana Bebas. Kecilkan salah satu jumlah.",
   "allocateErrorTooMany": "Satu pembagian paling banyak 30 Budget. Kosongkan beberapa.",
   "allocateErrorFunds": "Dana Bebas sudah tidak cukup. Periksa jumlahnya, lalu coba lagi.",
-  "allocateLastNone": "Belum ada pembagian sebelumnya di akun ini.",
-  "allocateFillNone": "Tidak ada Budget yang kurang di akun ini.",
-  "allocateNoFreeFunds": "Dana Bebas akun ini kosong. Catat pemasukan dulu.",
+  "allocateLastNone": "Belum ada pembagian sebelumnya di Wallet ini.",
+  "allocateFillNone": "Tidak ada Budget yang kurang di Wallet ini.",
+  "allocateNoFreeFunds": "Dana Bebas Wallet ini kosong. Catat pemasukan dulu.",
   "allocateNoAccounts": "Belum ada Wallet dengan Budget.",
   "allocateAction": "Alokasikan",
-  "allocateLoadFailed": "Gagal memuat. Periksa koneksi, lalu coba lagi."
+  "allocateLoadFailed": "Gagal memuat. Periksa koneksi, lalu coba lagi.",
+  "allocateErrorInvalid": "Ada jumlah yang tidak valid. Isi angka saja, paling besar Rp 999.999.999.999."
 }

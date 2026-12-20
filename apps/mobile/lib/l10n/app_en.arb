@@ -561,10 +561,11 @@
   "@allocateErrorOver": {"placeholders": {"amount": {"type": "String"}}},
   "allocateErrorTooMany": "An allocation has at most 30 Budgets. Clear some.",
   "allocateErrorFunds": "Free Funds is not enough anymore. Check the amounts, then try again.",
-  "allocateLastNone": "No earlier allocation on this account.",
-  "allocateFillNone": "No Budget lacks anything on this account.",
-  "allocateNoFreeFunds": "Free Funds is empty on this account. Record an income first.",
+  "allocateLastNone": "No earlier allocation on this Wallet.",
+  "allocateFillNone": "No Budget lacks anything on this Wallet.",
+  "allocateNoFreeFunds": "Free Funds is empty on this Wallet. Record an income first.",
   "allocateNoAccounts": "No Wallet with Budgets yet.",
   "allocateAction": "Allocate",
-  "allocateLoadFailed": "Could not load that. Check your connection, then try again."
+  "allocateLoadFailed": "Could not load that. Check your connection, then try again.",
+  "allocateErrorInvalid": "One amount is not valid. Type digits only, up to Rp 999,999,999,999."
 }

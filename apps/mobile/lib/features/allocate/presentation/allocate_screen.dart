@@ -43,6 +43,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
     with JournalAttempt<AllocateScreen> {
   String? _picked;
   var _amounts = <String, int>{};
+  var _invalid = <String>{};
   final _controllers = <String, TextEditingController>{};
   String? _notice;
 
@@ -75,6 +76,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
     final locale = AppLocalizations.of(context).localeName;
     setState(() {
       _amounts = next;
+      _invalid = {};
       _notice = notice;
       for (final b in a.budgets) {
         final amount = next[b.key];
@@ -99,6 +101,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
     setState(() {
       _picked = _keyOf(picked);
       _amounts = {};
+      _invalid = {};
       _notice = null;
     });
   }
@@ -144,14 +147,18 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
     }
   }
 
-  Future<void> _save(Account a, AllocationForm form, String money) async {
+  Future<void> _save(
+    Account a,
+    AllocationForm form,
+    String money, {
+    required bool server,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final accountId = _keyOf(a);
     final lines = form.lines;
-    final request =
-        '$accountId|${[for (final l in lines) '${l.budgetId}:${l.amountMinor}'].join(',')}';
-    if (serverMode) {
+    final request = form.requestKey(accountId);
+    if (server) {
       final outcome = await post(
         request,
         null,
@@ -256,9 +263,15 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
     final key = _keyOf(account);
     String money(int minor) =>
         formatMoney(minor, account.currency, l10n.localeName);
+    // A reload can drop a Budget: its line goes with it.
+    final known = {for (final b in account.budgets) b.key};
     final form = AllocationForm(
       freeMinor: account.freeFundsMinor,
-      amounts: _amounts,
+      amounts: {
+        for (final e in _amounts.entries)
+          if (known.contains(e.key)) e.key: e.value,
+      },
+      invalid: _invalid.intersection(known),
     );
     final suggestions = {
       for (final s
@@ -267,12 +280,13 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
         s.budgetId: s,
     };
     final formError = switch (form.error) {
+      AllocationError.invalid => l10n.allocateErrorInvalid,
       AllocationError.over => l10n.allocateErrorOver(money(-form.leftMinor)),
       AllocationError.tooMany => l10n.allocateErrorTooMany,
       null => null,
     };
     final failure = failureText(
-      '$key|${[for (final l in form.lines) '${l.budgetId}:${l.amountMinor}'].join(',')}',
+      form.requestKey(key),
       fundsText: l10n.allocateErrorFunds,
     );
 
@@ -385,11 +399,13 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
                             ),
                             onChanged: (text) {
                               final parsed = parseMoney(text, account.currency);
-                              if (parsed == null) return;
-                              setState(
-                                () =>
-                                    _amounts = form.set(b.key, parsed).amounts,
-                              );
+                              final next = parsed == null
+                                  ? form.markInvalid(b.key)
+                                  : form.set(b.key, parsed);
+                              setState(() {
+                                _amounts = next.amounts;
+                                _invalid = next.invalid;
+                              });
                             },
                           ),
                         ),
@@ -439,11 +455,17 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
               ),
             ?failure,
             Semantics(
+              container: true,
               identifier: SemanticsIds.allocateSaveButton,
               child: FilledButton(
                 onPressed: !form.canSave || sending
                     ? null
-                    : () => _save(account, form, money(form.totalMinor)),
+                    : () => _save(
+                        account,
+                        form,
+                        money(form.totalMinor),
+                        server: server,
+                      ),
                 child: saveLabel(l10n.allocateSave),
               ),
             ),

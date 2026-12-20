@@ -78,4 +78,27 @@ void main() {
 
     expect(form.lines, const [BudgetShare(budgetId: 'e2', amountMinor: 200)]);
   });
+
+  test('lines and requestKey do not depend on the order typed', () {
+    final a = const AllocationForm(freeMinor: free).set('e2', 7).set('e1', 5);
+    final b = const AllocationForm(freeMinor: free).set('e1', 5).set('e2', 7);
+
+    expect(a.lines, b.lines);
+    expect(a.lines.map((l) => l.budgetId), ['e1', 'e2']);
+    expect(a.requestKey('p1'), b.requestKey('p1'));
+    expect(a.requestKey('p1'), isNot(a.requestKey('p2')));
+    expect(a.requestKey('p1'), isNot(a.set('e1', 6).requestKey('p1')));
+  });
+
+  test('an invalid line blocks saving until it is set again', () {
+    final form = const AllocationForm(
+      freeMinor: free,
+    ).set('e1', 5).markInvalid('e2');
+
+    expect(form.error, AllocationError.invalid);
+    expect(form.canSave, isFalse);
+    expect(form.lines.map((l) => l.budgetId), ['e1']);
+    expect(form.set('e2', 7).error, isNull);
+    expect(form.set('e2', null).canSave, isTrue);
+  });
 }

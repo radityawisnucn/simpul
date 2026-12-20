@@ -3011,19 +3011,19 @@ abstract class AppLocalizations {
   /// No description provided for @allocateLastNone.
   ///
   /// In en, this message translates to:
-  /// **'No earlier allocation on this account.'**
+  /// **'No earlier allocation on this Wallet.'**
   String get allocateLastNone;
 
   /// No description provided for @allocateFillNone.
   ///
   /// In en, this message translates to:
-  /// **'No Budget lacks anything on this account.'**
+  /// **'No Budget lacks anything on this Wallet.'**
   String get allocateFillNone;
 
   /// No description provided for @allocateNoFreeFunds.
   ///
   /// In en, this message translates to:
-  /// **'Free Funds is empty on this account. Record an income first.'**
+  /// **'Free Funds is empty on this Wallet. Record an income first.'**
   String get allocateNoFreeFunds;
 
   /// No description provided for @allocateNoAccounts.
@@ -3043,6 +3043,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load that. Check your connection, then try again.'**
   String get allocateLoadFailed;
+
+  /// No description provided for @allocateErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'One amount is not valid. Type digits only, up to Rp 999,999,999,999.'**
+  String get allocateErrorInvalid;
 }
 
 class _AppLocalizationsDelegate

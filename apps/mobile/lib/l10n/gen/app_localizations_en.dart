@@ -1711,14 +1711,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Free Funds is not enough anymore. Check the amounts, then try again.';
 
   @override
-  String get allocateLastNone => 'No earlier allocation on this account.';
+  String get allocateLastNone => 'No earlier allocation on this Wallet.';
 
   @override
-  String get allocateFillNone => 'No Budget lacks anything on this account.';
+  String get allocateFillNone => 'No Budget lacks anything on this Wallet.';
 
   @override
   String get allocateNoFreeFunds =>
-      'Free Funds is empty on this account. Record an income first.';
+      'Free Funds is empty on this Wallet. Record an income first.';
 
   @override
   String get allocateNoAccounts => 'No Wallet with Budgets yet.';
@@ -1729,4 +1729,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get allocateLoadFailed =>
       'Could not load that. Check your connection, then try again.';
+
+  @override
+  String get allocateErrorInvalid =>
+      'One amount is not valid. Type digits only, up to Rp 999,999,999,999.';
 }

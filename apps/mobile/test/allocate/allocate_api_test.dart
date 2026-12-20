@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/allocate/domain/allocation.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
 
 import '../record/record_robot.dart';
 import '../record/server_fixture.dart';
@@ -28,6 +30,15 @@ Future<FakeMoneyRepository> _open(
   unawaited(container.read(routerProvider).push('/allocate?account=$account'));
   await tester.pumpAndSettle();
   return money;
+}
+
+Future<(FakeMoneyRepository, ProviderContainer)> _openWith(
+  WidgetTester tester,
+) async {
+  final (money, container) = await signedIn(tester);
+  unawaited(container.read(routerProvider).push('/allocate?account=a1'));
+  await tester.pumpAndSettle();
+  return (money, container);
 }
 
 Future<void> _fill(WidgetTester tester, String budget, String text) async {
@@ -100,7 +111,10 @@ void main() {
     await _open(tester);
     await tapId(tester, SemanticsIds.allocateRepeatButton);
 
-    expect(find.text('Belum ada pembagian sebelumnya di akun ini.'), findsOne);
+    expect(
+      find.text('Belum ada pembagian sebelumnya di Wallet ini.'),
+      findsOne,
+    );
     expect(_field(tester, 'e1'), isEmpty);
   });
 
@@ -192,5 +206,59 @@ void main() {
     await tapId(tester, SemanticsIds.allocateSaveButton);
 
     expect(money.calls.single.args['accountId'], 'p1');
+  });
+
+  testWidgets('text that is not an amount blocks Save and says why', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _fill(tester, 'e1', '12a');
+
+    expect(canPress(tester, SemanticsIds.allocateSaveButton), isFalse);
+    expect(byId(SemanticsIds.allocateErrorText), findsOneWidget);
+
+    await _fill(tester, 'e1', '1200');
+    expect(canPress(tester, SemanticsIds.allocateSaveButton), isTrue);
+    expect(byId(SemanticsIds.allocateErrorText), findsNothing);
+  });
+
+  testWidgets('a number above the largest amount blocks Save', (tester) async {
+    await _open(tester);
+    await _fill(tester, 'e1', '9999999999999');
+
+    expect(canPress(tester, SemanticsIds.allocateSaveButton), isFalse);
+    expect(byId(SemanticsIds.allocateErrorText), findsOneWidget);
+  });
+
+  testWidgets('INSUFFICIENT_FUNDS reloads the money', (tester) async {
+    final money = await _open(tester);
+    money.journalError = problemError(409, 'INSUFFICIENT_FUNDS');
+    await _fill(tester, 'e1', '5000');
+    await tapId(tester, SemanticsIds.allocateSaveButton);
+
+    expect(money.loads, 2);
+  });
+
+  testWidgets('a reload that drops a Budget drops its line', (tester) async {
+    final (money, container) = await _openWith(tester);
+    await _fill(tester, 'e1', '5000');
+    final [a1, ...rest] = serverView.wallets;
+    money.view = serverView.copyWith(
+      wallets: [
+        a1.copyWith(
+          balanceMinor: a1.balanceMinor,
+          freeFundsMinor: a1.freeFundsMinor,
+          pockets: a1.pockets,
+          budgets: const [],
+        ),
+        ...rest,
+      ],
+    );
+    container.invalidate(serverMoneyProvider);
+    await tester.pumpAndSettle();
+
+    expect(byId(_row('e1')), findsNothing);
+    expect(canPress(tester, SemanticsIds.allocateSaveButton), isFalse);
+    expect(find.text('Rp 200.000'), findsWidgets, reason: 'left is all of it');
   });
 }

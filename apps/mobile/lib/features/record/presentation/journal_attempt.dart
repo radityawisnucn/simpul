@@ -23,6 +23,9 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// even when the reload changes what is picked.
   static const _stale = {'ARCHIVED', 'NOT_FOUND', 'ACCOUNT_HAS_POCKETS'};
 
+  /// Failures after which the screen's figures are out of date.
+  static const _reload = {..._stale, 'INSUFFICIENT_FUNDS'};
+
   /// Posts in server mode, not when signed out, in setup or on the sample.
   /// Read it in build.
   bool get serverMode => ref.watch(serverUserProvider) != null;
@@ -72,7 +75,7 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     } catch (e) {
       // Whatever failed, the button must come back; nothing is logged.
       _failure = e;
-      if (_stale.contains(problemCode(e))) {
+      if (_reload.contains(problemCode(e))) {
         container.invalidate(serverMoneyProvider);
       }
       return null;

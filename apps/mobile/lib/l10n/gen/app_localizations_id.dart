@@ -1655,14 +1655,15 @@ class AppLocalizationsId extends AppLocalizations {
       'Dana Bebas sudah tidak cukup. Periksa jumlahnya, lalu coba lagi.';
 
   @override
-  String get allocateLastNone => 'Belum ada pembagian sebelumnya di akun ini.';
+  String get allocateLastNone =>
+      'Belum ada pembagian sebelumnya di Wallet ini.';
 
   @override
-  String get allocateFillNone => 'Tidak ada Budget yang kurang di akun ini.';
+  String get allocateFillNone => 'Tidak ada Budget yang kurang di Wallet ini.';
 
   @override
   String get allocateNoFreeFunds =>
-      'Dana Bebas akun ini kosong. Catat pemasukan dulu.';
+      'Dana Bebas Wallet ini kosong. Catat pemasukan dulu.';
 
   @override
   String get allocateNoAccounts => 'Belum ada Wallet dengan Budget.';
@@ -1673,4 +1674,8 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get allocateLoadFailed =>
       'Gagal memuat. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get allocateErrorInvalid =>
+      'Ada jumlah yang tidak valid. Isi angka saja, paling besar Rp 999.999.999.999.';
 }
