@@ -2408,36 +2408,6 @@ abstract class AppLocalizations {
   /// **'Card name'**
   String get cardsPreviewName;
 
-  /// No description provided for @cardsDesign.
-  ///
-  /// In en, this message translates to:
-  /// **'Design'**
-  String get cardsDesign;
-
-  /// No description provided for @cardsDesignRings.
-  ///
-  /// In en, this message translates to:
-  /// **'Rings'**
-  String get cardsDesignRings;
-
-  /// No description provided for @cardsDesignWaves.
-  ///
-  /// In en, this message translates to:
-  /// **'Waves'**
-  String get cardsDesignWaves;
-
-  /// No description provided for @cardsDesignSquares.
-  ///
-  /// In en, this message translates to:
-  /// **'Squares'**
-  String get cardsDesignSquares;
-
-  /// No description provided for @cardsDesignPlain.
-  ///
-  /// In en, this message translates to:
-  /// **'Plain'**
-  String get cardsDesignPlain;
-
   /// No description provided for @cardsColor.
   ///
   /// In en, this message translates to:
@@ -2507,7 +2477,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardsErrNameLong.
   ///
   /// In en, this message translates to:
-  /// **'At most 40 characters.'**
+  /// **'At most 60 characters.'**
   String get cardsErrNameLong;
 
   /// No description provided for @cardsErrNumberLong.
@@ -2525,7 +2495,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardsErrEanLength.
   ///
   /// In en, this message translates to:
-  /// **'Enter 12 or 13 digits.'**
+  /// **'Enter 13 digits.'**
   String get cardsErrEanLength;
 
   /// No description provided for @cardsErrCheckDigit.
@@ -2537,8 +2507,98 @@ abstract class AppLocalizations {
   /// No description provided for @cardsErrLimit.
   ///
   /// In en, this message translates to:
-  /// **'At most {max} cards.'**
-  String cardsErrLimit(int max);
+  /// **'You have reached the card limit. Delete a card you no longer use, then save again.'**
+  String get cardsErrLimit;
+
+  /// No description provided for @cardsErrNumberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This number does not fit the code format. Check it.'**
+  String get cardsErrNumberInvalid;
+
+  /// No description provided for @cardsErrNoteLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 140 characters.'**
+  String get cardsErrNoteLong;
+
+  /// No description provided for @cardsErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Connect to the internet, then try again.'**
+  String get cardsErrOffline;
+
+  /// No description provided for @cardsErrGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This card was deleted on another device. The list is up to date now.'**
+  String get cardsErrGone;
+
+  /// No description provided for @cardsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading cards...'**
+  String get cardsLoading;
+
+  /// No description provided for @cardsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards could not be loaded. Check your connection, then try again.'**
+  String get cardsLoadFailed;
+
+  /// No description provided for @cardsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get cardsRetry;
+
+  /// No description provided for @cardsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the copy saved on this device. Changing cards needs internet.'**
+  String get cardsOffline;
+
+  /// No description provided for @cardsEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit card'**
+  String get cardsEditTitle;
+
+  /// No description provided for @cardsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit card'**
+  String get cardsEdit;
+
+  /// No description provided for @cardsMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get cardsMoveUp;
+
+  /// No description provided for @cardsMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get cardsMoveDown;
+
+  /// No description provided for @cardsFormatQr.
+  ///
+  /// In en, this message translates to:
+  /// **'QR'**
+  String get cardsFormatQr;
+
+  /// No description provided for @cardsCodeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This code cannot be drawn on this device yet. Use the number below.'**
+  String get cardsCodeUnavailable;
+
+  /// No description provided for @cardsBrightnessRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen brightness is raised while this card is open.'**
+  String get cardsBrightnessRaised;
 
   /// No description provided for @tourStepOf.
   ///

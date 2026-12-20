@@ -3,10 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/app.dart';
+import 'package:simpul/core/platform_capabilities.dart';
+import 'package:simpul/core/screen_brightness.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
+import 'package:simpul/features/cards/data/cards_cache.dart';
+import 'package:simpul/features/cards/data/cards_repository.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 
+import 'fake_cards_cache.dart';
+import 'fake_cards_repository.dart';
 import 'fake_money_repository.dart';
+import 'fake_screen_brightness.dart';
 
 /// The app without pumping it, for tests that step through the first frames.
 Widget appUnderTest(
@@ -14,11 +21,24 @@ Widget appUnderTest(
   Locale locale = const Locale('id'),
   List<Override> overrides = const [],
   MoneyRepository? money,
+  CardsRepository? cards,
+  CardsCache? cardsCache,
+  ScreenBrightness? brightness,
+  PlatformCapabilities? platform,
 }) => ProviderScope(
   overrides: [
     authRepositoryProvider.overrideWithValue(repo),
     // Never the real API in a widget test; an empty server by default.
     moneyRepositoryProvider.overrideWithValue(money ?? FakeMoneyRepository()),
+    apiCardsRepositoryProvider.overrideWithValue(
+      cards ?? FakeCardsRepository(),
+    ),
+    cardsCacheProvider.overrideWithValue(cardsCache ?? FakeCardsCache()),
+    screenBrightnessProvider.overrideWithValue(
+      brightness ?? FakeScreenBrightness(),
+    ),
+    if (platform != null)
+      platformCapabilitiesProvider.overrideWithValue(platform),
     ...overrides,
   ],
   child: SimpulApp(locale: locale),
@@ -30,9 +50,22 @@ Future<void> pumpApp(
   Locale locale = const Locale('id'),
   List<Override> overrides = const [],
   MoneyRepository? money,
+  CardsRepository? cards,
+  CardsCache? cardsCache,
+  ScreenBrightness? brightness,
+  PlatformCapabilities? platform,
 }) async {
   await tester.pumpWidget(
-    appUnderTest(repo, locale: locale, overrides: overrides, money: money),
+    appUnderTest(
+      repo,
+      locale: locale,
+      overrides: overrides,
+      money: money,
+      cards: cards,
+      cardsCache: cardsCache,
+      brightness: brightness,
+      platform: platform,
+    ),
   );
   await tester.pumpAndSettle();
 }
