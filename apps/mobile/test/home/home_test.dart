@@ -218,4 +218,20 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Home offers Alokasikan with Free Funds and opens the screen', (
+    tester,
+  ) async {
+    await _home(tester, sampleMoneyView);
+    await _tap(tester, SemanticsIds.homeAllocateButton);
+
+    expect(find.text('Bagikan pemasukan'), findsOneWidget);
+    expect(byId(SemanticsIds.allocateSaveButton), findsOneWidget);
+  });
+
+  testWidgets('Home hides Alokasikan at zero Free Funds', (tester) async {
+    await _home(tester, sampleMoneyView.copyWith(freeFundsMinor: 0));
+
+    expect(byId(SemanticsIds.homeAllocateButton), findsNothing);
+  });
 }

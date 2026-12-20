@@ -201,6 +201,18 @@ class _Hero extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: small,
                     ),
+                  if (free > 0)
+                    Center(
+                      child: Semantics(
+                        container: true,
+                        identifier: SemanticsIds.homeAllocateButton,
+                        child: TextButton(
+                          style: TextButton.styleFrom(foregroundColor: ink),
+                          onPressed: () => context.push('/allocate'),
+                          child: Text(l10n.allocateAction),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,

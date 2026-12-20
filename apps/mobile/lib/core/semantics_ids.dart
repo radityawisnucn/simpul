@@ -167,7 +167,6 @@ abstract final class SemanticsIds {
   static const allocateNoticeText = 'allocate.notice.text';
   static const allocateErrorText = 'allocate.error.text';
   static const allocateSaveButton = 'allocate.save.button';
-  static const addAllocateAction = 'add.allocate.action';
 
   static const transferFromAccountButton = 'transfer.fromAccount.button';
   static const transferFromBudgetButton = 'transfer.fromBudget.button';
