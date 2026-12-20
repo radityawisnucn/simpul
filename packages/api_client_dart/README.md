@@ -76,6 +76,7 @@ Class | Method | HTTP request | Description
 [*AccountsApi*](doc/AccountsApi.md) | [**getAccount**](doc/AccountsApi.md#getaccount) | **GET** /accounts/{id} | One account
 [*AccountsApi*](doc/AccountsApi.md) | [**listAccounts**](doc/AccountsApi.md#listaccounts) | **GET** /accounts | List Wallets grouped by institution, Pockets nested
 [*AccountsApi*](doc/AccountsApi.md) | [**updateAccount**](doc/AccountsApi.md#updateaccount) | **PATCH** /accounts/{id} | Update account metadata
+[*AdminApi*](doc/AdminApi.md) | [**reconcile**](doc/AdminApi.md#reconcile) | **POST** /admin/reconcile | Run the reconciliation queries now
 [*AllocationsApi*](doc/AllocationsApi.md) | [**createAllocation**](doc/AllocationsApi.md#createallocation) | **POST** /allocations | Allocate Free Funds of one account to Budgets
 [*AllocationsApi*](doc/AllocationsApi.md) | [**getAllocationShortfalls**](doc/AllocationsApi.md#getallocationshortfalls) | **GET** /allocations/shortfalls | Suggested amounts for the Budgets of an account (Fill shortfalls)
 [*AllocationsApi*](doc/AllocationsApi.md) | [**getLastAllocation**](doc/AllocationsApi.md#getlastallocation) | **GET** /allocations/last | The last allocation of an account (Repeat last)
@@ -212,6 +213,7 @@ Class | Method | HTTP request | Description
  - [PasswordResetRequest](doc/PasswordResetRequest.md)
  - [Problem](doc/Problem.md)
  - [Ratio](doc/Ratio.md)
+ - [ReconcileResult](doc/ReconcileResult.md)
  - [RecurringCycle](doc/RecurringCycle.md)
  - [RecurringItem](doc/RecurringItem.md)
  - [RecurringItemCreate](doc/RecurringItemCreate.md)

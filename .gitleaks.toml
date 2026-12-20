@@ -1,0 +1,15 @@
+# Default gitleaks rules plus an allowlist for values that are public by design.
+title = "simpul gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "local-only example values and test sentinels"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)infra/test/smoke\.env$''',
+  '''_test\.go$''',
+  # oapi-codegen embeds the gzipped OpenAPI spec as base64 chunks; the contract itself stays scanned.
+  '''(^|/)apps/api/internal/httpapi/api\.gen\.go$''',
+]

@@ -3,12 +3,14 @@ package ledger
 import (
 	"context"
 	"fmt"
+	"sort"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
 // Reconcile runs the invariant queries of spec 8.4 over every user and returns, per invariant,
-// the ids that break it. An empty map is healthy. Tests use it now; the daily job in TKT-24 will too.
+// the ids that break it. An empty map is healthy. The tests, the Service
+// method behind the daily job and POST /admin/reconcile use it.
 func Reconcile(ctx context.Context, db store.DBTX) (map[string][]string, error) {
 	q := store.New(db)
 	checks := []struct {
@@ -32,6 +34,29 @@ func Reconcile(ctx context.Context, db store.DBTX) (map[string][]string, error) 
 		if len(refs) > 0 {
 			broken[c.name] = refs
 		}
+	}
+	return broken, nil
+}
+
+// Reconcile is the daily job and the service behind POST /admin/reconcile (FR-SYS-06). A clean
+// run is logged at info level; drift is logged at error level, one record per broken invariant with
+// the ids that break it, and is returned to the caller, not turned into an error.
+func (s *Service) Reconcile(ctx context.Context) (map[string][]string, error) {
+	broken, err := Reconcile(ctx, s.pool)
+	if err != nil {
+		return nil, err
+	}
+	if len(broken) == 0 {
+		s.log.InfoContext(ctx, "reconciliation clean")
+		return broken, nil
+	}
+	names := make([]string, 0, len(broken))
+	for name := range broken {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		s.log.ErrorContext(ctx, "reconciliation drift", "invariant", name, "count", len(broken[name]), "ids", broken[name])
 	}
 	return broken, nil
 }

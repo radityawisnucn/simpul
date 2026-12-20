@@ -17,7 +17,7 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (required in every environment: exactly 32 bytes, base64, generate with `openssl rand -base64 32`; the API refuses to start without it), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (TKT-24), `ADMIN_EMAILS`, `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (required in every environment: exactly 32 bytes, base64, generate with `openssl rand -base64 32`; the API refuses to start without it), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (`auth=<n>,user=<n>`, calls per minute, defaults `auth=10,user=120`; a key left out keeps its default; anything else stops the API at start), `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
 
 Demo start limit (FR-SYS-03): 10 per hour per client IP, fixed in code for v1.0 and not part of `RATE_LIMITS`. The client IP comes from `CLIENT_IP_HEADER` only when the direct peer is inside `TRUSTED_PROXY_CIDRS`: set both or neither. Behind cloudflared use `CLIENT_IP_HEADER=CF-Connecting-IP` and the compose network CIDR in `TRUSTED_PROXY_CIDRS`. If both are empty every visitor shares the proxy IP and the 11th demo start of the hour is refused for everyone.
 
@@ -32,11 +32,11 @@ Until TKT-02D (D-54) the "on main" and "on version tag" steps below are not wire
 | Pipeline | Trigger | Steps |
 | --- | --- | --- |
 | api | apps/api, packages/contract | golangci-lint, sqlc diff, oapi-codegen diff, go test (unit, integration, concurrency, property), coverage report; on main: build image `sha-<commit>` and tag `:staging`; on version tag: retag the same digest `:prod` |
-| mobile | apps/mobile, packages | dart format check, analyze, flutter test; on main: build web for staging and deploy to the Pages `staging` branch, build APK flavor `staging` as artifact; on version tag: build web for production and deploy to Pages production, build and sign APK flavor `prod` |
+| mobile | apps/mobile, packages | dart format check, analyze, flutter test; on main: build web (`flutter build web --release --no-web-resources-cdn`, which the CSP assumes) for staging and deploy to the Pages `staging` branch, build APK flavor `staging` as artifact; on version tag: build web for production and deploy to Pages production, build and sign APK flavor `prod` |
 | staging-smoke | after staging deploy | wait for the new digest on `api-staging`, run the Newman smoke folder (health, demo, onboarding, one expense); a failure blocks tagging until fixed |
 | mobile-integration | nightly, tags | Android emulator, integration_test |
 | contract | packages/contract | openapi lint, oasdiff against main |
-| security | weekly, PR | gitleaks, govulncheck |
+| security | weekly, PR, main | gitleaks (whole history, `.gitleaks.toml`), govulncheck on `apps/api` (`.github/workflows/security.yml`) |
 | qa (M8) | nightly, tags | Newman, Playwright, Maestro, publish reports to Pages |
 
 ### 15.4 Git workflow
@@ -49,7 +49,7 @@ goose migrations are forward-only in production; each migration is tested in CI 
 
 ### 15.6 Observability and operations
 
-Structured JSON logs (slog) with requestId; `/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily; FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
+Structured JSON logs (slog) with requestId; `/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily (info `reconciliation clean`, or one error record `reconciliation drift` per broken invariant); FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
 
 ### 15.7 Release
 

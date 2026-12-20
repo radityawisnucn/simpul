@@ -21,5 +21,5 @@ UPDATE password_reset_otps SET used_at = $3 WHERE id = $1 AND user_id = $2;
 SELECT count(*) FROM password_reset_otps WHERE user_id = $1 AND created_at >= $2;
 
 -- Global cleanup job, not user-scoped.
--- name: DeleteExpiredOTPs :exec
+-- name: DeleteExpiredOTPs :execrows
 DELETE FROM password_reset_otps WHERE expires_at < $1;

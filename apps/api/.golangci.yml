@@ -16,6 +16,27 @@ linters:
           deny:
             - pkg: github.com/radityawisnucn/simpul/apps/api/internal/store
               desc: handlers call services; only services use the store
+        # Services and stores never know their transport; only httpapi and main do.
+        services-no-httpapi:
+          files:
+            - "**/internal/**"
+            - "!**/internal/httpapi/**"
+          deny:
+            - pkg: github.com/radityawisnucn/simpul/apps/api/internal/httpapi
+              desc: a service must not depend on the HTTP layer
+        # CLAUDE.md "Do not": no ORM; pgx and sqlc only. A new data library needs an ADR first.
+        no-orm:
+          files:
+            - $all
+          deny:
+            - pkg: gorm.io/gorm
+              desc: no ORM, use pgx and sqlc (ADR-0002)
+            - pkg: entgo.io/ent
+              desc: no ORM, use pgx and sqlc (ADR-0002)
+            - pkg: github.com/jmoiron/sqlx
+              desc: use pgx and sqlc (ADR-0002)
+            - pkg: github.com/go-pg/pg
+              desc: no ORM, use pgx and sqlc (ADR-0002)
     revive:
       rules:
         - name: exported

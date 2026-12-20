@@ -53,7 +53,7 @@ func TestRequestID_AvailableInContext(t *testing.T) {
 
 func TestCORS_AllowsAppOrigin(t *testing.T) {
 	r := gin.New()
-	r.Use(platform.CORS("http://localhost:5050"))
+	r.Use(platform.CORS("http://localhost:5050", false))
 	r.GET("/x", ok)
 
 	w := httptest.NewRecorder()
@@ -71,7 +71,7 @@ func TestCORS_AllowsAppOrigin(t *testing.T) {
 
 func TestCORS_IgnoresOtherOrigin(t *testing.T) {
 	r := gin.New()
-	r.Use(platform.CORS("http://localhost:5050"))
+	r.Use(platform.CORS("http://localhost:5050", false))
 	r.GET("/x", ok)
 
 	w := httptest.NewRecorder()
@@ -85,7 +85,7 @@ func TestCORS_IgnoresOtherOrigin(t *testing.T) {
 
 func TestCORS_VaryOriginOnEveryResponse(t *testing.T) {
 	r := gin.New()
-	r.Use(platform.CORS("http://localhost:5050"))
+	r.Use(platform.CORS("http://localhost:5050", false))
 	r.GET("/x", ok)
 
 	for _, origin := range []string{"", "https://evil.example", "http://localhost:5050"} {
@@ -97,6 +97,51 @@ func TestCORS_VaryOriginOnEveryResponse(t *testing.T) {
 		r.ServeHTTP(w, req)
 		if got := w.Header().Values("Vary"); len(got) != 1 || got[0] != "Origin" {
 			t.Errorf("origin %q: Vary = %v, want [Origin]", origin, got)
+		}
+	}
+}
+
+func corsOrigin(allowLocal bool, origin string) string {
+	r := gin.New()
+	r.Use(platform.CORS("https://app.example.test", allowLocal))
+	r.GET("/x", ok)
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/x", nil)
+	req.Header.Set("Origin", origin)
+	r.ServeHTTP(w, req)
+	if allowed := w.Header().Get("Access-Control-Allow-Origin"); allowed != "" && w.Header().Get("Access-Control-Allow-Credentials") != "true" {
+		panic("allowed origin without credentials")
+	}
+	return w.Header().Get("Access-Control-Allow-Origin")
+}
+
+func TestCORS_LocalhostAnyPortAllowedOnlyInLocal(t *testing.T) {
+	if got := corsOrigin(true, "http://localhost:3000"); got != "http://localhost:3000" {
+		t.Fatalf("local: Allow-Origin = %q", got)
+	}
+	if got := corsOrigin(false, "http://localhost:3000"); got != "" {
+		t.Fatalf("not local: Allow-Origin = %q", got)
+	}
+	if got := corsOrigin(true, "https://app.example.test"); got != "https://app.example.test" {
+		t.Fatalf("app origin stays allowed: %q", got)
+	}
+}
+
+func TestCORS_RejectsLookalikeLocalOrigins(t *testing.T) {
+	for _, o := range []string{
+		"http://localhost.evil.com", "http://localhost:80@evil.com", "https://localhost:3000",
+		"http://localhost:", "http://localhost:3000.evil.com", "http://localhost:30a", "http://localhost:123456", "http://evil.com/http://localhost:3000",
+	} {
+		if got := corsOrigin(true, o); got != "" {
+			t.Errorf("origin %q was allowed", o)
+		}
+	}
+}
+
+func TestCORS_NeverWildcard(t *testing.T) {
+	for _, o := range []string{"http://localhost:3000", "https://app.example.test", "https://evil.example"} {
+		if got := corsOrigin(true, o); got == "*" {
+			t.Errorf("origin %q got a wildcard", o)
 		}
 	}
 }

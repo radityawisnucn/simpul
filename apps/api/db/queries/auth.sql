@@ -49,3 +49,8 @@ SELECT set_config('simpul.allow_purge', 'on', true);
 -- The id is the user's own, so there is no separate user_id filter. Cascades to every user-owned row.
 -- name: DeleteUser :execrows
 DELETE FROM users WHERE id = $1;
+
+-- name: DeleteStaleRefreshTokens :execrows
+-- Global cleanup job, not user-scoped.
+-- Spec 8.6: the caller passes now minus 7 days; a token goes once it expired or was revoked before that.
+DELETE FROM refresh_tokens WHERE expires_at < $1 OR revoked_at < $1;

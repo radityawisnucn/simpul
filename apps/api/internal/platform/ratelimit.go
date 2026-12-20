@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"net/netip"
 	"sync"
 	"time"
 )
@@ -66,4 +67,19 @@ func (l *RateLimiter) Len() int {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return len(l.windows)
+}
+
+// LimitKey maps a client IP to its rate limit bucket. An IPv6 client owns a whole /64 and can
+// rotate addresses inside it at will, so those addresses share one bucket. Anything that does
+// not parse is returned as is.
+func LimitKey(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	return netip.PrefixFrom(addr, 64).Masked().String()
 }
