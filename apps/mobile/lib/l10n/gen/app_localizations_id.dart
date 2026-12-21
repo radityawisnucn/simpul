@@ -867,6 +867,55 @@ class AppLocalizationsId extends AppLocalizations {
       'Transaksi mata uang asing belum dihitung di laporan ini.';
 
   @override
+  String reportForeignExcludedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transaksi mata uang asing belum dihitung di laporan ini.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reportRatioTitle => 'Rasio pengeluaran';
+
+  @override
+  String get reportRatioPeriod => 'Periode penghasilan ini';
+
+  @override
+  String get reportRatioNeeds => 'Kebutuhan';
+
+  @override
+  String get reportRatioWants => 'Keinginan';
+
+  @override
+  String get reportRatioSavings => 'Tabungan';
+
+  @override
+  String reportRatioShare(String share, int target) {
+    return '$share · target $target%';
+  }
+
+  @override
+  String get reportRatioUnassigned => 'Tanpa jenis Budget';
+
+  @override
+  String get reportRatioEmpty =>
+      'Belum ada pengeluaran di periode penghasilan ini.';
+
+  @override
+  String get reportTrendTitle => 'Enam bulan terakhir';
+
+  @override
+  String get reportTrendEmpty =>
+      'Tidak ada pemasukan atau pengeluaran dalam enam bulan ini.';
+
+  @override
+  String reportTrendBar(String month, String inflow, String outflow) {
+    return '$month: masuk $inflow, keluar $outflow';
+  }
+
+  @override
   String get journalTitle => 'Detail transaksi';
 
   @override

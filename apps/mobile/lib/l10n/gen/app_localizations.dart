@@ -1610,6 +1610,78 @@ abstract class AppLocalizations {
   /// **'Foreign currency transactions are not counted in this report.'**
   String get reportForeignExcluded;
 
+  /// No description provided for @reportForeignExcludedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} foreign currency transaction is not counted in this report.} other{{count} foreign currency transactions are not counted in this report.}}'**
+  String reportForeignExcludedCount(int count);
+
+  /// No description provided for @reportRatioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending ratio'**
+  String get reportRatioTitle;
+
+  /// No description provided for @reportRatioPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'This income period'**
+  String get reportRatioPeriod;
+
+  /// No description provided for @reportRatioNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs'**
+  String get reportRatioNeeds;
+
+  /// No description provided for @reportRatioWants.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants'**
+  String get reportRatioWants;
+
+  /// No description provided for @reportRatioSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get reportRatioSavings;
+
+  /// No description provided for @reportRatioShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{share} · target {target}%'**
+  String reportRatioShare(String share, int target);
+
+  /// No description provided for @reportRatioUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a Budget kind'**
+  String get reportRatioUnassigned;
+
+  /// No description provided for @reportRatioEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending yet in this income period.'**
+  String get reportRatioEmpty;
+
+  /// No description provided for @reportTrendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last six months'**
+  String get reportTrendTitle;
+
+  /// No description provided for @reportTrendEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No income or spending in these six months.'**
+  String get reportTrendEmpty;
+
+  /// No description provided for @reportTrendBar.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: in {inflow}, out {outflow}'**
+  String reportTrendBar(String month, String inflow, String outflow);
+
   /// No description provided for @journalTitle.
   ///
   /// In en, this message translates to:

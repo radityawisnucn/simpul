@@ -6,6 +6,8 @@ import '../../../core/api_client.dart';
 import '../../allocate/domain/allocation.dart';
 import '../../money_view/money_view.dart';
 import '../../report/domain/month_report.dart';
+import '../../report/domain/month_trend.dart';
+import '../../report/domain/ratio_report.dart';
 import 'money_mapper.dart';
 
 /// What a recorded journal answers with.
@@ -101,6 +103,12 @@ abstract interface class MoneyRepository {
 
   /// Inflow and outflow of the calendar month [month] of [year] (1 to 12).
   Future<MonthReport> monthReport(int year, int month);
+
+  /// The six calendar months ending at [month] of [year], oldest first.
+  Future<MonthTrend> monthTrend(int year, int month);
+
+  /// Spending of the current income period by Budget kind (BR-39).
+  Future<RatioReport> ratioReport();
 
   /// The history of a Wallet (with its Pockets) or Pocket, from [cursor].
   Future<HistoryPage> accountHistory(String accountId, {String? cursor});
@@ -382,6 +390,44 @@ class ApiMoneyRepository implements MoneyRepository {
       inflowMinor: point.inflowMinor,
       outflowMinor: point.outflowMinor,
       foreignExcluded: r.foreignCurrencyExcluded,
+      excludedCount: r.excludedJournalCount,
+    );
+  }
+
+  @override
+  Future<MonthTrend> monthTrend(int year, int month) async {
+    final from = DateTime(year, month - 5);
+    final r = (await _api.getReportsApi().getReportCashflow(
+      from: Date(from.year, from.month, 1),
+      to: Date(year, month, DateTime(year, month + 1, 0).day),
+      granularity: 'month',
+    )).data!;
+    return MonthTrend(
+      currency: r.currency.name,
+      months: [
+        for (final p in r.series)
+          MonthFlow(p.start.year, p.start.month, p.inflowMinor, p.outflowMinor),
+      ],
+    );
+  }
+
+  @override
+  Future<RatioReport> ratioReport() async {
+    final r = (await _api.getReportsApi().getReportRatio()).data!;
+    return RatioReport(
+      currency: r.currency.name,
+      kinds: [
+        for (final k in r.kinds)
+          RatioKind(
+            EnvelopeKind.valueOf(k.kind.name),
+            k.spentMinor,
+            k.shareTenths,
+            k.targetPercent,
+          ),
+      ],
+      unassignedMinor: r.unassignedMinor,
+      foreignExcluded: r.foreignCurrencyExcluded,
+      excludedCount: r.excludedJournalCount,
     );
   }
 

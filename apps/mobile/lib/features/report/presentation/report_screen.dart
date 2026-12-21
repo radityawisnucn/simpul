@@ -12,12 +12,13 @@ import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/month_report.dart';
-
-typedef _Month = (int year, int month);
+import 'foreign_note.dart';
+import 'ratio_card.dart';
+import 'trend_card.dart';
 
 /// A calendar month's report; reloads after a journal is recorded.
 final monthReportProvider = FutureProvider.autoDispose
-    .family<MonthReport, _Month>((ref, m) {
+    .family<MonthReport, Month>((ref, m) {
       final user = ref.watch(serverUserProvider);
       if (user != null) {
         ref.watch(serverMoneyProvider(user).select((m) => m.value));
@@ -38,7 +39,7 @@ class ReportScreen extends ConsumerStatefulWidget {
 
 class _ReportScreenState extends ConsumerState<ReportScreen> {
   final _now = DateTime.now();
-  late _Month _month = (_now.year, _now.month);
+  late Month _month = (_now.year, _now.month);
 
   bool get _current => _month == (_now.year, _now.month);
 
@@ -165,15 +166,17 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(l10n.reportEmpty, textAlign: TextAlign.center),
             ),
-          if (r.foreignExcluded)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                l10n.reportForeignExcluded,
-                textAlign: TextAlign.center,
-              ),
-            ),
+          if (r.foreignExcluded) ForeignNote(count: r.excludedCount),
         ],
+        if (server)
+          TrendCard(
+            end: (_now.year, _now.month),
+            selected: _month,
+            onSelect: (m) => setState(() => _month = m),
+          ),
+        // The ratio is the income period's, whatever month is shown; the
+        // sample has no Budget kinds to split by (D-75).
+        if (server) const RatioCard(),
       ],
     );
   }

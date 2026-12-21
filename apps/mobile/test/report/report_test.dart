@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
+import 'package:simpul/features/report/domain/month_trend.dart';
+import 'package:simpul/features/report/domain/ratio_report.dart';
+import 'package:simpul_api/simpul_api.dart' show EnvelopeKind;
 
 import '../record/record_robot.dart';
 import '../record/server_fixture.dart';
@@ -18,8 +21,12 @@ final _lastMonth = _now.month == 1
     ? (_now.year - 1, 12)
     : (_now.year, _now.month - 1);
 
-Future<FakeMoneyRepository> _report(WidgetTester tester) async {
+Future<FakeMoneyRepository> _report(
+  WidgetTester tester, {
+  MonthTrend? trend,
+}) async {
   final (money, _) = await signedIn(tester);
+  money.trend = trend;
   money.reports = {
     _thisMonth: const MonthReport(
       currency: 'IDR',
@@ -129,6 +136,229 @@ void main() {
     );
   });
 
+  RatioReport ratio({int needs = 600, int wants = 300, int savings = 100}) =>
+      RatioReport(
+        currency: 'IDR',
+        unassignedMinor: 0,
+        kinds: [
+          RatioKind(EnvelopeKind.NEEDS, needs * 1000, needs, 50),
+          RatioKind(EnvelopeKind.WANTS, wants * 1000, wants, 30),
+          RatioKind(EnvelopeKind.SAVINGS, savings * 1000, savings, 20),
+        ],
+      );
+
+  testWidgets('the ratio card shows each kind against its target', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.ratio = RatioReport(
+      currency: 'IDR',
+      unassignedMinor: 40000,
+      kinds: [
+        RatioKind(EnvelopeKind.NEEDS, 600000, 667, 50),
+        RatioKind(EnvelopeKind.WANTS, 300000, 300, 30),
+        RatioKind(EnvelopeKind.SAVINGS, 0, 33, 20),
+      ],
+    );
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      textIn(SemanticsIds.reportRatioNeedsText, '66,7% · target 50%'),
+      findsOneWidget,
+    );
+    expect(
+      textIn(SemanticsIds.reportRatioWantsText, '30% · target 30%'),
+      findsOneWidget,
+    );
+    expect(
+      textIn(SemanticsIds.reportRatioSavingsText, '3,3% · target 20%'),
+      findsOneWidget,
+    );
+    expect(
+      textIn(SemanticsIds.reportRatioUnassignedText, 'Rp 40.000'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the ratio card ignores the month arrows', (tester) async {
+    final money = await _report(tester);
+    money.ratio = ratio();
+    await tapId(tester, SemanticsIds.reportPrevButton);
+
+    expect(money.ratioAsked, 1);
+  });
+
+  testWidgets('no spending in the period says so, with no bars', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.ratio = ratio(needs: 0, wants: 0, savings: 0);
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      find.text('Belum ada pengeluaran di periode penghasilan ini.'),
+      findsOneWidget,
+    );
+    expect(byId(SemanticsIds.reportRatioNeedsText), findsNothing);
+  });
+
+  testWidgets('a failed ratio keeps the month and retries on its own', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.ratioError = DioException(requestOptions: RequestOptions());
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
+    expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
+
+    money
+      ..ratioError = null
+      ..ratio = ratio();
+    await tapId(tester, SemanticsIds.reportRatioRetryButton);
+
+    expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsNothing);
+    expect(byId(SemanticsIds.reportRatioNeedsText), findsOneWidget);
+  });
+
+  String key(int y, int m) => '$y-${m.toString().padLeft(2, '0')}';
+
+  /// Six months ending now, each one's inflow ten times its index.
+  MonthTrend trend() {
+    var (y, m) = _thisMonth;
+    final months = <MonthFlow>[];
+    for (var i = 5; i >= 0; i--) {
+      months.add(MonthFlow(y, m, (i + 1) * 1000, 0));
+      m--;
+      if (m == 0) (y, m) = (y - 1, 12);
+    }
+    return MonthTrend(currency: 'IDR', months: months.reversed.toList());
+  }
+
+  testWidgets('the trend shows six months and asks once for them', (
+    tester,
+  ) async {
+    final money = await _report(tester, trend: trend());
+    await tapId(tester, SemanticsIds.reportPrevButton);
+    await tapId(tester, SemanticsIds.reportNextButton);
+
+    expect(money.trendAsked, [_thisMonth]);
+    final months = trend().months;
+    for (final m in months) {
+      expect(
+        byId('${SemanticsIds.reportTrendMonthItem}.${key(m.year, m.month)}'),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('tapping a month in the trend opens that month', (tester) async {
+    final money = await _report(tester, trend: trend());
+
+    await tapId(
+      tester,
+      '${SemanticsIds.reportTrendMonthItem}.${key(_lastMonth.$1, _lastMonth.$2)}',
+    );
+
+    expect(money.reportAsked.last, _lastMonth);
+    expect(textIn(SemanticsIds.reportNetText, '-Rp 500.000'), findsOneWidget);
+  });
+
+  testWidgets('six empty months say so instead of drawing bars', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.trend = MonthTrend(
+      currency: 'IDR',
+      months: [
+        for (final m in trend().months) MonthFlow(m.year, m.month, 0, 0),
+      ],
+    );
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      find.text('Tidak ada pemasukan atau pengeluaran dalam enam bulan ini.'),
+      findsOneWidget,
+    );
+    expect(
+      byId(
+        '${SemanticsIds.reportTrendMonthItem}.${key(_thisMonth.$1, _thisMonth.$2)}',
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a failed trend keeps the month and retries on its own', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.trendError = DioException(requestOptions: RequestOptions());
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
+    expect(byId(SemanticsIds.reportTrendRetryButton), findsOneWidget);
+
+    money
+      ..trendError = null
+      ..trend = trend();
+    await tapId(tester, SemanticsIds.reportTrendRetryButton);
+
+    expect(byId(SemanticsIds.reportTrendRetryButton), findsNothing);
+    expect(
+      byId(
+        '${SemanticsIds.reportTrendMonthItem}.${key(_thisMonth.$1, _thisMonth.$2)}',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the month says how many foreign journals it left out', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.reports = {
+      _thisMonth: const MonthReport(
+        currency: 'IDR',
+        inflowMinor: 10,
+        outflowMinor: 0,
+        foreignExcluded: true,
+        excludedCount: 3,
+      ),
+    };
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      find.text('3 transaksi mata uang asing belum dihitung di laporan ini.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the ratio card flags foreign journals on its own', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.ratio = RatioReport(
+      currency: 'IDR',
+      unassignedMinor: 0,
+      foreignExcluded: true,
+      excludedCount: 2,
+      kinds: ratio().kinds,
+    );
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      find.text('2 transaksi mata uang asing belum dihitung di laporan ini.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the sample reports its own figures and calls nothing', (
     tester,
   ) async {
@@ -146,6 +376,9 @@ void main() {
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(money.reportAsked, isEmpty);
+    expect(money.ratioAsked, 0);
+    expect(money.trendAsked, isEmpty);
+    expect(byId(SemanticsIds.reportRatioNeedsText), findsNothing);
     expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
     expect(byId(SemanticsIds.reportPrevButton), findsNothing);
   });

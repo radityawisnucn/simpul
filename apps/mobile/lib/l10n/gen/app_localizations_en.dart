@@ -899,6 +899,55 @@ class AppLocalizationsEn extends AppLocalizations {
       'Foreign currency transactions are not counted in this report.';
 
   @override
+  String reportForeignExcludedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count foreign currency transactions are not counted in this report.',
+      one: '$count foreign currency transaction is not counted in this report.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reportRatioTitle => 'Spending ratio';
+
+  @override
+  String get reportRatioPeriod => 'This income period';
+
+  @override
+  String get reportRatioNeeds => 'Needs';
+
+  @override
+  String get reportRatioWants => 'Wants';
+
+  @override
+  String get reportRatioSavings => 'Savings';
+
+  @override
+  String reportRatioShare(String share, int target) {
+    return '$share · target $target%';
+  }
+
+  @override
+  String get reportRatioUnassigned => 'Without a Budget kind';
+
+  @override
+  String get reportRatioEmpty => 'No spending yet in this income period.';
+
+  @override
+  String get reportTrendTitle => 'Last six months';
+
+  @override
+  String get reportTrendEmpty => 'No income or spending in these six months.';
+
+  @override
+  String reportTrendBar(String month, String inflow, String outflow) {
+    return '$month: in $inflow, out $outflow';
+  }
+
+  @override
   String get journalTitle => 'Transaction';
 
   @override

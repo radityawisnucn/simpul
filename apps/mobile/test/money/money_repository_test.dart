@@ -593,8 +593,109 @@ void main() {
       expect(report.outflowMinor, 150000);
       expect(report.netMinor, 2850000);
       expect(report.foreignExcluded, isTrue);
+      expect(report.excludedCount, 2);
     },
   );
+
+  test(
+    'ratioReport maps the three kinds and the unassigned spending',
+    () async {
+      final (repo, adapter) = _repo(
+        (r) async => FakeReply(200, {
+          'currency': 'IDR',
+          'period': {'start': '2026-12-01', 'end': '2026-12-31'},
+          'kinds': [
+            {
+              'kind': 'NEEDS',
+              'spentMinor': 600,
+              'shareTenths': 667,
+              'targetPercent': 50,
+            },
+            {
+              'kind': 'WANTS',
+              'spentMinor': 300,
+              'shareTenths': 333,
+              'targetPercent': 30,
+            },
+            {
+              'kind': 'SAVINGS',
+              'spentMinor': 0,
+              'shareTenths': 0,
+              'targetPercent': 20,
+            },
+          ],
+          'unassignedMinor': 40,
+          'approximated': false,
+          'foreignCurrencyExcluded': true,
+          'excludedJournalCount': 2,
+        }),
+      );
+
+      final ratio = await repo.ratioReport();
+
+      expect(adapter.requests.single.path, endsWith('/reports/ratio'));
+      expect(ratio.kinds.map((k) => k.kind), [
+        EnvelopeKind.NEEDS,
+        EnvelopeKind.WANTS,
+        EnvelopeKind.SAVINGS,
+      ]);
+      expect(ratio.kinds.first.shareTenths, 667);
+      expect(ratio.kinds.first.targetPercent, 50);
+      expect(ratio.spentMinor, 900);
+      expect(ratio.unassignedMinor, 40);
+      expect(ratio.currency, 'IDR');
+      expect(ratio.foreignExcluded, isTrue);
+      expect(ratio.excludedCount, 2);
+    },
+  );
+
+  test('monthTrend asks for six months ending at the given one', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(200, {
+        'currency': 'IDR',
+        'granularity': 'month',
+        'from': '2026-09-01',
+        'to': '2027-02-28',
+        'series': [
+          for (final (i, start) in [
+            '2026-09-01',
+            '2026-10-01',
+            '2026-11-01',
+            '2026-12-01',
+            '2027-01-01',
+            '2027-02-01',
+          ].indexed)
+            {
+              'start': start,
+              'inflowMinor': i * 100,
+              'outflowMinor': i * 10,
+              'netMinor': i * 90,
+            },
+        ],
+        'approximated': false,
+        'foreignCurrencyExcluded': false,
+        'excludedJournalCount': 0,
+      }),
+    );
+
+    final trend = await repo.monthTrend(2027, 2);
+
+    final query = adapter.requests.single.queryParameters;
+    expect(query['from'].toString(), '2026-09-01');
+    expect(query['to'].toString(), '2027-02-28');
+    expect(query['granularity'], 'month');
+    expect(trend.currency, 'IDR');
+    expect(trend.months.map((m) => (m.year, m.month)), [
+      (2026, 9),
+      (2026, 10),
+      (2026, 11),
+      (2026, 12),
+      (2027, 1),
+      (2027, 2),
+    ]);
+    expect(trend.months.last.inflowMinor, 500);
+    expect(trend.months.last.outflowMinor, 50);
+  });
 
   test('journal reads one journal by id', () async {
     final (repo, adapter) = _repo(
