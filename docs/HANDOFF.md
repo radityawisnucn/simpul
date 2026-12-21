@@ -106,6 +106,26 @@ Hal di luar scope (FX, Wealth, splash, gambar kartu bank, animasi) yang ketemu s
 - Layar catat hanya menawarkan Budget yang punya sel di akun itu; Budget baru tanpa uang tidak bisa dipilih untuk pengeluaran sampai dialokasikan. Server mengizinkan pengeluaran dari sel kosong (BR-03).
 - TKT-19 mobile (FX, PR #47) sudah di-merge dan tidak bagian dari MVP; transfer antar mata uang tersedia di app tapi tidak diuji dalam MVP ini.
 
+## Lanjutan MVP: fitur backend yang belum punya layar (branch `mvp-fitur-lanjutan`, 2026-12-22)
+
+**Branch ini dibuat dari `mvp-phone-trial` (PR #48 belum di-merge). PR #48 harus di-merge dulu; PR ini baru bisa di-merge setelahnya.** Tanpa endpoint atau perubahan backend baru; kalau kontrak berbeda dari yang dibutuhkan, berhenti dan tanya owner.
+
+Perbandingan OpenAPI dengan layar (dari panggilan klien Dart di `apps/mobile/lib`):
+
+- Sudah punya layar, tidak dikerjakan ulang: alokasi pemasukan (PR #43), Tagihan dan recurring (PR #44), target tabungan (PR #46), transfer termasuk FX (PR #47), Kekayaan, Kartu member, ubah kata sandi dan hapus akun.
+- Belum dipanggil dari app: `GET/PATCH /journals/{id}`, `POST /journals/{id}/reverse`, `POST /journals/{id}/amend`, `POST /accounts`, `PATCH /accounts/{id}`, `POST /accounts/{id}/adjust`, `POST /accounts/{id}/archive`, `GET/PATCH /envelopes/{id}`, `POST /envelopes/{id}/archive`, `GET /reports/ratio`.
+- Kategori transaksi: tidak ada endpoint daftar kategori. Daftar sistemnya ada di `GET /onboarding/catalog` dan `categoryId` hanya dibaca di detail jurnal; laporan per kategori dipotong dari v1.0 (D-66). Nilainya rendah, tidak diusulkan.
+
+| # | Fitur | Endpoint | Layar | Ukuran |
+| --- | --- | --- | --- | --- |
+| 1 | Koreksi transaksi: lihat detail, batalkan (void), ubah jumlah atau catatan | `GET /journals/{id}`, `POST /journals/{id}/reverse`, `POST /journals/{id}/amend`, `PATCH /journals/{id}` | Detail transaksi dari baris Aktivitas, konfirmasi batal, form ubah (memakai ulang layar catat) | L |
+| 2 | Kelola Wallet: tambah Wallet atau Pocket, ubah nama, arsipkan, sesuaikan saldo | `POST /accounts`, `PATCH /accounts/{id}`, `POST /accounts/{id}/archive`, `POST /accounts/{id}/adjust` | Tombol tambah dan menu di tab Wallet dan detail Wallet, sheet sesuaikan saldo | M |
+| 3 | Kelola Budget: ubah nama dan limit, arsipkan | `GET/PATCH /envelopes/{id}`, `POST /envelopes/{id}/archive` | Menu di detail Budget, form ubah | S |
+
+Tidak dipilih: kartu rasio Budget (`GET /reports/ratio`, S), karena nilainya di bawah tiga di atas.
+
+Status per fitur diisi di tabel ini setelah tiap fitur selesai.
+
 ## TKT-19 mobile: transfer FX dan kurs (2026-12-22)
 
 Branch `tkt-19-mobile`, dari `main`. Rencana: `docs/superpowers/plans/2026-12-22-tkt-19-mobile.md`. Keputusan default: D-92 (menunggu review owner). Tanpa perubahan backend.
