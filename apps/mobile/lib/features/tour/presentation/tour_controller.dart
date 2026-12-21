@@ -65,6 +65,7 @@ class TourController extends Notifier<TourState?> {
     return tourStepsFor(
       hasWallets: view.wallets.isNotEmpty,
       hasBudgets: envelopesOf(view).isNotEmpty,
+      hasTargets: envelopesOf(view).any((e) => e.target),
       hasBills: ref.read(billsProvider).value?.bills.isNotEmpty ?? false,
     );
   }
@@ -144,8 +145,18 @@ class TourController extends Notifier<TourState?> {
     }
   }
 
+  String _firstTarget() {
+    final goal = envelopesOf(
+      ref.read(moneyViewProvider),
+    ).where((e) => e.target).firstOrNull;
+    return goal == null
+        ? '/budgets'
+        : '/budgets/${Uri.encodeComponent(goal.key)}';
+  }
+
   void _open(TourStep? step) => ref.read(routerProvider).go(switch (step) {
     TourStep.budgets => '/budgets',
+    TourStep.targets => _firstTarget(),
     TourStep.bills => '/bills',
     _ => '/home',
   });

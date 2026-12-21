@@ -27,4 +27,32 @@ void main() {
       isEmpty,
     );
   });
+
+  test('targets follow budgets, and only when there is a target', () {
+    expect(
+      tourStepsFor(
+        hasWallets: true,
+        hasBudgets: true,
+        hasBills: true,
+        hasTargets: true,
+      ),
+      [TourStep.record, TourStep.budgets, TourStep.targets, TourStep.bills],
+    );
+    expect(
+      tourStepsFor(hasWallets: true, hasBudgets: true, hasBills: true),
+      isNot(contains(TourStep.targets)),
+    );
+  });
+
+  test('without a Wallet a target alone gives no tour', () {
+    expect(
+      tourStepsFor(
+        hasWallets: false,
+        hasBudgets: true,
+        hasBills: false,
+        hasTargets: true,
+      ),
+      isEmpty,
+    );
+  });
 }

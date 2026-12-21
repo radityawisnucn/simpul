@@ -48,6 +48,15 @@ abstract interface class MoneyRepository {
     String? note,
   });
 
+  /// Creates a SAVINGS Budget with a target and its date; returns its id.
+  /// The call carries no `Idempotency-Key`: a second one with the same name
+  /// is the server's 409.
+  Future<String> createTarget({
+    required String name,
+    required int targetMinor,
+    required DateTime targetDate,
+  });
+
   /// A null [budgetId] takes from Free Funds.
   Future<JournalOutcome> expense({
     required String accountId,
@@ -182,6 +191,24 @@ class ApiMoneyRepository implements MoneyRepository {
     );
     // An allocation moves money inside one account: no cell can end below zero.
     return const JournalOutcome(overspent: false);
+  }
+
+  @override
+  Future<String> createTarget({
+    required String name,
+    required int targetMinor,
+    required DateTime targetDate,
+  }) async {
+    final response = await _api.getEnvelopesApi().createEnvelope(
+      envelopeCreate: EnvelopeCreate(
+        (b) => b
+          ..name = name
+          ..kind = EnvelopeKind.SAVINGS
+          ..targetMinor = targetMinor
+          ..targetDate = targetDate.toDate(),
+      ),
+    );
+    return response.data!.id;
   }
 
   @override

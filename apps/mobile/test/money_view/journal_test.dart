@@ -103,6 +103,55 @@ void main() {
     expect(after.transactions.single.amountMinor, -100000);
   });
 
+  group('an entry that opens a Budget', () {
+    const goal = BudgetView(
+      name: 'Dana Darurat',
+      remainingMinor: 0,
+      limitMinor: 6000000,
+      target: true,
+    );
+    const goalPlace = (walletId: 'bca', pocket: null, budget: 'Dana Darurat');
+    Entry fund(int amount) => Entry(
+      from: _bca,
+      to: goalPlace,
+      amountMinor: amount,
+      title: 'Dana Bebas',
+      detail: 'Dana Darurat',
+      opens: goal,
+    );
+
+    test('adds it to the account and funds it from Dana Bebas', () {
+      final after = applyEntry(_view, fund(200000));
+
+      final bca = after.wallets[1];
+      expect(bca.budgets.single.name, 'Dana Darurat');
+      expect(bca.budgets.single.remainingMinor, 200000);
+      expect(bca.freeFundsMinor, 300000);
+      expect(after.freeFundsMinor, 1200000);
+      expect(
+        [for (final b in after.budgets) b.name],
+        ['Makan', 'Dana Darurat'],
+      );
+    });
+
+    test('opening it twice adds it once', () {
+      final after = applyEntry(applyEntry(_view, fund(200000)), fund(100000));
+
+      expect(after.wallets[1].budgets, hasLength(1));
+      expect(after.wallets[1].budgets.single.remainingMinor, 300000);
+      expect(
+        after.budgets.where((b) => b.name == 'Dana Darurat'),
+        hasLength(1),
+      );
+    });
+
+    test('a refused entry opens nothing', () {
+      final after = applyEntry(_view, fund(0));
+
+      expect(after.wallets[1].budgets, isEmpty);
+    });
+  });
+
   test('income lands in Dana Bebas and drops the stale daily figure', () {
     final after = applyEntry(_view, _entry(to: _bca));
 
