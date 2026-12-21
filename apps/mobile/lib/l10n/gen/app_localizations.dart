@@ -2941,6 +2941,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Replay the tour'**
   String get settingsTour;
+
+  /// No description provided for @billsMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Per month'**
+  String get billsMonthly;
+
+  /// No description provided for @billsMonthlyExcludes.
+  ///
+  /// In en, this message translates to:
+  /// **'Items in another currency are not counted.'**
+  String get billsMonthlyExcludes;
+
+  /// No description provided for @billsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get billsPaused;
+
+  /// No description provided for @billsPausedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not due until resumed.'**
+  String get billsPausedHint;
+
+  /// No description provided for @billsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills could not be loaded. Check your connection, then try again.'**
+  String get billsLoadFailed;
+
+  /// No description provided for @billsErrorPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill is paused. Resume it first, then mark it paid.'**
+  String get billsErrorPaused;
+
+  /// No description provided for @billsErrorGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill changed or was deleted. The list was reloaded.'**
+  String get billsErrorGone;
 }
 
 class _AppLocalizationsDelegate

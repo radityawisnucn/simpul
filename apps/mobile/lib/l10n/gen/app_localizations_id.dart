@@ -1610,4 +1610,29 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsTour => 'Ulangi tur produk';
+
+  @override
+  String get billsMonthly => 'Per bulan';
+
+  @override
+  String get billsMonthlyExcludes =>
+      'Item dalam mata uang lain belum dihitung.';
+
+  @override
+  String get billsPaused => 'Dijeda';
+
+  @override
+  String get billsPausedHint => 'Tidak jatuh tempo sampai dilanjutkan.';
+
+  @override
+  String get billsLoadFailed =>
+      'Tagihan gagal dimuat. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get billsErrorPaused =>
+      'Tagihan ini sedang dijeda. Lanjutkan dulu, lalu tandai dibayar.';
+
+  @override
+  String get billsErrorGone =>
+      'Tagihan ini sudah berubah atau dihapus. Daftar sudah dimuat ulang.';
 }

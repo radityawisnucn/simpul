@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/api_error.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -34,7 +35,8 @@ class BillsScreen extends ConsumerWidget {
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: colors.onSurfaceVariant,
     );
-    final state = ref.watch(billsProvider).value ?? const BillsState();
+    final async = ref.watch(billsProvider);
+    final state = async.value ?? const BillsState();
     final currency = ref.watch(moneyViewProvider).currency;
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
@@ -59,9 +61,11 @@ class BillsScreen extends ConsumerWidget {
               for (final b in bills)
                 Semantics(
                   identifier: '${SemanticsIds.billsItem}.${b.id}',
-                  button: true,
+                  button: b.active,
                   child: InkWell(
-                    onTap: () => _settle(context, ref, b, currency, today),
+                    onTap: b.active
+                        ? () => _settle(context, ref, b, currency, today)
+                        : null,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -75,8 +79,10 @@ class BillsScreen extends ConsumerWidget {
                               children: [
                                 Text(b.name, style: theme.textTheme.bodyLarge),
                                 Text(
-                                  dueLabel(l10n, b, today),
-                                  style: b.nextDue.isBefore(today)
+                                  b.active
+                                      ? dueLabel(l10n, b, today)
+                                      : l10n.billsPausedHint,
+                                  style: b.active && b.nextDue.isBefore(today)
                                       ? muted.copyWith(color: colors.error)
                                       : muted,
                                 ),
@@ -118,7 +124,28 @@ class BillsScreen extends ConsumerWidget {
           onPressed: () => context.push('/bills/new'),
         ),
       ),
-      children: state.bills.isEmpty
+      children: !async.hasValue
+          ? [
+              if (async.isLoading)
+                const Center(child: CircularProgressIndicator())
+              else ...[
+                Semantics(
+                  identifier: SemanticsIds.billsLoadErrorText,
+                  liveRegion: true,
+                  child: Text(l10n.billsLoadFailed),
+                ),
+                const SizedBox(height: 12),
+                Semantics(
+                  container: true,
+                  identifier: SemanticsIds.billsRetryButton,
+                  child: FilledButton(
+                    onPressed: () => ref.invalidate(billsProvider),
+                    child: Text(l10n.moneyRetry),
+                  ),
+                ),
+              ],
+            ]
+          : state.bills.isEmpty
           ? [
               Semantics(
                 identifier: SemanticsIds.billsEmptyText,
@@ -155,6 +182,16 @@ class BillsScreen extends ConsumerWidget {
                         label: l10n.billsTotal,
                         value: money(unpaid + state.paidInMonth(today)),
                       ),
+                      _SummaryRow(
+                        label: l10n.billsMonthly,
+                        value: money(state.monthlyTotalMinor),
+                        id: SemanticsIds.billsMonthlyText,
+                      ),
+                      if (state.excludesForeign)
+                        Semantics(
+                          identifier: SemanticsIds.billsMonthlyNoteText,
+                          child: Text(l10n.billsMonthlyExcludes, style: muted),
+                        ),
                     ],
                   ),
                 ),
@@ -163,6 +200,7 @@ class BillsScreen extends ConsumerWidget {
               section(l10n.billsSoon, groups.soon),
               section(l10n.billsLater, groups.later),
               section(l10n.billsIncome, groups.income),
+              section(l10n.billsPaused, groups.paused),
             ],
     );
   }
@@ -176,8 +214,18 @@ class BillsScreen extends ConsumerWidget {
   ) async {
     final controller = ref.read(billsProvider.notifier);
     final paid = await showMarkPaidSheet(context, bill, currency, today);
-    if (paid != null) {
+    if (paid == null) return;
+    try {
       await controller.settle(bill, paid.amountMinor, paid.on);
+    } catch (e) {
+      if (!context.mounted) return;
+      final l10n = AppLocalizations.of(context);
+      final text = switch (problemCode(e)) {
+        'RECURRING_PAUSED' => l10n.billsErrorPaused,
+        'VERSION_CONFLICT' || 'ARCHIVED' || 'NOT_FOUND' => l10n.billsErrorGone,
+        _ => l10n.errorGeneric,
+      };
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
     }
   }
 }

@@ -488,5 +488,12 @@
   "tourMoreAssetsNote": "emas, saham",
   "tourOpenHome": "Buka Home",
   "tourReplayHint": "Bisa diulang dari Pengaturan.",
-  "settingsTour": "Ulangi tur produk"
+  "settingsTour": "Ulangi tur produk",
+  "billsMonthly": "Per bulan",
+  "billsMonthlyExcludes": "Item dalam mata uang lain belum dihitung.",
+  "billsPaused": "Dijeda",
+  "billsPausedHint": "Tidak jatuh tempo sampai dilanjutkan.",
+  "billsLoadFailed": "Tagihan gagal dimuat. Periksa koneksi, lalu coba lagi.",
+  "billsErrorPaused": "Tagihan ini sedang dijeda. Lanjutkan dulu, lalu tandai dibayar.",
+  "billsErrorGone": "Tagihan ini sudah berubah atau dihapus. Daftar sudah dimuat ulang."
 }

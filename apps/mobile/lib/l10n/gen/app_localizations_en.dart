@@ -1660,4 +1660,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTour => 'Replay the tour';
+
+  @override
+  String get billsMonthly => 'Per month';
+
+  @override
+  String get billsMonthlyExcludes =>
+      'Items in another currency are not counted.';
+
+  @override
+  String get billsPaused => 'Paused';
+
+  @override
+  String get billsPausedHint => 'Not due until resumed.';
+
+  @override
+  String get billsLoadFailed =>
+      'Bills could not be loaded. Check your connection, then try again.';
+
+  @override
+  String get billsErrorPaused =>
+      'This bill is paused. Resume it first, then mark it paid.';
+
+  @override
+  String get billsErrorGone =>
+      'This bill changed or was deleted. The list was reloaded.';
 }

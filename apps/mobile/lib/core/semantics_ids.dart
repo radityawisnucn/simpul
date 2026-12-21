@@ -177,6 +177,10 @@ abstract final class SemanticsIds {
   static const billsUnpaidText = 'bills.unpaid.text';
   static const billsPaidText = 'bills.paid.text';
   static const billsEmptyText = 'bills.empty.text';
+  static const billsLoadErrorText = 'bills.loadError.text';
+  static const billsRetryButton = 'bills.retry.button';
+  static const billsMonthlyText = 'bills.monthly.text';
+  static const billsMonthlyNoteText = 'bills.monthlyNote.text';
   // Items end in .<bill id>.
   static const billsItem = 'bills.row.item';
   static const billsPayAmountInput = 'bills.payAmount.input';
