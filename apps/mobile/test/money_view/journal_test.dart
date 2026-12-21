@@ -76,13 +76,15 @@ const _bca = (walletId: 'bca', pocket: null, budget: null);
 const _cash = (walletId: 'cash', pocket: null, budget: null);
 const _usd = (walletId: 'usd', pocket: null, budget: null);
 
-Entry _entry({Place? from, Place? to, int amount = 100000}) => Entry(
-  from: from,
-  to: to,
-  amountMinor: amount,
-  title: 'Kopi',
-  detail: 'Jago · Makan',
-);
+Entry _entry({Place? from, Place? to, int amount = 100000, int? amountIn}) =>
+    Entry(
+      amountInMinor: amountIn,
+      from: from,
+      to: to,
+      amountMinor: amount,
+      title: 'Kopi',
+      detail: 'Jago · Makan',
+    );
 
 void main() {
   _byIdTests();
@@ -213,6 +215,43 @@ void main() {
     expect(
       checkEntry(_view, _entry(from: _bca, to: _usd)),
       EntryError.currency,
+    );
+  });
+
+  test('an FX transfer needs the amount that arrives', () {
+    expect(
+      checkEntry(_view, _entry(from: _bca, to: _usd, amountIn: 6000)),
+      isNull,
+    );
+    expect(
+      checkEntry(_view, _entry(from: _bca, to: _usd, amountIn: 0)),
+      EntryError.currency,
+    );
+  });
+
+  test('an FX transfer takes one amount out and puts the other in', () {
+    final after = applyEntry(
+      _view,
+      _entry(from: _bca, to: _usd, amount: 100000, amountIn: 600),
+    );
+
+    expect(after.wallets[1].balanceMinor, 400000);
+    expect(after.wallets[1].freeFundsMinor, 400000);
+    expect(after.wallets[3].balanceMinor, 1600);
+    // A move is not spending, and Dana Bebas of the base currency drops.
+    expect(after.spentMinor, _view.spentMinor);
+    expect(after.freeFundsMinor, _view.freeFundsMinor - 100000);
+    expect(after.transactions.first.transfer, isTrue);
+    expect(after.transactions.first.currency, 'IDR');
+  });
+
+  test('the account may not go below zero across currencies', () {
+    expect(
+      checkEntry(
+        _view,
+        _entry(from: _bca, to: _usd, amount: 500001, amountIn: 600),
+      ),
+      EntryError.insufficient,
     );
   });
 

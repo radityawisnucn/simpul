@@ -64,6 +64,23 @@ class HomeBlocks extends StatelessWidget {
             ),
           ),
         ),
+        if (view.foreignExcludedCount > 0 || view.approximated)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Semantics(
+              identifier: SemanticsIds.homeFlowNoteText,
+              child: Text(
+                [
+                  if (view.foreignExcludedCount > 0)
+                    l10n.fxFlowExcluded(view.foreignExcludedCount),
+                  if (view.approximated) l10n.fxFlowApproximated,
+                ].join(' '),
+                style: theme.textTheme.bodySmall!.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
         if (view.budgets.isNotEmpty) ...[
           Wrap(
             alignment: WrapAlignment.spaceBetween,

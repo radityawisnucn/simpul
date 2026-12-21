@@ -1835,6 +1835,74 @@ class AppLocalizationsEn extends AppLocalizations {
       'One amount is not valid. Type digits only, up to Rp 999,999,999,999.';
 
   @override
+  String get transferFxSend => 'You send';
+
+  @override
+  String get transferFxReceive => 'You receive';
+
+  @override
+  String transferFxRate(String rate) {
+    return 'Your rate: 1 USD = $rate';
+  }
+
+  @override
+  String fxReference(String date, String rate) {
+    return 'Reference rate $date: 1 USD = $rate';
+  }
+
+  @override
+  String get transferFxNoRate =>
+      'No reference rate is stored yet. Type the amount you receive.';
+
+  @override
+  String get transferFxNeedsIn => 'Type the amount you receive.';
+
+  @override
+  String get transferFxDeviation =>
+      'This rate is more than 5% away from the reference rate. Check both amounts.';
+
+  @override
+  String fxStale(String date) {
+    return 'The reference rate is from $date, more than 4 days old.';
+  }
+
+  @override
+  String get transferFxUseReference => 'Use the reference rate';
+
+  @override
+  String transferFxSaved(String out, String into) {
+    return 'Transfer saved: $out to $into';
+  }
+
+  @override
+  String transferFxReceiveAmount(String amount) {
+    return 'You receive $amount';
+  }
+
+  @override
+  String get fxTotalPartial =>
+      'This total counts only Wallets in your main currency. No rate is stored to convert the others.';
+
+  @override
+  String fxFlowExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foreign-currency transactions are not counted.',
+      one: '1 foreign-currency transaction is not counted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fxFlowApproximated => 'Some figures use the nearest stored rate.';
+
+  @override
+  String transferFxDetail(String out, String into) {
+    return '$out to $into';
+  }
+
+  @override
   String get budgetsNewTarget => 'New target';
 
   @override

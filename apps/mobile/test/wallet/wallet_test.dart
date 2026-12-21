@@ -108,11 +108,11 @@ void main() {
     await _wallet(tester, sampleMoneyView);
 
     expect(
-      textIn(SemanticsIds.walletTotalText, 'Rp 5.600.000'),
+      textIn(SemanticsIds.walletTotalText, 'Rp 9.662.500'),
       findsOneWidget,
     );
     expect(find.text('Total aset'), findsOneWidget);
-    expect(find.text('3 wallet · 2 pocket · 6 budget'), findsOneWidget);
+    expect(find.text('4 wallet · 2 pocket · 6 budget'), findsOneWidget);
     expect(textIn(_card('s1'), 'Utama'), findsOneWidget);
     expect(textIn(_card('s1'), 'Rp 3.250.000'), findsOneWidget);
     expect(textIn(_card('s1'), '2 pocket'), findsOneWidget);

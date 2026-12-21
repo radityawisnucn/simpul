@@ -359,6 +359,40 @@ void main() {
     expect(container.read(journalProvider), hasLength(1));
   });
 
+  test('an FX transfer row names both accounts and both amounts', () {
+    final record = ActivityRecord(
+      kind: ActivityKind.transferCurrencies,
+      from: (
+        place: (walletId: 'a1', pocket: null, budget: null),
+        account: 'Jago · Utama',
+        budget: null,
+        budgeted: true,
+      ),
+      to: (
+        place: (walletId: 'usd1', pocket: null, budget: null),
+        account: 'Wise · Dolar',
+        budget: null,
+        budgeted: false,
+      ),
+      amountMinor: 81250,
+      currency: 'IDR',
+      amountInMinor: 500,
+      currencyIn: 'USD',
+      occurredAt: DateTime.now(),
+    );
+    final id = sessionTransactions([
+      record,
+    ], lookupAppLocalizations(const Locale('id'))).single;
+    final en = sessionTransactions([
+      record,
+    ], lookupAppLocalizations(const Locale('en'))).single;
+
+    expect(id.title, 'Jago · Utama ke Wise · Dolar');
+    expect(id.detail, 'Rp 81.250 jadi US\$5,00');
+    expect(en.detail, 'Rp81,250 to \$5.00');
+    expect((id.amountMinor, id.currency, id.transfer), (81250, 'IDR', true));
+  });
+
   test('session activity is labelled in the language shown', () {
     final records = [
       ActivityRecord(

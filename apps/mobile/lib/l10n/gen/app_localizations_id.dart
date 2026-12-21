@@ -1780,6 +1780,74 @@ class AppLocalizationsId extends AppLocalizations {
       'Ada jumlah yang tidak valid. Isi angka saja, paling besar Rp 999.999.999.999.';
 
   @override
+  String get transferFxSend => 'Kamu kirim';
+
+  @override
+  String get transferFxReceive => 'Kamu terima';
+
+  @override
+  String transferFxRate(String rate) {
+    return 'Kursmu: 1 USD = $rate';
+  }
+
+  @override
+  String fxReference(String date, String rate) {
+    return 'Kurs acuan $date: 1 USD = $rate';
+  }
+
+  @override
+  String get transferFxNoRate =>
+      'Kurs acuan belum tersimpan. Ketik jumlah yang kamu terima.';
+
+  @override
+  String get transferFxNeedsIn => 'Ketik jumlah yang kamu terima.';
+
+  @override
+  String get transferFxDeviation =>
+      'Kurs ini berbeda lebih dari 5% dari kurs acuan. Cek lagi kedua jumlahnya.';
+
+  @override
+  String fxStale(String date) {
+    return 'Kurs acuan dari $date, lebih dari 4 hari lalu.';
+  }
+
+  @override
+  String get transferFxUseReference => 'Pakai kurs acuan';
+
+  @override
+  String transferFxSaved(String out, String into) {
+    return 'Transfer disimpan: $out jadi $into';
+  }
+
+  @override
+  String transferFxReceiveAmount(String amount) {
+    return 'Kamu terima $amount';
+  }
+
+  @override
+  String get fxTotalPartial =>
+      'Total ini hanya menghitung Wallet dalam mata uang utama. Kurs belum tersimpan untuk mengonversi yang lain.';
+
+  @override
+  String fxFlowExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transaksi mata uang asing belum dihitung.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fxFlowApproximated =>
+      'Sebagian angka memakai kurs tersimpan terdekat.';
+
+  @override
+  String transferFxDetail(String out, String into) {
+    return '$out jadi $into';
+  }
+
+  @override
   String get budgetsNewTarget => 'Target baru';
 
   @override

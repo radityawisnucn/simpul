@@ -29,6 +29,7 @@ class FakeMoneyRepository implements MoneyRepository {
   Object? journalError;
   Completer<void>? journalGate;
   var overspent = false;
+  var fxDeviation = false;
 
   /// What [lastAllocation] and [shortfalls] answer.
   List<BudgetShare> last = const [];
@@ -79,7 +80,7 @@ class FakeMoneyRepository implements MoneyRepository {
     calls.add((method: method, args: args, key: key, at: at));
     await journalGate?.future;
     if (journalError case final e?) throw e;
-    return JournalOutcome(overspent: overspent);
+    return JournalOutcome(overspent: overspent, fxDeviation: fxDeviation);
   }
 
   @override
@@ -180,6 +181,27 @@ class FakeMoneyRepository implements MoneyRepository {
     'toAccountId': toAccountId,
     'toBudgetId': toBudgetId,
     'amountMinor': amountMinor,
+    'note': note,
+  });
+
+  @override
+  Future<JournalOutcome> transferFx({
+    required String fromAccountId,
+    String? fromBudgetId,
+    required String toAccountId,
+    String? toBudgetId,
+    required int amountOutMinor,
+    required int amountInMinor,
+    required String idempotencyKey,
+    required DateTime occurredAt,
+    String? note,
+  }) => _record('transferFx', idempotencyKey, occurredAt, {
+    'fromAccountId': fromAccountId,
+    'fromBudgetId': fromBudgetId,
+    'toAccountId': toAccountId,
+    'toBudgetId': toBudgetId,
+    'amountOutMinor': amountOutMinor,
+    'amountInMinor': amountInMinor,
     'note': note,
   });
 }

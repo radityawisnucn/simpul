@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
+import '../../setup/domain/money.dart';
 
 export '../../money_view/money_view_provider.dart'
     show ActivityKind, ActivityRecord, ActivitySide;
@@ -33,6 +34,13 @@ List<TransactionView> sessionTransactions(
           ActivityKind.transferAccounts => (
             l10n.transferTitle(r.from!.account, r.to!.account),
             l10n.transferNotSpent,
+          ),
+          ActivityKind.transferCurrencies => (
+            l10n.transferTitle(r.from!.account, r.to!.account),
+            l10n.transferFxDetail(
+              formatMoney(r.amountMinor, r.currency, l10n.localeName),
+              formatMoney(r.amountInMinor!, r.currencyIn!, l10n.localeName),
+            ),
           ),
         };
         return TransactionView(

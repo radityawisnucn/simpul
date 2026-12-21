@@ -68,9 +68,7 @@ class _CardRow extends StatelessWidget {
         ? l10n.walletsTotal
         : '${w.institutionName} · ${w.name}';
     final detail = w == null
-        ? l10n.combinedWallets(
-            view.wallets.where((w) => w.currency == view.currency).length,
-          )
+        ? l10n.combinedWallets(view.walletsInTotal)
         : (w.digits == null ? null : '•• ${w.digits}');
     final amount = formatMoney(
       w?.balanceMinor ?? view.totalMinor,
