@@ -130,6 +130,8 @@ Status per fitur:
 
 - 2. Kelola Wallet: **selesai (2026-12-22).** Tab Wallet punya "Tambah wallet" (`/wallets/new`: pilih bank atau jenis, nama, saldo awal; mata uang dan boleh-tidaknya Budget ikut institusi) lewat `POST /accounts`. Detail Wallet punya Tambah Pocket, Ubah nama (membaca `version` lebih dulu, lalu `PATCH`), Sesuaikan saldo (`POST .../adjust`, hanya Wallet tanpa Pocket karena Wallet ber-Pocket tidak menyimpan uang, INV-9) dan Arsipkan dengan konfirmasi (`POST .../archive`; `ACCOUNT_NOT_EMPTY`, `LIMIT_REACHED`, `VERSION_CONFLICT` punya pesan). Hanya untuk user server, tidak untuk sample (D-75). Dicek ke API lokal. Belum: ubah nama, sesuaikan saldo dan arsip untuk Pocket sendiri, ubah institusi atau warna, ubah isBudgeted, urutan Wallet. Tombol sengaja di atas kartu, bukan di dasar halaman, karena bilah tab menutup dasar halaman tab (`extendBody`): jangan taruh kontrol di dasar halaman tab.
 
+- 3. Kelola Budget: **selesai (2026-12-22).** Detail Budget (user server) punya Ubah nama, Ubah batas (Budget bertarget: Ubah target) dan Arsipkan dengan konfirmasi, di baris tombol paling atas. Ubah memakai `GET` lalu `PATCH /envelopes/{id}` dengan `version` yang baru dibaca; batas mempertahankan periodenya (bulanan bila belum punya), nol menghapus batas; `ENVELOPE_NOT_EMPTY` dan `NAME_TAKEN` punya pesan. Dicek ke API lokal. Belum: ubah jenis (Needs, Wants, Savings), ikon, warna, periode, tanggal target, urutan.
+
 ## TKT-19 mobile: transfer FX dan kurs (2026-12-22)
 
 Branch `tkt-19-mobile`, dari `main`. Rencana: `docs/superpowers/plans/2026-12-22-tkt-19-mobile.md`. Keputusan default: D-92 (menunggu review owner). Tanpa perubahan backend.

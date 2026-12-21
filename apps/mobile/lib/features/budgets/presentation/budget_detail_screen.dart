@@ -3,35 +3,142 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/ask_text_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../activity/presentation/session_transactions.dart';
 import '../../home/presentation/home_blocks.dart';
+import '../../money/data/money_repository.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
+import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/domain/setup_draft.dart';
 import '../domain/target_progress.dart';
 
-/// S42 and S43: one Budget, where its money is and what moved it.
-class BudgetDetailScreen extends ConsumerWidget {
+/// S42 and S43: one Budget, where its money is and what moved it. A server
+/// user can also rename it, change its limit or target, or archive it.
+class BudgetDetailScreen extends ConsumerStatefulWidget {
   const BudgetDetailScreen({super.key, required this.budgetKey});
 
   /// The Budget's key: the server id, the name only in the sample.
   final String budgetKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BudgetDetailScreen> createState() => _BudgetDetailScreenState();
+}
+
+class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
+    with JournalAttempt<BudgetDetailScreen> {
+  Object? _request;
+
+  Future<void> _run(
+    Object request,
+    Future<JournalOutcome> Function(MoneyRepository repo) send, {
+    bool leave = false,
+  }) async {
+    _request = request;
+    final outcome = await post(request, null, (repo, _, _) => send(repo));
+    if (outcome != null && leave && mounted) context.go('/budgets');
+  }
+
+  Future<void> _rename(Envelope e) async {
+    final l10n = AppLocalizations.of(context);
+    final name = await askText(
+      context,
+      title: l10n.budgetRenameTitle,
+      inputId: SemanticsIds.budgetNameInput,
+      saveId: SemanticsIds.budgetDialogSaveButton,
+      initial: e.name,
+      maxLength: maxNameLength,
+      valid: (t) => t.trim().isNotEmpty,
+    );
+    if (name == null) return;
+    await _run((
+      'rename',
+      name.trim(),
+    ), (repo) => repo.updateBudget(widget.budgetKey, name: name.trim()));
+  }
+
+  /// A limit, or for a savings goal its target; zero removes a limit.
+  Future<void> _amount(Envelope e) async {
+    final l10n = AppLocalizations.of(context);
+    final currency = ref.read(moneyViewProvider).currency;
+    final text = await askText(
+      context,
+      title: e.target ? l10n.budgetEditTargetTitle : l10n.budgetEditLimitTitle,
+      inputId: SemanticsIds.budgetLimitInput,
+      saveId: SemanticsIds.budgetDialogSaveButton,
+      initial: plainMoney(e.limitMinor, currency),
+      numeric: true,
+      valid: (t) {
+        final minor = parseMoney(t, currency);
+        return minor != null && (!e.target || minor > 0);
+      },
+    );
+    if (text == null) return;
+    final minor = parseMoney(text, currency)!;
+    await _run(
+      ('amount', minor),
+      (repo) => e.target
+          ? repo.updateBudget(widget.budgetKey, targetMinor: minor)
+          : repo.updateBudget(widget.budgetKey, limitMinor: minor),
+    );
+  }
+
+  Future<void> _archive() async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.budgetArchiveTitle),
+        content: Text(l10n.budgetArchiveBody),
+        actions: [
+          Semantics(
+            container: true,
+            identifier: SemanticsIds.budgetArchiveCancelButton,
+            child: TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancel),
+            ),
+          ),
+          Semantics(
+            container: true,
+            identifier: SemanticsIds.budgetArchiveConfirmButton,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.budgetArchiveConfirm),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    await _run(
+      ('archive', widget.budgetKey),
+      (repo) => repo.archiveBudget(widget.budgetKey),
+      leave: true,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
-    final e = envelopesOf(view).where((e) => e.key == budgetKey).firstOrNull;
+    final e = envelopesOf(
+      view,
+    ).where((e) => e.key == widget.budgetKey).firstOrNull;
     String money(int minor) =>
         formatMoney(minor, view.currency, l10n.localeName);
     final history = [
       for (final t in transactionsOf(ref, l10n))
-        if (t.budget == budgetKey) t,
+        if (t.budget == widget.budgetKey) t,
     ];
 
     Widget section(String text) => Padding(
@@ -39,6 +146,15 @@ class BudgetDetailScreen extends ConsumerWidget {
       child: Semantics(
         header: true,
         child: Text(text, style: theme.textTheme.titleMedium),
+      ),
+    );
+
+    Widget action(String id, String label, VoidCallback onTap) => Semantics(
+      container: true,
+      identifier: id,
+      child: OutlinedButton(
+        onPressed: sending ? null : onTap,
+        child: Text(label),
       ),
     );
 
@@ -55,6 +171,32 @@ class BudgetDetailScreen extends ConsumerWidget {
       children: e == null
           ? [Text(l10n.envelopeListEmpty)]
           : [
+              if (serverMode) ...[
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    action(
+                      SemanticsIds.budgetRenameButton,
+                      l10n.budgetRename,
+                      () => _rename(e),
+                    ),
+                    action(
+                      e.target
+                          ? SemanticsIds.budgetTargetButton
+                          : SemanticsIds.budgetLimitButton,
+                      e.target ? l10n.budgetEditTarget : l10n.budgetEditLimit,
+                      () => _amount(e),
+                    ),
+                    action(
+                      SemanticsIds.budgetArchiveButton,
+                      l10n.budgetArchive,
+                      _archive,
+                    ),
+                  ],
+                ),
+                ?(_request == null ? null : failureText(_request!)),
+                const SizedBox(height: 12),
+              ],
               if (e.target && e.limitMinor > 0) ...[
                 Semantics(
                   identifier: SemanticsIds.budgetDetailProgressText,

@@ -958,8 +958,43 @@ class AppLocalizationsId extends AppLocalizations {
   String get walletErrorLimit => 'Batas jumlah Wallet tercapai.';
 
   @override
-  String get walletErrorVersion =>
-      'Wallet ini baru diubah di tempat lain. Buka lagi, lalu coba lagi.';
+  String get errorVersion =>
+      'Data ini baru diubah di tempat lain. Buka lagi, lalu coba lagi.';
+
+  @override
+  String get budgetRename => 'Ubah nama';
+
+  @override
+  String get budgetRenameTitle => 'Nama Budget';
+
+  @override
+  String get budgetEditLimit => 'Ubah batas';
+
+  @override
+  String get budgetEditLimitTitle => 'Batas Budget (0 untuk tanpa batas)';
+
+  @override
+  String get budgetEditTarget => 'Ubah target';
+
+  @override
+  String get budgetEditTargetTitle => 'Target tabungan';
+
+  @override
+  String get budgetArchive => 'Arsipkan Budget';
+
+  @override
+  String get budgetArchiveTitle => 'Arsipkan Budget ini?';
+
+  @override
+  String get budgetArchiveBody =>
+      'Budget disembunyikan. Isinya harus nol lebih dulu.';
+
+  @override
+  String get budgetArchiveConfirm => 'Arsipkan';
+
+  @override
+  String get budgetErrorNotEmpty =>
+      'Budget ini masih berisi uang. Pindahkan dulu, lalu coba lagi.';
 
   @override
   String get seeAll => 'Lihat semua';

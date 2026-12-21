@@ -990,8 +990,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletErrorLimit => 'The Wallet limit is reached.';
 
   @override
-  String get walletErrorVersion =>
-      'This Wallet was just changed elsewhere. Open it again, then retry.';
+  String get errorVersion =>
+      'This was just changed elsewhere. Open it again, then retry.';
+
+  @override
+  String get budgetRename => 'Rename';
+
+  @override
+  String get budgetRenameTitle => 'Budget name';
+
+  @override
+  String get budgetEditLimit => 'Edit limit';
+
+  @override
+  String get budgetEditLimitTitle => 'Budget limit (0 for none)';
+
+  @override
+  String get budgetEditTarget => 'Edit target';
+
+  @override
+  String get budgetEditTargetTitle => 'Savings target';
+
+  @override
+  String get budgetArchive => 'Archive Budget';
+
+  @override
+  String get budgetArchiveTitle => 'Archive this Budget?';
+
+  @override
+  String get budgetArchiveBody =>
+      'The Budget is hidden. It must hold nothing first.';
+
+  @override
+  String get budgetArchiveConfirm => 'Archive';
+
+  @override
+  String get budgetErrorNotEmpty =>
+      'This Budget still holds money. Move it first, then try again.';
 
   @override
   String get seeAll => 'See all';

@@ -1784,11 +1784,77 @@ abstract class AppLocalizations {
   /// **'The Wallet limit is reached.'**
   String get walletErrorLimit;
 
-  /// No description provided for @walletErrorVersion.
+  /// No description provided for @errorVersion.
   ///
   /// In en, this message translates to:
-  /// **'This Wallet was just changed elsewhere. Open it again, then retry.'**
-  String get walletErrorVersion;
+  /// **'This was just changed elsewhere. Open it again, then retry.'**
+  String get errorVersion;
+
+  /// No description provided for @budgetRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get budgetRename;
+
+  /// No description provided for @budgetRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget name'**
+  String get budgetRenameTitle;
+
+  /// No description provided for @budgetEditLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit limit'**
+  String get budgetEditLimit;
+
+  /// No description provided for @budgetEditLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget limit (0 for none)'**
+  String get budgetEditLimitTitle;
+
+  /// No description provided for @budgetEditTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit target'**
+  String get budgetEditTarget;
+
+  /// No description provided for @budgetEditTargetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings target'**
+  String get budgetEditTargetTitle;
+
+  /// No description provided for @budgetArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive Budget'**
+  String get budgetArchive;
+
+  /// No description provided for @budgetArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive this Budget?'**
+  String get budgetArchiveTitle;
+
+  /// No description provided for @budgetArchiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Budget is hidden. It must hold nothing first.'**
+  String get budgetArchiveBody;
+
+  /// No description provided for @budgetArchiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get budgetArchiveConfirm;
+
+  /// No description provided for @budgetErrorNotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This Budget still holds money. Move it first, then try again.'**
+  String get budgetErrorNotEmpty;
 
   /// No description provided for @seeAll.
   ///
