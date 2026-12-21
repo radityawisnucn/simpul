@@ -6,6 +6,7 @@ import '../../../core/api_client.dart';
 import '../../allocate/domain/allocation.dart';
 import '../../money_view/money_view.dart';
 import '../../report/domain/month_report.dart';
+import '../../report/domain/ratio_report.dart';
 import 'money_mapper.dart';
 
 /// What a recorded journal answers with.
@@ -101,6 +102,9 @@ abstract interface class MoneyRepository {
 
   /// Inflow and outflow of the calendar month [month] of [year] (1 to 12).
   Future<MonthReport> monthReport(int year, int month);
+
+  /// Spending of the current income period by Budget kind (BR-39).
+  Future<RatioReport> ratioReport();
 
   /// The history of a Wallet (with its Pockets) or Pocket, from [cursor].
   Future<HistoryPage> accountHistory(String accountId, {String? cursor});
@@ -381,6 +385,25 @@ class ApiMoneyRepository implements MoneyRepository {
       currency: r.currency.name,
       inflowMinor: point.inflowMinor,
       outflowMinor: point.outflowMinor,
+      foreignExcluded: r.foreignCurrencyExcluded,
+    );
+  }
+
+  @override
+  Future<RatioReport> ratioReport() async {
+    final r = (await _api.getReportsApi().getReportRatio()).data!;
+    return RatioReport(
+      currency: r.currency.name,
+      kinds: [
+        for (final k in r.kinds)
+          RatioKind(
+            EnvelopeKind.valueOf(k.kind.name),
+            k.spentMinor,
+            k.shareTenths,
+            k.targetPercent,
+          ),
+      ],
+      unassignedMinor: r.unassignedMinor,
       foreignExcluded: r.foreignCurrencyExcluded,
     );
   }

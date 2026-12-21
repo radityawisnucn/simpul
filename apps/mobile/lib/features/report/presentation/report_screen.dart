@@ -12,6 +12,7 @@ import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/month_report.dart';
+import 'ratio_card.dart';
 
 typedef _Month = (int year, int month);
 
@@ -174,6 +175,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               ),
             ),
         ],
+        // The ratio is the income period's, whatever month is shown; the
+        // sample has no Budget kinds to split by (D-75).
+        if (server) const RatioCard(),
       ],
     );
   }

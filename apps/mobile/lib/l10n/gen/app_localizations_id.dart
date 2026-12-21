@@ -867,6 +867,33 @@ class AppLocalizationsId extends AppLocalizations {
       'Transaksi mata uang asing belum dihitung di laporan ini.';
 
   @override
+  String get reportRatioTitle => 'Rasio pengeluaran';
+
+  @override
+  String get reportRatioPeriod => 'Periode penghasilan ini';
+
+  @override
+  String get reportRatioNeeds => 'Kebutuhan';
+
+  @override
+  String get reportRatioWants => 'Keinginan';
+
+  @override
+  String get reportRatioSavings => 'Tabungan';
+
+  @override
+  String reportRatioShare(String share, int target) {
+    return '$share · target $target%';
+  }
+
+  @override
+  String get reportRatioUnassigned => 'Tanpa jenis Budget';
+
+  @override
+  String get reportRatioEmpty =>
+      'Belum ada pengeluaran di periode penghasilan ini.';
+
+  @override
   String get journalTitle => 'Detail transaksi';
 
   @override

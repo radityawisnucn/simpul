@@ -596,6 +596,56 @@ void main() {
     },
   );
 
+  test(
+    'ratioReport maps the three kinds and the unassigned spending',
+    () async {
+      final (repo, adapter) = _repo(
+        (r) async => FakeReply(200, {
+          'currency': 'IDR',
+          'period': {'start': '2026-12-01', 'end': '2026-12-31'},
+          'kinds': [
+            {
+              'kind': 'NEEDS',
+              'spentMinor': 600,
+              'shareTenths': 667,
+              'targetPercent': 50,
+            },
+            {
+              'kind': 'WANTS',
+              'spentMinor': 300,
+              'shareTenths': 333,
+              'targetPercent': 30,
+            },
+            {
+              'kind': 'SAVINGS',
+              'spentMinor': 0,
+              'shareTenths': 0,
+              'targetPercent': 20,
+            },
+          ],
+          'unassignedMinor': 40,
+          'approximated': false,
+          'foreignCurrencyExcluded': true,
+          'excludedJournalCount': 2,
+        }),
+      );
+
+      final ratio = await repo.ratioReport();
+
+      expect(adapter.requests.single.path, endsWith('/reports/ratio'));
+      expect(ratio.kinds.map((k) => k.kind), [
+        EnvelopeKind.NEEDS,
+        EnvelopeKind.WANTS,
+        EnvelopeKind.SAVINGS,
+      ]);
+      expect(ratio.kinds.first.shareTenths, 667);
+      expect(ratio.kinds.first.targetPercent, 50);
+      expect(ratio.spentMinor, 900);
+      expect(ratio.unassignedMinor, 40);
+      expect(ratio.currency, 'IDR');
+    },
+  );
+
   test('journal reads one journal by id', () async {
     final (repo, adapter) = _repo(
       (r) async => FakeReply(

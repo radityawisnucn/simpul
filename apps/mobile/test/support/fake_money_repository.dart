@@ -4,6 +4,7 @@ import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
+import 'package:simpul/features/report/domain/ratio_report.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalDetail, JournalListItem;
 
 /// One journal call as the screen sent it.
@@ -152,6 +153,20 @@ class FakeMoneyRepository implements MoneyRepository {
     if (reportError case final e?) throw e;
     return reports[(year, month)] ??
         const MonthReport(currency: 'IDR', inflowMinor: 0, outflowMinor: 0);
+  }
+
+  /// What [ratioReport] answers; empty when unset. It throws [ratioError]
+  /// when set.
+  RatioReport? ratio;
+  Object? ratioError;
+  var ratioAsked = 0;
+
+  @override
+  Future<RatioReport> ratioReport() async {
+    ratioAsked++;
+    if (ratioError case final e?) throw e;
+    return ratio ??
+        const RatioReport(currency: 'IDR', kinds: [], unassignedMinor: 0);
   }
 
   /// What [accountHistory] answers per cursor ('' is the first page); it

@@ -1610,6 +1610,54 @@ abstract class AppLocalizations {
   /// **'Foreign currency transactions are not counted in this report.'**
   String get reportForeignExcluded;
 
+  /// No description provided for @reportRatioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending ratio'**
+  String get reportRatioTitle;
+
+  /// No description provided for @reportRatioPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'This income period'**
+  String get reportRatioPeriod;
+
+  /// No description provided for @reportRatioNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs'**
+  String get reportRatioNeeds;
+
+  /// No description provided for @reportRatioWants.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants'**
+  String get reportRatioWants;
+
+  /// No description provided for @reportRatioSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get reportRatioSavings;
+
+  /// No description provided for @reportRatioShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{share} · target {target}%'**
+  String reportRatioShare(String share, int target);
+
+  /// No description provided for @reportRatioUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a Budget kind'**
+  String get reportRatioUnassigned;
+
+  /// No description provided for @reportRatioEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending yet in this income period.'**
+  String get reportRatioEmpty;
+
   /// No description provided for @journalTitle.
   ///
   /// In en, this message translates to:

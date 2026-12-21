@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
+import 'package:simpul/features/report/domain/ratio_report.dart';
+import 'package:simpul_api/simpul_api.dart' show EnvelopeKind;
 
 import '../record/record_robot.dart';
 import '../record/server_fixture.dart';
@@ -129,6 +131,94 @@ void main() {
     );
   });
 
+  RatioReport ratio({int needs = 600, int wants = 300, int savings = 100}) =>
+      RatioReport(
+        currency: 'IDR',
+        unassignedMinor: 0,
+        kinds: [
+          RatioKind(EnvelopeKind.NEEDS, needs * 1000, needs, 50),
+          RatioKind(EnvelopeKind.WANTS, wants * 1000, wants, 30),
+          RatioKind(EnvelopeKind.SAVINGS, savings * 1000, savings, 20),
+        ],
+      );
+
+  testWidgets('the ratio card shows each kind against its target', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.ratio = RatioReport(
+      currency: 'IDR',
+      unassignedMinor: 40000,
+      kinds: [
+        RatioKind(EnvelopeKind.NEEDS, 600000, 667, 50),
+        RatioKind(EnvelopeKind.WANTS, 300000, 300, 30),
+        RatioKind(EnvelopeKind.SAVINGS, 0, 33, 20),
+      ],
+    );
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      textIn(SemanticsIds.reportRatioNeedsText, '66,7% · target 50%'),
+      findsOneWidget,
+    );
+    expect(
+      textIn(SemanticsIds.reportRatioWantsText, '30% · target 30%'),
+      findsOneWidget,
+    );
+    expect(
+      textIn(SemanticsIds.reportRatioSavingsText, '3,3% · target 20%'),
+      findsOneWidget,
+    );
+    expect(
+      textIn(SemanticsIds.reportRatioUnassignedText, 'Rp 40.000'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the ratio card ignores the month arrows', (tester) async {
+    final money = await _report(tester);
+    money.ratio = ratio();
+    await tapId(tester, SemanticsIds.reportPrevButton);
+
+    expect(money.ratioAsked, 1);
+  });
+
+  testWidgets('no spending in the period says so, with no bars', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.ratio = ratio(needs: 0, wants: 0, savings: 0);
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      find.text('Belum ada pengeluaran di periode penghasilan ini.'),
+      findsOneWidget,
+    );
+    expect(byId(SemanticsIds.reportRatioNeedsText), findsNothing);
+  });
+
+  testWidgets('a failed ratio keeps the month and retries on its own', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.ratioError = DioException(requestOptions: RequestOptions());
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
+    expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
+
+    money
+      ..ratioError = null
+      ..ratio = ratio();
+    await tapId(tester, SemanticsIds.reportRatioRetryButton);
+
+    expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsNothing);
+    expect(byId(SemanticsIds.reportRatioNeedsText), findsOneWidget);
+  });
+
   testWidgets('the sample reports its own figures and calls nothing', (
     tester,
   ) async {
@@ -146,6 +236,8 @@ void main() {
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(money.reportAsked, isEmpty);
+    expect(money.ratioAsked, 0);
+    expect(byId(SemanticsIds.reportRatioNeedsText), findsNothing);
     expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
     expect(byId(SemanticsIds.reportPrevButton), findsNothing);
   });

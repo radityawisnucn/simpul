@@ -899,6 +899,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'Foreign currency transactions are not counted in this report.';
 
   @override
+  String get reportRatioTitle => 'Spending ratio';
+
+  @override
+  String get reportRatioPeriod => 'This income period';
+
+  @override
+  String get reportRatioNeeds => 'Needs';
+
+  @override
+  String get reportRatioWants => 'Wants';
+
+  @override
+  String get reportRatioSavings => 'Savings';
+
+  @override
+  String reportRatioShare(String share, int target) {
+    return '$share · target $target%';
+  }
+
+  @override
+  String get reportRatioUnassigned => 'Without a Budget kind';
+
+  @override
+  String get reportRatioEmpty => 'No spending yet in this income period.';
+
+  @override
   String get journalTitle => 'Transaction';
 
   @override
