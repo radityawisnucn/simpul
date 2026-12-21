@@ -27,7 +27,7 @@
 | POST /auth/google | sign in with Google ID token | public | no |
 | POST /auth/demo | start demo workspace (returns a session); 429 after 10 starts per hour per client IP, `Retry-After` in seconds | public | no |
 | POST /onboarding/sample | seed sample data for a demo user (FR-ONB-14); contract added by TKT-31 | demo | yes |
-| GET /export/journals.csv | CSV export (FR-SYS-08); contract added by TKT-33 | user | no |
+| GET /export/journals.csv | CSV export of every posting of the user's journals (FR-SYS-08, D-94); attachment, UTF-8, formula-safe text cells | user | no |
 | POST /auth/refresh | rotate refresh token | refresh | no |
 | POST /auth/logout | revoke family | refresh | no |
 | POST /auth/password/forgot | send OTP (always 202) | public | no |
