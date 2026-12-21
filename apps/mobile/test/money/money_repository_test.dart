@@ -690,4 +690,117 @@ void main() {
     expect(sent.path, '/journals/j1');
     expect((sent.data as Map)['note'], '');
   });
+
+  test('createWallet posts a Wallet with its opening balance', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, accountJson('w9', 'Utama')),
+    );
+
+    await repo.createWallet(
+      name: 'Utama',
+      type: 'BANK',
+      institutionCode: 'bca',
+      institutionName: 'BCA',
+      currency: 'IDR',
+      budgeted: true,
+      openingMinor: 500000,
+      idempotencyKey: _key,
+    );
+
+    final sent = adapter.requests.single;
+    expect(sent.method, 'POST');
+    expect(sent.path, '/accounts');
+    expect(sent.headers['Idempotency-Key'], _key);
+    expect(sent.data, {
+      'name': 'Utama',
+      'type': 'BANK',
+      'institutionCode': 'bca',
+      'institutionName': 'BCA',
+      'currency': 'IDR',
+      'isBudgeted': true,
+      'openingBalanceMinor': 500000,
+    });
+  });
+
+  test('createWallet with no opening balance sends none', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, accountJson('w9', 'Utama')),
+    );
+
+    await repo.createWallet(
+      name: 'Utama',
+      type: 'CASH',
+      institutionCode: 'cash',
+      institutionName: 'Tunai',
+      currency: 'IDR',
+      budgeted: false,
+      openingMinor: 0,
+      idempotencyKey: _key,
+    );
+
+    expect(
+      (adapter.requests.single.data as Map).containsKey('openingBalanceMinor'),
+      isFalse,
+    );
+  });
+
+  test('createPocket sends only its name and its Wallet', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, accountJson('p9', 'Harian', parent: 'w1')),
+    );
+
+    await repo.createPocket(
+      walletId: 'w1',
+      name: 'Harian',
+      idempotencyKey: _key,
+    );
+
+    expect(adapter.requests.single.data, {
+      'name': 'Harian',
+      'parentAccountId': 'w1',
+    });
+  });
+
+  test('renameAccount patches with the version just read', () async {
+    final (repo, adapter) = _repo((r) async {
+      if (r.method == 'GET') {
+        return FakeReply(200, {...accountJson('w1', 'Utama'), 'version': 4});
+      }
+      return FakeReply(200, accountJson('w1', 'Baru'));
+    });
+
+    await repo.renameAccount('w1', 'Baru');
+
+    final [read, patch] = adapter.requests;
+    expect(read.path, '/accounts/w1');
+    expect(patch.method, 'PATCH');
+    expect(patch.data, {'version': 4, 'name': 'Baru'});
+  });
+
+  test('adjustAccount posts the real balance with its key', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, _journalResult([])),
+    );
+
+    final outcome = await repo.adjustAccount(
+      accountId: 'p1',
+      balanceMinor: 123000,
+      idempotencyKey: _key,
+    );
+
+    final sent = adapter.requests.single;
+    expect(sent.path, '/accounts/p1/adjust');
+    expect(sent.headers['Idempotency-Key'], _key);
+    expect((sent.data as Map)['balanceMinor'], 123000);
+    expect(outcome.overspent, isFalse);
+  });
+
+  test('archiveAccount posts to the archive path', () async {
+    final (repo, adapter) = _repo((r) async => FakeReply(204));
+
+    await repo.archiveAccount('w1');
+
+    expect(adapter.requests.single.method, 'POST');
+    expect(adapter.requests.single.path, '/accounts/w1/archive');
+  });
 }

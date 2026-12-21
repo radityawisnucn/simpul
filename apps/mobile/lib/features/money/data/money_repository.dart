@@ -33,6 +33,39 @@ abstract interface class MoneyRepository {
 
   Future<JournalDetail> journal(String id);
 
+  /// A Wallet. [type] is BANK, EWALLET or CASH; an [openingMinor] above zero
+  /// posts an opening balance.
+  Future<JournalOutcome> createWallet({
+    required String name,
+    required String type,
+    required String institutionCode,
+    required String institutionName,
+    required String currency,
+    required bool budgeted,
+    required int openingMinor,
+    required String idempotencyKey,
+  });
+
+  /// A Pocket of [walletId]; a Wallet that holds money hands it over.
+  Future<JournalOutcome> createPocket({
+    required String walletId,
+    required String name,
+    required String idempotencyKey,
+  });
+
+  /// Reads the account's version first, so a stale screen cannot overwrite.
+  Future<JournalOutcome> renameAccount(String id, String name);
+
+  /// Records the difference to [balanceMinor], what the account really holds.
+  Future<JournalOutcome> adjustAccount({
+    required String accountId,
+    required int balanceMinor,
+    required String idempotencyKey,
+  });
+
+  /// A Wallet archives its Pockets too; it must hold nothing.
+  Future<JournalOutcome> archiveAccount(String id);
+
   /// Voids a journal (BR-06); once per journal.
   Future<JournalOutcome> reverse(String id, {required String idempotencyKey});
 
@@ -145,6 +178,88 @@ class ApiMoneyRepository implements MoneyRepository {
   final SimpulApi _api;
 
   AccountsApi get _accounts => _api.getAccountsApi();
+
+  @override
+  Future<JournalOutcome> createWallet({
+    required String name,
+    required String type,
+    required String institutionCode,
+    required String institutionName,
+    required String currency,
+    required bool budgeted,
+    required int openingMinor,
+    required String idempotencyKey,
+  }) async {
+    await _accounts.createAccount(
+      idempotencyKey: idempotencyKey,
+      accountCreate: AccountCreate(
+        (b) => b
+          ..name = name
+          ..type = AccountType.valueOf(type)
+          ..institutionCode = institutionCode
+          ..institutionName = institutionName
+          ..currency = Currency.valueOf(currency)
+          ..isBudgeted = budgeted
+          ..openingBalanceMinor = openingMinor > 0 ? openingMinor : null,
+      ),
+    );
+    return const JournalOutcome(overspent: false);
+  }
+
+  @override
+  Future<JournalOutcome> createPocket({
+    required String walletId,
+    required String name,
+    required String idempotencyKey,
+  }) async {
+    await _accounts.createAccount(
+      idempotencyKey: idempotencyKey,
+      accountCreate: AccountCreate(
+        (b) => b
+          ..name = name
+          ..parentAccountId = walletId,
+      ),
+    );
+    return const JournalOutcome(overspent: false);
+  }
+
+  @override
+  Future<JournalOutcome> renameAccount(String id, String name) async {
+    final account = (await _accounts.getAccount(id: id)).data!;
+    await _accounts.updateAccount(
+      id: id,
+      accountUpdate: AccountUpdate(
+        (b) => b
+          ..version = account.version
+          ..name = name,
+      ),
+    );
+    return const JournalOutcome(overspent: false);
+  }
+
+  @override
+  Future<JournalOutcome> adjustAccount({
+    required String accountId,
+    required int balanceMinor,
+    required String idempotencyKey,
+  }) async {
+    final r = await _accounts.adjustAccount(
+      id: accountId,
+      idempotencyKey: idempotencyKey,
+      accountAdjust: AccountAdjust((b) => b..balanceMinor = balanceMinor),
+    );
+    return JournalOutcome(
+      overspent: r.data!.warnings.contains(
+        TransferResultWarningsEnum.CELL_OVERSPENT,
+      ),
+    );
+  }
+
+  @override
+  Future<JournalOutcome> archiveAccount(String id) async {
+    await _accounts.archiveAccount(id: id);
+    return const JournalOutcome(overspent: false);
+  }
 
   @override
   Future<JournalDetail> journal(String id) async =>

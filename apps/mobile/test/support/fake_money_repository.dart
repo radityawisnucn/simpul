@@ -35,6 +35,53 @@ class FakeMoneyRepository implements MoneyRepository {
   List<BudgetShare> last = const [];
   List<Shortfall> suggestions = const [];
 
+  @override
+  Future<JournalOutcome> createWallet({
+    required String name,
+    required String type,
+    required String institutionCode,
+    required String institutionName,
+    required String currency,
+    required bool budgeted,
+    required int openingMinor,
+    required String idempotencyKey,
+  }) => _record('createWallet', idempotencyKey, DateTime.now(), {
+    'name': name,
+    'type': type,
+    'institutionCode': institutionCode,
+    'currency': currency,
+    'budgeted': budgeted,
+    'openingMinor': openingMinor,
+  });
+
+  @override
+  Future<JournalOutcome> createPocket({
+    required String walletId,
+    required String name,
+    required String idempotencyKey,
+  }) => _record('createPocket', idempotencyKey, DateTime.now(), {
+    'walletId': walletId,
+    'name': name,
+  });
+
+  @override
+  Future<JournalOutcome> renameAccount(String id, String name) =>
+      _record('renameAccount', '', DateTime.now(), {'id': id, 'name': name});
+
+  @override
+  Future<JournalOutcome> adjustAccount({
+    required String accountId,
+    required int balanceMinor,
+    required String idempotencyKey,
+  }) => _record('adjustAccount', idempotencyKey, DateTime.now(), {
+    'accountId': accountId,
+    'balanceMinor': balanceMinor,
+  });
+
+  @override
+  Future<JournalOutcome> archiveAccount(String id) =>
+      _record('archiveAccount', '', DateTime.now(), {'id': id});
+
   /// What [journal] answers by id; it throws [detailError] when set.
   final journals = <String, JournalDetail>{};
   Object? detailError;
