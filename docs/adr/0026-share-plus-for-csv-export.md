@@ -9,11 +9,11 @@ Date: 2026-12-22. Status: Accepted (owner chose it in chat on 2026-12-22 over a 
 1. Add `share_plus ^13.3.1` (runtime dependency; it brings `cross_file`, `share_plus_platform_interface` and the `url_launcher` platform packages, seven entries in `pubspec.lock`). The app builds the file in memory (`XFile.fromData`, name `simpul-journals-YYYY-MM-DD.csv`, `text/csv`) and opens the system share sheet. On Android the user can save it to Drive or Files, mail it, or open it in a spreadsheet; the plugin owns the temporary file and the `FileProvider`.
 2. The app reaches it only through `FileSharer` (`apps/mobile/lib/core/file_sharer.dart`), as `ScreenBrightness` is reached, so tests never open a share sheet and the plugin can be replaced without touching a screen.
 3. The file is kept in memory and in the plugin's cache, never in a place the user did not choose. Nothing is logged about it: it holds notes, account names and amounts.
-4. The PWA uses the same call. The plugin shares a file through the Web Share API where the browser has it (Safari and Chrome on phones); a desktop browser without it answers "unavailable". The app then says so and offers nothing else: no download fallback is built until the owner asks (it would be a `dart:js_interop` Blob download, about 20 lines, no dependency).
+4. The PWA uses the same call with `downloadFallbackEnabled: true`: where the browser has the Web Share API for files (phones) it opens the share sheet, and elsewhere (a desktop browser) the plugin downloads the file itself. No code of our own is needed for the download.
 
 ## Consequences
 - One new dependency, maintained by the Flutter community packages team, with native Android, iOS and web parts. It adds to the APK size and to the supply-chain surface, and `flutter pub outdated` must keep watching it.
-- Android users get a real `.csv` file. Phone PWA users get it where the browser can share files.
+- Android users get a real `.csv` file. PWA users get the share sheet on a phone and a plain download on a desktop browser. Neither the web share sheet nor the download tells the app what the user did, so the app reports nothing after it (the plugin answers `unavailable` for that case).
 - The Settings action works only for a user the server holds (a demo on sample data has nothing to export, D-75).
 
 ## Alternatives
