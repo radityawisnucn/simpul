@@ -7,7 +7,10 @@ import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../../core/file_sharer.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../export/data/export_repository.dart';
+import '../../money_view/money_view_provider.dart';
 import '../../tour/presentation/tour_controller.dart';
 import 'delete_account_dialog.dart';
 
@@ -62,6 +65,8 @@ class SettingsScreen extends ConsumerWidget {
         section(l10n.settingsData),
         RowCard(
           children: [
+            // A demo on sample data has nothing on the server to export (D-75).
+            if (ref.watch(serverUserProvider) != null) const _ExportRow(),
             if (ownsAccount)
               NavRow(
                 id: SemanticsIds.settingsPasswordButton,
@@ -98,6 +103,42 @@ class SettingsScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// FR-SYS-08: fetches the CSV and opens the share sheet with it.
+class _ExportRow extends ConsumerStatefulWidget {
+  const _ExportRow();
+
+  @override
+  ConsumerState<_ExportRow> createState() => _ExportRowState();
+}
+
+class _ExportRowState extends ConsumerState<_ExportRow> {
+  var _sending = false;
+
+  Future<void> _export() async {
+    if (_sending) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = AppLocalizations.of(context).errorGeneric;
+    setState(() => _sending = true);
+    try {
+      final file = await ref.read(exportRepositoryProvider).journalsCsv();
+      await ref
+          .read(fileSharerProvider)
+          .shareFile(name: file.name, bytes: file.bytes, mimeType: 'text/csv');
+    } catch (_) {
+      // The file holds notes and amounts, so nothing about it is logged.
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+    }
+    if (mounted) setState(() => _sending = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => NavRow(
+    id: SemanticsIds.settingsExportButton,
+    label: AppLocalizations.of(context).settingsExport,
+    onTap: _sending ? null : _export,
+  );
 }
 
 String _languageName(AppLocalizations l10n, Locale? locale) =>

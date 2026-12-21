@@ -7,10 +7,13 @@ import 'package:simpul/features/auth/data/token_store.dart';
 typedef Reply = Future<FakeReply> Function(RequestOptions request);
 
 class FakeReply {
-  FakeReply(this.status, [this.body]);
+  FakeReply(this.status, [this.body, this.headers = const {}]);
 
   final int status;
   final Object? body;
+
+  /// Extra response headers by lower-case name.
+  final Map<String, List<String>> headers;
 
   static FakeReply problem(int status, String code) =>
       FakeReply(status, {'status': status, 'code': code, 'title': code});
@@ -40,6 +43,7 @@ class FakeAdapter implements HttpClientAdapter {
       r.status,
       headers: {
         Headers.contentTypeHeader: [contentType],
+        ...r.headers,
       },
     );
   }
