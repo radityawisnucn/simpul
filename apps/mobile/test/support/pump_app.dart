@@ -6,11 +6,13 @@ import 'package:simpul/app/app.dart';
 import 'package:simpul/core/platform_capabilities.dart';
 import 'package:simpul/core/screen_brightness.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
+import 'package:simpul/features/bills/data/bills_repository.dart';
 import 'package:simpul/features/cards/data/cards_cache.dart';
 import 'package:simpul/features/cards/data/cards_repository.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/wealth/data/wealth_repository.dart';
 
+import 'fake_bills_repository.dart';
 import 'fake_cards_cache.dart';
 import 'fake_cards_repository.dart';
 import 'fake_money_repository.dart';
@@ -28,6 +30,7 @@ Widget appUnderTest(
   ScreenBrightness? brightness,
   PlatformCapabilities? platform,
   WealthRepository? wealth,
+  BillsRepository? bills,
 }) => ProviderScope(
   overrides: [
     authRepositoryProvider.overrideWithValue(repo),
@@ -45,6 +48,9 @@ Widget appUnderTest(
     wealthApiRepositoryProvider.overrideWithValue(
       wealth ?? FakeWealthRepository(),
     ),
+    billsApiRepositoryProvider.overrideWithValue(
+      bills ?? FakeBillsRepository(),
+    ),
     ...overrides,
   ],
   child: SimpulApp(locale: locale),
@@ -61,6 +67,7 @@ Future<void> pumpApp(
   ScreenBrightness? brightness,
   PlatformCapabilities? platform,
   WealthRepository? wealth,
+  BillsRepository? bills,
 }) async {
   await tester.pumpWidget(
     appUnderTest(
@@ -73,6 +80,7 @@ Future<void> pumpApp(
       brightness: brightness,
       platform: platform,
       wealth: wealth,
+      bills: bills,
     ),
   );
   await tester.pumpAndSettle();

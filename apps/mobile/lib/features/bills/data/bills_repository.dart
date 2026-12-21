@@ -40,10 +40,19 @@ class ApiBillsRepository implements BillsRepository {
   Future<BillList> list() async {
     final response = await _recurring.listRecurringItems();
     final data = response.data!;
+    final bills = [for (final i in data.items) billOf(i)];
     return BillList(
-      bills: [for (final i in data.items) billOf(i)],
+      bills: bills,
       monthlyTotalMinor: data.monthlyTotalMinor,
       excludesForeign: data.monthlyTotalExcludesForeign,
+      // shortcut: the server keeps no payment list here; the last settle of
+      // each expense counts at the item's amount, once. Read the journals
+      // when Reports show what was paid.
+      paid: [
+        for (final b in bills)
+          if (b.kind == BillKind.expense && b.lastSettledAt != null)
+            (amountMinor: b.amountMinor, on: b.lastSettledAt!.toLocal()),
+      ],
     );
   }
 

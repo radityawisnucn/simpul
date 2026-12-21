@@ -1,17 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api_error.dart';
+import '../../../core/idempotency_key.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view_provider.dart';
+import '../data/bills_repository.dart';
+import '../data/sample_bills_repository.dart';
 import '../domain/bill.dart';
 
 /// Today, replaceable in tests.
 final billsClockProvider = Provider<DateTime Function()>((_) => DateTime.now);
 
 class BillsState {
-  const BillsState({this.bills = const [], this.paid = const []});
+  const BillsState({
+    this.bills = const [],
+    this.monthlyTotalMinor = 0,
+    this.excludesForeign = false,
+    this.paid = const [],
+  });
 
   final List<Bill> bills;
+
+  /// What the active expenses cost a month (FR-REC-02).
+  final int monthlyTotalMinor;
+  final bool excludesForeign;
 
   /// Every expense settled, with the day it was paid.
   final List<({int amountMinor, DateTime on})> paid;
@@ -22,49 +35,115 @@ class BillsState {
       .fold(0, (sum, p) => sum + p.amountMinor);
 }
 
-/// Recurring items kept in memory until TKT-16 brings the endpoint. A demo
-/// user who took the sample data sees the sample; everyone else starts empty.
-class BillsController extends Notifier<BillsState> {
-  var _seq = 0;
+/// Bills have data to read: an onboarded user on the server, or a demo on
+/// sample data. Signed out, or still in setup, there is nothing to ask for.
+final billsEnabledProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(serverUserProvider) != null || ref.watch(sampleDataProvider),
+);
+
+/// A demo on sample data keeps its items in memory and never calls the
+/// server (D-75); everyone else goes to the API.
+final billsRepositoryProvider = Provider<BillsRepository>((ref) {
+  if (!ref.watch(sampleDataProvider)) {
+    return ref.watch(billsApiRepositoryProvider);
+  }
+  final now = ref.read(billsClockProvider);
+  final today = DateUtils.dateOnly(now());
+  return SampleBillsRepository(
+    seed: _sample(today),
+    now: now,
+    paid: [(amountMinor: 270000, on: today)],
+  );
+});
+
+/// Failures that say the item on screen is not what the server holds.
+const _gone = {'VERSION_CONFLICT', 'ARCHIVED', 'NOT_FOUND', 'RECURRING_PAUSED'};
+
+/// The user's recurring items. Writes throw the repository's `DioException`
+/// for the screen to read; when it says the item changed, the list reloads
+/// first.
+class BillsController extends AsyncNotifier<BillsState> {
+  /// The key and instant of a settle that has not succeeded yet, by what
+  /// was asked: a retry replays instead of settling twice.
+  final _attempts = <Object, ({String key, DateTime at})>{};
 
   @override
-  BillsState build() {
+  Future<BillsState> build() async {
+    // Another user starts over.
     ref.watch(sessionControllerProvider.select((s) => s.value?.id));
-    _seq = 0;
-    if (!ref.watch(sampleDataProvider)) return const BillsState();
-    final today = _today();
-    return BillsState(
-      bills: _sample(today),
-      paid: [(amountMinor: 270000, on: today)],
-    );
+    _attempts.clear();
+    if (!ref.watch(billsEnabledProvider)) return const BillsState();
+    return _stateOf(await ref.watch(billsRepositoryProvider).list());
   }
 
-  DateTime _today() => DateUtils.dateOnly(ref.read(billsClockProvider)());
+  BillsRepository get _repo => ref.read(billsRepositoryProvider);
 
-  void add(Bill bill) =>
-      state = BillsState(bills: [...state.bills, bill], paid: state.paid);
+  BillsState _stateOf(BillList list) => BillsState(
+    bills: list.bills,
+    monthlyTotalMinor: list.monthlyTotalMinor,
+    excludesForeign: list.excludesForeign,
+    paid: list.paid,
+  );
 
-  String newId() => 'bill-${_seq++}';
+  Future<void> _reload() async =>
+      state = AsyncData(_stateOf(await _repo.list()));
 
-  /// Settles [id] for [amountMinor] on [on] and moves it one cycle on
-  /// (FR-REC-03). A bill that is gone, after a session change, is ignored.
-  void markPaid(String id, int amountMinor, DateTime on) {
-    final bill = state.bills.where((b) => b.id == id).firstOrNull;
-    if (bill == null) return;
-    state = BillsState(
-      bills: [
-        for (final b in state.bills)
-          b.id == id ? b.copyWith(nextDue: b.nextAfter()) : b,
-      ],
-      paid: [
-        ...state.paid,
-        if (bill.kind == BillKind.expense) (amountMinor: amountMinor, on: on),
-      ],
+  /// Runs [call], then reads the list again. A failure that says the item
+  /// changed reloads before it is rethrown.
+  Future<void> _write(Future<void> Function() call) async {
+    try {
+      await call();
+    } catch (e) {
+      if (_gone.contains(problemCode(e))) {
+        try {
+          await _reload();
+        } catch (_) {
+          // The write error is the one to show.
+        }
+      }
+      rethrow;
+    }
+    await _reload();
+  }
+
+  Future<void> create(BillInput input) => _write(() => _repo.create(input));
+
+  Future<void> setActive(Bill bill, bool active) =>
+      _write(() => _repo.setActive(bill.id, active));
+
+  Future<void> remove(Bill bill) => _write(() => _repo.delete(bill.id));
+
+  /// Settles [bill] for [amountMinor] on [on] and moves it one cycle on
+  /// (FR-REC-03).
+  Future<void> settle(Bill bill, int amountMinor, DateTime on) {
+    final asked = (bill.id, bill.nextDue, amountMinor, on);
+    final attempt = _attempts.putIfAbsent(
+      asked,
+      () => (key: newIdempotencyKey(), at: _instant(on)),
     );
+    return _write(() async {
+      await _repo.settle(
+        bill.id,
+        amountMinor: amountMinor,
+        occurredAt: attempt.at,
+        idempotencyKey: attempt.key,
+      );
+      _attempts.remove(asked);
+    });
+  }
+
+  /// Today is now; another day is noon of that day, away from the day's
+  /// edges in any time zone.
+  DateTime _instant(DateTime on) {
+    final now = ref.read(billsClockProvider)();
+    return DateUtils.isSameDay(on, now)
+        ? now
+        : DateTime(on.year, on.month, on.day, 12);
   }
 }
 
-final billsProvider = NotifierProvider<BillsController, BillsState>(
+final billsProvider = AsyncNotifierProvider<BillsController, BillsState>(
   BillsController.new,
 );
 
@@ -83,6 +162,7 @@ List<Bill> _sample(DateTime today) {
     amountMinor: amount,
     cycle: BillCycle.monthly,
     nextDue: due,
+    monthlyEquivalentMinor: amount,
   );
   return [
     bill('internet', 'Internet', 350000, day(-3)),

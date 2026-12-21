@@ -58,7 +58,11 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     if (picked != null) setState(() => _start = picked);
   }
 
-  void _save(AppLocalizations l10n, String currency, DateTime today) {
+  Future<void> _save(
+    AppLocalizations l10n,
+    String currency,
+    DateTime today,
+  ) async {
     final minor = parseMoney(_amount.text, currency);
     String? error;
     if (_name.text.trim().isEmpty) {
@@ -70,20 +74,20 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       setState(() => _error = error);
       return;
     }
-    final controller = ref.read(billsProvider.notifier);
-    controller.add(
-      Bill(
-        id: controller.newId(),
-        name: _name.text.trim(),
-        kind: _kind,
-        amountMinor: minor!,
-        cycle: _cycle,
-        nextDue: _start ?? today,
-        accountId: _wallet,
-        budgetId: _budget,
-      ),
-    );
-    _close();
+    await ref
+        .read(billsProvider.notifier)
+        .create(
+          BillInput(
+            kind: _kind,
+            name: _name.text.trim(),
+            amountMinor: minor!,
+            accountId: _wallet ?? '',
+            budgetId: _budget,
+            cycle: _cycle,
+            anchorDate: _start ?? today,
+          ),
+        );
+    if (mounted) _close();
   }
 
   @override

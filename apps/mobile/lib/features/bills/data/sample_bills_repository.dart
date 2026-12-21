@@ -4,15 +4,19 @@ import 'bills_repository.dart';
 /// A demo on sample data keeps its recurring items here and never calls the
 /// server (D-75).
 class SampleBillsRepository implements BillsRepository {
-  SampleBillsRepository({required List<Bill> seed, required this.now})
-    : _bills = [...seed];
+  SampleBillsRepository({
+    required List<Bill> seed,
+    required this.now,
+    List<({int amountMinor, DateTime on})> paid = const [],
+  }) : _bills = [...seed],
+       paid = [...paid];
 
   final DateTime Function() now;
   final List<Bill> _bills;
   var _seq = 0;
 
   /// Every expense settled, with the day it was paid.
-  final paid = <({int amountMinor, DateTime on})>[];
+  final List<({int amountMinor, DateTime on})> paid;
 
   @override
   Future<BillList> list() async => BillList(
@@ -20,6 +24,7 @@ class SampleBillsRepository implements BillsRepository {
     monthlyTotalMinor: _bills
         .where((b) => b.active && b.kind == BillKind.expense)
         .fold(0, (sum, b) => sum + (b.monthlyEquivalentMinor ?? 0)),
+    paid: [...paid],
   );
 
   @override

@@ -9,6 +9,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../bills/domain/bill.dart';
 import '../../bills/presentation/bills_controller.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
@@ -194,7 +195,7 @@ class _Summary extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final view = ref.watch(moneyViewProvider);
-    final bills = ref.watch(billsProvider).bills;
+    final bills = ref.watch(billsProvider).value?.bills ?? const <Bill>[];
     final envelopes = envelopesOf(view);
     final controller = ref.read(tourProvider.notifier);
     String money(int minor) =>

@@ -86,10 +86,14 @@ class BillList {
     required this.bills,
     required this.monthlyTotalMinor,
     this.excludesForeign = false,
+    this.paid = const [],
   });
 
   final List<Bill> bills;
   final int monthlyTotalMinor;
+
+  /// Expenses settled, with the day they were paid.
+  final List<({int amountMinor, DateTime on})> paid;
 
   /// An item in another currency is not in [monthlyTotalMinor].
   final bool excludesForeign;

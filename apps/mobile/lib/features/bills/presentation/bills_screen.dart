@@ -34,7 +34,7 @@ class BillsScreen extends ConsumerWidget {
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: colors.onSurfaceVariant,
     );
-    final state = ref.watch(billsProvider);
+    final state = ref.watch(billsProvider).value ?? const BillsState();
     final currency = ref.watch(moneyViewProvider).currency;
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
@@ -176,7 +176,9 @@ class BillsScreen extends ConsumerWidget {
   ) async {
     final controller = ref.read(billsProvider.notifier);
     final paid = await showMarkPaidSheet(context, bill, currency, today);
-    if (paid != null) controller.markPaid(bill.id, paid.amountMinor, paid.on);
+    if (paid != null) {
+      await controller.settle(bill, paid.amountMinor, paid.on);
+    }
   }
 }
 
