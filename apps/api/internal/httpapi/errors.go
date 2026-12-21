@@ -43,6 +43,8 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusUnauthorized, "REFRESH_REUSED", "refresh token reused; session revoked")
 		case errors.Is(err, auth.ErrOTPInvalid):
 			writeProblem(c, http.StatusUnauthorized, "OTP_INVALID", "code is wrong or expired")
+		case errors.Is(err, onboarding.ErrNotDemo):
+			writeProblem(c, http.StatusForbidden, "DEMO_ONLY", "sample data is for demo users")
 		case errors.Is(err, onboarding.ErrAlreadyCompleted):
 			writeProblem(c, http.StatusConflict, "ONBOARDING_ALREADY_COMPLETED", "setup is already finished")
 		case errors.Is(err, auth.ErrEmailTaken):
