@@ -145,6 +145,20 @@ Branch `tkt-19-mobile`, dari `main`. Rencana: `docs/superpowers/plans/2026-12-22
 - Sampel: ada Wallet dolar tracking (Wise, US$250,00) agar demo bisa mencoba transfer; total sampel kini Rp 9.662.500 dan empat Wallet.
 - Belum: Tagihan mata uang asing tetap di luar total bulanan (dihitung server, D-86), layar Laporan (TKT-17 mobile), toggle IDR/USD di Home dan tab Wallet, layar koreksi transfer FX, net worth di Home. Konversi laporan per tanggal jurnal (BR-35) menunggu backend.
 
+## TKT-17 mobile: laporan lanjut (branch `tkt-17-mobile`, 2026-12-22)
+
+**Branch ini dibuat dari `mvp-fitur-lanjutan`. Urutan merge: PR #48 dulu, lalu PR #49, baru PR ini (base tetap `main`).** Tanpa perubahan backend atau kontrak; endpoint yang kurang berarti berhenti dan tanya owner. Tanpa dependency chart baru (butuh ADR): batang digambar dengan widget sendiri.
+
+Sudah ada, tidak dikerjakan ulang: layar Laporan bulan kalender dengan masuk, keluar, selisih, catatan jurnal asing (PR #48); jumlah jurnal asing dan `approximated` di Home (PR #47). Dipotong D-66: laporan kalender per hari, per Budget atau kategori, streak. `displayCurrency` selain mata uang dasar ditolak server (D-81), jadi tidak ada toggle mata uang di laporan; konversi per tanggal jurnal (BR-35) menunggu backend.
+
+| # | Item | Endpoint | Layar | Ukuran |
+| --- | --- | --- | --- | --- |
+| 1 | Kartu rasio Budget: bagian Needs, Wants, Savings dari pengeluaran periode penghasilan, dibanding target, plus pengeluaran tanpa Budget | `GET /reports/ratio` | Kartu baru di layar Laporan (label periodenya, tidak ikut panah bulan); bar sendiri | M |
+| 2 | Tren masuk dan keluar enam bulan terakhir | `GET /reports/cashflow` (`granularity=month`, satu panggilan) | Batang ganda per bulan di layar Laporan; ketuk batang memilih bulannya | M |
+| 3 | Catatan jurnal asing menyebut jumlahnya (`excludedJournalCount`) di laporan bulan dan kartu rasio | sama, tanpa panggilan baru | Teks catatan yang ada | S |
+
+Urutan: 1, 2, 3. Mode sample: tanpa panggilan API (D-75); kartu rasio dan tren disembunyikan di sample karena data contoh tidak punya jenis Budget per pengeluaran atau riwayat bulan lalu. Pengaturan `showRatioCard` belum ada di klien, jadi kartu selalu tampil untuk user server.
+
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
 | Tiket | Isi | Ukuran |
