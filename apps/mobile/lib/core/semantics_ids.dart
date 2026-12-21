@@ -155,6 +155,10 @@ abstract final class SemanticsIds {
   static const addSaveButton = 'add.save.button';
 
   static const homeAllTransactionsButton = 'home.allTransactions.button';
+  static const homeBillsCard = 'home.billsDue.item';
+  // Ends in .<bill id>.
+  static const homeBillsItem = 'home.bills.item';
+  static const homeBillsAllButton = 'home.billsAll.button';
   static const homeAllocateButton = 'home.allocate.button';
 
   static const allocateBackButton = 'allocate.back.button';
@@ -189,6 +193,17 @@ abstract final class SemanticsIds {
   static const billsUnpaidText = 'bills.unpaid.text';
   static const billsPaidText = 'bills.paid.text';
   static const billsEmptyText = 'bills.empty.text';
+  static const billsLoadErrorText = 'bills.loadError.text';
+  static const billsRetryButton = 'bills.retry.button';
+  static const billsMonthlyText = 'bills.monthly.text';
+  // Ends in .<bill id>.
+  static const billsMoreButton = 'bills.more.button';
+  static const billsPauseAction = 'bills.pause.item';
+  static const billsResumeAction = 'bills.resume.item';
+  static const billsDeleteAction = 'bills.delete.item';
+  static const billsDeleteConfirmButton = 'bills.deleteConfirm.button';
+  static const billsDeleteCancelButton = 'bills.deleteCancel.button';
+  static const billsMonthlyNoteText = 'bills.monthlyNote.text';
   // Items end in .<bill id>.
   static const billsItem = 'bills.row.item';
   static const billsPayAmountInput = 'bills.payAmount.input';

@@ -104,18 +104,45 @@ void main() {
     test('sums expenses due this month or overdue, never income', () {
       final today = DateTime(2026, 12, 8);
       expect(
-        unpaidThisMonth([
-          _bill('late', DateTime(2026, 11, 28), amount: 350),
-          _bill('dec', DateTime(2026, 12, 31), amount: 320),
-          _bill('jan', DateTime(2027, 1, 1), amount: 999),
-          _bill(
-            'pay',
-            DateTime(2026, 12, 25),
-            kind: BillKind.income,
-            amount: 7,
-          ),
-        ], today),
+        unpaidThisMonth(
+          [
+            _bill('late', DateTime(2026, 11, 28), amount: 350),
+            _bill('dec', DateTime(2026, 12, 31), amount: 320),
+            _bill('jan', DateTime(2027, 1, 1), amount: 999),
+            _bill(
+              'pay',
+              DateTime(2026, 12, 25),
+              kind: BillKind.income,
+              amount: 7,
+            ),
+          ],
+          today,
+          'IDR',
+        ),
         670,
+      );
+    });
+
+    test('leaves out an item in another currency', () {
+      final today = DateTime(2026, 12, 8);
+      expect(
+        unpaidThisMonth(
+          [
+            _bill('idr', DateTime(2026, 12, 9), amount: 500),
+            Bill(
+              id: 'usd',
+              name: 'usd',
+              kind: BillKind.expense,
+              amountMinor: 350,
+              cycle: BillCycle.monthly,
+              nextDue: DateTime(2026, 12, 9),
+              currency: 'USD',
+            ),
+          ],
+          today,
+          'IDR',
+        ),
+        500,
       );
     });
   });

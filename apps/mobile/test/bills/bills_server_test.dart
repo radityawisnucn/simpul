@@ -1,0 +1,199 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/bills/domain/bill.dart';
+import 'package:simpul/features/bills/presentation/bills_controller.dart';
+import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
+
+import '../support/fake_auth_repository.dart';
+import '../support/fake_bills_repository.dart';
+import '../support/pump_app.dart';
+
+Future<void> _tap(WidgetTester tester, String id) async {
+  await tester.ensureVisible(byId(id));
+  await tester.pumpAndSettle();
+  await tester.tap(byId(id));
+  await tester.pumpAndSettle();
+}
+
+Bill _bill(
+  String id,
+  int days, {
+  BillKind kind = BillKind.expense,
+  bool active = true,
+  int amount = 320000,
+}) => Bill(
+  id: id,
+  name: id,
+  kind: kind,
+  amountMinor: amount,
+  cycle: BillCycle.monthly,
+  nextDue: DateTime(2026, 12, 8 + days),
+  active: active,
+  monthlyEquivalentMinor: amount,
+);
+
+/// A server user on the Bills screen, the clock fixed on 8 Dec 2026.
+Future<ProviderContainer> _open(
+  WidgetTester tester,
+  FakeBillsRepository repo,
+) async {
+  await pumpApp(
+    tester,
+    FakeAuthRepository()..restored = fakeSession(),
+    bills: repo,
+    overrides: [
+      moneyViewProvider.overrideWithValue(sampleMoneyView),
+      billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
+    ],
+  );
+  await _tap(tester, SemanticsIds.homeAvatarButton);
+  await _tap(tester, SemanticsIds.moreBillsButton);
+  return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+}
+
+String _row(String id) => '${SemanticsIds.billsItem}.$id';
+
+void main() {
+  testWidgets('a spinner shows while the list loads', (tester) async {
+    final repo = FakeBillsRepository()..gate = Completer();
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      bills: repo,
+      overrides: [moneyViewProvider.overrideWithValue(sampleMoneyView)],
+    );
+    await _tap(tester, SemanticsIds.homeAvatarButton);
+    await tester.tap(byId(SemanticsIds.moreBillsButton));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    repo.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('a failed load offers a retry that reloads', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)])
+      ..listError = Exception('offline');
+    await _open(tester, repo);
+
+    expect(byId(SemanticsIds.billsLoadErrorText), findsOneWidget);
+    repo.listError = null;
+    await _tap(tester, SemanticsIds.billsRetryButton);
+
+    expect(byId(_row('listrik')), findsOneWidget);
+  });
+
+  testWidgets('the monthly total is the server figure', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)])
+      ..monthlyTotalMinor = 739000;
+    await _open(tester, repo);
+
+    expect(textIn(SemanticsIds.billsMonthlyText, 'Rp 739.000'), findsOneWidget);
+    expect(byId(SemanticsIds.billsMonthlyNoteText), findsNothing);
+  });
+
+  testWidgets('a foreign item is said to be left out of the total', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)])
+      ..excludesForeign = true;
+    await _open(tester, repo);
+
+    expect(byId(SemanticsIds.billsMonthlyNoteText), findsOneWidget);
+  });
+
+  testWidgets('a paused item sits apart and is not settled by a tap', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(
+      bills: [_bill('listrik', 1), _bill('gym', -5, active: false)],
+    );
+    await _open(tester, repo);
+
+    expect(find.text('Dijeda'), findsOneWidget);
+    expect(find.text('Terlambat'), findsNothing, reason: 'paused is not late');
+    await _tap(tester, _row('gym'));
+    expect(find.text('Tandai dibayar'), findsNothing);
+  });
+
+  testWidgets('mark paid settles through the repository once', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    await _open(tester, repo);
+
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    final call = repo.calls.single;
+    expect(call.method, 'settle');
+    expect(call.id, 'listrik');
+    expect(call.amountMinor, 320000);
+    expect(call.key, isNotEmpty);
+    expect(repo.lists, 2, reason: 'the list is read again');
+  });
+
+  testWidgets('a paused answer says so and reloads the list', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    await _open(tester, repo);
+    repo.bills = [_bill('listrik', 1, active: false)];
+    repo.settleError = problemError(409, 'RECURRING_PAUSED');
+
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(
+      find.text(
+        'Tagihan ini sedang dijeda. Lanjutkan dulu, lalu tandai dibayar.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Dijeda'), findsOneWidget);
+  });
+
+  testWidgets('an item in another currency is shown and settled in it', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(
+      bills: [
+        Bill(
+          id: 'netflix',
+          name: 'netflix',
+          kind: BillKind.expense,
+          amountMinor: 350,
+          cycle: BillCycle.monthly,
+          nextDue: DateTime(2026, 12, 9),
+          currency: 'USD',
+        ),
+      ],
+    );
+    await _open(tester, repo);
+
+    expect(find.text('US\$3,50'), findsOneWidget);
+    await _tap(tester, _row('netflix'));
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(repo.calls.single.amountMinor, 350);
+  });
+
+  testWidgets('a retry after a timeout keeps the key', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    await _open(tester, repo);
+    repo.settleError = Exception('timeout');
+
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+    repo.settleError = null;
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(repo.calls, hasLength(2));
+    expect(repo.calls[1].key, repo.calls[0].key);
+    expect(repo.calls[1].at, repo.calls[0].at);
+  });
+}

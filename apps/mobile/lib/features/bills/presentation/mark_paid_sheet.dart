@@ -58,7 +58,7 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
       context: context,
       initialDate: _date,
       firstDate: DateTime(_date.year - 1),
-      lastDate: DateTime(_date.year + 1),
+      lastDate: widget.today,
     );
     if (picked != null) setState(() => _date = picked);
   }

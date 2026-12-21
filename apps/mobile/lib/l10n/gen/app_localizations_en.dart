@@ -1662,6 +1662,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTour => 'Replay the tour';
 
   @override
+  String get billsMonthly => 'Per month';
+
+  @override
+  String get billsMonthlyExcludes =>
+      'Items in another currency are not counted.';
+
+  @override
+  String get billsPaused => 'Paused';
+
+  @override
+  String get billsPausedHint => 'Not due until resumed.';
+
+  @override
+  String get billsLoadFailed =>
+      'Bills could not be loaded. Check your connection, then try again.';
+
+  @override
+  String get billsErrorPaused =>
+      'This bill is paused. Resume it first, then mark it paid.';
+
+  @override
+  String get billsErrorGone =>
+      'This bill changed or was deleted. The list was reloaded.';
+
+  @override
+  String get billsErrorLimit =>
+      'You have reached the limit of bills. Delete the ones you no longer use, then try again.';
+
+  @override
+  String get billsErrorAccount =>
+      'This Wallet is archived or has Pockets. Pick another one.';
+
+  @override
+  String get billsErrorInvalid =>
+      'Something in this bill is not valid. Check the name, the amount and the start date.';
+
+  @override
+  String get billsNeedAccount => 'Add a Wallet first, then create a bill.';
+
+  @override
+  String get billsMore => 'More about this bill';
+
+  @override
+  String get billsPause => 'Pause';
+
+  @override
+  String get billsResume => 'Resume';
+
+  @override
+  String get billsDelete => 'Delete';
+
+  @override
+  String get billsDeleteTitle => 'Delete this bill?';
+
+  @override
+  String get billsDeleteBody =>
+      'What it already recorded stays in Activity. This bill will not come back.';
+
+  @override
+  String homeBillsDue(int days) {
+    return 'Bills due in $days days';
+  }
+
+  @override
   String get allocateTitle => 'Allocate income';
 
   @override

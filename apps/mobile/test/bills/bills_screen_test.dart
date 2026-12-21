@@ -10,6 +10,9 @@ import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';
 
 Future<void> _tap(WidgetTester tester, String id) async {
+  // A focused field keeps scrolling itself into view and moves the button.
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   await tester.ensureVisible(byId(id));
   await tester.pumpAndSettle();
   await tester.tap(byId(id));
@@ -95,13 +98,13 @@ void main() {
 
     await _tap(tester, SemanticsIds.billFormSaveButton);
     expect(byId(SemanticsIds.billFormErrorText), findsOneWidget);
-    expect(container.read(billsProvider).bills, isEmpty);
+    expect(container.read(billsProvider).value!.bills, isEmpty);
 
     await enter(tester, SemanticsIds.billFormNameInput, 'Listrik');
     await enter(tester, SemanticsIds.billFormAmountInput, '320000');
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
-    final bills = container.read(billsProvider).bills;
+    final bills = container.read(billsProvider).value!.bills;
     expect(bills.single.name, 'Listrik');
     expect(bills.single.amountMinor, 320000);
     expect(find.text('Listrik'), findsOneWidget);
@@ -116,13 +119,13 @@ void main() {
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
     expect(byId(SemanticsIds.billFormErrorText), findsOneWidget);
-    expect(container.read(billsProvider).bills, isEmpty);
+    expect(container.read(billsProvider).value!.bills, isEmpty);
   });
 
   testWidgets('only an expense can name a Budget', (tester) async {
     await _bills(tester, sample: false);
     await _tap(tester, SemanticsIds.billsAddButton);
-    await _tap(tester, '${SemanticsIds.billFormWalletItem}.s1');
+    await _tap(tester, '${SemanticsIds.billFormWalletItem}.Harian');
 
     expect(
       find.byWidgetPredicate(

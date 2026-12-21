@@ -2942,6 +2942,114 @@ abstract class AppLocalizations {
   /// **'Replay the tour'**
   String get settingsTour;
 
+  /// No description provided for @billsMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Per month'**
+  String get billsMonthly;
+
+  /// No description provided for @billsMonthlyExcludes.
+  ///
+  /// In en, this message translates to:
+  /// **'Items in another currency are not counted.'**
+  String get billsMonthlyExcludes;
+
+  /// No description provided for @billsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get billsPaused;
+
+  /// No description provided for @billsPausedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not due until resumed.'**
+  String get billsPausedHint;
+
+  /// No description provided for @billsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills could not be loaded. Check your connection, then try again.'**
+  String get billsLoadFailed;
+
+  /// No description provided for @billsErrorPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill is paused. Resume it first, then mark it paid.'**
+  String get billsErrorPaused;
+
+  /// No description provided for @billsErrorGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill changed or was deleted. The list was reloaded.'**
+  String get billsErrorGone;
+
+  /// No description provided for @billsErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the limit of bills. Delete the ones you no longer use, then try again.'**
+  String get billsErrorLimit;
+
+  /// No description provided for @billsErrorAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet is archived or has Pockets. Pick another one.'**
+  String get billsErrorAccount;
+
+  /// No description provided for @billsErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in this bill is not valid. Check the name, the amount and the start date.'**
+  String get billsErrorInvalid;
+
+  /// No description provided for @billsNeedAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Wallet first, then create a bill.'**
+  String get billsNeedAccount;
+
+  /// No description provided for @billsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More about this bill'**
+  String get billsMore;
+
+  /// No description provided for @billsPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get billsPause;
+
+  /// No description provided for @billsResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get billsResume;
+
+  /// No description provided for @billsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get billsDelete;
+
+  /// No description provided for @billsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this bill?'**
+  String get billsDeleteTitle;
+
+  /// No description provided for @billsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What it already recorded stays in Activity. This bill will not come back.'**
+  String get billsDeleteBody;
+
+  /// No description provided for @homeBillsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills due in {days} days'**
+  String homeBillsDue(int days);
+
   /// No description provided for @allocateTitle.
   ///
   /// In en, this message translates to:

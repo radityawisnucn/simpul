@@ -1612,6 +1612,70 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsTour => 'Ulangi tur produk';
 
   @override
+  String get billsMonthly => 'Per bulan';
+
+  @override
+  String get billsMonthlyExcludes =>
+      'Item dalam mata uang lain belum dihitung.';
+
+  @override
+  String get billsPaused => 'Dijeda';
+
+  @override
+  String get billsPausedHint => 'Tidak jatuh tempo sampai dilanjutkan.';
+
+  @override
+  String get billsLoadFailed =>
+      'Tagihan gagal dimuat. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get billsErrorPaused =>
+      'Tagihan ini sedang dijeda. Lanjutkan dulu, lalu tandai dibayar.';
+
+  @override
+  String get billsErrorGone =>
+      'Tagihan ini sudah berubah atau dihapus. Daftar sudah dimuat ulang.';
+
+  @override
+  String get billsErrorLimit =>
+      'Batas jumlah tagihan tercapai. Hapus yang tidak dipakai, lalu coba lagi.';
+
+  @override
+  String get billsErrorAccount =>
+      'Wallet ini diarsipkan atau punya Pocket. Pilih yang lain.';
+
+  @override
+  String get billsErrorInvalid =>
+      'Ada isian yang tidak valid. Periksa nama, jumlah, dan tanggal mulai.';
+
+  @override
+  String get billsNeedAccount => 'Tambah Wallet dulu, lalu buat tagihan.';
+
+  @override
+  String get billsMore => 'Lainnya untuk tagihan ini';
+
+  @override
+  String get billsPause => 'Jeda';
+
+  @override
+  String get billsResume => 'Lanjutkan';
+
+  @override
+  String get billsDelete => 'Hapus';
+
+  @override
+  String get billsDeleteTitle => 'Hapus tagihan ini?';
+
+  @override
+  String get billsDeleteBody =>
+      'Yang sudah tercatat tetap ada di Aktivitas. Tagihan ini tidak akan muncul lagi.';
+
+  @override
+  String homeBillsDue(int days) {
+    return 'Tagihan $days hari ke depan';
+  }
+
+  @override
   String get allocateTitle => 'Bagikan pemasukan';
 
   @override
