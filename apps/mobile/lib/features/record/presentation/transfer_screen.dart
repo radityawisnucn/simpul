@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
@@ -9,14 +8,14 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../fx/domain/fx_math.dart';
 import '../../fx/presentation/fx_provider.dart';
+import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/calc.dart';
 import '../../money/data/money_repository.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
-import '../../wealth/presentation/wealth_widgets.dart'
-    show StaleRateNote, rateText;
+import '../../wealth/presentation/wealth_widgets.dart' show rateText;
 import 'accounts.dart';
 import 'journal_attempt.dart';
 import 'keypad.dart';
@@ -270,10 +269,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       ),
     );
 
-    final refDate = rate == null
-        ? ''
-        : DateFormat.MMMd(l10n.localeName).format(rate.rateDate);
-
     /// The rate in use, the reference one, and what to do about them.
     List<Widget> rateLines({required bool editable}) => [
       if (implied != null)
@@ -286,18 +281,11 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           ),
         ),
       if (rate != null)
-        Semantics(
-          identifier: SemanticsIds.transferReferenceRateText,
-          child: Text(
-            l10n.fxReference(refDate, rateText(rate.rate, l10n.localeName)),
-            textAlign: TextAlign.center,
-            style: muted,
-          ),
-        ),
-      if (rate != null && rate.stale)
-        StaleRateNote(
-          text: l10n.fxStale(refDate),
-          id: SemanticsIds.transferRateStaleText,
+        RateCaption(
+          fx: rate,
+          rateId: SemanticsIds.transferReferenceRateText,
+          staleId: SemanticsIds.transferRateStaleText,
+          style: muted,
         ),
       if (deviation)
         Semantics(

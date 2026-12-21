@@ -3,7 +3,6 @@
 /// (the web build has 53-bit ints), never on a float.
 library;
 
-/// Decimal places of a stored rate.
 const _rateDecimals = 10;
 
 final _ten = BigInt.from(10);
@@ -47,7 +46,7 @@ int convertMinor(
   final r = _rateUnits(rate);
   final scale = _ten.pow(_rateDecimals);
   final amount = BigInt.from(minor);
-  // minor × 10^(e_to − e_from) × r is a fraction of 100 and 1e10 parts.
+  // Rate units are 1e-10, and a dollar is 100 cents.
   final n = from == 'USD' ? amount * r : amount * BigInt.from(100) * scale;
   final d = from == 'USD' ? BigInt.from(100) * scale : r;
   return _divHalfEven(n, d).toInt();

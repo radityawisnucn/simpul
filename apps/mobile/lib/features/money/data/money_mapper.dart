@@ -1,8 +1,8 @@
 import 'package:simpul_api/simpul_api.dart';
 
+import '../../fx/data/fx_repository.dart';
 import '../../money_view/activity_record.dart';
 import '../../money_view/journal.dart';
-import '../../fx/data/fx_repository.dart';
 import '../../money_view/money_view.dart';
 
 /// Maps the account and Budget lists into what the screens show.
