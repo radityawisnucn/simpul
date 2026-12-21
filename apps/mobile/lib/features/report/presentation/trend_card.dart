@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -124,8 +126,7 @@ class _Bars extends StatelessWidget {
     final theme = Theme.of(context);
     final peak = trend.months.fold(
       1,
-      (p, m) =>
-          [p, m.inflowMinor, m.outflowMinor].reduce((a, b) => a > b ? a : b),
+      (p, m) => max(p, max(m.inflowMinor, m.outflowMinor)),
     );
     // Whole pixels by integer math; a month with money never vanishes.
     int height(int minor) =>
