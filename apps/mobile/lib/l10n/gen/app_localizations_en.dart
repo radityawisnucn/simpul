@@ -899,6 +899,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Foreign currency transactions are not counted in this report.';
 
   @override
+  String reportForeignExcludedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count foreign currency transactions are not counted in this report.',
+      one: '$count foreign currency transaction is not counted in this report.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get reportRatioTitle => 'Spending ratio';
 
   @override

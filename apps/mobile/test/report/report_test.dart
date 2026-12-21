@@ -317,6 +317,48 @@ void main() {
     );
   });
 
+  testWidgets('the month says how many foreign journals it left out', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.reports = {
+      _thisMonth: const MonthReport(
+        currency: 'IDR',
+        inflowMinor: 10,
+        outflowMinor: 0,
+        foreignExcluded: true,
+        excludedCount: 3,
+      ),
+    };
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      find.text('3 transaksi mata uang asing belum dihitung di laporan ini.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the ratio card flags foreign journals on its own', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.ratio = RatioReport(
+      currency: 'IDR',
+      unassignedMinor: 0,
+      foreignExcluded: true,
+      excludedCount: 2,
+      kinds: ratio().kinds,
+    );
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      find.text('2 transaksi mata uang asing belum dihitung di laporan ini.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the sample reports its own figures and calls nothing', (
     tester,
   ) async {

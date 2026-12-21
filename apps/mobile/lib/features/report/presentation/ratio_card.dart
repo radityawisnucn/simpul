@@ -10,6 +10,7 @@ import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/ratio_report.dart';
+import 'foreign_note.dart';
 
 /// The income period's spending by Budget kind; reloads after a journal.
 final ratioReportProvider = FutureProvider.autoDispose<RatioReport>((ref) {
@@ -40,7 +41,12 @@ class RatioCard extends ConsumerWidget {
 
     Widget body(RatioReport r) {
       if (r.spentMinor == 0 && r.unassignedMinor == 0) {
-        return Text(l10n.reportRatioEmpty);
+        return Column(
+          children: [
+            Text(l10n.reportRatioEmpty),
+            if (r.foreignExcluded) ForeignNote(count: r.excludedCount),
+          ],
+        );
       }
       return Column(
         children: [
@@ -71,6 +77,7 @@ class RatioCard extends ConsumerWidget {
                 ],
               ),
             ),
+          if (r.foreignExcluded) ForeignNote(count: r.excludedCount),
         ],
       );
     }

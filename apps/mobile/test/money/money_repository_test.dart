@@ -593,6 +593,7 @@ void main() {
       expect(report.outflowMinor, 150000);
       expect(report.netMinor, 2850000);
       expect(report.foreignExcluded, isTrue);
+      expect(report.excludedCount, 2);
     },
   );
 
@@ -643,6 +644,8 @@ void main() {
       expect(ratio.spentMinor, 900);
       expect(ratio.unassignedMinor, 40);
       expect(ratio.currency, 'IDR');
+      expect(ratio.foreignExcluded, isTrue);
+      expect(ratio.excludedCount, 2);
     },
   );
 

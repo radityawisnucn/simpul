@@ -390,6 +390,7 @@ class ApiMoneyRepository implements MoneyRepository {
       inflowMinor: point.inflowMinor,
       outflowMinor: point.outflowMinor,
       foreignExcluded: r.foreignCurrencyExcluded,
+      excludedCount: r.excludedJournalCount,
     );
   }
 
@@ -426,6 +427,7 @@ class ApiMoneyRepository implements MoneyRepository {
       ],
       unassignedMinor: r.unassignedMinor,
       foreignExcluded: r.foreignCurrencyExcluded,
+      excludedCount: r.excludedJournalCount,
     );
   }
 

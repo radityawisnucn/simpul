@@ -867,6 +867,16 @@ class AppLocalizationsId extends AppLocalizations {
       'Transaksi mata uang asing belum dihitung di laporan ini.';
 
   @override
+  String reportForeignExcludedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transaksi mata uang asing belum dihitung di laporan ini.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get reportRatioTitle => 'Rasio pengeluaran';
 
   @override

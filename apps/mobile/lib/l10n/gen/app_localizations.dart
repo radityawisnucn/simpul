@@ -1610,6 +1610,12 @@ abstract class AppLocalizations {
   /// **'Foreign currency transactions are not counted in this report.'**
   String get reportForeignExcluded;
 
+  /// No description provided for @reportForeignExcludedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} foreign currency transaction is not counted in this report.} other{{count} foreign currency transactions are not counted in this report.}}'**
+  String reportForeignExcludedCount(int count);
+
   /// No description provided for @reportRatioTitle.
   ///
   /// In en, this message translates to:

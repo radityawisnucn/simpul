@@ -12,6 +12,7 @@ import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/month_report.dart';
+import 'foreign_note.dart';
 import 'ratio_card.dart';
 import 'trend_card.dart';
 
@@ -165,14 +166,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(l10n.reportEmpty, textAlign: TextAlign.center),
             ),
-          if (r.foreignExcluded)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                l10n.reportForeignExcluded,
-                textAlign: TextAlign.center,
-              ),
-            ),
+          if (r.foreignExcluded) ForeignNote(count: r.excludedCount),
         ],
         if (server)
           TrendCard(

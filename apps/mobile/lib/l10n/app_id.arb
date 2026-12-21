@@ -252,6 +252,8 @@
   "reportNextMonth": "Bulan berikutnya",
   "reportEmpty": "Tidak ada pemasukan atau pengeluaran.",
   "reportForeignExcluded": "Transaksi mata uang asing belum dihitung di laporan ini.",
+  "reportForeignExcludedCount": "{count, plural, other{{count} transaksi mata uang asing belum dihitung di laporan ini.}}",
+  "@reportForeignExcludedCount": {"placeholders": {"count": {"type": "int"}}},
   "reportRatioTitle": "Rasio pengeluaran",
   "reportRatioPeriod": "Periode penghasilan ini",
   "reportRatioNeeds": "Kebutuhan",

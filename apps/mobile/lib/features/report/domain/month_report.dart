@@ -5,6 +5,7 @@ class MonthReport {
     required this.inflowMinor,
     required this.outflowMinor,
     this.foreignExcluded = false,
+    this.excludedCount = 0,
   });
 
   final String currency;
@@ -13,6 +14,9 @@ class MonthReport {
 
   /// A journal in another currency is not in the figures (BR-35).
   final bool foreignExcluded;
+
+  /// How many journals that left out.
+  final int excludedCount;
 
   int get netMinor => inflowMinor - outflowMinor;
 }

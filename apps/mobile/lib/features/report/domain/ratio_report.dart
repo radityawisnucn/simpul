@@ -24,6 +24,7 @@ class RatioReport {
     required this.kinds,
     required this.unassignedMinor,
     this.foreignExcluded = false,
+    this.excludedCount = 0,
   });
 
   final String currency;
@@ -34,6 +35,7 @@ class RatioReport {
   /// Spending from Free Funds or a tracking Wallet; no part of the shares.
   final int unassignedMinor;
   final bool foreignExcluded;
+  final int excludedCount;
 
   int get spentMinor => kinds.fold(0, (sum, k) => sum + k.spentMinor);
 }
