@@ -23,16 +23,20 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// even when the reload changes what is picked.
   static const _stale = {'ARCHIVED', 'NOT_FOUND', 'ACCOUNT_HAS_POCKETS'};
 
+  /// Failures after which the screen's figures are out of date.
+  static const _reload = {..._stale, 'INSUFFICIENT_FUNDS'};
+
   /// Posts in server mode, not when signed out, in setup or on the sample.
   /// Read it in build.
   bool get serverMode => ref.watch(serverUserProvider) != null;
 
   /// [request] is a value-equal description of what [send] posts; [record]
-  /// joins the session activity once the server accepts it. Null on a
-  /// failure, and when the user changed while it was sending.
+  /// joins the session activity once the server accepts it (a move with no
+  /// activity row passes null). Null on a failure, and when the user changed
+  /// while it was sending.
   Future<JournalOutcome?> post(
     Object request,
-    ActivityRecord Function(DateTime occurredAt) record,
+    ActivityRecord Function(DateTime occurredAt)? record,
     Future<JournalOutcome> Function(
       MoneyRepository repo,
       String key,
@@ -63,14 +67,15 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       _key = null;
       // Signed out or someone else since: not theirs to see.
       if (container.read(serverUserProvider) != user) return null;
-      container
-        ..invalidate(serverMoneyProvider)
-        ..read(sessionActivityProvider.notifier).add(record(at));
+      container.invalidate(serverMoneyProvider);
+      if (record != null) {
+        container.read(sessionActivityProvider.notifier).add(record(at));
+      }
       return outcome;
     } catch (e) {
       // Whatever failed, the button must come back; nothing is logged.
       _failure = e;
-      if (_stale.contains(problemCode(e))) {
+      if (_reload.contains(problemCode(e))) {
         container.invalidate(serverMoneyProvider);
       }
       return null;
@@ -80,15 +85,16 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   /// The message for the last failure, while [request] is unchanged (or
-  /// until the next attempt for a stale place).
-  Widget? failureText(Object request) {
+  /// until the next attempt for a stale place). [fundsText] replaces the
+  /// Wallet balance message of 409 `INSUFFICIENT_FUNDS`.
+  Widget? failureText(Object request, {String? fundsText}) {
     final e = _failure;
     if (e == null) return null;
     final code = problemCode(e);
     if (request != _request && !_stale.contains(code)) return null;
     final l10n = AppLocalizations.of(context);
     final text = switch (code) {
-      'INSUFFICIENT_FUNDS' => l10n.journalErrorFunds,
+      'INSUFFICIENT_FUNDS' => fundsText ?? l10n.journalErrorFunds,
       'ARCHIVED' => l10n.journalErrorArchived,
       'ACCOUNT_HAS_POCKETS' => l10n.journalErrorHasPockets,
       'SAME_SOURCE_AND_TARGET' => l10n.transferSame,

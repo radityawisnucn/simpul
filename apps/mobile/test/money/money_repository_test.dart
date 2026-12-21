@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/api_error.dart';
+import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul_api/simpul_api.dart';
 
@@ -365,5 +366,100 @@ void main() {
     final bodies = [for (final r in adapter.requests) jsonEncode(r.data)];
     expect(bodies.sublist(4), bodies.sublist(0, 4));
     expect(bodies.first, contains(at.toUtc().toIso8601String()));
+  });
+
+  test('allocate posts the lines with the key', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(201, {
+        'id': 'j1',
+        'type': 'ALLOCATION',
+        'occurredAt': '2026-12-15T10:00:00Z',
+        'note': null,
+        'categoryId': null,
+        'recurringItemId': null,
+        'postings': <Object?>[],
+        'createdAt': '2026-12-15T10:00:00Z',
+        'reversedAt': null,
+        'reversalOf': null,
+        'reversedBy': null,
+        'amendsId': null,
+        'amendedBy': null,
+      }),
+    );
+
+    final outcome = await repo.allocate(
+      accountId: 'p1',
+      lines: const [
+        BudgetShare(budgetId: 'e1', amountMinor: 200000),
+        BudgetShare(budgetId: 'e2', amountMinor: 50000),
+      ],
+      idempotencyKey: _key,
+      occurredAt: _at,
+    );
+
+    expect(outcome.overspent, isFalse);
+    final sent = adapter.requests.single;
+    expect(sent.path, '/allocations');
+    expect(sent.headers['Idempotency-Key'], _key);
+    final body = sent.data as Map;
+    expect(body['accountId'], 'p1');
+    expect(body['occurredAt'], '2026-12-15T10:00:00.000Z');
+    expect(body['lines'], [
+      {'envelopeId': 'e1', 'amountMinor': 200000},
+      {'envelopeId': 'e2', 'amountMinor': 50000},
+    ]);
+  });
+
+  test('lastAllocation maps the lines and asks for the account', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(200, {
+        'journalId': 'j1',
+        'occurredAt': '2026-12-01T10:00:00Z',
+        'lines': [
+          {'envelopeId': 'e1', 'amountMinor': 1800000},
+        ],
+      }),
+    );
+
+    final lines = await repo.lastAllocation('p1');
+
+    expect(adapter.requests.single.queryParameters['accountId'], 'p1');
+    expect(lines, const [BudgetShare(budgetId: 'e1', amountMinor: 1800000)]);
+  });
+
+  test('lastAllocation of an account without one is empty', () async {
+    final (repo, _) = _repo(
+      (_) async => FakeReply(200, {'lines': <Object?>[]}),
+    );
+
+    expect(await repo.lastAllocation('p1'), isEmpty);
+  });
+
+  test('shortfalls map the amount and the basis', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(200, {
+        'items': [
+          {'envelopeId': 'e1', 'suggestedMinor': 600000, 'basis': 'LIMIT'},
+          {'envelopeId': 'e3', 'suggestedMinor': 1650000, 'basis': 'TARGET'},
+        ],
+      }),
+    );
+
+    final items = await repo.shortfalls('p1');
+
+    expect(adapter.requests.single.path, '/allocations/shortfalls');
+    expect(adapter.requests.single.queryParameters['accountId'], 'p1');
+    expect(items, const [
+      Shortfall(
+        budgetId: 'e1',
+        suggestedMinor: 600000,
+        basis: ShortfallBasis.limit,
+      ),
+      Shortfall(
+        budgetId: 'e3',
+        suggestedMinor: 1650000,
+        basis: ShortfallBasis.target,
+      ),
+    ]);
   });
 }
