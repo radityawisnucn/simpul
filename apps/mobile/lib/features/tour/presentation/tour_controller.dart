@@ -145,7 +145,6 @@ class TourController extends Notifier<TourState?> {
     }
   }
 
-  /// The first savings target, where "Needed per period" shows.
   String _firstTarget() {
     final goal = envelopesOf(
       ref.read(moneyViewProvider),
