@@ -87,12 +87,13 @@ Tujuan: app Flutter tersambung ke API yang sudah ada dan bisa dicoba di HP. Tanp
 | 2 | Catat pemasukan dan pengeluaran | `POST /journals/income`, `POST /journals/expense` | Tersambung lewat `record_screen.dart` dan `journal_attempt.dart` (Idempotency-Key). Akun = Pocket atau Wallet, kategori = Budget (envelope). Belum diuji di HP. | Verifikasi alur, state kosong (belum ada Budget), error (INSUFFICIENT_FUNDS dan lainnya), sukses memuat ulang angka. |
 | 3 | Daftar transaksi dengan saldo berjalan | `GET /journals` (filter `accountId` menambah `runningBalanceMinor`) | Activity membaca halaman pertama `GET /journals` tanpa filter akun, dikelompokkan per hari. **Saldo berjalan belum ada**: `runningBalanceMinor` tidak dipakai di mobile. Tidak ada paging (`nextCursor`). | Pilih akun (Wallet atau Pocket) dan tampilkan saldo berjalan per baris; tambah muat halaman berikutnya; state loading, kosong, error. |
 | 4 | Saldo per Budget dan Pocket | `GET /accounts`, `GET /accounts/{id}`, `GET /envelopes`, `GET /budget/current` | Tersambung lewat `MoneyRepository.load()`; layar Wallet, detail Wallet (Pocket dan Budget) dan daftar Budget membaca dari sana. | Verifikasi angka di HP terhadap data server, state loading, kosong, error. |
-| 5 | Laporan: total masuk dan keluar bulan ini | `GET /reports/summary` (`periodInflowMinor`, `periodOutflowMinor`) | Hanya angka di Home (income dan spent); belum ada layar laporan sendiri. Catatan kontrak: periodenya **periode penghasilan saat ini**, bukan bulan kalender. | Layar laporan sederhana dari endpoint itu. Perlu keputusan owner kalau "bulan ini" harus bulan kalender (endpoint lain belum menjawabnya). |
+| 5 | Laporan: total masuk dan keluar bulan ini | `GET /reports/cashflow?granularity=month&from=<tgl 1>&to=<tgl terakhir bulan>` (satu titik: `inflowMinor`, `outflowMinor`, `netMinor`) | Belum ada layar laporan. Angka di Home berasal dari `/reports/summary`, yaitu periode penghasilan (siklus gajian), jadi bukan laporan bulan kalender. | Layar laporan bulan kalender, default bulan ini, dengan panah bulan sebelumnya dan berikutnya (tidak melewati bulan ini); tanggal dihitung di zona waktu user; state loading, kosong (nol), error; tanda jika ada jurnal mata uang asing yang tidak dihitung (`foreignCurrencyExcluded`). Tanpa perubahan backend. |
 
 ### Setelah MVP
 
 Hal di luar scope (FX, Wealth, splash, gambar kartu bank, animasi) yang ketemu selama pengerjaan dicatat di sini, tanpa dikerjakan.
 
+- Angka masuk dan keluar di Home berasal dari periode penghasilan (`/reports/summary`), sedangkan layar laporan memakai bulan kalender. Beri label periode di Home supaya dua angka itu tidak terbaca sebagai hal yang sama.
 - PR #47 (TKT-19 mobile, FX) masih terbuka dan menyentuh `app_*.arb`, `semantics_ids.dart`, spec 16 dan 18; jalankan `make sync-main` kalau cabang MVP bersinggungan.
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
