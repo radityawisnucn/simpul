@@ -1635,4 +1635,19 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get billsErrorGone =>
       'Tagihan ini sudah berubah atau dihapus. Daftar sudah dimuat ulang.';
+
+  @override
+  String get billsErrorLimit =>
+      'Batas jumlah tagihan tercapai. Hapus yang tidak dipakai, lalu coba lagi.';
+
+  @override
+  String get billsErrorAccount =>
+      'Wallet ini diarsipkan atau punya Pocket. Pilih yang lain.';
+
+  @override
+  String get billsErrorInvalid =>
+      'Ada isian yang tidak valid. Periksa nama, jumlah, dan tanggal mulai.';
+
+  @override
+  String get billsNeedAccount => 'Tambah Wallet dulu, lalu buat tagihan.';
 }

@@ -25,9 +25,13 @@ class FakeBillsRepository implements BillsRepository {
   Object? settleError;
   Completer<void>? gate;
 
+  /// Holds a create back, as a slow network would.
+  Completer<void>? createGate;
+
   var lists = 0;
   final calls = <BillCall>[];
   BillInput? created;
+  var createCalls = 0;
   var _seq = 0;
 
   @override
@@ -44,7 +48,9 @@ class FakeBillsRepository implements BillsRepository {
 
   @override
   Future<Bill> create(BillInput input) async {
+    createCalls++;
     created = input;
+    await createGate?.future;
     if (writeError case final e?) throw e;
     final made = Bill(
       id: 'new-${_seq++}',

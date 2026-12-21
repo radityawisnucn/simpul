@@ -10,6 +10,9 @@ import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';
 
 Future<void> _tap(WidgetTester tester, String id) async {
+  // A focused field keeps scrolling itself into view and moves the button.
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   await tester.ensureVisible(byId(id));
   await tester.pumpAndSettle();
   await tester.tap(byId(id));
@@ -122,7 +125,7 @@ void main() {
   testWidgets('only an expense can name a Budget', (tester) async {
     await _bills(tester, sample: false);
     await _tap(tester, SemanticsIds.billsAddButton);
-    await _tap(tester, '${SemanticsIds.billFormWalletItem}.s1');
+    await _tap(tester, '${SemanticsIds.billFormWalletItem}.Harian');
 
     expect(
       find.byWidgetPredicate(

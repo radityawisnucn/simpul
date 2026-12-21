@@ -1685,4 +1685,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get billsErrorGone =>
       'This bill changed or was deleted. The list was reloaded.';
+
+  @override
+  String get billsErrorLimit =>
+      'You have reached the limit of bills. Delete the ones you no longer use, then try again.';
+
+  @override
+  String get billsErrorAccount =>
+      'This Wallet is archived or has Pockets. Pick another one.';
+
+  @override
+  String get billsErrorInvalid =>
+      'Something in this bill is not valid. Check the name, the amount and the start date.';
+
+  @override
+  String get billsNeedAccount => 'Add a Wallet first, then create a bill.';
 }

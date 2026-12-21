@@ -2983,6 +2983,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This bill changed or was deleted. The list was reloaded.'**
   String get billsErrorGone;
+
+  /// No description provided for @billsErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the limit of bills. Delete the ones you no longer use, then try again.'**
+  String get billsErrorLimit;
+
+  /// No description provided for @billsErrorAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet is archived or has Pockets. Pick another one.'**
+  String get billsErrorAccount;
+
+  /// No description provided for @billsErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in this bill is not valid. Check the name, the amount and the start date.'**
+  String get billsErrorInvalid;
+
+  /// No description provided for @billsNeedAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Wallet first, then create a bill.'**
+  String get billsNeedAccount;
 }
 
 class _AppLocalizationsDelegate

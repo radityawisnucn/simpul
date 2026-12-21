@@ -3,23 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
+import '../../record/presentation/accounts.dart';
+import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
 import '../domain/bill.dart';
 import 'bills_controller.dart';
-
-/// Budget names a Wallet offers, Pocket Budgets included.
-List<String> _budgetNames(WalletView w) => {
-  ...w.budgets.map((b) => b.name),
-  for (final p in w.pockets) ...p.budgets.map((b) => b.name),
-}.toList();
 
 /// S59: a new recurring item.
 class BillFormScreen extends ConsumerStatefulWidget {
@@ -34,10 +30,11 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   final _amount = TextEditingController();
   var _kind = BillKind.expense;
   var _cycle = BillCycle.monthly;
-  String? _wallet;
+  String? _account;
   String? _budget;
   DateTime? _start;
   String? _error;
+  var _sending = false;
 
   @override
   void dispose() {
@@ -62,32 +59,57 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     AppLocalizations l10n,
     String currency,
     DateTime today,
+    Account? account,
   ) async {
+    if (_sending) return;
     final minor = parseMoney(_amount.text, currency);
     String? error;
     if (_name.text.trim().isEmpty) {
       error = l10n.billsNameRequired;
     } else if (minor == null || minor <= 0) {
       error = l10n.billsAmountInvalid;
+    } else if (account == null) {
+      error = l10n.billsNeedAccount;
     }
     if (error != null) {
       setState(() => _error = error);
       return;
     }
-    await ref
-        .read(billsProvider.notifier)
-        .create(
-          BillInput(
-            kind: _kind,
-            name: _name.text.trim(),
-            amountMinor: minor!,
-            accountId: _wallet ?? '',
-            budgetId: _budget,
-            cycle: _cycle,
-            anchorDate: _start ?? today,
-          ),
-        );
-    if (mounted) _close();
+    final budgets = _kind == BillKind.expense && account!.budgeted
+        ? account.budgets
+        : const [];
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(billsProvider.notifier)
+          .create(
+            BillInput(
+              kind: _kind,
+              name: _name.text.trim(),
+              amountMinor: minor!,
+              accountId: _keyOf(account!),
+              budgetId: budgets.any((b) => b.key == _budget) ? _budget : null,
+              cycle: _cycle,
+              anchorDate: _start ?? today,
+            ),
+          );
+      if (mounted) _close();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = switch (problemCode(e)) {
+          'LIMIT_REACHED' => l10n.billsErrorLimit,
+          'ARCHIVED' || 'ACCOUNT_HAS_POCKETS' => l10n.billsErrorAccount,
+          'VALIDATION_FAILED' => l10n.billsErrorInvalid,
+          _ => l10n.errorGeneric,
+        };
+      });
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -98,11 +120,15 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
     final start = _start ?? today;
     final shown = parseMoney(_amount.text, view.currency) ?? 0;
-    final wallet = view.wallets.where((w) => w.id == _wallet);
+    final accounts = accountsOf(view);
+    final account =
+        accounts.where((a) => _keyOf(a) == _account).firstOrNull ??
+        accounts.firstOrNull;
     // Only an expense is taken from a Budget (FR-REC-01).
-    final budgets = wallet.isEmpty || _kind == BillKind.income
-        ? const <String>[]
-        : _budgetNames(wallet.first);
+    final budgets =
+        account == null || _kind == BillKind.income || !account.budgeted
+        ? const <BudgetView>[]
+        : account.budgets;
 
     final cycles = [
       (BillCycle.weekly, 'weekly', l10n.billsCycleWeekly),
@@ -131,8 +157,10 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         Semantics(
           identifier: SemanticsIds.billFormSaveButton,
           child: FilledButton(
-            onPressed: () => _save(l10n, view.currency, today),
-            child: Text(l10n.billsSaveBill),
+            onPressed: _sending
+                ? null
+                : () => _save(l10n, view.currency, today, account),
+            child: Text(_sending ? l10n.reviewSaving : l10n.billsSaveBill),
           ),
         ),
       ],
@@ -177,19 +205,17 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 onChanged: (_) => setState(() => _error = null),
               ),
             ),
-            if (view.wallets.isNotEmpty) ...[
+            if (accounts.isNotEmpty) ...[
               _Label(l10n.billsWallet),
-              ChoiceRow<String?>(
+              ChoiceRow<String>(
                 idPrefix: SemanticsIds.billFormWalletItem,
-                selected: _wallet,
-                onSelected: (w) => setState(() {
-                  _wallet = w;
+                selected: account == null ? '' : _keyOf(account),
+                onSelected: (key) => setState(() {
+                  _account = key;
                   _budget = null;
                 }),
                 options: [
-                  (null, 'none', l10n.billsNoChoice),
-                  for (final w in view.wallets)
-                    (w.id, w.id, '${w.institutionName} · ${w.name}'),
+                  for (final a in accounts) (_keyOf(a), _keyOf(a), a.label),
                 ],
               ),
             ],
@@ -201,7 +227,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 onSelected: (b) => setState(() => _budget = b),
                 options: [
                   (null, 'none', l10n.billsNoChoice),
-                  for (final b in budgets) (b, b, b),
+                  for (final b in budgets) (b.key, b.key, b.name),
                 ],
               ),
             ],
@@ -235,6 +261,8 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     );
   }
 }
+
+String _keyOf(Account a) => a.pocket ?? a.walletId;
 
 class _Label extends StatelessWidget {
   const _Label(this.text);

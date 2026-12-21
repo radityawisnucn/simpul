@@ -1,0 +1,153 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/bills/domain/bill.dart';
+import 'package:simpul/features/bills/presentation/bills_controller.dart';
+import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
+
+import '../record/server_fixture.dart' show serverView;
+import '../support/fake_auth_repository.dart';
+import '../support/fake_bills_repository.dart';
+import '../support/pump_app.dart';
+
+Future<void> _tap(WidgetTester tester, String id) async {
+  // A focused field keeps scrolling itself into view and moves the button.
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(byId(id));
+  await tester.pumpAndSettle();
+  await tester.tap(byId(id));
+  await tester.pumpAndSettle();
+}
+
+/// A server user on the new bill form, the clock fixed on 8 Dec 2026.
+Future<void> _form(
+  WidgetTester tester,
+  FakeBillsRepository repo, {
+  MoneyView view = serverView,
+}) async {
+  await pumpApp(
+    tester,
+    FakeAuthRepository()..restored = fakeSession(),
+    bills: repo,
+    overrides: [
+      moneyViewProvider.overrideWithValue(view),
+      billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
+    ],
+  );
+  await _tap(tester, SemanticsIds.homeAvatarButton);
+  await _tap(tester, SemanticsIds.moreBillsButton);
+  await _tap(tester, SemanticsIds.billsAddButton);
+}
+
+String _wallet(String key) => '${SemanticsIds.billFormWalletItem}.$key';
+String _budget(String key) => '${SemanticsIds.billFormBudgetItem}.$key';
+
+Future<void> _fillIn(WidgetTester tester) async {
+  await enter(tester, SemanticsIds.billFormNameInput, 'Listrik');
+  await enter(tester, SemanticsIds.billFormAmountInput, '320000');
+}
+
+void main() {
+  testWidgets('only a Pocket or a Wallet without Pockets is offered', (
+    tester,
+  ) async {
+    await _form(tester, FakeBillsRepository());
+
+    expect(byId(_wallet('a1')), findsOneWidget);
+    expect(byId(_wallet('p1')), findsOneWidget);
+    expect(byId(_wallet('p2')), findsOneWidget);
+    expect(byId(_wallet('t1')), findsOneWidget);
+    expect(byId(_wallet('w2')), findsNothing, reason: 'it has Pockets');
+  });
+
+  testWidgets('save sends the item once with the account and the Budget', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo);
+    await _fillIn(tester);
+    await _tap(tester, _wallet('a1'));
+    await _tap(tester, _budget('e1'));
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    final sent = repo.created!;
+    expect(repo.createCalls, 1);
+    expect(sent.kind, BillKind.expense);
+    expect(sent.name, 'Listrik');
+    expect(sent.amountMinor, 320000);
+    expect(sent.accountId, 'a1');
+    expect(sent.budgetId, 'e1');
+    expect(sent.cycle, BillCycle.monthly);
+    expect(sent.anchorDate, DateTime(2026, 12, 8));
+    expect(
+      byId(SemanticsIds.billFormSaveButton),
+      findsNothing,
+      reason: 'closed',
+    );
+  });
+
+  testWidgets('a Budget goes with an expense on a budgeted account only', (
+    tester,
+  ) async {
+    await _form(tester, FakeBillsRepository());
+    await _tap(tester, _wallet('a1'));
+    expect(byId(_budget('e1')), findsOneWidget);
+
+    await _tap(tester, _wallet('t1'));
+    expect(byId(_budget('e1')), findsNothing, reason: 'a tracking account');
+
+    await _tap(tester, _wallet('a1'));
+    await _tap(tester, '${SemanticsIds.billFormKindItem}.income');
+    expect(byId(_budget('e1')), findsNothing, reason: 'income');
+  });
+
+  testWidgets('the limit message shows and the form stays', (tester) async {
+    final repo = FakeBillsRepository()
+      ..writeError = problemError(409, 'LIMIT_REACHED');
+    await _form(tester, repo);
+    await _fillIn(tester);
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    expect(
+      find.text(
+        'Batas jumlah tagihan tercapai. Hapus yang tidak dipakai, lalu coba lagi.',
+      ),
+      findsOneWidget,
+    );
+    expect(byId(SemanticsIds.billFormSaveButton), findsOneWidget);
+  });
+
+  testWidgets('a double tap creates one item', (tester) async {
+    final repo = FakeBillsRepository()..createGate = Completer();
+    await _form(tester, repo);
+    await _fillIn(tester);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(byId(SemanticsIds.billFormSaveButton));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(SemanticsIds.billFormSaveButton));
+    await tester.pump();
+    await tester.tap(byId(SemanticsIds.billFormSaveButton));
+    await tester.pump();
+
+    repo.createGate!.complete();
+    await tester.pumpAndSettle();
+    expect(repo.createCalls, 1);
+  });
+
+  testWidgets('without any account the form says so and cannot save', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo, view: MoneyView.empty);
+    await _fillIn(tester);
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    expect(find.text('Tambah Wallet dulu, lalu buat tagihan.'), findsOneWidget);
+    expect(repo.createCalls, 0);
+  });
+}

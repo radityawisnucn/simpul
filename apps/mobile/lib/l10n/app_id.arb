@@ -495,5 +495,9 @@
   "billsPausedHint": "Tidak jatuh tempo sampai dilanjutkan.",
   "billsLoadFailed": "Tagihan gagal dimuat. Periksa koneksi, lalu coba lagi.",
   "billsErrorPaused": "Tagihan ini sedang dijeda. Lanjutkan dulu, lalu tandai dibayar.",
-  "billsErrorGone": "Tagihan ini sudah berubah atau dihapus. Daftar sudah dimuat ulang."
+  "billsErrorGone": "Tagihan ini sudah berubah atau dihapus. Daftar sudah dimuat ulang.",
+  "billsErrorLimit": "Batas jumlah tagihan tercapai. Hapus yang tidak dipakai, lalu coba lagi.",
+  "billsErrorAccount": "Wallet ini diarsipkan atau punya Pocket. Pilih yang lain.",
+  "billsErrorInvalid": "Ada isian yang tidak valid. Periksa nama, jumlah, dan tanggal mulai.",
+  "billsNeedAccount": "Tambah Wallet dulu, lalu buat tagihan."
 }
