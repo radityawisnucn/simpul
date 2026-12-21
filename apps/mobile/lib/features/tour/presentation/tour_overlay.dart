@@ -74,6 +74,7 @@ class _Step extends ConsumerWidget {
         : null;
     final nextLabel = switch (following) {
       TourStep.budgets => l10n.tourNextTo(l10n.tourPlaceBudgets),
+      TourStep.targets => l10n.tourNextTo(l10n.tourPlaceTargets),
       TourStep.bills => l10n.tourNextTo(l10n.tourPlaceBills),
       _ => l10n.tourFinish,
     };
@@ -82,6 +83,7 @@ class _Step extends ConsumerWidget {
         : switch (step) {
             TourStep.record => (l10n.tourRecordTitle, l10n.tourRecordBody),
             TourStep.budgets => (l10n.tourBudgetsTitle, l10n.tourBudgetsBody),
+            TourStep.targets => (l10n.tourTargetsTitle, l10n.tourTargetsBody),
             TourStep.bills => (l10n.tourBillsTitle, l10n.tourBillsBody),
           };
     final choosing = step == TourStep.record && !tour.recorded;

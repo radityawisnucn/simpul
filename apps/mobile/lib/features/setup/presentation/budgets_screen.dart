@@ -405,7 +405,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
         [
           for (final p in _presets(l10n)) p.name,
           l10n.freeFunds,
-          'Dana Bebas',
+          freeFundsServerName,
           for (final b in draft.budgets)
             if (b.leafId == leaf.id && b.id != old?.id) b.name,
         ].any((n) => n.toLowerCase() == name.toLowerCase());

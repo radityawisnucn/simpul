@@ -17,6 +17,7 @@ class Entry {
     required this.amountMinor,
     required this.title,
     required this.detail,
+    this.opens,
   });
 
   final Place? from;
@@ -24,6 +25,10 @@ class Entry {
   final int amountMinor;
   final String title;
   final String detail;
+
+  /// A Budget that does not exist yet; [to] names it, and it is added to
+  /// that account before the amount moves.
+  final BudgetView? opens;
 }
 
 enum EntryError { amount, place, samePlace, currency, insufficient }
@@ -47,9 +52,52 @@ enum EntryError { amount, place, samePlace, currency, insufficient }
   return (wallet: wallet, pocket: pocket);
 }
 
+/// [view] with the Budget [entry] opens, once, in its account.
+MoneyView _opened(MoneyView view, Entry entry) {
+  final goal = entry.opens;
+  final to = entry.to;
+  if (goal == null || to == null) return view;
+  final account = _account(view, (
+    walletId: to.walletId,
+    pocket: to.pocket,
+    budget: null,
+  ));
+  if (account == null || !account.wallet.budgeted) return view;
+  List<BudgetView> add(List<BudgetView> all) =>
+      all.any((b) => b.key == goal.key) ? all : [...all, goal];
+  return view.copyWith(
+    budgets: add(view.budgets),
+    wallets: [
+      for (final w in view.wallets)
+        if (w.id != to.walletId)
+          w
+        else
+          w.copyWith(
+            balanceMinor: w.balanceMinor,
+            freeFundsMinor: w.freeFundsMinor,
+            budgets: to.pocket == null ? add(w.budgets) : w.budgets,
+            pockets: [
+              for (final p in w.pockets)
+                if (p.key != to.pocket)
+                  p
+                else
+                  PocketView(
+                    id: p.id,
+                    name: p.name,
+                    balanceMinor: p.balanceMinor,
+                    freeFundsMinor: p.freeFundsMinor,
+                    budgets: add(p.budgets),
+                  ),
+            ],
+          ),
+    ],
+  );
+}
+
 /// Null when [entry] can be recorded. Budgets may go below zero, an account
 /// may not (BR-03).
 EntryError? checkEntry(MoneyView view, Entry entry) {
+  view = _opened(view, entry);
   final Entry(:from, :to, :amountMinor) = entry;
   if (amountMinor <= 0) return EntryError.amount;
   final source = from == null ? null : _account(view, from);
@@ -115,7 +163,7 @@ MoneyView _post(MoneyView view, Place place, int delta) {
 MoneyView applyEntry(MoneyView view, Entry entry) {
   if (checkEntry(view, entry) != null) return view;
   final Entry(:from, :to, :amountMinor) = entry;
-  var next = view;
+  var next = _opened(view, entry);
   if (from != null) next = _post(next, from, -amountMinor);
   if (to != null) next = _post(next, to, amountMinor);
 
