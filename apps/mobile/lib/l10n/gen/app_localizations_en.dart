@@ -1724,4 +1724,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String homeBillsDue(int days) {
     return 'Bills due in $days days';
   }
+
+  @override
+  String get allocateTitle => 'Allocate income';
+
+  @override
+  String get allocateRepeat => 'Repeat last';
+
+  @override
+  String get allocateFill => 'Fill shortfalls';
+
+  @override
+  String allocateNeed(String amount) {
+    return 'Needs $amount';
+  }
+
+  @override
+  String allocateTarget(String amount) {
+    return 'Target $amount';
+  }
+
+  @override
+  String get allocateLeft => 'Left in Free Funds';
+
+  @override
+  String get allocateSave => 'Save allocation';
+
+  @override
+  String allocateSaved(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Budgets',
+      one: '1 Budget',
+    );
+    return '$amount allocated to $_temp0';
+  }
+
+  @override
+  String allocateErrorOver(String amount) {
+    return '$amount more than Free Funds. Lower one of the amounts.';
+  }
+
+  @override
+  String get allocateErrorTooMany =>
+      'An allocation has at most 30 Budgets. Clear some.';
+
+  @override
+  String get allocateErrorFunds =>
+      'Free Funds is not enough anymore. Check the amounts, then try again.';
+
+  @override
+  String get allocateLastNone => 'No earlier allocation on this Wallet.';
+
+  @override
+  String get allocateFillNone => 'No Budget lacks anything on this Wallet.';
+
+  @override
+  String get allocateNoFreeFunds =>
+      'Free Funds is empty on this Wallet. Record an income first.';
+
+  @override
+  String get allocateNoAccounts => 'No Wallet with Budgets yet.';
+
+  @override
+  String get allocateAction => 'Allocate';
+
+  @override
+  String get allocateLoadFailed =>
+      'Could not load that. Check your connection, then try again.';
+
+  @override
+  String get allocateErrorInvalid =>
+      'One amount is not valid. Type digits only, up to Rp 999,999,999,999.';
 }

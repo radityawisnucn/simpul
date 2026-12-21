@@ -172,6 +172,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 ? null
                 : () async {
                     final messenger = ScaffoldMessenger.of(context);
+                    final router = GoRouter.of(context);
                     var saved = l10n.addSaved(title, money(value));
                     if (server) {
                       final side = (
@@ -222,8 +223,26 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     } else {
                       ref.read(journalProvider.notifier).add(entry);
                     }
+                    // Money is in Free Funds now: offer to split it (S36).
+                    final allocate =
+                        _income &&
+                        account.budgeted &&
+                        account.budgets.isNotEmpty;
+                    final accountKey = account.pocket ?? account.walletId;
                     if (mounted) _close();
-                    messenger.showSnackBar(SnackBar(content: Text(saved)));
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(saved),
+                        action: allocate
+                            ? SnackBarAction(
+                                label: l10n.allocateAction,
+                                onPressed: () => router.push(
+                                  '/allocate?account=$accountKey',
+                                ),
+                              )
+                            : null,
+                      ),
+                    );
                   },
             child: saveLabel(l10n.save),
           ),

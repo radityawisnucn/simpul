@@ -159,6 +159,18 @@ abstract final class SemanticsIds {
   // Ends in .<bill id>.
   static const homeBillsItem = 'home.bills.item';
   static const homeBillsAllButton = 'home.billsAll.button';
+  static const homeAllocateButton = 'home.allocate.button';
+
+  static const allocateBackButton = 'allocate.back.button';
+  static const allocateAccountButton = 'allocate.account.button';
+  static const allocateRepeatButton = 'allocate.repeat.button';
+  static const allocateFillButton = 'allocate.fill.button';
+  // Ends in .<budget key>.
+  static const allocateRowInput = 'allocate.row.input';
+  static const allocateLeftText = 'allocate.left.text';
+  static const allocateNoticeText = 'allocate.notice.text';
+  static const allocateErrorText = 'allocate.error.text';
+  static const allocateSaveButton = 'allocate.save.button';
 
   static const transferFromAccountButton = 'transfer.fromAccount.button';
   static const transferFromBudgetButton = 'transfer.fromBudget.button';

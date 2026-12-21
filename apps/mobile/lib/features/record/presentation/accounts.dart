@@ -54,19 +54,21 @@ List<Account> accountsOf(MoneyView view) {
 Future<Account?> pickAccount(
   BuildContext context,
   MoneyView view,
-  String title,
-) {
+  String title, {
+  bool budgetedOnly = false,
+}) {
   final l10n = AppLocalizations.of(context);
   return _sheet(context, title, [
     for (final a in accountsOf(view))
-      (
-        id:
-            '${SemanticsIds.addAccountOption}.${a.walletId}'
-            '${a.pocket == null ? '' : '.${a.pocket}'}',
-        label: a.label,
-        value: formatMoney(a.balanceMinor, a.currency, l10n.localeName),
-        result: a,
-      ),
+      if (!budgetedOnly || a.budgeted)
+        (
+          id:
+              '${SemanticsIds.addAccountOption}.${a.walletId}'
+              '${a.pocket == null ? '' : '.${a.pocket}'}',
+          label: a.label,
+          value: formatMoney(a.balanceMinor, a.currency, l10n.localeName),
+          result: a,
+        ),
   ]);
 }
 

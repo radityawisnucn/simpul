@@ -20,6 +20,7 @@ import '../features/cards/presentation/cards_controller.dart';
 import '../features/cards/presentation/cards_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/money_view/money_view_provider.dart';
+import '../features/allocate/presentation/allocate_screen.dart';
 import '../features/record/presentation/record_screen.dart';
 import '../features/record/presentation/transfer_screen.dart';
 import '../features/settings/presentation/more_screen.dart';
@@ -235,6 +236,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/add', builder: (context, state) => const RecordScreen()),
+      GoRoute(
+        path: '/allocate',
+        builder: (context, state) =>
+            AllocateScreen(accountKey: state.uri.queryParameters['account']),
+      ),
       GoRoute(
         path: '/transfer',
         builder: (context, state) => const TransferScreen(),

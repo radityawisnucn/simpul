@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 
@@ -27,6 +28,10 @@ class FakeMoneyRepository implements MoneyRepository {
   Completer<void>? journalGate;
   var overspent = false;
 
+  /// What [lastAllocation] and [shortfalls] answer.
+  List<BudgetShare> last = const [];
+  List<Shortfall> suggestions = const [];
+
   @override
   Future<MoneyView> load() async {
     loads++;
@@ -46,6 +51,23 @@ class FakeMoneyRepository implements MoneyRepository {
     if (journalError case final e?) throw e;
     return JournalOutcome(overspent: overspent);
   }
+
+  @override
+  Future<JournalOutcome> allocate({
+    required String accountId,
+    required List<BudgetShare> lines,
+    required String idempotencyKey,
+    required DateTime occurredAt,
+  }) => _record('allocate', idempotencyKey, occurredAt, {
+    'accountId': accountId,
+    'lines': lines,
+  });
+
+  @override
+  Future<List<BudgetShare>> lastAllocation(String accountId) async => last;
+
+  @override
+  Future<List<Shortfall>> shortfalls(String accountId) async => suggestions;
 
   @override
   Future<JournalOutcome> income({

@@ -320,6 +320,31 @@ void main() {
     },
   );
 
+  testWidgets('a saved income offers Alokasikan on that account', (
+    tester,
+  ) async {
+    await signedIn(tester);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, '${SemanticsIds.addKindItem}.income');
+    await type(tester, '100 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Alokasikan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bagikan pemasukan'), findsOneWidget);
+    expect(find.textContaining('Jago · Utama'), findsWidgets);
+  });
+
+  testWidgets('a saved expense offers no Alokasikan', (tester) async {
+    await signedIn(tester);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    expect(find.byType(SnackBarAction), findsNothing);
+  });
+
   testWidgets('sample mode posts nothing to the API', (tester) async {
     final (money, container) = await signedIn(
       tester,
