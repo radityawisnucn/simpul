@@ -3158,6 +3158,96 @@ abstract class AppLocalizations {
   /// **'One amount is not valid. Type digits only, up to Rp 999,999,999,999.'**
   String get allocateErrorInvalid;
 
+  /// No description provided for @transferFxSend.
+  ///
+  /// In en, this message translates to:
+  /// **'You send'**
+  String get transferFxSend;
+
+  /// No description provided for @transferFxReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'You receive'**
+  String get transferFxReceive;
+
+  /// No description provided for @transferFxRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rate: 1 USD = {rate}'**
+  String transferFxRate(String rate);
+
+  /// No description provided for @fxReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference rate {date}: 1 USD = {rate}'**
+  String fxReference(String date, String rate);
+
+  /// No description provided for @transferFxNoRate.
+  ///
+  /// In en, this message translates to:
+  /// **'No reference rate is stored yet. Type the amount you receive.'**
+  String get transferFxNoRate;
+
+  /// No description provided for @transferFxNeedsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the amount you receive.'**
+  String get transferFxNeedsIn;
+
+  /// No description provided for @transferFxDeviation.
+  ///
+  /// In en, this message translates to:
+  /// **'This rate is more than 5% away from the reference rate. Check both amounts.'**
+  String get transferFxDeviation;
+
+  /// No description provided for @fxStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The reference rate is from {date}, more than 4 days old.'**
+  String fxStale(String date);
+
+  /// No description provided for @transferFxUseReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the reference rate'**
+  String get transferFxUseReference;
+
+  /// No description provided for @transferFxSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer saved: {out} to {into}'**
+  String transferFxSaved(String out, String into);
+
+  /// No description provided for @transferFxReceiveAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'You receive {amount}'**
+  String transferFxReceiveAmount(String amount);
+
+  /// No description provided for @fxTotalPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'This total counts only Wallets in your main currency. No rate is stored to convert the others.'**
+  String get fxTotalPartial;
+
+  /// No description provided for @fxFlowExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 foreign-currency transaction is not counted.} other{{count} foreign-currency transactions are not counted.}}'**
+  String fxFlowExcluded(int count);
+
+  /// No description provided for @fxFlowApproximated.
+  ///
+  /// In en, this message translates to:
+  /// **'Some figures use the nearest stored rate.'**
+  String get fxFlowApproximated;
+
+  /// No description provided for @transferFxDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{out} to {into}'**
+  String transferFxDetail(String out, String into);
+
   /// No description provided for @budgetsNewTarget.
   ///
   /// In en, this message translates to:

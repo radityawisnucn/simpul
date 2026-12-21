@@ -175,7 +175,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      textIn(SemanticsIds.homeActiveCardButton, 'Rp 5.600.000'),
+      textIn(SemanticsIds.homeActiveCardButton, 'Rp 9.662.500'),
       findsOneWidget,
     );
   });

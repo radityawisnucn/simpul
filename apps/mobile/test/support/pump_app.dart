@@ -9,6 +9,8 @@ import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/bills/data/bills_repository.dart';
 import 'package:simpul/features/cards/data/cards_cache.dart';
 import 'package:simpul/features/cards/data/cards_repository.dart';
+import 'package:simpul/features/fx/data/fx_repository.dart';
+import 'package:simpul/features/fx/presentation/fx_provider.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/wealth/data/wealth_repository.dart';
 
@@ -31,6 +33,7 @@ Widget appUnderTest(
   PlatformCapabilities? platform,
   WealthRepository? wealth,
   BillsRepository? bills,
+  FxRepository? fx,
 }) => ProviderScope(
   overrides: [
     authRepositoryProvider.overrideWithValue(repo),
@@ -51,6 +54,8 @@ Widget appUnderTest(
     billsApiRepositoryProvider.overrideWithValue(
       bills ?? FakeBillsRepository(),
     ),
+    // The real one only when a test says so: no network in a widget test.
+    if (fx != null) fxRepositoryProvider.overrideWithValue(fx),
     ...overrides,
   ],
   child: SimpulApp(locale: locale),
@@ -68,6 +73,7 @@ Future<void> pumpApp(
   PlatformCapabilities? platform,
   WealthRepository? wealth,
   BillsRepository? bills,
+  FxRepository? fx,
 }) async {
   await tester.pumpWidget(
     appUnderTest(
@@ -81,6 +87,7 @@ Future<void> pumpApp(
       platform: platform,
       wealth: wealth,
       bills: bills,
+      fx: fx,
     ),
   );
   await tester.pumpAndSettle();

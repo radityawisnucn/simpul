@@ -42,7 +42,7 @@ void main() {
     expect(find.text('R'), findsOneWidget);
     expect(find.text('Rani'), findsOneWidget);
     expect(find.text('a@example.com'), findsOneWidget);
-    expect(textIn(SemanticsIds.moreWalletButton, '3'), findsOneWidget);
+    expect(textIn(SemanticsIds.moreWalletButton, '4'), findsOneWidget);
     expect(find.text(_notice), findsOneWidget);
   });
 

@@ -39,7 +39,7 @@ void main() {
     await _demo(tester);
     await _tap(tester, SemanticsIds.demoStartNextButton);
 
-    expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.600.000'), findsOneWidget);
+    expect(textIn(SemanticsIds.homeTotalText, 'Rp 9.662.500'), findsOneWidget);
     expect(
       find.text('Dana Bebas Rp 2.450.000 · aman Rp 118.000 per hari'),
       findsOneWidget,

@@ -48,7 +48,7 @@ void main() {
     );
     await tapId(tester, SemanticsIds.addSaveButton);
 
-    expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.575.000'), findsOneWidget);
+    expect(textIn(SemanticsIds.homeTotalText, 'Rp 9.637.500'), findsOneWidget);
     expect(find.text('Rp 595.000'), findsOneWidget);
     expect(find.text('Makan Rp 25.000 disimpan'), findsOneWidget);
   });

@@ -9,10 +9,14 @@ import 'money_mapper.dart';
 
 /// What a recorded journal answers with.
 class JournalOutcome {
-  const JournalOutcome({required this.overspent});
+  const JournalOutcome({required this.overspent, this.fxDeviation = false});
 
   /// The source cell ended below zero; allowed (BR-03), shown as a warning.
   final bool overspent;
+
+  /// The implied rate of an FX transfer is more than 5% off the reference
+  /// rate (BR-33); the journal is recorded all the same.
+  final bool fxDeviation;
 }
 
 /// The money screens depend on this only. Failures are the generated
@@ -81,6 +85,20 @@ abstract interface class MoneyRepository {
     required String toAccountId,
     String? toBudgetId,
     required int amountMinor,
+    required String idempotencyKey,
+    required DateTime occurredAt,
+    String? note,
+  });
+
+  /// Between a USD and an IDR account, with what leaves and what arrives
+  /// (FR-TRF-03). A null budget takes from or lands in Dana Bebas.
+  Future<JournalOutcome> transferFx({
+    required String fromAccountId,
+    String? fromBudgetId,
+    required String toAccountId,
+    String? toBudgetId,
+    required int amountOutMinor,
+    required int amountInMinor,
     required String idempotencyKey,
     required DateTime occurredAt,
     String? note,
@@ -329,6 +347,41 @@ class ApiMoneyRepository implements MoneyRepository {
     return JournalOutcome(
       overspent: response.data!.warnings.contains(
         TransferResultWarningsEnum.CELL_OVERSPENT,
+      ),
+    );
+  }
+
+  @override
+  Future<JournalOutcome> transferFx({
+    required String fromAccountId,
+    String? fromBudgetId,
+    required String toAccountId,
+    String? toBudgetId,
+    required int amountOutMinor,
+    required int amountInMinor,
+    required String idempotencyKey,
+    required DateTime occurredAt,
+    String? note,
+  }) async {
+    final response = await _api.getTransfersApi().createFxTransfer(
+      idempotencyKey: idempotencyKey,
+      fxTransferCreate: FxTransferCreate(
+        (b) => b
+          ..fromAccountId = fromAccountId
+          ..fromEnvelopeId = fromBudgetId
+          ..toAccountId = toAccountId
+          ..toEnvelopeId = toBudgetId
+          ..amountOutMinor = amountOutMinor
+          ..amountInMinor = amountInMinor
+          ..occurredAt = occurredAt.toUtc()
+          ..note = note,
+      ),
+    );
+    final warnings = response.data!.warnings;
+    return JournalOutcome(
+      overspent: warnings.contains(TransferResultWarningsEnum.CELL_OVERSPENT),
+      fxDeviation: warnings.contains(
+        TransferResultWarningsEnum.FX_RATE_DEVIATION,
       ),
     );
   }

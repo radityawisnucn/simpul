@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/institutions.dart';
@@ -59,6 +60,19 @@ class WalletScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (view.fx case final fx?)
+                RateCaption(
+                  fx: fx,
+                  rateId: SemanticsIds.walletRateText,
+                  staleId: SemanticsIds.walletRateStaleText,
+                  style: muted,
+                  align: TextAlign.start,
+                ),
+              if (view.totalLeavesOutForeign)
+                Semantics(
+                  identifier: SemanticsIds.walletTotalNoteText,
+                  child: Text(l10n.fxTotalPartial, style: muted),
+                ),
               Text(
                 [
                   l10n.walletsCount(wallets.length),

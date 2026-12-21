@@ -9,6 +9,7 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../activity/presentation/session_transactions.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
@@ -190,6 +191,22 @@ class _Hero extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (view.fx case final fx?)
+                    RateCaption(
+                      fx: fx,
+                      rateId: SemanticsIds.homeRateText,
+                      staleId: SemanticsIds.homeRateStaleText,
+                      style: small,
+                    ),
+                  if (view.totalLeavesOutForeign)
+                    Semantics(
+                      identifier: SemanticsIds.homeTotalNoteText,
+                      child: Text(
+                        l10n.fxTotalPartial,
+                        textAlign: TextAlign.center,
+                        style: small,
+                      ),
+                    ),
                   const SizedBox(height: 4),
                   if (free < 0)
                     Center(child: HomeChip(l10n.freeFundsShort(money(-free))))

@@ -1,5 +1,6 @@
 import 'package:simpul_api/simpul_api.dart';
 
+import '../../fx/data/fx_repository.dart';
 import '../../money_view/activity_record.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
@@ -9,8 +10,6 @@ import '../../money_view/money_view.dart';
 /// [cells] holds the cells of each Pocket, and of each Wallet without
 /// Pockets, by account id: the list endpoints carry none. [current] and
 /// [summary] fill Home's period figures; without them those stay unset.
-// shortcut: summary.foreignCurrencyExcluded is not shown, add a notice when
-// the FX mobile half lands (TKT-19).
 MoneyView moneyViewOf({
   required AccountList accounts,
   required EnvelopeList envelopes,
@@ -88,6 +87,16 @@ MoneyView moneyViewOf({
         (summary?.periodInflowMinor ?? 0) +
         (current?.projection.incomeDueMinor ?? 0),
     safePerDayMinor: current?.safeToSpendPerDayMinor,
+    fx: accounts.fx == null
+        ? null
+        : fxStampOf(
+            accounts.fx!.rate,
+            accounts.fx!.rateDate,
+            accounts.fx!.stale,
+          ),
+    convertedTotalMinor: accounts.grandTotal?.amountMinor,
+    foreignExcludedCount: summary?.excludedJournalCount ?? 0,
+    approximated: summary?.approximated ?? false,
   );
 }
 
@@ -138,8 +147,8 @@ BudgetView _budget(Envelope e, int balanceMinor, bool first) {
 /// two transfers are left out; so is a journal on an account [view] does
 /// not hold (archived). A Budget [view] no longer has keeps the row with
 /// the account only.
-// shortcut: ALLOCATION, ADJUSTMENT, FX_TRANSFER and corrections are not
-// rows yet, add them with the correction and allocation screens.
+// shortcut: ALLOCATION, ADJUSTMENT and corrections are not rows yet, add
+// them with the correction and allocation screens.
 List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
   final accounts = <String, ({Place place, String label, bool budgeted})>{
     for (final w in view.wallets)
@@ -183,6 +192,7 @@ List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
       JournalListItemTypeEnum.EXPENSE => ActivityKind.expense,
       JournalListItemTypeEnum.ENVELOPE_TRANSFER => ActivityKind.transferBudgets,
       JournalListItemTypeEnum.ACCOUNT_TRANSFER => ActivityKind.transferAccounts,
+      JournalListItemTypeEnum.FX_TRANSFER => ActivityKind.transferCurrencies,
       _ => null,
     };
     if (kind == null || j.reversedAt != null) continue;
@@ -195,7 +205,8 @@ List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
         (kind != ActivityKind.expense && to == null)) {
       continue;
     }
-    final posting = kind == ActivityKind.expense ? out! : into!;
+    final exchange = kind == ActivityKind.transferCurrencies;
+    final posting = kind == ActivityKind.expense || exchange ? out! : into!;
     records.add(
       ActivityRecord(
         kind: kind,
@@ -203,6 +214,8 @@ List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
         to: to,
         amountMinor: posting.amountMinor.abs(),
         currency: posting.currency.name,
+        amountInMinor: exchange ? into!.amountMinor : null,
+        currencyIn: exchange ? into!.currency.name : null,
         occurredAt: j.occurredAt,
         note: j.note,
       ),
