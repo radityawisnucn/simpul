@@ -1544,6 +1544,24 @@ abstract class AppLocalizations {
   /// **'{days} days ago'**
   String activityDaysAgo(int days);
 
+  /// No description provided for @activityAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get activityAll;
+
+  /// No description provided for @activityBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance {amount}'**
+  String activityBalance(String amount);
+
+  /// No description provided for @activityMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get activityMore;
+
   /// No description provided for @seeAll.
   ///
   /// In en, this message translates to:

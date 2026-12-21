@@ -863,6 +863,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get activityAll => 'All';
+
+  @override
+  String activityBalance(String amount) {
+    return 'Balance $amount';
+  }
+
+  @override
+  String get activityMore => 'Load more';
+
+  @override
   String get seeAll => 'See all';
 
   @override

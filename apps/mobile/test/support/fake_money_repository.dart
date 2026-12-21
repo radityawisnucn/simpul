@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
 /// One journal call as the screen sent it.
 typedef JournalCall = ({
@@ -42,7 +43,8 @@ class FakeMoneyRepository implements MoneyRepository {
   Future<HistoryPage> accountHistory(String accountId, {String? cursor}) async {
     historyAsked.add((accountId, cursor));
     if (historyError case final e?) throw e;
-    return history[cursor ?? ''] ?? (items: const [], nextCursor: null);
+    return history[cursor ?? ''] ??
+        (items: <JournalListItem>[], nextCursor: null);
   }
 
   @override

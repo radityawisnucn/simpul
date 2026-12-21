@@ -831,6 +831,17 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get activityAll => 'Semua';
+
+  @override
+  String activityBalance(String amount) {
+    return 'Saldo $amount';
+  }
+
+  @override
+  String get activityMore => 'Muat lebih banyak';
+
+  @override
   String get seeAll => 'Lihat semua';
 
   @override

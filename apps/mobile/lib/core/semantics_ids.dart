@@ -139,6 +139,11 @@ abstract final class SemanticsIds {
   static const navActivityTab = 'nav.activity.tab';
   static const navWealthTab = 'nav.wealth.tab';
 
+  // The Wallet filter ends in .<wallet id> or .all.
+  static const activityAccountItem = 'activity.account.item';
+  static const activityMoreButton = 'activity.more.button';
+  static const activityRetryButton = 'activity.retry.button';
+
   static const addBackButton = 'add.back.button';
   // Items end in .<value>, e.g. add.key.item.000.
   static const addKindItem = 'add.kind.item';
