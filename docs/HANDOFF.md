@@ -77,6 +77,24 @@ Branch `tkt-21-member-cards-mobile` (PR #34), dari `tkt-21-member-cards` (PR #33
 
 Menunggu keputusan owner: ADR-0024 (encoder QR: paket `qr`, tulis sendiri, atau buang QR) dan ADR-0025 (salinan offline PWA: IndexedDB dengan kunci tak-ekstrak, terima tanpa enkripsi, atau tanpa offline PWA; apakah drift tetap dipakai di Android). Belum bisa dilihat berjalan: layar di perangkat atau emulator Android sungguhan (kecerahan, Keystore), dan PWA.
 
+## MVP di HP (branch `mvp-phone-trial`, mulai 2026-12-22)
+
+Tujuan: app Flutter tersambung ke API yang sudah ada dan bisa dicoba di HP. Tanpa fitur backend baru; endpoint yang belum ada atau kontraknya beda berarti berhenti dan tanya owner. Klien Dart (`packages/api_client_dart`) sudah sinkron dengan `packages/contract/openapi.yaml` (keduanya terakhir berubah di commit `ec2bbb5`), jadi tidak perlu generate ulang. Status di bawah dari membaca kode, belum dari mencoba di HP.
+
+| # | Layar | Endpoint | Status sekarang | Yang dikerjakan |
+| --- | --- | --- | --- | --- |
+| 1 | Login/onboarding sampai Home | `/auth/login`, `/auth/register`, `/auth/demo`, `/onboarding/catalog`, `/onboarding/complete`, `/accounts`, `/envelopes` | Kode ada dan tersambung (PR #17, wizard setup lima langkah, redirect di `auth_redirect.dart`). Belum dicoba end to end di HP. | Jalankan stack lokal, arahkan app di HP ke API, perbaiki yang macet; cek state loading dan error di login, register, setup. |
+| 2 | Catat pemasukan dan pengeluaran | `POST /journals/income`, `POST /journals/expense` | Tersambung lewat `record_screen.dart` dan `journal_attempt.dart` (Idempotency-Key). Akun = Pocket atau Wallet, kategori = Budget (envelope). Belum diuji di HP. | Verifikasi alur, state kosong (belum ada Budget), error (INSUFFICIENT_FUNDS dan lainnya), sukses memuat ulang angka. |
+| 3 | Daftar transaksi dengan saldo berjalan | `GET /journals` (filter `accountId` menambah `runningBalanceMinor`) | Activity membaca halaman pertama `GET /journals` tanpa filter akun, dikelompokkan per hari. **Saldo berjalan belum ada**: `runningBalanceMinor` tidak dipakai di mobile. Tidak ada paging (`nextCursor`). | Pilih akun (Wallet atau Pocket) dan tampilkan saldo berjalan per baris; tambah muat halaman berikutnya; state loading, kosong, error. |
+| 4 | Saldo per Budget dan Pocket | `GET /accounts`, `GET /accounts/{id}`, `GET /envelopes`, `GET /budget/current` | Tersambung lewat `MoneyRepository.load()`; layar Wallet, detail Wallet (Pocket dan Budget) dan daftar Budget membaca dari sana. | Verifikasi angka di HP terhadap data server, state loading, kosong, error. |
+| 5 | Laporan: total masuk dan keluar bulan ini | `GET /reports/summary` (`periodInflowMinor`, `periodOutflowMinor`) | Hanya angka di Home (income dan spent); belum ada layar laporan sendiri. Catatan kontrak: periodenya **periode penghasilan saat ini**, bukan bulan kalender. | Layar laporan sederhana dari endpoint itu. Perlu keputusan owner kalau "bulan ini" harus bulan kalender (endpoint lain belum menjawabnya). |
+
+### Setelah MVP
+
+Hal di luar scope (FX, Wealth, splash, gambar kartu bank, animasi) yang ketemu selama pengerjaan dicatat di sini, tanpa dikerjakan.
+
+- PR #47 (TKT-19 mobile, FX) masih terbuka dan menyentuh `app_*.arb`, `semantics_ids.dart`, spec 16 dan 18; jalankan `make sync-main` kalau cabang MVP bersinggungan.
+
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
 | Tiket | Isi | Ukuran |
