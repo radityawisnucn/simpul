@@ -2,8 +2,10 @@
 # Merge origin/main into the current branch and regenerate the generated files instead of
 # resolving them by hand. Stops, with the merge still open, when a hand-written file conflicts.
 set -eu
-gen_re='(^|/)(api\.gen\.go|[a-z_]+\.sql\.go|api_client_dart/|SIMPUL-SPEC-v1\.0\.md)'
-gen_paths='apps/api/internal/httpapi/api.gen.go apps/api/internal/store packages/api_client_dart docs/SIMPUL-SPEC-v1.0.md'
+gen_re='(^|/)(api\.gen\.go|[a-z_]+\.sql\.go|api_client_dart/|SIMPUL-SPEC-v1\.0\.md|l10n/gen/)'
+gen_paths='apps/api/internal/httpapi/api.gen.go apps/api/internal/store packages/api_client_dart docs/SIMPUL-SPEC-v1.0.md apps/mobile/lib/l10n/gen'
+# Hand-written files where tickets add keys, ids or table rows side by side.
+additive_re='(app_[a-z]+\.arb|semantics_ids\.dart|spec\/16-[a-z-]+\.md)$'
 
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "Tracked changes in the working tree: commit them first." >&2; exit 1
@@ -23,6 +25,18 @@ generated=$(echo "$conflicts" | grep -E "$gen_re" || true)
 hand=$(echo "$conflicts" | grep -vE "$gen_re" | sed '/^$/d' || true)
 if [ -n "$generated" ]; then
   echo "$generated" | while IFS= read -r f; do git checkout --theirs -- "$f"; done
+fi
+additive=$(echo "$hand" | grep -E "$additive_re" || true)
+if [ -n "$additive" ]; then
+  # shellcheck disable=SC2086
+  resolved=$(python3 scripts/merge_disjoint.py $additive | tee /dev/stderr | sed -n 's/^resolved //p')
+  for f in $resolved; do git add -- "$f"; done
+  hand=$(echo "$hand" | grep -vxF "$resolved" | sed '/^$/d' || true)
+fi
+if echo "$conflicts" | grep -q 'l10n/'; then
+  # The generated localizations follow the ARB files, which are final by now.
+  command -v flutter >/dev/null || { echo "flutter not found: run 'flutter gen-l10n' in apps/mobile, then re-run." >&2; exit 1; }
+  (cd apps/mobile && flutter gen-l10n >/dev/null)
 fi
 make generate || { echo "make generate failed; the merge is still open." >&2; exit 1; }
 make spec || { echo "make spec failed; the merge is still open." >&2; exit 1; }

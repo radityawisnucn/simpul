@@ -56,7 +56,11 @@ One ticket per session; paste the ticket and the relevant spec parts, not the wh
 
 ### 17.4 Parallel branches (keep merges conflict-free)
 
-- Merge a branch with `make sync-main`: it merges `origin/main`, takes `main`'s generated files and regenerates them (`make generate`, `make spec`), and stops only on hand-written conflicts.
+- Merge a branch with `make sync-main`: it merges `origin/main`, takes `main`'s generated files and regenerates them (`make generate`, `make spec`, and `flutter gen-l10n` for `l10n/gen`), and stops only on hand-written conflicts.
+- Files that tickets only add to side by side are merged by `scripts/merge_disjoint.py` from inside `make sync-main`: `app_*.arb` keys, `semantics_ids.dart` ids and the ticket rows of spec 16. Both sides' changes are kept (yours first); a file where both sides changed the same line, or an existing ARB key, stays conflicted for a person. `make lint` tests the helper.
+- Run `make sync-main` before the first push of a PR and again as soon as another PR merges first. A PR that turns "conflicting" after a sibling merged is fixed by `make sync-main` and a push, not by hand-editing markers.
+- Merge sibling PRs one at a time, oldest first, and let the rest sync after each. Open a branch from `main`, not from a sibling, unless it needs the sibling's code; then say so in the PR and merge the base first.
+- In spec 16 change only the row of your own ticket, and add new ARB keys and ids as whole lines without reformatting their neighbours.
 - Do not edit the generated files by hand, and do not rewrite shared status lines (the HANDOFF header) in a ticket branch.
 - Wire a new service in `cmd/api/main.go` with one `deps.X = ...` assignment per line, in alphabetical order.
 - Decision ids and migration numbers are first come first served: before the first commit of a branch, read `origin/main` and the open PRs (`gh pr list`) for the highest `D-n` and `000NN_` in use and take the next free ones; record them in the PR description. If another branch lands first, renumber in the later branch. `make lint` runs `scripts/check-numbers.sh`, which fails on a duplicate `D-n` or migration number (the union merge of spec 18 would otherwise keep both silently).

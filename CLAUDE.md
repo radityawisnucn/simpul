@@ -41,6 +41,7 @@ UI follows the FigCraft mockups (ADR-0022, D-74): tokens from `docs/design/color
 - Branch `tkt-XX-name`, Conventional Commits, PR template with TKT/FR/TC ids. main → staging, tag → production.
 - TDD for business rules. Update `docs/spec` in the same PR when behaviour changes.
 - Owner reviews ledger, locking, idempotency, migrations and budget math line by line before merge.
+- Parallel branches: run `make sync-main` before the first push and again when a sibling PR merges first (spec 17.4); never hand-edit generated files or conflict markers it can resolve.
 
 ## Skills (mandatory when writing code)
 Call these through the Skill tool at the start of the matching work; do not skip them because a task looks small.
