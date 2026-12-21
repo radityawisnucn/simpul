@@ -105,6 +105,32 @@ void main() {
     expect(byId(_budget('e1')), findsNothing, reason: 'income');
   });
 
+  testWidgets('the amount follows the currency of the account', (tester) async {
+    const usd = WalletView(
+      id: 'usd1',
+      institutionCode: 'wise',
+      institutionName: 'Wise',
+      name: 'USD',
+      currency: 'USD',
+      budgeted: false,
+      balanceMinor: 0,
+      freeFundsMinor: 0,
+    );
+    final repo = FakeBillsRepository();
+    await _form(
+      tester,
+      repo,
+      view: serverView.copyWith(wallets: [...serverView.wallets, usd]),
+    );
+    await _tap(tester, _wallet('usd1'));
+    await enter(tester, SemanticsIds.billFormNameInput, 'Netflix');
+    await enter(tester, SemanticsIds.billFormAmountInput, '3.5');
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    expect(repo.created!.amountMinor, 350);
+    expect(repo.created!.currency, 'USD');
+  });
+
   testWidgets('the limit message shows and the form stays', (tester) async {
     final repo = FakeBillsRepository()
       ..writeError = problemError(409, 'LIMIT_REACHED');

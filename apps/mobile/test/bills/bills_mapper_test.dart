@@ -49,6 +49,8 @@ void main() {
     expect(income.cycle, BillCycle.weekly);
     expect(paused.active, isFalse);
     expect(foreign.monthlyEquivalentMinor, isNull);
+    expect(foreign.currency, 'USD');
+    expect(income.currency, 'IDR');
   });
 
   test('every cycle maps', () {

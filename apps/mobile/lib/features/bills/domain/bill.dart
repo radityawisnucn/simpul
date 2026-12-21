@@ -17,6 +17,7 @@ class Bill {
     this.active = true,
     this.monthlyEquivalentMinor,
     this.lastSettledAt,
+    this.currency = 'IDR',
   });
 
   final String id;
@@ -40,6 +41,9 @@ class Bill {
   final int? monthlyEquivalentMinor;
   final DateTime? lastSettledAt;
 
+  /// The currency of the account the item moves money in.
+  final String currency;
+
   /// The due date one cycle after [nextDue].
   DateTime nextAfter() => advanceDue(nextDue, cycle, anchorDay ?? nextDue.day);
 
@@ -56,6 +60,7 @@ class Bill {
     active: active ?? this.active,
     monthlyEquivalentMinor: monthlyEquivalentMinor,
     lastSettledAt: lastSettledAt,
+    currency: currency,
   );
 }
 
@@ -69,6 +74,7 @@ class BillInput {
     this.budgetId,
     required this.cycle,
     required this.anchorDate,
+    this.currency = 'IDR',
   });
 
   final BillKind kind;
@@ -78,6 +84,10 @@ class BillInput {
   final String? budgetId;
   final BillCycle cycle;
   final DateTime anchorDate;
+
+  /// The account's currency; the server takes it from the account, the
+  /// in-memory sample from here.
+  final String currency;
 }
 
 /// The items and what the active expenses cost a month (BR-34).
@@ -87,6 +97,7 @@ class BillList {
     required this.monthlyTotalMinor,
     this.excludesForeign = false,
     this.paid = const [],
+    this.currency = 'IDR',
   });
 
   final List<Bill> bills;
@@ -97,6 +108,9 @@ class BillList {
 
   /// An item in another currency is not in [monthlyTotalMinor].
   final bool excludesForeign;
+
+  /// The base currency of [monthlyTotalMinor] and [paid].
+  final String currency;
 }
 
 /// One cycle after [due]. [anchorDay] is the day month-based cycles return to
@@ -168,11 +182,12 @@ BillGroups groupBills(List<Bill> bills, DateTime today) {
   );
 }
 
-/// Expenses still to pay this month, overdue ones included.
-int unpaidThisMonth(List<Bill> bills, DateTime today) => bills
+/// Expenses in [currency] still to pay this month, overdue ones included.
+int unpaidThisMonth(List<Bill> bills, DateTime today, String currency) => bills
     .where(
       (b) =>
           b.active &&
+          b.currency == currency &&
           b.kind == BillKind.expense &&
           (b.nextDue.isBefore(today) ||
               (b.nextDue.year == today.year && b.nextDue.month == today.month)),

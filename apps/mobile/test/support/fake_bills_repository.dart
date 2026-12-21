@@ -61,6 +61,7 @@ class FakeBillsRepository implements BillsRepository {
       nextDue: input.anchorDate,
       accountId: input.accountId,
       budgetId: input.budgetId,
+      currency: input.currency,
     );
     bills.add(made);
     return made;

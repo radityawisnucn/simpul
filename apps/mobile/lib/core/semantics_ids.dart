@@ -155,7 +155,7 @@ abstract final class SemanticsIds {
   static const addSaveButton = 'add.save.button';
 
   static const homeAllTransactionsButton = 'home.allTransactions.button';
-  static const homeBillsCard = 'home.bills.card';
+  static const homeBillsCard = 'home.billsDue.item';
   // Ends in .<bill id>.
   static const homeBillsItem = 'home.bills.item';
   static const homeBillsAllButton = 'home.billsAll.button';
@@ -186,9 +186,9 @@ abstract final class SemanticsIds {
   static const billsMonthlyText = 'bills.monthly.text';
   // Ends in .<bill id>.
   static const billsMoreButton = 'bills.more.button';
-  static const billsPauseAction = 'bills.pause.action';
-  static const billsResumeAction = 'bills.resume.action';
-  static const billsDeleteAction = 'bills.delete.action';
+  static const billsPauseAction = 'bills.pause.item';
+  static const billsResumeAction = 'bills.resume.item';
+  static const billsDeleteAction = 'bills.delete.item';
   static const billsDeleteConfirmButton = 'bills.deleteConfirm.button';
   static const billsDeleteCancelButton = 'bills.deleteCancel.button';
   static const billsMonthlyNoteText = 'bills.monthlyNote.text';

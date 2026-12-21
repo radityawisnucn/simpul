@@ -8,7 +8,6 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../bills/domain/bill.dart';
 import '../../bills/presentation/bills_controller.dart';
 import '../../bills/presentation/bills_screen.dart';
-import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import 'home_blocks.dart';
 
@@ -39,7 +38,6 @@ class BillsDueCard extends ConsumerWidget {
       today,
     );
     if (due.isEmpty) return const SizedBox.shrink();
-    final currency = ref.watch(moneyViewProvider.select((v) => v.currency));
 
     return Semantics(
       container: true,
@@ -56,7 +54,7 @@ class BillsDueCard extends ConsumerWidget {
                 child: Semantics(
                   header: true,
                   child: Text(
-                    l10n.homeBillsDue,
+                    l10n.homeBillsDue(_horizonDays),
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
@@ -84,7 +82,7 @@ class BillsDueCard extends ConsumerWidget {
                       color: tileColor(context, i),
                       amount: formatMoney(
                         b.amountMinor,
-                        currency,
+                        b.currency,
                         l10n.localeName,
                       ),
                       children: [

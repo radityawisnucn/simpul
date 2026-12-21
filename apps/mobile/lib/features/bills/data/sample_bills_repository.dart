@@ -40,6 +40,7 @@ class SampleBillsRepository implements BillsRepository {
       accountId: i.accountId,
       budgetId: i.budgetId,
       monthlyEquivalentMinor: _monthly(i.amountMinor, i.cycle),
+      currency: i.currency,
     );
     _bills.add(made);
     return made;

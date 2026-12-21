@@ -45,12 +45,15 @@ class ApiBillsRepository implements BillsRepository {
       bills: bills,
       monthlyTotalMinor: data.monthlyTotalMinor,
       excludesForeign: data.monthlyTotalExcludesForeign,
+      currency: data.currency.name,
       // shortcut: the server keeps no payment list here; the last settle of
       // each expense counts at the item's amount, once. Read the journals
       // when Reports show what was paid.
       paid: [
         for (final b in bills)
-          if (b.kind == BillKind.expense && b.lastSettledAt != null)
+          if (b.kind == BillKind.expense &&
+              b.currency == data.currency.name &&
+              b.lastSettledAt != null)
             (amountMinor: b.amountMinor, on: b.lastSettledAt!.toLocal()),
       ],
     );

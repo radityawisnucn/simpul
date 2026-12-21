@@ -1671,5 +1671,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Yang sudah tercatat tetap ada di Aktivitas. Tagihan ini tidak akan muncul lagi.';
 
   @override
-  String get homeBillsDue => 'Tagihan 7 hari ke depan';
+  String homeBillsDue(int days) {
+    return 'Tagihan $days hari ke depan';
+  }
 }

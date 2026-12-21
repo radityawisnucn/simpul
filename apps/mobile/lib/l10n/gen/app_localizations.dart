@@ -3047,8 +3047,8 @@ abstract class AppLocalizations {
   /// No description provided for @homeBillsDue.
   ///
   /// In en, this message translates to:
-  /// **'Bills due in 7 days'**
-  String get homeBillsDue;
+  /// **'Bills due in {days} days'**
+  String homeBillsDue(int days);
 }
 
 class _AppLocalizationsDelegate

@@ -40,8 +40,11 @@ class BillsScreen extends ConsumerWidget {
     final currency = ref.watch(moneyViewProvider).currency;
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
+    // An item is in the currency of its account, not always the base one.
+    String billMoney(Bill b) =>
+        formatMoney(b.amountMinor, b.currency, l10n.localeName);
 
-    final unpaid = unpaidThisMonth(state.bills, today);
+    final unpaid = unpaidThisMonth(state.bills, today, currency);
     final groups = groupBills(state.bills, today);
 
     Widget section(String title, List<Bill> bills) {
@@ -91,8 +94,8 @@ class BillsScreen extends ConsumerWidget {
                           ),
                           Text(
                             b.kind == BillKind.income
-                                ? '+${money(b.amountMinor)}'
-                                : money(b.amountMinor),
+                                ? '+${billMoney(b)}'
+                                : billMoney(b),
                             style: theme.textTheme.titleMedium,
                           ),
                           Semantics(
@@ -224,7 +227,7 @@ class BillsScreen extends ConsumerWidget {
     DateTime today,
   ) async {
     final controller = ref.read(billsProvider.notifier);
-    final paid = await showMarkPaidSheet(context, bill, currency, today);
+    final paid = await showMarkPaidSheet(context, bill, bill.currency, today);
     if (paid == null || !context.mounted) return;
     await _run(
       context,

@@ -1721,5 +1721,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'What it already recorded stays in Activity. This bill will not come back.';
 
   @override
-  String get homeBillsDue => 'Bills due in 7 days';
+  String homeBillsDue(int days) {
+    return 'Bills due in $days days';
+  }
 }

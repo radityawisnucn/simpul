@@ -18,9 +18,13 @@ class BillsState {
     this.monthlyTotalMinor = 0,
     this.excludesForeign = false,
     this.paid = const [],
+    this.currency = 'IDR',
   });
 
   final List<Bill> bills;
+
+  /// The base currency of the total and of what was paid.
+  final String currency;
 
   /// What the active expenses cost a month (FR-REC-02).
   final int monthlyTotalMinor;
@@ -28,6 +32,17 @@ class BillsState {
 
   /// Every expense settled, with the day it was paid.
   final List<({int amountMinor, DateTime on})> paid;
+
+  BillsState copyWith({
+    List<Bill>? bills,
+    List<({int amountMinor, DateTime on})>? paid,
+  }) => BillsState(
+    bills: bills ?? this.bills,
+    monthlyTotalMinor: monthlyTotalMinor,
+    excludesForeign: excludesForeign,
+    paid: paid ?? this.paid,
+    currency: currency,
+  );
 
   /// What was paid in the calendar month of [today].
   int paidInMonth(DateTime today) => paid
@@ -84,16 +99,23 @@ class BillsController extends AsyncNotifier<BillsState> {
     monthlyTotalMinor: list.monthlyTotalMinor,
     excludesForeign: list.excludesForeign,
     paid: list.paid,
+    currency: list.currency,
   );
 
   Future<void> _reload() async =>
       state = AsyncData(_stateOf(await _repo.list()));
 
-  /// Runs [call], then reads the list again. A failure that says the item
-  /// changed reloads before it is rethrown.
-  Future<void> _write(Future<void> Function() call) async {
+  /// Runs [call], then reads the list again. When that read fails the write
+  /// still worked: [local] applies it to the list on screen, so nothing asks
+  /// the user to repeat it. A failure that says the item changed reloads
+  /// before it is rethrown.
+  Future<void> _write<T>(
+    Future<T> Function() call,
+    BillsState Function(BillsState state, T result) local,
+  ) async {
+    final T result;
     try {
-      await call();
+      result = await call();
     } catch (e) {
       if (_gone.contains(problemCode(e))) {
         try {
@@ -104,15 +126,35 @@ class BillsController extends AsyncNotifier<BillsState> {
       }
       rethrow;
     }
-    await _reload();
+    try {
+      await _reload();
+    } catch (_) {
+      final now = state.value;
+      if (now != null) state = AsyncData(local(now, result));
+    }
   }
 
-  Future<void> create(BillInput input) => _write(() => _repo.create(input));
+  Future<void> create(BillInput input) => _write(
+    () => _repo.create(input),
+    (s, made) => s.copyWith(bills: [...s.bills, made]),
+  );
 
-  Future<void> setActive(Bill bill, bool active) =>
-      _write(() => _repo.setActive(bill.id, active));
+  Future<void> setActive(Bill bill, bool active) => _write(
+    () => _repo.setActive(bill.id, active),
+    (s, changed) => s.copyWith(
+      bills: [for (final b in s.bills) b.id == changed.id ? changed : b],
+    ),
+  );
 
-  Future<void> remove(Bill bill) => _write(() => _repo.delete(bill.id));
+  Future<void> remove(Bill bill) => _write(
+    () => _repo.delete(bill.id),
+    (s, _) => s.copyWith(
+      bills: [
+        for (final b in s.bills)
+          if (b.id != bill.id) b,
+      ],
+    ),
+  );
 
   /// Settles [bill] for [amountMinor] on [on] and moves it one cycle on
   /// (FR-REC-03).
@@ -122,15 +164,28 @@ class BillsController extends AsyncNotifier<BillsState> {
       asked,
       () => (key: newIdempotencyKey(), at: _instant(on)),
     );
-    return _write(() async {
-      await _repo.settle(
-        bill.id,
-        amountMinor: amountMinor,
-        occurredAt: attempt.at,
-        idempotencyKey: attempt.key,
-      );
-      _attempts.remove(asked);
-    });
+    return _write(
+      () async {
+        await _repo.settle(
+          bill.id,
+          amountMinor: amountMinor,
+          occurredAt: attempt.at,
+          idempotencyKey: attempt.key,
+        );
+        _attempts.remove(asked);
+      },
+      (s, _) => s.copyWith(
+        bills: [
+          for (final b in s.bills)
+            b.id == bill.id ? b.copyWith(nextDue: b.nextAfter()) : b,
+        ],
+        paid: [
+          ...s.paid,
+          if (bill.kind == BillKind.expense && bill.currency == s.currency)
+            (amountMinor: amountMinor, on: on),
+        ],
+      ),
+    );
   }
 
   /// Today is now; another day is noon of that day, away from the day's

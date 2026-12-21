@@ -156,6 +156,31 @@ void main() {
     expect(find.text('Dijeda'), findsOneWidget);
   });
 
+  testWidgets('an item in another currency is shown and settled in it', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(
+      bills: [
+        Bill(
+          id: 'netflix',
+          name: 'netflix',
+          kind: BillKind.expense,
+          amountMinor: 350,
+          cycle: BillCycle.monthly,
+          nextDue: DateTime(2026, 12, 9),
+          currency: 'USD',
+        ),
+      ],
+    );
+    await _open(tester, repo);
+
+    expect(find.text('US\$3,50'), findsOneWidget);
+    await _tap(tester, _row('netflix'));
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(repo.calls.single.amountMinor, 350);
+  });
+
   testWidgets('a retry after a timeout keeps the key', (tester) async {
     final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
     await _open(tester, repo);

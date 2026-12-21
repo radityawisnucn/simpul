@@ -94,6 +94,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
               budgetId: budgets.any((b) => b.key == _budget) ? _budget : null,
               cycle: _cycle,
               anchorDate: _start ?? today,
+              currency: account.currency,
             ),
           );
       if (mounted) _close();
@@ -119,11 +120,13 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     final view = ref.watch(moneyViewProvider);
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
     final start = _start ?? today;
-    final shown = parseMoney(_amount.text, view.currency) ?? 0;
     final accounts = accountsOf(view);
     final account =
         accounts.where((a) => _keyOf(a) == _account).firstOrNull ??
         accounts.firstOrNull;
+    // The amount is in the currency of the account it moves in.
+    final currency = account?.currency ?? view.currency;
+    final shown = parseMoney(_amount.text, currency) ?? 0;
     // Only an expense is taken from a Budget (FR-REC-01).
     final budgets =
         account == null || _kind == BillKind.income || !account.budgeted
@@ -159,7 +162,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           child: FilledButton(
             onPressed: _sending
                 ? null
-                : () => _save(l10n, view.currency, today, account),
+                : () => _save(l10n, currency, today, account),
             child: Text(_sending ? l10n.reviewSaving : l10n.billsSaveBill),
           ),
         ),
@@ -168,7 +171,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            formatMoney(shown, view.currency, l10n.localeName),
+            formatMoney(shown, currency, l10n.localeName),
             style: theme.textTheme.headlineLarge,
           ),
         ),

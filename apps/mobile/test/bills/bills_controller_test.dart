@@ -157,4 +157,54 @@ void main() {
       expect(container.read(billsProvider).value!.bills, isEmpty);
     },
   );
+
+  group('when the list cannot be read again after a write that worked', () {
+    Future<(FakeBillsRepository, ProviderContainer, BillsController)> ready(
+      List<Bill> bills,
+    ) async {
+      final repo = FakeBillsRepository(bills: bills);
+      final container = _container(repo);
+      await container.read(billsProvider.future);
+      repo.listError = Exception('offline');
+      return (repo, container, container.read(billsProvider.notifier));
+    }
+
+    test('a settle is not an error and the bill moves on', () async {
+      final (_, container, c) = await ready([_bill('b1')]);
+
+      await c.settle(_bill('b1'), 100000, _on);
+
+      final state = container.read(billsProvider).value!;
+      expect(state.bills.single.nextDue, DateTime(2027, 1, 20));
+      expect(state.paidInMonth(_on), 100000);
+    });
+
+    test('a created item is kept', () async {
+      final (_, container, c) = await ready([]);
+
+      await c.create(
+        BillInput(
+          kind: BillKind.expense,
+          name: 'Gym',
+          amountMinor: 200000,
+          accountId: 'a1',
+          cycle: BillCycle.monthly,
+          anchorDate: DateTime(2026, 12, 28),
+        ),
+      );
+
+      expect(container.read(billsProvider).value!.bills.single.name, 'Gym');
+    });
+
+    test('a pause and a delete are kept', () async {
+      final (_, container, c) = await ready([_bill('b1'), _bill('b2')]);
+
+      await c.setActive(_bill('b1'), false);
+      await c.remove(_bill('b2'));
+
+      final bills = container.read(billsProvider).value!.bills;
+      expect(bills.map((b) => b.id), ['b1']);
+      expect(bills.single.active, isFalse);
+    });
+  });
 }
