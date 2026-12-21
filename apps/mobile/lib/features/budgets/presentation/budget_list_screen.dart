@@ -11,6 +11,7 @@ import '../../money_view/envelopes.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/wallets_screen.dart' show DashedButton;
 
 /// S41: every Budget with what it has left.
 class BudgetListScreen extends ConsumerWidget {
@@ -30,48 +31,54 @@ class BudgetListScreen extends ConsumerWidget {
       title: l10n.envelopeListTitle,
       backId: SemanticsIds.budgetsBackButton,
       onBack: () => context.go('/home'),
-      children: envelopes.isEmpty
-          ? [Text(l10n.envelopeListEmpty)]
-          : [
-              Text(l10n.budgetsTotal, style: theme.textTheme.bodySmall),
-              Semantics(
-                identifier: SemanticsIds.budgetsTotalText,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    money(
-                      envelopes.fold(0, (sum, e) => sum + e.remainingMinor),
+      children: [
+        if (envelopes.isEmpty)
+          Text(l10n.envelopeListEmpty)
+        else ...[
+          Text(l10n.budgetsTotal, style: theme.textTheme.bodySmall),
+          Semantics(
+            identifier: SemanticsIds.budgetsTotalText,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                money(envelopes.fold(0, (sum, e) => sum + e.remainingMinor)),
+                style: theme.textTheme.headlineLarge,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          RowCard(
+            children: [
+              for (final e in envelopes)
+                Semantics(
+                  identifier: '${SemanticsIds.budgetsItem}.${e.key}',
+                  button: true,
+                  child: InkWell(
+                    onTap: () =>
+                        context.go('/budgets/${Uri.encodeComponent(e.key)}'),
+                    child: BudgetRow(
+                      BudgetView(
+                        name: e.name,
+                        remainingMinor: e.remainingMinor,
+                        limitMinor: e.limitMinor,
+                        target: e.target,
+                      ),
+                      money,
                     ),
-                    style: theme.textTheme.headlineLarge,
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              RowCard(
-                children: [
-                  for (final e in envelopes)
-                    Semantics(
-                      identifier: '${SemanticsIds.budgetsItem}.${e.key}',
-                      button: true,
-                      child: InkWell(
-                        onTap: () => context.go(
-                          '/budgets/${Uri.encodeComponent(e.key)}',
-                        ),
-                        child: BudgetRow(
-                          BudgetView(
-                            name: e.name,
-                            remainingMinor: e.remainingMinor,
-                            limitMinor: e.limitMinor,
-                            target: e.target,
-                          ),
-                          money,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
             ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        DashedButton(
+          id: SemanticsIds.budgetsNewTargetButton,
+          label: l10n.budgetsNewTarget,
+          height: 52,
+          onPressed: () => context.push('/targets/new'),
+        ),
+      ],
     );
   }
 }

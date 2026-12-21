@@ -1742,4 +1742,50 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get allocateErrorInvalid =>
       'Ada jumlah yang tidak valid. Isi angka saja, paling besar Rp 999.999.999.999.';
+
+  @override
+  String get budgetsNewTarget => 'Target baru';
+
+  @override
+  String get targetFormTitle => 'Target baru';
+
+  @override
+  String get targetAmount => 'Jumlah target';
+
+  @override
+  String get targetDate => 'Tanggal target';
+
+  @override
+  String get targetDatePick => 'Pilih tanggal';
+
+  @override
+  String get targetWallet => 'Simpan di';
+
+  @override
+  String get targetFirst => 'Sisihkan sekarang';
+
+  @override
+  String get targetSave => 'Simpan target';
+
+  @override
+  String targetSaved(String name) {
+    return '$name dibuat';
+  }
+
+  @override
+  String get targetNoAccount => 'Target butuh Wallet dengan Budget.';
+
+  @override
+  String get targetErrorName => 'Beri nama 1 sampai 40 huruf.';
+
+  @override
+  String targetErrorTarget(String max) {
+    return 'Isi target paling banyak $max.';
+  }
+
+  @override
+  String get targetErrorDate => 'Pilih tanggal setelah hari ini.';
+
+  @override
+  String get targetErrorAmount => 'Isi jumlah yang disisihkan.';
 }

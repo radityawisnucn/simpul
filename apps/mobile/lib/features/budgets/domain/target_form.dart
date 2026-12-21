@@ -1,0 +1,53 @@
+import '../../setup/domain/money.dart';
+import '../../setup/domain/setup_draft.dart' show maxNameLength;
+
+enum TargetError { name, nameTaken, target, date, account, amount, over }
+
+/// "Target baru": a savings Budget and the first money set aside for it.
+class TargetForm {
+  const TargetForm({
+    required this.name,
+    required this.targetMinor,
+    required this.targetDate,
+    required this.accountKey,
+    required this.amountMinor,
+  });
+
+  final String name;
+  final int? targetMinor;
+  final DateTime? targetDate;
+
+  /// The Pocket id, or the Wallet id when it has no Pockets.
+  final String? accountKey;
+  final int? amountMinor;
+
+  /// Value-equal while the form is: one attempt, one key.
+  Object get request =>
+      (name.trim(), targetMinor, targetDate, accountKey, amountMinor);
+
+  /// What is wrong, in the order the form is read. [takenNames] are the
+  /// names of the active Budgets and of Free Funds.
+  Set<TargetError> validate({
+    required DateTime today,
+    required int freeFundsMinor,
+    required Set<String> takenNames,
+  }) {
+    final trimmed = name.trim();
+    final date = targetDate;
+    final target = targetMinor;
+    final amount = amountMinor;
+    return {
+      if (trimmed.isEmpty || trimmed.length > maxNameLength) TargetError.name,
+      if (takenNames.any((n) => n.toLowerCase() == trimmed.toLowerCase()))
+        TargetError.nameTaken,
+      if (target == null || target <= 0 || target > maxAmountMinor)
+        TargetError.target,
+      if (date == null || !date.isAfter(today)) TargetError.date,
+      if (accountKey == null) TargetError.account,
+      if (amount == null || amount <= 0)
+        TargetError.amount
+      else if (amount > freeFundsMinor)
+        TargetError.over,
+    };
+  }
+}

@@ -3157,6 +3157,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One amount is not valid. Type digits only, up to Rp 999,999,999,999.'**
   String get allocateErrorInvalid;
+
+  /// No description provided for @budgetsNewTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'New target'**
+  String get budgetsNewTarget;
+
+  /// No description provided for @targetFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New target'**
+  String get targetFormTitle;
+
+  /// No description provided for @targetAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Target amount'**
+  String get targetAmount;
+
+  /// No description provided for @targetDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Target date'**
+  String get targetDate;
+
+  /// No description provided for @targetDatePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get targetDatePick;
+
+  /// No description provided for @targetWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it in'**
+  String get targetWallet;
+
+  /// No description provided for @targetFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Set aside now'**
+  String get targetFirst;
+
+  /// No description provided for @targetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save target'**
+  String get targetSave;
+
+  /// No description provided for @targetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} created'**
+  String targetSaved(String name);
+
+  /// No description provided for @targetNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'A target needs a Wallet with Budgets.'**
+  String get targetNoAccount;
+
+  /// No description provided for @targetErrorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name of 1 to 40 characters.'**
+  String get targetErrorName;
+
+  /// No description provided for @targetErrorTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a target of at most {max}.'**
+  String targetErrorTarget(String max);
+
+  /// No description provided for @targetErrorDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date after today.'**
+  String get targetErrorDate;
+
+  /// No description provided for @targetErrorAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much to set aside.'**
+  String get targetErrorAmount;
 }
 
 class _AppLocalizationsDelegate

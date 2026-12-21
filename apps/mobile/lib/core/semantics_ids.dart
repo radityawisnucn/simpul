@@ -185,6 +185,17 @@ abstract final class SemanticsIds {
   // Items end in .<budget key>: the server id, the name only in the sample.
   static const budgetsItem = 'budgets.budget.item';
   static const budgetDetailBackButton = 'budgetDetail.back.button';
+  static const budgetsNewTargetButton = 'budgets.newTarget.button';
+  static const targetBackButton = 'target.back.button';
+  static const targetNameInput = 'target.name.input';
+  static const targetAmountInput = 'target.amount.input';
+  static const targetDateButton = 'target.date.button';
+  // Items end in .<account key>: the Pocket id, or the Wallet id.
+  static const targetAccountItem = 'target.account.item';
+  static const targetFirstInput = 'target.first.input';
+  static const targetSaveButton = 'target.save.button';
+  static const targetErrorText = 'target.error.text';
+  static const targetEmptyText = 'target.empty.text';
 
   static const tabsLoadRetryButton = 'tabs.loadRetry.button';
   static const tabsBannerRetryButton = 'tabs.bannerRetry.button';

@@ -1797,4 +1797,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get allocateErrorInvalid =>
       'One amount is not valid. Type digits only, up to Rp 999,999,999,999.';
+
+  @override
+  String get budgetsNewTarget => 'New target';
+
+  @override
+  String get targetFormTitle => 'New target';
+
+  @override
+  String get targetAmount => 'Target amount';
+
+  @override
+  String get targetDate => 'Target date';
+
+  @override
+  String get targetDatePick => 'Pick a date';
+
+  @override
+  String get targetWallet => 'Keep it in';
+
+  @override
+  String get targetFirst => 'Set aside now';
+
+  @override
+  String get targetSave => 'Save target';
+
+  @override
+  String targetSaved(String name) {
+    return '$name created';
+  }
+
+  @override
+  String get targetNoAccount => 'A target needs a Wallet with Budgets.';
+
+  @override
+  String get targetErrorName => 'Give it a name of 1 to 40 characters.';
+
+  @override
+  String targetErrorTarget(String max) {
+    return 'Enter a target of at most $max.';
+  }
+
+  @override
+  String get targetErrorDate => 'Pick a date after today.';
+
+  @override
+  String get targetErrorAmount => 'Enter how much to set aside.';
 }

@@ -1,0 +1,327 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/design/choice_row.dart';
+import '../../../core/design/row_card.dart';
+import '../../../core/design/simpul_field.dart';
+import '../../../core/design/simpul_page.dart';
+import '../../../core/semantics_ids.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../../allocate/domain/allocation.dart';
+import '../../money_view/envelopes.dart';
+import '../../money_view/journal.dart';
+import '../../money_view/money_view.dart';
+import '../../money_view/money_view_provider.dart';
+import '../../record/presentation/accounts.dart';
+import '../../record/presentation/journal_attempt.dart';
+import '../../setup/domain/money.dart';
+import '../domain/target_form.dart';
+
+String _keyOf(Account a) => a.pocket ?? a.walletId;
+
+/// "Target baru": a savings Budget with its target and date, funded with a
+/// first amount from the Free Funds of one Wallet (ADR-0018, FR-ENV-02).
+class TargetFormScreen extends ConsumerStatefulWidget {
+  const TargetFormScreen({super.key});
+
+  @override
+  ConsumerState<TargetFormScreen> createState() => _TargetFormScreenState();
+}
+
+class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
+    with JournalAttempt<TargetFormScreen> {
+  final _name = TextEditingController();
+  final _target = TextEditingController();
+  final _first = TextEditingController();
+  DateTime? _date;
+  String? _account;
+  var _errors = <TargetError>{};
+
+  /// The Budget a failed attempt already made: the retry funds it instead of
+  /// making a second one.
+  ({Object request, String id})? _created;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _target.dispose();
+    _first.dispose();
+    super.dispose();
+  }
+
+  void _close() => context.canPop() ? context.pop() : context.go('/budgets');
+
+  Future<void> _pickDate(DateTime today) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date ?? today.add(const Duration(days: 1)),
+      firstDate: today.add(const Duration(days: 1)),
+      lastDate: DateTime(today.year + 30),
+    );
+    if (picked != null) {
+      setState(() {
+        _date = picked;
+        _errors = {};
+      });
+    }
+  }
+
+  Future<void> _save(
+    Account account,
+    String currency,
+    DateTime today,
+    Set<String> taken, {
+    required bool server,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final form = TargetForm(
+      name: _name.text,
+      targetMinor: parseMoney(_target.text, currency),
+      targetDate: _date,
+      accountKey: _keyOf(account),
+      amountMinor: parseMoney(_first.text, currency),
+    );
+    final errors = form.validate(
+      today: today,
+      freeFundsMinor: account.freeFundsMinor,
+      takenNames: taken,
+    );
+    if (errors.isNotEmpty) {
+      setState(() => _errors = errors);
+      return;
+    }
+    final name = form.name.trim();
+    final (target, date, amount) = (
+      form.targetMinor!,
+      form.targetDate!,
+      form.amountMinor!,
+    );
+    if (server) {
+      final outcome = await post(form.request, null, (repo, key, at) async {
+        final made = _created;
+        final id = made != null && made.request == form.request
+            ? made.id
+            : await repo.createTarget(
+                name: name,
+                targetMinor: target,
+                targetDate: date,
+              );
+        _created = (request: form.request, id: id);
+        return repo.allocate(
+          accountId: _keyOf(account),
+          lines: [BudgetShare(budgetId: id, amountMinor: amount)],
+          idempotencyKey: key,
+          occurredAt: at,
+        );
+      });
+      if (outcome == null) return;
+      _created = null;
+    } else {
+      // The sample and a draft keep their money in memory.
+      ref
+          .read(journalProvider.notifier)
+          .add(
+            Entry(
+              from: (
+                walletId: account.walletId,
+                pocket: account.pocket,
+                budget: null,
+              ),
+              to: (
+                walletId: account.walletId,
+                pocket: account.pocket,
+                budget: name,
+              ),
+              amountMinor: amount,
+              title: l10n.transferTitle(l10n.freeFunds, name),
+              detail: l10n.transferNotSpent,
+              opens: BudgetView(
+                name: name,
+                remainingMinor: 0,
+                limitMinor: target,
+                target: true,
+                targetDate: date,
+              ),
+            ),
+          );
+    }
+    if (mounted) _close();
+    messenger.showSnackBar(SnackBar(content: Text(l10n.targetSaved(name))));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final view = ref.watch(moneyViewProvider);
+    final server = serverMode;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final accounts = [
+      for (final a in accountsOf(view))
+        if (a.budgeted && a.currency == view.currency) a,
+    ];
+
+    Widget page(List<Widget> children, [List<Widget> actions = const []]) =>
+        SimpulPage(
+          compact: true,
+          title: l10n.targetFormTitle,
+          backId: SemanticsIds.targetBackButton,
+          onBack: _close,
+          actions: actions,
+          children: children,
+        );
+
+    if (accounts.isEmpty) {
+      return page([
+        Semantics(
+          identifier: SemanticsIds.targetEmptyText,
+          child: Text(l10n.targetNoAccount),
+        ),
+      ]);
+    }
+
+    final account =
+        accounts.where((a) => _keyOf(a) == _account).firstOrNull ??
+        ([
+          ...accounts,
+        ]..sort((a, b) => b.freeFundsMinor.compareTo(a.freeFundsMinor))).first;
+    final currency = view.currency;
+    String money(int minor) => formatMoney(minor, currency, l10n.localeName);
+    final taken = {
+      ...[for (final e in envelopesOf(view)) e.name],
+      l10n.freeFunds,
+      'Dana Bebas',
+    };
+    final form = TargetForm(
+      name: _name.text,
+      targetMinor: parseMoney(_target.text, currency),
+      targetDate: _date,
+      accountKey: _keyOf(account),
+      amountMinor: parseMoney(_first.text, currency),
+    );
+    final message = _errors.isEmpty
+        ? null
+        : switch (_errors.first) {
+            TargetError.name => l10n.targetErrorName,
+            TargetError.nameTaken => l10n.budgetNameTaken,
+            TargetError.target => l10n.targetErrorTarget(money(maxAmountMinor)),
+            TargetError.date => l10n.targetErrorDate,
+            TargetError.account => l10n.targetNoAccount,
+            TargetError.amount => l10n.targetErrorAmount,
+            TargetError.over => l10n.budgetOverFree(
+              money(account.freeFundsMinor),
+            ),
+          };
+    void edited() => setState(() => _errors = {});
+
+    return page(
+      [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            Semantics(
+              identifier: SemanticsIds.targetNameInput,
+              child: SimpulField(
+                label: l10n.budgetName,
+                controller: _name,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => edited(),
+              ),
+            ),
+            Semantics(
+              identifier: SemanticsIds.targetAmountInput,
+              child: SimpulField(
+                label: l10n.targetAmount,
+                controller: _target,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => edited(),
+              ),
+            ),
+            RowCard(
+              children: [
+                NavRow(
+                  id: SemanticsIds.targetDateButton,
+                  label: l10n.targetDate,
+                  value: _date == null
+                      ? l10n.targetDatePick
+                      : DateFormat.yMMMMd(l10n.localeName).format(_date!),
+                  onTap: () => _pickDate(today),
+                ),
+              ],
+            ),
+            _Label(l10n.targetWallet),
+            ChoiceRow<String>(
+              idPrefix: SemanticsIds.targetAccountItem,
+              selected: _keyOf(account),
+              onSelected: (key) => setState(() {
+                _account = key;
+                _errors = {};
+              }),
+              options: [
+                for (final a in accounts) (_keyOf(a), _keyOf(a), a.label),
+              ],
+            ),
+            Text(
+              '${l10n.freeFundsIn(account.label)}: ${money(account.freeFundsMinor)}',
+              style: theme.textTheme.bodySmall!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Semantics(
+              identifier: SemanticsIds.targetFirstInput,
+              child: SimpulField(
+                label: l10n.targetFirst,
+                controller: _first,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => edited(),
+              ),
+            ),
+          ],
+        ),
+      ],
+      [
+        if (message != null)
+          Semantics(
+            identifier: SemanticsIds.targetErrorText,
+            liveRegion: true,
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+        ?failureText(form.request),
+        Semantics(
+          identifier: SemanticsIds.targetSaveButton,
+          child: FilledButton(
+            onPressed: sending
+                ? null
+                : () => _save(account, currency, today, taken, server: server),
+            child: saveLabel(l10n.targetSave),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+}

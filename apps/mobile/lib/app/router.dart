@@ -14,6 +14,7 @@ import '../features/bills/presentation/bill_form_screen.dart';
 import '../features/bills/presentation/bills_screen.dart';
 import '../features/budgets/presentation/budget_detail_screen.dart';
 import '../features/budgets/presentation/budget_list_screen.dart';
+import '../features/budgets/presentation/target_form_screen.dart';
 import '../features/cards/presentation/card_detail_screen.dart';
 import '../features/cards/presentation/card_form_screen.dart';
 import '../features/cards/presentation/cards_controller.dart';
@@ -256,6 +257,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             AssetFormScreen(assetId: state.pathParameters['id']),
       ),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
+      GoRoute(
+        path: '/targets/new',
+        builder: (context, state) => const TargetFormScreen(),
+      ),
       GoRoute(
         path: '/bills',
         builder: (context, state) => const BillsScreen(),
