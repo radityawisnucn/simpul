@@ -874,6 +874,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityMore => 'Load more';
 
   @override
+  String get moreReport => 'Report';
+
+  @override
+  String get reportInflow => 'In';
+
+  @override
+  String get reportOutflow => 'Out';
+
+  @override
+  String get reportNet => 'Net';
+
+  @override
+  String get reportPrevMonth => 'Previous month';
+
+  @override
+  String get reportNextMonth => 'Next month';
+
+  @override
+  String get reportEmpty => 'No income or spending.';
+
+  @override
+  String get reportForeignExcluded =>
+      'Foreign currency transactions are not counted in this report.';
+
+  @override
   String get seeAll => 'See all';
 
   @override

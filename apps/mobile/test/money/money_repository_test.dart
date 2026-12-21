@@ -515,4 +515,40 @@ void main() {
     expect(page.items.single.runningBalanceMinor, 900);
     expect(page.nextCursor, 'c2');
   });
+
+  test(
+    'monthReport asks for the whole calendar month and maps the bucket',
+    () async {
+      final (repo, adapter) = _repo(
+        (r) async => FakeReply(200, {
+          'currency': 'IDR',
+          'granularity': 'month',
+          'from': '2026-02-01',
+          'to': '2026-02-28',
+          'series': [
+            {
+              'start': '2026-02-01',
+              'inflowMinor': 3000000,
+              'outflowMinor': 150000,
+              'netMinor': 2850000,
+            },
+          ],
+          'approximated': false,
+          'foreignCurrencyExcluded': true,
+          'excludedJournalCount': 2,
+        }),
+      );
+
+      final report = await repo.monthReport(2026, 2);
+
+      final query = adapter.requests.single.queryParameters;
+      expect(query['from'].toString(), '2026-02-01');
+      expect(query['to'].toString(), '2026-02-28');
+      expect(query['granularity'], 'month');
+      expect(report.inflowMinor, 3000000);
+      expect(report.outflowMinor, 150000);
+      expect(report.netMinor, 2850000);
+      expect(report.foreignExcluded, isTrue);
+    },
+  );
 }

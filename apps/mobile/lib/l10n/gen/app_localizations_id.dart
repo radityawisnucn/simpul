@@ -842,6 +842,31 @@ class AppLocalizationsId extends AppLocalizations {
   String get activityMore => 'Muat lebih banyak';
 
   @override
+  String get moreReport => 'Laporan';
+
+  @override
+  String get reportInflow => 'Masuk';
+
+  @override
+  String get reportOutflow => 'Keluar';
+
+  @override
+  String get reportNet => 'Selisih';
+
+  @override
+  String get reportPrevMonth => 'Bulan sebelumnya';
+
+  @override
+  String get reportNextMonth => 'Bulan berikutnya';
+
+  @override
+  String get reportEmpty => 'Tidak ada pemasukan atau pengeluaran.';
+
+  @override
+  String get reportForeignExcluded =>
+      'Transaksi mata uang asing belum dihitung di laporan ini.';
+
+  @override
   String get seeAll => 'Lihat semua';
 
   @override
