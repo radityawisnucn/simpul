@@ -1,18 +1,37 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/setup/data/onboarding_repository.dart';
 
 import '../support/fake_auth_repository.dart';
+import '../support/fake_money_repository.dart';
+import '../support/fake_onboarding_repository.dart';
 import '../support/pump_app.dart';
 
-Future<FakeAuthRepository> _demo(WidgetTester tester) async {
+Future<FakeAuthRepository> _demo(
+  WidgetTester tester, {
+  FakeOnboardingRepository? onboarding,
+  FakeMoneyRepository? money,
+}) async {
   final repo = FakeAuthRepository()
     ..restored = fakeSession(
       isDemo: true,
       isOnboarded: false,
       hasPassword: false,
     );
-  await pumpApp(tester, repo);
+  await pumpApp(
+    tester,
+    repo,
+    money: money,
+    overrides: [
+      onboardingRepositoryProvider.overrideWithValue(
+        onboarding ?? FakeOnboardingRepository(),
+      ),
+    ],
+  );
   return repo;
 }
 
@@ -35,16 +54,59 @@ void main() {
     expect(byId(SemanticsIds.setupCurrencyItem), findsNothing);
   });
 
-  testWidgets('sample data leads to a filled Home', (tester) async {
-    await _demo(tester);
+  testWidgets('sample data is seeded on the server, then Home reads it', (
+    tester,
+  ) async {
+    final onboarding = FakeOnboardingRepository();
+    final money = FakeMoneyRepository();
+    await _demo(tester, onboarding: onboarding, money: money);
     await _tap(tester, SemanticsIds.demoStartNextButton);
 
-    expect(textIn(SemanticsIds.homeTotalText, 'Rp 9.662.500'), findsOneWidget);
-    expect(
-      find.text('Dana Bebas Rp 2.450.000 · aman Rp 118.000 per hari'),
-      findsOneWidget,
+    expect(onboarding.sampleKeys, hasLength(1));
+    expect(money.loads, greaterThan(0));
+    expect(byId(SemanticsIds.homeTotalText), findsOneWidget);
+    expect(find.text('Data contoh'), findsNothing);
+  });
+
+  testWidgets('a failed seed says so and the retry sends the same key', (
+    tester,
+  ) async {
+    final onboarding = FakeOnboardingRepository()
+      ..sampleScript = (call) async {
+        if (call == 1) throw DioException(requestOptions: RequestOptions());
+      };
+    await _demo(tester, onboarding: onboarding);
+    await _tap(tester, SemanticsIds.demoStartNextButton);
+
+    expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
+    expect(byId(SemanticsIds.homeTotalText), findsNothing);
+
+    await _tap(tester, SemanticsIds.demoStartNextButton);
+
+    expect(onboarding.sampleKeys, hasLength(2));
+    expect(onboarding.sampleKeys[1], onboarding.sampleKeys[0]);
+    expect(byId(SemanticsIds.homeTotalText), findsOneWidget);
+  });
+
+  testWidgets('a second tap while seeding sends nothing more', (tester) async {
+    final gate = Completer<void>();
+    final onboarding = FakeOnboardingRepository()
+      ..sampleScript = (_) => gate.future;
+    await _demo(tester, onboarding: onboarding);
+    await tester.ensureVisible(byId(SemanticsIds.demoStartNextButton));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(SemanticsIds.demoStartNextButton));
+    await tester.pump();
+    await tester.tap(
+      byId(SemanticsIds.demoStartNextButton),
+      warnIfMissed: false,
     );
-    expect(find.text('Data contoh'), findsOneWidget);
+    await tester.pump();
+
+    expect(onboarding.sampleKeys, hasLength(1));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.homeTotalText), findsOneWidget);
   });
 
   testWidgets('starting empty leads to setup', (tester) async {

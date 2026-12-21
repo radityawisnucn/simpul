@@ -290,26 +290,6 @@ void main() {
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 0'), findsOneWidget);
   });
 
-  testWidgets('a demo on sample data never calls the server', (tester) async {
-    final money = FakeMoneyRepository(_server);
-    await pumpApp(
-      tester,
-      FakeAuthRepository()
-        ..restored = fakeSession(
-          isDemo: true,
-          isOnboarded: false,
-          hasPassword: false,
-        ),
-      money: money,
-    );
-    await _tap(tester, SemanticsIds.demoStartNextButton);
-    await _tap(tester, SemanticsIds.homeAllBudgetsButton);
-    await _tap(tester, '${SemanticsIds.budgetsItem}.Makan');
-
-    expect(find.text('Jago · Harian'), findsOneWidget);
-    expect(money.loads, 0);
-  });
-
   testWidgets('a Budget in two Pockets is one row on Home', (tester) async {
     await _signedIn(tester, _mapped());
 
