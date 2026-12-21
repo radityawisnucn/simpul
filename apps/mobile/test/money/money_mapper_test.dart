@@ -6,8 +6,14 @@ import 'package:simpul_api/simpul_api.dart';
 import '../record/server_fixture.dart' show serverView;
 import '../support/money_fixtures.dart';
 
-AccountList _accounts(List<Map<String, Object?>> wallets) => standardSerializers
-    .deserializeWith(AccountList.serializer, accountListJson(wallets))!;
+AccountList _accounts(
+  List<Map<String, Object?>> wallets, {
+  int? grandTotal,
+  Map<String, Object?>? fx,
+}) => standardSerializers.deserializeWith(
+  AccountList.serializer,
+  accountListJson(wallets, grandTotal: grandTotal, fx: fx),
+)!;
 
 EnvelopeList _envelopes(List<Map<String, Object?>> items, {int total = 0}) =>
     standardSerializers.deserializeWith(
@@ -28,10 +34,11 @@ CurrentBudget _current() => standardSerializers.deserializeWith(
   currentBudgetJson(),
 )!;
 
-ReportSummary _summary() => standardSerializers.deserializeWith(
-  ReportSummary.serializer,
-  reportSummaryJson(),
-)!;
+ReportSummary _summary({int excluded = 0, bool approximated = false}) =>
+    standardSerializers.deserializeWith(
+      ReportSummary.serializer,
+      reportSummaryJson(excluded: excluded, approximated: approximated),
+    )!;
 
 List<JournalListItem> _journals(List<Map<String, Object?>> items) =>
     standardSerializers
@@ -54,6 +61,66 @@ void main() {
     kind: 'SAVINGS',
     target: 6000000,
   );
+
+  test('grandTotal and fx fill the view', () {
+    final view = moneyViewOf(
+      accounts: _accounts(
+        [
+          accountJson('w1', 'Utama', balance: 1000000),
+          accountJson(
+            'w2',
+            'Dolar',
+            balance: 25000,
+            currency: 'USD',
+            budgeted: false,
+          ),
+        ],
+        grandTotal: 5062500,
+        fx: {'rate': '16250', 'rateDate': '2026-12-18', 'stale': true},
+      ),
+      envelopes: _envelopes([freeFunds]),
+      cells: const {},
+    );
+
+    expect(view.convertedTotalMinor, 5062500);
+    expect(view.totalMinor, 5062500);
+    expect(view.fx!.rate, '16250');
+    expect(view.fx!.rateDate, DateTime(2026, 12, 18));
+    expect(view.fx!.stale, isTrue);
+  });
+
+  test('no grandTotal leaves the total on the base Wallets', () {
+    final view = moneyViewOf(
+      accounts: _accounts([
+        accountJson('w1', 'Utama', balance: 1000000),
+        accountJson(
+          'w2',
+          'Dolar',
+          balance: 25000,
+          currency: 'USD',
+          budgeted: false,
+        ),
+      ]),
+      envelopes: _envelopes([freeFunds]),
+      cells: const {},
+    );
+
+    expect(view.convertedTotalMinor, isNull);
+    expect(view.fx, isNull);
+    expect(view.totalMinor, 1000000);
+  });
+
+  test('the summary says what it left out or approximated', () {
+    final view = moneyViewOf(
+      accounts: _accounts([]),
+      envelopes: _envelopes([freeFunds]),
+      cells: const {},
+      summary: _summary(excluded: 3, approximated: true),
+    );
+
+    expect(view.foreignExcludedCount, 3);
+    expect(view.approximated, isTrue);
+  });
 
   test('an empty list is an empty view', () {
     final view = moneyViewOf(

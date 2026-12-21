@@ -10,6 +10,7 @@ Map<String, Object?> accountJson(
   int balance = 0,
   bool budgeted = true,
   bool archived = false,
+  String currency = 'IDR',
   List<Map<String, Object?>>? pockets,
   List<Map<String, Object?>>? cells,
 }) => {
@@ -19,9 +20,9 @@ Map<String, Object?> accountJson(
   'type': 'BANK',
   'institutionCode': 'jago',
   'institutionName': 'Jago',
-  'currency': 'IDR',
+  'currency': currency,
   'isBudgeted': budgeted,
-  'balance': money(balance),
+  'balance': money(balance, currency),
   'color': '#000000',
   'sortOrder': 0,
   'isArchived': archived,
@@ -72,7 +73,11 @@ Map<String, Object?> envelopeJson(
   'requiredPerPeriodMinor': null,
 };
 
-Map<String, Object?> accountListJson(List<Map<String, Object?>> wallets) => {
+Map<String, Object?> accountListJson(
+  List<Map<String, Object?>> wallets, {
+  int? grandTotal,
+  Map<String, Object?>? fx,
+}) => {
   'groups': [
     {
       'institutionCode': 'jago',
@@ -82,6 +87,8 @@ Map<String, Object?> accountListJson(List<Map<String, Object?>> wallets) => {
     },
   ],
   'totals': <Object?>[],
+  'grandTotal': grandTotal == null ? null : money(grandTotal),
+  'fx': fx,
 };
 
 Map<String, Object?> envelopeListJson(
@@ -112,10 +119,12 @@ Map<String, Object?> currentBudgetJson({
 Map<String, Object?> reportSummaryJson({
   int inflow = 8500000,
   int outflow = 5230000,
+  int excluded = 0,
+  bool approximated = false,
 }) => {
-  'approximated': false,
-  'foreignCurrencyExcluded': false,
-  'excludedJournalCount': 0,
+  'approximated': approximated,
+  'foreignCurrencyExcluded': excluded > 0,
+  'excludedJournalCount': excluded,
   'currency': 'IDR',
   'period': {'start': '2026-12-01', 'end': '2026-12-31'},
   'netWorthMinor': 0,

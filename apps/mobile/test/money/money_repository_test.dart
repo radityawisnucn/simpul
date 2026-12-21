@@ -321,6 +321,50 @@ void main() {
     expect(second.headers['Idempotency-Key'], _key);
   });
 
+  test('transferFx posts both amounts, the Budgets and the key', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(201, transferResult(['FX_RATE_DEVIATION'])),
+    );
+
+    final outcome = await repo.transferFx(
+      fromAccountId: 'a1',
+      fromBudgetId: 'e1',
+      toAccountId: 'usd',
+      amountOutMinor: 1625000,
+      amountInMinor: 10000,
+      idempotencyKey: _key,
+      occurredAt: _at,
+    );
+
+    expect(outcome.fxDeviation, isTrue);
+    expect(outcome.overspent, isFalse);
+    final r = adapter.requests.single;
+    expect(r.path, '/transfers/fx');
+    expect(r.headers['Idempotency-Key'], _key);
+    final body = r.data as Map;
+    expect(body['fromAccountId'], 'a1');
+    expect(body['fromEnvelopeId'], 'e1');
+    expect(body['toAccountId'], 'usd');
+    expect(body.containsKey('toEnvelopeId'), isFalse);
+    expect(body['amountOutMinor'], 1625000);
+    expect(body['amountInMinor'], 10000);
+  });
+
+  test('transferFx without warnings is a plain outcome', () async {
+    final (repo, _) = _repo((_) async => FakeReply(201, transferResult([])));
+
+    final outcome = await repo.transferFx(
+      fromAccountId: 'a1',
+      toAccountId: 'usd',
+      amountOutMinor: 1625000,
+      amountInMinor: 10000,
+      idempotencyKey: _key,
+      occurredAt: _at,
+    );
+
+    expect(outcome.fxDeviation, isFalse);
+  });
+
   test('a retry with the same inputs sends the same bytes', () async {
     final (repo, adapter) = _repo((r) async {
       return FakeReply(

@@ -2,6 +2,7 @@ import 'package:simpul_api/simpul_api.dart';
 
 import '../../money_view/activity_record.dart';
 import '../../money_view/journal.dart';
+import '../../fx/data/fx_repository.dart';
 import '../../money_view/money_view.dart';
 
 /// Maps the account and Budget lists into what the screens show.
@@ -9,8 +10,6 @@ import '../../money_view/money_view.dart';
 /// [cells] holds the cells of each Pocket, and of each Wallet without
 /// Pockets, by account id: the list endpoints carry none. [current] and
 /// [summary] fill Home's period figures; without them those stay unset.
-// shortcut: summary.foreignCurrencyExcluded is not shown, add a notice when
-// the FX mobile half lands (TKT-19).
 MoneyView moneyViewOf({
   required AccountList accounts,
   required EnvelopeList envelopes,
@@ -88,6 +87,16 @@ MoneyView moneyViewOf({
         (summary?.periodInflowMinor ?? 0) +
         (current?.projection.incomeDueMinor ?? 0),
     safePerDayMinor: current?.safeToSpendPerDayMinor,
+    fx: accounts.fx == null
+        ? null
+        : fxStampOf(
+            accounts.fx!.rate,
+            accounts.fx!.rateDate,
+            accounts.fx!.stale,
+          ),
+    convertedTotalMinor: accounts.grandTotal?.amountMinor,
+    foreignExcludedCount: summary?.excludedJournalCount ?? 0,
+    approximated: summary?.approximated ?? false,
   );
 }
 

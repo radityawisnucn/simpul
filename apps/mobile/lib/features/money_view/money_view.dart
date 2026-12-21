@@ -3,6 +3,7 @@
 library;
 
 import '../setup/domain/setup_draft.dart';
+import '../wealth/domain/asset.dart' show FxStamp;
 import 'activity_record.dart';
 
 class BudgetView {
@@ -143,6 +144,10 @@ class MoneyView {
     this.incomeMinor = 0,
     this.plannedIncomeMinor = 0,
     this.safePerDayMinor,
+    this.fx,
+    this.convertedTotalMinor,
+    this.foreignExcludedCount = 0,
+    this.approximated = false,
     this.transactions = const [],
     this.activity = const [],
     this.sample = false,
@@ -171,6 +176,17 @@ class MoneyView {
 
   /// From the server (BR-46); null hides the line.
   final int? safePerDayMinor;
+
+  /// The rate behind the converted total; null when nothing was converted.
+  final FxStamp? fx;
+
+  /// The server's total of every Wallet in [currency] (FR-ACC-02).
+  final int? convertedTotalMinor;
+
+  /// Foreign-currency journals the period figures leave out (BR-35), and
+  /// whether they used the nearest rate instead of the day's.
+  final int foreignExcludedCount;
+  final bool approximated;
   final List<TransactionView> transactions;
 
   /// The server's newest journals, oldest first; the sample and a draft keep
@@ -178,9 +194,11 @@ class MoneyView {
   final List<ActivityRecord> activity;
   final bool sample;
 
-  int get totalMinor => wallets
-      .where((w) => w.currency == currency)
-      .fold(0, (sum, w) => sum + w.balanceMinor);
+  int get totalMinor =>
+      convertedTotalMinor ??
+      wallets
+          .where((w) => w.currency == currency)
+          .fold(0, (sum, w) => sum + w.balanceMinor);
 
   MoneyView copyWith({
     List<WalletView>? wallets,
@@ -201,6 +219,10 @@ class MoneyView {
     incomeMinor: incomeMinor ?? this.incomeMinor,
     plannedIncomeMinor: plannedIncomeMinor,
     safePerDayMinor: dropSafePerDay ? null : safePerDayMinor,
+    fx: fx,
+    convertedTotalMinor: convertedTotalMinor,
+    foreignExcludedCount: foreignExcludedCount,
+    approximated: approximated,
     transactions: transactions ?? this.transactions,
     activity: activity ?? this.activity,
     sample: sample,

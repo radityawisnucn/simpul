@@ -8,8 +8,6 @@ const _rateDecimals = 10;
 
 final _ten = BigInt.from(10);
 
-int _exponent(String currency) => currency == 'USD' ? 2 : 0;
-
 bool _isPair(String a, String b) =>
     (a == 'USD' && b == 'IDR') || (a == 'IDR' && b == 'USD');
 
