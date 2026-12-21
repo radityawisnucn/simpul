@@ -1700,4 +1700,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billsNeedAccount => 'Add a Wallet first, then create a bill.';
+
+  @override
+  String get billsMore => 'More about this bill';
+
+  @override
+  String get billsPause => 'Pause';
+
+  @override
+  String get billsResume => 'Resume';
+
+  @override
+  String get billsDelete => 'Delete';
+
+  @override
+  String get billsDeleteTitle => 'Delete this bill?';
+
+  @override
+  String get billsDeleteBody =>
+      'What it already recorded stays in Activity. This bill will not come back.';
 }

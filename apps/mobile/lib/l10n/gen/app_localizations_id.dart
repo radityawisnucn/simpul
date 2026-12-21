@@ -1650,4 +1650,23 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get billsNeedAccount => 'Tambah Wallet dulu, lalu buat tagihan.';
+
+  @override
+  String get billsMore => 'Lainnya untuk tagihan ini';
+
+  @override
+  String get billsPause => 'Jeda';
+
+  @override
+  String get billsResume => 'Lanjutkan';
+
+  @override
+  String get billsDelete => 'Hapus';
+
+  @override
+  String get billsDeleteTitle => 'Hapus tagihan ini?';
+
+  @override
+  String get billsDeleteBody =>
+      'Yang sudah tercatat tetap ada di Aktivitas. Tagihan ini tidak akan muncul lagi.';
 }

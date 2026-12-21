@@ -180,6 +180,13 @@ abstract final class SemanticsIds {
   static const billsLoadErrorText = 'bills.loadError.text';
   static const billsRetryButton = 'bills.retry.button';
   static const billsMonthlyText = 'bills.monthly.text';
+  // Ends in .<bill id>.
+  static const billsMoreButton = 'bills.more.button';
+  static const billsPauseAction = 'bills.pause.action';
+  static const billsResumeAction = 'bills.resume.action';
+  static const billsDeleteAction = 'bills.delete.action';
+  static const billsDeleteConfirmButton = 'bills.deleteConfirm.button';
+  static const billsDeleteCancelButton = 'bills.deleteCancel.button';
   static const billsMonthlyNoteText = 'bills.monthlyNote.text';
   // Items end in .<bill id>.
   static const billsItem = 'bills.row.item';

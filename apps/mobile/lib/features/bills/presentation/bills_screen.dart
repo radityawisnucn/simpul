@@ -95,6 +95,17 @@ class BillsScreen extends ConsumerWidget {
                                 : money(b.amountMinor),
                             style: theme.textTheme.titleMedium,
                           ),
+                          Semantics(
+                            container: true,
+                            identifier:
+                                '${SemanticsIds.billsMoreButton}.${b.id}',
+                            child: IconButton(
+                              icon: const Icon(Icons.more_vert),
+                              tooltip: l10n.billsMore,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _actions(context, ref, b),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -214,9 +225,96 @@ class BillsScreen extends ConsumerWidget {
   ) async {
     final controller = ref.read(billsProvider.notifier);
     final paid = await showMarkPaidSheet(context, bill, currency, today);
-    if (paid == null) return;
+    if (paid == null || !context.mounted) return;
+    await _run(
+      context,
+      () => controller.settle(bill, paid.amountMinor, paid.on),
+    );
+  }
+
+  /// Pause or resume, or delete after asking.
+  Future<void> _actions(BuildContext context, WidgetRef ref, Bill bill) async {
+    final l10n = AppLocalizations.of(context);
+    final controller = ref.read(billsProvider.notifier);
+    final choice = await showModalBottomSheet<_Action>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              container: true,
+              identifier: bill.active
+                  ? SemanticsIds.billsPauseAction
+                  : SemanticsIds.billsResumeAction,
+              child: ListTile(
+                leading: Icon(
+                  bill.active ? Icons.pause_circle_outline : Icons.play_arrow,
+                ),
+                title: Text(bill.active ? l10n.billsPause : l10n.billsResume),
+                onTap: () => Navigator.pop(context, _Action.toggle),
+              ),
+            ),
+            Semantics(
+              container: true,
+              identifier: SemanticsIds.billsDeleteAction,
+              child: ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(l10n.billsDelete),
+                onTap: () => Navigator.pop(context, _Action.delete),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    switch (choice) {
+      case _Action.toggle:
+        await _run(context, () => controller.setActive(bill, !bill.active));
+      case _Action.delete:
+        final sure = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l10n.billsDeleteTitle),
+            content: Text(l10n.billsDeleteBody),
+            actions: [
+              Semantics(
+                container: true,
+                identifier: SemanticsIds.billsDeleteCancelButton,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(l10n.cancel),
+                ),
+              ),
+              Semantics(
+                container: true,
+                identifier: SemanticsIds.billsDeleteConfirmButton,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(l10n.billsDelete),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (sure == true && context.mounted) {
+          await _run(context, () => controller.remove(bill));
+        }
+    }
+  }
+
+  /// Runs [call]; a failure becomes a message, and the controller has
+  /// already reloaded the list when it says the bill changed.
+  Future<void> _run(BuildContext context, Future<void> Function() call) async {
     try {
-      await controller.settle(bill, paid.amountMinor, paid.on);
+      await call();
     } catch (e) {
       if (!context.mounted) return;
       final l10n = AppLocalizations.of(context);
@@ -229,6 +327,8 @@ class BillsScreen extends ConsumerWidget {
     }
   }
 }
+
+enum _Action { toggle, delete }
 
 class _SummaryRow extends StatelessWidget {
   const _SummaryRow({required this.label, required this.value, this.id});

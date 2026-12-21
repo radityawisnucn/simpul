@@ -556,5 +556,11 @@
   "billsErrorLimit": "You have reached the limit of bills. Delete the ones you no longer use, then try again.",
   "billsErrorAccount": "This Wallet is archived or has Pockets. Pick another one.",
   "billsErrorInvalid": "Something in this bill is not valid. Check the name, the amount and the start date.",
-  "billsNeedAccount": "Add a Wallet first, then create a bill."
+  "billsNeedAccount": "Add a Wallet first, then create a bill.",
+  "billsMore": "More about this bill",
+  "billsPause": "Pause",
+  "billsResume": "Resume",
+  "billsDelete": "Delete",
+  "billsDeleteTitle": "Delete this bill?",
+  "billsDeleteBody": "What it already recorded stays in Activity. This bill will not come back."
 }

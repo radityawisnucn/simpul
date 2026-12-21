@@ -3007,6 +3007,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a Wallet first, then create a bill.'**
   String get billsNeedAccount;
+
+  /// No description provided for @billsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More about this bill'**
+  String get billsMore;
+
+  /// No description provided for @billsPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get billsPause;
+
+  /// No description provided for @billsResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get billsResume;
+
+  /// No description provided for @billsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get billsDelete;
+
+  /// No description provided for @billsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this bill?'**
+  String get billsDeleteTitle;
+
+  /// No description provided for @billsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What it already recorded stays in Activity. This bill will not come back.'**
+  String get billsDeleteBody;
 }
 
 class _AppLocalizationsDelegate
