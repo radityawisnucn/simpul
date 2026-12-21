@@ -3157,6 +3157,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One amount is not valid. Type digits only, up to Rp 999,999,999,999.'**
   String get allocateErrorInvalid;
+
+  /// No description provided for @transferFxSend.
+  ///
+  /// In en, this message translates to:
+  /// **'You send'**
+  String get transferFxSend;
+
+  /// No description provided for @transferFxReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'You receive'**
+  String get transferFxReceive;
+
+  /// No description provided for @transferFxRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rate: 1 USD = {rate}'**
+  String transferFxRate(String rate);
+
+  /// No description provided for @transferFxReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference rate {date}: 1 USD = {rate}'**
+  String transferFxReference(String date, String rate);
+
+  /// No description provided for @transferFxNoRate.
+  ///
+  /// In en, this message translates to:
+  /// **'No reference rate is stored yet. Type the amount you receive.'**
+  String get transferFxNoRate;
+
+  /// No description provided for @transferFxNeedsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the amount you receive.'**
+  String get transferFxNeedsIn;
+
+  /// No description provided for @transferFxDeviation.
+  ///
+  /// In en, this message translates to:
+  /// **'This rate is more than 5% away from the reference rate. Check both amounts.'**
+  String get transferFxDeviation;
+
+  /// No description provided for @transferFxStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The reference rate is from {date}, more than 4 days old.'**
+  String transferFxStale(String date);
+
+  /// No description provided for @transferFxUseReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the reference rate'**
+  String get transferFxUseReference;
+
+  /// No description provided for @transferFxSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer saved: {out} to {into}'**
+  String transferFxSaved(String out, String into);
+
+  /// No description provided for @transferFxReceiveAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'You receive {amount}'**
+  String transferFxReceiveAmount(String amount);
 }
 
 class _AppLocalizationsDelegate

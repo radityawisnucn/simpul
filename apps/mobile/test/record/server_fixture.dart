@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/fx/data/fx_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
@@ -73,6 +74,23 @@ const serverView = MoneyView(
   ],
 );
 
+/// [serverView] with a tracking Wallet in dollars (usd1, US$100,00).
+final fxServerView = serverView.copyWith(
+  wallets: [
+    ...serverView.wallets,
+    const WalletView(
+      id: 'usd1',
+      institutionCode: 'wise',
+      institutionName: 'Wise',
+      name: 'Dolar',
+      currency: 'USD',
+      budgeted: false,
+      balanceMinor: 10000,
+      freeFundsMinor: 0,
+    ),
+  ],
+);
+
 /// Signed in and onboarded on [serverView]; [before] runs before the
 /// first frame settles (e.g. to pick the sample). [activity] is what the
 /// server's history answers.
@@ -80,12 +98,17 @@ Future<(FakeMoneyRepository, ProviderContainer)> signedIn(
   WidgetTester tester, {
   void Function(ProviderContainer)? before,
   List<ActivityRecord> activity = const [],
+  MoneyView? view,
+  FxRepository? fx,
 }) async {
-  final money = FakeMoneyRepository(serverView.copyWith(activity: activity));
+  final money = FakeMoneyRepository(
+    (view ?? serverView).copyWith(activity: activity),
+  );
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(),
     money: money,
+    fx: fx,
   );
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),

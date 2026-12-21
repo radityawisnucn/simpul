@@ -1797,4 +1797,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get allocateErrorInvalid =>
       'One amount is not valid. Type digits only, up to Rp 999,999,999,999.';
+
+  @override
+  String get transferFxSend => 'You send';
+
+  @override
+  String get transferFxReceive => 'You receive';
+
+  @override
+  String transferFxRate(String rate) {
+    return 'Your rate: 1 USD = $rate';
+  }
+
+  @override
+  String transferFxReference(String date, String rate) {
+    return 'Reference rate $date: 1 USD = $rate';
+  }
+
+  @override
+  String get transferFxNoRate =>
+      'No reference rate is stored yet. Type the amount you receive.';
+
+  @override
+  String get transferFxNeedsIn => 'Type the amount you receive.';
+
+  @override
+  String get transferFxDeviation =>
+      'This rate is more than 5% away from the reference rate. Check both amounts.';
+
+  @override
+  String transferFxStale(String date) {
+    return 'The reference rate is from $date, more than 4 days old.';
+  }
+
+  @override
+  String get transferFxUseReference => 'Use the reference rate';
+
+  @override
+  String transferFxSaved(String out, String into) {
+    return 'Transfer saved: $out to $into';
+  }
+
+  @override
+  String transferFxReceiveAmount(String amount) {
+    return 'You receive $amount';
+  }
 }

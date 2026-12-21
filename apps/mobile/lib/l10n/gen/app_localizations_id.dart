@@ -1742,4 +1742,49 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get allocateErrorInvalid =>
       'Ada jumlah yang tidak valid. Isi angka saja, paling besar Rp 999.999.999.999.';
+
+  @override
+  String get transferFxSend => 'Kamu kirim';
+
+  @override
+  String get transferFxReceive => 'Kamu terima';
+
+  @override
+  String transferFxRate(String rate) {
+    return 'Kursmu: 1 USD = $rate';
+  }
+
+  @override
+  String transferFxReference(String date, String rate) {
+    return 'Kurs acuan $date: 1 USD = $rate';
+  }
+
+  @override
+  String get transferFxNoRate =>
+      'Kurs acuan belum tersimpan. Ketik jumlah yang kamu terima.';
+
+  @override
+  String get transferFxNeedsIn => 'Ketik jumlah yang kamu terima.';
+
+  @override
+  String get transferFxDeviation =>
+      'Kurs ini berbeda lebih dari 5% dari kurs acuan. Cek lagi kedua jumlahnya.';
+
+  @override
+  String transferFxStale(String date) {
+    return 'Kurs acuan dari $date, lebih dari 4 hari lalu.';
+  }
+
+  @override
+  String get transferFxUseReference => 'Pakai kurs acuan';
+
+  @override
+  String transferFxSaved(String out, String into) {
+    return 'Transfer disimpan: $out jadi $into';
+  }
+
+  @override
+  String transferFxReceiveAmount(String amount) {
+    return 'Kamu terima $amount';
+  }
 }

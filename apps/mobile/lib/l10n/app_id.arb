@@ -524,5 +524,21 @@
   "allocateNoAccounts": "Belum ada Wallet dengan Budget.",
   "allocateAction": "Alokasikan",
   "allocateLoadFailed": "Gagal memuat. Periksa koneksi, lalu coba lagi.",
-  "allocateErrorInvalid": "Ada jumlah yang tidak valid. Isi angka saja, paling besar Rp 999.999.999.999."
+  "allocateErrorInvalid": "Ada jumlah yang tidak valid. Isi angka saja, paling besar Rp 999.999.999.999.",
+  "transferFxSend": "Kamu kirim",
+  "transferFxReceive": "Kamu terima",
+  "transferFxRate": "Kursmu: 1 USD = {rate}",
+  "@transferFxRate": {"placeholders": {"rate": {"type": "String"}}},
+  "transferFxReference": "Kurs acuan {date}: 1 USD = {rate}",
+  "@transferFxReference": {"placeholders": {"date": {"type": "String"}, "rate": {"type": "String"}}},
+  "transferFxNoRate": "Kurs acuan belum tersimpan. Ketik jumlah yang kamu terima.",
+  "transferFxNeedsIn": "Ketik jumlah yang kamu terima.",
+  "transferFxDeviation": "Kurs ini berbeda lebih dari 5% dari kurs acuan. Cek lagi kedua jumlahnya.",
+  "transferFxStale": "Kurs acuan dari {date}, lebih dari 4 hari lalu.",
+  "@transferFxStale": {"placeholders": {"date": {"type": "String"}}},
+  "transferFxUseReference": "Pakai kurs acuan",
+  "transferFxSaved": "Transfer disimpan: {out} jadi {into}",
+  "@transferFxSaved": {"placeholders": {"out": {"type": "String"}, "into": {"type": "String"}}},
+  "transferFxReceiveAmount": "Kamu terima {amount}",
+  "@transferFxReceiveAmount": {"placeholders": {"amount": {"type": "String"}}}
 }

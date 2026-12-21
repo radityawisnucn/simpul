@@ -178,6 +178,14 @@ abstract final class SemanticsIds {
   static const transferToBudgetButton = 'transfer.toBudget.button';
   static const transferReviewButton = 'transfer.review.button';
   static const transferConfirmButton = 'transfer.confirm.button';
+  static const transferAmountOutButton = 'transfer.amountOut.button';
+  static const transferAmountInButton = 'transfer.amountIn.button';
+  static const transferUseReferenceButton = 'transfer.useReference.button';
+  static const transferRateText = 'transfer.rate.text';
+  static const transferReferenceRateText = 'transfer.referenceRate.text';
+  static const transferRateStaleText = 'transfer.rateStale.text';
+  static const transferDeviationText = 'transfer.deviation.text';
+  static const transferHintText = 'transfer.hint.text';
 
   static const homeAllBudgetsButton = 'home.allBudgets.button';
   static const budgetsBackButton = 'budgets.back.button';

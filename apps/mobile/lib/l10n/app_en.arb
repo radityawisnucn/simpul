@@ -586,5 +586,21 @@
   "allocateNoAccounts": "No Wallet with Budgets yet.",
   "allocateAction": "Allocate",
   "allocateLoadFailed": "Could not load that. Check your connection, then try again.",
-  "allocateErrorInvalid": "One amount is not valid. Type digits only, up to Rp 999,999,999,999."
+  "allocateErrorInvalid": "One amount is not valid. Type digits only, up to Rp 999,999,999,999.",
+  "transferFxSend": "You send",
+  "transferFxReceive": "You receive",
+  "transferFxRate": "Your rate: 1 USD = {rate}",
+  "@transferFxRate": {"placeholders": {"rate": {"type": "String"}}},
+  "transferFxReference": "Reference rate {date}: 1 USD = {rate}",
+  "@transferFxReference": {"placeholders": {"date": {"type": "String"}, "rate": {"type": "String"}}},
+  "transferFxNoRate": "No reference rate is stored yet. Type the amount you receive.",
+  "transferFxNeedsIn": "Type the amount you receive.",
+  "transferFxDeviation": "This rate is more than 5% away from the reference rate. Check both amounts.",
+  "transferFxStale": "The reference rate is from {date}, more than 4 days old.",
+  "@transferFxStale": {"placeholders": {"date": {"type": "String"}}},
+  "transferFxUseReference": "Use the reference rate",
+  "transferFxSaved": "Transfer saved: {out} to {into}",
+  "@transferFxSaved": {"placeholders": {"out": {"type": "String"}, "into": {"type": "String"}}},
+  "transferFxReceiveAmount": "You receive {amount}",
+  "@transferFxReceiveAmount": {"placeholders": {"amount": {"type": "String"}}}
 }
