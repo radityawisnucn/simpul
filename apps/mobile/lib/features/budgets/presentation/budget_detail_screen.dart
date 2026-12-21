@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
@@ -11,6 +12,7 @@ import '../../home/presentation/home_blocks.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../domain/target_progress.dart';
 
 /// S42 and S43: one Budget, where its money is and what moved it.
 class BudgetDetailScreen extends ConsumerWidget {
@@ -40,6 +42,12 @@ class BudgetDetailScreen extends ConsumerWidget {
       ),
     );
 
+    final reached =
+        e != null && e.limitMinor > 0 && e.remainingMinor >= e.limitMinor;
+    final percent = e == null
+        ? 0
+        : targetProgressPercent(e.remainingMinor, e.limitMinor);
+
     return SimpulPage(
       compact: true,
       title: e?.name,
@@ -48,6 +56,25 @@ class BudgetDetailScreen extends ConsumerWidget {
       children: e == null
           ? [Text(l10n.envelopeListEmpty)]
           : [
+              if (e.target) ...[
+                Semantics(
+                  identifier: SemanticsIds.budgetDetailProgressText,
+                  child: Text(
+                    l10n.budgetProgress(percent),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ExcludeSemantics(
+                  child: LinearProgressIndicator(
+                    value: percent / 100,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(3),
+                    backgroundColor: theme.colorScheme.secondaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               RowCard(
                 children: [
                   if (e.target) ...[
@@ -56,6 +83,23 @@ class BudgetDetailScreen extends ConsumerWidget {
                       value: money(e.remainingMinor),
                     ),
                     NavRow(label: l10n.budgetGoal, value: money(e.limitMinor)),
+                    if (e.targetDate != null)
+                      NavRow(
+                        label: l10n.targetDate,
+                        value: DateFormat.yMMMMd(
+                          l10n.localeName,
+                        ).format(e.targetDate!),
+                      ),
+                    if (reached)
+                      NavRow(label: l10n.budgetReached)
+                    else if (e.requiredPerPeriodMinor != null)
+                      Semantics(
+                        identifier: SemanticsIds.budgetDetailNeededText,
+                        child: NavRow(
+                          label: l10n.budgetNeeded,
+                          value: money(e.requiredPerPeriodMinor!),
+                        ),
+                      ),
                   ] else ...[
                     NavRow(
                       label: l10n.budgetRemaining,

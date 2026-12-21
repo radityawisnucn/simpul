@@ -59,4 +59,114 @@ void main() {
     expect(find.text('Kopi'), findsOneWidget);
     expect(find.text('Gaji'), findsNothing);
   });
+
+  group('a target on the detail', () {
+    Future<void> openDetail(WidgetTester tester, BudgetView goal) async {
+      final view = MoneyView(
+        currency: 'IDR',
+        budgets: [goal],
+        freeFundsMinor: 0,
+        wallets: [
+          WalletView(
+            id: 'w',
+            institutionCode: 'jago',
+            institutionName: 'Jago',
+            name: 'Utama',
+            currency: 'IDR',
+            budgeted: true,
+            balanceMinor: goal.remainingMinor,
+            freeFundsMinor: 0,
+            budgets: [goal],
+          ),
+        ],
+      );
+      await pumpApp(
+        tester,
+        FakeAuthRepository()..restored = fakeSession(),
+        overrides: [moneyViewProvider.overrideWithValue(view)],
+      );
+      await tapId(tester, SemanticsIds.homeAllBudgetsButton);
+      await tapId(tester, '${SemanticsIds.budgetsItem}.${goal.key}');
+    }
+
+    testWidgets('shows progress, date and what to set aside each period', (
+      tester,
+    ) async {
+      await openDetail(
+        tester,
+        BudgetView(
+          name: 'Dana Darurat',
+          remainingMinor: 600000,
+          limitMinor: 6000000,
+          target: true,
+          targetDate: DateTime(2027, 12, 31),
+          requiredPerPeriodMinor: 450000,
+        ),
+      );
+
+      expect(
+        textIn(SemanticsIds.budgetDetailProgressText, '10% terkumpul'),
+        findsOneWidget,
+      );
+      expect(find.text('31 Desember 2027'), findsOneWidget);
+      expect(
+        textIn(SemanticsIds.budgetDetailNeededText, 'Rp 450.000'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a reached target says so and asks for nothing more', (
+      tester,
+    ) async {
+      await openDetail(
+        tester,
+        BudgetView(
+          name: 'Dana Darurat',
+          remainingMinor: 6500000,
+          limitMinor: 6000000,
+          target: true,
+          targetDate: DateTime(2027, 12, 31),
+          requiredPerPeriodMinor: 0,
+        ),
+      );
+
+      expect(
+        textIn(SemanticsIds.budgetDetailProgressText, '100% terkumpul'),
+        findsOneWidget,
+      );
+      expect(find.text('Target tercapai'), findsOneWidget);
+      expect(byId(SemanticsIds.budgetDetailNeededText), findsNothing);
+    });
+
+    testWidgets('a target without a date has no date and no needed line', (
+      tester,
+    ) async {
+      await openDetail(
+        tester,
+        const BudgetView(
+          name: 'Dana Darurat',
+          remainingMinor: 600000,
+          limitMinor: 6000000,
+          target: true,
+        ),
+      );
+
+      expect(byId(SemanticsIds.budgetDetailProgressText), findsOneWidget);
+      expect(find.text('Tanggal target'), findsNothing);
+      expect(byId(SemanticsIds.budgetDetailNeededText), findsNothing);
+    });
+
+    testWidgets('a limit Budget shows no target lines', (tester) async {
+      await openDetail(
+        tester,
+        const BudgetView(
+          name: 'Makan',
+          remainingMinor: 620000,
+          limitMinor: 1800000,
+        ),
+      );
+
+      expect(byId(SemanticsIds.budgetDetailProgressText), findsNothing);
+    });
+  });
 }

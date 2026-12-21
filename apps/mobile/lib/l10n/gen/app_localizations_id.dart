@@ -1788,4 +1788,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get targetErrorAmount => 'Isi jumlah yang disisihkan.';
+
+  @override
+  String budgetProgress(int percent) {
+    return '$percent% terkumpul';
+  }
+
+  @override
+  String get budgetNeeded => 'Sisihkan tiap periode';
+
+  @override
+  String get budgetReached => 'Target tercapai';
 }

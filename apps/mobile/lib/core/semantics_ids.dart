@@ -185,6 +185,8 @@ abstract final class SemanticsIds {
   // Items end in .<budget key>: the server id, the name only in the sample.
   static const budgetsItem = 'budgets.budget.item';
   static const budgetDetailBackButton = 'budgetDetail.back.button';
+  static const budgetDetailProgressText = 'budgetDetail.progress.text';
+  static const budgetDetailNeededText = 'budgetDetail.needed.text';
   static const budgetsNewTargetButton = 'budgets.newTarget.button';
   static const targetBackButton = 'target.back.button';
   static const targetNameInput = 'target.name.input';

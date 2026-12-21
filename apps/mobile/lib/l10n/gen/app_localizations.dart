@@ -3241,6 +3241,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter how much to set aside.'**
   String get targetErrorAmount;
+
+  /// No description provided for @budgetProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% saved'**
+  String budgetProgress(int percent);
+
+  /// No description provided for @budgetNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Set aside each period'**
+  String get budgetNeeded;
+
+  /// No description provided for @budgetReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Target reached'**
+  String get budgetReached;
 }
 
 class _AppLocalizationsDelegate

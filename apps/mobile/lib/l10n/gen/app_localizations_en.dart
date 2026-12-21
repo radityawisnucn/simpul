@@ -1843,4 +1843,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get targetErrorAmount => 'Enter how much to set aside.';
+
+  @override
+  String budgetProgress(int percent) {
+    return '$percent% saved';
+  }
+
+  @override
+  String get budgetNeeded => 'Set aside each period';
+
+  @override
+  String get budgetReached => 'Target reached';
 }

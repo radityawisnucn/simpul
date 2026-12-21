@@ -602,5 +602,9 @@
   "targetErrorTarget": "Enter a target of at most {max}.",
   "@targetErrorTarget": {"placeholders": {"max": {"type": "String"}}},
   "targetErrorDate": "Pick a date after today.",
-  "targetErrorAmount": "Enter how much to set aside."
+  "targetErrorAmount": "Enter how much to set aside.",
+  "budgetProgress": "{percent}% saved",
+  "@budgetProgress": {"placeholders": {"percent": {"type": "int"}}},
+  "budgetNeeded": "Set aside each period",
+  "budgetReached": "Target reached"
 }

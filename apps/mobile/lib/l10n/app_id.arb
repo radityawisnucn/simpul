@@ -540,5 +540,9 @@
   "targetErrorTarget": "Isi target paling banyak {max}.",
   "@targetErrorTarget": {"placeholders": {"max": {"type": "String"}}},
   "targetErrorDate": "Pilih tanggal setelah hari ini.",
-  "targetErrorAmount": "Isi jumlah yang disisihkan."
+  "targetErrorAmount": "Isi jumlah yang disisihkan.",
+  "budgetProgress": "{percent}% terkumpul",
+  "@budgetProgress": {"placeholders": {"percent": {"type": "int"}}},
+  "budgetNeeded": "Sisihkan tiap periode",
+  "budgetReached": "Target tercapai"
 }
