@@ -131,7 +131,22 @@ class TransactionView {
     this.currency = 'IDR',
     this.transfer = false,
     this.budget,
+    this.balanceMinor,
   });
+
+  /// The balance of the account after it, in an account's history only.
+  final int? balanceMinor;
+
+  TransactionView withBalance(int? balance) => TransactionView(
+    title: title,
+    detail: detail,
+    amountMinor: amountMinor,
+    daysAgo: daysAgo,
+    currency: currency,
+    transfer: transfer,
+    budget: budget,
+    balanceMinor: balance,
+  );
 
   /// The key of the Budget it came out of or went into.
   final String? budget;

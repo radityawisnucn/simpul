@@ -77,6 +77,11 @@ class MoreScreen extends ConsumerWidget {
               onTap: () => context.go('/wallet'),
             ),
             NavRow(
+              id: SemanticsIds.moreReportButton,
+              label: l10n.moreReport,
+              onTap: () => context.push('/report'),
+            ),
+            NavRow(
               id: SemanticsIds.moreBillsButton,
               label: l10n.moreBills,
               onTap: () => context.push('/bills'),

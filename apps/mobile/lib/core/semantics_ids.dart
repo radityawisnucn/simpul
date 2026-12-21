@@ -67,6 +67,7 @@ abstract final class SemanticsIds {
   static const moreBackButton = 'more.back.button';
   static const moreWalletButton = 'more.wallet.button';
   static const moreBillsButton = 'more.bills.button';
+  static const moreReportButton = 'more.report.button';
   static const moreCardsButton = 'more.cards.button';
   static const moreSettingsButton = 'more.settings.button';
   static const settingsBackButton = 'settings.back.button';
@@ -145,6 +146,19 @@ abstract final class SemanticsIds {
   static const navAddButton = 'nav.add.button';
   static const navActivityTab = 'nav.activity.tab';
   static const navWealthTab = 'nav.wealth.tab';
+
+  // The Wallet filter ends in .<wallet id> or .all.
+  static const activityAccountItem = 'activity.account.item';
+  static const activityMoreButton = 'activity.more.button';
+  static const activityRetryButton = 'activity.retry.button';
+
+  static const reportBackButton = 'report.back.button';
+  static const reportPrevButton = 'report.prev.button';
+  static const reportNextButton = 'report.next.button';
+  static const reportRetryButton = 'report.retry.button';
+  static const reportInflowText = 'report.inflow.text';
+  static const reportOutflowText = 'report.outflow.text';
+  static const reportNetText = 'report.net.text';
 
   static const addBackButton = 'add.back.button';
   // Items end in .<value>, e.g. add.key.item.000.

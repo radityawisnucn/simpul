@@ -319,6 +319,13 @@ class TransactionCard extends StatelessWidget {
               children: [
                 Text(t.title, style: theme.textTheme.titleMedium),
                 Text(t.detail, style: _muted(context)),
+                if (t.balanceMinor != null)
+                  Text(
+                    AppLocalizations.of(context).activityBalance(
+                      formatMoney(t.balanceMinor!, t.currency, locale),
+                    ),
+                    style: _muted(context),
+                  ),
               ],
             ),
           ],

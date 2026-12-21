@@ -73,12 +73,15 @@ MoneyView moneyViewOf({
   return MoneyView(
     currency: envelopes.total.currency.name,
     wallets: wallets,
-    budgets: _perBudget([
-      for (final w in wallets) ...[
-        ...w.budgets,
-        for (final p in w.pockets) ...p.budgets,
-      ],
-    ]),
+    budgets: _withEmpty(
+      _perBudget([
+        for (final w in wallets) ...[
+          ...w.budgets,
+          for (final p in w.pockets) ...p.budgets,
+        ],
+      ]),
+      budgets.values,
+    ),
     freeFundsMinor: freeFunds?.total.amountMinor ?? 0,
     freeFundsId: freeFunds?.id,
     spentMinor: summary?.periodOutflowMinor ?? 0,
@@ -119,6 +122,17 @@ List<BudgetView> _perBudget(List<BudgetView> cells) {
           );
   }
   return [...byId.values];
+}
+
+/// A Budget has a cell only once money is in it; the rest still belong in
+/// the list, with nothing in them.
+List<BudgetView> _withEmpty(List<BudgetView> held, Iterable<Envelope> all) {
+  final seen = {for (final b in held) b.key};
+  return [
+    ...held,
+    for (final e in all)
+      if (!seen.contains(e.id)) _budget(e, 0, true),
+  ];
 }
 
 BudgetView _budget(Envelope e, int balanceMinor, bool first) {

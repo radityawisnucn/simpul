@@ -283,6 +283,23 @@ void main() {
     expect(b.remainingMinor, -20000);
   });
 
+  test('a Budget with no money in any account is still listed', () {
+    final view = moneyViewOf(
+      accounts: _accounts([accountJson('w1', 'Utama', balance: 150)]),
+      envelopes: _envelopes([freeFunds, makan, internet]),
+      cells: {
+        'w1': _cells([('ff', 100), ('e2', 50)]),
+      },
+    );
+
+    expect([for (final b in view.budgets) b.name], ['Internet', 'Makan']);
+    final empty = view.budgets.last;
+    expect(empty.remainingMinor, 0);
+    expect(empty.limitMinor, 500000);
+    // The Wallet shows only the cells it has.
+    expect([for (final b in view.wallets.single.budgets) b.name], ['Internet']);
+  });
+
   test('a Wallet without Pockets and a tracking Wallet', () {
     final view = moneyViewOf(
       accounts: _accounts([

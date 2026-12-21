@@ -1544,6 +1544,72 @@ abstract class AppLocalizations {
   /// **'{days} days ago'**
   String activityDaysAgo(int days);
 
+  /// No description provided for @activityAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get activityAll;
+
+  /// No description provided for @activityBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance {amount}'**
+  String activityBalance(String amount);
+
+  /// No description provided for @activityMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get activityMore;
+
+  /// No description provided for @moreReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get moreReport;
+
+  /// No description provided for @reportInflow.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get reportInflow;
+
+  /// No description provided for @reportOutflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get reportOutflow;
+
+  /// No description provided for @reportNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get reportNet;
+
+  /// No description provided for @reportPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get reportPrevMonth;
+
+  /// No description provided for @reportNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get reportNextMonth;
+
+  /// No description provided for @reportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No income or spending.'**
+  String get reportEmpty;
+
+  /// No description provided for @reportForeignExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Foreign currency transactions are not counted in this report.'**
+  String get reportForeignExcluded;
+
   /// No description provided for @seeAll.
   ///
   /// In en, this message translates to:

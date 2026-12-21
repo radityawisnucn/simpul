@@ -216,7 +216,8 @@ void main() {
     expect(money.calls.single.args['accountId'], 't1');
     expect(find.text('Tunai · Dompet Rp 5.000 disimpan'), findsOneWidget);
     await tapId(tester, SemanticsIds.navActivityTab);
-    expect(find.text('Tunai · Dompet'), findsNWidgets(2));
+    // The row's title and detail, and the Wallet's filter chip.
+    expect(find.text('Tunai · Dompet'), findsNWidgets(3));
     expect(find.text('Dana Bebas'), findsNothing);
   });
 

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul/features/report/domain/month_report.dart';
+import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
 /// One journal call as the screen sent it.
 typedef JournalCall = ({
@@ -32,6 +34,34 @@ class FakeMoneyRepository implements MoneyRepository {
   /// What [lastAllocation] and [shortfalls] answer.
   List<BudgetShare> last = const [];
   List<Shortfall> suggestions = const [];
+
+  /// What [monthReport] answers by (year, month); a month without one is
+  /// empty. It throws [reportError] when set.
+  Map<(int, int), MonthReport> reports = {};
+  Object? reportError;
+  final reportAsked = <(int, int)>[];
+
+  @override
+  Future<MonthReport> monthReport(int year, int month) async {
+    reportAsked.add((year, month));
+    if (reportError case final e?) throw e;
+    return reports[(year, month)] ??
+        const MonthReport(currency: 'IDR', inflowMinor: 0, outflowMinor: 0);
+  }
+
+  /// What [accountHistory] answers per cursor ('' is the first page); it
+  /// throws [historyError] when set.
+  Map<String, HistoryPage> history = {};
+  Object? historyError;
+  final historyAsked = <(String, String?)>[];
+
+  @override
+  Future<HistoryPage> accountHistory(String accountId, {String? cursor}) async {
+    historyAsked.add((accountId, cursor));
+    if (historyError case final e?) throw e;
+    return history[cursor ?? ''] ??
+        (items: <JournalListItem>[], nextCursor: null);
+  }
 
   @override
   Future<MoneyView> load() async {

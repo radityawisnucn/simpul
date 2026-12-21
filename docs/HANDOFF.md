@@ -77,6 +77,35 @@ Branch `tkt-21-member-cards-mobile` (PR #34), dari `tkt-21-member-cards` (PR #33
 
 Menunggu keputusan owner: ADR-0024 (encoder QR: paket `qr`, tulis sendiri, atau buang QR) dan ADR-0025 (salinan offline PWA: IndexedDB dengan kunci tak-ekstrak, terima tanpa enkripsi, atau tanpa offline PWA; apakah drift tetap dipakai di Android). Belum bisa dilihat berjalan: layar di perangkat atau emulator Android sungguhan (kecerahan, Keystore), dan PWA.
 
+## MVP di HP (branch `mvp-phone-trial`, mulai 2026-12-22)
+
+Tujuan: app Flutter tersambung ke API yang sudah ada dan bisa dicoba di HP. Tanpa fitur backend baru; endpoint yang belum ada atau kontraknya beda berarti berhenti dan tanya owner. Klien Dart (`packages/api_client_dart`) sudah sinkron dengan `packages/contract/openapi.yaml` (keduanya terakhir berubah di commit `ec2bbb5`), jadi tidak perlu generate ulang. Status di bawah dari membaca kode, belum dari mencoba di HP.
+
+| # | Layar | Endpoint | Status sekarang | Yang dikerjakan |
+| --- | --- | --- | --- | --- |
+| 1 | Login/onboarding sampai Home | `/auth/login`, `/auth/register`, `/auth/demo`, `/onboarding/catalog`, `/onboarding/complete`, `/accounts`, `/envelopes` | **Selesai (2026-12-22).** Alur register, onboarding dan daftar akun dicek langsung ke API lokal lewat curl. Layar sudah punya state loading dan error (tes `login_screen_test`, `register_screen_test`, `setup`). Penghalang uji di HP ditutup: build debug dan profile boleh HTTP polos (`usesCleartextTraffic`), build release tidak (tes `android_manifest_test`). | Tidak ada lagi. Dicoba di HP: lihat "Cara coba di HP" di bawah. |
+| 2 | Catat pemasukan dan pengeluaran | `POST /journals/income`, `POST /journals/expense` | **Selesai (2026-12-22), tanpa perubahan kode.** Expense dan income dicek ke API lokal (saldo akun dan sel berubah). Layar sudah punya state: tidak ada akun (kosong), mengirim (tombol berhenti), sukses, dan error per kode (dana kurang, Budget diarsipkan, validasi, umum) lewat `journal_attempt.dart`; 26 tes di `test/record` membahas key idempotency, kirim ulang, dan sample tanpa panggilan API. | Tidak ada. |
+| 3 | Daftar transaksi dengan saldo berjalan | `GET /journals?accountId=&cursor=` (`runningBalanceMinor`, `nextCursor`) | **Selesai (2026-12-22).** Activity di mode server punya baris pilihan "Semua" dan tiap Wallet. Memilih Wallet memuat riwayatnya (Pocket ikut) dengan baris "Saldo ..." per transaksi, tombol "Muat lebih banyak" untuk halaman berikutnya, state loading, kosong, error dengan coba lagi, dan gagal muat halaman berikutnya yang menjaga baris lama. Dicek ke API lokal. Mode sample tidak punya pilihan Wallet (D-75). | Baris ALLOCATION, ADJUSTMENT, OPENING_BALANCE dan koreksi belum jadi baris (shortcut lama di `activityOf`), jadi saldo bisa melompat di antara dua baris yang terlihat. Masuk "Setelah MVP". |
+| 4 | Saldo per Budget dan Pocket | `GET /accounts`, `GET /accounts/{id}`, `GET /envelopes`, `GET /budget/current` | **Selesai (2026-12-22).** `load()` dijalankan ke API lokal lewat klien Dart dan angkanya cocok (Wallet, Dana Bebas, Budget). Celah ditemukan dan ditutup: Budget yang belum berisi uang tidak muncul sama sekali, karena daftar dibentuk dari sel akun; kini tampil dengan sisa 0 dan limitnya (`_withEmpty` di `money_mapper.dart`, tes di `money_mapper_test`). State loading, error dan banner gagal muat ulang sudah ada (`server_money_view_test`). | Budget tanpa uang belum bisa dipilih di layar catat (daftar pilihan berasal dari sel akun); isi dulu lewat Alokasikan. Masuk "Setelah MVP". |
+| 5 | Laporan: total masuk dan keluar bulan ini | `GET /reports/cashflow?granularity=month&from=<tgl 1>&to=<tgl terakhir>` | **Selesai (2026-12-22).** Layar `/report` (Lainnya > Laporan): bulan kalender, default bulan ini, panah ke bulan sebelumnya dan berikutnya (berikutnya mati di bulan ini), masuk, keluar dan selisih, state loading, error dengan coba lagi, kosong, dan catatan jurnal mata uang asing yang tidak dihitung. Dicek ke API lokal (Des 2026: masuk 3.000.000, keluar 150.000). Mode sample memakai angka Home dan tidak memanggil API (D-75). | Bulan mengikuti tanggal HP, bukan zona waktu profil (shortcut di `report_screen.dart`). |
+
+### Cara coba di HP (Android)
+
+1. Di Mac: `make dev-db`, lalu `cd apps/api && make run`. `.env` harus berisi `CARD_ENC_KEY` (nilai dev ada di `.env.example`). API mendengarkan di semua antarmuka pada port 8080.
+2. HP dan Mac satu jaringan Wi-Fi. Cari IP Mac: `ipconfig getifaddr en0`.
+3. `cd apps/mobile && flutter run -d <id-hp> --dart-define=API_BASE_URL=http://<ip-mac>:8080/api/v1`. Build debug dan profile boleh HTTP polos; build release tidak.
+4. Alur: Welcome, Daftar, wizard setup (penghasilan, Wallet, Pocket, Budget, tinjau), Home. Lalu Catat pemasukan dan pengeluaran, Aktivitas (pilih Wallet untuk saldo berjalan), tab Wallet (Pocket dan Budget), Lainnya, Laporan.
+5. Masuk dengan Google tidak tersedia tanpa `GOOGLE_WEB_CLIENT_ID`; pakai email dan kata sandi.
+
+### Setelah MVP
+
+Hal di luar scope (FX, Wealth, splash, gambar kartu bank, animasi) yang ketemu selama pengerjaan dicatat di sini, tanpa dikerjakan.
+
+- Angka masuk dan keluar di Home berasal dari periode penghasilan (`/reports/summary`), sedangkan layar laporan memakai bulan kalender. Beri label periode di Home supaya dua angka itu tidak terbaca sebagai hal yang sama.
+- Riwayat Wallet menyembunyikan baris ALLOCATION, ADJUSTMENT, OPENING_BALANCE dan koreksi; saldo berjalan dari server tetap benar, tapi dua baris yang terlihat bisa berselisih lebih dari jumlahnya. Tambahkan baris-baris itu bersama layar koreksi.
+- Layar catat hanya menawarkan Budget yang punya sel di akun itu; Budget baru tanpa uang tidak bisa dipilih untuk pengeluaran sampai dialokasikan. Server mengizinkan pengeluaran dari sel kosong (BR-03).
+- TKT-19 mobile (FX, PR #47) sudah di-merge dan tidak bagian dari MVP; transfer antar mata uang tersedia di app tapi tidak diuji dalam MVP ini.
+
 ## TKT-19 mobile: transfer FX dan kurs (2026-12-22)
 
 Branch `tkt-19-mobile`, dari `main`. Rencana: `docs/superpowers/plans/2026-12-22-tkt-19-mobile.md`. Keputusan default: D-92 (menunggu review owner). Tanpa perubahan backend.
