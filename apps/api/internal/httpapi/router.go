@@ -27,6 +27,7 @@ type Deps struct {
 	Catalog      CatalogSource
 	Categories   CategorySource
 	Envelopes    EnvelopeService
+	Export       ExportService
 	Fx           FxService
 	Journals     JournalService
 	Onboarding   OnboardingService
