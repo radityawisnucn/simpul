@@ -368,6 +368,38 @@ void main() {
     expect(bodies.first, contains(at.toUtc().toIso8601String()));
   });
 
+  test('createTarget posts a SAVINGS Budget and returns its id', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(
+        201,
+        envelopeJson(
+          'e9',
+          'Liburan',
+          kind: 'SAVINGS',
+          target: 8000000,
+          targetDate: '2027-06-30',
+        ),
+      ),
+    );
+
+    final id = await repo.createTarget(
+      name: 'Liburan',
+      targetMinor: 8000000,
+      targetDate: DateTime(2027, 6, 30),
+    );
+
+    expect(id, 'e9');
+    final sent = adapter.requests.single;
+    expect(sent.method, 'POST');
+    expect(sent.path, '/envelopes');
+    final body = sent.data as Map;
+    expect(body['name'], 'Liburan');
+    expect(body['kind'], 'SAVINGS');
+    expect(body['targetMinor'], 8000000);
+    expect(body['targetDate'], '2027-06-30');
+    expect(body.containsKey('budgetLimitMinor'), isFalse);
+  });
+
   test('allocate posts the lines with the key', () async {
     final (repo, adapter) = _repo(
       (_) async => FakeReply(201, {

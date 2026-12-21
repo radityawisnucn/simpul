@@ -63,6 +63,26 @@ class FakeMoneyRepository implements MoneyRepository {
     'lines': lines,
   });
 
+  /// What [createTarget] answers; it throws [createError] when set.
+  var createdId = 'e-new';
+  Object? createError;
+  final created = <Map<String, Object?>>[];
+
+  @override
+  Future<String> createTarget({
+    required String name,
+    required int targetMinor,
+    required DateTime targetDate,
+  }) async {
+    created.add({
+      'name': name,
+      'targetMinor': targetMinor,
+      'targetDate': targetDate,
+    });
+    if (createError case final e?) throw e;
+    return createdId;
+  }
+
   @override
   Future<List<BudgetShare>> lastAllocation(String accountId) async => last;
 
