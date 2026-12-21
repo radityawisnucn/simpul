@@ -165,6 +165,21 @@ Status:
 
 Urutan: 1, 2, 3. Mode sample: tanpa panggilan API (D-75); kartu rasio dan tren disembunyikan di sample karena data contoh tidak punya jenis Budget per pengeluaran atau riwayat bulan lalu. Pengaturan `showRatioCard` belum ada di klien, jadi kartu selalu tampil untuk user server.
 
+## TKT-22: PWA polish (branch `tkt-22-pwa-polish`, 2026-12-22)
+
+Tanpa perubahan backend atau kontrak. Hasil audit `apps/mobile/web` dan build web (`flutter build web --release --no-web-resources-cdn`, dicek di peramban pane pada 1280 dan 375 px):
+
+| # | Item | Status | Ukuran |
+| --- | --- | --- | --- |
+| 1 | Manifest dan `index.html`: nama "Simpul", deskripsi, warna Amethyst (latar `#4A20D8` seperti penutup boot, tema `#F6F6F8`), `lang`, `id`, `scope`, kategori, `apple-mobile-web-app-capable` | **Selesai.** Tes `test/web/manifest_test.dart` | S |
+| 2 | Bingkai ponsel di atas 600 px (spec 12.1) untuk seluruh app, termasuk bilah tab, sheet dan dialog; latar netral di sekelilingnya; app mengukur kolomnya, bukan jendela | **Selesai.** `core/design/phone_frame.dart`, dipasang di `MaterialApp.builder`; tes `test/design/phone_frame_test.dart`; dicek di peramban (kolom 430 px di tengah, 375 px penuh) | S |
+| 3 | Lapisan kemampuan (`PlatformCapabilities`), petunjuk kecerahan di kartu untuk PWA | Sudah ada sejak TKT-21; tidak dikerjakan ulang | - |
+| 4 | Prompt "Versi baru tersedia" dan cache | **Menunggu keputusan owner (ADR-0027, Proposed).** Flutter 3.41 tidak lagi membuat service worker sungguhan: `flutter_service_worker.js` hanya stub yang mencabut dirinya, jadi PWA kini tanpa cache dan tanpa sinyal build baru. Usulan: polling `version.json` di `boot.js` plus header cache, tanpa service worker. Alternatif: service worker sendiri (offline, sekitar 150 baris dan skrip CI) | M |
+| 5 | Ikon | **Menunggu logo owner** (butir 6 "Belum selesai"). Ikon PWA masih ikon Flutter bawaan; jangan dibuat sendiri | S |
+| 6 | Lewat iOS Safari | Belum: perlu perangkat atau simulator iOS. Meta iOS sudah ditambah (butir 1); status bar `black` dan `apple-touch-icon` 192 px (iOS ingin 180) menunggu ikon baru | S |
+
+Catatan: `flutter test` kini memakai kolom 430 px untuk layar lebih dari 600 px (tampilan uji bawaan 800 px); 805 tes tetap lulus. Seluruh hal di tabel yang belum selesai adalah keputusan atau bahan dari owner, bukan pekerjaan yang tertunda di kode.
+
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
 | Tiket | Isi | Ukuran |
