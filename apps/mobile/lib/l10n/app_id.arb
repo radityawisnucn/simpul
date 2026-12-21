@@ -505,5 +505,6 @@
   "billsResume": "Lanjutkan",
   "billsDelete": "Hapus",
   "billsDeleteTitle": "Hapus tagihan ini?",
-  "billsDeleteBody": "Yang sudah tercatat tetap ada di Aktivitas. Tagihan ini tidak akan muncul lagi."
+  "billsDeleteBody": "Yang sudah tercatat tetap ada di Aktivitas. Tagihan ini tidak akan muncul lagi.",
+  "homeBillsDue": "Tagihan 7 hari ke depan"
 }

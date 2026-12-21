@@ -1669,4 +1669,7 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get billsDeleteBody =>
       'Yang sudah tercatat tetap ada di Aktivitas. Tagihan ini tidak akan muncul lagi.';
+
+  @override
+  String get homeBillsDue => 'Tagihan 7 hari ke depan';
 }

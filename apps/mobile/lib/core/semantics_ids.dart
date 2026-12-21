@@ -155,6 +155,10 @@ abstract final class SemanticsIds {
   static const addSaveButton = 'add.save.button';
 
   static const homeAllTransactionsButton = 'home.allTransactions.button';
+  static const homeBillsCard = 'home.bills.card';
+  // Ends in .<bill id>.
+  static const homeBillsItem = 'home.bills.item';
+  static const homeBillsAllButton = 'home.billsAll.button';
 
   static const transferFromAccountButton = 'transfer.fromAccount.button';
   static const transferFromBudgetButton = 'transfer.fromBudget.button';

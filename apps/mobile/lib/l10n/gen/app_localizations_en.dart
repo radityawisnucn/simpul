@@ -1719,4 +1719,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get billsDeleteBody =>
       'What it already recorded stays in Activity. This bill will not come back.';
+
+  @override
+  String get homeBillsDue => 'Bills due in 7 days';
 }

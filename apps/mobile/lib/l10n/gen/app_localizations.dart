@@ -3043,6 +3043,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What it already recorded stays in Activity. This bill will not come back.'**
   String get billsDeleteBody;
+
+  /// No description provided for @homeBillsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills due in 7 days'**
+  String get homeBillsDue;
 }
 
 class _AppLocalizationsDelegate

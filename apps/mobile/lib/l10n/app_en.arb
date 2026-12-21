@@ -562,5 +562,6 @@
   "billsResume": "Resume",
   "billsDelete": "Delete",
   "billsDeleteTitle": "Delete this bill?",
-  "billsDeleteBody": "What it already recorded stays in Activity. This bill will not come back."
+  "billsDeleteBody": "What it already recorded stays in Activity. This bill will not come back.",
+  "homeBillsDue": "Bills due in 7 days"
 }

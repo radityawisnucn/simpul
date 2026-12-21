@@ -7,6 +7,7 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
+import 'bills_due_card.dart';
 
 /// Everything under the hero.
 class HomeBlocks extends StatelessWidget {
@@ -89,6 +90,7 @@ class HomeBlocks extends StatelessWidget {
             ),
           ),
         ],
+        const BillsDueCard(),
         if (view.transactions.isEmpty)
           const Padding(
             padding: EdgeInsets.only(top: 12),
