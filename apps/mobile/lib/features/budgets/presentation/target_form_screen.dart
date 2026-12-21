@@ -17,6 +17,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/domain/setup_draft.dart' show freeFundsServerName;
 import '../domain/target_form.dart';
 
 String _keyOf(Account a) => a.pocket ?? a.walletId;
@@ -39,9 +40,9 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
   String? _account;
   var _errors = <TargetError>{};
 
-  /// The Budget a failed attempt already made: the retry funds it instead of
-  /// making a second one.
-  ({Object request, String id})? _created;
+  /// The Budget a failed attempt already made: a retry funds it instead of
+  /// making a second one, whatever the first amount became.
+  ({Object budget, String id})? _created;
 
   @override
   void dispose() {
@@ -102,14 +103,14 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
     if (server) {
       final outcome = await post(form.request, null, (repo, key, at) async {
         final made = _created;
-        final id = made != null && made.request == form.request
+        final id = made != null && made.budget == form.budget
             ? made.id
             : await repo.createTarget(
                 name: name,
                 targetMinor: target,
                 targetDate: date,
               );
-        _created = (request: form.request, id: id);
+        _created = (budget: form.budget, id: id);
         return repo.allocate(
           accountId: _keyOf(account),
           lines: [BudgetShare(budgetId: id, amountMinor: amount)],
@@ -193,7 +194,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
     final taken = {
       ...[for (final e in envelopesOf(view)) e.name],
       l10n.freeFunds,
-      'Dana Bebas',
+      freeFundsServerName,
     };
     final form = TargetForm(
       name: _name.text,

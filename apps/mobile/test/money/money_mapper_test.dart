@@ -160,6 +160,21 @@ void main() {
       expect(b.targetDate, DateTime(2027, 6, 30));
     });
 
+    test('a SAVINGS Budget without a target has no goal to reach', () {
+      final b = moneyViewOf(
+        accounts: _accounts([accountJson('w1', 'Utama', balance: 600000)]),
+        envelopes: _envelopes([
+          freeFunds,
+          envelopeJson('e4', 'Tabungan', kind: 'SAVINGS'),
+        ]),
+        cells: {
+          'w1': _cells([('e4', 600000)]),
+        },
+      ).wallets.single.budgets.single;
+      expect(b.target, isTrue);
+      expect(b.limitMinor, 0);
+    });
+
     test('a Budget without a date has neither', () {
       final b = moneyViewOf(
         accounts: _accounts([accountJson('w1', 'Utama', balance: 600000)]),

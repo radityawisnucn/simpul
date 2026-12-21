@@ -24,4 +24,11 @@ void main() {
     expect(targetProgressPercent(999999999999, 999999999999), 100);
     expect(targetProgressPercent(499999999999, 999999999999), 49);
   });
+
+  test('reached needs a positive target and at least that saved', () {
+    expect(targetReached(6000000, 6000000), isTrue);
+    expect(targetReached(6500000, 6000000), isTrue);
+    expect(targetReached(5999999, 6000000), isFalse);
+    expect(targetReached(100, 0), isFalse);
+  });
 }

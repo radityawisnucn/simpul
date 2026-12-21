@@ -156,6 +156,23 @@ void main() {
       expect(byId(SemanticsIds.budgetDetailNeededText), findsNothing);
     });
 
+    testWidgets('a SAVINGS Budget without a target is not "reached"', (
+      tester,
+    ) async {
+      await openDetail(
+        tester,
+        const BudgetView(
+          name: 'Tabungan',
+          remainingMinor: 600000,
+          limitMinor: 0,
+          target: true,
+        ),
+      );
+
+      expect(find.text('Target tercapai'), findsNothing);
+      expect(byId(SemanticsIds.budgetDetailProgressText), findsNothing);
+    });
+
     testWidgets('a limit Budget shows no target lines', (tester) async {
       await openDetail(
         tester,

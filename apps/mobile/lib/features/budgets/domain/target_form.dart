@@ -25,6 +25,10 @@ class TargetForm {
   Object get request =>
       (name.trim(), targetMinor, targetDate, accountKey, amountMinor);
 
+  /// What the Budget is: a retry after a failed allocation keeps it even when
+  /// the first amount changes.
+  Object get budget => (name.trim(), targetMinor, targetDate);
+
   /// What is wrong, in the order the form is read. [takenNames] are the
   /// names of the active Budgets and of Free Funds.
   Set<TargetError> validate({

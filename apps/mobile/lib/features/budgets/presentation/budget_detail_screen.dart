@@ -42,8 +42,7 @@ class BudgetDetailScreen extends ConsumerWidget {
       ),
     );
 
-    final reached =
-        e != null && e.limitMinor > 0 && e.remainingMinor >= e.limitMinor;
+    final reached = e != null && targetReached(e.remainingMinor, e.limitMinor);
     final percent = e == null
         ? 0
         : targetProgressPercent(e.remainingMinor, e.limitMinor);
@@ -56,7 +55,7 @@ class BudgetDetailScreen extends ConsumerWidget {
       children: e == null
           ? [Text(l10n.envelopeListEmpty)]
           : [
-              if (e.target) ...[
+              if (e.target && e.limitMinor > 0) ...[
                 Semantics(
                   identifier: SemanticsIds.budgetDetailProgressText,
                   child: Text(

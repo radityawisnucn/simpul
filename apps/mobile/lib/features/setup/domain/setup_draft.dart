@@ -11,6 +11,9 @@ enum BudgetKind { limit, bill, saving }
 const maxAccounts = 40;
 const maxNameLength = 40;
 
+/// The name of the server's Free Funds Budget: no other Budget may take it.
+const freeFundsServerName = 'Dana Bebas';
+
 class SetupPocket {
   const SetupPocket({
     required this.id,

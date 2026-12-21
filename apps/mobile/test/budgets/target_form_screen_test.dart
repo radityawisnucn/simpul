@@ -98,6 +98,28 @@ void main() {
     expect(money.calls.last.args, money.calls.first.args);
   });
 
+  testWidgets('a lower amount after a failed allocation keeps the Budget', (
+    tester,
+  ) async {
+    final (money, container) = await signedIn(tester);
+    await _open(tester, container);
+    await _fill(tester);
+    money.journalError = _timeout;
+    await tapId(tester, SemanticsIds.targetSaveButton);
+
+    money.journalError = null;
+    await enter(tester, SemanticsIds.targetFirstInput, '100000');
+    await tapId(tester, SemanticsIds.targetSaveButton);
+
+    expect(money.created, hasLength(1), reason: 'no orphan, no NAME_TAKEN');
+    expect(money.calls, hasLength(2));
+    expect(money.calls.last.args, {
+      'accountId': 'a1',
+      'lines': const [BudgetShare(budgetId: 'e-new', amountMinor: 100000)],
+    });
+    expect(money.calls.last.key, isNot(money.calls.first.key));
+  });
+
   testWidgets('a name in use on the server reads as a name error', (
     tester,
   ) async {
