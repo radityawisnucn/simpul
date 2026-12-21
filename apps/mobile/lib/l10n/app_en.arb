@@ -606,5 +606,8 @@
   "budgetProgress": "{percent}% saved",
   "@budgetProgress": {"placeholders": {"percent": {"type": "int"}}},
   "budgetNeeded": "Set aside each period",
-  "budgetReached": "Target reached"
+  "budgetReached": "Target reached",
+  "tourPlaceTargets": "Targets",
+  "tourTargetsTitle": "Savings targets",
+  "tourTargetsBody": "A target shows how far you are and how much to set aside each income period to reach it on time."
 }

@@ -3259,6 +3259,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Target reached'**
   String get budgetReached;
+
+  /// No description provided for @tourPlaceTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets'**
+  String get tourPlaceTargets;
+
+  /// No description provided for @tourTargetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings targets'**
+  String get tourTargetsTitle;
+
+  /// No description provided for @tourTargetsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A target shows how far you are and how much to set aside each income period to reach it on time.'**
+  String get tourTargetsBody;
 }
 
 class _AppLocalizationsDelegate

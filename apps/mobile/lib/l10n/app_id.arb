@@ -544,5 +544,8 @@
   "budgetProgress": "{percent}% terkumpul",
   "@budgetProgress": {"placeholders": {"percent": {"type": "int"}}},
   "budgetNeeded": "Sisihkan tiap periode",
-  "budgetReached": "Target tercapai"
+  "budgetReached": "Target tercapai",
+  "tourPlaceTargets": "Target",
+  "tourTargetsTitle": "Target tabungan",
+  "tourTargetsBody": "Target menunjukkan sudah sampai mana dan berapa yang perlu disisihkan tiap periode pemasukan agar tercapai tepat waktu."
 }

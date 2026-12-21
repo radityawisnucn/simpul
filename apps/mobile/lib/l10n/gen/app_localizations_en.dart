@@ -1854,4 +1854,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetReached => 'Target reached';
+
+  @override
+  String get tourPlaceTargets => 'Targets';
+
+  @override
+  String get tourTargetsTitle => 'Savings targets';
+
+  @override
+  String get tourTargetsBody =>
+      'A target shows how far you are and how much to set aside each income period to reach it on time.';
 }

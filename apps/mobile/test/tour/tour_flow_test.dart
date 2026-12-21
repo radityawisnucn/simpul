@@ -33,7 +33,7 @@ void main() {
   testWidgets('the tour starts for a user who has not seen it', (tester) async {
     await _app(tester, FakeTourStore());
 
-    expect(find.text('LANGKAH 1 DARI 3'), findsOneWidget);
+    expect(find.text('LANGKAH 1 DARI 4'), findsOneWidget);
     expect(find.text('Catat pengeluaran'), findsOneWidget);
   });
 
@@ -46,21 +46,28 @@ void main() {
     expect(store.seen_, isNotEmpty);
 
     await _app(tester, store);
-    expect(find.text('LANGKAH 1 DARI 3'), findsNothing);
+    expect(find.text('LANGKAH 1 DARI 4'), findsNothing);
   });
 
-  testWidgets('Next walks the three steps to the summary and Home', (
+  testWidgets('Next walks the four steps to the summary and Home', (
     tester,
   ) async {
     final store = FakeTourStore();
     await _app(tester, store);
 
     await tapId(tester, SemanticsIds.tourNextButton);
-    expect(find.text('LANGKAH 2 DARI 3'), findsOneWidget);
+    expect(find.text('LANGKAH 2 DARI 4'), findsOneWidget);
     expect(find.text('Tiap Budget punya tenggat'), findsOneWidget);
 
     await tapId(tester, SemanticsIds.tourNextButton);
-    expect(find.text('LANGKAH 3 DARI 3'), findsOneWidget);
+    expect(find.text('LANGKAH 3 DARI 4'), findsOneWidget);
+    expect(find.text('Target tabungan'), findsOneWidget);
+    // The page behind the card is the first target.
+    expect(find.text('Dana Darurat'), findsWidgets);
+    expect(byId(SemanticsIds.budgetDetailProgressText), findsOneWidget);
+
+    await tapId(tester, SemanticsIds.tourNextButton);
+    expect(find.text('LANGKAH 4 DARI 4'), findsOneWidget);
 
     await tapId(tester, SemanticsIds.tourNextButton);
     expect(find.text('Tur selesai.'), findsOneWidget);
@@ -78,7 +85,7 @@ void main() {
 
     await tapId(tester, SemanticsIds.tourRecordButton);
     expect(byId(SemanticsIds.tourHintText), findsOneWidget);
-    expect(find.text('LANGKAH 1 DARI 3'), findsNothing);
+    expect(find.text('LANGKAH 1 DARI 4'), findsNothing);
 
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.Makan');
@@ -107,14 +114,14 @@ void main() {
   testWidgets('a store that fails means no tour, not a crash', (tester) async {
     await _app(tester, FakeTourStore(fails: true));
 
-    expect(find.text('LANGKAH 1 DARI 3'), findsNothing);
+    expect(find.text('LANGKAH 1 DARI 4'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a user with nothing set up gets no tour', (tester) async {
     await _app(tester, FakeTourStore(), sample: false);
 
-    expect(find.text('LANGKAH 1 DARI 3'), findsNothing);
+    expect(find.text('LANGKAH 1 DARI 4'), findsNothing);
   });
 
   testWidgets('Settings replays a tour that was already seen', (tester) async {
@@ -126,6 +133,6 @@ void main() {
     await tapId(tester, SemanticsIds.moreSettingsButton);
     await tapId(tester, SemanticsIds.settingsTourButton);
 
-    expect(find.text('LANGKAH 1 DARI 3'), findsOneWidget);
+    expect(find.text('LANGKAH 1 DARI 4'), findsOneWidget);
   });
 }

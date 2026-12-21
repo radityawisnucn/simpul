@@ -1799,4 +1799,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get budgetReached => 'Target tercapai';
+
+  @override
+  String get tourPlaceTargets => 'Target';
+
+  @override
+  String get tourTargetsTitle => 'Target tabungan';
+
+  @override
+  String get tourTargetsBody =>
+      'Target menunjukkan sudah sampai mana dan berapa yang perlu disisihkan tiap periode pemasukan agar tercapai tepat waktu.';
 }
