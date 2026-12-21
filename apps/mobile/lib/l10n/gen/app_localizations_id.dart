@@ -1755,7 +1755,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String transferFxReference(String date, String rate) {
+  String fxReference(String date, String rate) {
     return 'Kurs acuan $date: 1 USD = $rate';
   }
 
@@ -1771,7 +1771,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Kurs ini berbeda lebih dari 5% dari kurs acuan. Cek lagi kedua jumlahnya.';
 
   @override
-  String transferFxStale(String date) {
+  String fxStale(String date) {
     return 'Kurs acuan dari $date, lebih dari 4 hari lalu.';
   }
 
@@ -1787,4 +1787,22 @@ class AppLocalizationsId extends AppLocalizations {
   String transferFxReceiveAmount(String amount) {
     return 'Kamu terima $amount';
   }
+
+  @override
+  String get fxTotalPartial =>
+      'Total ini hanya menghitung Wallet dalam mata uang utama. Kurs belum tersimpan untuk mengonversi yang lain.';
+
+  @override
+  String fxFlowExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transaksi mata uang asing belum dihitung.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fxFlowApproximated =>
+      'Sebagian angka memakai kurs tersimpan terdekat.';
 }

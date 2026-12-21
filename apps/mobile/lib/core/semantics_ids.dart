@@ -53,6 +53,10 @@ abstract final class SemanticsIds {
   static const homeDeleteErrorText = 'home.deleteError.text';
   static const homeAvatarButton = 'home.avatar.button';
   static const homeTotalText = 'home.total.text';
+  static const homeRateText = 'home.rate.text';
+  static const homeRateStaleText = 'home.rateStale.text';
+  static const homeTotalNoteText = 'home.totalNote.text';
+  static const homeFlowNoteText = 'home.flowNote.text';
   static const homeSwitchCardButton = 'home.switchCard.button';
   static const homeActiveCardButton = 'home.activeCard.button';
   // Items end in .<wallet id> or .total.
@@ -77,6 +81,9 @@ abstract final class SemanticsIds {
   static const settingsPasswordNewToggle = 'settingsPassword.new.toggle';
 
   static const walletTotalText = 'wallet.total.text';
+  static const walletRateText = 'wallet.rate.text';
+  static const walletRateStaleText = 'wallet.rateStale.text';
+  static const walletTotalNoteText = 'wallet.totalNote.text';
   // Items end in .<wallet id>.
   static const walletCardItem = 'wallet.card.item';
   static const walletDetailBackButton = 'walletDetail.back.button';

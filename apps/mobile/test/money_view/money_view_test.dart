@@ -108,6 +108,18 @@ void main() {
       expect(view.totalLeavesOutForeign, isFalse);
     });
 
+    test('the count follows what the total adds up', () {
+      const bare = MoneyView(
+        currency: 'IDR',
+        wallets: [_idr, _usd],
+        budgets: [],
+        freeFundsMinor: 0,
+      );
+
+      expect(bare.walletsInTotal, 1);
+      expect(sampleMoneyView.walletsInTotal, 4);
+    });
+
     test('the sample holds a Wallet in dollars at its own rate', () {
       expect(sampleMoneyView.fx, isNotNull);
       expect(sampleMoneyView.totalLeavesOutForeign, isFalse);

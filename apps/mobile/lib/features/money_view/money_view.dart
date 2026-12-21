@@ -214,6 +214,11 @@ class MoneyView {
             );
       });
 
+  /// How many Wallets [totalMinor] adds up.
+  int get walletsInTotal => totalLeavesOutForeign
+      ? wallets.where((w) => w.currency == currency).length
+      : wallets.length;
+
   bool get totalLeavesOutForeign =>
       convertedTotalMinor == null &&
       fx == null &&

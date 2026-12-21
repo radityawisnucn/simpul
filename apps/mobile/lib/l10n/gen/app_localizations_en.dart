@@ -1810,7 +1810,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String transferFxReference(String date, String rate) {
+  String fxReference(String date, String rate) {
     return 'Reference rate $date: 1 USD = $rate';
   }
 
@@ -1826,7 +1826,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This rate is more than 5% away from the reference rate. Check both amounts.';
 
   @override
-  String transferFxStale(String date) {
+  String fxStale(String date) {
     return 'The reference rate is from $date, more than 4 days old.';
   }
 
@@ -1842,4 +1842,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String transferFxReceiveAmount(String amount) {
     return 'You receive $amount';
   }
+
+  @override
+  String get fxTotalPartial =>
+      'This total counts only Wallets in your main currency. No rate is stored to convert the others.';
+
+  @override
+  String fxFlowExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foreign-currency transactions are not counted.',
+      one: '1 foreign-currency transaction is not counted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fxFlowApproximated => 'Some figures use the nearest stored rate.';
 }

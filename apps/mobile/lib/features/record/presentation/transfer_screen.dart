@@ -280,17 +280,14 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         Semantics(
           identifier: SemanticsIds.transferReferenceRateText,
           child: Text(
-            l10n.transferFxReference(
-              refDate,
-              rateText(rate.rate, l10n.localeName),
-            ),
+            l10n.fxReference(refDate, rateText(rate.rate, l10n.localeName)),
             textAlign: TextAlign.center,
             style: muted,
           ),
         ),
       if (rate != null && rate.stale)
         StaleRateNote(
-          text: l10n.transferFxStale(refDate),
+          text: l10n.fxStale(refDate),
           id: SemanticsIds.transferRateStaleText,
         ),
       if (deviation)
