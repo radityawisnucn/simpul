@@ -186,7 +186,7 @@
 | --- | --- |
 | NFR-PERF-01 | API p95 under 300 ms for reads and under 500 ms for writes at 20 concurrent users on the production host. |
 | NFR-PERF-02 | Android cold start to interactive under 2 s on a mid-range phone; lists scroll at 60 fps. |
-| NFR-PERF-03 | PWA first load under 5 s on a good 4G connection; repeat loads under 2 s from the service worker cache. |
+| NFR-PERF-03 | PWA first load under 5 s on a good 4G connection; repeat loads under 2 s as conditional requests (no service worker, ADR-0027; measure on staging). |
 | NFR-AVAIL-01 | The backend is always on (no sleeping tier). Target 99% monthly uptime, measured by an external monitor. If the server does not answer within 3 s, the app shows the "server unreachable" state with Retry. |
 | NFR-SEC-01 | OWASP ASVS level 1. Argon2id password hashing. TLS only (Cloudflare edge). Secrets only in environment. |
 | NFR-SEC-02 | Every query is scoped by the authenticated user id; cross-user access returns 404. |

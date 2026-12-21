@@ -54,6 +54,6 @@ Structured JSON logs (slog) with requestId; `/health/ready` checked by UptimeRob
 ### 15.7 Release
 
 - **Android:** keystore kept outside the repo (password in a password manager); CI signs the APK on tag; GitHub Release with APK, SHA-256 checksum and changelog; install guide covers "install unknown apps".
-- **PWA:** every main build deploys to the staging branch on Cloudflare Pages; version tags deploy to production; service worker versioned by build; the app shows "New version available, reload" when the service worker updates.
+- **PWA:** every main build deploys to the staging branch on Cloudflare Pages; version tags deploy to production; each deploy stamps the build (`flutter build web --build-number=<commit count>`, ADR-0027); Flutter generates no service worker, so the page asks for `version.json` (never cached) when it becomes visible and every 30 minutes, and shows "New version available, reload" when it changed.
 - **Domain:** buy `simpul.my.id` (or the nearest available) in TKT-02D (D-54), because the tunnel, cookies and email sender need it.
 - **Google Sign-In setup (M2):** Google Cloud project, OAuth consent screen (external, testing → production), web client ID for `app.simpul.my.id`, Android client ID with the release keystore SHA-1.
