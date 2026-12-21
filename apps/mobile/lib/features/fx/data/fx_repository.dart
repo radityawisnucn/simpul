@@ -41,6 +41,5 @@ class SampleFxRepository implements FxRepository {
   const SampleFxRepository();
 
   @override
-  Future<FxStamp?> latest() async =>
-      FxStamp(rate: '16250', rateDate: DateTime(2026, 12, 7), stale: false);
+  Future<FxStamp?> latest() async => sampleFxStamp;
 }
