@@ -595,4 +595,99 @@ void main() {
       expect(report.foreignExcluded, isTrue);
     },
   );
+
+  test('journal reads one journal by id', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(
+        200,
+        journalDetailJson('j1', 'EXPENSE', [
+          postingJson('a1', 'e1', -100),
+        ], note: 'Kopi'),
+      ),
+    );
+
+    final j = await repo.journal('j1');
+
+    expect(adapter.requests.single.path, '/journals/j1');
+    expect(j.note, 'Kopi');
+    expect(j.postings.single.amountMinor, -100);
+  });
+
+  test('reverse posts to the journal with its key', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, _journalResult([])),
+    );
+
+    final outcome = await repo.reverse('j1', idempotencyKey: _key);
+
+    final sent = adapter.requests.single;
+    expect(sent.method, 'POST');
+    expect(sent.path, '/journals/j1/reverse');
+    expect(sent.headers['Idempotency-Key'], _key);
+    expect(outcome.overspent, isFalse);
+  });
+
+  test('amendAmount replaces an expense in full', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, _journalResult([])),
+    );
+
+    await repo.amendAmount(
+      id: 'j1',
+      income: false,
+      accountId: 'p1',
+      budgetId: 'e1',
+      amountMinor: 900,
+      occurredAt: _at,
+      note: 'Kopi',
+      idempotencyKey: _key,
+    );
+
+    final sent = adapter.requests.single;
+    expect(sent.path, '/journals/j1/amend');
+    expect(sent.headers['Idempotency-Key'], _key);
+    final body = sent.data as Map;
+    expect(body['accountId'], 'p1');
+    expect(body['envelopeId'], 'e1');
+    expect(body['amountMinor'], 900);
+    expect(body['note'], 'Kopi');
+    expect(DateTime.parse('${body['occurredAt']}'), _at);
+  });
+
+  test('amendAmount of an income sends no Budget', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, _journalResult([])),
+    );
+
+    await repo.amendAmount(
+      id: 'j1',
+      income: true,
+      accountId: 'p1',
+      budgetId: 'e1',
+      amountMinor: 900,
+      occurredAt: _at,
+      idempotencyKey: _key,
+    );
+
+    expect(
+      (adapter.requests.single.data as Map).containsKey('envelopeId'),
+      isFalse,
+    );
+  });
+
+  test('updateNote sends an empty note to clear it', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(
+        200,
+        journalDetailJson('j1', 'EXPENSE', [postingJson('a1', 'e1', -100)]),
+      ),
+    );
+
+    await repo.updateNote('j1', '');
+
+    final sent = adapter.requests.single;
+    expect(sent.method, 'PATCH');
+    expect(sent.path, '/journals/j1');
+    expect((sent.data as Map)['note'], '');
+  });
 }

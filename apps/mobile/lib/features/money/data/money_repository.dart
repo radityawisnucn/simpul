@@ -31,6 +31,28 @@ typedef HistoryPage = ({List<JournalListItem> items, String? nextCursor});
 abstract interface class MoneyRepository {
   Future<MoneyView> load();
 
+  Future<JournalDetail> journal(String id);
+
+  /// Voids a journal (BR-06); once per journal.
+  Future<JournalOutcome> reverse(String id, {required String idempotencyKey});
+
+  /// Replaces an INCOME or EXPENSE by one with [amountMinor]; account,
+  /// Budget, date and note stay. A null [budgetId] is Free Funds; an income
+  /// has no Budget.
+  Future<JournalOutcome> amendAmount({
+    required String id,
+    required bool income,
+    required String accountId,
+    String? budgetId,
+    required int amountMinor,
+    required DateTime occurredAt,
+    String? note,
+    required String idempotencyKey,
+  });
+
+  /// An empty [note] clears it.
+  Future<JournalDetail> updateNote(String id, String note);
+
   /// Inflow and outflow of the calendar month [month] of [year] (1 to 12).
   Future<MonthReport> monthReport(int year, int month);
 
@@ -123,6 +145,63 @@ class ApiMoneyRepository implements MoneyRepository {
   final SimpulApi _api;
 
   AccountsApi get _accounts => _api.getAccountsApi();
+
+  @override
+  Future<JournalDetail> journal(String id) async =>
+      (await _api.getJournalsApi().getJournal(id: id)).data!;
+
+  @override
+  Future<JournalOutcome> reverse(
+    String id, {
+    required String idempotencyKey,
+  }) async {
+    final r = await _api.getJournalsApi().reverseJournal(
+      id: id,
+      idempotencyKey: idempotencyKey,
+    );
+    return JournalOutcome(
+      overspent: r.data!.warnings.contains(
+        TransferResultWarningsEnum.CELL_OVERSPENT,
+      ),
+    );
+  }
+
+  @override
+  Future<JournalOutcome> amendAmount({
+    required String id,
+    required bool income,
+    required String accountId,
+    String? budgetId,
+    required int amountMinor,
+    required DateTime occurredAt,
+    String? note,
+    required String idempotencyKey,
+  }) async {
+    final r = await _api.getJournalsApi().amendJournal(
+      id: id,
+      idempotencyKey: idempotencyKey,
+      journalAmend: JournalAmend(
+        (b) => b
+          ..accountId = accountId
+          ..envelopeId = income ? null : budgetId
+          ..amountMinor = amountMinor
+          ..occurredAt = occurredAt.toUtc()
+          ..note = note,
+      ),
+    );
+    return JournalOutcome(
+      overspent: r.data!.warnings.contains(
+        TransferResultWarningsEnum.CELL_OVERSPENT,
+      ),
+    );
+  }
+
+  @override
+  Future<JournalDetail> updateNote(String id, String note) async =>
+      (await _api.getJournalsApi().updateJournal(
+        id: id,
+        journalUpdate: JournalUpdate((b) => b..note = note),
+      )).data!;
 
   @override
   Future<MonthReport> monthReport(int year, int month) async {

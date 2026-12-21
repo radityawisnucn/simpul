@@ -172,3 +172,28 @@ Map<String, Object?> journalListJson(List<Map<String, Object?>> items) => {
   'items': items,
   'nextCursor': null,
 };
+
+Map<String, Object?> journalDetailJson(
+  String id,
+  String type,
+  List<Map<String, Object?>> postings, {
+  String at = '2026-12-15T10:00:00Z',
+  String? note,
+  String? reversedAt,
+  String? amendedBy,
+}) => {
+  'id': id,
+  'type': type,
+  'occurredAt': at,
+  'note': note,
+  'categoryId': null,
+  'recurringItemId': null,
+  'fxRate': null,
+  'postings': postings,
+  'createdAt': at,
+  'reversedAt': reversedAt,
+  'reversalOf': null,
+  'reversedBy': null,
+  'amendsId': null,
+  'amendedBy': amendedBy,
+};
