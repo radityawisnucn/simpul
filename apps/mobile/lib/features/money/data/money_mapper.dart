@@ -232,6 +232,7 @@ List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
         currencyIn: exchange ? into!.currency.name : null,
         occurredAt: j.occurredAt,
         note: j.note,
+        journalId: j.id,
       ),
     );
   }

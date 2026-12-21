@@ -899,6 +899,62 @@ class AppLocalizationsEn extends AppLocalizations {
       'Foreign currency transactions are not counted in this report.';
 
   @override
+  String get journalTitle => 'Transaction';
+
+  @override
+  String get journalTypeIncome => 'Income';
+
+  @override
+  String get journalTypeExpense => 'Expense';
+
+  @override
+  String get journalTypeBudgets => 'Budget transfer';
+
+  @override
+  String get journalTypeAccounts => 'Wallet transfer';
+
+  @override
+  String get journalTypeOther => 'Transaction';
+
+  @override
+  String get journalNoNote => 'No note';
+
+  @override
+  String get journalVoided => 'This transaction was voided.';
+
+  @override
+  String get journalAmended => 'This transaction was replaced by a correction.';
+
+  @override
+  String get journalEditNote => 'Edit note';
+
+  @override
+  String get journalEditAmount => 'Edit amount';
+
+  @override
+  String get journalVoid => 'Void transaction';
+
+  @override
+  String get journalVoidTitle => 'Void this transaction?';
+
+  @override
+  String get journalVoidBody =>
+      'Balances go back to how they were before it. The transaction stays in the history, marked as voided.';
+
+  @override
+  String get journalVoidConfirm => 'Void';
+
+  @override
+  String get journalNewAmount => 'New amount';
+
+  @override
+  String get journalNote => 'Note';
+
+  @override
+  String get journalErrorReversed =>
+      'This transaction is already voided or cannot be voided.';
+
+  @override
   String get seeAll => 'See all';
 
   @override

@@ -132,10 +132,14 @@ class TransactionView {
     this.transfer = false,
     this.budget,
     this.balanceMinor,
+    this.journalId,
   });
 
   /// The balance of the account after it, in an account's history only.
   final int? balanceMinor;
+
+  /// The server's journal behind the row; null for a move only in memory.
+  final String? journalId;
 
   TransactionView withBalance(int? balance) => TransactionView(
     title: title,
@@ -146,6 +150,7 @@ class TransactionView {
     transfer: transfer,
     budget: budget,
     balanceMinor: balance,
+    journalId: journalId,
   );
 
   /// The key of the Budget it came out of or went into.

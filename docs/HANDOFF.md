@@ -124,7 +124,9 @@ Perbandingan OpenAPI dengan layar (dari panggilan klien Dart di `apps/mobile/lib
 
 Tidak dipilih: kartu rasio Budget (`GET /reports/ratio`, S), karena nilainya di bawah tiga di atas.
 
-Status per fitur diisi di tabel ini setelah tiap fitur selesai.
+Status per fitur:
+
+- 1. Koreksi transaksi: **selesai (2026-12-22).** Baris di Aktivitas dan Home membuka `/journal/:id`: detail, ubah catatan (`PATCH`), ubah jumlah untuk pemasukan dan pengeluaran (`POST .../amend`, akun, Budget, tanggal dan catatan tetap), batalkan dengan konfirmasi (`POST .../reverse`). Transaksi yang sudah dibatalkan atau diganti tidak menawarkan perubahan; transfer hanya bisa dibatalkan atau diberi catatan. State loading, error dengan coba lagi, kosong tidak berlaku, dan galat server (`ALREADY_REVERSED`, `NOT_REVERSIBLE`) punya pesan. Dicek ke API lokal. Belum: ubah tanggal, akun atau Budget (batalkan lalu catat ulang), ubah transfer, kategori.
 
 ## TKT-19 mobile: transfer FX dan kurs (2026-12-22)
 

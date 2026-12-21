@@ -1610,6 +1610,114 @@ abstract class AppLocalizations {
   /// **'Foreign currency transactions are not counted in this report.'**
   String get reportForeignExcluded;
 
+  /// No description provided for @journalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get journalTitle;
+
+  /// No description provided for @journalTypeIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get journalTypeIncome;
+
+  /// No description provided for @journalTypeExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get journalTypeExpense;
+
+  /// No description provided for @journalTypeBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget transfer'**
+  String get journalTypeBudgets;
+
+  /// No description provided for @journalTypeAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet transfer'**
+  String get journalTypeAccounts;
+
+  /// No description provided for @journalTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get journalTypeOther;
+
+  /// No description provided for @journalNoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No note'**
+  String get journalNoNote;
+
+  /// No description provided for @journalVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction was voided.'**
+  String get journalVoided;
+
+  /// No description provided for @journalAmended.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction was replaced by a correction.'**
+  String get journalAmended;
+
+  /// No description provided for @journalEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get journalEditNote;
+
+  /// No description provided for @journalEditAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit amount'**
+  String get journalEditAmount;
+
+  /// No description provided for @journalVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Void transaction'**
+  String get journalVoid;
+
+  /// No description provided for @journalVoidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Void this transaction?'**
+  String get journalVoidTitle;
+
+  /// No description provided for @journalVoidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances go back to how they were before it. The transaction stays in the history, marked as voided.'**
+  String get journalVoidBody;
+
+  /// No description provided for @journalVoidConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get journalVoidConfirm;
+
+  /// No description provided for @journalNewAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'New amount'**
+  String get journalNewAmount;
+
+  /// No description provided for @journalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get journalNote;
+
+  /// No description provided for @journalErrorReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction is already voided or cannot be voided.'**
+  String get journalErrorReversed;
+
   /// No description provided for @seeAll.
   ///
   /// In en, this message translates to:

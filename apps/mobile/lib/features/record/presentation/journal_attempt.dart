@@ -101,6 +101,7 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       'CURRENCY_MISMATCH' => l10n.transferCurrency,
       'NOT_FOUND' => l10n.journalErrorNotFound,
       'VALIDATION_FAILED' => l10n.journalErrorInvalid,
+      'ALREADY_REVERSED' || 'NOT_REVERSIBLE' => l10n.journalErrorReversed,
       'NAME_TAKEN' => l10n.budgetNameTaken,
       _ => l10n.errorGeneric,
     };

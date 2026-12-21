@@ -22,6 +22,7 @@ import '../features/cards/presentation/cards_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../features/allocate/presentation/allocate_screen.dart';
+import '../features/activity/presentation/journal_detail_screen.dart';
 import '../features/report/presentation/report_screen.dart';
 import '../features/record/presentation/record_screen.dart';
 import '../features/record/presentation/transfer_screen.dart';
@@ -258,6 +259,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             AssetFormScreen(assetId: state.pathParameters['id']),
       ),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
+      GoRoute(
+        path: '/journal/:id',
+        builder: (context, state) =>
+            JournalDetailScreen(id: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/report',
         builder: (context, state) => const ReportScreen(),

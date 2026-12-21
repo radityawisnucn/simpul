@@ -867,6 +867,62 @@ class AppLocalizationsId extends AppLocalizations {
       'Transaksi mata uang asing belum dihitung di laporan ini.';
 
   @override
+  String get journalTitle => 'Detail transaksi';
+
+  @override
+  String get journalTypeIncome => 'Pemasukan';
+
+  @override
+  String get journalTypeExpense => 'Pengeluaran';
+
+  @override
+  String get journalTypeBudgets => 'Pindah antar Budget';
+
+  @override
+  String get journalTypeAccounts => 'Pindah antar Wallet';
+
+  @override
+  String get journalTypeOther => 'Transaksi';
+
+  @override
+  String get journalNoNote => 'Tanpa catatan';
+
+  @override
+  String get journalVoided => 'Transaksi ini sudah dibatalkan.';
+
+  @override
+  String get journalAmended => 'Transaksi ini sudah diganti oleh koreksi.';
+
+  @override
+  String get journalEditNote => 'Ubah catatan';
+
+  @override
+  String get journalEditAmount => 'Ubah jumlah';
+
+  @override
+  String get journalVoid => 'Batalkan transaksi';
+
+  @override
+  String get journalVoidTitle => 'Batalkan transaksi ini?';
+
+  @override
+  String get journalVoidBody =>
+      'Saldo kembali seperti sebelum transaksi. Transaksinya tetap ada di riwayat, ditandai dibatalkan.';
+
+  @override
+  String get journalVoidConfirm => 'Batalkan';
+
+  @override
+  String get journalNewAmount => 'Jumlah baru';
+
+  @override
+  String get journalNote => 'Catatan';
+
+  @override
+  String get journalErrorReversed =>
+      'Transaksi ini sudah dibatalkan atau tidak bisa dibatalkan.';
+
+  @override
   String get seeAll => 'Lihat semua';
 
   @override

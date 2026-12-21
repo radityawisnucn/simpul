@@ -152,6 +152,20 @@ abstract final class SemanticsIds {
   static const activityMoreButton = 'activity.more.button';
   static const activityRetryButton = 'activity.retry.button';
 
+  // Ends in .<journal id>.
+  static const activityJournalItem = 'activity.journal.item';
+
+  static const journalBackButton = 'journal.back.button';
+  static const journalAmountButton = 'journal.amount.button';
+  static const journalNoteButton = 'journal.note.button';
+  static const journalVoidButton = 'journal.void.button';
+  static const journalVoidConfirmButton = 'journal.voidConfirm.button';
+  static const journalVoidCancelButton = 'journal.voidCancel.button';
+  static const journalRetryButton = 'journal.retry.button';
+  static const journalAmountInput = 'journal.amount.input';
+  static const journalNoteInput = 'journal.note.input';
+  static const journalDialogSaveButton = 'journal.dialogSave.button';
+
   static const reportBackButton = 'report.back.button';
   static const reportPrevButton = 'report.prev.button';
   static const reportNextButton = 'report.next.button';
