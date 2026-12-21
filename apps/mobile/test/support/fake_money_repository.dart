@@ -36,6 +36,23 @@ class FakeMoneyRepository implements MoneyRepository {
   List<Shortfall> suggestions = const [];
 
   @override
+  Future<JournalOutcome> updateBudget(
+    String id, {
+    String? name,
+    int? limitMinor,
+    int? targetMinor,
+  }) => _record('updateBudget', '', DateTime.now(), {
+    'id': id,
+    'name': name,
+    'limitMinor': limitMinor,
+    'targetMinor': targetMinor,
+  });
+
+  @override
+  Future<JournalOutcome> archiveBudget(String id) =>
+      _record('archiveBudget', '', DateTime.now(), {'id': id});
+
+  @override
   Future<JournalOutcome> createWallet({
     required String name,
     required String type,

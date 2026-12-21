@@ -33,6 +33,19 @@ abstract interface class MoneyRepository {
 
   Future<JournalDetail> journal(String id);
 
+  /// Changes one thing of a Budget, on the version just read. A [limitMinor]
+  /// keeps the Budget's period (monthly when it had none); zero removes the
+  /// limit. [targetMinor] is for a savings Budget.
+  Future<JournalOutcome> updateBudget(
+    String id, {
+    String? name,
+    int? limitMinor,
+    int? targetMinor,
+  });
+
+  /// A Budget must hold nothing in any account.
+  Future<JournalOutcome> archiveBudget(String id);
+
   /// A Wallet. [type] is BANK, EWALLET or CASH; an [openingMinor] above zero
   /// posts an opening balance.
   Future<JournalOutcome> createWallet({
@@ -178,6 +191,42 @@ class ApiMoneyRepository implements MoneyRepository {
   final SimpulApi _api;
 
   AccountsApi get _accounts => _api.getAccountsApi();
+
+  @override
+  Future<JournalOutcome> updateBudget(
+    String id, {
+    String? name,
+    int? limitMinor,
+    int? targetMinor,
+  }) async {
+    final envelopes = _api.getEnvelopesApi();
+    final current = (await envelopes.getEnvelope(id: id)).data!;
+    await envelopes.updateEnvelope(
+      id: id,
+      envelopeUpdate: EnvelopeUpdate((b) {
+        b.version = current.version;
+        if (name != null) b.name = name;
+        if (limitMinor != null) {
+          if (limitMinor == 0) {
+            b.budgetPeriod = BudgetPeriod.NONE;
+          } else {
+            b.budgetPeriod = current.budgetPeriod == BudgetPeriod.NONE
+                ? BudgetPeriod.MONTHLY
+                : current.budgetPeriod;
+            b.budgetLimitMinor = limitMinor;
+          }
+        }
+        if (targetMinor != null) b.targetMinor = targetMinor;
+      }),
+    );
+    return const JournalOutcome(overspent: false);
+  }
+
+  @override
+  Future<JournalOutcome> archiveBudget(String id) async {
+    await _api.getEnvelopesApi().archiveEnvelope(id: id);
+    return const JournalOutcome(overspent: false);
+  }
 
   @override
   Future<JournalOutcome> createWallet({

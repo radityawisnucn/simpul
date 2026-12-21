@@ -803,4 +803,68 @@ void main() {
     expect(adapter.requests.single.method, 'POST');
     expect(adapter.requests.single.path, '/accounts/w1/archive');
   });
+
+  /// A server that has the Budget at version 3 and takes every patch.
+  (ApiMoneyRepository, FakeAdapter) budgetRepo({int? limit}) => _repo(
+    (r) async => FakeReply(200, {
+      ...envelopeJson('e1', 'Makan', limit: limit),
+      'version': 3,
+    }),
+  );
+
+  test('updateBudget renames with the version just read', () async {
+    final (repo, adapter) = budgetRepo(limit: 500000);
+
+    await repo.updateBudget('e1', name: 'Baru');
+
+    final [read, patch] = adapter.requests;
+    expect(read.path, '/envelopes/e1');
+    expect(patch.method, 'PATCH');
+    expect(patch.data, {'version': 3, 'name': 'Baru'});
+  });
+
+  test('updateBudget keeps the period of a limit it changes', () async {
+    final (repo, adapter) = budgetRepo(limit: 500000);
+
+    await repo.updateBudget('e1', limitMinor: 700000);
+
+    expect(adapter.requests.last.data, {
+      'version': 3,
+      'budgetPeriod': 'MONTHLY',
+      'budgetLimitMinor': 700000,
+    });
+  });
+
+  test('updateBudget gives a Budget with no limit a monthly one', () async {
+    final (repo, adapter) = budgetRepo();
+
+    await repo.updateBudget('e1', limitMinor: 700000);
+
+    expect((adapter.requests.last.data as Map)['budgetPeriod'], 'MONTHLY');
+  });
+
+  test('updateBudget with a zero limit removes it', () async {
+    final (repo, adapter) = budgetRepo(limit: 500000);
+
+    await repo.updateBudget('e1', limitMinor: 0);
+
+    expect(adapter.requests.last.data, {'version': 3, 'budgetPeriod': 'NONE'});
+  });
+
+  test('updateBudget sets the target of a savings Budget', () async {
+    final (repo, adapter) = budgetRepo();
+
+    await repo.updateBudget('e1', targetMinor: 6000000);
+
+    expect(adapter.requests.last.data, {'version': 3, 'targetMinor': 6000000});
+  });
+
+  test('archiveBudget posts to the archive path', () async {
+    final (repo, adapter) = _repo((r) async => FakeReply(204));
+
+    await repo.archiveBudget('e1');
+
+    expect(adapter.requests.single.method, 'POST');
+    expect(adapter.requests.single.path, '/envelopes/e1/archive');
+  });
 }
