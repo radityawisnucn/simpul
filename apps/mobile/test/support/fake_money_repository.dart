@@ -4,6 +4,7 @@ import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
+import 'package:simpul/features/report/domain/month_trend.dart';
 import 'package:simpul/features/report/domain/ratio_report.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalDetail, JournalListItem;
 
@@ -153,6 +154,19 @@ class FakeMoneyRepository implements MoneyRepository {
     if (reportError case final e?) throw e;
     return reports[(year, month)] ??
         const MonthReport(currency: 'IDR', inflowMinor: 0, outflowMinor: 0);
+  }
+
+  /// What [monthTrend] answers; empty when unset. It throws [trendError]
+  /// when set.
+  MonthTrend? trend;
+  Object? trendError;
+  final trendAsked = <(int, int)>[];
+
+  @override
+  Future<MonthTrend> monthTrend(int year, int month) async {
+    trendAsked.add((year, month));
+    if (trendError case final e?) throw e;
+    return trend ?? const MonthTrend(currency: 'IDR', months: []);
   }
 
   /// What [ratioReport] answers; empty when unset. It throws [ratioError]

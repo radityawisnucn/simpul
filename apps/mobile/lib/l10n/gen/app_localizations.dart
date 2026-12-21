@@ -1658,6 +1658,24 @@ abstract class AppLocalizations {
   /// **'No spending yet in this income period.'**
   String get reportRatioEmpty;
 
+  /// No description provided for @reportTrendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last six months'**
+  String get reportTrendTitle;
+
+  /// No description provided for @reportTrendEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No income or spending in these six months.'**
+  String get reportTrendEmpty;
+
+  /// No description provided for @reportTrendBar.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: in {inflow}, out {outflow}'**
+  String reportTrendBar(String month, String inflow, String outflow);
+
   /// No description provided for @journalTitle.
   ///
   /// In en, this message translates to:

@@ -925,6 +925,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportRatioEmpty => 'No spending yet in this income period.';
 
   @override
+  String get reportTrendTitle => 'Last six months';
+
+  @override
+  String get reportTrendEmpty => 'No income or spending in these six months.';
+
+  @override
+  String reportTrendBar(String month, String inflow, String outflow) {
+    return '$month: in $inflow, out $outflow';
+  }
+
+  @override
   String get journalTitle => 'Transaction';
 
   @override

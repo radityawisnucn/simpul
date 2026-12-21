@@ -894,6 +894,18 @@ class AppLocalizationsId extends AppLocalizations {
       'Belum ada pengeluaran di periode penghasilan ini.';
 
   @override
+  String get reportTrendTitle => 'Enam bulan terakhir';
+
+  @override
+  String get reportTrendEmpty =>
+      'Tidak ada pemasukan atau pengeluaran dalam enam bulan ini.';
+
+  @override
+  String reportTrendBar(String month, String inflow, String outflow) {
+    return '$month: masuk $inflow, keluar $outflow';
+  }
+
+  @override
   String get journalTitle => 'Detail transaksi';
 
   @override

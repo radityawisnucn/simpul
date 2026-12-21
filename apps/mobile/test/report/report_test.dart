@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
+import 'package:simpul/features/report/domain/month_trend.dart';
 import 'package:simpul/features/report/domain/ratio_report.dart';
 import 'package:simpul_api/simpul_api.dart' show EnvelopeKind;
 
@@ -20,8 +21,12 @@ final _lastMonth = _now.month == 1
     ? (_now.year - 1, 12)
     : (_now.year, _now.month - 1);
 
-Future<FakeMoneyRepository> _report(WidgetTester tester) async {
+Future<FakeMoneyRepository> _report(
+  WidgetTester tester, {
+  MonthTrend? trend,
+}) async {
   final (money, _) = await signedIn(tester);
+  money.trend = trend;
   money.reports = {
     _thisMonth: const MonthReport(
       currency: 'IDR',
@@ -219,6 +224,99 @@ void main() {
     expect(byId(SemanticsIds.reportRatioNeedsText), findsOneWidget);
   });
 
+  String key(int y, int m) => '$y-${m.toString().padLeft(2, '0')}';
+
+  /// Six months ending now, each one's inflow ten times its index.
+  MonthTrend trend() {
+    var (y, m) = _thisMonth;
+    final months = <MonthFlow>[];
+    for (var i = 5; i >= 0; i--) {
+      months.add(MonthFlow(y, m, (i + 1) * 1000, 0));
+      m--;
+      if (m == 0) (y, m) = (y - 1, 12);
+    }
+    return MonthTrend(currency: 'IDR', months: months.reversed.toList());
+  }
+
+  testWidgets('the trend shows six months and asks once for them', (
+    tester,
+  ) async {
+    final money = await _report(tester, trend: trend());
+    await tapId(tester, SemanticsIds.reportPrevButton);
+    await tapId(tester, SemanticsIds.reportNextButton);
+
+    expect(money.trendAsked, [_thisMonth]);
+    final months = trend().months;
+    for (final m in months) {
+      expect(
+        byId('${SemanticsIds.reportTrendMonthItem}.${key(m.year, m.month)}'),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('tapping a month in the trend opens that month', (tester) async {
+    final money = await _report(tester, trend: trend());
+
+    await tapId(
+      tester,
+      '${SemanticsIds.reportTrendMonthItem}.${key(_lastMonth.$1, _lastMonth.$2)}',
+    );
+
+    expect(money.reportAsked.last, _lastMonth);
+    expect(textIn(SemanticsIds.reportNetText, '-Rp 500.000'), findsOneWidget);
+  });
+
+  testWidgets('six empty months say so instead of drawing bars', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.trend = MonthTrend(
+      currency: 'IDR',
+      months: [
+        for (final m in trend().months) MonthFlow(m.year, m.month, 0, 0),
+      ],
+    );
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(
+      find.text('Tidak ada pemasukan atau pengeluaran dalam enam bulan ini.'),
+      findsOneWidget,
+    );
+    expect(
+      byId(
+        '${SemanticsIds.reportTrendMonthItem}.${key(_thisMonth.$1, _thisMonth.$2)}',
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a failed trend keeps the month and retries on its own', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.trendError = DioException(requestOptions: RequestOptions());
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.moreReportButton);
+
+    expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
+    expect(byId(SemanticsIds.reportTrendRetryButton), findsOneWidget);
+
+    money
+      ..trendError = null
+      ..trend = trend();
+    await tapId(tester, SemanticsIds.reportTrendRetryButton);
+
+    expect(byId(SemanticsIds.reportTrendRetryButton), findsNothing);
+    expect(
+      byId(
+        '${SemanticsIds.reportTrendMonthItem}.${key(_thisMonth.$1, _thisMonth.$2)}',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the sample reports its own figures and calls nothing', (
     tester,
   ) async {
@@ -237,6 +335,7 @@ void main() {
 
     expect(money.reportAsked, isEmpty);
     expect(money.ratioAsked, 0);
+    expect(money.trendAsked, isEmpty);
     expect(byId(SemanticsIds.reportRatioNeedsText), findsNothing);
     expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
     expect(byId(SemanticsIds.reportPrevButton), findsNothing);

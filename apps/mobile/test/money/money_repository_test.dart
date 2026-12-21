@@ -646,6 +646,54 @@ void main() {
     },
   );
 
+  test('monthTrend asks for six months ending at the given one', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(200, {
+        'currency': 'IDR',
+        'granularity': 'month',
+        'from': '2026-09-01',
+        'to': '2027-02-28',
+        'series': [
+          for (final (start, i) in [
+            '2026-09-01',
+            '2026-10-01',
+            '2026-11-01',
+            '2026-12-01',
+            '2027-01-01',
+            '2027-02-01',
+          ].indexed)
+            {
+              'start': start,
+              'inflowMinor': i * 100,
+              'outflowMinor': i * 10,
+              'netMinor': i * 90,
+            },
+        ],
+        'approximated': false,
+        'foreignCurrencyExcluded': false,
+        'excludedJournalCount': 0,
+      }),
+    );
+
+    final trend = await repo.monthTrend(2027, 2);
+
+    final query = adapter.requests.single.queryParameters;
+    expect(query['from'].toString(), '2026-09-01');
+    expect(query['to'].toString(), '2027-02-28');
+    expect(query['granularity'], 'month');
+    expect(trend.currency, 'IDR');
+    expect(trend.months.map((m) => (m.year, m.month)), [
+      (2026, 9),
+      (2026, 10),
+      (2026, 11),
+      (2026, 12),
+      (2027, 1),
+      (2027, 2),
+    ]);
+    expect(trend.months.last.inflowMinor, 500);
+    expect(trend.months.last.outflowMinor, 50);
+  });
+
   test('journal reads one journal by id', () async {
     final (repo, adapter) = _repo(
       (r) async => FakeReply(

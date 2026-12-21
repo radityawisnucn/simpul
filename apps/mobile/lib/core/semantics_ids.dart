@@ -190,6 +190,8 @@ abstract final class SemanticsIds {
   static const reportInflowText = 'report.inflow.text';
   static const reportOutflowText = 'report.outflow.text';
   static const reportNetText = 'report.net.text';
+  static const reportTrendMonthItem = 'report.trend.month.item';
+  static const reportTrendRetryButton = 'report.trend.retry.button';
   static const reportRatioNeedsText = 'report.ratio.needs.text';
   static const reportRatioWantsText = 'report.ratio.wants.text';
   static const reportRatioSavingsText = 'report.ratio.savings.text';
