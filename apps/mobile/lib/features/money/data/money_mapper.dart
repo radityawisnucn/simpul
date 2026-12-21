@@ -105,6 +105,8 @@ List<BudgetView> _perBudget(List<BudgetView> cells) {
             remainingMinor: seen.remainingMinor + c.remainingMinor,
             limitMinor: seen.limitMinor + c.limitMinor,
             target: c.target,
+            targetDate: c.targetDate,
+            requiredPerPeriodMinor: c.requiredPerPeriodMinor,
           );
   }
   return [...byId.values];
@@ -119,6 +121,10 @@ BudgetView _budget(Envelope e, int balanceMinor, bool first) {
     // Without a limit, what it holds is all there is to spend.
     limitMinor: goal == null ? balanceMinor : (first ? goal : 0),
     target: e.kind == 'SAVINGS',
+    targetDate: e.targetDate == null
+        ? null
+        : DateTime(e.targetDate!.year, e.targetDate!.month, e.targetDate!.day),
+    requiredPerPeriodMinor: e.requiredPerPeriodMinor,
   );
 }
 

@@ -43,6 +43,8 @@ Map<String, Object?> envelopeJson(
   String? kind = 'NEEDS',
   int? limit,
   int? target,
+  String? targetDate,
+  int? required,
   int total = 0,
   bool archived = false,
 }) => {
@@ -55,7 +57,7 @@ Map<String, Object?> envelopeJson(
   'budgetPeriod': limit == null ? 'NONE' : 'MONTHLY',
   'budgetLimitMinor': limit,
   'targetMinor': target,
-  'targetDate': null,
+  'targetDate': targetDate,
   'sortOrder': 0,
   'isArchived': archived,
   'version': 0,
@@ -69,7 +71,7 @@ Map<String, Object?> envelopeJson(
   },
   'spentMinor': 0,
   'remainingMinor': limit,
-  'requiredPerPeriodMinor': null,
+  'requiredPerPeriodMinor': required,
 };
 
 Map<String, Object?> accountListJson(List<Map<String, Object?>> wallets) => {

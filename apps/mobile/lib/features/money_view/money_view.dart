@@ -11,6 +11,8 @@ class BudgetView {
     required this.remainingMinor,
     required this.limitMinor,
     this.target = false,
+    this.targetDate,
+    this.requiredPerPeriodMinor,
     this.id,
   });
 
@@ -26,6 +28,13 @@ class BudgetView {
   /// A savings goal: the limit is what to reach, not what may be spent.
   final bool target;
 
+  /// Calendar date a goal is due; null without one.
+  final DateTime? targetDate;
+
+  /// To set aside each income period to reach the goal (BR-29), from the
+  /// server; null without a date.
+  final int? requiredPerPeriodMinor;
+
   String get key => id ?? name;
 
   BudgetView add(int delta) => BudgetView(
@@ -34,6 +43,8 @@ class BudgetView {
     remainingMinor: remainingMinor + delta,
     limitMinor: limitMinor,
     target: target,
+    targetDate: targetDate,
+    requiredPerPeriodMinor: requiredPerPeriodMinor,
   );
 }
 
@@ -271,7 +282,8 @@ const _hiburan = BudgetView(
 );
 
 /// The data of the mockups (S19, S90, S91), for a demo.
-const sampleMoneyView = MoneyView(
+// Final, not const: a goal's date is a DateTime.
+final sampleMoneyView = MoneyView(
   sample: true,
   currency: 'IDR',
   freeFundsMinor: 2450000,
@@ -308,12 +320,16 @@ const sampleMoneyView = MoneyView(
               remainingMinor: 600000,
               limitMinor: 6000000,
               target: true,
+              targetDate: DateTime(2027, 12, 31),
+              requiredPerPeriodMinor: 450000,
             ),
             BudgetView(
               name: 'Liburan Bali',
               remainingMinor: 1400000,
               limitMinor: 8000000,
               target: true,
+              targetDate: DateTime(2027, 4, 30),
+              requiredPerPeriodMinor: 1100000,
             ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/money/data/money_mapper.dart';
 import 'package:simpul_api/simpul_api.dart';
@@ -112,6 +113,64 @@ void main() {
     expect(harian.budgets.last.limitMinor, 395000);
     expect(view.freeFundsMinor, 1760000);
     expect(view.budgets, hasLength(3));
+  });
+
+  group('target date and required contribution (BR-29)', () {
+    final goal = envelopeJson(
+      'e3',
+      'Dana Darurat',
+      kind: 'SAVINGS',
+      target: 6000000,
+      targetDate: '2027-06-30',
+      required: 450000,
+    );
+
+    MoneyView view(Map<String, List<(String, int)>> cells) => moneyViewOf(
+      accounts: _accounts([
+        accountJson(
+          'w1',
+          'Utama',
+          balance: 2000000,
+          pockets: [
+            accountJson('p1', 'Harian', parent: 'w1', balance: 1000000),
+            accountJson('p2', 'Tabungan', parent: 'w1', balance: 1000000),
+          ],
+        ),
+      ]),
+      envelopes: _envelopes([freeFunds, goal]),
+      cells: {for (final e in cells.entries) e.key: _cells(e.value)},
+    );
+
+    test('a SAVINGS Budget carries its date and required amount', () {
+      final b = view({
+        'p2': [('e3', 600000)],
+      }).wallets.single.pockets.last.budgets.single;
+      expect(b.targetDate, DateTime(2027, 6, 30));
+      expect(b.requiredPerPeriodMinor, 450000);
+    });
+
+    test('two cells keep the required amount once and the date', () {
+      final v = view({
+        'p1': [('e3', 100000)],
+        'p2': [('e3', 600000)],
+      });
+      final b = v.budgets.single;
+      expect(b.remainingMinor, 700000);
+      expect(b.requiredPerPeriodMinor, 450000);
+      expect(b.targetDate, DateTime(2027, 6, 30));
+    });
+
+    test('a Budget without a date has neither', () {
+      final b = moneyViewOf(
+        accounts: _accounts([accountJson('w1', 'Utama', balance: 600000)]),
+        envelopes: _envelopes([freeFunds, darurat]),
+        cells: {
+          'w1': _cells([('e3', 600000)]),
+        },
+      ).wallets.single.budgets.single;
+      expect(b.targetDate, isNull);
+      expect(b.requiredPerPeriodMinor, isNull);
+    });
   });
 
   test('a Budget over two accounts keeps its limit once (BR-26)', () {

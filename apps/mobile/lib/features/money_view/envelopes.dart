@@ -7,6 +7,8 @@ typedef Envelope = ({
   int remainingMinor,
   int limitMinor,
   bool target,
+  DateTime? targetDate,
+  int? requiredPerPeriodMinor,
   List<({String label, int remainingMinor})> cells,
 });
 
@@ -38,6 +40,9 @@ List<Envelope> envelopesOf(MoneyView view) {
         ),
         limitMinor: value.fold(0, (sum, c) => sum + c.budget.limitMinor),
         target: value.any((c) => c.budget.target),
+        // Envelope-level: every cell repeats it, so the first one is it.
+        targetDate: value.first.budget.targetDate,
+        requiredPerPeriodMinor: value.first.budget.requiredPerPeriodMinor,
         cells: [
           for (final c in value)
             (label: c.label, remainingMinor: c.budget.remainingMinor),
