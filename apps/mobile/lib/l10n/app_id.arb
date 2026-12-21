@@ -544,5 +544,7 @@
   "fxTotalPartial": "Total ini hanya menghitung Wallet dalam mata uang utama. Kurs belum tersimpan untuk mengonversi yang lain.",
   "fxFlowExcluded": "{count, plural, other{{count} transaksi mata uang asing belum dihitung.}}",
   "@fxFlowExcluded": {"placeholders": {"count": {"type": "int"}}},
-  "fxFlowApproximated": "Sebagian angka memakai kurs tersimpan terdekat."
+  "fxFlowApproximated": "Sebagian angka memakai kurs tersimpan terdekat.",
+  "transferFxDetail": "{out} jadi {into}",
+  "@transferFxDetail": {"placeholders": {"out": {"type": "String"}, "into": {"type": "String"}}}
 }

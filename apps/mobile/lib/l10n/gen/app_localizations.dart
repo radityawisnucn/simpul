@@ -3241,6 +3241,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some figures use the nearest stored rate.'**
   String get fxFlowApproximated;
+
+  /// No description provided for @transferFxDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{out} to {into}'**
+  String transferFxDetail(String out, String into);
 }
 
 class _AppLocalizationsDelegate

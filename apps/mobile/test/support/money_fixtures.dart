@@ -136,12 +136,13 @@ Map<String, Object?> reportSummaryJson({
 Map<String, Object?> postingJson(
   String accountId,
   String? envelopeId,
-  int amount,
-) => {
+  int amount, [
+  String currency = 'IDR',
+]) => {
   'accountId': accountId,
   'envelopeId': envelopeId,
   'amountMinor': amount,
-  'currency': 'IDR',
+  'currency': currency,
 };
 
 Map<String, Object?> journalItemJson(

@@ -606,5 +606,7 @@
   "fxTotalPartial": "This total counts only Wallets in your main currency. No rate is stored to convert the others.",
   "fxFlowExcluded": "{count, plural, =1{1 foreign-currency transaction is not counted.} other{{count} foreign-currency transactions are not counted.}}",
   "@fxFlowExcluded": {"placeholders": {"count": {"type": "int"}}},
-  "fxFlowApproximated": "Some figures use the nearest stored rate."
+  "fxFlowApproximated": "Some figures use the nearest stored rate.",
+  "transferFxDetail": "{out} to {into}",
+  "@transferFxDetail": {"placeholders": {"out": {"type": "String"}, "into": {"type": "String"}}}
 }

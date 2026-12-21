@@ -79,7 +79,16 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
     if (amountIn != null) {
       return post(
         (from, to, amount, amountIn),
-        null,
+        (at) => ActivityRecord(
+          kind: ActivityKind.transferCurrencies,
+          from: side(from),
+          to: side(to),
+          amountMinor: amount,
+          currency: source.currency,
+          amountInMinor: amountIn,
+          currencyIn: target.currency,
+          occurredAt: at,
+        ),
         (repo, key, at) => repo.transferFx(
           fromAccountId: fromId,
           fromBudgetId: from.budget,

@@ -1860,4 +1860,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fxFlowApproximated => 'Some figures use the nearest stored rate.';
+
+  @override
+  String transferFxDetail(String out, String into) {
+    return '$out to $into';
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/wealth/domain/asset.dart' show FxStamp;
 
 import '../support/fake_auth_repository.dart';
@@ -32,7 +33,7 @@ void main() {
   testWidgets('posts transferFx with both amounts and no Budget', (
     tester,
   ) async {
-    final (money, _) = await signedIn(
+    final (money, container) = await signedIn(
       tester,
       view: fxServerView,
       fx: FakeFxRepository(_rate),
@@ -42,6 +43,11 @@ void main() {
     await _review(tester);
     expect(money.calls, isEmpty);
     await _confirm(tester);
+
+    final row = container.read(sessionActivityProvider).single;
+    expect(row.kind, ActivityKind.transferCurrencies);
+    expect((row.amountMinor, row.currency), (81250, 'IDR'));
+    expect((row.amountInMinor, row.currencyIn), (500, 'USD'));
 
     final call = money.calls.single;
     expect(call.method, 'transferFx');

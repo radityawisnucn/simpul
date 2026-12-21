@@ -1805,4 +1805,9 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get fxFlowApproximated =>
       'Sebagian angka memakai kurs tersimpan terdekat.';
+
+  @override
+  String transferFxDetail(String out, String into) {
+    return '$out jadi $into';
+  }
 }

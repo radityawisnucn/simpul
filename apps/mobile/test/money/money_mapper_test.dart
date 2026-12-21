@@ -3,7 +3,7 @@ import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/money/data/money_mapper.dart';
 import 'package:simpul_api/simpul_api.dart';
 
-import '../record/server_fixture.dart' show serverView;
+import '../record/server_fixture.dart' show fxServerView, serverView;
 import '../support/money_fixtures.dart';
 
 AccountList _accounts(
@@ -351,6 +351,39 @@ void main() {
       expect(r.amountMinor, 9000);
       expect(r.from!.account, 'Jago · Utama');
       expect(r.to!.account, 'BCA · Harian');
+    });
+
+    test('an FX transfer keeps what left and what arrived', () {
+      final [r] = activityOf(
+        _journals([
+          journalItemJson('j1', 'FX_TRANSFER', [
+            postingJson('a1', 'ff', -81250),
+            postingJson('usd1', null, 500, 'USD'),
+          ]),
+        ]),
+        fxServerView,
+      );
+
+      expect(r.kind, ActivityKind.transferCurrencies);
+      expect((r.amountMinor, r.currency), (81250, 'IDR'));
+      expect((r.amountInMinor, r.currencyIn), (500, 'USD'));
+      expect(r.from!.account, 'Jago · Utama');
+      expect(r.to!.account, 'Wise · Dolar');
+    });
+
+    test('a voided FX transfer is left out', () {
+      expect(
+        activityOf(
+          _journals([
+            journalItemJson('j1', 'FX_TRANSFER', [
+              postingJson('a1', 'ff', -81250),
+              postingJson('usd1', null, 500, 'USD'),
+            ], reversedAt: '2026-12-15T11:00:00Z'),
+          ]),
+          fxServerView,
+        ),
+        isEmpty,
+      );
     });
 
     test('a tracking account has no Budget side', () {

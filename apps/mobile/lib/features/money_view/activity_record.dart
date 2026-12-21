@@ -1,6 +1,15 @@
 import 'journal.dart';
 
-enum ActivityKind { expense, income, transferBudgets, transferAccounts }
+enum ActivityKind {
+  expense,
+  income,
+  transferBudgets,
+  transferAccounts,
+
+  /// Between a USD and an IDR account: [ActivityRecord.amountMinor] leaves,
+  /// [ActivityRecord.amountInMinor] arrives.
+  transferCurrencies,
+}
 
 /// One side of a recorded move: where, and the names it had then. A null
 /// [budget] is Dana Bebas on a [budgeted] account.
@@ -20,6 +29,8 @@ class ActivityRecord {
     this.to,
     required this.amountMinor,
     required this.currency,
+    this.amountInMinor,
+    this.currencyIn,
     required this.occurredAt,
     this.note,
   });
@@ -29,6 +40,10 @@ class ActivityRecord {
   final ActivitySide? to;
   final int amountMinor;
   final String currency;
+
+  /// What arrived, and in which currency; only for [ActivityKind.transferCurrencies].
+  final int? amountInMinor;
+  final String? currencyIn;
   final DateTime occurredAt;
   final String? note;
 }
