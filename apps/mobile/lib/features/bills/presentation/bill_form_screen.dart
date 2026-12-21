@@ -79,8 +79,8 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         amountMinor: minor!,
         cycle: _cycle,
         nextDue: _start ?? today,
-        walletId: _wallet,
-        budgetName: _budget,
+        accountId: _wallet,
+        budgetId: _budget,
       ),
     );
     _close();

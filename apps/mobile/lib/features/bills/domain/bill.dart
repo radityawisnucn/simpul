@@ -12,8 +12,11 @@ class Bill {
     required this.cycle,
     required this.nextDue,
     this.anchorDay,
-    this.walletId,
-    this.budgetName,
+    this.accountId,
+    this.budgetId,
+    this.active = true,
+    this.monthlyEquivalentMinor,
+    this.lastSettledAt,
   });
 
   final String id;
@@ -25,13 +28,22 @@ class Bill {
 
   /// Day of month the user picked; a short month clamps it for one cycle.
   final int? anchorDay;
-  final String? walletId;
-  final String? budgetName;
+
+  /// The Pocket, or the Wallet without Pockets, the money moves in.
+  final String? accountId;
+  final String? budgetId;
+
+  /// A paused item keeps its place but is never due.
+  final bool active;
+
+  /// The monthly cost (BR-34); null for an item in another currency.
+  final int? monthlyEquivalentMinor;
+  final DateTime? lastSettledAt;
 
   /// The due date one cycle after [nextDue].
   DateTime nextAfter() => advanceDue(nextDue, cycle, anchorDay ?? nextDue.day);
 
-  Bill copyWith({DateTime? nextDue}) => Bill(
+  Bill copyWith({DateTime? nextDue, bool? active}) => Bill(
     id: id,
     name: name,
     kind: kind,
@@ -39,9 +51,48 @@ class Bill {
     cycle: cycle,
     nextDue: nextDue ?? this.nextDue,
     anchorDay: anchorDay ?? this.nextDue.day,
-    walletId: walletId,
-    budgetName: budgetName,
+    accountId: accountId,
+    budgetId: budgetId,
+    active: active ?? this.active,
+    monthlyEquivalentMinor: monthlyEquivalentMinor,
+    lastSettledAt: lastSettledAt,
   );
+}
+
+/// What the form sends to create an item.
+class BillInput {
+  const BillInput({
+    required this.kind,
+    required this.name,
+    required this.amountMinor,
+    required this.accountId,
+    this.budgetId,
+    required this.cycle,
+    required this.anchorDate,
+  });
+
+  final BillKind kind;
+  final String name;
+  final int amountMinor;
+  final String accountId;
+  final String? budgetId;
+  final BillCycle cycle;
+  final DateTime anchorDate;
+}
+
+/// The items and what the active expenses cost a month (BR-34).
+class BillList {
+  const BillList({
+    required this.bills,
+    required this.monthlyTotalMinor,
+    this.excludesForeign = false,
+  });
+
+  final List<Bill> bills;
+  final int monthlyTotalMinor;
+
+  /// An item in another currency is not in [monthlyTotalMinor].
+  final bool excludesForeign;
 }
 
 /// One cycle after [due]. [anchorDay] is the day month-based cycles return to
@@ -70,8 +121,10 @@ class BillGroups {
     required this.soon,
     required this.later,
     required this.income,
+    this.paused = const [],
   });
 
+  final List<Bill> paused;
   final List<Bill> overdue;
   final List<Bill> soon;
   final List<Bill> later;
@@ -86,10 +139,13 @@ BillGroups groupBills(List<Bill> bills, DateTime today) {
   final overdue = <Bill>[],
       soon = <Bill>[],
       later = <Bill>[],
-      income = <Bill>[];
+      income = <Bill>[],
+      paused = <Bill>[];
   final edge = DateTime(today.year, today.month, today.day + soonDays);
   for (final b in sorted) {
-    if (b.kind == BillKind.income) {
+    if (!b.active) {
+      paused.add(b);
+    } else if (b.kind == BillKind.income) {
       income.add(b);
     } else if (b.nextDue.isBefore(today)) {
       overdue.add(b);
@@ -99,13 +155,20 @@ BillGroups groupBills(List<Bill> bills, DateTime today) {
       soon.add(b);
     }
   }
-  return BillGroups(overdue: overdue, soon: soon, later: later, income: income);
+  return BillGroups(
+    overdue: overdue,
+    soon: soon,
+    later: later,
+    income: income,
+    paused: paused,
+  );
 }
 
 /// Expenses still to pay this month, overdue ones included.
 int unpaidThisMonth(List<Bill> bills, DateTime today) => bills
     .where(
       (b) =>
+          b.active &&
           b.kind == BillKind.expense &&
           (b.nextDue.isBefore(today) ||
               (b.nextDue.year == today.year && b.nextDue.month == today.month)),
