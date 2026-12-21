@@ -157,6 +157,10 @@ Sudah ada, tidak dikerjakan ulang: layar Laporan bulan kalender dengan masuk, ke
 | 2 | Tren masuk dan keluar enam bulan terakhir | `GET /reports/cashflow` (`granularity=month`, satu panggilan) | Batang ganda per bulan di layar Laporan; ketuk batang memilih bulannya | M |
 | 3 | Catatan jurnal asing menyebut jumlahnya (`excludedJournalCount`) di laporan bulan dan kartu rasio | sama, tanpa panggilan baru | Teks catatan yang ada | S |
 
+Status:
+
+- 1. Kartu rasio: **selesai (2026-12-22).** Di layar Laporan, di bawah kartu bulan: tiga baris (Kebutuhan, Keinginan, Tabungan) dengan jumlah, bagian dari total (satu desimal, hitung bulat dari `shareTenths`, tanpa float) dan "target N%", bar dengan tanda target, serta baris "Tanpa jenis Budget" bila ada. State: loading, kosong ("Belum ada pengeluaran di periode penghasilan ini."), error dengan coba lagi sendiri (bulan di atasnya tetap tampil). Tidak ikut panah bulan; dimuat ulang setelah jurnal baru. Dicek ke API lokal: 66,7%, 33,3%, 0% dan Rp 40.000 tanpa Budget cocok dengan fixture tes.
+
 Urutan: 1, 2, 3. Mode sample: tanpa panggilan API (D-75); kartu rasio dan tren disembunyikan di sample karena data contoh tidak punya jenis Budget per pengeluaran atau riwayat bulan lalu. Pengaturan `showRatioCard` belum ada di klien, jadi kartu selalu tampil untuk user server.
 
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
