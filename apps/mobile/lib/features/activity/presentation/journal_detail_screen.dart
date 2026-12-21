@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart';
 
+import '../../../core/design/ask_text_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -46,50 +47,6 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
 
   /// What the last attempt sent, to show its failure.
   Object? _request;
-
-  /// The text typed in a dialog, or null when it was cancelled. [valid]
-  /// keeps the dialog open until it accepts the text.
-  Future<String?> _ask({
-    required String title,
-    required String inputId,
-    required String initial,
-    required bool Function(String) valid,
-    bool numeric = false,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    final field = TextEditingController(text: initial);
-    return showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Semantics(
-          identifier: inputId,
-          child: TextField(
-            controller: field,
-            autofocus: true,
-            keyboardType: numeric ? TextInputType.number : null,
-            maxLength: numeric ? null : 140,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancel),
-          ),
-          Semantics(
-            container: true,
-            identifier: SemanticsIds.journalDialogSaveButton,
-            child: TextButton(
-              onPressed: () {
-                if (valid(field.text)) Navigator.pop(context, field.text);
-              },
-              child: Text(l10n.save),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Future<void> _void(JournalDetail j) async {
     final l10n = AppLocalizations.of(context);
@@ -138,9 +95,11 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
       (p) => income ? p.amountMinor > 0 : p.amountMinor < 0,
     );
     final currency = posting.currency.name;
-    final text = await _ask(
+    final text = await askText(
+      context,
       title: AppLocalizations.of(context).journalNewAmount,
       inputId: SemanticsIds.journalAmountInput,
+      saveId: SemanticsIds.journalDialogSaveButton,
       initial: plainMoney(posting.amountMinor.abs(), currency),
       numeric: true,
       valid: (t) => (parseMoney(t, currency) ?? 0) > 0,
@@ -171,9 +130,11 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
   }
 
   Future<void> _note(JournalDetail j) async {
-    final text = await _ask(
+    final text = await askText(
+      context,
       title: AppLocalizations.of(context).journalEditNote,
       inputId: SemanticsIds.journalNoteInput,
+      saveId: SemanticsIds.journalDialogSaveButton,
       initial: j.note ?? '',
       valid: (_) => true,
     );

@@ -1,0 +1,95 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/gen/app_localizations.dart';
+
+/// Asks for one line of text. Returns it, or null when cancelled; the
+/// dialog stays open until [valid] accepts what was typed.
+Future<String?> askText(
+  BuildContext context, {
+  required String title,
+  required String inputId,
+  required String saveId,
+  String initial = '',
+  required bool Function(String) valid,
+  bool numeric = false,
+  int maxLength = 140,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _AskDialog(
+    title: title,
+    inputId: inputId,
+    saveId: saveId,
+    initial: initial,
+    valid: valid,
+    numeric: numeric,
+    maxLength: maxLength,
+  ),
+);
+
+class _AskDialog extends StatefulWidget {
+  const _AskDialog({
+    required this.title,
+    required this.inputId,
+    required this.saveId,
+    required this.initial,
+    required this.valid,
+    required this.numeric,
+    required this.maxLength,
+  });
+
+  final String title;
+  final String inputId;
+  final String saveId;
+  final String initial;
+  final bool Function(String) valid;
+  final bool numeric;
+  final int maxLength;
+
+  @override
+  State<_AskDialog> createState() => _AskDialogState();
+}
+
+class _AskDialogState extends State<_AskDialog> {
+  late final _field = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Semantics(
+        identifier: widget.inputId,
+        child: TextField(
+          controller: _field,
+          autofocus: true,
+          keyboardType: widget.numeric ? TextInputType.number : null,
+          maxLength: widget.numeric ? null : widget.maxLength,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        Semantics(
+          container: true,
+          identifier: widget.saveId,
+          child: TextButton(
+            onPressed: () {
+              final text = _field.text;
+              if (!widget.valid(text)) return;
+              Navigator.pop(context, text);
+            },
+            child: Text(l10n.save),
+          ),
+        ),
+      ],
+    );
+  }
+}

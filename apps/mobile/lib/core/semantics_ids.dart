@@ -88,6 +88,23 @@ abstract final class SemanticsIds {
   // Items end in .<wallet id>.
   static const walletCardItem = 'wallet.card.item';
   static const walletDetailBackButton = 'walletDetail.back.button';
+  static const walletAddButton = 'wallet.add.button';
+  static const walletFormBackButton = 'walletForm.back.button';
+  // Ends in .<institution code>.
+  static const walletInstitutionItem = 'walletForm.institution.item';
+  static const walletFormNameInput = 'walletForm.name.input';
+  static const walletFormBalanceInput = 'walletForm.balance.input';
+  static const walletFormSaveButton = 'walletForm.save.button';
+  static const walletPocketButton = 'walletDetail.pocket.button';
+  static const walletRenameButton = 'walletDetail.rename.button';
+  static const walletAdjustButton = 'walletDetail.adjust.button';
+  static const walletArchiveButton = 'walletDetail.archive.button';
+  static const walletArchiveConfirmButton =
+      'walletDetail.archiveConfirm.button';
+  static const walletArchiveCancelButton = 'walletDetail.archiveCancel.button';
+  static const walletNameInput = 'walletDetail.name.input';
+  static const walletBalanceInput = 'walletDetail.balance.input';
+  static const walletDialogSaveButton = 'walletDetail.dialogSave.button';
 
   static const demoStartSampleItem = 'demoStart.sample.item';
   static const demoStartEmptyItem = 'demoStart.empty.item';

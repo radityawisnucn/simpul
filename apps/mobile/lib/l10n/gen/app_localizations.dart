@@ -803,7 +803,7 @@ abstract class AppLocalizations {
   /// No description provided for @pocketAdd.
   ///
   /// In en, this message translates to:
-  /// **'Another pocket'**
+  /// **'Add Pocket'**
   String get pocketAdd;
 
   /// No description provided for @pocketRemove.
@@ -1717,6 +1717,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This transaction is already voided or cannot be voided.'**
   String get journalErrorReversed;
+
+  /// No description provided for @walletFormInstitution.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank or kind of Wallet'**
+  String get walletFormInstitution;
+
+  /// No description provided for @walletRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get walletRename;
+
+  /// No description provided for @walletRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet name'**
+  String get walletRenameTitle;
+
+  /// No description provided for @walletAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust balance'**
+  String get walletAdjust;
+
+  /// No description provided for @walletAdjustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Real balance'**
+  String get walletAdjustTitle;
+
+  /// No description provided for @walletArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive Wallet'**
+  String get walletArchive;
+
+  /// No description provided for @walletArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive this Wallet?'**
+  String get walletArchiveTitle;
+
+  /// No description provided for @walletArchiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Wallet and its Pockets are hidden. It must hold nothing first.'**
+  String get walletArchiveBody;
+
+  /// No description provided for @walletArchiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get walletArchiveConfirm;
+
+  /// No description provided for @walletErrorNotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet still holds money or Budgets. Move them first, then try again.'**
+  String get walletErrorNotEmpty;
+
+  /// No description provided for @walletErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The Wallet limit is reached.'**
+  String get walletErrorLimit;
+
+  /// No description provided for @walletErrorVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet was just changed elsewhere. Open it again, then retry.'**
+  String get walletErrorVersion;
 
   /// No description provided for @seeAll.
   ///

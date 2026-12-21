@@ -102,6 +102,9 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       'NOT_FOUND' => l10n.journalErrorNotFound,
       'VALIDATION_FAILED' => l10n.journalErrorInvalid,
       'ALREADY_REVERSED' || 'NOT_REVERSIBLE' => l10n.journalErrorReversed,
+      'ACCOUNT_NOT_EMPTY' => l10n.walletErrorNotEmpty,
+      'LIMIT_REACHED' => l10n.walletErrorLimit,
+      'VERSION_CONFLICT' => l10n.walletErrorVersion,
       'NAME_TAKEN' => l10n.budgetNameTaken,
       _ => l10n.errorGeneric,
     };

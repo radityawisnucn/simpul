@@ -393,7 +393,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pocketAmount => 'Amount in pocket';
 
   @override
-  String get pocketAdd => 'Another pocket';
+  String get pocketAdd => 'Add Pocket';
 
   @override
   String get pocketRemove => 'Remove pocket';
@@ -953,6 +953,45 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get journalErrorReversed =>
       'This transaction is already voided or cannot be voided.';
+
+  @override
+  String get walletFormInstitution => 'Bank or kind of Wallet';
+
+  @override
+  String get walletRename => 'Rename';
+
+  @override
+  String get walletRenameTitle => 'Wallet name';
+
+  @override
+  String get walletAdjust => 'Adjust balance';
+
+  @override
+  String get walletAdjustTitle => 'Real balance';
+
+  @override
+  String get walletArchive => 'Archive Wallet';
+
+  @override
+  String get walletArchiveTitle => 'Archive this Wallet?';
+
+  @override
+  String get walletArchiveBody =>
+      'The Wallet and its Pockets are hidden. It must hold nothing first.';
+
+  @override
+  String get walletArchiveConfirm => 'Archive';
+
+  @override
+  String get walletErrorNotEmpty =>
+      'This Wallet still holds money or Budgets. Move them first, then try again.';
+
+  @override
+  String get walletErrorLimit => 'The Wallet limit is reached.';
+
+  @override
+  String get walletErrorVersion =>
+      'This Wallet was just changed elsewhere. Open it again, then retry.';
 
   @override
   String get seeAll => 'See all';

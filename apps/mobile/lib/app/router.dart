@@ -39,6 +39,7 @@ import '../features/setup/presentation/review_screen.dart';
 import '../features/setup/presentation/setup_controller.dart';
 import '../features/setup/presentation/wallets_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
+import '../features/wallet/presentation/wallet_form_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
 import '../features/wealth/presentation/asset_form_screen.dart';
 import '../features/wealth/presentation/assets_screen.dart';
@@ -259,6 +260,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             AssetFormScreen(assetId: state.pathParameters['id']),
       ),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
+      GoRoute(
+        path: '/wallets/new',
+        builder: (context, state) => const WalletFormScreen(),
+      ),
       GoRoute(
         path: '/journal/:id',
         builder: (context, state) =>
