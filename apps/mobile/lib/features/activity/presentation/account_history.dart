@@ -21,7 +21,10 @@ class AccountHistory extends AsyncNotifier<HistoryState> {
   Future<HistoryState> build() async {
     // Reloads with the money: a journal just recorded moves the balances.
     final user = ref.watch(serverUserProvider);
-    if (user != null) ref.watch(serverMoneyProvider(user));
+    // Only new data, not the loading state in between: one refetch.
+    if (user != null) {
+      ref.watch(serverMoneyProvider(user).select((m) => m.value));
+    }
     final page = await ref
         .read(moneyRepositoryProvider)
         .accountHistory(accountId);

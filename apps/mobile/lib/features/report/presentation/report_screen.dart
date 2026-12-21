@@ -19,7 +19,9 @@ typedef _Month = (int year, int month);
 final monthReportProvider = FutureProvider.autoDispose
     .family<MonthReport, _Month>((ref, m) {
       final user = ref.watch(serverUserProvider);
-      if (user != null) ref.watch(serverMoneyProvider(user));
+      if (user != null) {
+        ref.watch(serverMoneyProvider(user).select((m) => m.value));
+      }
       return ref.watch(moneyRepositoryProvider).monthReport(m.$1, m.$2);
     }, retry: (_, _) => null);
 

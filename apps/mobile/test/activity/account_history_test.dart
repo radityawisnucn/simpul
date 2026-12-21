@@ -123,6 +123,21 @@ void main() {
     expect(find.text('Kopi'), findsOneWidget);
   });
 
+  testWidgets('a reload of the money refetches the history once', (
+    tester,
+  ) async {
+    final (money, container) = await signedIn(tester);
+    await _openJago(tester);
+    expect(money.historyAsked, hasLength(1));
+
+    // What a recorded journal does: new figures from the server.
+    money.view = money.view.copyWith(freeFundsMinor: 1);
+    container.invalidate(serverMoneyProvider);
+    await tester.pumpAndSettle();
+
+    expect(money.historyAsked, hasLength(2));
+  });
+
   testWidgets('a failure says so and retry loads again', (tester) async {
     final (money, _) = await signedIn(tester);
     money.historyError = DioException(requestOptions: RequestOptions());
