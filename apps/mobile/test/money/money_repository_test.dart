@@ -654,7 +654,7 @@ void main() {
         'from': '2026-09-01',
         'to': '2027-02-28',
         'series': [
-          for (final (start, i) in [
+          for (final (i, start) in [
             '2026-09-01',
             '2026-10-01',
             '2026-11-01',
