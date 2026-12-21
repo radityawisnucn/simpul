@@ -2,6 +2,7 @@ import 'package:simpul_api/simpul_api.dart' as api;
 
 import '../../../core/api_error.dart';
 import '../../wealth/domain/asset.dart';
+import '../domain/sample_fx.dart';
 
 /// A rate date is a calendar day, with no time zone shift.
 FxStamp fxStampOf(String rate, api.Date date, bool stale) => FxStamp(

@@ -2,6 +2,8 @@
 /// from the setup draft, or from sample data for a demo.
 library;
 
+import '../fx/domain/fx_math.dart';
+import '../fx/domain/sample_fx.dart';
 import '../setup/domain/setup_draft.dart';
 import '../wealth/domain/asset.dart' show FxStamp;
 import 'activity_record.dart';
@@ -194,11 +196,28 @@ class MoneyView {
   final List<ActivityRecord> activity;
   final bool sample;
 
+  /// Every Wallet in [currency]: the server's grand total, else each Wallet
+  /// converted at [fx] and rounded on its own (BR-32). A Wallet in another
+  /// currency with no rate at all is left out, see [totalLeavesOutForeign].
   int get totalMinor =>
       convertedTotalMinor ??
-      wallets
-          .where((w) => w.currency == currency)
-          .fold(0, (sum, w) => sum + w.balanceMinor);
+      wallets.fold(0, (sum, w) {
+        if (w.currency == currency) return sum + w.balanceMinor;
+        final rate = fx?.rate;
+        if (rate == null) return sum;
+        return sum +
+            convertMinor(
+              w.balanceMinor,
+              from: w.currency,
+              to: currency,
+              rate: rate,
+            );
+      });
+
+  bool get totalLeavesOutForeign =>
+      convertedTotalMinor == null &&
+      fx == null &&
+      wallets.any((w) => w.currency != currency);
 
   MoneyView copyWith({
     List<WalletView>? wallets,
@@ -293,8 +312,9 @@ const _hiburan = BudgetView(
 );
 
 /// The data of the mockups (S19, S90, S91), for a demo.
-const sampleMoneyView = MoneyView(
+final sampleMoneyView = MoneyView(
   sample: true,
+  fx: sampleFxStamp,
   currency: 'IDR',
   freeFundsMinor: 2450000,
   spentMinor: 5230000,
@@ -370,6 +390,17 @@ const sampleMoneyView = MoneyView(
       balanceMinor: 0,
       freeFundsMinor: 0,
       digits: '0912',
+    ),
+    WalletView(
+      id: 's4',
+      institutionCode: 'wise',
+      institutionName: 'Wise',
+      name: 'Dolar',
+      currency: 'USD',
+      budgeted: false,
+      balanceMinor: 25000,
+      freeFundsMinor: 0,
+      digits: '3305',
     ),
   ],
   transactions: [

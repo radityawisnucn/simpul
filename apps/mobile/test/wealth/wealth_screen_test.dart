@@ -97,11 +97,11 @@ void main() {
       await _wealth(tester, sample: true, repo: repo);
 
       expect(
-        textIn(SemanticsIds.wealthNetText, 'Rp 21.840.000'),
+        textIn(SemanticsIds.wealthNetText, 'Rp 25.902.500'),
         findsOneWidget,
       );
       expect(_text('Kekayaan bersih'), findsOneWidget);
-      expect(textIn(SemanticsIds.wealthWalletsText, 'Rp 5.600.000'), findsOne);
+      expect(textIn(SemanticsIds.wealthWalletsText, 'Rp 9.662.500'), findsOne);
       expect(
         textIn(SemanticsIds.wealthInvestmentsText, 'Rp 16.240.000'),
         findsOneWidget,
@@ -129,14 +129,14 @@ void main() {
       await _wealth(tester, sample: true);
       await _tap(tester, '${SemanticsIds.wealthCurrencyItem}.usd');
 
-      // 21.840.000 / 16.250 = 1.344, each part rounded on its own.
+      // 25.902.500 / 16.250 = 1.594, each part rounded on its own.
       expect(
-        textIn(SemanticsIds.wealthNetText, r'US$1.344,00'),
+        textIn(SemanticsIds.wealthNetText, r'US$1.594,00'),
         findsOneWidget,
       );
       expect(textIn(SemanticsIds.wealthRateText, 'Rp 16.250'), findsOne);
       await _tap(tester, '${SemanticsIds.wealthCurrencyItem}.idr');
-      expect(textIn(SemanticsIds.wealthNetText, 'Rp 21.840.000'), findsOne);
+      expect(textIn(SemanticsIds.wealthNetText, 'Rp 25.902.500'), findsOne);
     });
 
     testWidgets('All opens the list, a row opens its edit page', (

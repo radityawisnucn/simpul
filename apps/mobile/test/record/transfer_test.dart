@@ -37,7 +37,7 @@ void main() {
     await tapId(tester, SemanticsIds.transferConfirmButton);
 
     final view = container.read(moneyViewProvider);
-    expect(view.totalMinor, 5600000);
+    expect(view.totalMinor, 9662500);
     expect(view.wallets[1].balanceMinor, 2450000);
     expect(view.spentMinor, 5230000);
   });

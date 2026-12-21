@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/features/wealth/domain/asset.dart' show FxStamp;
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
 
@@ -30,7 +31,93 @@ const _draft = SetupDraft(
   ],
 );
 
+const _idr = WalletView(
+  id: 'a',
+  institutionCode: 'jago',
+  institutionName: 'Jago',
+  name: 'Utama',
+  currency: 'IDR',
+  budgeted: true,
+  balanceMinor: 1000000,
+  freeFundsMinor: 0,
+);
+const _usd = WalletView(
+  id: 'b',
+  institutionCode: 'jenius',
+  institutionName: 'Jenius',
+  name: 'Dolar',
+  currency: 'USD',
+  budgeted: false,
+  balanceMinor: 25000,
+  freeFundsMinor: 0,
+);
+final _stamp = FxStamp(
+  rate: '16250',
+  rateDate: DateTime(2026, 12, 7),
+  stale: false,
+);
+
 void main() {
+  group('the total of every Wallet', () {
+    test('converts a dollar Wallet at the stamp, each one rounded', () {
+      final view = MoneyView(
+        currency: 'IDR',
+        wallets: const [_idr, _usd],
+        budgets: const [],
+        freeFundsMinor: 0,
+        fx: _stamp,
+      );
+
+      expect(view.totalMinor, 1000000 + 4062500);
+      expect(view.totalLeavesOutForeign, isFalse);
+    });
+
+    test('the server grand total wins', () {
+      final view = MoneyView(
+        currency: 'IDR',
+        wallets: const [_idr, _usd],
+        budgets: const [],
+        freeFundsMinor: 0,
+        fx: _stamp,
+        convertedTotalMinor: 5000000,
+      );
+
+      expect(view.totalMinor, 5000000);
+    });
+
+    test('with no rate the dollar Wallet is left out, and it says so', () {
+      const view = MoneyView(
+        currency: 'IDR',
+        wallets: [_idr, _usd],
+        budgets: [],
+        freeFundsMinor: 0,
+      );
+
+      expect(view.totalMinor, 1000000);
+      expect(view.totalLeavesOutForeign, isTrue);
+    });
+
+    test('one currency needs no rate', () {
+      const view = MoneyView(
+        currency: 'IDR',
+        wallets: [_idr],
+        budgets: [],
+        freeFundsMinor: 0,
+      );
+
+      expect(view.totalLeavesOutForeign, isFalse);
+    });
+
+    test('the sample holds a Wallet in dollars at its own rate', () {
+      expect(sampleMoneyView.fx, isNotNull);
+      expect(sampleMoneyView.totalLeavesOutForeign, isFalse);
+      expect(
+        sampleMoneyView.wallets.where((w) => w.currency == 'USD'),
+        isNotEmpty,
+      );
+    });
+  });
+
   test('sample data adds up: a balance is Dana Bebas plus its budgets', () {
     int left(List<BudgetView> budgets) =>
         budgets.fold(0, (sum, b) => sum + b.remainingMinor);
@@ -41,6 +128,8 @@ void main() {
         expect(p.balanceMinor, p.freeFundsMinor + left(p.budgets));
         free += p.freeFundsMinor;
       }
+      // A tracking Wallet holds no Budgets or Dana Bebas (BR-11).
+      if (!w.budgeted) continue;
       if (w.pockets.isEmpty) {
         expect(
           w.balanceMinor,
@@ -82,7 +171,10 @@ void main() {
     expect(view.sample, isTrue);
     expect(
       view.totalMinor,
-      view.wallets.fold<int>(0, (sum, w) => sum + w.balanceMinor),
+      view.wallets
+              .where((w) => w.currency == view.currency)
+              .fold<int>(0, (sum, w) => sum + w.balanceMinor) +
+          4062500, // US\$250,00 at 16.250
     );
     for (final w in view.wallets.where((w) => w.pockets.isNotEmpty)) {
       expect(

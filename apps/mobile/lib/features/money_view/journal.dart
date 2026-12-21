@@ -15,6 +15,7 @@ class Entry {
     this.from,
     this.to,
     required this.amountMinor,
+    this.amountInMinor,
     required this.title,
     required this.detail,
   });
@@ -22,6 +23,10 @@ class Entry {
   final Place? from;
   final Place? to;
   final int amountMinor;
+
+  /// What arrives when the two accounts differ in currency (FR-TRF-03);
+  /// [amountMinor] is what leaves.
+  final int? amountInMinor;
   final String title;
   final String detail;
 }
@@ -50,7 +55,7 @@ enum EntryError { amount, place, samePlace, currency, insufficient }
 /// Null when [entry] can be recorded. Budgets may go below zero, an account
 /// may not (BR-03).
 EntryError? checkEntry(MoneyView view, Entry entry) {
-  final Entry(:from, :to, :amountMinor) = entry;
+  final Entry(:from, :to, :amountMinor, :amountInMinor) = entry;
   if (amountMinor <= 0) return EntryError.amount;
   final source = from == null ? null : _account(view, from);
   final target = to == null ? null : _account(view, to);
@@ -61,8 +66,10 @@ EntryError? checkEntry(MoneyView view, Entry entry) {
   }
   if (from == to) return EntryError.samePlace;
   if (source == null) return null;
-  // Exchange needs two amounts and a rate (FR-TRF-03).
-  if (target != null && target.wallet.currency != source.wallet.currency) {
+  // Exchange needs the amount that arrives too (FR-TRF-03).
+  if (target != null &&
+      target.wallet.currency != source.wallet.currency &&
+      (amountInMinor ?? 0) <= 0) {
     return EntryError.currency;
   }
   final sameAccount =
@@ -114,10 +121,10 @@ MoneyView _post(MoneyView view, Place place, int delta) {
 /// [view] after [entry]; unchanged when [checkEntry] refuses it.
 MoneyView applyEntry(MoneyView view, Entry entry) {
   if (checkEntry(view, entry) != null) return view;
-  final Entry(:from, :to, :amountMinor) = entry;
+  final Entry(:from, :to, :amountMinor, :amountInMinor) = entry;
   var next = view;
   if (from != null) next = _post(next, from, -amountMinor);
-  if (to != null) next = _post(next, to, amountMinor);
+  if (to != null) next = _post(next, to, amountInMinor ?? amountMinor);
 
   final currency = _account(view, (from ?? to)!)!.wallet.currency;
   final counts = currency == view.currency;
