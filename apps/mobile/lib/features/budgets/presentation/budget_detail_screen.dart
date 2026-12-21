@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -90,35 +91,15 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
 
   Future<void> _archive() async {
     final l10n = AppLocalizations.of(context);
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.budgetArchiveTitle),
-        content: Text(l10n.budgetArchiveBody),
-        actions: [
-          Semantics(
-            container: true,
-            identifier: SemanticsIds.budgetArchiveCancelButton,
-            child: TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancel),
-            ),
-          ),
-          Semantics(
-            container: true,
-            identifier: SemanticsIds.budgetArchiveConfirmButton,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.budgetArchiveConfirm),
-            ),
-          ),
-        ],
-      ),
+    final sure = await confirmDialog(
+      context,
+      title: l10n.budgetArchiveTitle,
+      body: l10n.budgetArchiveBody,
+      confirmLabel: l10n.budgetArchiveConfirm,
+      confirmId: SemanticsIds.budgetArchiveConfirmButton,
+      cancelId: SemanticsIds.budgetArchiveCancelButton,
     );
-    if (sure != true) return;
+    if (!sure) return;
     await _run(
       ('archive', widget.budgetKey),
       (repo) => repo.archiveBudget(widget.budgetKey),

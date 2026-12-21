@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -111,35 +112,15 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
 
   Future<void> _archive() async {
     final l10n = AppLocalizations.of(context);
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.walletArchiveTitle),
-        content: Text(l10n.walletArchiveBody),
-        actions: [
-          Semantics(
-            container: true,
-            identifier: SemanticsIds.walletArchiveCancelButton,
-            child: TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancel),
-            ),
-          ),
-          Semantics(
-            container: true,
-            identifier: SemanticsIds.walletArchiveConfirmButton,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.walletArchiveConfirm),
-            ),
-          ),
-        ],
-      ),
+    final sure = await confirmDialog(
+      context,
+      title: l10n.walletArchiveTitle,
+      body: l10n.walletArchiveBody,
+      confirmLabel: l10n.walletArchiveConfirm,
+      confirmId: SemanticsIds.walletArchiveConfirmButton,
+      cancelId: SemanticsIds.walletArchiveCancelButton,
     );
-    if (sure != true) return;
+    if (!sure) return;
     await _run(
       ('archive', widget.id),
       (repo, _) => repo.archiveAccount(widget.id),

@@ -68,7 +68,9 @@ class _AskDialogState extends State<_AskDialog> {
         child: TextField(
           controller: _field,
           autofocus: true,
-          keyboardType: widget.numeric ? TextInputType.number : null,
+          keyboardType: widget.numeric
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : null,
           maxLength: widget.numeric ? null : widget.maxLength,
         ),
       ),

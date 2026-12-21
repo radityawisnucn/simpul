@@ -104,6 +104,8 @@ Hal di luar scope (FX, Wealth, splash, gambar kartu bank, animasi) yang ketemu s
 - Angka masuk dan keluar di Home berasal dari periode penghasilan (`/reports/summary`), sedangkan layar laporan memakai bulan kalender. Beri label periode di Home supaya dua angka itu tidak terbaca sebagai hal yang sama.
 - Riwayat Wallet menyembunyikan baris ALLOCATION, ADJUSTMENT, OPENING_BALANCE dan koreksi; saldo berjalan dari server tetap benar, tapi dua baris yang terlihat bisa berselisih lebih dari jumlahnya. Tambahkan baris-baris itu bersama layar koreksi.
 - Layar catat hanya menawarkan Budget yang punya sel di akun itu; Budget baru tanpa uang tidak bisa dipilih untuk pengeluaran sampai dialokasikan. Server mengizinkan pengeluaran dari sel kosong (BR-03).
+- Dialog konfirmasi: `core/design/confirm_dialog.dart` dipakai batal transaksi, arsip Wallet dan arsip Budget; dialog hapus di Tagihan, Kekayaan dan Kartu masih salinan sendiri, pindahkan ke helper itu saat disentuh.
+- Kelola Wallet dan Budget hanya di detail; Pocket belum bisa diubah nama, disesuaikan saldonya atau diarsipkan sendiri.
 - TKT-19 mobile (FX, PR #47) sudah di-merge dan tidak bagian dari MVP; transfer antar mata uang tersedia di app tapi tidak diuji dalam MVP ini.
 
 ## Lanjutan MVP: fitur backend yang belum punya layar (branch `mvp-fitur-lanjutan`, 2026-12-22)

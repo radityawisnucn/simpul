@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -50,35 +51,15 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
 
   Future<void> _void(JournalDetail j) async {
     final l10n = AppLocalizations.of(context);
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.journalVoidTitle),
-        content: Text(l10n.journalVoidBody),
-        actions: [
-          Semantics(
-            container: true,
-            identifier: SemanticsIds.journalVoidCancelButton,
-            child: TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancel),
-            ),
-          ),
-          Semantics(
-            container: true,
-            identifier: SemanticsIds.journalVoidConfirmButton,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.journalVoidConfirm),
-            ),
-          ),
-        ],
-      ),
+    final sure = await confirmDialog(
+      context,
+      title: l10n.journalVoidTitle,
+      body: l10n.journalVoidBody,
+      confirmLabel: l10n.journalVoidConfirm,
+      confirmId: SemanticsIds.journalVoidConfirmButton,
+      cancelId: SemanticsIds.journalVoidCancelButton,
     );
-    if (sure != true || !mounted) return;
+    if (!sure || !mounted) return;
     _request = ('void', j.id);
     final outcome = await post(
       _request!,
