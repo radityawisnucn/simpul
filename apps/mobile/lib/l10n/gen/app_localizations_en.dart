@@ -393,7 +393,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pocketAmount => 'Amount in pocket';
 
   @override
-  String get pocketAdd => 'Another pocket';
+  String get pocketAdd => 'Add Pocket';
 
   @override
   String get pocketRemove => 'Remove pocket';
@@ -897,6 +897,136 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reportForeignExcluded =>
       'Foreign currency transactions are not counted in this report.';
+
+  @override
+  String get journalTitle => 'Transaction';
+
+  @override
+  String get journalTypeIncome => 'Income';
+
+  @override
+  String get journalTypeExpense => 'Expense';
+
+  @override
+  String get journalTypeBudgets => 'Budget transfer';
+
+  @override
+  String get journalTypeAccounts => 'Wallet transfer';
+
+  @override
+  String get journalTypeOther => 'Transaction';
+
+  @override
+  String get journalNoNote => 'No note';
+
+  @override
+  String get journalVoided => 'This transaction was voided.';
+
+  @override
+  String get journalAmended => 'This transaction was replaced by a correction.';
+
+  @override
+  String get journalEditNote => 'Edit note';
+
+  @override
+  String get journalEditAmount => 'Edit amount';
+
+  @override
+  String get journalVoid => 'Void transaction';
+
+  @override
+  String get journalVoidTitle => 'Void this transaction?';
+
+  @override
+  String get journalVoidBody =>
+      'Balances go back to how they were before it. The transaction stays in the history, marked as voided.';
+
+  @override
+  String get journalVoidConfirm => 'Void';
+
+  @override
+  String get journalNewAmount => 'New amount';
+
+  @override
+  String get journalNote => 'Note';
+
+  @override
+  String get journalErrorReversed =>
+      'This transaction is already voided or cannot be voided.';
+
+  @override
+  String get walletFormInstitution => 'Bank or kind of Wallet';
+
+  @override
+  String get walletRename => 'Rename';
+
+  @override
+  String get walletRenameTitle => 'Wallet name';
+
+  @override
+  String get walletAdjust => 'Adjust balance';
+
+  @override
+  String get walletAdjustTitle => 'Real balance';
+
+  @override
+  String get walletArchive => 'Archive Wallet';
+
+  @override
+  String get walletArchiveTitle => 'Archive this Wallet?';
+
+  @override
+  String get walletArchiveBody =>
+      'The Wallet and its Pockets are hidden. It must hold nothing first.';
+
+  @override
+  String get walletArchiveConfirm => 'Archive';
+
+  @override
+  String get walletErrorNotEmpty =>
+      'This Wallet still holds money or Budgets. Move them first, then try again.';
+
+  @override
+  String get walletErrorLimit => 'The Wallet limit is reached.';
+
+  @override
+  String get errorVersion =>
+      'This was just changed elsewhere. Open it again, then retry.';
+
+  @override
+  String get budgetRename => 'Rename';
+
+  @override
+  String get budgetRenameTitle => 'Budget name';
+
+  @override
+  String get budgetEditLimit => 'Edit limit';
+
+  @override
+  String get budgetEditLimitTitle => 'Budget limit (0 for none)';
+
+  @override
+  String get budgetEditTarget => 'Edit target';
+
+  @override
+  String get budgetEditTargetTitle => 'Savings target';
+
+  @override
+  String get budgetArchive => 'Archive Budget';
+
+  @override
+  String get budgetArchiveTitle => 'Archive this Budget?';
+
+  @override
+  String get budgetArchiveBody =>
+      'The Budget is hidden. It must hold nothing first.';
+
+  @override
+  String get budgetArchiveConfirm => 'Archive';
+
+  @override
+  String get budgetErrorNotEmpty =>
+      'This Budget still holds money. Move it first, then try again.';
 
   @override
   String get seeAll => 'See all';

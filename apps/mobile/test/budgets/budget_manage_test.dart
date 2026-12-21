@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/app/router.dart';
+import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
+
+import '../record/record_robot.dart';
+import '../record/server_fixture.dart';
+import '../support/fake_auth_repository.dart';
+import '../support/fake_money_repository.dart';
+import '../support/pump_app.dart';
+
+Future<void> _fill(WidgetTester tester, String id, String text) async {
+  await tester.enterText(
+    find.descendant(of: byId(id), matching: find.byType(TextField)),
+    text,
+  );
+  await tester.pump();
+}
+
+/// Signed in on the server and in the detail of the Budget [key].
+Future<(FakeMoneyRepository, ProviderContainer)> _open(
+  WidgetTester tester, [
+  String key = 'e1',
+]) async {
+  final (money, container) = await signedIn(tester);
+  container.read(routerProvider).go('/budgets/$key');
+  await tester.pumpAndSettle();
+  return (money, container);
+}
+
+const _goal = BudgetView(
+  id: 'e3',
+  name: 'Dana Darurat',
+  remainingMinor: 1000000,
+  limitMinor: 6000000,
+  target: true,
+);
+
+void main() {
+  testWidgets('a Budget is renamed', (tester) async {
+    final (money, _) = await _open(tester);
+
+    await tapId(tester, SemanticsIds.budgetRenameButton);
+    await _fill(tester, SemanticsIds.budgetNameInput, 'Makan siang');
+    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+
+    expect(money.calls.single.method, 'updateBudget');
+    expect(money.calls.single.args, {
+      'id': 'e1',
+      'name': 'Makan siang',
+      'limitMinor': null,
+      'targetMinor': null,
+    });
+  });
+
+  testWidgets('an empty name sends nothing', (tester) async {
+    final (money, _) = await _open(tester);
+
+    await tapId(tester, SemanticsIds.budgetRenameButton);
+    await _fill(tester, SemanticsIds.budgetNameInput, ' ');
+    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+
+    expect(money.calls, isEmpty);
+    expect(byId(SemanticsIds.budgetNameInput), findsOneWidget);
+  });
+
+  testWidgets('a name already used says so', (tester) async {
+    final (money, _) = await _open(tester);
+    money.journalError = problemError(409, 'NAME_TAKEN');
+
+    await tapId(tester, SemanticsIds.budgetRenameButton);
+    await _fill(tester, SemanticsIds.budgetNameInput, 'Bensin');
+    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+
+    expect(errorText(tester), 'Nama ini sudah dipakai.');
+  });
+
+  testWidgets('the limit is changed', (tester) async {
+    final (money, _) = await _open(tester);
+
+    await tapId(tester, SemanticsIds.budgetLimitButton);
+    await _fill(tester, SemanticsIds.budgetLimitInput, '700000');
+    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+
+    expect(money.calls.single.args['limitMinor'], 700000);
+    expect(money.calls.single.args['name'], isNull);
+  });
+
+  testWidgets('a savings goal changes its target, not a limit', (tester) async {
+    final (money, container) = await signedIn(tester);
+    money.view = serverView.copyWith(
+      budgets: [_goal],
+      wallets: [
+        serverView.wallets.first.copyWith(
+          balanceMinor: 500000,
+          freeFundsMinor: 200000,
+          pockets: const [],
+          budgets: [_goal],
+        ),
+      ],
+    );
+    container.invalidate(serverMoneyProvider);
+    await tester.pumpAndSettle();
+    container.read(routerProvider).go('/budgets/e3');
+    await tester.pumpAndSettle();
+
+    expect(byId(SemanticsIds.budgetLimitButton), findsNothing);
+    await tapId(tester, SemanticsIds.budgetTargetButton);
+    await _fill(tester, SemanticsIds.budgetLimitInput, '8000000');
+    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+
+    expect(money.calls.single.args['targetMinor'], 8000000);
+    expect(money.calls.single.args['limitMinor'], isNull);
+  });
+
+  testWidgets('archiving asks first, then archives and leaves', (tester) async {
+    final (money, _) = await _open(tester);
+
+    await tapId(tester, SemanticsIds.budgetArchiveButton);
+    await tapId(tester, SemanticsIds.budgetArchiveCancelButton);
+    expect(money.calls, isEmpty);
+
+    await tapId(tester, SemanticsIds.budgetArchiveButton);
+    await tapId(tester, SemanticsIds.budgetArchiveConfirmButton);
+
+    expect(money.calls.single.method, 'archiveBudget');
+    expect(money.calls.single.args, {'id': 'e1'});
+    expect(byId(SemanticsIds.budgetDetailBackButton), findsNothing);
+  });
+
+  testWidgets('a Budget that still holds money says so', (tester) async {
+    final (money, _) = await _open(tester);
+    money.journalError = problemError(409, 'ENVELOPE_NOT_EMPTY');
+
+    await tapId(tester, SemanticsIds.budgetArchiveButton);
+    await tapId(tester, SemanticsIds.budgetArchiveConfirmButton);
+
+    expect(
+      errorText(tester),
+      'Budget ini masih berisi uang. Pindahkan dulu, lalu coba lagi.',
+    );
+    expect(byId(SemanticsIds.budgetDetailBackButton), findsOneWidget);
+  });
+
+  testWidgets('the sample offers no changes to a Budget', (tester) async {
+    await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    container.read(sampleDataProvider.notifier).use();
+    await tester.pumpAndSettle();
+    container.read(routerProvider).go('/budgets/Makan');
+    await tester.pumpAndSettle();
+
+    expect(byId(SemanticsIds.budgetDetailBackButton), findsOneWidget);
+    expect(byId(SemanticsIds.budgetArchiveButton), findsNothing);
+  });
+}

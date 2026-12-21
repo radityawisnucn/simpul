@@ -88,6 +88,23 @@ abstract final class SemanticsIds {
   // Items end in .<wallet id>.
   static const walletCardItem = 'wallet.card.item';
   static const walletDetailBackButton = 'walletDetail.back.button';
+  static const walletAddButton = 'wallet.add.button';
+  static const walletFormBackButton = 'walletForm.back.button';
+  // Ends in .<institution code>.
+  static const walletInstitutionItem = 'walletForm.institution.item';
+  static const walletFormNameInput = 'walletForm.name.input';
+  static const walletFormBalanceInput = 'walletForm.balance.input';
+  static const walletFormSaveButton = 'walletForm.save.button';
+  static const walletPocketButton = 'walletDetail.pocket.button';
+  static const walletRenameButton = 'walletDetail.rename.button';
+  static const walletAdjustButton = 'walletDetail.adjust.button';
+  static const walletArchiveButton = 'walletDetail.archive.button';
+  static const walletArchiveConfirmButton =
+      'walletDetail.archiveConfirm.button';
+  static const walletArchiveCancelButton = 'walletDetail.archiveCancel.button';
+  static const walletNameInput = 'walletDetail.name.input';
+  static const walletBalanceInput = 'walletDetail.balance.input';
+  static const walletDialogSaveButton = 'walletDetail.dialogSave.button';
 
   static const demoStartSampleItem = 'demoStart.sample.item';
   static const demoStartEmptyItem = 'demoStart.empty.item';
@@ -152,6 +169,20 @@ abstract final class SemanticsIds {
   static const activityMoreButton = 'activity.more.button';
   static const activityRetryButton = 'activity.retry.button';
 
+  // Ends in .<journal id>.
+  static const activityJournalItem = 'activity.journal.item';
+
+  static const journalBackButton = 'journal.back.button';
+  static const journalAmountButton = 'journal.amount.button';
+  static const journalNoteButton = 'journal.note.button';
+  static const journalVoidButton = 'journal.void.button';
+  static const journalVoidConfirmButton = 'journal.voidConfirm.button';
+  static const journalVoidCancelButton = 'journal.voidCancel.button';
+  static const journalRetryButton = 'journal.retry.button';
+  static const journalAmountInput = 'journal.amount.input';
+  static const journalNoteInput = 'journal.note.input';
+  static const journalDialogSaveButton = 'journal.dialogSave.button';
+
   static const reportBackButton = 'report.back.button';
   static const reportPrevButton = 'report.prev.button';
   static const reportNextButton = 'report.next.button';
@@ -214,6 +245,16 @@ abstract final class SemanticsIds {
   // Items end in .<budget key>: the server id, the name only in the sample.
   static const budgetsItem = 'budgets.budget.item';
   static const budgetDetailBackButton = 'budgetDetail.back.button';
+  static const budgetRenameButton = 'budgetDetail.rename.button';
+  static const budgetLimitButton = 'budgetDetail.limit.button';
+  static const budgetTargetButton = 'budgetDetail.target.button';
+  static const budgetArchiveButton = 'budgetDetail.archive.button';
+  static const budgetArchiveConfirmButton =
+      'budgetDetail.archiveConfirm.button';
+  static const budgetArchiveCancelButton = 'budgetDetail.archiveCancel.button';
+  static const budgetNameInput = 'budgetDetail.name.input';
+  static const budgetLimitInput = 'budgetDetail.limit.input';
+  static const budgetDialogSaveButton = 'budgetDetail.dialogSave.button';
   static const budgetDetailProgressText = 'budgetDetail.progress.text';
   static const budgetDetailNeededText = 'budgetDetail.needed.text';
   static const budgetsNewTargetButton = 'budgets.newTarget.button';

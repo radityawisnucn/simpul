@@ -381,13 +381,13 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get pocketName => 'Nama pocket';
+  String get pocketName => 'Nama Pocket';
 
   @override
   String get pocketAmount => 'Isi pocket';
 
   @override
-  String get pocketAdd => 'Pocket lain';
+  String get pocketAdd => 'Tambah Pocket';
 
   @override
   String get pocketRemove => 'Hapus pocket';
@@ -865,6 +865,136 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get reportForeignExcluded =>
       'Transaksi mata uang asing belum dihitung di laporan ini.';
+
+  @override
+  String get journalTitle => 'Detail transaksi';
+
+  @override
+  String get journalTypeIncome => 'Pemasukan';
+
+  @override
+  String get journalTypeExpense => 'Pengeluaran';
+
+  @override
+  String get journalTypeBudgets => 'Pindah antar Budget';
+
+  @override
+  String get journalTypeAccounts => 'Pindah antar Wallet';
+
+  @override
+  String get journalTypeOther => 'Transaksi';
+
+  @override
+  String get journalNoNote => 'Tanpa catatan';
+
+  @override
+  String get journalVoided => 'Transaksi ini sudah dibatalkan.';
+
+  @override
+  String get journalAmended => 'Transaksi ini sudah diganti oleh koreksi.';
+
+  @override
+  String get journalEditNote => 'Ubah catatan';
+
+  @override
+  String get journalEditAmount => 'Ubah jumlah';
+
+  @override
+  String get journalVoid => 'Batalkan transaksi';
+
+  @override
+  String get journalVoidTitle => 'Batalkan transaksi ini?';
+
+  @override
+  String get journalVoidBody =>
+      'Saldo kembali seperti sebelum transaksi. Transaksinya tetap ada di riwayat, ditandai dibatalkan.';
+
+  @override
+  String get journalVoidConfirm => 'Batalkan';
+
+  @override
+  String get journalNewAmount => 'Jumlah baru';
+
+  @override
+  String get journalNote => 'Catatan';
+
+  @override
+  String get journalErrorReversed =>
+      'Transaksi ini sudah dibatalkan atau tidak bisa dibatalkan.';
+
+  @override
+  String get walletFormInstitution => 'Bank atau jenis Wallet';
+
+  @override
+  String get walletRename => 'Ubah nama';
+
+  @override
+  String get walletRenameTitle => 'Nama Wallet';
+
+  @override
+  String get walletAdjust => 'Sesuaikan saldo';
+
+  @override
+  String get walletAdjustTitle => 'Saldo sebenarnya';
+
+  @override
+  String get walletArchive => 'Arsipkan Wallet';
+
+  @override
+  String get walletArchiveTitle => 'Arsipkan Wallet ini?';
+
+  @override
+  String get walletArchiveBody =>
+      'Wallet dan Pocket-nya disembunyikan. Saldonya harus nol lebih dulu.';
+
+  @override
+  String get walletArchiveConfirm => 'Arsipkan';
+
+  @override
+  String get walletErrorNotEmpty =>
+      'Saldo atau Budget di Wallet ini belum kosong. Pindahkan dulu, lalu coba lagi.';
+
+  @override
+  String get walletErrorLimit => 'Batas jumlah Wallet tercapai.';
+
+  @override
+  String get errorVersion =>
+      'Data ini baru diubah di tempat lain. Buka lagi, lalu coba lagi.';
+
+  @override
+  String get budgetRename => 'Ubah nama';
+
+  @override
+  String get budgetRenameTitle => 'Nama Budget';
+
+  @override
+  String get budgetEditLimit => 'Ubah batas';
+
+  @override
+  String get budgetEditLimitTitle => 'Batas Budget (0 untuk tanpa batas)';
+
+  @override
+  String get budgetEditTarget => 'Ubah target';
+
+  @override
+  String get budgetEditTargetTitle => 'Target tabungan';
+
+  @override
+  String get budgetArchive => 'Arsipkan Budget';
+
+  @override
+  String get budgetArchiveTitle => 'Arsipkan Budget ini?';
+
+  @override
+  String get budgetArchiveBody =>
+      'Budget disembunyikan. Isinya harus nol lebih dulu.';
+
+  @override
+  String get budgetArchiveConfirm => 'Arsipkan';
+
+  @override
+  String get budgetErrorNotEmpty =>
+      'Budget ini masih berisi uang. Pindahkan dulu, lalu coba lagi.';
 
   @override
   String get seeAll => 'Lihat semua';

@@ -803,7 +803,7 @@ abstract class AppLocalizations {
   /// No description provided for @pocketAdd.
   ///
   /// In en, this message translates to:
-  /// **'Another pocket'**
+  /// **'Add Pocket'**
   String get pocketAdd;
 
   /// No description provided for @pocketRemove.
@@ -1609,6 +1609,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Foreign currency transactions are not counted in this report.'**
   String get reportForeignExcluded;
+
+  /// No description provided for @journalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get journalTitle;
+
+  /// No description provided for @journalTypeIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get journalTypeIncome;
+
+  /// No description provided for @journalTypeExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get journalTypeExpense;
+
+  /// No description provided for @journalTypeBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget transfer'**
+  String get journalTypeBudgets;
+
+  /// No description provided for @journalTypeAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet transfer'**
+  String get journalTypeAccounts;
+
+  /// No description provided for @journalTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get journalTypeOther;
+
+  /// No description provided for @journalNoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No note'**
+  String get journalNoNote;
+
+  /// No description provided for @journalVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction was voided.'**
+  String get journalVoided;
+
+  /// No description provided for @journalAmended.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction was replaced by a correction.'**
+  String get journalAmended;
+
+  /// No description provided for @journalEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get journalEditNote;
+
+  /// No description provided for @journalEditAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit amount'**
+  String get journalEditAmount;
+
+  /// No description provided for @journalVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Void transaction'**
+  String get journalVoid;
+
+  /// No description provided for @journalVoidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Void this transaction?'**
+  String get journalVoidTitle;
+
+  /// No description provided for @journalVoidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances go back to how they were before it. The transaction stays in the history, marked as voided.'**
+  String get journalVoidBody;
+
+  /// No description provided for @journalVoidConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get journalVoidConfirm;
+
+  /// No description provided for @journalNewAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'New amount'**
+  String get journalNewAmount;
+
+  /// No description provided for @journalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get journalNote;
+
+  /// No description provided for @journalErrorReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction is already voided or cannot be voided.'**
+  String get journalErrorReversed;
+
+  /// No description provided for @walletFormInstitution.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank or kind of Wallet'**
+  String get walletFormInstitution;
+
+  /// No description provided for @walletRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get walletRename;
+
+  /// No description provided for @walletRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet name'**
+  String get walletRenameTitle;
+
+  /// No description provided for @walletAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust balance'**
+  String get walletAdjust;
+
+  /// No description provided for @walletAdjustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Real balance'**
+  String get walletAdjustTitle;
+
+  /// No description provided for @walletArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive Wallet'**
+  String get walletArchive;
+
+  /// No description provided for @walletArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive this Wallet?'**
+  String get walletArchiveTitle;
+
+  /// No description provided for @walletArchiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Wallet and its Pockets are hidden. It must hold nothing first.'**
+  String get walletArchiveBody;
+
+  /// No description provided for @walletArchiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get walletArchiveConfirm;
+
+  /// No description provided for @walletErrorNotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet still holds money or Budgets. Move them first, then try again.'**
+  String get walletErrorNotEmpty;
+
+  /// No description provided for @walletErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The Wallet limit is reached.'**
+  String get walletErrorLimit;
+
+  /// No description provided for @errorVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This was just changed elsewhere. Open it again, then retry.'**
+  String get errorVersion;
+
+  /// No description provided for @budgetRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get budgetRename;
+
+  /// No description provided for @budgetRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget name'**
+  String get budgetRenameTitle;
+
+  /// No description provided for @budgetEditLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit limit'**
+  String get budgetEditLimit;
+
+  /// No description provided for @budgetEditLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget limit (0 for none)'**
+  String get budgetEditLimitTitle;
+
+  /// No description provided for @budgetEditTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit target'**
+  String get budgetEditTarget;
+
+  /// No description provided for @budgetEditTargetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings target'**
+  String get budgetEditTargetTitle;
+
+  /// No description provided for @budgetArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive Budget'**
+  String get budgetArchive;
+
+  /// No description provided for @budgetArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive this Budget?'**
+  String get budgetArchiveTitle;
+
+  /// No description provided for @budgetArchiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Budget is hidden. It must hold nothing first.'**
+  String get budgetArchiveBody;
+
+  /// No description provided for @budgetArchiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get budgetArchiveConfirm;
+
+  /// No description provided for @budgetErrorNotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This Budget still holds money. Move it first, then try again.'**
+  String get budgetErrorNotEmpty;
 
   /// No description provided for @seeAll.
   ///

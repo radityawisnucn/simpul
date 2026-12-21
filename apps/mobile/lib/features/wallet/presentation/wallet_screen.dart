@@ -81,6 +81,16 @@ class WalletScreen extends ConsumerWidget {
                 ].join(' · '),
                 style: muted,
               ),
+              const SizedBox(height: 12),
+              if (ref.watch(serverUserProvider) != null)
+                Semantics(
+                  container: true,
+                  identifier: SemanticsIds.walletAddButton,
+                  child: OutlinedButton(
+                    onPressed: () => context.push('/wallets/new'),
+                    child: Text(l10n.walletsAdd),
+                  ),
+                ),
               const SizedBox(height: 16),
               WalletStack(
                 cards: [

@@ -4,7 +4,7 @@ import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
-import 'package:simpul_api/simpul_api.dart' show JournalListItem;
+import 'package:simpul_api/simpul_api.dart' show JournalDetail, JournalListItem;
 
 /// One journal call as the screen sent it.
 typedef JournalCall = ({
@@ -34,6 +34,111 @@ class FakeMoneyRepository implements MoneyRepository {
   /// What [lastAllocation] and [shortfalls] answer.
   List<BudgetShare> last = const [];
   List<Shortfall> suggestions = const [];
+
+  @override
+  Future<JournalOutcome> updateBudget(
+    String id, {
+    String? name,
+    int? limitMinor,
+    int? targetMinor,
+  }) => _record('updateBudget', '', DateTime.now(), {
+    'id': id,
+    'name': name,
+    'limitMinor': limitMinor,
+    'targetMinor': targetMinor,
+  });
+
+  @override
+  Future<JournalOutcome> archiveBudget(String id) =>
+      _record('archiveBudget', '', DateTime.now(), {'id': id});
+
+  @override
+  Future<JournalOutcome> createWallet({
+    required String name,
+    required String type,
+    required String institutionCode,
+    required String institutionName,
+    required String currency,
+    required bool budgeted,
+    required int openingMinor,
+    required String idempotencyKey,
+  }) => _record('createWallet', idempotencyKey, DateTime.now(), {
+    'name': name,
+    'type': type,
+    'institutionCode': institutionCode,
+    'currency': currency,
+    'budgeted': budgeted,
+    'openingMinor': openingMinor,
+  });
+
+  @override
+  Future<JournalOutcome> createPocket({
+    required String walletId,
+    required String name,
+    required String idempotencyKey,
+  }) => _record('createPocket', idempotencyKey, DateTime.now(), {
+    'walletId': walletId,
+    'name': name,
+  });
+
+  @override
+  Future<JournalOutcome> renameAccount(String id, String name) =>
+      _record('renameAccount', '', DateTime.now(), {'id': id, 'name': name});
+
+  @override
+  Future<JournalOutcome> adjustAccount({
+    required String accountId,
+    required int balanceMinor,
+    required String idempotencyKey,
+  }) => _record('adjustAccount', idempotencyKey, DateTime.now(), {
+    'accountId': accountId,
+    'balanceMinor': balanceMinor,
+  });
+
+  @override
+  Future<JournalOutcome> archiveAccount(String id) =>
+      _record('archiveAccount', '', DateTime.now(), {'id': id});
+
+  /// What [journal] answers by id; it throws [detailError] when set.
+  final journals = <String, JournalDetail>{};
+  Object? detailError;
+  final notes = <(String, String)>[];
+
+  @override
+  Future<JournalDetail> journal(String id) async {
+    if (detailError case final e?) throw e;
+    return journals[id]!;
+  }
+
+  @override
+  Future<JournalOutcome> reverse(String id, {required String idempotencyKey}) =>
+      _record('reverse', idempotencyKey, DateTime.now(), {'id': id});
+
+  @override
+  Future<JournalOutcome> amendAmount({
+    required String id,
+    required bool income,
+    required String accountId,
+    String? budgetId,
+    required int amountMinor,
+    required DateTime occurredAt,
+    String? note,
+    required String idempotencyKey,
+  }) => _record('amend', idempotencyKey, occurredAt, {
+    'id': id,
+    'income': income,
+    'accountId': accountId,
+    'budgetId': budgetId,
+    'amountMinor': amountMinor,
+    'note': note,
+  });
+
+  @override
+  Future<JournalDetail> updateNote(String id, String note) async {
+    if (journalError case final e?) throw e;
+    notes.add((id, note));
+    return journals[id]!;
+  }
 
   /// What [monthReport] answers by (year, month); a month without one is
   /// empty. It throws [reportError] when set.

@@ -595,4 +595,276 @@ void main() {
       expect(report.foreignExcluded, isTrue);
     },
   );
+
+  test('journal reads one journal by id', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(
+        200,
+        journalDetailJson('j1', 'EXPENSE', [
+          postingJson('a1', 'e1', -100),
+        ], note: 'Kopi'),
+      ),
+    );
+
+    final j = await repo.journal('j1');
+
+    expect(adapter.requests.single.path, '/journals/j1');
+    expect(j.note, 'Kopi');
+    expect(j.postings.single.amountMinor, -100);
+  });
+
+  test('reverse posts to the journal with its key', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, _journalResult([])),
+    );
+
+    final outcome = await repo.reverse('j1', idempotencyKey: _key);
+
+    final sent = adapter.requests.single;
+    expect(sent.method, 'POST');
+    expect(sent.path, '/journals/j1/reverse');
+    expect(sent.headers['Idempotency-Key'], _key);
+    expect(outcome.overspent, isFalse);
+  });
+
+  test('amendAmount replaces an expense in full', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, _journalResult([])),
+    );
+
+    await repo.amendAmount(
+      id: 'j1',
+      income: false,
+      accountId: 'p1',
+      budgetId: 'e1',
+      amountMinor: 900,
+      occurredAt: _at,
+      note: 'Kopi',
+      idempotencyKey: _key,
+    );
+
+    final sent = adapter.requests.single;
+    expect(sent.path, '/journals/j1/amend');
+    expect(sent.headers['Idempotency-Key'], _key);
+    final body = sent.data as Map;
+    expect(body['accountId'], 'p1');
+    expect(body['envelopeId'], 'e1');
+    expect(body['amountMinor'], 900);
+    expect(body['note'], 'Kopi');
+    expect(DateTime.parse('${body['occurredAt']}'), _at);
+  });
+
+  test('amendAmount of an income sends no Budget', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, _journalResult([])),
+    );
+
+    await repo.amendAmount(
+      id: 'j1',
+      income: true,
+      accountId: 'p1',
+      budgetId: 'e1',
+      amountMinor: 900,
+      occurredAt: _at,
+      idempotencyKey: _key,
+    );
+
+    expect(
+      (adapter.requests.single.data as Map).containsKey('envelopeId'),
+      isFalse,
+    );
+  });
+
+  test('updateNote sends an empty note to clear it', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(
+        200,
+        journalDetailJson('j1', 'EXPENSE', [postingJson('a1', 'e1', -100)]),
+      ),
+    );
+
+    await repo.updateNote('j1', '');
+
+    final sent = adapter.requests.single;
+    expect(sent.method, 'PATCH');
+    expect(sent.path, '/journals/j1');
+    expect((sent.data as Map)['note'], '');
+  });
+
+  test('createWallet posts a Wallet with its opening balance', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, accountJson('w9', 'Utama')),
+    );
+
+    await repo.createWallet(
+      name: 'Utama',
+      type: 'BANK',
+      institutionCode: 'bca',
+      institutionName: 'BCA',
+      currency: 'IDR',
+      budgeted: true,
+      openingMinor: 500000,
+      idempotencyKey: _key,
+    );
+
+    final sent = adapter.requests.single;
+    expect(sent.method, 'POST');
+    expect(sent.path, '/accounts');
+    expect(sent.headers['Idempotency-Key'], _key);
+    expect(sent.data, {
+      'name': 'Utama',
+      'type': 'BANK',
+      'institutionCode': 'bca',
+      'institutionName': 'BCA',
+      'currency': 'IDR',
+      'isBudgeted': true,
+      'openingBalanceMinor': 500000,
+    });
+  });
+
+  test('createWallet with no opening balance sends none', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, accountJson('w9', 'Utama')),
+    );
+
+    await repo.createWallet(
+      name: 'Utama',
+      type: 'CASH',
+      institutionCode: 'cash',
+      institutionName: 'Tunai',
+      currency: 'IDR',
+      budgeted: false,
+      openingMinor: 0,
+      idempotencyKey: _key,
+    );
+
+    expect(
+      (adapter.requests.single.data as Map).containsKey('openingBalanceMinor'),
+      isFalse,
+    );
+  });
+
+  test('createPocket sends only its name and its Wallet', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, accountJson('p9', 'Harian', parent: 'w1')),
+    );
+
+    await repo.createPocket(
+      walletId: 'w1',
+      name: 'Harian',
+      idempotencyKey: _key,
+    );
+
+    expect(adapter.requests.single.data, {
+      'name': 'Harian',
+      'parentAccountId': 'w1',
+    });
+  });
+
+  test('renameAccount patches with the version just read', () async {
+    final (repo, adapter) = _repo((r) async {
+      if (r.method == 'GET') {
+        return FakeReply(200, {...accountJson('w1', 'Utama'), 'version': 4});
+      }
+      return FakeReply(200, accountJson('w1', 'Baru'));
+    });
+
+    await repo.renameAccount('w1', 'Baru');
+
+    final [read, patch] = adapter.requests;
+    expect(read.path, '/accounts/w1');
+    expect(patch.method, 'PATCH');
+    expect(patch.data, {'version': 4, 'name': 'Baru'});
+  });
+
+  test('adjustAccount posts the real balance with its key', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(201, _journalResult([])),
+    );
+
+    final outcome = await repo.adjustAccount(
+      accountId: 'p1',
+      balanceMinor: 123000,
+      idempotencyKey: _key,
+    );
+
+    final sent = adapter.requests.single;
+    expect(sent.path, '/accounts/p1/adjust');
+    expect(sent.headers['Idempotency-Key'], _key);
+    expect((sent.data as Map)['balanceMinor'], 123000);
+    expect(outcome.overspent, isFalse);
+  });
+
+  test('archiveAccount posts to the archive path', () async {
+    final (repo, adapter) = _repo((r) async => FakeReply(204));
+
+    await repo.archiveAccount('w1');
+
+    expect(adapter.requests.single.method, 'POST');
+    expect(adapter.requests.single.path, '/accounts/w1/archive');
+  });
+
+  /// A server that has the Budget at version 3 and takes every patch.
+  (ApiMoneyRepository, FakeAdapter) budgetRepo({int? limit}) => _repo(
+    (r) async => FakeReply(200, {
+      ...envelopeJson('e1', 'Makan', limit: limit),
+      'version': 3,
+    }),
+  );
+
+  test('updateBudget renames with the version just read', () async {
+    final (repo, adapter) = budgetRepo(limit: 500000);
+
+    await repo.updateBudget('e1', name: 'Baru');
+
+    final [read, patch] = adapter.requests;
+    expect(read.path, '/envelopes/e1');
+    expect(patch.method, 'PATCH');
+    expect(patch.data, {'version': 3, 'name': 'Baru'});
+  });
+
+  test('updateBudget keeps the period of a limit it changes', () async {
+    final (repo, adapter) = budgetRepo(limit: 500000);
+
+    await repo.updateBudget('e1', limitMinor: 700000);
+
+    expect(adapter.requests.last.data, {
+      'version': 3,
+      'budgetPeriod': 'MONTHLY',
+      'budgetLimitMinor': 700000,
+    });
+  });
+
+  test('updateBudget gives a Budget with no limit a monthly one', () async {
+    final (repo, adapter) = budgetRepo();
+
+    await repo.updateBudget('e1', limitMinor: 700000);
+
+    expect((adapter.requests.last.data as Map)['budgetPeriod'], 'MONTHLY');
+  });
+
+  test('updateBudget with a zero limit removes it', () async {
+    final (repo, adapter) = budgetRepo(limit: 500000);
+
+    await repo.updateBudget('e1', limitMinor: 0);
+
+    expect(adapter.requests.last.data, {'version': 3, 'budgetPeriod': 'NONE'});
+  });
+
+  test('updateBudget sets the target of a savings Budget', () async {
+    final (repo, adapter) = budgetRepo();
+
+    await repo.updateBudget('e1', targetMinor: 6000000);
+
+    expect(adapter.requests.last.data, {'version': 3, 'targetMinor': 6000000});
+  });
+
+  test('archiveBudget posts to the archive path', () async {
+    final (repo, adapter) = _repo((r) async => FakeReply(204));
+
+    await repo.archiveBudget('e1');
+
+    expect(adapter.requests.single.method, 'POST');
+    expect(adapter.requests.single.path, '/envelopes/e1/archive');
+  });
 }

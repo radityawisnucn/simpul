@@ -33,6 +33,7 @@ class ActivityRecord {
     this.currencyIn,
     required this.occurredAt,
     this.note,
+    this.journalId,
   });
 
   final ActivityKind kind;
@@ -46,4 +47,7 @@ class ActivityRecord {
   final String? currencyIn;
   final DateTime occurredAt;
   final String? note;
+
+  /// The server's journal; null for a move kept only in memory.
+  final String? journalId;
 }

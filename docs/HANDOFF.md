@@ -104,7 +104,35 @@ Hal di luar scope (FX, Wealth, splash, gambar kartu bank, animasi) yang ketemu s
 - Angka masuk dan keluar di Home berasal dari periode penghasilan (`/reports/summary`), sedangkan layar laporan memakai bulan kalender. Beri label periode di Home supaya dua angka itu tidak terbaca sebagai hal yang sama.
 - Riwayat Wallet menyembunyikan baris ALLOCATION, ADJUSTMENT, OPENING_BALANCE dan koreksi; saldo berjalan dari server tetap benar, tapi dua baris yang terlihat bisa berselisih lebih dari jumlahnya. Tambahkan baris-baris itu bersama layar koreksi.
 - Layar catat hanya menawarkan Budget yang punya sel di akun itu; Budget baru tanpa uang tidak bisa dipilih untuk pengeluaran sampai dialokasikan. Server mengizinkan pengeluaran dari sel kosong (BR-03).
+- Dialog konfirmasi: `core/design/confirm_dialog.dart` dipakai batal transaksi, arsip Wallet dan arsip Budget; dialog hapus di Tagihan, Kekayaan dan Kartu masih salinan sendiri, pindahkan ke helper itu saat disentuh.
+- Kelola Wallet dan Budget hanya di detail; Pocket belum bisa diubah nama, disesuaikan saldonya atau diarsipkan sendiri.
 - TKT-19 mobile (FX, PR #47) sudah di-merge dan tidak bagian dari MVP; transfer antar mata uang tersedia di app tapi tidak diuji dalam MVP ini.
+
+## Lanjutan MVP: fitur backend yang belum punya layar (branch `mvp-fitur-lanjutan`, 2026-12-22)
+
+**Branch ini dibuat dari `mvp-phone-trial` (PR #48 belum di-merge). PR #48 harus di-merge dulu; PR ini baru bisa di-merge setelahnya.** Tanpa endpoint atau perubahan backend baru; kalau kontrak berbeda dari yang dibutuhkan, berhenti dan tanya owner.
+
+Perbandingan OpenAPI dengan layar (dari panggilan klien Dart di `apps/mobile/lib`):
+
+- Sudah punya layar, tidak dikerjakan ulang: alokasi pemasukan (PR #43), Tagihan dan recurring (PR #44), target tabungan (PR #46), transfer termasuk FX (PR #47), Kekayaan, Kartu member, ubah kata sandi dan hapus akun.
+- Belum dipanggil dari app: `GET/PATCH /journals/{id}`, `POST /journals/{id}/reverse`, `POST /journals/{id}/amend`, `POST /accounts`, `PATCH /accounts/{id}`, `POST /accounts/{id}/adjust`, `POST /accounts/{id}/archive`, `GET/PATCH /envelopes/{id}`, `POST /envelopes/{id}/archive`, `GET /reports/ratio`.
+- Kategori transaksi: tidak ada endpoint daftar kategori. Daftar sistemnya ada di `GET /onboarding/catalog` dan `categoryId` hanya dibaca di detail jurnal; laporan per kategori dipotong dari v1.0 (D-66). Nilainya rendah, tidak diusulkan.
+
+| # | Fitur | Endpoint | Layar | Ukuran |
+| --- | --- | --- | --- | --- |
+| 1 | Koreksi transaksi: lihat detail, batalkan (void), ubah jumlah atau catatan | `GET /journals/{id}`, `POST /journals/{id}/reverse`, `POST /journals/{id}/amend`, `PATCH /journals/{id}` | Detail transaksi dari baris Aktivitas, konfirmasi batal, form ubah (memakai ulang layar catat) | L |
+| 2 | Kelola Wallet: tambah Wallet atau Pocket, ubah nama, arsipkan, sesuaikan saldo | `POST /accounts`, `PATCH /accounts/{id}`, `POST /accounts/{id}/archive`, `POST /accounts/{id}/adjust` | Tombol tambah dan menu di tab Wallet dan detail Wallet, sheet sesuaikan saldo | M |
+| 3 | Kelola Budget: ubah nama dan limit, arsipkan | `GET/PATCH /envelopes/{id}`, `POST /envelopes/{id}/archive` | Menu di detail Budget, form ubah | S |
+
+Tidak dipilih: kartu rasio Budget (`GET /reports/ratio`, S), karena nilainya di bawah tiga di atas.
+
+Status per fitur:
+
+- 1. Koreksi transaksi: **selesai (2026-12-22).** Baris di Aktivitas dan Home membuka `/journal/:id`: detail, ubah catatan (`PATCH`), ubah jumlah untuk pemasukan dan pengeluaran (`POST .../amend`, akun, Budget, tanggal dan catatan tetap), batalkan dengan konfirmasi (`POST .../reverse`). Transaksi yang sudah dibatalkan atau diganti tidak menawarkan perubahan; transfer hanya bisa dibatalkan atau diberi catatan. State loading, error dengan coba lagi, kosong tidak berlaku, dan galat server (`ALREADY_REVERSED`, `NOT_REVERSIBLE`) punya pesan. Dicek ke API lokal. Belum: ubah tanggal, akun atau Budget (batalkan lalu catat ulang), ubah transfer, kategori.
+
+- 2. Kelola Wallet: **selesai (2026-12-22).** Tab Wallet punya "Tambah wallet" (`/wallets/new`: pilih bank atau jenis, nama, saldo awal; mata uang dan boleh-tidaknya Budget ikut institusi) lewat `POST /accounts`. Detail Wallet punya Tambah Pocket, Ubah nama (membaca `version` lebih dulu, lalu `PATCH`), Sesuaikan saldo (`POST .../adjust`, hanya Wallet tanpa Pocket karena Wallet ber-Pocket tidak menyimpan uang, INV-9) dan Arsipkan dengan konfirmasi (`POST .../archive`; `ACCOUNT_NOT_EMPTY`, `LIMIT_REACHED`, `VERSION_CONFLICT` punya pesan). Hanya untuk user server, tidak untuk sample (D-75). Dicek ke API lokal. Belum: ubah nama, sesuaikan saldo dan arsip untuk Pocket sendiri, ubah institusi atau warna, ubah isBudgeted, urutan Wallet. Tombol sengaja di atas kartu, bukan di dasar halaman, karena bilah tab menutup dasar halaman tab (`extendBody`): jangan taruh kontrol di dasar halaman tab.
+
+- 3. Kelola Budget: **selesai (2026-12-22).** Detail Budget (user server) punya Ubah nama, Ubah batas (Budget bertarget: Ubah target) dan Arsipkan dengan konfirmasi, di baris tombol paling atas. Ubah memakai `GET` lalu `PATCH /envelopes/{id}` dengan `version` yang baru dibaca; batas mempertahankan periodenya (bulanan bila belum punya), nol menghapus batas; `ENVELOPE_NOT_EMPTY` dan `NAME_TAKEN` punya pesan. Dicek ke API lokal. Belum: ubah jenis (Needs, Wants, Savings), ikon, warna, periode, tanggal target, urutan.
 
 ## TKT-19 mobile: transfer FX dan kurs (2026-12-22)
 

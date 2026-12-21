@@ -53,6 +53,7 @@ List<TransactionView> sessionTransactions(
           currency: r.currency,
           transfer: r.from != null && r.to != null,
           budget: r.from?.place.budget ?? r.to?.place.budget,
+          journalId: r.journalId,
         );
       }(),
   ];

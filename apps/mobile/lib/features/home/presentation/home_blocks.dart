@@ -306,31 +306,53 @@ class TransactionCard extends StatelessWidget {
         children: [
           for (final (i, t) in transactions.indexed) ...[
             if (i > 0) const Divider(height: 1),
-            IconRow(
-              icon: t.transfer
-                  ? Icons.swap_horiz
-                  : t.amountMinor < 0
-                  ? Icons.north_east
-                  : Icons.south_west,
-              color: tileColor(context, i),
-              amount: t.transfer
-                  ? formatMoney(t.amountMinor, t.currency, locale)
-                  : signedMoney(t.amountMinor, t.currency, locale),
-              children: [
-                Text(t.title, style: theme.textTheme.titleMedium),
-                Text(t.detail, style: _muted(context)),
-                if (t.balanceMinor != null)
-                  Text(
-                    AppLocalizations.of(context).activityBalance(
-                      formatMoney(t.balanceMinor!, t.currency, locale),
+            _Tappable(
+              t,
+              IconRow(
+                icon: t.transfer
+                    ? Icons.swap_horiz
+                    : t.amountMinor < 0
+                    ? Icons.north_east
+                    : Icons.south_west,
+                color: tileColor(context, i),
+                amount: t.transfer
+                    ? formatMoney(t.amountMinor, t.currency, locale)
+                    : signedMoney(t.amountMinor, t.currency, locale),
+                children: [
+                  Text(t.title, style: theme.textTheme.titleMedium),
+                  Text(t.detail, style: _muted(context)),
+                  if (t.balanceMinor != null)
+                    Text(
+                      AppLocalizations.of(context).activityBalance(
+                        formatMoney(t.balanceMinor!, t.currency, locale),
+                      ),
+                      style: _muted(context),
                     ),
-                    style: _muted(context),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// A row that opens its journal when the server has one.
+class _Tappable extends StatelessWidget {
+  const _Tappable(this.t, this.row);
+
+  final TransactionView t;
+  final Widget row;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = t.journalId;
+    if (id == null) return row;
+    return Semantics(
+      container: true,
+      identifier: '${SemanticsIds.activityJournalItem}.$id',
+      child: InkWell(onTap: () => context.push('/journal/$id'), child: row),
     );
   }
 }
