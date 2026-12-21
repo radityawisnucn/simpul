@@ -494,4 +494,25 @@ void main() {
       ),
     ]);
   });
+
+  test('accountHistory asks for one account and keeps the balance', () async {
+    final (repo, adapter) = _repo(
+      (r) async => FakeReply(200, {
+        'items': [
+          journalItemJson('j1', 'EXPENSE', [
+            postingJson('a1', 'e1', -100),
+          ], balance: 900),
+        ],
+        'nextCursor': 'c2',
+      }),
+    );
+
+    final page = await repo.accountHistory('a1', cursor: 'c1');
+
+    final query = adapter.requests.single.queryParameters;
+    expect(query['accountId'], 'a1');
+    expect(query['cursor'], 'c1');
+    expect(page.items.single.runningBalanceMinor, 900);
+    expect(page.nextCursor, 'c2');
+  });
 }

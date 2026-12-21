@@ -32,6 +32,19 @@ class FakeMoneyRepository implements MoneyRepository {
   List<BudgetShare> last = const [];
   List<Shortfall> suggestions = const [];
 
+  /// What [accountHistory] answers per cursor ('' is the first page); it
+  /// throws [historyError] when set.
+  Map<String, HistoryPage> history = {};
+  Object? historyError;
+  final historyAsked = <(String, String?)>[];
+
+  @override
+  Future<HistoryPage> accountHistory(String accountId, {String? cursor}) async {
+    historyAsked.add((accountId, cursor));
+    if (historyError case final e?) throw e;
+    return history[cursor ?? ''] ?? (items: const [], nextCursor: null);
+  }
+
   @override
   Future<MoneyView> load() async {
     loads++;

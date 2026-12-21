@@ -144,6 +144,7 @@ Map<String, Object?> journalItemJson(
   String at = '2026-12-15T10:00:00Z',
   String? note,
   String? reversedAt,
+  int? balance,
 }) => {
   'id': id,
   'type': type,
@@ -154,7 +155,7 @@ Map<String, Object?> journalItemJson(
   'reversalOf': null,
   'originalAmountMinor': null,
   'originalCurrency': null,
-  'runningBalanceMinor': null,
+  'runningBalanceMinor': balance,
 };
 
 Map<String, Object?> journalListJson(List<Map<String, Object?>> items) => {

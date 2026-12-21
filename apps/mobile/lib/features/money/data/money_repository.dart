@@ -15,12 +15,19 @@ class JournalOutcome {
   final bool overspent;
 }
 
+/// One page of an account's history, newest first; [nextCursor] is null on
+/// the last page. Each item carries the balance after it.
+typedef HistoryPage = ({List<JournalListItem> items, String? nextCursor});
+
 /// The money screens depend on this only. Failures are the generated
 /// client's `DioException`; read them with `problemCode` and `fieldErrors`.
 /// [occurredAt] is part of the body the server hashes with the
 /// `Idempotency-Key`: a retry must send the same instant to replay.
 abstract interface class MoneyRepository {
   Future<MoneyView> load();
+
+  /// The history of a Wallet (with its Pockets) or Pocket, from [cursor].
+  Future<HistoryPage> accountHistory(String accountId, {String? cursor});
 
   /// Moves Free Funds of [accountId] into the Budgets of [lines] (BR-04).
   Future<JournalOutcome> allocate({
@@ -94,6 +101,15 @@ class ApiMoneyRepository implements MoneyRepository {
   final SimpulApi _api;
 
   AccountsApi get _accounts => _api.getAccountsApi();
+
+  @override
+  Future<HistoryPage> accountHistory(String accountId, {String? cursor}) async {
+    final page = (await _api.getJournalsApi().listJournals(
+      accountId: accountId,
+      cursor: cursor,
+    )).data!;
+    return (items: page.items.toList(), nextCursor: page.nextCursor);
+  }
 
   @override
   Future<MoneyView> load() async {
