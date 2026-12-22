@@ -34,28 +34,61 @@ class AccountHistory extends AsyncNotifier<HistoryState> {
   /// Appends the next page; a failure keeps the rows and flags it.
   Future<void> more() async {
     final s = state.value;
-    if (_busy || s == null || s.nextCursor == null) return;
+    if (_busy || s == null) return;
     _busy = true;
-    try {
-      final page = await ref
-          .read(moneyRepositoryProvider)
-          .accountHistory(accountId, cursor: s.nextCursor);
-      state = AsyncData((
-        items: [...s.items, ...page.items],
-        nextCursor: page.nextCursor,
-        moreFailed: false,
-      ));
-    } catch (_) {
-      state = AsyncData((
-        items: s.items,
-        nextCursor: s.nextCursor,
-        moreFailed: true,
-      ));
-    } finally {
-      _busy = false;
-    }
+    state = AsyncData(
+      await _nextPage(ref.read(moneyRepositoryProvider), accountId, s),
+    );
+    _busy = false;
   }
 }
+
+/// [s] with the page after it; a failure keeps its rows and flags it.
+Future<HistoryState> _nextPage(
+  MoneyRepository repo,
+  String? accountId,
+  HistoryState s,
+) async {
+  if (s.nextCursor == null) return s;
+  try {
+    final page = await repo.accountHistory(accountId, cursor: s.nextCursor);
+    return (
+      items: [...s.items, ...page.items],
+      nextCursor: page.nextCursor,
+      moreFailed: false,
+    );
+  } catch (_) {
+    return (items: s.items, nextCursor: s.nextCursor, moreFailed: true);
+  }
+}
+
+/// The journals of every Wallet older than the first page [MoneyView]
+/// holds. Starts over when the money reloads, so no row shows twice.
+class ActivityMore extends Notifier<HistoryState> {
+  var _busy = false;
+
+  @override
+  HistoryState build() => (
+    items: const [],
+    nextCursor: ref.watch(moneyViewProvider).activityCursor,
+    moreFailed: false,
+  );
+
+  Future<void> more() async {
+    if (_busy) return;
+    _busy = true;
+    final next = await _nextPage(
+      ref.read(moneyRepositoryProvider),
+      null,
+      state,
+    );
+    state = next;
+    _busy = false;
+  }
+}
+
+final activityMoreProvider =
+    NotifierProvider.autoDispose<ActivityMore, HistoryState>(ActivityMore.new);
 
 final accountHistoryProvider = AsyncNotifierProvider.autoDispose
     .family<AccountHistory, HistoryState, String>(

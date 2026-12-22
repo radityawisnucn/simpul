@@ -173,11 +173,14 @@ void main() {
       (r) async =>
           _period(
             r.path,
-            journals: journalListJson([
-              journalItemJson('j1', 'EXPENSE', [
-                postingJson('w1', 'e1', -25000),
-              ], note: 'Kopi'),
-            ]),
+            journals: {
+              ...journalListJson([
+                journalItemJson('j1', 'EXPENSE', [
+                  postingJson('w1', 'e1', -25000),
+                ], note: 'Kopi'),
+              ]),
+              'nextCursor': 'c2',
+            },
           ) ??
           (r.path == '/accounts'
               ? FakeReply(
@@ -204,6 +207,7 @@ void main() {
     expect(view.activity.single.amountMinor, 25000);
     expect(view.activity.single.note, 'Kopi');
     expect(view.activity.single.from!.budget, 'Makan');
+    expect(view.activityCursor, 'c2');
   });
 
   test('load fails when the journals fail', () async {
