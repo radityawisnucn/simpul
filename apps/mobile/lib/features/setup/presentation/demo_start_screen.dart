@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api_error.dart';
 import '../../../core/design/simpul_page.dart';
+import '../../../core/idempotency_key.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
-import '../../money_view/money_view_provider.dart';
+import '../data/onboarding_repository.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import 'wallet_card.dart';
@@ -21,10 +23,36 @@ class DemoStartScreen extends ConsumerStatefulWidget {
 
 class _DemoStartScreenState extends ConsumerState<DemoStartScreen> {
   var _sample = true;
+  var _sending = false;
+  Object? _error;
 
-  void _next() {
+  // The sample has no body, so one key serves every retry until it works.
+  final _key = newIdempotencyKey();
+
+  Future<void> _next() async {
     if (!_sample) return context.go('/setup/income');
-    ref.read(sampleDataProvider.notifier).use();
+    if (_sending) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(onboardingRepositoryProvider)
+          .seedSample(idempotencyKey: _key);
+    } catch (e) {
+      // The server already holding the sample is the same outcome as a success.
+      if (problemCode(e) != 'ONBOARDING_ALREADY_COMPLETED') {
+        if (mounted) {
+          setState(() {
+            _sending = false;
+            _error = e;
+          });
+        }
+        return;
+      }
+    }
+    if (!mounted) return;
     ref.read(sessionControllerProvider.notifier).setupFinished();
   }
 
@@ -49,7 +77,10 @@ class _DemoStartScreenState extends ConsumerState<DemoStartScreen> {
       actions: [
         Semantics(
           identifier: SemanticsIds.demoStartNextButton,
-          child: FilledButton(onPressed: _next, child: Text(l10n.next)),
+          child: FilledButton(
+            onPressed: _sending ? null : _next,
+            child: Text(l10n.next),
+          ),
         ),
         Semantics(
           identifier: SemanticsIds.demoStartLogoutButton,
@@ -117,6 +148,16 @@ class _DemoStartScreenState extends ConsumerState<DemoStartScreen> {
           selected: !_sample,
           onTap: () => setState(() => _sample = false),
         ),
+        if (_error != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            l10n.errorGeneric,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium!.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
       ],
     );
   }
