@@ -8,6 +8,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/file_sharer.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../export/data/export_repository.dart';
 import '../../money_view/money_view_provider.dart';
@@ -119,16 +120,18 @@ class _ExportRowState extends ConsumerState<_ExportRow> {
   Future<void> _export() async {
     if (_sending) return;
     final messenger = ScaffoldMessenger.of(context);
-    final failed = AppLocalizations.of(context).errorGeneric;
+    final l10n = AppLocalizations.of(context);
     setState(() => _sending = true);
     try {
       final file = await ref.read(exportRepositoryProvider).journalsCsv();
       await ref
           .read(fileSharerProvider)
           .shareFile(name: file.name, bytes: file.bytes, mimeType: 'text/csv');
-    } catch (_) {
+    } catch (e) {
       // The file holds notes and amounts, so nothing about it is logged.
-      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      messenger.showSnackBar(
+        SnackBar(content: Text(rateLimitMessage(l10n, e) ?? l10n.errorGeneric)),
+      );
     }
     if (mounted) setState(() => _sending = false);
   }

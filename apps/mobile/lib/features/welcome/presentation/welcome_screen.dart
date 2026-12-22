@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api_error.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -296,7 +297,9 @@ class _Actions extends ConsumerWidget {
               identifier: SemanticsIds.welcomeErrorText,
               child: Text(
                 formMessage(l10n, state.error, {
-                  'RATE_LIMITED': l10n.demoRateLimited,
+                  // Without a wait time from the server, the demo wording.
+                  if (retryAfterSeconds(state.error!) == null)
+                    'RATE_LIMITED': l10n.demoRateLimited,
                 }, const {})!,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: theme.colorScheme.error),

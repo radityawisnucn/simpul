@@ -151,6 +151,26 @@ void main() {
     expect(byId(SemanticsIds.welcomeTryDemoButton), findsOneWidget);
   });
 
+  testWidgets('delete on a rate limit says how long to wait', (tester) async {
+    final repo = FakeAuthRepository()
+      ..restored = fakeSession()
+      ..onDeleteAccount = ({password, googleIdToken}) async =>
+          throw problemError(429, 'RATE_LIMITED', retryAfter: '30');
+    await pumpApp(tester, repo);
+    await _openSettings(tester);
+
+    await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
+    await tester.pumpAndSettle();
+    await enter(tester, SemanticsIds.homeDeletePasswordInput, 'my password!');
+    await tester.tap(byId(SemanticsIds.homeDeleteConfirmButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('delete with a wrong password keeps the dialog open', (
     tester,
   ) async {

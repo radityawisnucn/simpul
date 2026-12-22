@@ -8,6 +8,7 @@
   "demoSheetStored": "Disimpan di server Simpul.",
   "demoSheetDeleted": "Dihapus otomatis setelah 24 jam.",
   "demoSheetPermanent": "Tidak bisa dijadikan akun permanen.",
+  "demoSheetStart": "Mulai demo",
   "errorRateLimited": "Terlalu banyak percobaan. Coba lagi sebentar lagi.",
   "errorRateLimitedSeconds": "Terlalu banyak percobaan. Coba lagi dalam {count} detik.",
   "errorRateLimitedMinutes": "Terlalu banyak percobaan. Coba lagi dalam {count} menit.",

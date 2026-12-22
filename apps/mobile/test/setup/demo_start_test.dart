@@ -107,6 +107,21 @@ void main() {
     expect(byId(SemanticsIds.homeTotalText), findsOneWidget);
   });
 
+  testWidgets('a rate limit on the sample says how long to wait', (
+    tester,
+  ) async {
+    final onboarding = FakeOnboardingRepository()
+      ..sampleScript = (_) async =>
+          throw problemError(429, 'RATE_LIMITED', retryAfter: '30');
+    await _demo(tester, onboarding: onboarding);
+    await _tap(tester, SemanticsIds.demoStartNextButton);
+
+    expect(
+      find.text('Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a second tap while seeding sends nothing more', (tester) async {
     final gate = Completer<void>();
     final onboarding = FakeOnboardingRepository()

@@ -67,13 +67,15 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
     final String? errorText;
     if (widget.hasPassword) {
       errorText = error != null && serverError == null
-          ? l10n.errorGeneric
+          ? rateLimitMessage(l10n, error) ?? l10n.errorGeneric
           : null;
     } else if (_googleFailed || code == 'INVALID_CREDENTIALS') {
       // The token's account or age did not match.
       errorText = l10n.googleFailed;
     } else {
-      errorText = error == null ? null : l10n.errorGeneric;
+      errorText = error == null
+          ? null
+          : rateLimitMessage(l10n, error) ?? l10n.errorGeneric;
     }
 
     return AlertDialog(

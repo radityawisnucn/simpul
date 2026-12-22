@@ -7,6 +7,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/idempotency_key.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../data/onboarding_repository.dart';
 import '../domain/institutions.dart';
@@ -151,7 +152,7 @@ class _DemoStartScreenState extends ConsumerState<DemoStartScreen> {
         if (_error != null) ...[
           const SizedBox(height: 16),
           Text(
-            l10n.errorGeneric,
+            rateLimitMessage(l10n, _error) ?? l10n.errorGeneric,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium!.copyWith(
               color: theme.colorScheme.error,

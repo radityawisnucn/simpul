@@ -146,6 +146,12 @@ abstract class AppLocalizations {
   /// **'Cannot be turned into a permanent account.'**
   String get demoSheetPermanent;
 
+  /// No description provided for @demoSheetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start demo'**
+  String get demoSheetStart;
+
   /// No description provided for @errorRateLimited.
   ///
   /// In en, this message translates to:

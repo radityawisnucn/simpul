@@ -97,6 +97,28 @@ void main() {
     expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsNothing);
   });
 
+  testWidgets(
+    'the demo rate limit says how long to wait when the server does',
+    (tester) async {
+      await _pump(
+        tester,
+        FakeAuthRepository(
+          () async => throw problemError(429, 'RATE_LIMITED', retryAfter: '30'),
+        ),
+      );
+
+      await _tapDemo(tester);
+
+      expect(
+        textIn(
+          SemanticsIds.welcomeErrorText,
+          'Terlalu banyak percobaan. Coba lagi dalam 30 detik.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('a sheet explains the demo before it starts', (tester) async {
     final repo = FakeAuthRepository(() async => fakeSession());
     await _pump(tester, repo);
@@ -105,6 +127,10 @@ void main() {
     expect(find.text('Disimpan di server Simpul.'), findsOneWidget);
     expect(find.text('Dihapus otomatis setelah 24 jam.'), findsOneWidget);
     expect(find.text('Tidak bisa dijadikan akun permanen.'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.welcomeDemoContinueButton, 'Mulai demo'),
+      findsOneWidget,
+    );
     expect(repo.demoCalls, 0);
   });
 

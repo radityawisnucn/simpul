@@ -8,6 +8,7 @@
   "demoSheetStored": "Stored on the Simpul server.",
   "demoSheetDeleted": "Deleted automatically after 24 hours.",
   "demoSheetPermanent": "Cannot be turned into a permanent account.",
+  "demoSheetStart": "Start demo",
   "errorRateLimited": "Too many attempts. Try again in a moment.",
   "errorRateLimitedSeconds": "Too many attempts. Try again in {count, plural, =1{1 second} other{{count} seconds}}.",
   "@errorRateLimitedSeconds": {"placeholders": {"count": {"type": "int"}}},

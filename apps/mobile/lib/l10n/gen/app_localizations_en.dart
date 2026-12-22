@@ -35,6 +35,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demoSheetPermanent => 'Cannot be turned into a permanent account.';
 
   @override
+  String get demoSheetStart => 'Start demo';
+
+  @override
   String get errorRateLimited => 'Too many attempts. Try again in a moment.';
 
   @override

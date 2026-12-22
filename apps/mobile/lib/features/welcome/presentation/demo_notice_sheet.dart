@@ -43,7 +43,7 @@ Future<bool> showDemoNoticeSheet(BuildContext context) async {
               identifier: SemanticsIds.welcomeDemoContinueButton,
               child: FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(l10n.next),
+                child: Text(l10n.demoSheetStart),
               ),
             ),
             Semantics(

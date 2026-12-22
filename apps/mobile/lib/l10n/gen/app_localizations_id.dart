@@ -35,6 +35,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get demoSheetPermanent => 'Tidak bisa dijadikan akun permanen.';
 
   @override
+  String get demoSheetStart => 'Mulai demo';
+
+  @override
   String get errorRateLimited =>
       'Terlalu banyak percobaan. Coba lagi sebentar lagi.';
 
