@@ -32,3 +32,11 @@ Map<String, String> fieldErrors(Object error) {
           e['field'] as String: e['code'] as String,
   };
 }
+
+/// Seconds from `Retry-After` on a 429 `RATE_LIMITED`; null when absent or not a number.
+int? retryAfterSeconds(Object error) {
+  if (problemCode(error) != 'RATE_LIMITED') return null;
+  final raw = (error as DioException).response?.headers.value('retry-after');
+  final seconds = raw == null ? null : int.tryParse(raw);
+  return seconds != null && seconds > 0 ? seconds : null;
+}

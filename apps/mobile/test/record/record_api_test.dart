@@ -273,6 +273,18 @@ void main() {
     }
   });
 
+  testWidgets('a rate limit says how long to wait', (tester) async {
+    final (money, _) = await signedIn(tester);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await type(tester, '5 000');
+    money.journalError = problemError(429, 'RATE_LIMITED', retryAfter: '45');
+    await tapId(tester, SemanticsIds.addSaveButton);
+    expect(
+      errorText(tester),
+      'Terlalu banyak percobaan. Coba lagi dalam 45 detik.',
+    );
+  });
+
   testWidgets('an overspent Budget shows the notice', (tester) async {
     final (money, _) = await signedIn(tester);
     money.overspent = true;

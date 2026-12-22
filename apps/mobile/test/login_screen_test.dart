@@ -35,6 +35,22 @@ void main() {
     );
   });
 
+  for (final (after, text) in [
+    (null, 'Terlalu banyak percobaan. Coba lagi sebentar lagi.'),
+    ('30', 'Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+    ('90', 'Terlalu banyak percobaan. Coba lagi dalam 2 menit.'),
+  ]) {
+    testWidgets('login rate limit with Retry-After $after', (tester) async {
+      final repo = FakeAuthRepository(
+        () => throw UnimplementedError(),
+        () async => throw problemError(429, 'RATE_LIMITED', retryAfter: after),
+      );
+      await _submit(tester, repo);
+      await tester.pumpAndSettle();
+      expect(textIn(SemanticsIds.loginErrorText, text), findsOneWidget);
+    });
+  }
+
   testWidgets('submit disabled while loading', (tester) async {
     final pending = Completer<AuthSession>();
     final repo = FakeAuthRepository(

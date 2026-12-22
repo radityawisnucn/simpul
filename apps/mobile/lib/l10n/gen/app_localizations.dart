@@ -128,6 +128,24 @@ abstract class AppLocalizations {
   /// **'Too many demo starts from this network. Try again in a while.'**
   String get demoRateLimited;
 
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in a moment.'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorRateLimitedSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {count, plural, =1{1 second} other{{count} seconds}}.'**
+  String errorRateLimitedSeconds(int count);
+
+  /// No description provided for @errorRateLimitedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {count, plural, =1{1 minute} other{{count} minutes}}.'**
+  String errorRateLimitedMinutes(int count);
+
   /// No description provided for @login.
   ///
   /// In en, this message translates to:

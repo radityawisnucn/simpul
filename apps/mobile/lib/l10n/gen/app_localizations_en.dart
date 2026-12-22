@@ -26,6 +26,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many demo starts from this network. Try again in a while.';
 
   @override
+  String get errorRateLimited => 'Too many attempts. Try again in a moment.';
+
+  @override
+  String errorRateLimitedSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seconds',
+      one: '1 second',
+    );
+    return 'Too many attempts. Try again in $_temp0.';
+  }
+
+  @override
+  String errorRateLimitedMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return 'Too many attempts. Try again in $_temp0.';
+  }
+
+  @override
   String get login => 'Log in';
 
   @override
