@@ -59,6 +59,7 @@ abstract final class SemanticsIds {
   static const homeFlowNoteText = 'home.flowNote.text';
   static const homeSwitchCardButton = 'home.switchCard.button';
   static const homeActiveCardButton = 'home.activeCard.button';
+  static const homeTotalHintText = 'home.totalHint.text';
   static const homeNetWorthText = 'home.netWorth.text';
   static const homeNetWorthRateText = 'home.netWorthRate.text';
   static const homeNetWorthRateStaleText = 'home.netWorthRateStale.text';

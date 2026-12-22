@@ -24,8 +24,18 @@ final convertedTotalProvider = Provider<WealthSummary?>((ref) {
   return ref.watch(wealthSummaryProvider(shown)).value;
 });
 
-/// IDR or USD for every figure that follows the toggle. Hidden outside server
-/// mode: a demo calls no server (D-75). [idPrefix] keeps ids apart per screen.
+/// The rate the Wallets' total shows under it: the converted summary's, else
+/// the one of the Wallets themselves. Null when the total names none.
+final totalFxProvider = Provider<FxStamp?>((ref) {
+  final converted = ref.watch(convertedTotalProvider);
+  return converted == null
+      ? ref.watch(moneyViewProvider.select((v) => v.fx))
+      : converted.fx;
+});
+
+/// IDR or USD for every figure that follows the toggle. The caller hides it
+/// where nothing converts (a demo calls no server, D-75). [idPrefix] keeps
+/// ids apart per screen.
 class DisplayCurrencyToggle extends ConsumerWidget {
   const DisplayCurrencyToggle({super.key, required this.idPrefix});
 
@@ -33,7 +43,6 @@ class DisplayCurrencyToggle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(serverUserProvider) == null) return const SizedBox.shrink();
     final shown = ref.watch(shownCurrencyProvider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -62,7 +71,7 @@ class DisplayCurrencyToggle extends ConsumerWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(
                         minWidth: 56,
-                        minHeight: 40,
+                        minHeight: 48,
                       ),
                       child: Center(
                         child: Text(
@@ -144,6 +153,34 @@ class SummaryProblem extends ConsumerWidget {
   }
 }
 
+/// Under the Home total: the toggle asks for a currency whose figure failed,
+/// so the total above is still the base one.
+class BaseCurrencyHint extends ConsumerWidget {
+  const BaseCurrencyHint({super.key, required this.style});
+
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(serverUserProvider) == null) return const SizedBox.shrink();
+    final base = ref.watch(moneyViewProvider.select((v) => v.currency));
+    final shown = ref.watch(shownCurrencyProvider);
+    final summary = ref.watch(wealthSummaryProvider(shown));
+    if (shown == base || summary.value != null || !summary.hasError) {
+      return const SizedBox.shrink();
+    }
+    return Semantics(
+      identifier: SemanticsIds.homeTotalHintText,
+      liveRegion: true,
+      child: Text(
+        AppLocalizations.of(context).totalShownIn(base),
+        textAlign: TextAlign.center,
+        style: style,
+      ),
+    );
+  }
+}
+
 /// Home: net worth in the shown currency, the rate behind it and the toggle.
 /// Server users only.
 class NetWorthCard extends ConsumerWidget {
@@ -192,7 +229,8 @@ class NetWorthCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (s.fx case final fx?)
+              // The hero says the rate when it can; this is for what it cannot.
+              if (s.fx case final fx? when ref.watch(totalFxProvider) == null)
                 RateCaption(
                   fx: fx,
                   rateId: SemanticsIds.homeNetWorthRateText,

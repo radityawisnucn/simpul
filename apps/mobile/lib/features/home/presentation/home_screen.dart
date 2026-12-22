@@ -31,7 +31,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _card;
 
   Future<void> _pickCard(MoneyView view) async {
-    final picked = await showCardSheet(context, view, _card);
+    final picked = await showCardSheet(
+      context,
+      view,
+      _card,
+      converted: ref.read(convertedTotalProvider),
+    );
     if (!mounted || picked == null) return;
     if (picked == manageWallets) return context.go('/wallet');
     setState(() => _card = picked);
@@ -64,6 +69,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     card: ActiveCard(
                       view: view,
                       selected: _card,
+                      converted: ref.watch(convertedTotalProvider),
                       onTap: () => _pickCard(view),
                     ),
                     onSwitch: () => _pickCard(view),
@@ -216,6 +222,7 @@ class _Hero extends StatelessWidget {
                       staleId: SemanticsIds.homeRateStaleText,
                       style: small,
                     ),
+                  BaseCurrencyHint(style: small),
                   if (converted == null && view.totalLeavesOutForeign)
                     Semantics(
                       identifier: SemanticsIds.homeTotalNoteText,

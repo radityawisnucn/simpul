@@ -2930,6 +2930,12 @@ abstract class AppLocalizations {
   /// **'Your investments could not be loaded. Check your connection, then try again.'**
   String get wealthAssetsFailed;
 
+  /// No description provided for @totalShownIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Total shown in {currency}'**
+  String totalShownIn(String currency);
+
   /// No description provided for @wealthShowCurrency.
   ///
   /// In en, this message translates to:

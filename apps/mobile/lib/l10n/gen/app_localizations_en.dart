@@ -1635,6 +1635,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your investments could not be loaded. Check your connection, then try again.';
 
   @override
+  String totalShownIn(String currency) {
+    return 'Total shown in $currency';
+  }
+
+  @override
   String wealthShowCurrency(String currency) {
     return 'Show in $currency';
   }

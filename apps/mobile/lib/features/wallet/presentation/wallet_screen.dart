@@ -58,9 +58,10 @@ class WalletScreen extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   Text(l10n.walletsTotal, style: muted),
-                  const DisplayCurrencyToggle(
-                    idPrefix: SemanticsIds.walletCurrencyItem,
-                  ),
+                  if (ref.watch(serverUserProvider) != null)
+                    const DisplayCurrencyToggle(
+                      idPrefix: SemanticsIds.walletCurrencyItem,
+                    ),
                 ],
               ),
               Semantics(
@@ -78,6 +79,11 @@ class WalletScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (summary != null && summary.isLoading && !summary.hasValue)
+                Semantics(
+                  label: l10n.wealthLoading,
+                  child: const LinearProgressIndicator(),
+                ),
               if (summary != null && summary.hasError && !summary.isLoading)
                 SummaryProblem(
                   error: summary.error!,

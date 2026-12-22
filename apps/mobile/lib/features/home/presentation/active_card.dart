@@ -6,6 +6,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
+import '../../wealth/domain/asset.dart' show WealthSummary;
 
 /// Card choice for all Wallets together.
 const totalCard = 'total';
@@ -25,10 +26,14 @@ class ActiveCard extends StatelessWidget {
     required this.view,
     required this.selected,
     required this.onTap,
+    this.converted,
   });
 
   final MoneyView view;
   final String? selected;
+
+  /// The total in the currency picked on the toggle; a Wallet keeps its own.
+  final WealthSummary? converted;
   final VoidCallback onTap;
 
   @override
@@ -43,7 +48,11 @@ class ActiveCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: _CardRow(view: view, wallet: _walletOf(view, selected)),
+          child: _CardRow(
+            view: view,
+            wallet: _walletOf(view, selected),
+            converted: converted,
+          ),
         ),
       ),
     ),
@@ -52,10 +61,16 @@ class ActiveCard extends StatelessWidget {
 
 /// Swatch, names and balance of a Wallet, or of all of them.
 class _CardRow extends StatelessWidget {
-  const _CardRow({required this.view, required this.wallet, this.trailing});
+  const _CardRow({
+    required this.view,
+    required this.wallet,
+    this.converted,
+    this.trailing,
+  });
 
   final MoneyView view;
   final WalletView? wallet;
+  final WealthSummary? converted;
   final Widget? trailing;
 
   @override
@@ -70,9 +85,10 @@ class _CardRow extends StatelessWidget {
     final detail = w == null
         ? l10n.combinedWallets(view.walletsInTotal)
         : (w.digits == null ? null : '•• ${w.digits}');
+    final total = converted;
     final amount = formatMoney(
-      w?.balanceMinor ?? view.totalMinor,
-      w?.currency ?? view.currency,
+      w?.balanceMinor ?? total?.accountsMinor ?? view.totalMinor,
+      w?.currency ?? total?.currency ?? view.currency,
       l10n.localeName,
     );
 
@@ -151,8 +167,9 @@ class _Swatch extends StatelessWidget {
 Future<String?> showCardSheet(
   BuildContext context,
   MoneyView view,
-  String? selected,
-) {
+  String? selected, {
+  WealthSummary? converted,
+}) {
   final l10n = AppLocalizations.of(context);
   final theme = Theme.of(context);
   final colors = theme.colorScheme;
@@ -182,6 +199,7 @@ Future<String?> showCardSheet(
               child: _CardRow(
                 view: view,
                 wallet: wallet,
+                converted: converted,
                 trailing: Icon(
                   id == current
                       ? Icons.radio_button_checked

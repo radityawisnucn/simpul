@@ -103,13 +103,8 @@ void main() {
           textIn(SemanticsIds.homeNetWorthText, r'US$464,00'),
           findsOneWidget,
         );
-        expect(
-          textIn(
-            SemanticsIds.homeNetWorthRateText,
-            'Kurs acuan 7 Des: 1 USD = Rp 16.250',
-          ),
-          findsOneWidget,
-        );
+        // The rate is said once, under the hero total.
+        expect(byId(SemanticsIds.homeNetWorthRateText), findsNothing);
         // The hero total follows, from the server's own conversion.
         expect(
           textIn(SemanticsIds.homeTotalText, r'US$344,62'),
@@ -141,7 +136,53 @@ void main() {
       );
       await _tap(tester, '${SemanticsIds.homeCurrencyItem}.usd');
 
-      expect(byId(SemanticsIds.homeNetWorthRateStaleText), findsOneWidget);
+      expect(byId(SemanticsIds.homeRateStaleText), findsOneWidget);
+      expect(byId(SemanticsIds.homeNetWorthRateStaleText), findsNothing);
+    });
+
+    testWidgets('the Total card and the toggle follow the shown currency', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _tap(tester, SemanticsIds.homeActiveCardButton);
+      await _tap(tester, '${SemanticsIds.homeCardOptionItem}.total');
+      expect(
+        textIn(SemanticsIds.homeActiveCardButton, 'Rp 5.600.000'),
+        findsOne,
+      );
+
+      await _tap(tester, '${SemanticsIds.homeCurrencyItem}.usd');
+      expect(textIn(SemanticsIds.homeActiveCardButton, r'US$344,62'), findsOne);
+    });
+
+    testWidgets('the toggle is at least 48 high to tap', (tester) async {
+      await _pump(tester);
+      final size = tester.getSize(byId('${SemanticsIds.homeCurrencyItem}.usd'));
+      expect(size.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('a rate the hero does not show is said in the net worth card', (
+      tester,
+    ) async {
+      // Assets in dollars need a rate; the Wallets alone do not.
+      await _pump(
+        tester,
+        wealth: FakeWealthRepository(
+          summaries: {
+            'IDR': WealthSummary(
+              currency: 'IDR',
+              accountsMinor: 5600000,
+              investmentsMinor: 1940000,
+              debtsMinor: 0,
+              netMinor: 7540000,
+              fx: _stamp(),
+            ),
+          },
+        ),
+      );
+
+      expect(byId(SemanticsIds.homeRateText), findsNothing);
+      expect(byId(SemanticsIds.homeNetWorthRateText), findsOneWidget);
     });
 
     testWidgets('loading shows a spinner, not a figure', (tester) async {
@@ -176,11 +217,17 @@ void main() {
       expect(byId(SemanticsIds.homeNetWorthErrorText), findsOneWidget);
       expect(find.textContaining('Kurs USD/IDR belum tersimpan'), findsOne);
       expect(byId(SemanticsIds.homeNetWorthText), findsNothing);
-      // The total stays in the base currency until the rate is there.
+      // The total stays in the base currency until the rate is there, and
+      // the hero says so.
       expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.600.000'), findsOne);
+      expect(
+        textIn(SemanticsIds.homeTotalHintText, 'Total ditampilkan dalam IDR'),
+        findsOneWidget,
+      );
 
       await _tap(tester, SemanticsIds.homeNetWorthBaseButton);
       expect(byId(SemanticsIds.homeNetWorthErrorText), findsNothing);
+      expect(byId(SemanticsIds.homeTotalHintText), findsNothing);
       expect(textIn(SemanticsIds.homeNetWorthText, 'Rp 7.540.000'), findsOne);
     });
 
@@ -216,6 +263,23 @@ void main() {
 
     await _tap(tester, '${SemanticsIds.walletCurrencyItem}.idr');
     expect(textIn(SemanticsIds.walletTotalText, 'Rp 5.600.000'), findsOne);
+  });
+
+  testWidgets('the Wallet total shows progress while the conversion loads', (
+    tester,
+  ) async {
+    final repo = await _pump(tester, wallet: true);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+
+    repo.gate = Completer<void>();
+    await tester.tap(byId('${SemanticsIds.walletCurrencyItem}.usd'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+    repo.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(textIn(SemanticsIds.walletTotalText, r'US$344,62'), findsOne);
   });
 
   testWidgets('FX_UNAVAILABLE leaves the Wallet total in the base currency', (
