@@ -25,6 +25,7 @@ class RatioReport {
     required this.unassignedMinor,
     this.foreignExcluded = false,
     this.excludedCount = 0,
+    this.approximated = false,
   });
 
   final String currency;
@@ -36,6 +37,7 @@ class RatioReport {
   final int unassignedMinor;
   final bool foreignExcluded;
   final int excludedCount;
+  final bool approximated;
 
   int get spentMinor => kinds.fold(0, (sum, k) => sum + k.spentMinor);
 }

@@ -1613,13 +1613,13 @@ abstract class AppLocalizations {
   /// No description provided for @reportForeignExcluded.
   ///
   /// In en, this message translates to:
-  /// **'Foreign currency transactions are not counted in this report.'**
+  /// **'Foreign currency transactions have no exchange rate yet, so they are not counted in this report.'**
   String get reportForeignExcluded;
 
   /// No description provided for @reportForeignExcludedCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} foreign currency transaction is not counted in this report.} other{{count} foreign currency transactions are not counted in this report.}}'**
+  /// **'{count, plural, one{{count} foreign currency transaction has no exchange rate yet, so it is not counted in this report.} other{{count} foreign currency transactions have no exchange rate yet, so they are not counted in this report.}}'**
   String reportForeignExcludedCount(int count);
 
   /// No description provided for @reportRatioTitle.
@@ -3737,7 +3737,7 @@ abstract class AppLocalizations {
   /// No description provided for @fxFlowApproximated.
   ///
   /// In en, this message translates to:
-  /// **'Some figures use the nearest stored rate.'**
+  /// **'Some amounts use the nearest available exchange rate.'**
   String get fxFlowApproximated;
 
   /// No description provided for @transferFxDetail.

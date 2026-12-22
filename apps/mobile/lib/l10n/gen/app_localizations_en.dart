@@ -899,7 +899,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportForeignExcluded =>
-      'Foreign currency transactions are not counted in this report.';
+      'Foreign currency transactions have no exchange rate yet, so they are not counted in this report.';
 
   @override
   String reportForeignExcludedCount(int count) {
@@ -907,8 +907,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count foreign currency transactions are not counted in this report.',
-      one: '$count foreign currency transaction is not counted in this report.',
+          '$count foreign currency transactions have no exchange rate yet, so they are not counted in this report.',
+      one:
+          '$count foreign currency transaction has no exchange rate yet, so it is not counted in this report.',
     );
     return '$_temp0';
   }
@@ -2141,7 +2142,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fxFlowApproximated => 'Some figures use the nearest stored rate.';
+  String get fxFlowApproximated =>
+      'Some amounts use the nearest available exchange rate.';
 
   @override
   String transferFxDetail(String out, String into) {
