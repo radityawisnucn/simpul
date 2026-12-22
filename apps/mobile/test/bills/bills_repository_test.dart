@@ -86,6 +86,59 @@ void main() {
     expect(bill.active, isFalse);
   });
 
+  test('update patches only what the form sends', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(
+        200,
+        recurringJson('r1', 'Internet 2', amount: 400000, envelopeId: 'e2'),
+      ),
+    );
+
+    final bill = await repo.update(
+      'r1',
+      BillEdit(
+        name: 'Internet 2',
+        amountMinor: 400000,
+        budgetId: 'e2',
+        cycle: BillCycle.yearly,
+        anchorDate: DateTime(2026, 12, 20),
+      ),
+    );
+
+    final sent = adapter.requests.single;
+    expect(sent.method, 'PATCH');
+    expect(sent.path, '/recurring-items/r1');
+    expect(sent.data, {
+      'name': 'Internet 2',
+      'amountMinor': 400000,
+      'envelopeId': 'e2',
+      'cycle': 'YEARLY',
+      'anchorDate': '2026-12-20',
+    });
+    expect(bill.amountMinor, 400000);
+  });
+
+  test('update leaves the anchor and the Budget out when unchanged', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(200, recurringJson('r1', 'Internet')),
+    );
+
+    await repo.update(
+      'r1',
+      const BillEdit(
+        name: 'Internet',
+        amountMinor: 350000,
+        cycle: BillCycle.monthly,
+      ),
+    );
+
+    expect(adapter.requests.single.data, {
+      'name': 'Internet',
+      'amountMinor': 350000,
+      'cycle': 'MONTHLY',
+    });
+  });
+
   test('delete calls DELETE', () async {
     final (repo, adapter) = _repo((_) async => FakeReply(204));
 

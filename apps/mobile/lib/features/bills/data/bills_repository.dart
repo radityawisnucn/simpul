@@ -7,11 +7,14 @@ import 'bills_mapper.dart';
 
 /// The Bills screens depend on this only. Failures are the generated
 /// client's `DioException`; read them with `problemCode` and `fieldErrors`:
-/// `LIMIT_REACHED`, `ARCHIVED`, `RECURRING_PAUSED`, `VERSION_CONFLICT`.
+/// `LIMIT_REACHED`, `ARCHIVED`, `RECURRING_PAUSED`, `VERSION_CONFLICT`,
+/// `ENVELOPE_NOT_ALLOWED`, `NOT_FOUND`.
 abstract interface class BillsRepository {
   Future<BillList> list();
 
   Future<Bill> create(BillInput input);
+
+  Future<Bill> update(String id, BillEdit edit);
 
   Future<Bill> setActive(String id, bool active);
 
@@ -77,6 +80,23 @@ class ApiBillsRepository implements BillsRepository {
             i.anchorDate.month,
             i.anchorDate.day,
           ),
+      ),
+    );
+    return billOf(response.data!);
+  }
+
+  @override
+  Future<Bill> update(String id, BillEdit e) async {
+    final a = e.anchorDate;
+    final response = await _recurring.updateRecurringItem(
+      id: id,
+      recurringItemUpdate: api.RecurringItemUpdate(
+        (b) => b
+          ..name = e.name
+          ..amountMinor = e.amountMinor
+          ..envelopeId = e.budgetId
+          ..cycle = apiCycleOf(e.cycle)
+          ..anchorDate = a == null ? null : api.Date(a.year, a.month, a.day),
       ),
     );
     return billOf(response.data!);

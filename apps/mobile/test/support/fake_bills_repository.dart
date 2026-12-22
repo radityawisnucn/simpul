@@ -31,6 +31,7 @@ class FakeBillsRepository implements BillsRepository {
   var lists = 0;
   final calls = <BillCall>[];
   BillInput? created;
+  BillEdit? edited;
   var createCalls = 0;
   var _seq = 0;
 
@@ -65,6 +66,33 @@ class FakeBillsRepository implements BillsRepository {
     );
     bills.add(made);
     return made;
+  }
+
+  @override
+  Future<Bill> update(String id, BillEdit edit) async {
+    edited = edit;
+    calls.add((
+      method: 'update',
+      id: id,
+      amountMinor: edit.amountMinor,
+      at: null,
+      key: null,
+    ));
+    if (writeError case final e?) throw e;
+    final i = bills.indexWhere((b) => b.id == id);
+    final old = bills[i];
+    return bills[i] = Bill(
+      id: id,
+      name: edit.name,
+      kind: old.kind,
+      amountMinor: edit.amountMinor,
+      cycle: edit.cycle,
+      nextDue: edit.anchorDate ?? old.nextDue,
+      accountId: old.accountId,
+      budgetId: edit.budgetId ?? old.budgetId,
+      active: old.active,
+      currency: old.currency,
+    );
   }
 
   @override

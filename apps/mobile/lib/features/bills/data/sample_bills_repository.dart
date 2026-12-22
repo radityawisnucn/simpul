@@ -47,6 +47,28 @@ class SampleBillsRepository implements BillsRepository {
   }
 
   @override
+  Future<Bill> update(String id, BillEdit e) async {
+    final i = _bills.indexWhere((b) => b.id == id);
+    final old = _bills[i];
+    final anchor = e.anchorDate;
+    return _bills[i] = Bill(
+      id: id,
+      name: e.name,
+      kind: old.kind,
+      amountMinor: e.amountMinor,
+      cycle: e.cycle,
+      nextDue: anchor ?? old.nextDue,
+      anchorDay: anchor?.day ?? old.anchorDay,
+      accountId: old.accountId,
+      budgetId: e.budgetId ?? old.budgetId,
+      active: old.active,
+      monthlyEquivalentMinor: _monthly(e.amountMinor, e.cycle),
+      lastSettledAt: old.lastSettledAt,
+      currency: old.currency,
+    );
+  }
+
+  @override
   Future<Bill> setActive(String id, bool active) async {
     final i = _bills.indexWhere((b) => b.id == id);
     return _bills[i] = _bills[i].copyWith(active: active);
