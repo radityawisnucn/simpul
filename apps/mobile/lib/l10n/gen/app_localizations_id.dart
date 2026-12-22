@@ -407,9 +407,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get pocketName => 'Nama Pocket';
-
-  @override
   String get pocketAmount => 'Isi pocket';
 
   @override
@@ -1097,6 +1094,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get walletFormInstitution => 'Bank atau jenis Wallet';
+
+  @override
+  String get pocketName => 'Nama Pocket';
 
   @override
   String get walletRename => 'Ubah nama';

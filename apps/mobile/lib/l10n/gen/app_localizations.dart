@@ -830,12 +830,6 @@ abstract class AppLocalizations {
   /// **'Pocket {number}'**
   String pocketNumbered(int number);
 
-  /// No description provided for @pocketName.
-  ///
-  /// In en, this message translates to:
-  /// **'Pocket name'**
-  String get pocketName;
-
   /// No description provided for @pocketAmount.
   ///
   /// In en, this message translates to:
@@ -2023,6 +2017,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bank or kind of Wallet'**
   String get walletFormInstitution;
+
+  /// No description provided for @pocketName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket name'**
+  String get pocketName;
 
   /// No description provided for @walletRename.
   ///

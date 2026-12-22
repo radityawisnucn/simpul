@@ -141,7 +141,6 @@
   "pocketDefaultSavings": "Savings",
   "pocketNumbered": "Pocket {number}",
   "@pocketNumbered": {"placeholders": {"number": {"type": "int"}}},
-  "pocketName": "Pocket name",
   "pocketAmount": "Amount in pocket",
   "pocketAdd": "Another pocket",
   "pocketRemove": "Remove pocket",
