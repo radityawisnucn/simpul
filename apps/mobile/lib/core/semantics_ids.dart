@@ -259,6 +259,15 @@ abstract final class SemanticsIds {
   static const budgetArchiveConfirmButton =
       'budgetDetail.archiveConfirm.button';
   static const budgetArchiveCancelButton = 'budgetDetail.archiveCancel.button';
+  static const budgetKindButton = 'budgetDetail.kind.button';
+  static const budgetPeriodButton = 'budgetDetail.period.button';
+  static const budgetDateButton = 'budgetDetail.date.button';
+  static const budgetChoiceCancelButton = 'budgetDetail.choiceCancel.button';
+  static const budgetKindConfirmButton = 'budgetDetail.kindConfirm.button';
+  static const budgetKindCancelButton = 'budgetDetail.kindCancel.button';
+  // Items end in .<NEEDS, WANTS or SAVINGS> and .<NONE, DAILY, WEEKLY or MONTHLY>.
+  static const budgetKindOption = 'budgetDetail.kindOption.item';
+  static const budgetPeriodOption = 'budgetDetail.periodOption.item';
   static const budgetNameInput = 'budgetDetail.name.input';
   static const budgetLimitInput = 'budgetDetail.limit.input';
   static const budgetDialogSaveButton = 'budgetDetail.dialogSave.button';

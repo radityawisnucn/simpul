@@ -18,9 +18,12 @@ import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
 import '../domain/target_progress.dart';
+import 'budget_choice_dialog.dart';
+import 'target_date_picker.dart';
 
 /// S42 and S43: one Budget, where its money is and what moved it. A server
-/// user can also rename it, change its limit or target, or archive it.
+/// user can also rename it, change its type, limit, period or target, or
+/// archive it.
 class BudgetDetailScreen extends ConsumerStatefulWidget {
   const BudgetDetailScreen({super.key, required this.budgetKey});
 
@@ -87,6 +90,87 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
           ? repo.updateBudget(widget.budgetKey, targetMinor: minor)
           : repo.updateBudget(widget.budgetKey, limitMinor: minor),
     );
+  }
+
+  Future<void> _kind(Envelope e) async {
+    final l10n = AppLocalizations.of(context);
+    final kind = await chooseDialog(
+      context,
+      title: l10n.budgetKindTitle,
+      options: [
+        ('NEEDS', 'NEEDS', l10n.reportRatioNeeds),
+        ('WANTS', 'WANTS', l10n.reportRatioWants),
+        ('SAVINGS', 'SAVINGS', l10n.reportRatioSavings),
+      ],
+      selected: e.kind,
+      idPrefix: SemanticsIds.budgetKindOption,
+    );
+    if (kind == null || kind == e.kind || !mounted) return;
+    // Only a goal with a target loses something by leaving SAVINGS.
+    if (e.target && e.limitMinor > 0 && kind != 'SAVINGS') {
+      final sure = await confirmDialog(
+        context,
+        title: l10n.budgetKindDropTitle,
+        body: l10n.budgetKindDropBody,
+        confirmLabel: l10n.budgetKindDropConfirm,
+        confirmId: SemanticsIds.budgetKindConfirmButton,
+        cancelId: SemanticsIds.budgetKindCancelButton,
+      );
+      if (!sure) return;
+    }
+    await _run(('kind', kind), (repo) => repo.updateBudget(e.key, kind: kind));
+  }
+
+  /// A period keeps the limit; a Budget with none is asked for one first.
+  Future<void> _period(Envelope e) async {
+    final l10n = AppLocalizations.of(context);
+    final currency = ref.read(moneyViewProvider).currency;
+    final period = await chooseDialog(
+      context,
+      title: l10n.budgetPeriodTitle,
+      hint: l10n.budgetPeriodHint,
+      options: [
+        ('NONE', 'NONE', l10n.budgetPeriodNone),
+        ('DAILY', 'DAILY', l10n.freqDaily),
+        ('WEEKLY', 'WEEKLY', l10n.freqWeekly),
+        ('MONTHLY', 'MONTHLY', l10n.freqMonthly),
+      ],
+      selected: e.period,
+      idPrefix: SemanticsIds.budgetPeriodOption,
+    );
+    if (period == null || period == e.period || !mounted) return;
+    int? limit;
+    if (period != 'NONE' && e.period == 'NONE') {
+      final text = await askText(
+        context,
+        title: l10n.budgetEditLimitTitle,
+        inputId: SemanticsIds.budgetLimitInput,
+        saveId: SemanticsIds.budgetDialogSaveButton,
+        initial: '',
+        numeric: true,
+        valid: (t) => (parseMoney(t, currency) ?? 0) > 0,
+      );
+      if (text == null) return;
+      limit = parseMoney(text, currency);
+    }
+    await _run((
+      'period',
+      period,
+      limit,
+    ), (repo) => repo.updateBudget(e.key, period: period, limitMinor: limit));
+  }
+
+  Future<void> _date(Envelope e) async {
+    final date = await pickTargetDate(
+      context,
+      DateUtils.dateOnly(DateTime.now()),
+      initial: e.targetDate,
+    );
+    if (date == null) return;
+    await _run((
+      'date',
+      date,
+    ), (repo) => repo.updateBudget(e.key, targetDate: date));
   }
 
   Future<void> _archive() async {
@@ -168,6 +252,23 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                       e.target ? l10n.budgetEditTarget : l10n.budgetEditLimit,
                       () => _amount(e),
                     ),
+                    action(
+                      SemanticsIds.budgetKindButton,
+                      l10n.budgetKind,
+                      () => _kind(e),
+                    ),
+                    if (!e.target)
+                      action(
+                        SemanticsIds.budgetPeriodButton,
+                        l10n.budgetPeriod,
+                        () => _period(e),
+                      ),
+                    if (e.target && e.limitMinor > 0)
+                      action(
+                        SemanticsIds.budgetDateButton,
+                        l10n.budgetEditDate,
+                        () => _date(e),
+                      ),
                     action(
                       SemanticsIds.budgetArchiveButton,
                       l10n.budgetArchive,
