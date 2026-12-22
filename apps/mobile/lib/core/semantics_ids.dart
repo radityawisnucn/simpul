@@ -128,6 +128,12 @@ abstract final class SemanticsIds {
   static const walletNameInput = 'walletDetail.name.input';
   static const walletBalanceInput = 'walletDetail.balance.input';
   static const walletDialogSaveButton = 'walletDetail.dialogSave.button';
+  static const pocketArchiveConfirmButton =
+      'pocketDetail.archiveConfirm.button';
+  static const pocketArchiveCancelButton = 'pocketDetail.archiveCancel.button';
+  static const pocketNameInput = 'pocketDetail.name.input';
+  static const pocketBalanceInput = 'pocketDetail.balance.input';
+  static const pocketDialogSaveButton = 'pocketDetail.dialogSave.button';
 
   static const demoStartSampleItem = 'demoStart.sample.item';
   static const demoStartEmptyItem = 'demoStart.empty.item';
