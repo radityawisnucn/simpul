@@ -154,7 +154,7 @@
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
 | FR-CRD-01 | Create card: name, cardNumber up to 64 chars, codeFormat QR, CODE128, EAN13, CODE39, color, note. Validated per BR-40. | M | B A P |
-| FR-CRD-02 | The app renders the code locally from the stored number and caches cards for offline viewing (secure storage on Android, an encrypted IndexedDB blob with a non-extractable key on the PWA; ADR-0025). | M | A P |
+| FR-CRD-02 | The app renders the code locally from the stored number and caches cards for offline viewing (secure storage on Android, an encrypted IndexedDB blob with a non-extractable key on the PWA, available while the app is open; ADR-0025). | M | A P |
 | FR-CRD-03 | Delete card (soft delete). | M | B A P |
 | FR-CRD-04 | Card detail shows a large code; Android raises screen brightness to maximum and restores it on leave; PWA shows a hint to raise brightness. | S | A P |
 | FR-CRD-05 | Favorite flag and manual sort; favorites first. | S | B A P |
