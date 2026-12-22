@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/api_error.dart';
+import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view_provider.dart';
+import '../../record/presentation/accounts.dart';
 import '../../setup/domain/money.dart';
 import '../domain/bill.dart';
 import 'bills_controller.dart';
@@ -229,10 +231,19 @@ class BillsScreen extends ConsumerWidget {
     final controller = ref.read(billsProvider.notifier);
     final paid = await showMarkPaidSheet(context, bill, bill.currency, today);
     if (paid == null || !context.mounted) return;
-    await _run(
+    final done = await _run(
       context,
       () => controller.settle(bill, paid.amountMinor, paid.on),
     );
+    if (!done || !context.mounted || bill.kind != BillKind.income) return;
+    // The receipt is in Free Funds now: offer to split it (S36), as after
+    // an income on the record screen. The user may close it.
+    final account = accountsOf(
+      ref.read(moneyViewProvider),
+    ).where((a) => (a.pocket ?? a.walletId) == bill.accountId).firstOrNull;
+    if (account != null && account.budgeted && account.budgets.isNotEmpty) {
+      context.push('/allocate?account=${bill.accountId}');
+    }
   }
 
   /// Pause or resume, or delete after asking.
@@ -248,6 +259,15 @@ class BillsScreen extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Semantics(
+              container: true,
+              identifier: SemanticsIds.billsEditAction,
+              child: ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l10n.billsEdit),
+                onTap: () => Navigator.pop(context, _Action.edit),
+              ),
+            ),
             Semantics(
               container: true,
               identifier: bill.active
@@ -276,50 +296,34 @@ class BillsScreen extends ConsumerWidget {
     );
     if (choice == null || !context.mounted) return;
     switch (choice) {
+      case _Action.edit:
+        await context.push('/bills/${bill.id}/edit');
       case _Action.toggle:
         await _run(context, () => controller.setActive(bill, !bill.active));
       case _Action.delete:
-        final sure = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l10n.billsDeleteTitle),
-            content: Text(l10n.billsDeleteBody),
-            actions: [
-              Semantics(
-                container: true,
-                identifier: SemanticsIds.billsDeleteCancelButton,
-                child: TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text(l10n.cancel),
-                ),
-              ),
-              Semantics(
-                container: true,
-                identifier: SemanticsIds.billsDeleteConfirmButton,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.error,
-                  ),
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text(l10n.billsDelete),
-                ),
-              ),
-            ],
-          ),
+        final sure = await confirmDialog(
+          context,
+          title: l10n.billsDeleteTitle,
+          body: l10n.billsDeleteBody,
+          confirmLabel: l10n.billsDelete,
+          confirmId: SemanticsIds.billsDeleteConfirmButton,
+          cancelId: SemanticsIds.billsDeleteCancelButton,
         );
-        if (sure == true && context.mounted) {
+        if (sure && context.mounted) {
           await _run(context, () => controller.remove(bill));
         }
     }
   }
 
   /// Runs [call]; a failure becomes a message, and the controller has
-  /// already reloaded the list when it says the bill changed.
-  Future<void> _run(BuildContext context, Future<void> Function() call) async {
+  /// already reloaded the list when it says the bill changed. True when it
+  /// worked.
+  Future<bool> _run(BuildContext context, Future<void> Function() call) async {
     try {
       await call();
+      return true;
     } catch (e) {
-      if (!context.mounted) return;
+      if (!context.mounted) return false;
       final l10n = AppLocalizations.of(context);
       final text = switch (problemCode(e)) {
         'RECURRING_PAUSED' => l10n.billsErrorPaused,
@@ -327,11 +331,12 @@ class BillsScreen extends ConsumerWidget {
         _ => l10n.errorGeneric,
       };
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      return false;
     }
   }
 }
 
-enum _Action { toggle, delete }
+enum _Action { edit, toggle, delete }
 
 class _SummaryRow extends StatelessWidget {
   const _SummaryRow({required this.label, required this.value, this.id});
