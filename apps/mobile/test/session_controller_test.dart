@@ -198,6 +198,23 @@ class _GatedClear extends FakeCardsCache {
 }
 
 void _sessionWaitsForTheWipe() {
+  testWidgets('a wipe that never ends does not hold the sign-out', (
+    tester,
+  ) async {
+    final c = _container(_FakeRepo(), _GatedClear());
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+    var finished = false;
+    controller.logout().then((_) => finished = true);
+    await tester.pump(const Duration(seconds: 2));
+    expect(finished, isFalse);
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(finished, isTrue);
+    expect(c.read(sessionControllerProvider).value, isNull);
+  });
+
   test('logout and account deletion wait for the card wipe', () async {
     for (final deleteAccount in [false, true]) {
       final cards = _GatedClear();
