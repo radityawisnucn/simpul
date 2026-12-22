@@ -30,13 +30,16 @@ class WalletDetailScreen extends ConsumerStatefulWidget {
 
 class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
     with JournalAttempt<WalletDetailScreen>, AccountManage<WalletDetailScreen> {
+  @override
+  AccountIds get ids => AccountIds.wallet;
+
   Future<void> _pocket() async {
     final l10n = AppLocalizations.of(context);
     final name = await askText(
       context,
       title: l10n.pocketName,
-      inputId: SemanticsIds.walletNameInput,
-      saveId: SemanticsIds.walletDialogSaveButton,
+      inputId: AccountIds.pocket.name,
+      saveId: AccountIds.pocket.save,
       maxLength: maxNameLength,
       valid: (t) => t.trim().isNotEmpty,
     );

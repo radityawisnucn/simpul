@@ -31,6 +31,9 @@ class PocketDetailScreen extends ConsumerStatefulWidget {
 class _PocketDetailScreenState extends ConsumerState<PocketDetailScreen>
     with JournalAttempt<PocketDetailScreen>, AccountManage<PocketDetailScreen> {
   @override
+  AccountIds get ids => AccountIds.pocket;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);

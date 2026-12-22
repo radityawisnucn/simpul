@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/choose_dialog.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
@@ -18,7 +19,6 @@ import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
 import '../domain/target_progress.dart';
-import 'budget_choice_dialog.dart';
 import 'target_date_picker.dart';
 
 /// S42 and S43: one Budget, where its money is and what moved it. A server
@@ -98,9 +98,9 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       context,
       title: l10n.budgetKindTitle,
       options: [
-        ('NEEDS', 'NEEDS', l10n.reportRatioNeeds),
-        ('WANTS', 'WANTS', l10n.reportRatioWants),
-        ('SAVINGS', 'SAVINGS', l10n.reportRatioSavings),
+        ChoiceOption('NEEDS', l10n.budgetKindNeeds),
+        ChoiceOption('WANTS', l10n.budgetKindWants),
+        ChoiceOption('SAVINGS', l10n.budgetKindSavings),
       ],
       selected: e.kind,
       idPrefix: SemanticsIds.budgetKindOption,
@@ -174,10 +174,10 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       title: l10n.budgetPeriodTitle,
       hint: l10n.budgetPeriodHint,
       options: [
-        ('NONE', 'NONE', l10n.budgetPeriodNone),
-        ('DAILY', 'DAILY', l10n.freqDaily),
-        ('WEEKLY', 'WEEKLY', l10n.freqWeekly),
-        ('MONTHLY', 'MONTHLY', l10n.freqMonthly),
+        ChoiceOption('NONE', l10n.budgetPeriodNone),
+        ChoiceOption('DAILY', l10n.budgetPeriodDaily),
+        ChoiceOption('WEEKLY', l10n.budgetPeriodWeekly),
+        ChoiceOption('MONTHLY', l10n.budgetPeriodMonthly),
       ],
       selected: e.period,
       idPrefix: SemanticsIds.budgetPeriodOption,

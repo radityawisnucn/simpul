@@ -197,4 +197,30 @@ void main() {
     }
     expect(view.transactions, isNotEmpty);
   });
+
+  test('BudgetView.copyWith changes only the amounts it is given', () {
+    final b = BudgetView(
+      id: 'e1',
+      name: 'Makan',
+      remainingMinor: 10,
+      limitMinor: 100,
+      target: true,
+      targetDate: DateTime(2027, 1, 2),
+      requiredPerPeriodMinor: 5,
+      kind: 'SAVINGS',
+      period: 'MONTHLY',
+      defaultCategoryId: 'c1',
+    );
+    final c = b.copyWith(remainingMinor: 0, limitMinor: 7);
+
+    expect((c.remainingMinor, c.limitMinor), (0, 7));
+    expect(
+      (c.id, c.name, c.target, c.targetDate, c.requiredPerPeriodMinor),
+      (b.id, b.name, b.target, b.targetDate, b.requiredPerPeriodMinor),
+    );
+    expect(
+      (c.kind, c.period, c.defaultCategoryId),
+      ('SAVINGS', 'MONTHLY', 'c1'),
+    );
+  });
 }

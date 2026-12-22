@@ -29,8 +29,8 @@ Future<FakeMoneyRepository> _pocket(WidgetTester tester) async {
 
 Future<void> _rename(WidgetTester tester, String name) async {
   await tapId(tester, SemanticsIds.pocketRenameButton);
-  await _fill(tester, SemanticsIds.walletNameInput, name);
-  await tapId(tester, SemanticsIds.walletDialogSaveButton);
+  await _fill(tester, SemanticsIds.pocketNameInput, name);
+  await tapId(tester, SemanticsIds.pocketDialogSaveButton);
 }
 
 void main() {
@@ -55,8 +55,8 @@ void main() {
     final money = await _pocket(tester);
 
     await tapId(tester, SemanticsIds.pocketAdjustButton);
-    await _fill(tester, SemanticsIds.walletBalanceInput, '350000');
-    await tapId(tester, SemanticsIds.walletDialogSaveButton);
+    await _fill(tester, SemanticsIds.pocketBalanceInput, '350000');
+    await tapId(tester, SemanticsIds.pocketDialogSaveButton);
 
     expect(money.calls.single.method, 'adjustAccount');
     expect(money.calls.single.args, {
@@ -71,11 +71,11 @@ void main() {
     final money = await _pocket(tester);
 
     await tapId(tester, SemanticsIds.pocketArchiveButton);
-    await tapId(tester, SemanticsIds.walletArchiveCancelButton);
+    await tapId(tester, SemanticsIds.pocketArchiveCancelButton);
     expect(money.calls, isEmpty);
 
     await tapId(tester, SemanticsIds.pocketArchiveButton);
-    await tapId(tester, SemanticsIds.walletArchiveConfirmButton);
+    await tapId(tester, SemanticsIds.pocketArchiveConfirmButton);
 
     expect(money.calls.single.method, 'archiveAccount');
     expect(money.calls.single.args, {'id': 'p1'});
@@ -138,7 +138,7 @@ void main() {
     final money = await _pocket(tester);
     money.journalError = Exception('offline');
     await tapId(tester, SemanticsIds.pocketArchiveButton);
-    await tapId(tester, SemanticsIds.walletArchiveConfirmButton);
+    await tapId(tester, SemanticsIds.pocketArchiveConfirmButton);
 
     expect(errorText(tester), 'Gagal terhubung ke server. Coba lagi.');
   });

@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design/choice_row.dart';
-import '../../../core/semantics_ids.dart';
-import '../../../l10n/gen/app_localizations.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../semantics_ids.dart';
+import 'choice_row.dart';
 
-/// Pick one of [options] (value, identifier suffix, label); the value, or
-/// null when dismissed. [selected] is the current one.
+/// One choice: its [value] is also the identifier suffix.
+class ChoiceOption {
+  const ChoiceOption(this.value, this.label);
+  final String value;
+  final String label;
+}
+
+/// Pick one of [options]; the value, or null when dismissed. [selected] is
+/// the current one.
 Future<String?> chooseDialog(
   BuildContext context, {
   required String title,
   String? hint,
-  required List<(String, String, String)> options,
+  required List<ChoiceOption> options,
   required String? selected,
   required String idPrefix,
 }) => showDialog<String>(
@@ -24,7 +31,7 @@ Future<String?> chooseDialog(
       children: [
         ?(hint == null ? null : Text(hint)),
         ChoiceRow<String?>(
-          options: options,
+          options: [for (final o in options) (o.value, o.value, o.label)],
           selected: selected,
           onSelected: (v) => Navigator.pop(context, v),
           idPrefix: idPrefix,
