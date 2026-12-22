@@ -117,20 +117,26 @@ class FakeMoneyRepository implements MoneyRepository {
       _record('reverse', idempotencyKey, DateTime.now(), {'id': id});
 
   @override
-  Future<JournalOutcome> amendAmount({
+  Future<JournalOutcome> amendJournal({
     required String id,
-    required bool income,
-    required String accountId,
+    String? accountId,
     String? budgetId,
+    String? fromAccountId,
+    String? fromBudgetId,
+    String? toAccountId,
+    String? toBudgetId,
     required int amountMinor,
     required DateTime occurredAt,
     String? note,
     required String idempotencyKey,
   }) => _record('amend', idempotencyKey, occurredAt, {
     'id': id,
-    'income': income,
     'accountId': accountId,
     'budgetId': budgetId,
+    'fromAccountId': fromAccountId,
+    'fromBudgetId': fromBudgetId,
+    'toAccountId': toAccountId,
+    'toBudgetId': toBudgetId,
     'amountMinor': amountMinor,
     'note': note,
   });
