@@ -40,8 +40,9 @@ class BarcodePainter extends CustomPainter {
       old.color != color || old.modules != modules;
 }
 
-/// Draws a QR [matrix] with a four-module quiet zone of its own, so [size]
-/// should be square.
+/// Draws a QR [matrix] with a four-module quiet zone of its own. Modules are a
+/// whole number of pixels so a scanner sees them uniform, and the code is
+/// centred in the square it is given.
 class QrPainter extends CustomPainter {
   const QrPainter(this.matrix, this.color);
 
@@ -50,9 +51,15 @@ class QrPainter extends CustomPainter {
 
   static const quietZone = 4;
 
+  /// Pixels per module for a code of [modules] across in a square of [side].
+  static double moduleSize(double side, int modules) =>
+      (side / (modules + 2 * quietZone)).floorToDouble();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final unit = size.width / (matrix.length + 2 * quietZone);
+    final unit = moduleSize(size.width, matrix.length);
+    final offset = ((size.width - unit * (matrix.length + 2 * quietZone)) / 2)
+        .floorToDouble();
     final paint = Paint()
       ..color = color
       ..isAntiAlias = false;
@@ -69,8 +76,8 @@ class QrPainter extends CustomPainter {
         }
         canvas.drawRect(
           Rect.fromLTWH(
-            (start + quietZone) * unit,
-            (r + quietZone) * unit,
+            offset + (start + quietZone) * unit,
+            offset + (r + quietZone) * unit,
             (c - start) * unit,
             unit,
           ),
