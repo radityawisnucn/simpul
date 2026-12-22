@@ -366,6 +366,7 @@
   "journalAmended": "This transaction was replaced by a correction.",
   "journalEditNote": "Edit note",
   "journalEdit": "Edit transaction",
+  "journalEditUnavailable": "This transaction's Wallet or Budget is archived.",
   "journalVoid": "Void transaction",
   "journalVoidTitle": "Void this transaction?",
   "journalVoidBody": "Balances go back to how they were before it. The transaction stays in the history, marked as voided.",

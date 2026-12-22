@@ -338,9 +338,6 @@ void main() {
       'a voided journal': _detail('EXPENSE', [
         postingJson('a1', 'e1', -25000),
       ], reversedAt: '2026-12-15T11:00:00Z'),
-      'a Wallet that is gone': _detail('EXPENSE', [
-        postingJson('zz', 'e1', -25000),
-      ]),
     };
     for (final MapEntry(key: name, value: detail) in cases.entries) {
       testWidgets(name, (tester) async {
@@ -349,5 +346,23 @@ void main() {
         expect(byId(SemanticsIds.journalEditButton), findsNothing);
       });
     }
+  });
+
+  testWidgets('a Wallet that is gone: edit is off, with the reason', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _detail('EXPENSE', [postingJson('zz', 'e1', -25000)]),
+      view: fxServerView,
+      edit: false,
+    );
+
+    final button = find.descendant(
+      of: byId(SemanticsIds.journalEditButton),
+      matching: find.byType(OutlinedButton),
+    );
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+    expect(find.text(_l10n.journalEditUnavailable), findsOneWidget);
   });
 }

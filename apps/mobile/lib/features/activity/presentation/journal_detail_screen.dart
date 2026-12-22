@@ -134,7 +134,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
       final when = DateFormat.yMMMMd(
         l10n.localeName,
       ).add_Hm().format(j.occurredAt.toLocal());
-      Widget action(String id, String label, VoidCallback onTap) => Semantics(
+      Widget action(String id, String label, VoidCallback? onTap) => Semantics(
         container: true,
         identifier: id,
         child: OutlinedButton(
@@ -188,11 +188,16 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
             ),
           ),
           if (open) ...[
-            if (editable)
-              action(
-                SemanticsIds.journalEditButton,
-                l10n.journalEdit,
-                () => _edit(j),
+            // A Wallet or Budget that left the view turns the button off.
+            action(
+              SemanticsIds.journalEditButton,
+              l10n.journalEdit,
+              editable ? () => _edit(j) : null,
+            ),
+            if (!editable)
+              Text(
+                l10n.journalEditUnavailable,
+                style: theme.textTheme.bodySmall,
               ),
             action(
               SemanticsIds.journalNoteButton,

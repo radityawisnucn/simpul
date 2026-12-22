@@ -1112,6 +1112,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalEdit => 'Edit transaction';
 
   @override
+  String get journalEditUnavailable =>
+      'This transaction\'s Wallet or Budget is archived.';
+
+  @override
   String get journalVoid => 'Void transaction';
 
   @override

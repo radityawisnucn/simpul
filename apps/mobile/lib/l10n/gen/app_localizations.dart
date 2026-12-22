@@ -1970,6 +1970,12 @@ abstract class AppLocalizations {
   /// **'Edit transaction'**
   String get journalEdit;
 
+  /// No description provided for @journalEditUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction\'s Wallet or Budget is archived.'**
+  String get journalEditUnavailable;
+
   /// No description provided for @journalVoid.
   ///
   /// In en, this message translates to:

@@ -1069,6 +1069,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get journalEdit => 'Ubah transaksi';
 
   @override
+  String get journalEditUnavailable =>
+      'Wallet atau Budget transaksi ini sudah diarsipkan.';
+
+  @override
   String get journalVoid => 'Batalkan transaksi';
 
   @override

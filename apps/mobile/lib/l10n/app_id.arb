@@ -316,6 +316,7 @@
   "journalAmended": "Transaksi ini sudah diganti oleh koreksi.",
   "journalEditNote": "Ubah catatan",
   "journalEdit": "Ubah transaksi",
+  "journalEditUnavailable": "Wallet atau Budget transaksi ini sudah diarsipkan.",
   "journalVoid": "Batalkan transaksi",
   "journalVoidTitle": "Batalkan transaksi ini?",
   "journalVoidBody": "Saldo kembali seperti sebelum transaksi. Transaksinya tetap ada di riwayat, ditandai dibatalkan.",
