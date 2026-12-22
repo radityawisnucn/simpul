@@ -131,8 +131,7 @@ class ApiBillsRepository implements BillsRepository {
   );
 }
 
-/// The server's repository. Widget tests override this one; the sample data
-/// swaps it out one level up (`billsRepositoryProvider`).
+/// The server's repository. Widget tests override this one.
 final billsApiRepositoryProvider = Provider<BillsRepository>(
   (ref) => ApiBillsRepository(ref.watch(simpulApiProvider)),
 );

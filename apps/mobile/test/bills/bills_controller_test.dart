@@ -57,17 +57,6 @@ void main() {
     expect(repo.lists, 0);
   });
 
-  test('a demo on sample data gets the sample and never the server', () async {
-    final repo = FakeBillsRepository();
-    final container = _container(repo, user: null);
-    container.read(sampleDataProvider.notifier).use();
-    final state = await container.read(billsProvider.future);
-
-    expect(state.bills.map((b) => b.id), contains('internet'));
-    expect(state.paidInMonth(DateTime.now()), 270000);
-    expect(repo.lists, 0);
-  });
-
   test('settle replays the same key and instant after a failure', () async {
     final repo = FakeBillsRepository(bills: [_bill('b1')]);
     final container = _container(repo);

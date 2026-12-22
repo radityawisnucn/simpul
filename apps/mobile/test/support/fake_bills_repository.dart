@@ -20,6 +20,7 @@ class FakeBillsRepository implements BillsRepository {
   List<Bill> bills;
   int monthlyTotalMinor = 0;
   bool excludesForeign = false;
+  List<({int amountMinor, DateTime on})> paid = [];
   Object? listError;
   Object? writeError;
   Object? settleError;
@@ -44,6 +45,7 @@ class FakeBillsRepository implements BillsRepository {
       bills: [...bills],
       monthlyTotalMinor: monthlyTotalMinor,
       excludesForeign: excludesForeign,
+      paid: [...paid],
     );
   }
 
@@ -138,6 +140,10 @@ class FakeBillsRepository implements BillsRepository {
     ));
     if (settleError case final e?) throw e;
     final i = bills.indexWhere((b) => b.id == id);
-    bills[i] = bills[i].copyWith(nextDue: bills[i].nextAfter());
+    final bill = bills[i];
+    bills[i] = bill.copyWith(nextDue: bill.nextAfter());
+    if (bill.kind == BillKind.expense) {
+      paid.add((amountMinor: amountMinor, on: occurredAt));
+    }
   }
 }
