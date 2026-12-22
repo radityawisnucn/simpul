@@ -27,9 +27,9 @@ sleep 1
 sh /backup/backup.sh >/dev/null || fail "second backup"
 [ "$(cat "$week")" = first-of-week ] || fail "weekly overwritten"
 
-before="$(ls /remote/daily)"
+before="$(cd /remote/daily && sha256sum ./*)"
 PGPASSWORD=wrong sh /backup/backup.sh >/dev/null 2>&1 && fail "backup succeeded with a failing pg_dump"
-[ "$(ls /remote/daily)" = "$before" ] || fail "a failed dump changed daily/"
+[ "$(cd /remote/daily && sha256sum ./*)" = "$before" ] || fail "a failed dump changed daily/"
 
 out="$(sh /backup/restore-drill.sh /tmp/age.key 2>&1)" || fail "drill: $out"
 case "$out" in *"users=1 "*) ;; *) fail "drill output: $out" ;; esac
@@ -50,6 +50,14 @@ sh /backup/backup.sh >/dev/null || fail "backup of crafted data"
 out="$(sh /backup/restore-drill.sh /tmp/age.key 2>&1)" && fail "drill restored a crafted dump: $out"
 [ ! -e /tmp/pwned ] || fail "the crafted dump ran a program during the drill"
 psql -qc "DROP TABLE public.crafted" -c "DROP FUNCTION public.probe(int)"
+
+# Overlapping runs (the cron job and a manual one) take turns.
+STUB_SLOW=1 sh /backup/backup.sh >/dev/null &
+first=$!
+STUB_SLOW=1 sh /backup/backup.sh >/dev/null || fail "second of two overlapping backups"
+wait "$first" || fail "first of two overlapping backups"
+[ ! -e /tmp/overlap ] || fail "two backups ran at the same time"
+sleep 1
 
 # A backup whose balance disagrees with its postings must fail the drill (INV-1).
 psql -qc "INSERT INTO accounts (user_id, name, type, institution_name, currency, is_budgeted, balance_minor)

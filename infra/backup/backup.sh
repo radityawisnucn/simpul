@@ -4,6 +4,10 @@
 set -euo pipefail
 : "${BACKUP_REMOTE:?}" "${AGE_RECIPIENT:?}"
 
+# One run at a time: a manual one must not collide with the nightly one while uploading or pruning.
+exec 9>/tmp/backup.lock
+flock 9
+
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 

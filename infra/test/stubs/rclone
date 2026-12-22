@@ -16,6 +16,11 @@ done
 set -- "$a" "$b"
 case "$cmd" in
   copyto)
+    if [ -n "${STUB_SLOW:-}" ]; then # lets a test see two runs overlap
+      mkdir /tmp/busy 2>/dev/null || echo overlap >>/tmp/overlap
+      sleep 1
+      rmdir /tmp/busy 2>/dev/null || true
+    fi
     [ "$ignore" = 1 ] && [ -e "$2" ] && exit 0
     mkdir -p "$(dirname "$2")"; cp "$1" "$2" ;;
   lsf)
