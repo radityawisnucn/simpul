@@ -43,11 +43,17 @@ class FakeMoneyRepository implements MoneyRepository {
     String? name,
     int? limitMinor,
     int? targetMinor,
+    String? kind,
+    String? period,
+    DateTime? targetDate,
   }) => _record('updateBudget', '', DateTime.now(), {
     'id': id,
     'name': name,
     'limitMinor': limitMinor,
     'targetMinor': targetMinor,
+    'kind': kind,
+    'period': period,
+    'targetDate': targetDate,
   });
 
   @override

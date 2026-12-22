@@ -960,6 +960,49 @@ void main() {
     expect(adapter.requests.last.data, {'version': 3, 'targetMinor': 6000000});
   });
 
+  test('updateBudget sends the kind, and a period without a limit', () async {
+    final (repo, adapter) = budgetRepo(limit: 500000);
+
+    await repo.updateBudget('e1', kind: 'WANTS', period: 'WEEKLY');
+
+    expect(adapter.requests.last.data, {
+      'version': 3,
+      'kind': 'WANTS',
+      'budgetPeriod': 'WEEKLY',
+    });
+  });
+
+  test('updateBudget with a period and a limit sends both', () async {
+    final (repo, adapter) = budgetRepo();
+
+    await repo.updateBudget('e1', period: 'DAILY', limitMinor: 30000);
+
+    expect(adapter.requests.last.data, {
+      'version': 3,
+      'budgetPeriod': 'DAILY',
+      'budgetLimitMinor': 30000,
+    });
+  });
+
+  test('updateBudget period NONE removes the limit', () async {
+    final (repo, adapter) = budgetRepo(limit: 500000);
+
+    await repo.updateBudget('e1', period: 'NONE');
+
+    expect(adapter.requests.last.data, {'version': 3, 'budgetPeriod': 'NONE'});
+  });
+
+  test('updateBudget sends the target date as a plain date', () async {
+    final (repo, adapter) = budgetRepo();
+
+    await repo.updateBudget('e1', targetDate: DateTime(2027, 3, 9));
+
+    expect(adapter.requests.last.data, {
+      'version': 3,
+      'targetDate': '2027-03-09',
+    });
+  });
+
   test('archiveBudget posts to the archive path', () async {
     final (repo, adapter) = _repo((r) async => FakeReply(204));
 

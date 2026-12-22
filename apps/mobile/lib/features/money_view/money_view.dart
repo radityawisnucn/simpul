@@ -17,6 +17,8 @@ class BudgetView {
     this.targetDate,
     this.requiredPerPeriodMinor,
     this.id,
+    this.kind,
+    this.period,
   });
 
   /// Tells two Budgets of one name apart; the name does when null.
@@ -38,6 +40,11 @@ class BudgetView {
   /// server; null without a date.
   final int? requiredPerPeriodMinor;
 
+  /// NEEDS, WANTS or SAVINGS, and NONE, DAILY, WEEKLY or MONTHLY, from the
+  /// server; null in the sample.
+  final String? kind;
+  final String? period;
+
   String get key => id ?? name;
 
   BudgetView add(int delta) => BudgetView(
@@ -48,6 +55,8 @@ class BudgetView {
     target: target,
     targetDate: targetDate,
     requiredPerPeriodMinor: requiredPerPeriodMinor,
+    kind: kind,
+    period: period,
   );
 }
 
