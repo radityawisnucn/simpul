@@ -108,10 +108,20 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
     if (kind == null || kind == e.kind || !mounted) return;
     // Only a goal with a target loses something by leaving SAVINGS.
     if (e.target && e.limitMinor > 0 && kind != 'SAVINGS') {
+      final amount = formatMoney(
+        e.limitMinor,
+        ref.read(moneyViewProvider).currency,
+        l10n.localeName,
+      );
       final sure = await confirmDialog(
         context,
         title: l10n.budgetKindDropTitle,
-        body: l10n.budgetKindDropBody,
+        body: e.targetDate == null
+            ? l10n.budgetKindDropBodyNoDate(amount)
+            : l10n.budgetKindDropBody(
+                amount,
+                DateFormat.yMMMMd(l10n.localeName).format(e.targetDate!),
+              ),
         confirmLabel: l10n.budgetKindDropConfirm,
         confirmId: SemanticsIds.budgetKindConfirmButton,
         cancelId: SemanticsIds.budgetKindCancelButton,

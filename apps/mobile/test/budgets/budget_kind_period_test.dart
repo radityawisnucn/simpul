@@ -89,6 +89,11 @@ Map<String, Object?> _sent(FakeMoneyRepository money) => {
     if (e.value != null) e.key: e.value,
 };
 
+Finder _inDialog(String text) => find.descendant(
+  of: find.byType(AlertDialog),
+  matching: find.textContaining(text),
+);
+
 void main() {
   testWidgets('the type changes with the Budget\'s own PATCH', (tester) async {
     final money = await _show(tester, 'e1', [_needs]);
@@ -106,6 +111,8 @@ void main() {
 
     await tapId(tester, SemanticsIds.budgetKindButton);
     await tapId(tester, '${SemanticsIds.budgetKindOption}.NEEDS');
+    expect(_inDialog('Rp 6.000.000'), findsOneWidget);
+    expect(_inDialog('15 Juni 2030'), findsOneWidget);
     await tapId(tester, SemanticsIds.budgetKindCancelButton);
     expect(money.calls, isEmpty);
 
@@ -113,6 +120,26 @@ void main() {
     await tapId(tester, '${SemanticsIds.budgetKindOption}.NEEDS');
     await tapId(tester, SemanticsIds.budgetKindConfirmButton);
     expect(_sent(money), {'id': 'e3', 'kind': 'NEEDS'});
+  });
+
+  testWidgets('a target with no date is named without one', (tester) async {
+    await _show(tester, 'e3', [
+      BudgetView(
+        id: 'e3',
+        name: 'Dana Darurat',
+        remainingMinor: 1000000,
+        limitMinor: 6000000,
+        target: true,
+        kind: 'SAVINGS',
+        period: 'NONE',
+      ),
+    ]);
+
+    await tapId(tester, SemanticsIds.budgetKindButton);
+    await tapId(tester, '${SemanticsIds.budgetKindOption}.NEEDS');
+
+    expect(_inDialog('Rp 6.000.000'), findsOneWidget);
+    expect(_inDialog('2030'), findsNothing);
   });
 
   testWidgets('savings without a target changes type without asking', (

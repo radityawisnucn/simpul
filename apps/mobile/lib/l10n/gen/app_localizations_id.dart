@@ -1058,8 +1058,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get budgetKindDropTitle => 'Ubah jenis Budget ini?';
 
   @override
-  String get budgetKindDropBody =>
-      'Target dan tanggalnya dihapus. Uang di Budget tetap ada.';
+  String budgetKindDropBody(String amount, String date) {
+    return 'Target $amount dan tanggalnya, $date, dihapus. Uang di Budget tetap ada.';
+  }
+
+  @override
+  String budgetKindDropBodyNoDate(String amount) {
+    return 'Target $amount dihapus. Uang di Budget tetap ada.';
+  }
 
   @override
   String get budgetKindDropConfirm => 'Ubah jenis';

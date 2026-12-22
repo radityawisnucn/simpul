@@ -1955,8 +1955,14 @@ abstract class AppLocalizations {
   /// No description provided for @budgetKindDropBody.
   ///
   /// In en, this message translates to:
-  /// **'Its target and date are removed. The money in the Budget stays.'**
-  String get budgetKindDropBody;
+  /// **'The {amount} target and its date, {date}, are removed. The money in the Budget stays.'**
+  String budgetKindDropBody(String amount, String date);
+
+  /// No description provided for @budgetKindDropBodyNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'The {amount} target is removed. The money in the Budget stays.'**
+  String budgetKindDropBodyNoDate(String amount);
 
   /// No description provided for @budgetKindDropConfirm.
   ///
