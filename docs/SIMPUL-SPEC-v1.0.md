@@ -901,9 +901,10 @@ simpul/
     api_client_dart/             generated, not edited by hand
   infra/
     docker-compose.yml
-    test/                        compose smoke test (TKT-02)
-    backup/                      dump, encrypt, upload script (TKT-02D)
-    cloudflared/config.yml       (TKT-02D)
+    docker-compose.deploy.yml    hosted overlay: cloudflared, backup (TKT-02D)
+    deploy/                      pull deployer, systemd units (TKT-02D)
+    backup/                      dump, encrypt, upload, restore drill (TKT-02D)
+    test/                        compose smoke, backup and deploy tests
   docs/
     spec/                        this pack split per part
     adr/
@@ -924,25 +925,26 @@ simpul/
 
 ### 6.6 Deployment
 
-This is the target design; it is built in TKT-02D (D-54, ADR-0012). Until then CI builds and smoke-tests the image without pushing it, and the stack runs locally.
+The pipeline and the host scripts are built (TKT-02D); no host is provisioned yet (D-54, ADR-0012), so the push and deploy jobs stay off until the repository variables of 15.2 are set, and the stack runs locally. Details: 15.1 to 15.3.
 
 ```mermaid
 flowchart LR
   PR[Pull request] --> CI1[CI: lint and tests]
   Main[merge to main] --> CI2[CI: tests, build image sha-xxxx]
   CI2 -->|tag :staging| GHCR[(GHCR)]
+  Verify[manual verify-staging] -->|tag verified-xxxx| GHCR
   CI2 -->|web build, API = staging| PS[Cloudflare Pages staging branch: staging.simpul.my.id]
   CI2 -->|APK flavor staging| ART[Workflow artifact]
-  Tag[git tag vX.Y.Z] --> CI3[CI: retag same image :prod]
+  Tag[git tag vX.Y.Z] --> CI3[CI: retag the verified image :prod]
   CI3 --> GHCR
   CI3 -->|web build, API = prod| PP[Cloudflare Pages production: app.simpul.my.id]
-  CI3 -->|signed APK| REL[GitHub Release]
-  GHCR -->|pull-based deployer polls digests| HL[Homelab: compose projects simpul-staging and simpul-prod]
+  CI3 -->|signed APK, TKT-25| REL[GitHub Release]
+  GHCR -->|pull-based deployer every 2 minutes| HL[Host: compose projects simpul-staging and simpul-prod]
 ```
 
-**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically; pushing a version tag promotes to production.
+**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically. A person who has confirmed on the host which build staging runs marks it `verified-<commit>` (the health check reports no version); pushing a version tag promotes only a verified image to production and then deploys the production web app.
 
-**Pull-based deploy:** a small deployer script on the homelab (systemd timer, every 2 minutes) compares the digests of `:staging` and `:prod` in GHCR with the running containers and runs `docker compose pull && docker compose up -d` for the changed project, then checks `/health/ready` and rolls back to the previous digest if it fails. No inbound access to the homelab and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
+**Pull-based deploy:** `infra/deploy/deploy.sh` on the host (systemd timer, every 2 minutes) pulls `:staging` or `:prod` from GHCR; if the image differs from the running one it restarts the api of that project on it, checks `/api/v1/health/ready` and rolls back to the previous image if it does not answer. No inbound access to the host and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
 
 ### 6.7 Data flow diagrams (DFD)
 
@@ -2603,17 +2605,36 @@ PR: lint, format, unit, integration, concurrency, property, contract checks gree
 | Env | Where | Purpose |
 | --- | --- | --- |
 | local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome; no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
-| test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml` | automated tests |
-| staging | homelab compose project `simpul-staging` (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.simpul.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
-| production | homelab compose project `simpul-prod` at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
+| test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml`, and the backup, restore drill, deployer and rollback are tested with local images | automated tests |
+| staging | compose project `simpul-staging` on the host (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.simpul.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
+| production | compose project `simpul-prod` on the same host at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
 
-Staging and production are not provisioned until TKT-02D (D-54); until then the same compose file runs locally with `make stack-up`.
+Staging and production are not provisioned yet (D-54; host homelab or VPS); until then the same compose file runs locally with `make stack-up`.
 
-Rules: staging never holds real user data; it has its own JWT secret, card encryption key, Google OAuth client and Resend sender (`staging@`); a weekly job resets the staging database from the deterministic seed. A banner "STAGING" is shown in the staging app build.
+The hosted projects are `infra/docker-compose.yml` plus the overlay `infra/docker-compose.deploy.yml` (adds `cloudflared` and `backup`), run through `infra/deploy/compose.sh <staging|prod>` with `infra/.env.<environment>`. Nothing opens a public port: the api listens on `127.0.0.1` (`API_HOST_PORT`, production 18080, staging 18081) and traffic arrives through the Cloudflare Tunnel. Setup, deploy, rollback and restore steps are in `docs/runbooks/`.
+
+Rules: staging never holds real user data; it has its own JWT secret, card encryption key, Google OAuth client and Resend sender (`staging@`). A banner "STAGING" is shown in the staging app build (`APP_ENV=staging` or the Android flavor `staging`).
+
+The weekly staging reset has two halves, because GitHub has no way into the host (ADR-0009):
+
+1. Sunday 20:30 UTC, on the host: `simpul-staging-wipe.timer` runs `scripts/staging/wipe.sh`, which empties the staging database (it refuses a project whose api is not `APP_ENV=staging`).
+2. Sunday 21:00 UTC, in GitHub: the `staging-reset` workflow runs `scripts/staging/seed.mjs`, which rebuilds the fixed seed workspace through the public API, so every amount goes through the ledger. It only talks to `api-staging.*` or localhost.
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (required in every environment: exactly 32 bytes, base64, generate with `openssl rand -base64 32`; the API refuses to start without it), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (`auth=<n>,user=<n>`, calls per minute, defaults `auth=10,user=120`; a key left out keeps its default; anything else stops the API at start), `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (required in every environment: exactly 32 bytes, base64, generate with `openssl rand -base64 32`; the API refuses to start without it), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (`auth=<n>,user=<n>`, calls per minute, defaults `auth=10,user=120`; a key left out keeps its default; anything else stops the API at start), `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. 
+Hosted environments only, in `infra/.env.<environment>` (see `infra/.env.example`):
+
+- `API_HOST_PORT`: local port of the api, different for staging and production.
+- `COMPOSE_SUBNET`: subnet of the compose network, different for staging and production. The overlay passes it as `TRUSTED_PROXY_CIDRS` and sets `CLIENT_IP_HEADER=CF-Connecting-IP`; `compose.sh` sets `APP_ENV`, `API_IMAGE` and `API_TAG`.
+- `TUNNEL_TOKEN`: token of this environment's Cloudflare Tunnel.
+- Backup: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (set per environment; objects go under `<bucket>/<staging|prod>/`) and `AGE_RECIPIENT` (age public key; the private key never goes on the server).
+
+GitHub repository settings, all unset until hosting exists (each job that needs a missing one is skipped):
+
+- Variables: `PUBLISH_IMAGE` (`true` turns on the GHCR push and promotion), `STAGING_API_URL` and `PROD_API_URL` (`https://<host>/api/v1`), and optionally `STAGING_GOOGLE_WEB_CLIENT_ID`, `PROD_GOOGLE_WEB_CLIENT_ID`, `CF_PAGES_PROJECT` (default `simpul`).
+- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `STAGING_SEED_PASSWORD`.
+- Environment `staging-verify`: protects the manual verification step where the GitHub plan allows required reviewers.
 
 Demo start limit (FR-SYS-03): 10 per hour per client IP, fixed in code for v1.0 and not part of `RATE_LIMITS`. The client IP comes from `CLIENT_IP_HEADER` only when the direct peer is inside `TRUSTED_PROXY_CIDRS`: set both or neither. Behind cloudflared use `CLIENT_IP_HEADER=CF-Connecting-IP` and the compose network CIDR in `TRUSTED_PROXY_CIDRS`. If both are empty every visitor shares the proxy IP and the 11th demo start of the hour is refused for everyone.
 
@@ -2623,13 +2644,16 @@ The refresh cookie is `Secure` in every environment except `APP_ENV=local`, wher
 
 ### 15.3 Pipelines (GitHub Actions, path filters)
 
-Until TKT-02D (D-54) the "on main" and "on version tag" steps below are not wired: the api pipeline builds and smoke-tests the image without pushing it, the mobile pipeline builds the staging APK as a check, and staging-smoke does not exist yet.
+The deploy steps are wired but stay off until the repository variables and secrets of 15.2 exist.
 
 | Pipeline | Trigger | Steps |
 | --- | --- | --- |
-| api | apps/api, packages/contract | golangci-lint, sqlc diff, oapi-codegen diff, go test (unit, integration, concurrency, property), coverage report; on main: build image `sha-<commit>` and tag `:staging`; on version tag: retag the same digest `:prod` |
-| mobile | apps/mobile, packages | dart format check, analyze, flutter test; on main: build web (`flutter build web --release --no-web-resources-cdn`, which the CSP assumes) for staging and deploy to the Pages `staging` branch, build APK flavor `staging` as artifact; on version tag: build web for production and deploy to Pages production, build and sign APK flavor `prod` |
-| staging-smoke | after staging deploy | wait for the new digest on `api-staging`, run the Newman smoke folder (health, demo, onboarding, one expense); a failure blocks tagging until fixed |
+| api | apps/api, packages/contract, infra, scripts, tests/smoke, workflows | go mod tidy, sqlc and oapi-codegen diff, golangci-lint, go test with coverage gate; then actionlint (pinned image), image build, compose smoke test, backup and restore drill test, deployer and rollback test, shellcheck. On main with `PUBLISH_IMAGE=true`: push that tested image to GHCR as `sha-<commit>` and `:staging` |
+| staging-smoke (job of api) | after the push, with `STAGING_API_URL` | wait 240 s for the host's deployer, then `scripts/staging/smoke.sh`: `/api/v1/health/ready` and the Newman collection `tests/smoke/` (health, demo, onboarding, one expense). An early warning only: the health check reports no version, so it cannot prove which build answered |
+| verify-staging | manual, with a commit sha | a person first confirms on the host that staging runs that build, then the workflow runs the smoke test again and tags the image `verified-<commit>` |
+| release (jobs of api) | version tag, with `PUBLISH_IMAGE=true` | retag the newest `verified-` image at or before the tag as `:prod` (same digest, never rebuilt; fails if `apps/api` changed since), and only after that succeeds run the mobile pipeline, which deploys the production web app |
+| mobile | apps/mobile, packages, and from the release | dart format check, analyze, flutter test, build web (`flutter build web --release --no-web-resources-cdn --build-number=<commit count>`, which the CSP assumes) and deploy to the Pages `staging` branch on main or to Pages production on a release; build APK flavor `staging`, kept as an artifact on main when `STAGING_API_URL` is set (debug-signed). Signing the `prod` APK on a tag comes with TKT-25 |
+| staging-reset | Sunday 21:00 UTC, manual | rebuild the seed workspace (15.1) |
 | mobile-integration | nightly, tags | Android emulator, integration_test |
 | contract | packages/contract | openapi lint, oasdiff against main |
 | security | weekly, PR, main | gitleaks (whole history, `.gitleaks.toml`), govulncheck on `apps/api` (`.github/workflows/security.yml`) |
@@ -2645,7 +2669,11 @@ goose migrations are forward-only in production; each migration is tested in CI 
 
 ### 15.6 Observability and operations
 
-Structured JSON logs (slog) with requestId; `/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily (info `reconciliation clean`, or one error record `reconciliation drift` per broken invariant); FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
+Structured JSON logs (slog) with requestId; `/api/v1/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily (info `reconciliation clean`, or one error record `reconciliation drift` per broken invariant); FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
+
+Backups: the `backup` service dumps each database nightly, encrypts it with age and uploads it to R2 with rclone (ADR-0028), keeping 14 daily and 8 weekly copies; the restore drill (`docs/runbooks/restore-from-backup.md`) runs each milestone.
+
+Deploys: a systemd timer on the host pulls `:staging` or `:prod` every 2 minutes; if the image changed it restarts the api, waits up to 90 s for `/api/v1/health/ready` and otherwise goes back to the previous image.
 
 ### 15.7 Release
 
