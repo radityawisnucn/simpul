@@ -21,9 +21,9 @@ func toReportPeriod(w budget.Window) ReportPeriod {
 	return ReportPeriod{Start: openapi_types.Date{Time: w.Start}, End: openapi_types.Date{Time: w.End}}
 }
 
-// excludedOf maps the shared fields of the three report bodies. Nothing is approximated before TKT-19.
+// excludedOf maps the shared fields of the three report bodies.
 func excludedOf(e report.Excluded) (approximated, foreign bool, count int) {
-	return false, e.ForeignCurrencyExcluded, e.ExcludedJournalCount
+	return e.Approximated, e.ForeignCurrencyExcluded, e.ExcludedJournalCount
 }
 
 func (s *server) GetReportSummary(ctx context.Context, req GetReportSummaryRequestObject) (GetReportSummaryResponseObject, error) {

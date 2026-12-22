@@ -3,6 +3,7 @@ package report
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -13,15 +14,18 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/budget"
+	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
 // MaxRangeDays is the longest cashflow range, both ends included.
 const MaxRangeDays = 366
 
-// Until TKT-19 brings fx_rates, a journal in a foreign currency cannot be converted (BR-35): it is left out of
-// every figure and the response says so (D-81).
+// Excluded says what BR-35 did to foreign-currency journals: Approximated when one used a rate dated after its own
+// day (the oldest stored rate), ForeignCurrencyExcluded and ExcludedJournalCount when no rate is stored and they
+// were left out (D-81).
 type Excluded struct {
+	Approximated            bool
 	ForeignCurrencyExcluded bool
 	ExcludedJournalCount    int
 }
@@ -38,13 +42,16 @@ func NewService(pool *pgxpool.Pool, clock func() time.Time) *Service {
 // calendar is what a request reads first: the user's base currency, timezone, pay cycle and local today.
 type calendar struct {
 	currency, timezone string
+	display            string // the currency of the figures: the base currency unless the summary asks for another
 	today              time.Time
 	schedule           budget.Schedule
 	ratio              [3]int16 // needs, wants, savings
+	rates              func() (*fx.Table, error)
 }
 
 // read runs fn in one read-only REPEATABLE READ transaction: every figure of a response comes from one snapshot.
-func (s *Service) read(ctx context.Context, userID uuid.UUID, fn func(q *store.Queries, cal calendar) error) error {
+// displayCurrency is "" for the base currency, or IDR or USD; another code is 400 UNSUPPORTED.
+func (s *Service) read(ctx context.Context, userID uuid.UUID, displayCurrency string, fn func(q *store.Queries, cal calendar) error) error {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return fmt.Errorf("report: begin: %w", err)
@@ -60,8 +67,24 @@ func (s *Service) read(ctx context.Context, userID uuid.UUID, fn func(q *store.Q
 		return fmt.Errorf("report: load timezone: %w", err)
 	}
 	cal := calendar{
-		currency: u.BaseCurrency, timezone: u.Timezone, today: budget.LocalDate(s.clock(), loc),
+		currency: u.BaseCurrency, display: u.BaseCurrency, timezone: u.Timezone, today: budget.LocalDate(s.clock(), loc),
 		ratio: [3]int16{u.RatioNeeds, u.RatioWants, u.RatioSavings},
+	}
+	if displayCurrency != "" {
+		if _, err := fx.Exponent(displayCurrency); err != nil {
+			return &auth.ValidationError{Fields: []auth.FieldError{{Field: "displayCurrency", Code: "UNSUPPORTED"}}}
+		}
+		cal.display = displayCurrency
+	}
+	var table *fx.Table
+	cal.rates = func() (*fx.Table, error) {
+		if table == nil {
+			var err error
+			if table, err = fx.LoadTable(ctx, q); err != nil {
+				return nil, err
+			}
+		}
+		return table, nil
 	}
 	// Both are set once onboarding is done (DAILY has no anchor).
 	if u.IncomeFrequency != nil {
@@ -73,24 +96,60 @@ func (s *Service) read(ctx context.Context, userID uuid.UUID, fn func(q *store.Q
 
 func date(t time.Time) pgtype.Date { return pgtype.Date{Time: t, Valid: true} }
 
-func (c calendar) excluded(ctx context.Context, q *store.Queries, userID uuid.UUID, w budget.Window) (Excluded, error) {
-	n, err := q.CountForeignJournals(ctx, store.CountForeignJournalsParams{
-		UserID: userID, Timezone: c.timezone, FromDate: date(w.Start), ToDate: date(w.End), Currency: c.currency,
+// foreign converts each INCOME or EXPENSE journal outside the display currency with the rate of its own day (BR-35,
+// BR-28), one rate read for the whole request. With no rate stored they are left out and counted.
+func (c calendar) foreign(ctx context.Context, q *store.Queries, userID uuid.UUID, w budget.Window) ([]store.ListDailyFlowRow, Excluded, error) {
+	var ex Excluded
+	rows, err := q.ListForeignFlow(ctx, store.ListForeignFlowParams{
+		UserID: userID, Timezone: c.timezone, FromDate: date(w.Start), ToDate: date(w.End), Currency: c.display,
 	})
 	if err != nil {
-		return Excluded{}, fmt.Errorf("report: count foreign: %w", err)
+		return nil, ex, fmt.Errorf("report: foreign flow: %w", err)
 	}
-	return Excluded{ForeignCurrencyExcluded: n > 0, ExcludedJournalCount: int(n)}, nil
+	if len(rows) == 0 {
+		return nil, ex, nil
+	}
+	table, err := c.rates()
+	if err != nil {
+		return nil, ex, err
+	}
+	var out []store.ListDailyFlowRow
+	for _, r := range rows {
+		if table.Empty() {
+			if r.Live {
+				ex.ExcludedJournalCount++
+			}
+			continue
+		}
+		rate, approximated, err := table.On(r.Day.Time)
+		if err != nil {
+			return nil, ex, err
+		}
+		in, err := fx.Convert(r.InflowMinor, r.Currency, c.display, rate)
+		if err != nil {
+			return nil, ex, fmt.Errorf("report: convert: %w", err)
+		}
+		spent, err := fx.Convert(r.OutflowMinor, r.Currency, c.display, rate)
+		if err != nil {
+			return nil, ex, fmt.Errorf("report: convert: %w", err)
+		}
+		ex.Approximated = ex.Approximated || approximated
+		out = append(out, store.ListDailyFlowRow{Day: r.Day, InflowMinor: in, OutflowMinor: spent})
+	}
+	ex.ForeignCurrencyExcluded = ex.ExcludedJournalCount > 0
+	return out, ex, nil
 }
 
-func (c calendar) flow(ctx context.Context, q *store.Queries, userID uuid.UUID, w budget.Window) ([]store.ListDailyFlowRow, error) {
+// flow is the display-currency days of the window plus the converted foreign journals.
+func (c calendar) flow(ctx context.Context, q *store.Queries, userID uuid.UUID, w budget.Window) ([]store.ListDailyFlowRow, Excluded, error) {
 	rows, err := q.ListDailyFlow(ctx, store.ListDailyFlowParams{
-		Timezone: c.timezone, UserID: userID, Currency: c.currency, FromDate: date(w.Start), ToDate: date(w.End),
+		Timezone: c.timezone, UserID: userID, Currency: c.display, FromDate: date(w.Start), ToDate: date(w.End),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("report: daily flow: %w", err)
+		return nil, Excluded{}, fmt.Errorf("report: daily flow: %w", err)
 	}
-	return rows, nil
+	more, ex, err := c.foreign(ctx, q, userID, w)
+	return append(rows, more...), ex, err
 }
 
 type Summary struct {
@@ -104,28 +163,13 @@ type Summary struct {
 }
 
 // Summary is net worth now, and the inflow and outflow of the income period that holds today (BR-21).
-// displayCurrency may only be the base currency until TKT-19; empty means the base currency.
+// displayCurrency is "" for the base currency, or IDR or USD. Net worth and Free Funds convert each account at the
+// latest rate (BR-32); an account in another currency that holds money while no rate is stored is left out and flagged.
 func (s *Service) Summary(ctx context.Context, userID uuid.UUID, displayCurrency string) (Summary, error) {
 	var out Summary
-	if displayCurrency != "" {
-		u, err := store.New(s.pool).GetUserByID(ctx, userID)
-		if err != nil {
-			return out, fmt.Errorf("report: get user: %w", err)
-		}
-		if displayCurrency != u.BaseCurrency {
-			return out, &auth.ValidationError{Fields: []auth.FieldError{{Field: "displayCurrency", Code: "UNSUPPORTED"}}}
-		}
-	}
-	err := s.read(ctx, userID, func(q *store.Queries, cal calendar) error {
-		out.Currency, out.Period = cal.currency, cal.schedule.Period(cal.today)
-		var err error
-		if out.NetWorthMinor, err = q.SumNetWorthAccounts(ctx, store.SumNetWorthAccountsParams{UserID: userID, Currency: cal.currency}); err != nil {
-			return fmt.Errorf("report: net worth: %w", err)
-		}
-		if out.FreeFundsTotalMinor, err = q.SumFreeFunds(ctx, store.SumFreeFundsParams{UserID: userID, Currency: cal.currency}); err != nil {
-			return fmt.Errorf("report: free funds: %w", err)
-		}
-		days, err := cal.flow(ctx, q, userID, out.Period)
+	err := s.read(ctx, userID, displayCurrency, func(q *store.Queries, cal calendar) error {
+		out.Currency, out.Period = cal.display, cal.schedule.Period(cal.today)
+		days, ex, err := cal.flow(ctx, q, userID, out.Period)
 		if err != nil {
 			return err
 		}
@@ -133,17 +177,49 @@ func (s *Service) Summary(ctx context.Context, userID uuid.UUID, displayCurrency
 			out.PeriodInflowMinor += d.InflowMinor
 			out.PeriodOutflowMinor += d.OutflowMinor
 		}
-		if out.Excluded, err = cal.excluded(ctx, q, userID, out.Period); err != nil {
-			return err
-		}
-		held, err := q.CountForeignBalances(ctx, store.CountForeignBalancesParams{UserID: userID, Currency: cal.currency})
+		out.Excluded = ex
+		accounts, err := q.ListNetWorthAccounts(ctx, userID)
 		if err != nil {
-			return fmt.Errorf("report: foreign balances: %w", err)
+			return fmt.Errorf("report: net worth: %w", err)
 		}
-		out.ForeignCurrencyExcluded = out.ForeignCurrencyExcluded || held > 0
+		var rate fx.Rate
+		for _, a := range accounts {
+			net, free := a.BalanceMinor, a.FreeFundsMinor
+			if a.Currency != cal.display && (net != 0 || free != 0) {
+				if rate, err = cal.latest(rate); errors.Is(err, fx.ErrNoRate) {
+					out.ForeignCurrencyExcluded = true
+					continue
+				} else if err != nil {
+					return err
+				}
+				if net, err = fx.Convert(net, a.Currency, cal.display, rate); err != nil {
+					return fmt.Errorf("report: convert: %w", err)
+				}
+				if free, err = fx.Convert(free, a.Currency, cal.display, rate); err != nil {
+					return fmt.Errorf("report: convert: %w", err)
+				}
+			}
+			out.NetWorthMinor += net
+			out.FreeFundsTotalMinor += free
+		}
 		return nil
 	})
 	return out, err
+}
+
+// latest is the newest stored rate (BR-32), or fx.ErrNoRate; have is one already read.
+func (c calendar) latest(have fx.Rate) (fx.Rate, error) {
+	if have != (fx.Rate{}) {
+		return have, nil
+	}
+	table, err := c.rates()
+	if err != nil {
+		return fx.Rate{}, err
+	}
+	if table.Empty() {
+		return fx.Rate{}, fx.ErrNoRate
+	}
+	return table.Latest()
 }
 
 type Point struct {
@@ -199,10 +275,10 @@ func (s *Service) Cashflow(ctx context.Context, userID uuid.UUID, from, to time.
 		return Cashflow{}, &auth.ValidationError{Fields: fields}
 	}
 	out := Cashflow{Granularity: granularity, From: from, To: to, Series: []Point{}}
-	err := s.read(ctx, userID, func(q *store.Queries, cal calendar) error {
+	err := s.read(ctx, userID, "", func(q *store.Queries, cal calendar) error {
 		out.Currency = cal.currency
 		w := budget.Window{Start: from, End: to}
-		days, err := cal.flow(ctx, q, userID, w)
+		days, ex, err := cal.flow(ctx, q, userID, w)
 		if err != nil {
 			return err
 		}
@@ -221,8 +297,8 @@ func (s *Service) Cashflow(ctx context.Context, userID uuid.UUID, from, to time.
 			p.OutflowMinor += d.OutflowMinor
 			p.NetMinor += d.InflowMinor - d.OutflowMinor
 		}
-		out.Excluded, err = cal.excluded(ctx, q, userID, w)
-		return err
+		out.Excluded = ex
+		return nil
 	})
 	return out, err
 }
@@ -258,7 +334,7 @@ func ShareTenths(part, total int64) int64 {
 // Ratio is BR-39: the spending of the current income period by Budget kind against the user's target.
 func (s *Service) Ratio(ctx context.Context, userID uuid.UUID) (Ratio, error) {
 	var out Ratio
-	err := s.read(ctx, userID, func(q *store.Queries, cal calendar) error {
+	err := s.read(ctx, userID, "", func(q *store.Queries, cal calendar) error {
 		out.Currency, out.Period = cal.currency, cal.schedule.Period(cal.today)
 		rows, err := q.ListSpentByKind(ctx, store.ListSpentByKindParams{
 			UserID: userID, Currency: cal.currency, Timezone: cal.timezone, FromDate: date(out.Period.Start), ToDate: date(out.Period.End),
@@ -271,10 +347,19 @@ func (s *Service) Ratio(ctx context.Context, userID uuid.UUID) (Ratio, error) {
 			{Kind: "WANTS", TargetPercent: int(cal.ratio[1])},
 			{Kind: "SAVINGS", TargetPercent: int(cal.ratio[2])},
 		}
+		more, ex, err := cal.foreign(ctx, q, userID, out.Period)
+		if err != nil {
+			return err
+		}
+		// A foreign expense has no Budget (BR-35), so it joins the unassigned spending.
+		unassigned := int64(0)
+		for _, m := range more {
+			unassigned += m.OutflowMinor
+		}
 		var total int64
 		for _, r := range rows {
 			if r.Kind == nil {
-				out.UnassignedMinor = max(r.SpentMinor, 0)
+				unassigned += r.SpentMinor
 				continue
 			}
 			for i := range out.Kinds {
@@ -287,8 +372,9 @@ func (s *Service) Ratio(ctx context.Context, userID uuid.UUID) (Ratio, error) {
 		for i := range out.Kinds {
 			out.Kinds[i].ShareTenths = ShareTenths(out.Kinds[i].SpentMinor, total)
 		}
-		out.Excluded, err = cal.excluded(ctx, q, userID, out.Period)
-		return err
+		out.UnassignedMinor = max(unassigned, 0)
+		out.Excluded = ex
+		return nil
 	})
 	return out, err
 }

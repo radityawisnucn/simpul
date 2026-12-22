@@ -22,3 +22,9 @@ ORDER BY rate_date DESC LIMIT 1;
 SELECT rate_date, rate::text AS rate, source, fetched_at FROM fx_rates
 WHERE base_currency = @base_currency AND quote_currency = @quote_currency
 ORDER BY rate_date LIMIT 1;
+
+-- Every stored rate, oldest first: one read answers the per-journal lookups of a report (BR-35).
+-- name: ListFxRates :many
+SELECT rate_date, rate::text AS rate FROM fx_rates
+WHERE base_currency = @base_currency AND quote_currency = @quote_currency
+ORDER BY rate_date;

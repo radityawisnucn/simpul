@@ -268,7 +268,7 @@ func TestSummary_DisplayCurrency(t *testing.T) {
 			t.Errorf("%q: %v %v", c, s.Currency, err)
 		}
 	}
-	_, err := w.reports.Summary(context.Background(), w.uid, "USD")
+	_, err := w.reports.Summary(context.Background(), w.uid, "EUR")
 	wantFields(t, err, auth.FieldError{Field: "displayCurrency", Code: "UNSUPPORTED"})
 }
 
