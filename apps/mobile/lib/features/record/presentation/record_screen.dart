@@ -10,7 +10,9 @@ import '../../money_view/calc.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../../wealth/domain/asset.dart';
 import '../../money/data/money_repository.dart';
+import '../domain/quick_entry.dart';
 import 'accounts.dart';
 import 'categories.dart';
 import 'journal_attempt.dart';
@@ -28,6 +30,7 @@ class RecordScreen extends ConsumerStatefulWidget {
 class _RecordScreenState extends ConsumerState<RecordScreen>
     with JournalAttempt<RecordScreen> {
   final _note = TextEditingController();
+  final _quick = TextEditingController();
   var _income = false;
   var _keys = '';
 
@@ -38,9 +41,13 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   /// "none". Starts over with the Wallet, the Budget and income or expense.
   ({String? id})? _category;
 
+  /// 1 when a quick line said "yesterday"; null is today. Server mode only.
+  int? _daysAgo;
+
   @override
   void dispose() {
     _note.dispose();
+    _quick.dispose();
     super.dispose();
   }
 
@@ -119,7 +126,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         ? _category!.id
         : (_income ? null : budget?.defaultCategoryId);
     final category = options.where((c) => c.id == defaultId).firstOrNull;
-    final request = (_income, place, value, note, category?.id);
+    final request = (_income, place, value, note, category?.id, _daysAgo);
     // checkEntry only knows the cells an account holds; a new cell is no
     // reason to refuse, and the balance check is the same without it.
     final held = account.budgets.any((b) => b.key == budget?.key);
@@ -136,6 +143,63 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           : account.label,
     );
     final error = checkEntry(view, entry);
+
+    // A day back keeps the time of day, so a retry sends the same instant.
+    DateTime day(DateTime at) => _daysAgo == 1
+        ? DateTime(at.year, at.month, at.day - 1, at.hour, at.minute, at.second)
+        : at;
+
+    // BR-47: fills the form from one line; fields it does not name stay.
+    void fill(String text) {
+      final names = [
+        for (final a in accounts)
+          () {
+            final w = view.wallets.firstWhere((w) => w.id == a.walletId);
+            final p = w.pockets.where((p) => p.key == a.pocket).firstOrNull;
+            return QuickCandidate([
+              w.institutionName,
+              w.name,
+              ?p?.name,
+            ], exponent: exponentOf(a.currency));
+          }(),
+      ];
+      final r = parseQuickEntry(
+        text,
+        accounts: names,
+        budgets: [
+          for (final b in view.budgets) QuickCandidate([b.name]),
+        ],
+        categories: [
+          for (final c in options) QuickCandidate([categoryName(l10n, c.code)]),
+        ],
+        fallbackExponent: exponentOf(account.currency),
+      );
+      final target = r.account == null ? account : accounts[r.account!];
+      final key = r.budget == null ? null : view.budgets[r.budget!].key;
+      final offered = server ? budgetsOn(view, target) : target.budgets;
+      setState(() {
+        if (r.account != null || key != null) {
+          final usable = !_income && offered.any((b) => b.key == key);
+          _picked = (
+            walletId: target.walletId,
+            pocket: target.pocket,
+            budget: usable
+                ? key
+                : r.account == null
+                ? budget?.key
+                : null,
+          );
+          _category = null;
+        }
+        if (r.category != null) _category = (id: options[r.category!].id);
+        if (r.amountMinor != null) _keys = '${r.amountMinor}';
+        if (r.note.isNotEmpty) _note.text = r.note;
+        if (server && r.daysAgo != null) {
+          _daysAgo = r.daysAgo == 1 ? 1 : null;
+        }
+        _quick.clear();
+      });
+    }
 
     final hint = _income
         ? (account.budgeted
@@ -220,7 +284,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                           to: _income ? side : null,
                           amountMinor: value,
                           currency: account.currency,
-                          occurredAt: at,
+                          occurredAt: day(at),
                           note: note,
                         ),
                         (repo, key, at) => _income
@@ -228,7 +292,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                                 accountId: accountId,
                                 amountMinor: value,
                                 idempotencyKey: key,
-                                occurredAt: at,
+                                occurredAt: day(at),
                                 note: note,
                                 categoryId: category?.id,
                               )
@@ -237,7 +301,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                                 budgetId: budget?.key,
                                 amountMinor: value,
                                 idempotencyKey: key,
-                                occurredAt: at,
+                                occurredAt: day(at),
                                 note: note,
                                 categoryId: category?.id,
                               ),
@@ -279,6 +343,22 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         ),
       ],
       children: [
+        Semantics(
+          identifier: SemanticsIds.addQuickInput,
+          child: TextField(
+            controller: _quick,
+            minLines: 1,
+            maxLines: 3,
+            textInputAction: TextInputAction.done,
+            onSubmitted: fill,
+            decoration: InputDecoration(
+              labelText: l10n.addQuick,
+              helperText: l10n.addQuickHelp,
+              helperMaxLines: 2,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         Center(
           child: ChoiceRow(
             idPrefix: SemanticsIds.addKindItem,
@@ -380,6 +460,16 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     _category = null;
                   });
                 },
+              ),
+            if (_daysAgo == 1)
+              Semantics(
+                identifier: SemanticsIds.addDayChip,
+                child: ActionChip(
+                  avatar: const Icon(Icons.close, size: 16),
+                  label: Text(l10n.addYesterday),
+                  tooltip: l10n.addDayToday,
+                  onPressed: () => setState(() => _daysAgo = null),
+                ),
               ),
             if (options.isNotEmpty)
               pick(
