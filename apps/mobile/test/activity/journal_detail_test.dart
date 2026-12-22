@@ -113,70 +113,6 @@ void main() {
     expect(byId(SemanticsIds.journalVoidButton), findsOneWidget);
   });
 
-  testWidgets('a new amount amends the same account and Budget', (
-    tester,
-  ) async {
-    final money = await _open(tester);
-
-    await tapId(tester, SemanticsIds.journalAmountButton);
-    await _fill(tester, SemanticsIds.journalAmountInput, '30000');
-    await tapId(tester, SemanticsIds.journalDialogSaveButton);
-
-    final call = money.calls.single;
-    expect(call.method, 'amend');
-    expect(call.args, {
-      'id': 'j1',
-      'income': false,
-      'accountId': 'a1',
-      'budgetId': 'e1',
-      'amountMinor': 30000,
-      'note': 'Kopi',
-    });
-    expect(byId(SemanticsIds.navActivityTab), findsOneWidget);
-  });
-
-  testWidgets('an empty or zero amount sends nothing', (tester) async {
-    final money = await _open(tester);
-
-    await tapId(tester, SemanticsIds.journalAmountButton);
-    for (final text in ['', '0']) {
-      await _fill(tester, SemanticsIds.journalAmountInput, text);
-      await tapId(tester, SemanticsIds.journalDialogSaveButton);
-      expect(byId(SemanticsIds.journalAmountInput), findsOneWidget);
-    }
-
-    expect(money.calls, isEmpty);
-  });
-
-  testWidgets('an expense from Dana Bebas amends with no Budget', (
-    tester,
-  ) async {
-    final money = await _open(
-      tester,
-      _detail('EXPENSE', [postingJson('a1', 'ff', -25000)]),
-    );
-
-    await tapId(tester, SemanticsIds.journalAmountButton);
-    await _fill(tester, SemanticsIds.journalAmountInput, '30000');
-    await tapId(tester, SemanticsIds.journalDialogSaveButton);
-
-    expect(money.calls.single.args['budgetId'], isNull);
-  });
-
-  testWidgets('an income amends as an income', (tester) async {
-    final money = await _open(
-      tester,
-      _detail('INCOME', [postingJson('a1', 'ff', 25000)]),
-    );
-
-    await tapId(tester, SemanticsIds.journalAmountButton);
-    await _fill(tester, SemanticsIds.journalAmountInput, '30000');
-    await tapId(tester, SemanticsIds.journalDialogSaveButton);
-
-    expect(money.calls.single.args['income'], isTrue);
-    expect(money.calls.single.args['budgetId'], isNull);
-  });
-
   testWidgets('the note is saved in place', (tester) async {
     final money = await _open(tester);
 
@@ -199,13 +135,11 @@ void main() {
 
     expect(find.text('Transaksi ini sudah dibatalkan.'), findsOneWidget);
     expect(byId(SemanticsIds.journalVoidButton), findsNothing);
-    expect(byId(SemanticsIds.journalAmountButton), findsNothing);
+    expect(byId(SemanticsIds.journalEditButton), findsNothing);
     expect(byId(SemanticsIds.journalNoteButton), findsNothing);
   });
 
-  testWidgets('a transfer can be voided or noted, not given a new amount', (
-    tester,
-  ) async {
+  testWidgets('a transfer can be edited, voided or noted', (tester) async {
     await _open(
       tester,
       _detail('ENVELOPE_TRANSFER', [
@@ -216,7 +150,7 @@ void main() {
 
     expect(byId(SemanticsIds.journalVoidButton), findsOneWidget);
     expect(byId(SemanticsIds.journalNoteButton), findsOneWidget);
-    expect(byId(SemanticsIds.journalAmountButton), findsNothing);
+    expect(byId(SemanticsIds.journalEditButton), findsOneWidget);
   });
 
   testWidgets('a failed load offers a retry', (tester) async {
