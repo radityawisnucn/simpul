@@ -96,6 +96,12 @@ abstract final class SemanticsIds {
   static const walletFormBalanceInput = 'walletForm.balance.input';
   static const walletFormSaveButton = 'walletForm.save.button';
   static const walletPocketButton = 'walletDetail.pocket.button';
+  // Items end in .<pocket id>.
+  static const walletPocketItem = 'walletDetail.pocket.item';
+  static const pocketBackButton = 'pocketDetail.back.button';
+  static const pocketRenameButton = 'pocketDetail.rename.button';
+  static const pocketAdjustButton = 'pocketDetail.adjust.button';
+  static const pocketArchiveButton = 'pocketDetail.archive.button';
   static const walletRenameButton = 'walletDetail.rename.button';
   static const walletAdjustButton = 'walletDetail.adjust.button';
   static const walletArchiveButton = 'walletDetail.archive.button';

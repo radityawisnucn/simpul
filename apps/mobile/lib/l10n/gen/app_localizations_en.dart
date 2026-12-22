@@ -1032,6 +1032,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Wallet and its Pockets are hidden. It must hold nothing first.';
 
   @override
+  String get pocketArchive => 'Archive Pocket';
+
+  @override
+  String get pocketArchiveTitle => 'Archive this Pocket?';
+
+  @override
+  String get pocketArchiveBody =>
+      'The Pocket is hidden. Its balance and Budgets must be zero first.';
+
+  @override
   String get walletArchiveConfirm => 'Archive';
 
   @override
