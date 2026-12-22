@@ -1370,6 +1370,12 @@ abstract class AppLocalizations {
   /// **'Data'**
   String get settingsData;
 
+  /// No description provided for @settingsExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get settingsExport;
+
   /// No description provided for @addExpense.
   ///
   /// In en, this message translates to:

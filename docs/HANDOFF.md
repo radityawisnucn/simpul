@@ -174,6 +174,16 @@ Keputusan default: D-93 (menunggu review owner). Menyentuh backend (jalur tulis 
 - Yang perlu direview owner: `sample.go` (data dan urutan kunci), pemanggilan `EntryTx` dengan `ledger.NewService(nil, ...)` (EntryTx hanya memakai transaksi pemanggil), dan jalur tes `TestSample_*`.
 - Belum: Tagihan di sampel (`recurring.Service` tidak punya varian dalam transaksi pemanggil, jadi langkah tur Tagihan dilewati), Wallet dolar (katalog tak punya bank USD, kurs perlu `fx_rates`), dan pembersihan jalur sampel dalam memori di mobile (`sampleDataProvider`, Wealth, Bills, Cards, Wallet dalam memori) yang kini tak terjangkau dari app dan hanya dipakai tes.
 
+## TKT-33: ekspor CSV (branch `tkt-33-csv-export`, 2026-12-22)
+
+Keputusan default: D-94 (menunggu review owner). Backend saja atas pilihan owner; tanpa migrasi.
+
+- `GET /export/journals.csv` (user yang sudah onboarded, termasuk demo): satu baris per posting dengan kolom jurnal diulang, termasuk pembatalan dan perubahan; tanggal dalam zona waktu user; sel teks yang diawali `=`, `+`, `-`, `@`, tab atau CR diberi apostrof; `amount_minor` tetap angka bertanda. Respons `text/csv; charset=utf-8` dengan `Content-Disposition: attachment`. Kode: `internal/export`, query `db/queries/export.sql`, handler `internal/httpapi/export.go`.
+- Dicek ke API nyata (port 8081): 401 tanpa token, 403 `ONBOARDING_REQUIRED` sebelum setup, file dengan header dan baris posting setelah setup.
+- Perlu review owner: query `export.sql` (filter `user_id` di tiap join) dan keputusan D-94 (dibangun di memori dalam satu transaksi baca saja; tanpa BOM).
+- Mobile (branch `tkt-33-mobile`, bertumpuk di PR backend): Pengaturan > Data > "Ekspor CSV" mengambil file lewat `ExportRepository` dan membukanya di lembar bagikan (`FileSharer` di `core/file_sharer.dart`). Pilihan owner: `share_plus ^13.3.1`, dicatat di ADR-0026 (ditulis dan di-commit sebelum dependency masuk; status Accepted atas pilihan owner di chat 2026-12-22). Di web desktop plugin mengunduh file; di ponsel memakai Web Share API. Hasil lembar bagikan tidak dilaporkan; gagal tampil sebagai snack bar galat umum. Baris tidak muncul untuk demo di data contoh dalam memori. Klien Dart dicek ke API nyata (nama file dan baris header benar).
+- Belum: lembar bagikan dan unduhan web belum dicoba di perangkat atau peramban sungguhan (tes memakai `FileSharer` palsu).
+
 ## TKT-22: PWA polish (branch `tkt-22-pwa-polish`, 2026-12-22)
 
 Tanpa perubahan backend atau kontrak. Hasil audit `apps/mobile/web` dan build web (`flutter build web --release --no-web-resources-cdn`, dicek di peramban pane pada 1280 dan 375 px):

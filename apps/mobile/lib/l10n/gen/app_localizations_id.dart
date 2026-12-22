@@ -715,6 +715,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsData => 'Data';
 
   @override
+  String get settingsExport => 'Ekspor CSV';
+
+  @override
   String get addExpense => 'Pengeluaran';
 
   @override

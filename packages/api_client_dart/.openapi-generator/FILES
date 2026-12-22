@@ -10,6 +10,7 @@ lib/src/api/auth_api.dart
 lib/src/api/budget_api.dart
 lib/src/api/cards_api.dart
 lib/src/api/envelopes_api.dart
+lib/src/api/export_api.dart
 lib/src/api/fx_api.dart
 lib/src/api/journals_api.dart
 lib/src/api/onboarding_api.dart

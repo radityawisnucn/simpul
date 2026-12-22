@@ -17,6 +17,7 @@ export 'package:simpul_api/src/api/auth_api.dart';
 export 'package:simpul_api/src/api/budget_api.dart';
 export 'package:simpul_api/src/api/cards_api.dart';
 export 'package:simpul_api/src/api/envelopes_api.dart';
+export 'package:simpul_api/src/api/export_api.dart';
 export 'package:simpul_api/src/api/fx_api.dart';
 export 'package:simpul_api/src/api/journals_api.dart';
 export 'package:simpul_api/src/api/onboarding_api.dart';

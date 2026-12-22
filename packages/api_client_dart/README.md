@@ -102,6 +102,7 @@ Class | Method | HTTP request | Description
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**getEnvelope**](doc/EnvelopesApi.md#getenvelope) | **GET** /envelopes/{id} | One Budget with its cells
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**listEnvelopes**](doc/EnvelopesApi.md#listenvelopes) | **GET** /envelopes | List Budgets with their totals, Free Funds first
 [*EnvelopesApi*](doc/EnvelopesApi.md) | [**updateEnvelope**](doc/EnvelopesApi.md#updateenvelope) | **PATCH** /envelopes/{id} | Update a Budget
+[*ExportApi*](doc/ExportApi.md) | [**exportJournalsCsv**](doc/ExportApi.md#exportjournalscsv) | **GET** /export/journals.csv | Export the user&#39;s journals and postings as CSV (FR-SYS-08)
 [*FxApi*](doc/FxApi.md) | [**getFxLatest**](doc/FxApi.md#getfxlatest) | **GET** /fx/latest | Latest USD to IDR reference rate
 [*JournalsApi*](doc/JournalsApi.md) | [**amendJournal**](doc/JournalsApi.md#amendjournal) | **POST** /journals/{id}/amend | Edit a journal
 [*JournalsApi*](doc/JournalsApi.md) | [**createExpense**](doc/JournalsApi.md#createexpense) | **POST** /journals/expense | Record an expense
