@@ -172,7 +172,7 @@ void main() {
       expect(
         textIn(
           SemanticsIds.homeFlowNoteText,
-          'Sebagian angka memakai kurs tersimpan terdekat.',
+          'Sebagian jumlah memakai kurs terdekat yang tersedia.',
         ),
         findsOneWidget,
       );
