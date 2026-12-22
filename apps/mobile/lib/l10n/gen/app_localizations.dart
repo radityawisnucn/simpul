@@ -1415,8 +1415,14 @@ abstract class AppLocalizations {
   /// No description provided for @addQuickHelp.
   ///
   /// In en, this message translates to:
-  /// **'Like: coffee 25k gopay yesterday. Only the first line is read.'**
+  /// **'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.'**
   String get addQuickHelp;
+
+  /// No description provided for @addQuickFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the form'**
+  String get addQuickFill;
 
   /// No description provided for @addYesterday.
   ///

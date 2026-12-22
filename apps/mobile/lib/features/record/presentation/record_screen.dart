@@ -179,17 +179,19 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       final offered = server ? budgetsOn(view, target) : target.budgets;
       setState(() {
         if (r.account != null || key != null) {
-          final usable = !_income && offered.any((b) => b.key == key);
+          bool has(String? k) => !_income && offered.any((b) => b.key == k);
+          // The Budget named, else the one chosen if the account offers it.
+          final next = has(key)
+              ? key
+              : has(budget?.key)
+              ? budget?.key
+              : null;
           _picked = (
             walletId: target.walletId,
             pocket: target.pocket,
-            budget: usable
-                ? key
-                : r.account == null
-                ? budget?.key
-                : null,
+            budget: next,
           );
-          _category = null;
+          if (next != budget?.key) _category = null;
         }
         if (r.category != null) _category = (id: options[r.category!].id);
         if (r.amountMinor != null) _keys = '${r.amountMinor}';
@@ -347,14 +349,20 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           identifier: SemanticsIds.addQuickInput,
           child: TextField(
             controller: _quick,
-            minLines: 1,
-            maxLines: 3,
             textInputAction: TextInputAction.done,
             onSubmitted: fill,
             decoration: InputDecoration(
               labelText: l10n.addQuick,
               helperText: l10n.addQuickHelp,
               helperMaxLines: 2,
+              suffixIcon: Semantics(
+                identifier: SemanticsIds.addQuickFillButton,
+                child: IconButton(
+                  icon: const Icon(Icons.keyboard_return),
+                  tooltip: l10n.addQuickFill,
+                  onPressed: () => fill(_quick.text),
+                ),
+              ),
             ),
           ),
         ),

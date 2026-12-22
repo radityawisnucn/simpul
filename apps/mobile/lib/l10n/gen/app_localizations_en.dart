@@ -771,7 +771,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addQuickHelp =>
-      'Like: coffee 25k gopay yesterday. Only the first line is read.';
+      'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.';
+
+  @override
+  String get addQuickFill => 'Fill the form';
 
   @override
   String get addYesterday => 'Yesterday';
