@@ -35,6 +35,22 @@ List<TransactionView> sessionTransactions(
             l10n.transferTitle(r.from!.account, r.to!.account),
             l10n.transferNotSpent,
           ),
+          ActivityKind.allocation => (
+            r.note ?? l10n.activityAllocation,
+            detail(r.from!),
+          ),
+          ActivityKind.adjustment => (
+            r.note ?? l10n.activityAdjustment,
+            detail((r.from ?? r.to)!),
+          ),
+          ActivityKind.openingBalance => (
+            r.note ?? l10n.activityOpening,
+            detail(r.to!),
+          ),
+          ActivityKind.reversal => (
+            l10n.activityReversal,
+            detail((r.from ?? r.to)!),
+          ),
           ActivityKind.transferCurrencies => (
             l10n.transferTitle(r.from!.account, r.to!.account),
             l10n.transferFxDetail(
@@ -43,10 +59,17 @@ List<TransactionView> sessionTransactions(
             ),
           ),
         };
+        final was = r.originalAmountMinor;
         return TransactionView(
           title: title,
-          detail: info,
-          amountMinor: r.kind == ActivityKind.expense
+          detail: [
+            info,
+            if (r.voided) l10n.activityVoided,
+            if (was != null)
+              l10n.activityWas(formatMoney(was, r.currency, l10n.localeName)),
+          ].join(' · '),
+          // One side only (expense, adjustment, a reversal of income) leaves.
+          amountMinor: r.from != null && r.to == null
               ? -r.amountMinor
               : r.amountMinor,
           daysAgo: today.difference(DateTime(at.year, at.month, at.day)).inDays,

@@ -9,6 +9,16 @@ enum ActivityKind {
   /// Between a USD and an IDR account: [ActivityRecord.amountMinor] leaves,
   /// [ActivityRecord.amountInMinor] arrives.
   transferCurrencies,
+
+  /// Dana Bebas into the Budgets of one Wallet.
+  allocation,
+
+  /// A balance correction; one side only, which says the sign.
+  adjustment,
+  openingBalance,
+
+  /// The mirror of a voided journal; its sides are the original's, flipped.
+  reversal,
 }
 
 /// One side of a recorded move: where, and the names it had then. A null
@@ -34,6 +44,8 @@ class ActivityRecord {
     required this.occurredAt,
     this.note,
     this.journalId,
+    this.voided = false,
+    this.originalAmountMinor,
   });
 
   final ActivityKind kind;
@@ -50,4 +62,10 @@ class ActivityRecord {
 
   /// The server's journal; null for a move kept only in memory.
   final String? journalId;
+
+  /// The journal was voided; its [ActivityKind.reversal] is a row of its own.
+  final bool voided;
+
+  /// The first amount of an amended journal, in [currency].
+  final int? originalAmountMinor;
 }

@@ -161,12 +161,11 @@ BudgetView _budget(Envelope e, int balanceMinor, bool first) {
 /// The journals of `GET /journals` (newest first) as activity rows, oldest
 /// first, which is what `sessionTransactions` expects.
 ///
-/// A voided journal, a REVERSAL, and every type but income, expense and the
-/// two transfers are left out; so is a journal on an account [view] does
-/// not hold (archived). A Budget [view] no longer has keeps the row with
-/// the account only.
-// shortcut: ALLOCATION, ADJUSTMENT and corrections are not rows yet, add
-// them with the correction and allocation screens.
+/// Every type is a row, so the running balance of an account adds up from
+/// one row to the next; a voided journal stays, marked, next to its
+/// REVERSAL. Only a journal on an account [view] does not hold (archived)
+/// is left out. A Budget [view] no longer has keeps the row with the
+/// account only.
 List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
   final accounts = <String, ({Place place, String label, bool budgeted})>{
     for (final w in view.wallets)
@@ -211,32 +210,45 @@ List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
       JournalListItemTypeEnum.ENVELOPE_TRANSFER => ActivityKind.transferBudgets,
       JournalListItemTypeEnum.ACCOUNT_TRANSFER => ActivityKind.transferAccounts,
       JournalListItemTypeEnum.FX_TRANSFER => ActivityKind.transferCurrencies,
-      _ => null,
+      JournalListItemTypeEnum.ALLOCATION => ActivityKind.allocation,
+      JournalListItemTypeEnum.ADJUSTMENT => ActivityKind.adjustment,
+      JournalListItemTypeEnum.OPENING_BALANCE => ActivityKind.openingBalance,
+      _ => ActivityKind.reversal,
     };
-    if (kind == null || j.reversedAt != null) continue;
     final out = j.postings.where((p) => p.amountMinor < 0).firstOrNull;
     final into = j.postings.where((p) => p.amountMinor > 0).firstOrNull;
-    final from = kind == ActivityKind.income ? null : side(out);
-    final to = kind == ActivityKind.expense ? null : side(into);
-    // Each side the kind needs must be one the view holds.
-    if ((kind != ActivityKind.income && from == null) ||
-        (kind != ActivityKind.expense && to == null)) {
+    final from = side(out);
+    final to = side(into);
+    // Each side the journal has must be one the view holds; the sides the
+    // simple kinds need are the ones they always post.
+    if ((out != null && from == null) || (into != null && to == null)) {
       continue;
     }
     final exchange = kind == ActivityKind.transferCurrencies;
-    final posting = kind == ActivityKind.expense || exchange ? out! : into!;
+    final posting =
+        (kind == ActivityKind.expense || exchange ? out : into) ?? out ?? into;
+    if (posting == null) continue;
     records.add(
       ActivityRecord(
         kind: kind,
         from: from,
         to: to,
-        amountMinor: posting.amountMinor.abs(),
+        amountMinor: kind == ActivityKind.allocation
+            ? j.postings.fold(
+                0,
+                (s, p) => p.amountMinor > 0 ? s + p.amountMinor : s,
+              )
+            : posting.amountMinor.abs(),
         currency: posting.currency.name,
         amountInMinor: exchange ? into!.amountMinor : null,
         currencyIn: exchange ? into!.currency.name : null,
         occurredAt: j.occurredAt,
         note: j.note,
         journalId: j.id,
+        voided: j.reversedAt != null,
+        originalAmountMinor: j.originalCurrency == posting.currency.name
+            ? j.originalAmountMinor
+            : null,
       ),
     );
   }

@@ -462,21 +462,6 @@ void main() {
       expect(r.to!.account, 'Wise · Dolar');
     });
 
-    test('a voided FX transfer is left out', () {
-      expect(
-        activityOf(
-          _journals([
-            journalItemJson('j1', 'FX_TRANSFER', [
-              postingJson('a1', 'ff', -81250),
-              postingJson('usd1', null, 500, 'USD'),
-            ], reversedAt: '2026-12-15T11:00:00Z'),
-          ]),
-          fxServerView,
-        ),
-        isEmpty,
-      );
-    });
-
     test('a tracking account has no Budget side', () {
       final [r] = of([
         journalItemJson('j1', 'EXPENSE', [postingJson('t1', null, -1000)]),
@@ -486,16 +471,110 @@ void main() {
       expect(r.from!.account, 'Tunai · Dompet');
     });
 
-    test('voided journals, reversals and other types are skipped', () {
+    test('an allocation moves Dana Bebas into the Budgets of its lines', () {
+      final [r] = of([
+        journalItemJson('j1', 'ALLOCATION', [
+          postingJson('a1', 'ff', -30000),
+          postingJson('a1', 'e1', 20000),
+          postingJson('a1', 'e2', 10000),
+        ]),
+      ]);
+
+      expect(r.kind, ActivityKind.allocation);
+      expect(r.amountMinor, 30000);
+      expect(r.from!.budget, isNull);
+      expect(r.to!.budget, 'Makan');
+    });
+
+    test('an adjustment keeps its sign', () {
+      final [down, up] = of(
+        [
+          journalItemJson('j1', 'ADJUSTMENT', [postingJson('a1', 'ff', -5000)]),
+          journalItemJson('j2', 'ADJUSTMENT', [postingJson('a1', 'ff', 7000)]),
+        ].reversed.toList(),
+      );
+
+      expect(down.kind, ActivityKind.adjustment);
+      expect(
+        (down.amountMinor, down.from != null, down.to),
+        (5000, true, null),
+      );
+      expect(up.kind, ActivityKind.adjustment);
+      expect((up.amountMinor, up.from, up.to != null), (7000, null, true));
+    });
+
+    test('an opening balance lands in the account', () {
+      final [r] = of([
+        journalItemJson('j1', 'OPENING_BALANCE', [
+          postingJson('p1', 'ff', 1000000),
+        ]),
+      ]);
+
+      expect(r.kind, ActivityKind.openingBalance);
+      expect(r.amountMinor, 1000000);
+      expect(r.to!.account, 'BCA · Harian');
+    });
+
+    test('a reversal mirrors the postings of the journal it voids', () {
+      final [r] = of([
+        journalItemJson('j2', 'REVERSAL', [
+          postingJson('a1', 'e1', 25000),
+        ], reversalOf: 'j1'),
+      ]);
+
+      expect(r.kind, ActivityKind.reversal);
+      expect(r.amountMinor, 25000);
+      expect(r.from, isNull);
+      expect(r.to!.budget, 'Makan');
+    });
+
+    test('a voided journal stays, marked', () {
+      final [r] = of([
+        journalItemJson('j1', 'EXPENSE', [
+          postingJson('a1', 'e1', -100),
+        ], reversedAt: '2026-12-15T11:00:00Z'),
+      ]);
+
+      expect(r.kind, ActivityKind.expense);
+      expect(r.voided, isTrue);
+    });
+
+    test('the newest journal of an amend chain carries the first amount', () {
+      final [r] = of([
+        journalItemJson('j3', 'EXPENSE', [
+          postingJson('a1', 'e1', -30000),
+        ], originalAmountMinor: 25000),
+      ]);
+
+      expect((r.amountMinor, r.originalAmountMinor), (30000, 25000));
+    });
+
+    test('every journal type is a row, none is left out', () {
       expect(
         of([
-          journalItemJson('j1', 'EXPENSE', [
+          journalItemJson('j1', 'INCOME', [postingJson('p1', 'ff', 100)]),
+          journalItemJson('j2', 'EXPENSE', [postingJson('a1', 'e1', -100)]),
+          journalItemJson('j3', 'ENVELOPE_TRANSFER', [
             postingJson('a1', 'e1', -100),
-          ], reversedAt: '2026-12-15T11:00:00Z'),
-          journalItemJson('j2', 'REVERSAL', [postingJson('a1', 'e1', 100)]),
-          journalItemJson('j3', 'ALLOCATION', [postingJson('a1', 'e1', 100)]),
+            postingJson('a1', 'ff', 100),
+          ]),
+          journalItemJson('j4', 'ALLOCATION', [
+            postingJson('a1', 'ff', -100),
+            postingJson('a1', 'e1', 100),
+          ]),
+          journalItemJson('j5', 'ACCOUNT_TRANSFER', [
+            postingJson('a1', 'ff', -100),
+            postingJson('p1', 'ff', 100),
+          ]),
+          journalItemJson('j6', 'ADJUSTMENT', [postingJson('a1', 'ff', -100)]),
+          journalItemJson('j7', 'OPENING_BALANCE', [
+            postingJson('a1', 'ff', 100),
+          ]),
+          journalItemJson('j8', 'REVERSAL', [
+            postingJson('a1', 'e1', 100),
+          ], reversalOf: 'j2'),
         ]),
-        isEmpty,
+        hasLength(8),
       );
     });
 
