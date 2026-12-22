@@ -77,6 +77,9 @@ List<TransactionView> sessionTransactions(
           transfer: r.from != null && r.to != null,
           budget: r.from?.place.budget ?? r.to?.place.budget,
           journalId: r.journalId,
+          counts:
+              !r.voided &&
+              (r.kind == ActivityKind.income || r.kind == ActivityKind.expense),
         );
       }(),
   ];

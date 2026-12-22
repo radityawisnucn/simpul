@@ -116,10 +116,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 ),
                 Text(
                   signedMoney(
-                    // Transfers move money, they do not add or take any.
+                    // Transfers move money, they do not add or take any;
+                    // nor do corrections and what was voided.
                     days[day]!
                         .where(
-                          (t) => !t.transfer && t.currency == view.currency,
+                          (t) =>
+                              t.counts &&
+                              !t.transfer &&
+                              t.currency == view.currency,
                         )
                         .fold(0, (sum, t) => sum + t.amountMinor),
                     view.currency,

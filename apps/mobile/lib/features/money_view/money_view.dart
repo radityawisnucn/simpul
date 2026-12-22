@@ -142,7 +142,11 @@ class TransactionView {
     this.budget,
     this.balanceMinor,
     this.journalId,
+    this.counts = true,
   });
+
+  /// Whether a day total adds it up: live income and spending only.
+  final bool counts;
 
   /// The balance of the account after it, in an account's history only.
   final int? balanceMinor;
@@ -160,6 +164,7 @@ class TransactionView {
     budget: budget,
     balanceMinor: balance,
     journalId: journalId,
+    counts: counts,
   );
 
   /// The key of the Budget it came out of or went into.
