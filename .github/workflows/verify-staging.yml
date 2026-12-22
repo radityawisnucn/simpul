@@ -1,0 +1,56 @@
+name: verify-staging
+
+# Marks one build as verified on staging. Only such a build can become :prod (api.yml, job promote). Manual on purpose:
+# the health check reports no version, so a person first confirms on the host which build is running:
+#   docker pull ghcr.io/radityawisnucn/simpul-api:sha-<commit>
+#   docker image inspect -f '{{.Id}}' ghcr.io/radityawisnucn/simpul-api:sha-<commit>
+#   docker inspect -f '{{.Image}}' "$(infra/deploy/compose.sh staging ps -q api)"
+# The same id twice means staging runs that commit. Then run this with the full commit sha.
+# Environment `staging-verify`: add required reviewers in the repository settings where the GitHub plan offers it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit sha of the build running on staging
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/radityawisnucn/simpul-api
+  SHA: ${{ inputs.sha }}
+
+jobs:
+  smoke:
+    if: vars.STAGING_API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: check the sha
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::give the full 40-character commit sha"; exit 1; }
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - name: smoke test (health, demo, onboarding, one expense)
+        env:
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+        run: scripts/staging/smoke.sh "$STAGING_API_URL"
+
+  mark:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: staging-verify
+    permissions:
+      packages: write
+    steps:
+      - name: tag the image verified-<commit>
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create --prefer-index=false -t "$IMAGE:verified-$SHA" "$IMAGE:sha-$SHA"
