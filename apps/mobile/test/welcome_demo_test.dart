@@ -11,11 +11,17 @@ Future<void> _pump(WidgetTester tester, AuthRepository repo) =>
     pumpApp(tester, repo);
 
 /// The test surface is short and wide, so the button can start below the fold.
-Future<void> _tapDemo(WidgetTester tester) async {
+Future<void> _openSheet(WidgetTester tester) async {
   final button = find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton);
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapDemo(WidgetTester tester) async {
+  await _openSheet(tester);
+  await tester.tap(byId(SemanticsIds.welcomeDemoContinueButton));
   await tester.pumpAndSettle();
 }
 
@@ -89,5 +95,27 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsNothing);
+  });
+
+  testWidgets('a sheet explains the demo before it starts', (tester) async {
+    final repo = FakeAuthRepository(() async => fakeSession());
+    await _pump(tester, repo);
+    await _openSheet(tester);
+
+    expect(find.text('Disimpan di server Simpul.'), findsOneWidget);
+    expect(find.text('Dihapus otomatis setelah 24 jam.'), findsOneWidget);
+    expect(find.text('Tidak bisa dijadikan akun permanen.'), findsOneWidget);
+    expect(repo.demoCalls, 0);
+  });
+
+  testWidgets('Cancel closes the sheet and starts nothing', (tester) async {
+    final repo = FakeAuthRepository(() async => fakeSession());
+    await _pump(tester, repo);
+    await _openSheet(tester);
+    await tester.tap(byId(SemanticsIds.welcomeDemoCancelButton));
+    await tester.pumpAndSettle();
+
+    expect(byId(SemanticsIds.welcomeDemoContinueButton), findsNothing);
+    expect(repo.demoCalls, 0);
   });
 }

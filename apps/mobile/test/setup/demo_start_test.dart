@@ -4,17 +4,21 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/setup/data/onboarding_repository.dart';
+import 'package:simpul/features/tour/data/tour_store.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_money_repository.dart';
 import '../support/fake_onboarding_repository.dart';
+import '../support/fake_tour_store.dart';
 import '../support/pump_app.dart';
 
 Future<FakeAuthRepository> _demo(
   WidgetTester tester, {
   FakeOnboardingRepository? onboarding,
   FakeMoneyRepository? money,
+  FakeTourStore? tour,
 }) async {
   final repo = FakeAuthRepository()
     ..restored = fakeSession(
@@ -30,6 +34,7 @@ Future<FakeAuthRepository> _demo(
       onboardingRepositoryProvider.overrideWithValue(
         onboarding ?? FakeOnboardingRepository(),
       ),
+      if (tour != null) tourStoreProvider.overrideWithValue(tour),
     ],
   );
   return repo;
@@ -66,6 +71,20 @@ void main() {
     expect(money.loads, greaterThan(0));
     expect(byId(SemanticsIds.homeTotalText), findsOneWidget);
     expect(find.text('Data contoh'), findsNothing);
+  });
+
+  testWidgets('the tour starts once a demo user has taken the sample', (
+    tester,
+  ) async {
+    await _demo(
+      tester,
+      money: FakeMoneyRepository(sampleMoneyView),
+      tour: FakeTourStore(),
+    );
+    expect(find.textContaining('LANGKAH 1 DARI'), findsNothing);
+
+    await _tap(tester, SemanticsIds.demoStartNextButton);
+    expect(find.textContaining('LANGKAH 1 DARI'), findsOneWidget);
   });
 
   testWidgets('a failed seed says so and the retry sends the same key', (

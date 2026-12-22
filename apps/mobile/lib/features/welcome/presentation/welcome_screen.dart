@@ -9,6 +9,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
+import 'demo_notice_sheet.dart';
 import 'intro_art.dart';
 import 'knot_art.dart';
 import 'welcome_controller.dart';
@@ -313,9 +314,14 @@ class _Actions extends ConsumerWidget {
             child: TextButton(
               onPressed: state.isLoading
                   ? null
-                  : () => ref
-                        .read(welcomeControllerProvider.notifier)
-                        .startDemo(),
+                  : () async {
+                      final controller = ref.read(
+                        welcomeControllerProvider.notifier,
+                      );
+                      if (await showDemoNoticeSheet(context)) {
+                        controller.startDemo();
+                      }
+                    },
               child: Text(l10n.welcomeTryDemo),
             ),
           ),

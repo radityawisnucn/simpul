@@ -26,6 +26,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many demo starts from this network. Try again in a while.';
 
   @override
+  String get demoSheetStored => 'Stored on the Simpul server.';
+
+  @override
+  String get demoSheetDeleted => 'Deleted automatically after 24 hours.';
+
+  @override
+  String get demoSheetPermanent => 'Cannot be turned into a permanent account.';
+
+  @override
   String get errorRateLimited => 'Too many attempts. Try again in a moment.';
 
   @override

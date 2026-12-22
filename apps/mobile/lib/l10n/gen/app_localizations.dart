@@ -128,6 +128,24 @@ abstract class AppLocalizations {
   /// **'Too many demo starts from this network. Try again in a while.'**
   String get demoRateLimited;
 
+  /// No description provided for @demoSheetStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored on the Simpul server.'**
+  String get demoSheetStored;
+
+  /// No description provided for @demoSheetDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted automatically after 24 hours.'**
+  String get demoSheetDeleted;
+
+  /// No description provided for @demoSheetPermanent.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be turned into a permanent account.'**
+  String get demoSheetPermanent;
+
   /// No description provided for @errorRateLimited.
   ///
   /// In en, this message translates to:

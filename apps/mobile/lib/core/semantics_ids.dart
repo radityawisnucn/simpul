@@ -5,6 +5,8 @@ abstract final class SemanticsIds {
   static const welcomeLoginButton = 'welcome.login.button';
   static const welcomeRegisterButton = 'welcome.register.button';
   static const welcomeErrorText = 'welcome.error.text';
+  static const welcomeDemoContinueButton = 'welcome.demo.continue.button';
+  static const welcomeDemoCancelButton = 'welcome.demo.cancel.button';
   static const welcomeNoticeText = 'welcome.notice.text';
   // Items end in .<slide index>.
   static const welcomeDotButton = 'welcome.dot.button';
