@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/auth/presentation/session_controller.dart';
+import 'package:simpul/features/cards/data/cards_cache.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import 'support/fake_auth_repository.dart';
+import 'support/fake_cards_cache.dart';
 
 Me _me() => fakeMe();
 
@@ -69,9 +71,12 @@ class _FakeRepo implements AuthRepository {
       throw UnimplementedError();
 }
 
-ProviderContainer _container(_FakeRepo repo) {
+ProviderContainer _container(_FakeRepo repo, [FakeCardsCache? cards]) {
   final c = ProviderContainer(
-    overrides: [authRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      authRepositoryProvider.overrideWithValue(repo),
+      cardsCacheProvider.overrideWithValue(cards ?? FakeCardsCache()),
+    ],
   );
   addTearDown(c.dispose);
   return c;
@@ -152,4 +157,34 @@ void main() {
 
     expect(c.read(sessionControllerProvider).value, isNull);
   });
+
+  test('logout and account deletion wipe the card copy', () async {
+    final cards = FakeCardsCache(userId: 'u1', cards: const []);
+    final c = _container(_FakeRepo(), cards);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+    await controller.logout();
+    expect(cards.cleared, 1);
+
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+    controller.accountDeleted();
+    expect(cards.cleared, 2);
+  });
+
+  test('a card store that fails does not stop the sign-out', () async {
+    final cards = _FailingClear();
+    final c = _container(_FakeRepo(), cards);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+    await controller.logout();
+
+    expect(c.read(sessionControllerProvider).value, isNull);
+  });
+}
+
+class _FailingClear extends FakeCardsCache {
+  @override
+  Future<void> clear() async => throw StateError('idb');
 }

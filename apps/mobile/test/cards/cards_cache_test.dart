@@ -15,7 +15,53 @@ const _card = MemberCard(
   sortOrder: 4,
 );
 
+class _MemoryBlob implements CardsBlobStore {
+  String? raw;
+
+  @override
+  Future<String?> read() async => raw;
+
+  @override
+  Future<void> write(String json) async => raw = json;
+
+  @override
+  Future<void> clear() async => raw = null;
+}
+
 void main() {
+  group('StoredCardsCache over a blob store', () {
+    late _MemoryBlob blob;
+    late StoredCardsCache cache;
+
+    setUp(() {
+      blob = _MemoryBlob();
+      cache = StoredCardsCache(blob);
+    });
+
+    test('the copy comes back for the same user only', () async {
+      await cache.write('u1', [_card]);
+
+      final copy = (await cache.read('u1'))!;
+      expect(copy.single.number, '880122764821');
+      expect(copy.single.format, CodeFormat.ean13);
+      expect(await cache.read('u2'), isNull);
+    });
+
+    test('a copy that cannot be read is no copy', () async {
+      blob.raw = '{not json';
+      expect(await cache.read('u1'), isNull);
+      blob.raw = '{"userId":"u1","cards":[{"id":1}]}';
+      expect(await cache.read('u1'), isNull);
+    });
+
+    test('clear empties the store', () async {
+      await cache.write('u1', [_card]);
+      await cache.clear();
+      expect(blob.raw, isNull);
+      expect(await cache.read('u1'), isNull);
+    });
+  });
+
   late Map<String, String> stored;
 
   setUp(() {
