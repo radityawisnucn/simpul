@@ -100,8 +100,12 @@ MoneyView moneyViewOf({
     convertedTotalMinor: accounts.grandTotal?.amountMinor,
     foreignExcludedCount: summary?.excludedJournalCount ?? 0,
     approximated: summary?.approximated ?? false,
+    periodStart: summary == null ? null : _day(summary.period.start),
+    periodEnd: summary == null ? null : _day(summary.period.end),
   );
 }
+
+DateTime _day(Date d) => DateTime(d.year, d.month, d.day);
 
 /// One row per Budget: its cells summed (BR-26). Only the first cell carries
 /// the limit, so the sum holds it once.

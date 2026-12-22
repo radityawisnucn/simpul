@@ -206,6 +206,8 @@
   "manageWallets": "Manage wallets",
   "spent": "Spent",
   "incomeThisMonth": "Money in this month",
+  "homePeriod": "Period {start} – {end}",
+  "@homePeriod": {"placeholders": {"start": {"type": "String"}, "end": {"type": "String"}}},
   "ofIncome": "of income",
   "ofPlan": "of plan",
   "percent": "{value}%",

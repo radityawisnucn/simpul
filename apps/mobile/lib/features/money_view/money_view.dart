@@ -190,6 +190,8 @@ class MoneyView {
     this.convertedTotalMinor,
     this.foreignExcludedCount = 0,
     this.approximated = false,
+    this.periodStart,
+    this.periodEnd,
     this.transactions = const [],
     this.activity = const [],
     this.sample = false,
@@ -229,6 +231,11 @@ class MoneyView {
   /// whether they used the nearest rate instead of the day's.
   final int foreignExcludedCount;
   final bool approximated;
+
+  /// The income period behind [spentMinor] and [incomeMinor], both days
+  /// included; null in the sample and a draft.
+  final DateTime? periodStart;
+  final DateTime? periodEnd;
   final List<TransactionView> transactions;
 
   /// The server's newest journals, oldest first; the sample and a draft keep
@@ -270,6 +277,8 @@ class MoneyView {
     int? freeFundsMinor,
     int? spentMinor,
     int? incomeMinor,
+    DateTime? periodStart,
+    DateTime? periodEnd,
     bool dropSafePerDay = false,
     List<TransactionView>? transactions,
     List<ActivityRecord>? activity,
@@ -287,6 +296,8 @@ class MoneyView {
     convertedTotalMinor: convertedTotalMinor,
     foreignExcludedCount: foreignExcludedCount,
     approximated: approximated,
+    periodStart: periodStart ?? this.periodStart,
+    periodEnd: periodEnd ?? this.periodEnd,
     transactions: transactions ?? this.transactions,
     activity: activity ?? this.activity,
     sample: sample,

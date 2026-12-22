@@ -147,6 +147,8 @@ void main() {
     expect(view.safePerDayMinor, 118000);
     expect(view.spentMinor, 5230000);
     expect(view.incomeMinor, 8500000);
+    expect(view.periodStart, DateTime(2026, 12, 1));
+    expect(view.periodEnd, DateTime(2026, 12, 31));
     expect(view.plannedIncomeMinor, 10000000);
   });
 

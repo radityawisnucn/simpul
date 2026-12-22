@@ -57,6 +57,7 @@ abstract final class SemanticsIds {
   static const homeRateStaleText = 'home.rateStale.text';
   static const homeTotalNoteText = 'home.totalNote.text';
   static const homeFlowNoteText = 'home.flowNote.text';
+  static const homePeriodText = 'home.period.text';
   static const homeSwitchCardButton = 'home.switchCard.button';
   static const homeActiveCardButton = 'home.activeCard.button';
   // Items end in .<wallet id> or .total.

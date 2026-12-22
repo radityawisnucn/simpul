@@ -176,6 +176,7 @@
   "manageWallets": "Kelola wallet",
   "spent": "Terpakai",
   "incomeThisMonth": "Masuk bulan ini",
+  "homePeriod": "Periode {start} – {end}",
   "ofIncome": "dari pemasukan",
   "ofPlan": "dari rencana",
   "percent": "{value}%",

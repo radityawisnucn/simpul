@@ -595,6 +595,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get incomeThisMonth => 'Masuk bulan ini';
 
   @override
+  String homePeriod(String start, String end) {
+    return 'Periode $start – $end';
+  }
+
+  @override
   String get ofIncome => 'dari pemasukan';
 
   @override

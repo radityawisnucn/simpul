@@ -626,6 +626,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get incomeThisMonth => 'Money in this month';
 
   @override
+  String homePeriod(String start, String end) {
+    return 'Period $start – $end';
+  }
+
+  @override
   String get ofIncome => 'of income';
 
   @override

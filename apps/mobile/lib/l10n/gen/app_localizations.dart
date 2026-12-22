@@ -1154,6 +1154,12 @@ abstract class AppLocalizations {
   /// **'Money in this month'**
   String get incomeThisMonth;
 
+  /// No description provided for @homePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {start} – {end}'**
+  String homePeriod(String start, String end);
+
   /// No description provided for @ofIncome.
   ///
   /// In en, this message translates to:
