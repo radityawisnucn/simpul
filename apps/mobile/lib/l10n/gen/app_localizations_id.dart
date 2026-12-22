@@ -735,6 +735,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get addNote => 'Catatan';
 
   @override
+  String get addQuick => 'Tulis cepat';
+
+  @override
+  String get addQuickHelp =>
+      'Contoh: kopi 25k gopay kemarin. Hanya baris pertama yang dibaca.';
+
+  @override
+  String get addYesterday => 'Kemarin';
+
+  @override
+  String get addDayToday => 'Kembali ke hari ini';
+
+  @override
   String addBudgetLeft(String budget, String account, String amount) {
     return 'Sisa $budget di $account $amount';
   }
