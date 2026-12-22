@@ -17,7 +17,7 @@ class DeleteAccountController extends Notifier<AsyncValue<void>> {
       await ref
           .read(authRepositoryProvider)
           .deleteAccount(password: password, googleIdToken: googleIdToken);
-      ref.read(sessionControllerProvider.notifier).accountDeleted();
+      await ref.read(sessionControllerProvider.notifier).accountDeleted();
     });
     if (ref.mounted) state = result;
   }

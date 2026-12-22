@@ -40,22 +40,26 @@ class SessionController extends AsyncNotifier<Me?> {
   }
 
   /// The repository already cleared the tokens; the server has no session.
-  void accountDeleted() {
-    _wipeCards();
+  Future<void> accountDeleted() async {
+    await _wipeCards();
     state = const AsyncData(null);
   }
 
   /// Card numbers on the device go with the session.
-  void _wipeCards() {
+  Future<void> _wipeCards() async {
     // The copy is a courtesy: a store that fails must not stop a sign-out.
-    ref.read(cardsCacheProvider).clear().catchError((_) {});
+    try {
+      await ref.read(cardsCacheProvider).clear();
+    } on Object {
+      // Nothing more to do: the next user never reads this copy (userId).
+    }
   }
 
   Future<void> logout() async {
     try {
       await ref.read(authRepositoryProvider).logout();
     } finally {
-      _wipeCards();
+      await _wipeCards();
       state = const AsyncData(null);
     }
   }

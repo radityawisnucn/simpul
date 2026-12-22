@@ -83,6 +83,7 @@ ProviderContainer _container(_FakeRepo repo, [FakeCardsCache? cards]) {
 }
 
 void main() {
+  _sessionWaitsForTheWipe();
   test('build restores the session and is signed out without one', () async {
     final repo = _FakeRepo();
     final c = _container(repo);
@@ -168,7 +169,7 @@ void main() {
     expect(cards.cleared, 1);
 
     await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
-    controller.accountDeleted();
+    await controller.accountDeleted();
     expect(cards.cleared, 2);
   });
 
@@ -187,4 +188,34 @@ void main() {
 class _FailingClear extends FakeCardsCache {
   @override
   Future<void> clear() async => throw StateError('idb');
+}
+
+class _GatedClear extends FakeCardsCache {
+  final gate = Completer<void>();
+
+  @override
+  Future<void> clear() => gate.future;
+}
+
+void _sessionWaitsForTheWipe() {
+  test('logout and account deletion wait for the card wipe', () async {
+    for (final deleteAccount in [false, true]) {
+      final cards = _GatedClear();
+      final c = _container(_FakeRepo(), cards);
+      final controller = c.read(sessionControllerProvider.notifier);
+      await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+      var finished = false;
+      (deleteAccount ? controller.accountDeleted() : controller.logout()).then(
+        (_) => finished = true,
+      );
+      await pumpEventQueue();
+      expect(finished, isFalse, reason: 'deleteAccount=$deleteAccount');
+
+      cards.gate.complete();
+      await pumpEventQueue();
+      expect(finished, isTrue);
+      expect(c.read(sessionControllerProvider).value, isNull);
+    }
+  });
 }
