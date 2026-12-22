@@ -4,9 +4,9 @@ One host runs two compose projects, `simpul-staging` and `simpul-prod` (ADR-0009
 
 ## The order
 
-1. The api workflow on `main` publishes `ghcr.io/radityawisnucn/simpul-api:staging`. Nothing can be deployed before that.
+1. Set the repository variable `PUBLISH_IMAGE=true`. The next push to `main` that touches the api or infra publishes `ghcr.io/radityawisnucn/simpul-api:staging` and `:sha-<commit>`. Nothing can be deployed before that.
 2. Set up the host and **staging** (below).
-3. Get an image marked as verified on staging: the `staging-smoke` job does it on each push to `main` once the repository variable `STAGING_API_URL` is set. For an image that was pushed before that, use the manual verify step of the `api` workflow.
+3. Verify the build on staging. Set the variable `STAGING_API_URL` (`https://api-staging.simpul.my.id/api/v1`). Check on the host which build runs (the commands are at the top of `.github/workflows/verify-staging.yml`), then run the `verify-staging` workflow with that full commit sha. It tags the image `verified-<commit>`.
 4. Push a `v*` tag. It retags the verified image as `:prod`; `:prod` does not exist before that.
 5. Set up **production** (below).
 
