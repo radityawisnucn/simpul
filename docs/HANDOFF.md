@@ -184,6 +184,22 @@ Keputusan default: D-94 (menunggu review owner). Backend saja atas pilihan owner
 - Mobile (branch `tkt-33-mobile`, bertumpuk di PR backend): Pengaturan > Data > "Ekspor CSV" mengambil file lewat `ExportRepository` dan membukanya di lembar bagikan (`FileSharer` di `core/file_sharer.dart`). Pilihan owner: `share_plus ^13.3.1`, dicatat di ADR-0026 (ditulis dan di-commit sebelum dependency masuk; status Accepted atas pilihan owner di chat 2026-12-22). Di web desktop plugin mengunduh file; di ponsel memakai Web Share API. Hasil lembar bagikan tidak dilaporkan; gagal tampil sebagai snack bar galat umum. Baris tidak muncul untuk demo di data contoh dalam memori. Klien Dart dicek ke API nyata (nama file dan baris header benar).
 - Belum: lembar bagikan dan unduhan web belum dicoba di perangkat atau peramban sungguhan (tes memakai `FileSharer` palsu).
 
+## TKT-22: PWA polish (branch `tkt-22-pwa-polish`, 2026-12-22)
+
+Tanpa perubahan backend atau kontrak. Hasil audit `apps/mobile/web` dan build web (`flutter build web --release --no-web-resources-cdn`, dicek di peramban pane pada 1280 dan 375 px):
+
+| # | Item | Status | Ukuran |
+| --- | --- | --- | --- |
+| 1 | Manifest dan `index.html`: nama "Simpul", deskripsi, warna Amethyst (latar `#4A20D8` seperti penutup boot, tema `#F6F6F8`), `lang`, `id`, `scope`, kategori, `apple-mobile-web-app-capable` | **Selesai.** Tes `test/web/manifest_test.dart` | S |
+| 2 | Bingkai ponsel di atas 600 px (spec 12.1) untuk seluruh app, termasuk bilah tab, sheet dan dialog; latar netral di sekelilingnya; app mengukur kolomnya, bukan jendela | **Selesai.** `core/design/phone_frame.dart`, dipasang di `MaterialApp.builder`; tes `test/design/phone_frame_test.dart`; dicek di peramban (kolom 430 px di tengah, 375 px penuh) | S |
+| 3 | Lapisan kemampuan (`PlatformCapabilities`), petunjuk kecerahan di kartu untuk PWA | Sudah ada sejak TKT-21; tidak dikerjakan ulang | - |
+| 4 | Prompt "Versi baru tersedia" dan cache | **Selesai (ADR-0027, diterima owner 2026-12-22).** Flutter 3.41 tidak lagi membuat service worker sungguhan (`flutter_service_worker.js` hanya stub yang mencabut dirinya), jadi `web/boot.js` memeriksa `version.json` (`no-store`) saat tab terlihat lagi dan tiap 30 menit, lalu menampilkan bar "Versi baru tersedia. Muat ulang" bila isinya berubah; `web/_headers` melarang cache untuk `/`, `/index.html` dan `/version.json`. Tes: `test/web/update_prompt_test.dart` (menjalankan `boot.js` di node; dilewati bila node tak ada). Dicek di peramban dengan build web nyata. **TKT-02D: pipeline deploy wajib memakai `flutter build web --build-number=<jumlah commit>`**, kalau tidak prompt tidak pernah muncul. Tanpa mulai offline untuk PWA | M |
+| 5 | Ikon | **Menunggu logo owner** (butir 6 "Belum selesai"). Ikon PWA masih ikon Flutter bawaan; jangan dibuat sendiri | S |
+| 6 | Lewat iOS Safari | Belum: perlu perangkat atau simulator iOS. Meta iOS sudah ditambah (butir 1); status bar `black` dan `apple-touch-icon` 192 px (iOS ingin 180) menunggu ikon baru | S |
+
+Catatan: `flutter test` kini memakai kolom 430 px untuk layar lebih dari 600 px (tampilan uji bawaan 800 px); 805 tes tetap lulus. Seluruh hal di tabel yang belum selesai adalah keputusan atau bahan dari owner, bukan pekerjaan yang tertunda di kode.
+
+
 ## Tiket berikutnya (spec 16, `docs/spec/16-delivery-plan-tickets-risks.md`)
 
 | Tiket | Isi | Ukuran |
