@@ -18,7 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: api-${{ github.ref }}
+  # Releases share one group, so they never promote or deploy side by side; main and each PR have their own.
+  group: ${{ github.ref_type == 'tag' && 'release' || format('api-{0}', github.ref) }}
   # On main the runs queue, so :staging cannot move while the run before is still smoke-testing it.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -168,21 +169,22 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Never rebuilds. The newest verified commit at or before the tag counts, as long as apps/api (the whole image
-      # build context) has not changed since; a tag on a docs or mobile commit has no image of its own.
+      - name: the tag is the newest release and on main
+        run: scripts/release-guard.sh "$GITHUB_REF_NAME"
+      # Never rebuilds. A commit counts if it was verified and its apps/api (the whole image build context) is the same
+      # as the tag's; a tag on a docs or mobile commit has no image of its own.
       - name: retag the image verified on staging as :prod
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for commit in $(git rev-list -n 100 "$GITHUB_SHA"); do
+          for commit in $(git rev-list "$GITHUB_SHA"); do
+            git diff --quiet "$commit" "$GITHUB_SHA" -- apps/api || continue
             docker buildx imagetools inspect "$IMAGE:verified-$commit" >/dev/null 2>&1 || continue
-            git diff --quiet "$commit" "$GITHUB_SHA" -- apps/api ||
-              { echo "::error::apps/api changed after $commit, the last image verified on staging"; exit 1; }
             docker buildx imagetools create --prefer-index=false -t "$IMAGE:prod" "$IMAGE:verified-$commit"
             exit 0
           done
-          echo "::error::no image verified on staging among the last 100 commits"
+          echo "::error::no image with this apps/api has been verified on staging"
           exit 1
 
   # The production web app goes out only after the API it talks to was promoted.

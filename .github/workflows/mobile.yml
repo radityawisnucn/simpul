@@ -1,8 +1,9 @@
 name: mobile
 
 # main deploys the PWA to the Pages `staging` branch. On a v* tag api.yml calls this workflow after it has promoted the
-# API image, and the PWA goes to the production branch (`main` in the Pages project).
-# Until these exist the build still runs and nothing is deployed:
+# API image, and the PWA goes to the production branch (`main` in the Pages project). If that fails, the API is already
+# on the new release: fix the cause and "re-run failed jobs" on the same run.
+# Until these exist the build on main still runs and nothing is deployed:
 #   secrets  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 #   variables  STAGING_API_URL, PROD_API_URL (https://<host>/api/v1; web/_headers must allow the host)
 #              STAGING_API_URL also turns on the staging APK artifact
@@ -57,11 +58,18 @@ jobs:
           PROD_GOOGLE_ID: ${{ vars.PROD_GOOGLE_WEB_CLIENT_ID }}
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then
+            # Checked again here: "re-run failed jobs" repeats this job without the promote job.
+            "$GITHUB_WORKSPACE/scripts/release-guard.sh" "$GITHUB_REF_NAME"
             app_env=prod branch=main url=$PROD_API_URL google=$PROD_GOOGLE_ID
           else
             app_env=staging branch=staging url=$STAGING_API_URL google=$STAGING_GOOGLE_ID
           fi
           if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ] || [ -z "$url" ]; then
+            # On a release the API has just been promoted, so a web app that stays behind must not look like success.
+            if [ "$app_env" = prod ]; then
+              echo "::error::set the Cloudflare secrets and PROD_API_URL, then re-run the failed jobs"
+              exit 1
+            fi
             echo "::notice::Cloudflare secrets or the $app_env API URL are not set: build only, no deploy"
             exit 0
           fi
