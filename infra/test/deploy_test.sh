@@ -43,15 +43,16 @@ if [ "${SKIP_BUILD:-0}" != 1 ]; then
   docker build -q -t simpul-api:smoke "$root/apps/api" >/dev/null
 fi
 
-# Images that differ only in a label, and one that exits at once.
-variant() { printf 'FROM simpul-api:smoke\nLABEL deploytest=%s\n' "$1" | docker build -q -t "simpul-deploytest-img:$1" - >/dev/null; }
-variant v1
-variant v2
-variant v3
-variant v4
-# Starts and then crash-loops, so only the readiness check can catch it.
-pg="$(grep -m1 -o 'postgres:16-alpine[^ ]*' "$root/infra/docker-compose.yml")"
-printf 'FROM %s\nENTRYPOINT ["false"]\n' "$pg" | docker build -q -t simpul-deploytest-img:bad - >/dev/null
+# Images that differ only in a label, and one that starts and then crash-loops (only the readiness check can catch
+# that). Committed from stopped containers, not built: CI's buildx builder cannot see local images.
+variant() { # name, base image, image change
+  local from
+  from="$(docker create "$2")"
+  docker commit --change "$3" "$from" "simpul-deploytest-img:$1" >/dev/null
+  docker rm "$from" >/dev/null
+}
+for v in v1 v2 v3 v4; do variant "$v" simpul-api:smoke "LABEL deploytest=$v"; done
+variant bad "$(grep -m1 -o 'postgres:16-alpine[^ ]*' "$root/infra/docker-compose.yml")" 'ENTRYPOINT ["false"]'
 
 publish() { docker tag "simpul-deploytest-img:$1" "$src"; }
 id_of() { docker image inspect -f '{{.Id}}' "simpul-deploytest-img:$1"; }
