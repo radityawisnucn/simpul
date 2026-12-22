@@ -1,8 +1,8 @@
 import 'package:flutter/painting.dart';
 import 'package:simpul_api/simpul_api.dart' as api;
 
-/// How the number is drawn. QR is stored and shown as text only until an
-/// encoder is decided (ADR-0024).
+/// How the number is drawn. QR goes through `qrMatrix` (ADR-0024); the other
+/// three are linear codes drawn by `barModules`.
 enum CodeFormat { qr, code128, ean13, code39 }
 
 /// The pattern behind the colour on a card face. The API has no field for it,

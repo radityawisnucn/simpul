@@ -103,9 +103,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         index >= 0 &&
         index < cards.length - 1 &&
         cards[index + 1].favorite == card.favorite;
-    final drawable =
-        card.format != CodeFormat.qr &&
-        validateCardNumber(card.number, card.format) == null;
+    final drawable = validateCardNumber(card.number, card.format) == null;
 
     return SimpulPage(
       compact: true,

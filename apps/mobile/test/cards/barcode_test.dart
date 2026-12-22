@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/features/cards/domain/barcode.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
 
+import 'qr_fixtures.dart';
+
 String _bits(List<bool> modules) => modules.map((m) => m ? '1' : '0').join();
 
 /// Bar and space widths as modules, bar first.
@@ -133,6 +135,56 @@ void main() {
 
     test('rejects a lower-case letter', () {
       expect(() => barModules('ab', CodeFormat.code39), throwsArgumentError);
+    });
+  });
+
+  group('QR', () {
+    String rows(List<List<bool>> m) =>
+        m.map((r) => r.map((d) => d ? '1' : '0').join()).join('\n');
+
+    for (final MapEntry(key: name, value: (value, version, expected))
+        in qrFixtures.entries) {
+      test('$name matches the matrix of an independent encoder', () {
+        final m = qrMatrix(value);
+        expect(m.length, version * 4 + 17);
+        expect(rows(m), expected.join('\n'));
+      });
+    }
+
+    test('has finder patterns in three corners and none bottom right', () {
+      final m = qrMatrix('A');
+      const finder = [
+        '1111111',
+        '1000001',
+        '1011101',
+        '1011101',
+        '1011101',
+        '1000001',
+        '1111111',
+      ];
+      String at(int r, int c) => [
+        for (var i = 0; i < 7; i++) m[r + i].sublist(c, c + 7),
+      ].map((r) => r.map((d) => d ? '1' : '0').join()).join(',');
+      final want = finder.join(',');
+      final n = m.length;
+      expect(at(0, 0), want);
+      expect(at(0, n - 7), want);
+      expect(at(n - 7, 0), want);
+      expect(at(n - 7, n - 7), isNot(want));
+    });
+
+    test('is deterministic', () {
+      expect(qrMatrix('MEMBER-77'), qrMatrix('MEMBER-77'));
+    });
+
+    test('rejects what the card form rejects', () {
+      expect(() => qrMatrix('café'), throwsArgumentError);
+      expect(() => qrMatrix('x' * 65), throwsArgumentError);
+      expect(() => qrMatrix('  '), throwsArgumentError);
+    });
+
+    test('64 characters need version 5 or less at level M', () {
+      expect(qrMatrix('~' * 64).length, lessThanOrEqualTo(5 * 4 + 17));
     });
   });
 }

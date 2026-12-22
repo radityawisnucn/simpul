@@ -285,7 +285,7 @@ void main() {
       expect(byId(_item('s1')), findsOneWidget);
     });
 
-    testWidgets('a QR card shows its number and says the code is not drawn', (
+    testWidgets('a QR card draws its code with the number below', (
       tester,
     ) async {
       await _cards(
@@ -296,8 +296,8 @@ void main() {
       );
       await _tap(tester, _item('q'));
 
-      expect(byId(SemanticsIds.cardDetailBarcodeImage), findsNothing);
-      expect(byId(SemanticsIds.cardDetailCodeUnavailableText), findsOneWidget);
+      expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
+      expect(byId(SemanticsIds.cardDetailCodeUnavailableText), findsNothing);
       expect(
         textIn(SemanticsIds.cardDetailNumberText, 'MEMBER-77'),
         findsOneWidget,
@@ -527,12 +527,30 @@ void main() {
       );
     });
 
-    testWidgets('the design tiles are gone and QR is not offered', (
-      tester,
-    ) async {
+    testWidgets('the design tiles are gone and QR is offered', (tester) async {
       await form(tester);
       expect(find.text('Desain'), findsNothing);
-      expect(byId('${SemanticsIds.cardFormFormatItem}.qr'), findsNothing);
+      expect(byId('${SemanticsIds.cardFormFormatItem}.qr'), findsOneWidget);
+    });
+
+    testWidgets('a new card can be saved as QR', (tester) async {
+      final open = await form(tester);
+      await enter(tester, SemanticsIds.cardFormNameInput, 'Bioskop');
+      await enter(tester, SemanticsIds.cardFormNumberInput, 'https://x.id/a');
+      await _tap(tester, '${SemanticsIds.cardFormFormatItem}.qr');
+      await _tap(tester, SemanticsIds.cardFormSaveButton);
+      expect((await open.repo.list()).single.format, CodeFormat.qr);
+    });
+
+    testWidgets('QR refuses a number with letters outside ASCII', (
+      tester,
+    ) async {
+      final open = await form(tester);
+      await enter(tester, SemanticsIds.cardFormNameInput, 'Bioskop');
+      await enter(tester, SemanticsIds.cardFormNumberInput, 'café');
+      await _tap(tester, '${SemanticsIds.cardFormFormatItem}.qr');
+      await _tap(tester, SemanticsIds.cardFormSaveButton);
+      expect(open.repo.calls, isNot(contains('create')));
     });
 
     testWidgets('an empty form shows what is required', (tester) async {
@@ -742,6 +760,18 @@ void main() {
       await _tap(tester, SemanticsIds.cardDetailDoneButton);
       await _tap(tester, SemanticsIds.cardsAddButton);
       expect(byId(SemanticsIds.cardFormSaveButton), findsOneWidget);
+    });
+
+    testWidgets('a QR code on a small phone does not overflow', (tester) async {
+      _small(tester);
+      await _cards(
+        tester,
+        repo: FakeCardsRepository([
+          _card('q', 'Bioskop', number: 'M' * 64, format: CodeFormat.qr),
+        ]),
+      );
+      await _tap(tester, _item('q'));
+      expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
     });
 
     testWidgets('dark mode builds all three screens', (tester) async {
