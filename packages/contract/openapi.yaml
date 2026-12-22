@@ -37,6 +37,8 @@ tags:
     description: Reference exchange rate
   - name: reports
     description: Read-only figures over the journal
+  - name: export
+    description: The user's own data as files
   - name: wealth
     description: Assets, debts and the wealth summary
   - name: admin
@@ -2067,6 +2069,42 @@ paths:
                 $ref: "#/components/schemas/ReportRatio"
         "400":
           $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /export/journals.csv:
+    get:
+      tags: [export]
+      operationId: exportJournalsCsv
+      summary: Export the user's journals and postings as CSV (FR-SYS-08)
+      description: |
+        UTF-8 CSV with a header row and one row per posting of every journal of the user, reversals and amendments
+        included, oldest first. Columns: `journal_id`, `occurred_at` (RFC 3339 in the user's time zone), `type`, `note`,
+        `category` (code), `source`, `fx_rate`, `reversal_of`, `amends_id`, `reversed_at`, `account`, `budget`,
+        `amount_minor` (signed integer in minor units), `currency`. A text cell that starts with `=`, `+`, `-`, `@`, a tab
+        or a carriage return is prefixed with an apostrophe against spreadsheet formula injection; `amount_minor` is a
+        number and is not changed. The file name in `Content-Disposition` carries the user's local date. No paging: the
+        whole history is one file.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: The CSV file
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+            Content-Disposition:
+              description: attachment with the file name, `simpul-journals-YYYY-MM-DD.csv`
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
         "401":
           $ref: "#/components/responses/Problem"
         "403":

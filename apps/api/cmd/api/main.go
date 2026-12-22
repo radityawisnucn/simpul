@@ -24,6 +24,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/config"
 	"github.com/radityawisnucn/simpul/apps/api/internal/demo"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
+	"github.com/radityawisnucn/simpul/apps/api/internal/export"
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
@@ -115,6 +116,7 @@ func run() error {
 	deps.Categories = category.NewService(pool)
 	deps.Demo = demoSvc
 	deps.Envelopes = envelope.NewService(pool, time.Now)
+	deps.Export = export.NewService(pool, time.Now)
 	deps.Fx = fxSvc
 	deps.Journals = ledgerSvc
 	deps.Onboarding = onboarding.NewService(pool)
