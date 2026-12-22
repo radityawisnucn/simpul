@@ -199,6 +199,9 @@ class FakeMoneyRepository implements MoneyRepository {
   /// throws [historyError] when set.
   Map<String, HistoryPage> history = {};
   Object? historyError;
+
+  /// Holds the answer of [accountHistory] while set.
+  Completer<void>? historyGate;
   final historyAsked = <(String?, String?)>[];
 
   @override
@@ -207,6 +210,7 @@ class FakeMoneyRepository implements MoneyRepository {
     String? cursor,
   }) async {
     historyAsked.add((accountId, cursor));
+    await historyGate?.future;
     if (historyError case final e?) throw e;
     return history[cursor ?? ''] ??
         (items: <JournalListItem>[], nextCursor: null);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
@@ -235,61 +237,67 @@ void main() {
   testWidgets('every journal type is a row and the balance adds up', (
     tester,
   ) async {
-    final (money, _) = await signedIn(tester);
-    // Newest first, with the balance of Jago after each.
+    final (money, _) = await signedIn(tester, view: fxServerView);
+    // Oldest first: (id, type, postings, extra); Jago is a1.
+    final journals = <(String, String, List<Map<String, Object?>>)>[
+      ('j1', 'OPENING_BALANCE', [postingJson('a1', 'ff', 1000000)]),
+      (
+        'j2',
+        'ALLOCATION',
+        [postingJson('a1', 'ff', -300000), postingJson('a1', 'e1', 300000)],
+      ),
+      ('j3', 'EXPENSE', [postingJson('a1', 'e1', -20000)]),
+      ('j4', 'REVERSAL', [postingJson('a1', 'e1', 20000)]),
+      ('j5', 'ADJUSTMENT', [postingJson('a1', 'ff', -5000)]),
+      ('j6', 'INCOME', [postingJson('a1', 'ff', 100000)]),
+      (
+        'j7',
+        'ACCOUNT_TRANSFER',
+        [postingJson('a1', 'ff', -50000), postingJson('p1', 'ff', 50000)],
+      ),
+      (
+        'j8',
+        'FX_TRANSFER',
+        [
+          postingJson('a1', 'ff', -81250),
+          postingJson('usd1', null, 500, 'USD'),
+        ],
+      ),
+      (
+        'j9',
+        'ACCOUNT_TRANSFER',
+        [postingJson('p1', 'ff', -10000), postingJson('a1', 'ff', 10000)],
+      ),
+      ('j10', 'EXPENSE', [postingJson('a1', 'e1', -35000)]),
+    ];
+    // What a1 holds after each, from the postings on a1 alone.
+    final deltas = [
+      for (final (_, _, ps) in journals)
+        ps
+            .where((p) => p['accountId'] == 'a1')
+            .fold(0, (sum, p) => sum + (p['amountMinor'] as int)),
+    ];
+    final balances = <int>[];
+    for (final d in deltas) {
+      balances.add((balances.lastOrNull ?? 0) + d);
+    }
     money.history = {
       '': (
         items: standardSerializers
             .deserializeWith(
               JournalList.serializer,
               journalListJson([
-                journalItemJson(
-                  'j6',
-                  'INCOME',
-                  [postingJson('a1', 'ff', 100000)],
-                  at: _now,
-                  balance: 1095000,
-                ),
-                journalItemJson(
-                  'j5',
-                  'ADJUSTMENT',
-                  [postingJson('a1', 'ff', -5000)],
-                  at: _now,
-                  balance: 995000,
-                ),
-                journalItemJson(
-                  'j4',
-                  'REVERSAL',
-                  [postingJson('a1', 'e1', 20000)],
-                  at: _now,
-                  reversalOf: 'j3',
-                  balance: 1000000,
-                ),
-                journalItemJson(
-                  'j3',
-                  'EXPENSE',
-                  [postingJson('a1', 'e1', -20000)],
-                  at: _now,
-                  reversedAt: _now,
-                  balance: 980000,
-                ),
-                journalItemJson(
-                  'j2',
-                  'ALLOCATION',
-                  [
-                    postingJson('a1', 'ff', -300000),
-                    postingJson('a1', 'e1', 300000),
-                  ],
-                  at: _now,
-                  balance: 1000000,
-                ),
-                journalItemJson(
-                  'j1',
-                  'OPENING_BALANCE',
-                  [postingJson('a1', 'ff', 1000000)],
-                  at: _now,
-                  balance: 1000000,
-                ),
+                for (var i = journals.length - 1; i >= 0; i--)
+                  journalItemJson(
+                    journals[i].$1,
+                    journals[i].$2,
+                    journals[i].$3,
+                    at: _now,
+                    balance: balances[i],
+                    reversedAt: journals[i].$1 == 'j3' ? _now : null,
+                    reversalOf: journals[i].$1 == 'j4' ? 'j3' : null,
+                    originalAmountMinor: journals[i].$1 == 'j10' ? 30000 : null,
+                  ),
               ]),
             )!
             .items
@@ -304,17 +312,96 @@ void main() {
         find.byType(TransactionCard),
       ))
         ...c.transactions,
-    ];
-    expect(rows, hasLength(6));
+    ].reversed.toList(); // oldest first, like journals
+    expect(rows, hasLength(journals.length));
     expect(find.text('Saldo awal'), findsOneWidget);
     expect(find.text('Alokasi ke Budget'), findsOneWidget);
     expect(find.text('Pembatalan'), findsOneWidget);
     expect(find.text('Penyesuaian saldo'), findsOneWidget);
-    for (var i = 0; i < rows.length - 1; i++) {
-      // A move between Budgets of one Wallet leaves the balance as it is.
-      final moved = rows[i].transfer ? 0 : rows[i].amountMinor;
-      expect(rows[i].balanceMinor! - rows[i + 1].balanceMinor!, moved);
-    }
     expect(find.textContaining('Dibatalkan'), findsOneWidget);
+    expect(find.textContaining('Semula Rp 30.000'), findsOneWidget);
+    for (var i = 0; i < rows.length; i++) {
+      // The server's balance after the journal, the one on the row.
+      expect(rows[i].balanceMinor, balances[i], reason: journals[i].$1);
+      final row = rows[i];
+      if (!row.transfer) {
+        // Income, expense, adjustment, opening and a reversal are signed.
+        expect(row.amountMinor, deltas[i], reason: journals[i].$1);
+      } else if (deltas[i] != 0) {
+        // A transfer shows what moved, unsigned.
+        expect(row.amountMinor, deltas[i].abs(), reason: journals[i].$1);
+      }
+    }
+  });
+
+  testWidgets(
+    'a journal on an archived account is left out, more still shows',
+    (tester) async {
+      final (money, _) = await signedIn(tester);
+      money.history = {
+        '': (
+          items: standardSerializers
+              .deserializeWith(
+                JournalList.serializer,
+                journalListJson([
+                  journalItemJson('j1', 'EXPENSE', [
+                    postingJson('gone', 'e1', -100),
+                  ], at: _now),
+                ]),
+              )!
+              .items
+              .toList(),
+          nextCursor: 'c2',
+        ),
+        'c2': _page([('Kopi', 25000, 475000)]),
+      };
+      await _openJago(tester);
+
+      expect(find.text('Belum ada transaksi.'), findsNothing);
+      await tapId(tester, SemanticsIds.activityMoreButton);
+      expect(find.text('Kopi'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Activity with a first page of hidden rows still offers more', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(
+      tester,
+      view: serverView.copyWith(activityCursor: 'c2'),
+    );
+    money.history = {
+      'c2': _page([('Kopi', 25000, 475000)]),
+    };
+    await _openAll(tester);
+
+    expect(find.text('Belum ada transaksi.'), findsNothing);
+    await tapId(tester, SemanticsIds.activityMoreButton);
+    expect(find.text('Kopi'), findsOneWidget);
+  });
+
+  testWidgets('a page that arrives after a reload is dropped', (tester) async {
+    final (money, container) = await signedIn(
+      tester,
+      activity: [_record('Kopi')],
+      view: serverView.copyWith(activityCursor: 'c2'),
+    );
+    money.history = {
+      'c2': _page([('Bakso', 15000, 500000)]),
+    };
+    await _openAll(tester);
+    money.historyGate = Completer<void>();
+    await tapNow(tester, SemanticsIds.activityMoreButton);
+
+    money.view = money.view.copyWith(freeFundsMinor: 1);
+    container.invalidate(serverMoneyProvider);
+    await tester.pump();
+    await tester.pump();
+    money.historyGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bakso'), findsNothing);
+    expect(find.text('Kopi'), findsOneWidget);
+    expect(byId(SemanticsIds.activityMoreButton), findsOneWidget);
   });
 }

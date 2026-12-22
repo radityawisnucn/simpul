@@ -67,21 +67,31 @@ Future<HistoryState> _nextPage(
 class ActivityMore extends Notifier<HistoryState> {
   var _busy = false;
 
+  /// Counts the rebuilds: a page asked before one belongs to a first page
+  /// that is gone.
+  var _base = 0;
+
   @override
-  HistoryState build() => (
-    items: const [],
-    nextCursor: ref.watch(moneyViewProvider).activityCursor,
-    moreFailed: false,
-  );
+  HistoryState build() {
+    _base++;
+    _busy = false;
+    return (
+      items: const [],
+      nextCursor: ref.watch(moneyViewProvider).activityCursor,
+      moreFailed: false,
+    );
+  }
 
   Future<void> more() async {
     if (_busy) return;
     _busy = true;
+    final base = _base;
     final next = await _nextPage(
       ref.read(moneyRepositoryProvider),
       null,
       state,
     );
+    if (base != _base) return;
     state = next;
     _busy = false;
   }
