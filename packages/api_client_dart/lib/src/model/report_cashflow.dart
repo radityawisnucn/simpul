@@ -16,9 +16,9 @@ part 'report_cashflow.g.dart';
 /// ReportCashflow
 ///
 /// Properties:
-/// * [approximated] - Always false until TKT-19 (BR-35).
-/// * [foreignCurrencyExcluded] - A journal in another currency than the base currency is not in the figures.
-/// * [excludedJournalCount] - Live INCOME and EXPENSE journals of the range with a posting in another currency.
+/// * [approximated] - True when a counted foreign-currency journal used a rate dated after its own day, the oldest stored rate (BR-35).
+/// * [foreignCurrencyExcluded] - A foreign-currency journal is not in the figures because no rate is stored (BR-35).
+/// * [excludedJournalCount] - Live INCOME and EXPENSE journals of the range left out for want of a rate.
 /// * [currency] 
 /// * [granularity] 
 /// * [from] 

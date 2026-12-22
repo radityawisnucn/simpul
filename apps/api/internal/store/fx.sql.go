@@ -74,6 +74,43 @@ func (q *Queries) LatestFxRate(ctx context.Context, arg LatestFxRateParams) (Lat
 	return i, err
 }
 
+const listFxRates = `-- name: ListFxRates :many
+SELECT rate_date, rate::text AS rate FROM fx_rates
+WHERE base_currency = $1 AND quote_currency = $2
+ORDER BY rate_date
+`
+
+type ListFxRatesParams struct {
+	BaseCurrency  string
+	QuoteCurrency string
+}
+
+type ListFxRatesRow struct {
+	RateDate pgtype.Date
+	Rate     string
+}
+
+// Every stored rate, oldest first: one read answers the per-journal lookups of a report (BR-35).
+func (q *Queries) ListFxRates(ctx context.Context, arg ListFxRatesParams) ([]ListFxRatesRow, error) {
+	rows, err := q.db.Query(ctx, listFxRates, arg.BaseCurrency, arg.QuoteCurrency)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFxRatesRow
+	for rows.Next() {
+		var i ListFxRatesRow
+		if err := rows.Scan(&i.RateDate, &i.Rate); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const oldestFxRate = `-- name: OldestFxRate :one
 SELECT rate_date, rate::text AS rate, source, fetched_at FROM fx_rates
 WHERE base_currency = $1 AND quote_currency = $2

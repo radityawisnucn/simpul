@@ -1969,9 +1969,9 @@ paths:
       operationId: getReportSummary
       summary: Net worth and the inflow and outflow of the current income period
       description: |
-        `netWorthMinor` adds the balances of the active accounts in the base currency, Wallets and tracking accounts alike; a Wallet that has Pockets holds nothing itself, so its Pockets are counted once. Assets and debts join it with TKT-20. `periodInflowMinor` and `periodOutflowMinor` are INCOME and EXPENSE journals in the income period that holds today (BR-21), by their local date (BR-20), voided journals netted out (BR-24) and an amended journal counted once; transfers, allocations, adjustments and opening balances are no flow (BR-35). `freeFundsTotalMinor` is Free Funds on budgeted, active accounts in the base currency.
+        `netWorthMinor` adds the balances of the active accounts, Wallets and tracking accounts alike, in `displayCurrency`; a Wallet that has Pockets holds nothing itself, so its Pockets are counted once. Assets and debts join it with TKT-20. `periodInflowMinor` and `periodOutflowMinor` are INCOME and EXPENSE journals in the income period that holds today (BR-21), by their local date (BR-20), voided journals netted out (BR-24) and an amended journal counted once; transfers, allocations, adjustments and opening balances are no flow (BR-35). `freeFundsTotalMinor` is Free Funds on budgeted, active accounts.
 
-        Exchange rates arrive with TKT-19. Until then a journal in another currency is left out of every figure: `foreignCurrencyExcluded` is true and `excludedJournalCount` counts the live journals of the period concerned. In this summary the flag is also true when an active account in another currency holds money, because net worth leaves it out. `approximated` stays false. `displayCurrency` other than the base currency is 400 VALIDATION_FAILED with code UNSUPPORTED.
+        A journal in another currency than `displayCurrency` is converted on its own with BR-28 at the reference rate whose rate date is the latest on or before the journal's local date (BR-35); when none is that early, the oldest stored rate is used and `approximated` is true. A foreign expense has no Budget, so the ratio counts it as unassigned. When no rate is stored at all, the journal is left out: `foreignCurrencyExcluded` is true and `excludedJournalCount` counts the live journals of the period concerned. Net worth and `freeFundsTotalMinor` convert each account in another currency at the latest rate (BR-32); an account that holds money while no rate is stored is left out and sets `foreignCurrencyExcluded`. `displayCurrency` is IDR or USD; any other code is 400 VALIDATION_FAILED with code UNSUPPORTED.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -2005,7 +2005,7 @@ paths:
       operationId: getReportCashflow
       summary: Inflow and outflow per day, week or month
       description: |
-        `from` and `to` are local dates, both included, at most 366 days apart (400 VALIDATION_FAILED: `to` BEFORE_FROM or RANGE_TOO_LONG, `granularity` INVALID). One entry per bucket from the bucket of `from` to the bucket of `to`, zero when nothing happened, so an empty history is a series of zeros. `start` is the first day of the bucket: the day, the Monday of the week or the 1st of the month; the first bucket may start before `from` and counts only days inside the range. Counting rules, foreign currency and `approximated` are those of the summary.
+        `from` and `to` are local dates, both included, at most 366 days apart (400 VALIDATION_FAILED: `to` BEFORE_FROM or RANGE_TOO_LONG, `granularity` INVALID). One entry per bucket from the bucket of `from` to the bucket of `to`, zero when nothing happened, so an empty history is a series of zeros. `start` is the first day of the bucket: the day, the Monday of the week or the 1st of the month; the first bucket may start before `from` and counts only days inside the range. Counting rules, foreign currency and `approximated` are those of the summary; the figures are in the base currency.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -2051,7 +2051,7 @@ paths:
       operationId: getReportRatio
       summary: Spending by Budget kind against the target ratio
       description: |
-        BR-39. Spending of the current income period on NEEDS, WANTS and SAVINGS Budgets, voided spending netted out. `shareTenths` is the kind's part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with no spending every share is 0. Spending from Free Funds or a tracking account is `unassignedMinor` and no part of the shares. `targetPercent` is the user's ratio. The data comes whatever the `showRatioCard` setting says: it only hides the card on the client. Foreign currency is left out as in the summary.
+        BR-39. Spending of the current income period on NEEDS, WANTS and SAVINGS Budgets, voided spending netted out. `shareTenths` is the kind's part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with no spending every share is 0. Spending from Free Funds or a tracking account is `unassignedMinor` and no part of the shares. `targetPercent` is the user's ratio. The data comes whatever the `showRatioCard` setting says: it only hides the card on the client. Foreign-currency spending is converted as in the summary and counts as unassigned.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -2840,13 +2840,13 @@ components:
       properties:
         approximated:
           type: boolean
-          description: Always false until TKT-19 (BR-35).
+          description: True when a counted foreign-currency journal used a rate dated after its own day, the oldest stored rate (BR-35).
         foreignCurrencyExcluded:
           type: boolean
-          description: A journal in another currency than the base currency is not in the figures.
+          description: A foreign-currency journal is not in the figures because no rate is stored (BR-35).
         excludedJournalCount:
           type: integer
-          description: Live INCOME and EXPENSE journals of the range with a posting in another currency.
+          description: Live INCOME and EXPENSE journals of the range left out for want of a rate.
     ReportSummary:
       allOf:
         - $ref: "#/components/schemas/ReportExcluded"
