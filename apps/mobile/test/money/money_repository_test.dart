@@ -728,14 +728,13 @@ void main() {
     expect(outcome.overspent, isFalse);
   });
 
-  test('amendAmount replaces an expense in full', () async {
+  test('amendJournal sends the corrected expense in full', () async {
     final (repo, adapter) = _repo(
       (r) async => FakeReply(201, _journalResult([])),
     );
 
-    await repo.amendAmount(
+    await repo.amendJournal(
       id: 'j1',
-      income: false,
       accountId: 'p1',
       budgetId: 'e1',
       amountMinor: 900,
@@ -753,27 +752,31 @@ void main() {
     expect(body['amountMinor'], 900);
     expect(body['note'], 'Kopi');
     expect(DateTime.parse('${body['occurredAt']}'), _at);
+    expect(body.containsKey('fromAccountId'), isFalse);
   });
 
-  test('amendAmount of an income sends no Budget', () async {
+  test('amendJournal sends both sides of a transfer', () async {
     final (repo, adapter) = _repo(
       (r) async => FakeReply(201, _journalResult([])),
     );
 
-    await repo.amendAmount(
+    await repo.amendJournal(
       id: 'j1',
-      income: true,
-      accountId: 'p1',
-      budgetId: 'e1',
+      fromAccountId: 'a1',
+      fromBudgetId: 'e1',
+      toAccountId: 'p1',
+      toBudgetId: 'ff',
       amountMinor: 900,
       occurredAt: _at,
       idempotencyKey: _key,
     );
 
-    expect(
-      (adapter.requests.single.data as Map).containsKey('envelopeId'),
-      isFalse,
-    );
+    final body = adapter.requests.single.data as Map;
+    expect(body['fromAccountId'], 'a1');
+    expect(body['fromEnvelopeId'], 'e1');
+    expect(body['toAccountId'], 'p1');
+    expect(body['toEnvelopeId'], 'ff');
+    expect(body.containsKey('accountId'), isFalse);
   });
 
   test('updateNote sends an empty note to clear it', () async {

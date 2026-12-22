@@ -1748,11 +1748,11 @@ abstract class AppLocalizations {
   /// **'Edit note'**
   String get journalEditNote;
 
-  /// No description provided for @journalEditAmount.
+  /// No description provided for @journalEdit.
   ///
   /// In en, this message translates to:
-  /// **'Edit amount'**
-  String get journalEditAmount;
+  /// **'Edit transaction'**
+  String get journalEdit;
 
   /// No description provided for @journalVoid.
   ///
@@ -1778,11 +1778,11 @@ abstract class AppLocalizations {
   /// **'Void'**
   String get journalVoidConfirm;
 
-  /// No description provided for @journalNewAmount.
+  /// No description provided for @journalErrorNotAllowed.
   ///
   /// In en, this message translates to:
-  /// **'New amount'**
-  String get journalNewAmount;
+  /// **'These choices do not fit this transaction. Check its Wallet and Budget, then try again.'**
+  String get journalErrorNotAllowed;
 
   /// No description provided for @journalNote.
   ///

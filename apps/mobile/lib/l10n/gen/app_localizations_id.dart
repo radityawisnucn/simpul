@@ -949,7 +949,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get journalEditNote => 'Ubah catatan';
 
   @override
-  String get journalEditAmount => 'Ubah jumlah';
+  String get journalEdit => 'Ubah transaksi';
 
   @override
   String get journalVoid => 'Batalkan transaksi';
@@ -965,7 +965,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get journalVoidConfirm => 'Batalkan';
 
   @override
-  String get journalNewAmount => 'Jumlah baru';
+  String get journalErrorNotAllowed =>
+      'Pilihan ini tidak cocok untuk transaksi ini. Periksa Wallet dan Budget-nya, lalu coba lagi.';
 
   @override
   String get journalNote => 'Catatan';

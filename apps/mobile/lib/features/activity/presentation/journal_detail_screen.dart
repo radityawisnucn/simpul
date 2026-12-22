@@ -14,7 +14,7 @@ import '../../home/presentation/home_blocks.dart';
 import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/journal_attempt.dart';
-import '../../setup/domain/money.dart';
+import 'journal_edit_screen.dart';
 
 /// One journal with its correction links; loads again after a change.
 final journalDetailProvider = FutureProvider.autoDispose
@@ -23,8 +23,8 @@ final journalDetailProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
-/// A journal and what can still be done to it: edit its note, give an
-/// income or expense a new amount, void it (FR-TXN-05 to 08).
+/// A journal and what can still be done to it: edit its note, correct an
+/// income, expense or transfer, void it (FR-TXN-05 to 08).
 class JournalDetailScreen extends ConsumerStatefulWidget {
   const JournalDetailScreen({super.key, required this.id});
 
@@ -70,44 +70,9 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
     outcome == null ? ref.invalidate(journalDetailProvider(j.id)) : _leave();
   }
 
-  Future<void> _amount(JournalDetail j) async {
-    final income = j.type == JournalDetailTypeEnum.INCOME;
-    final posting = j.postings.firstWhere(
-      (p) => income ? p.amountMinor > 0 : p.amountMinor < 0,
-    );
-    final currency = posting.currency.name;
-    final text = await askText(
-      context,
-      title: AppLocalizations.of(context).journalNewAmount,
-      inputId: SemanticsIds.journalAmountInput,
-      saveId: SemanticsIds.journalDialogSaveButton,
-      initial: plainMoney(posting.amountMinor.abs(), currency),
-      numeric: true,
-      valid: (t) => (parseMoney(t, currency) ?? 0) > 0,
-    );
-    if (text == null || !mounted) return;
-    final minor = parseMoney(text, currency)!;
-    // Dana Bebas is the default Budget; the server wants none sent for it.
-    final budget = posting.envelopeId == ref.read(moneyViewProvider).freeFundsId
-        ? null
-        : posting.envelopeId;
-    _request = ('amend', j.id, minor);
-    final outcome = await post(
-      _request!,
-      null,
-      (repo, key, _) => repo.amendAmount(
-        id: j.id,
-        income: income,
-        accountId: posting.accountId,
-        budgetId: budget,
-        amountMinor: minor,
-        occurredAt: j.occurredAt,
-        note: j.note,
-        idempotencyKey: key,
-      ),
-    );
-    if (!mounted) return;
-    outcome == null ? ref.invalidate(journalDetailProvider(j.id)) : _leave();
+  Future<void> _edit(JournalDetail j) async {
+    final done = await context.push<bool>('/journal/${j.id}/edit');
+    if (done == true && mounted) _leave();
   }
 
   Future<void> _note(JournalDetail j) async {
@@ -158,9 +123,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
 
     Widget body(JournalDetail j) {
       final open = j.reversedAt == null && _changeable.contains(j.type);
-      final amountEditable =
-          j.type == JournalDetailTypeEnum.INCOME ||
-          j.type == JournalDetailTypeEnum.EXPENSE;
+      final editable = journalEditSeed(j, view) != null;
       final title = switch (j.type) {
         JournalDetailTypeEnum.INCOME => l10n.journalTypeIncome,
         JournalDetailTypeEnum.EXPENSE => l10n.journalTypeExpense,
@@ -225,11 +188,11 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
             ),
           ),
           if (open) ...[
-            if (amountEditable)
+            if (editable)
               action(
-                SemanticsIds.journalAmountButton,
-                l10n.journalEditAmount,
-                () => _amount(j),
+                SemanticsIds.journalEditButton,
+                l10n.journalEdit,
+                () => _edit(j),
               ),
             action(
               SemanticsIds.journalNoteButton,

@@ -84,14 +84,19 @@ abstract interface class MoneyRepository {
   /// Voids a journal (BR-06); once per journal.
   Future<JournalOutcome> reverse(String id, {required String idempotencyKey});
 
-  /// Replaces an INCOME or EXPENSE by one with [amountMinor]; account,
-  /// Budget, date and note stay. A null [budgetId] is Free Funds; an income
-  /// has no Budget.
-  Future<JournalOutcome> amendAmount({
+  /// Replaces a journal by the corrected one in full. Set only the ids its
+  /// type takes: [accountId] (and [budgetId] for an expense) for an income or
+  /// expense, [accountId] with [fromBudgetId] and [toBudgetId] for a Budget
+  /// transfer, the from/to pairs for a Wallet transfer. A null budget id is
+  /// left out, which the server reads as Free Funds.
+  Future<JournalOutcome> amendJournal({
     required String id,
-    required bool income,
-    required String accountId,
+    String? accountId,
     String? budgetId,
+    String? fromAccountId,
+    String? fromBudgetId,
+    String? toAccountId,
+    String? toBudgetId,
     required int amountMinor,
     required DateTime occurredAt,
     String? note,
@@ -339,11 +344,14 @@ class ApiMoneyRepository implements MoneyRepository {
   }
 
   @override
-  Future<JournalOutcome> amendAmount({
+  Future<JournalOutcome> amendJournal({
     required String id,
-    required bool income,
-    required String accountId,
+    String? accountId,
     String? budgetId,
+    String? fromAccountId,
+    String? fromBudgetId,
+    String? toAccountId,
+    String? toBudgetId,
     required int amountMinor,
     required DateTime occurredAt,
     String? note,
@@ -355,7 +363,11 @@ class ApiMoneyRepository implements MoneyRepository {
       journalAmend: JournalAmend(
         (b) => b
           ..accountId = accountId
-          ..envelopeId = income ? null : budgetId
+          ..envelopeId = budgetId
+          ..fromAccountId = fromAccountId
+          ..fromEnvelopeId = fromBudgetId
+          ..toAccountId = toAccountId
+          ..toEnvelopeId = toBudgetId
           ..amountMinor = amountMinor
           ..occurredAt = occurredAt.toUtc()
           ..note = note,
