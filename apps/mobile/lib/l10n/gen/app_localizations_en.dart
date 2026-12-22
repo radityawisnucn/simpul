@@ -1270,6 +1270,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetPeriodNone => 'No limit';
 
   @override
+  String get budgetKindNeeds => 'Needs';
+
+  @override
+  String get budgetKindWants => 'Wants';
+
+  @override
+  String get budgetKindSavings => 'Savings';
+
+  @override
+  String get budgetPeriodDaily => 'Daily';
+
+  @override
+  String get budgetPeriodWeekly => 'Weekly';
+
+  @override
+  String get budgetPeriodMonthly => 'Monthly';
+
+  @override
   String get budgetTargetRemove => 'Remove target';
 
   @override

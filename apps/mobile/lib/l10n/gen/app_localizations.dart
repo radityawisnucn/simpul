@@ -2252,6 +2252,42 @@ abstract class AppLocalizations {
   /// **'No limit'**
   String get budgetPeriodNone;
 
+  /// No description provided for @budgetKindNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs'**
+  String get budgetKindNeeds;
+
+  /// No description provided for @budgetKindWants.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants'**
+  String get budgetKindWants;
+
+  /// No description provided for @budgetKindSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get budgetKindSavings;
+
+  /// No description provided for @budgetPeriodDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get budgetPeriodDaily;
+
+  /// No description provided for @budgetPeriodWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get budgetPeriodWeekly;
+
+  /// No description provided for @budgetPeriodMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get budgetPeriodMonthly;
+
   /// No description provided for @budgetTargetRemove.
   ///
   /// In en, this message translates to:
