@@ -97,8 +97,7 @@ class ApiWealthRepository implements WealthRepository {
 api.Date? _date(DateTime? d) =>
     d == null ? null : api.Date(d.year, d.month, d.day);
 
-/// The server's repository. Widget tests override this one; the sample data
-/// swaps it out one level up (`wealthRepositoryProvider`).
+/// The server's repository. Widget tests override this one.
 final wealthApiRepositoryProvider = Provider<WealthRepository>(
   (ref) => ApiWealthRepository(ref.watch(simpulApiProvider)),
 );
