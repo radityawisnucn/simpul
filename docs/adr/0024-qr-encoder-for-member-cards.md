@@ -14,7 +14,7 @@ Add the `qr` package (pure Dart, no platform code, the encoder `qr_flutter` itse
 
 Pin the version in `pubspec.yaml` (`qr: 4.0.0`). Tests encode known values and compare the module matrix with matrices from an independent encoder (Python `qrcode`), kept as fixtures; the mask is forced to the one `qr` chooses because `qr` scores masks differently from the spec, and any mask scans. OpenCV also decoded every fixture matrix back to its value. One manual check on a device is still open before TKT-21 is closed: scan the drawn code with the phone's own camera.
 
-Then: offer QR in the form (default stays CODE128 in the form, as today), and validate QR as printable ASCII up to 64 characters (BR-40 already says so; at 64 bytes every error-correction level fits in version 6 or below).
+Then: offer QR in the form (default stays CODE128 in the form, as today), and validate QR as printable ASCII up to 64 characters (BR-40 already says so; at 64 bytes level M fits in version 5, which the app uses and `barcode_test.dart` asserts).
 
 ## Consequences
 - One small, widely used dependency with no native code; PWA and Android behave the same.
