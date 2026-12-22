@@ -579,6 +579,8 @@
   "wealthFxUnavailable": "No USD/IDR rate is stored yet, so these figures cannot be converted. Try again later, or show your base currency.",
   "wealthSummaryFailed": "Net worth could not be loaded. Check your connection, then try again.",
   "wealthAssetsFailed": "Your investments could not be loaded. Check your connection, then try again.",
+  "totalShownIn": "Total shown in {currency}",
+  "@totalShownIn": {"placeholders": {"currency": {"type": "String"}}},
   "wealthShowCurrency": "Show in {currency}",
   "@wealthShowCurrency": {"placeholders": {"currency": {"type": "String"}}},
   "wealthLoading": "Loading wealth",

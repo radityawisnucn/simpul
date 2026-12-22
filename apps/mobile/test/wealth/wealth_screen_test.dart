@@ -44,7 +44,11 @@ Future<ProviderContainer> _wealth(
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
   );
-  if (sample) container.read(sampleDataProvider.notifier).use();
+  if (sample) {
+    container.read(sampleDataProvider.notifier).use();
+    // Home asked as a server user before the demo began.
+    repo?.summariesAsked.clear();
+  }
   if (at == null) {
     await _tap(tester, SemanticsIds.navWealthTab);
   } else {
@@ -352,12 +356,17 @@ void main() {
 
     testWidgets('a spinner shows while the figures load', (tester) async {
       final repo = _server()..gate = Completer<void>();
-      await pumpApp(
-        tester,
-        FakeAuthRepository()..restored = fakeSession(),
-        overrides: [_clock],
-        wealth: repo,
+      // Home holds its own spinner behind the gate, so no pumpAndSettle.
+      await tester.pumpWidget(
+        appUnderTest(
+          FakeAuthRepository()..restored = fakeSession(),
+          overrides: [_clock],
+          wealth: repo,
+        ),
       );
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       await tester.tap(byId(SemanticsIds.navWealthTab));
       await tester.pump(const Duration(milliseconds: 200));
 

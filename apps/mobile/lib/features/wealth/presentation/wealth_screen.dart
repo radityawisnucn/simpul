@@ -8,12 +8,12 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view_provider.dart';
-import '../../../core/api_error.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/institutions.dart';
 import '../../setup/presentation/wallet_card.dart';
 import '../../wallet/presentation/wallet_screen.dart' show pocketCount;
 import '../domain/asset.dart';
+import 'net_worth.dart';
 import 'wealth_controller.dart';
 import 'wealth_widgets.dart';
 
@@ -53,9 +53,8 @@ class WealthScreen extends ConsumerWidget {
                 style: theme.textTheme.headlineMedium,
               ),
             ),
-            _CurrencyToggle(
-              selected: shown,
-              onSelected: ref.read(displayCurrencyProvider.notifier).pick,
+            const DisplayCurrencyToggle(
+              idPrefix: SemanticsIds.wealthCurrencyItem,
             ),
           ],
         ),
@@ -113,31 +112,16 @@ class WealthScreen extends ConsumerWidget {
     final s = summary.value;
     if (s == null) {
       if (summary.isLoading) return const WealthLoading();
-      final error = summary.error!;
-      final unavailable = problemCode(error) == 'FX_UNAVAILABLE';
-      return WealthNotice(
-        message: unavailable
-            ? l10n.wealthFxUnavailable
-            : l10n.wealthSummaryFailed,
-        textId: SemanticsIds.wealthErrorText,
-        actions: [
-          Semantics(
-            identifier: SemanticsIds.wealthRetryButton,
-            child: FilledButton(
-              onPressed: () => ref.invalidate(wealthSummaryProvider),
-              child: Text(l10n.moneyRetry),
-            ),
+      return SimpulCard(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SummaryProblem(
+            error: summary.error!,
+            textId: SemanticsIds.wealthErrorText,
+            retryId: SemanticsIds.wealthRetryButton,
+            baseId: SemanticsIds.wealthBaseButton,
           ),
-          if (unavailable && shown != base)
-            Semantics(
-              identifier: SemanticsIds.wealthBaseButton,
-              child: OutlinedButton(
-                onPressed: () =>
-                    ref.read(displayCurrencyProvider.notifier).pick(null),
-                child: Text(l10n.wealthShowCurrency(base)),
-              ),
-            ),
-        ],
+        ),
       );
     }
     String money(int minor) => formatMoney(minor, s.currency, locale);
@@ -260,79 +244,3 @@ class WealthScreen extends ConsumerWidget {
 }
 
 /// IDR | USD, as a track with the chosen one raised.
-class _CurrencyToggle extends StatelessWidget {
-  const _CurrencyToggle({required this.selected, required this.onSelected});
-
-  final String selected;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.secondaryContainer,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final code in const ['IDR', 'USD'])
-              _Segment(
-                code: code,
-                active: code == selected,
-                onTap: () => onSelected(code),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  const _Segment({
-    required this.code,
-    required this.active,
-    required this.onTap,
-  });
-
-  final String code;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Semantics(
-      identifier: '${SemanticsIds.wealthCurrencyItem}.${code.toLowerCase()}',
-      button: true,
-      selected: active,
-      child: Material(
-        color: active ? colors.surface : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 56, minHeight: 40),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  code,
-                  style: theme.textTheme.labelLarge!.copyWith(
-                    color: colors.onSurface,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

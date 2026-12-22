@@ -1711,6 +1711,11 @@ class AppLocalizationsId extends AppLocalizations {
       'Investasimu tidak bisa dimuat. Periksa koneksimu, lalu coba lagi.';
 
   @override
+  String totalShownIn(String currency) {
+    return 'Total ditampilkan dalam $currency';
+  }
+
+  @override
   String wealthShowCurrency(String currency) {
     return 'Tampilkan dalam $currency';
   }

@@ -11,6 +11,8 @@ import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/wallet_card.dart';
+import '../../wealth/presentation/net_worth.dart';
+import '../../wealth/presentation/wealth_controller.dart';
 
 /// "2 pocket", or that there is none.
 String pocketCount(AppLocalizations l10n, WalletView w) => w.pockets.isEmpty
@@ -30,6 +32,12 @@ class WalletScreen extends ConsumerWidget {
     );
     final view = ref.watch(moneyViewProvider);
     final wallets = view.wallets;
+    final converted = ref.watch(convertedTotalProvider);
+    final shown = ref.watch(shownCurrencyProvider);
+    // The summary is only asked for once the toggle leaves the base currency.
+    final summary = shown == view.currency
+        ? null
+        : ref.watch(wealthSummaryProvider(shown));
     final pockets = wallets.fold(0, (sum, w) => sum + w.pockets.length);
     final budgets = wallets.fold(
       0,
@@ -44,7 +52,18 @@ class WalletScreen extends ConsumerWidget {
       children: wallets.isEmpty
           ? [Text(l10n.walletsNone, style: theme.textTheme.bodyLarge)]
           : [
-              Text(l10n.walletsTotal, style: muted),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 8,
+                children: [
+                  Text(l10n.walletsTotal, style: muted),
+                  if (ref.watch(serverUserProvider) != null)
+                    const DisplayCurrencyToggle(
+                      idPrefix: SemanticsIds.walletCurrencyItem,
+                    ),
+                ],
+              ),
               Semantics(
                 identifier: SemanticsIds.walletTotalText,
                 child: FittedBox(
@@ -52,15 +71,27 @@ class WalletScreen extends ConsumerWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     formatMoney(
-                      view.totalMinor,
-                      view.currency,
+                      converted?.accountsMinor ?? view.totalMinor,
+                      converted?.currency ?? view.currency,
                       l10n.localeName,
                     ),
                     style: theme.textTheme.headlineLarge,
                   ),
                 ),
               ),
-              if (view.fx case final fx?)
+              if (summary != null && summary.isLoading && !summary.hasValue)
+                Semantics(
+                  label: l10n.wealthLoading,
+                  child: const LinearProgressIndicator(),
+                ),
+              if (summary != null && summary.hasError && !summary.isLoading)
+                SummaryProblem(
+                  error: summary.error!,
+                  textId: SemanticsIds.walletSummaryErrorText,
+                  retryId: SemanticsIds.walletSummaryRetryButton,
+                  baseId: SemanticsIds.walletSummaryBaseButton,
+                ),
+              if ((converted == null ? view.fx : converted.fx) case final fx?)
                 RateCaption(
                   fx: fx,
                   rateId: SemanticsIds.walletRateText,
@@ -68,7 +99,7 @@ class WalletScreen extends ConsumerWidget {
                   style: muted,
                   align: TextAlign.start,
                 ),
-              if (view.totalLeavesOutForeign)
+              if (converted == null && view.totalLeavesOutForeign)
                 Semantics(
                   identifier: SemanticsIds.walletTotalNoteText,
                   child: Text(l10n.fxTotalPartial, style: muted),

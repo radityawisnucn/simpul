@@ -526,6 +526,8 @@
   "wealthFxUnavailable": "Kurs USD/IDR belum tersimpan, jadi angka belum bisa dikonversi. Coba lagi nanti, atau tampilkan mata uang dasarmu.",
   "wealthSummaryFailed": "Kekayaan bersih tidak bisa dimuat. Periksa koneksimu, lalu coba lagi.",
   "wealthAssetsFailed": "Investasimu tidak bisa dimuat. Periksa koneksimu, lalu coba lagi.",
+  "totalShownIn": "Total ditampilkan dalam {currency}",
+  "@totalShownIn": {"placeholders": {"currency": {"type": "String"}}},
   "wealthShowCurrency": "Tampilkan dalam {currency}",
   "@wealthShowCurrency": {"placeholders": {"currency": {"type": "String"}}},
   "wealthLoading": "Memuat kekayaan",
