@@ -1589,7 +1589,7 @@ abstract class AppLocalizations {
   /// No description provided for @activityReversal.
   ///
   /// In en, this message translates to:
-  /// **'Voided'**
+  /// **'Reversal'**
   String get activityReversal;
 
   /// No description provided for @activityVoided.

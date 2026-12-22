@@ -295,7 +295,7 @@
   "activityAllocation": "Allocated to Budgets",
   "activityAdjustment": "Balance adjustment",
   "activityOpening": "Opening balance",
-  "activityReversal": "Voided",
+  "activityReversal": "Reversal",
   "activityVoided": "Voided",
   "activityWas": "Was {amount}",
   "@activityWas": {"placeholders": {"amount": {"type": "String"}}},

@@ -886,7 +886,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityOpening => 'Opening balance';
 
   @override
-  String get activityReversal => 'Voided';
+  String get activityReversal => 'Reversal';
 
   @override
   String get activityVoided => 'Voided';
