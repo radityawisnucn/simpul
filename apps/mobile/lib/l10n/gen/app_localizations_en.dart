@@ -767,6 +767,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addNote => 'Note';
 
   @override
+  String get addQuick => 'Quick entry';
+
+  @override
+  String get addQuickHelp =>
+      'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.';
+
+  @override
+  String get addQuickFill => 'Fill the form';
+
+  @override
+  String get addYesterday => 'Yesterday';
+
+  @override
+  String get addDayToday => 'Back to today';
+
+  @override
   String addBudgetLeft(String budget, String account, String amount) {
     return '$amount left of $budget in $account';
   }

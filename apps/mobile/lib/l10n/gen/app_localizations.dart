@@ -1406,6 +1406,36 @@ abstract class AppLocalizations {
   /// **'Note'**
   String get addNote;
 
+  /// No description provided for @addQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick entry'**
+  String get addQuick;
+
+  /// No description provided for @addQuickHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.'**
+  String get addQuickHelp;
+
+  /// No description provided for @addQuickFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the form'**
+  String get addQuickFill;
+
+  /// No description provided for @addYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get addYesterday;
+
+  /// No description provided for @addDayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to today'**
+  String get addDayToday;
+
   /// No description provided for @addBudgetLeft.
   ///
   /// In en, this message translates to:
