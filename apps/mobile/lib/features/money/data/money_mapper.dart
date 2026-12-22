@@ -213,8 +213,10 @@ List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
       JournalListItemTypeEnum.ALLOCATION => ActivityKind.allocation,
       JournalListItemTypeEnum.ADJUSTMENT => ActivityKind.adjustment,
       JournalListItemTypeEnum.OPENING_BALANCE => ActivityKind.openingBalance,
-      _ => ActivityKind.reversal,
+      JournalListItemTypeEnum.REVERSAL => ActivityKind.reversal,
+      _ => null,
     };
+    if (kind == null) continue;
     final out = j.postings.where((p) => p.amountMinor < 0).firstOrNull;
     final into = j.postings.where((p) => p.amountMinor > 0).firstOrNull;
     final from = side(out);
