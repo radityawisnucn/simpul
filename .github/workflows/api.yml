@@ -94,7 +94,9 @@ jobs:
         run: SKIP_BUILD=1 bash infra/test/deploy_test.sh
       - name: shellcheck the backup and deploy scripts
         run: make infra-test-lint
-      # Hand the tested image itself to the publish job, which is the only one that may write packages.
+      - name: test the release guard and staging scripts
+        run: bash scripts/deploy_scripts_test.sh
+      # Hand the tested image itself to staging-deploy.yml, so what is pushed is what was tested.
       - name: save the tested image
         if: github.event_name == 'push' && vars.PUBLISH_IMAGE == 'true'
         run: docker save -o "$RUNNER_TEMP/api-image.tar" simpul-api:smoke
@@ -105,54 +107,17 @@ jobs:
           path: ${{ runner.temp }}/api-image.tar
           retention-days: 1
 
-  publish:
+  # Push and smoke test as one unit behind the `staging` lock, shared with verify-staging and staging-reset. GitHub
+  # keeps only one job waiting for a lock: if a waiting one shows as cancelled, re-run it.
+  staging:
     needs: image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLISH_IMAGE == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    concurrency:
+      group: staging
     permissions:
+      contents: read
       packages: write
-    defaults:
-      run:
-        working-directory: .
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: api-image
-          path: ${{ runner.temp }}
-      - name: push it as sha-<commit> and :staging
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          docker load -i "$RUNNER_TEMP/api-image.tar"
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for tag in "sha-$GITHUB_SHA" staging; do
-            docker tag simpul-api:smoke "$IMAGE:$tag"
-            docker push "$IMAGE:$tag"
-          done
-
-  # An early warning only: it marks nothing, because it cannot tell which build answered.
-  staging-smoke:
-    needs: publish
-    if: vars.STAGING_API_URL != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: .
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      # shortcut: a fixed wait for the host's deployer (it polls every 2 minutes). /api/v1/health/ready reports no
-      # version, so a slower or rolled-back deploy is smoke-tested on the old image. Upgrade: a build id in the health
-      # response (a contract change), wait for this commit's, and let this job mark the image verified.
-      - name: wait for the host to pull the new image
-        run: sleep 240
-      - name: smoke test (health, demo, onboarding, one expense)
-        env:
-          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
-        run: scripts/staging/smoke.sh "$STAGING_API_URL"
+    uses: ./.github/workflows/staging-deploy.yml
 
   promote:
     if: github.ref_type == 'tag' && vars.PUBLISH_IMAGE == 'true'
