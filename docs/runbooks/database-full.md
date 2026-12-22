@@ -15,7 +15,7 @@ Signal: `No space left on device` in the postgres or api log, writes fail with 5
 2. Free space that is safe to free:
 
    ```bash
-   docker image prune -f          # untagged old images; not while a deploy is running
+   docker image prune -f          # untagged old images; the running and last good api images are tagged and stay
    docker builder prune -f
    journalctl --vacuum-size=200M
    ```

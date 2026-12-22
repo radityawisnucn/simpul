@@ -8,18 +8,26 @@ Use it to leave the homelab, or to replace a lost host (spec 15.6). Nothing poin
 
    ```bash
    systemctl disable --now simpul-deploy@prod.timer simpul-deploy@staging.timer simpul-staging-wipe.timer
+   systemctl stop simpul-deploy@prod.service simpul-deploy@staging.service simpul-staging-wipe.service   # runs in progress
    infra/deploy/compose.sh prod stop api cloudflared
    infra/deploy/compose.sh prod exec backup backup.sh
    infra/deploy/compose.sh prod stop
    infra/deploy/compose.sh staging stop
    ```
 
-4. New host, **without the `backup` service**, so the empty database is never uploaded as the newest backup:
+4. New host: start only the database and the api. No `cloudflared` yet, or users would write to the empty database and lose it at the restore; no `backup`, so the empty database is never uploaded as the newest backup.
 
    ```bash
-   infra/deploy/compose.sh prod up -d --build postgres api cloudflared
+   infra/deploy/compose.sh prod up -d --build postgres api
    ```
 
-5. Restore production: [real restore](restore-from-backup.md#real-restore), all four steps. The timers are not installed yet, so skip the `systemctl` lines.
-6. Staging holds only seed data: start it (`infra/deploy/compose.sh staging up -d --build`) and run the `staging-reset` workflow.
-7. Install the timers ([deploy](deploy.md)). Once production is confirmed, wipe the old host's disk; its env files hold every secret.
+5. Restore production: [real restore](restore-from-backup.md#real-restore), steps 1 to 3. The timers are not installed yet, so skip the `systemctl` lines.
+6. Cutover, once step 5 printed `RESTORED` and `curl -fsS http://127.0.0.1:18080/api/v1/health/ready` answers:
+
+   ```bash
+   infra/deploy/compose.sh prod up -d cloudflared
+   ```
+
+   Then do step 4 of the real restore (confirm, start `backup`).
+7. Staging holds only seed data: start it (`infra/deploy/compose.sh staging up -d --build`) and run the `staging-reset` workflow.
+8. Install the timers ([deploy](deploy.md)). Once production is confirmed, wipe the old host's disk; its env files hold every secret.

@@ -4,6 +4,8 @@ The `backup` service dumps each environment's database at 19:15 UTC (02:15 WIB),
 
 **The age private key is never stored on the server.** It stays in the password manager and on your own computer, where backups are decrypted.
 
+**Dumps are encrypted, not signed.** Anyone who can write to the bucket and knows the public age key can put a crafted dump there, and restoring it can run code as the database superuser. So only the server holds a write token, and only for its own bucket; if the server or that token may be compromised, revoke the token and distrust every object written since. The drill restores as an ordinary database role, which stops such code while testing but not in a real restore.
+
 Nothing alerts when a backup fails. Check on the server weekly, or at least at every drill:
 
 ```bash
@@ -42,20 +44,22 @@ It restores the newest daily backup into a throwaway PostgreSQL inside that cont
 
 This replaces the live data. Everything written after the backup is lost (up to a day). The old database is kept until the restored one is confirmed.
 
-**1. On the server**, stop everything that writes. `backup` stays stopped until the restore is confirmed, so it cannot upload a half-restored or empty database.
+**1. On the server**, stop everything that writes (stopping the timer alone would leave a deploy that is already running, which can start the api again). `backup` stays stopped until the restore is confirmed, so it cannot upload a half-restored or empty database.
 
 ```bash
-systemctl stop simpul-deploy@prod.timer
+systemctl stop simpul-deploy@prod.timer simpul-deploy@prod.service
 $C stop api backup
 ```
 
-**2. On your computer**, pick a backup, decrypt it and copy the dump over.
+**2. On your computer**, pick a backup, drill that exact object, then decrypt it and copy the dump over.
 
 ```bash
 docker run --rm --env-file ~/simpul-r2-prod.env simpul-backup rclone lsf r2:<prod bucket>/prod/daily
 
 set -o pipefail
 umask 077
+docker run --rm --env-file ~/simpul-r2-prod.env -e APP_ENV=prod -e BACKUP_REMOTE=r2:<prod bucket>/prod \
+  -v "$PWD/simpul-backup.key:/run/age.key:ro" simpul-backup restore-drill.sh /run/age.key daily/<NAME> &&
 docker run --rm --env-file ~/simpul-r2-prod.env -v "$PWD/simpul-backup.key:/run/age.key:ro" simpul-backup \
   sh -c 'set -o pipefail; rclone cat r2:<prod bucket>/prod/daily/<NAME> | age -d -i /run/age.key' > restore.dump &&
   test -s restore.dump &&
