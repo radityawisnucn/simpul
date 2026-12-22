@@ -19,8 +19,10 @@ Rules: staging never holds real user data; it has its own JWT secret, card encry
 
 The weekly staging reset has two halves, because GitHub has no way into the host (ADR-0009):
 
-1. Sunday 20:30 UTC, on the host: `simpul-staging-wipe.timer` runs `scripts/staging/wipe.sh`, which empties the staging database (it refuses a project whose api is not `APP_ENV=staging`).
-2. Sunday 21:00 UTC, in GitHub: the `staging-reset` workflow runs `scripts/staging/seed.mjs`, which rebuilds the fixed seed workspace through the public API, so every amount goes through the ledger. It only talks to `api-staging.*` or localhost.
+1. Sunday 20:30 UTC, on the host: `simpul-staging-wipe.timer` runs `scripts/staging/wipe.sh`, which empties the staging database (it refuses a project whose api is not `APP_ENV=staging`, and leaves the api stopped if no database could be created; running it again recovers).
+2. Sunday 21:00 UTC, in GitHub: the `staging-reset` workflow runs `scripts/staging/seed.mjs`, which rebuilds the fixed seed workspace through the public API, so every amount goes through the ledger. It only talks to `https://api-staging.simpul.my.id` or localhost, runs from `main`, tries three times and fails if a setting is missing (it is skipped only while neither `PUBLISH_IMAGE` nor `STAGING_API_URL` is set).
+
+The reset never runs beside a staging deploy, its smoke test or `verify-staging`: they share the concurrency group `staging`. GitHub keeps only one job waiting for a group, so a waiting job can show as cancelled; re-run it. The host timer is outside GitHub, so each of these also sleeps from 20:20 to 20:35 UTC on Sundays.
 
 ### 15.2 Configuration (API environment variables)
 
@@ -35,8 +37,8 @@ Hosted environments only, in `infra/.env.<environment>` (see `infra/.env.example
 GitHub repository settings, all unset until hosting exists (each job that needs a missing one is skipped):
 
 - Variables: `PUBLISH_IMAGE` (`true` turns on the GHCR push and promotion), `STAGING_API_URL` and `PROD_API_URL` (`https://<host>/api/v1`), and optionally `STAGING_GOOGLE_WEB_CLIENT_ID`, `PROD_GOOGLE_WEB_CLIENT_ID`, `CF_PAGES_PROJECT` (default `simpul`).
-- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `STAGING_SEED_PASSWORD`.
-- Environment `staging-verify`: protects the manual verification step where the GitHub plan allows required reviewers.
+- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `STAGING_SEED_PASSWORD` in the environment `staging`.
+- Environments `staging` and `staging-verify`: give both a deployment branch rule that allows only `main` (and `staging-verify` required reviewers where the plan allows). A workflow dispatched from a branch runs that branch's file, so only the environment rule, not a condition in the file, keeps the secret and the tag from it.
 
 Demo start limit (FR-SYS-03): 10 per hour per client IP, fixed in code for v1.0 and not part of `RATE_LIMITS`. The client IP comes from `CLIENT_IP_HEADER` only when the direct peer is inside `TRUSTED_PROXY_CIDRS`: set both or neither. Behind cloudflared use `CLIENT_IP_HEADER=CF-Connecting-IP` and the compose network CIDR in `TRUSTED_PROXY_CIDRS`. If both are empty every visitor shares the proxy IP and the 11th demo start of the hour is refused for everyone.
 
@@ -50,10 +52,10 @@ The deploy steps are wired but stay off until the repository variables and secre
 
 | Pipeline | Trigger | Steps |
 | --- | --- | --- |
-| api | apps/api, packages/contract, infra, scripts, tests/smoke, workflows | go mod tidy, sqlc and oapi-codegen diff, golangci-lint, go test with coverage gate; then actionlint (pinned image), image build, compose smoke test, backup and restore drill test, deployer and rollback test, shellcheck. On main with `PUBLISH_IMAGE=true`: push that tested image to GHCR as `sha-<commit>` and `:staging` |
-| staging-smoke (job of api) | after the push, with `STAGING_API_URL` | wait 240 s for the host's deployer, then `scripts/staging/smoke.sh`: `/api/v1/health/ready` and the Newman collection `tests/smoke/` (health, demo, onboarding, one expense). An early warning only: the health check reports no version, so it cannot prove which build answered |
-| verify-staging | manual, with a commit sha | a person first confirms on the host that staging runs that build, then the workflow runs the smoke test again and tags the image `verified-<commit>` |
-| release (jobs of api) | version tag, with `PUBLISH_IMAGE=true` | retag the newest `verified-` image at or before the tag as `:prod` (same digest, never rebuilt; fails if `apps/api` changed since), and only after that succeeds run the mobile pipeline, which deploys the production web app |
+| api | apps/api, packages/contract, infra, scripts, tests/smoke, workflows | go mod tidy, sqlc and oapi-codegen diff, golangci-lint, go test with coverage gate; then actionlint (pinned image), image build, compose smoke test, backup and restore drill test, deployer and rollback test, shellcheck. Release guard and staging script tests. On main with `PUBLISH_IMAGE=true`: `staging-deploy` pushes that tested image to GHCR as `sha-<commit>` and `:staging` |
+| staging-deploy, smoke job | after the push, with `STAGING_API_URL` | wait 240 s for the host's deployer, then `scripts/staging/smoke.sh`: `/api/v1/health/ready` and the Newman collection `tests/smoke/` (health, demo, onboarding, one expense). An early warning only: the health check reports no version, so it cannot prove which build answered |
+| verify-staging | manual, with a commit sha and the running image id | a person reads the image id on the host (`docker inspect` of the staging api container); the workflow runs the smoke test, refuses an id that is not that commit's build or a commit that is no longer `:staging`, then tags the image `verified-<commit>`. It cannot see the host, so it trusts the typed id |
+| release (jobs of api) | version tag, with `PUBLISH_IMAGE=true` | refuse a tag that is not on `main` or not the newest `v*` tag there (releases also run one at a time); retag a `verified-` image whose `apps/api` equals the tag's as `:prod` (same digest, never rebuilt), and only after that succeeds run the mobile pipeline, which deploys the production web app. If the web deploy fails, the API is already on the new release: fix the cause and re-run the failed jobs of that run |
 | mobile | apps/mobile, packages, and from the release | dart format check, analyze, flutter test, build web (`flutter build web --release --no-web-resources-cdn --build-number=<commit count>`, which the CSP assumes) and deploy to the Pages `staging` branch on main or to Pages production on a release; build APK flavor `staging`, kept as an artifact on main when `STAGING_API_URL` is set (debug-signed). Signing the `prod` APK on a tag comes with TKT-25 |
 | staging-reset | Sunday 21:00 UTC, manual | rebuild the seed workspace (15.1) |
 | mobile-integration | nightly, tags | Android emulator, integration_test |
