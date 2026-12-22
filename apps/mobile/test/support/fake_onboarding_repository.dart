@@ -24,4 +24,14 @@ class FakeOnboardingRepository implements OnboardingRepository {
     calls.add(OnboardingCall(draft, locale, idempotencyKey, now));
     return script(calls.length);
   }
+
+  /// The key of each `seedSample` call; [sampleScript] answers it by number.
+  final sampleKeys = <String>[];
+  Future<void> Function(int call) sampleScript = (_) async {};
+
+  @override
+  Future<void> seedSample({required String idempotencyKey}) {
+    sampleKeys.add(idempotencyKey);
+    return sampleScript(sampleKeys.length);
+  }
 }

@@ -414,3 +414,53 @@ func TestCompleteHTTP_DemoUser(t *testing.T) {
 		t.Errorf("state = %+v", s)
 	}
 }
+
+// demoUser starts a demo workspace through the API.
+func demoUser(t *testing.T, e *authEnv) acctUser {
+	t.Helper()
+	w := send(e.r, http.MethodPost, "/api/v1/auth/demo", "", "X-Client", "android")
+	if w.Code != http.StatusCreated {
+		t.Fatalf("demo: %d %s", w.Code, w.Body)
+	}
+	return acctUser{token: decode(t, w)["accessToken"].(string)}
+}
+
+// FR-ONB-14: a demo user takes the sample data once, the answer replays, and the data is readable.
+func TestSampleHTTP_DemoUser(t *testing.T) {
+	e := newAuthEnv(t, true)
+	wantProblem(t, send(e.r, http.MethodPost, "/api/v1/onboarding/sample", "", "X-Client", "android", "Idempotency-Key", uuid.NewString()),
+		http.StatusUnauthorized, "UNAUTHENTICATED")
+
+	u := demoUser(t, e)
+	wantProblem(t, u.callWithoutKey(e, http.MethodPost, "/onboarding/sample", ""), http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED")
+
+	key := uuid.NewString()
+	w := u.callWithKey(e, key, http.MethodPost, "/onboarding/sample", "")
+	if w.Code != http.StatusCreated {
+		t.Fatalf("sample: %d %s", w.Code, w.Body)
+	}
+	first := w.Body.String()
+	b := decode(t, w)
+	if b["isOnboarded"] != true || len(b["accounts"].([]any)) != 5 || len(b["envelopes"].([]any)) != 6 {
+		t.Fatalf("result = %v", b)
+	}
+	if w = u.callWithKey(e, key, http.MethodPost, "/onboarding/sample", ""); w.Code != http.StatusCreated || w.Body.String() != first {
+		t.Errorf("replay: %d %s", w.Code, w.Body)
+	}
+	wantProblem(t, u.call(e, http.MethodPost, "/onboarding/sample", ""), http.StatusConflict, "ONBOARDING_ALREADY_COMPLETED")
+
+	// Onboarded now: the money endpoints answer, and the sample is in the ledger.
+	if w = u.call(e, http.MethodGet, "/accounts", ""); w.Code != http.StatusOK {
+		t.Fatalf("accounts: %d %s", w.Code, w.Body)
+	}
+	w = u.call(e, http.MethodGet, "/journals", "")
+	if w.Code != http.StatusOK || len(decode(t, w)["items"].([]any)) < 5 {
+		t.Fatalf("journals: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestSampleHTTP_RegisteredUserRefused(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := registerUser(t, e, "sample@mail.com")
+	wantProblem(t, u.call(e, http.MethodPost, "/onboarding/sample", ""), http.StatusForbidden, "DEMO_ONLY")
+}
