@@ -24,13 +24,14 @@ chown -R postgres "$work"
 # From here on everything talks to the throwaway server's socket, not the server the PG* variables name.
 unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
 export PGHOST="$work" PGUSER=postgres
+# The dumps are not signed, so a crafted one must find no superuser: it is restored and queried as an ordinary role.
 su postgres -c "initdb -D $work/pg -U postgres --auth=trust --encoding=UTF8 --no-locale >/dev/null &&
   pg_ctl -D $work/pg -w -l $work/log -o \"-c listen_addresses='' -k $work\" start >/dev/null &&
-  createdb drill &&
-  pg_restore --exit-on-error --no-owner --no-privileges -d drill $work/db.dump"
+  createuser restorer && createdb -O restorer drill &&
+  pg_restore -U restorer --exit-on-error --no-owner --no-privileges -d drill $work/db.dump"
 
 # Schema version, row counts and INV-1 (spec 8.4: every balance equals the sum of its postings).
-result="$(psql -v ON_ERROR_STOP=1 -d drill -tAc "SELECT
+result="$(psql -U restorer -v ON_ERROR_STOP=1 -d drill -tAc "SELECT
   (SELECT coalesce(max(version_id), 0) FROM goose_db_version),
   (SELECT count(*) FROM users),
   (SELECT count(*) FROM journal_entries),

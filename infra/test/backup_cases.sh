@@ -37,6 +37,20 @@ case "$out" in *"users=1 "*) ;; *) fail "drill output: $out" ;; esac
 
 sh /backup/restore-drill.sh /tmp/nope.key >/dev/null 2>&1 && fail "drill passed without the identity"
 
+# The dumps are not signed: whoever can write to the bucket can craft one. The drill restores it as an ordinary
+# role, so code in it cannot run a program or read the key file.
+psql -v ON_ERROR_STOP=1 -q <<'SQL'
+CREATE FUNCTION public.probe(int) RETURNS boolean LANGUAGE plpgsql AS
+  $$ BEGIN COPY (SELECT 1) TO PROGRAM 'touch /tmp/pwned'; RETURN true; END $$;
+CREATE TABLE public.crafted (x int CHECK (public.probe(x)));
+INSERT INTO public.crafted VALUES (1);
+SQL
+sleep 1
+sh /backup/backup.sh >/dev/null || fail "backup of crafted data"
+out="$(sh /backup/restore-drill.sh /tmp/age.key 2>&1)" && fail "drill restored a crafted dump: $out"
+[ ! -e /tmp/pwned ] || fail "the crafted dump ran a program during the drill"
+psql -qc "DROP TABLE public.crafted" -c "DROP FUNCTION public.probe(int)"
+
 # A backup whose balance disagrees with its postings must fail the drill (INV-1).
 psql -qc "INSERT INTO accounts (user_id, name, type, institution_name, currency, is_budgeted, balance_minor)
   SELECT id, 'Drift', 'CASH', 'Cash', 'IDR', false, 5 FROM users"
