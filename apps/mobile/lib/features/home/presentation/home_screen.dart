@@ -13,6 +13,8 @@ import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../../wealth/domain/asset.dart' show WealthSummary;
+import '../../wealth/presentation/net_worth.dart';
 import 'active_card.dart';
 import 'home_blocks.dart';
 
@@ -57,6 +59,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [
                   _Hero(
                     view: view,
+                    converted: ref.watch(convertedTotalProvider),
                     name: me?.displayName ?? '',
                     card: ActiveCard(
                       view: view,
@@ -64,6 +67,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       onTap: () => _pickCard(view),
                     ),
                     onSwitch: () => _pickCard(view),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: NetWorthCard(),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -89,12 +96,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.view,
+    required this.converted,
     required this.name,
     required this.card,
     required this.onSwitch,
   });
 
   final MoneyView view;
+
+  /// The total in the currency picked on the toggle, when that is not the base.
+  final WealthSummary? converted;
   final String name;
   final Widget card;
   final VoidCallback onSwitch;
@@ -186,19 +197,26 @@ class _Hero extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        money(view.totalMinor),
+                        converted == null
+                            ? money(view.totalMinor)
+                            : formatMoney(
+                                converted!.accountsMinor,
+                                converted!.currency,
+                                l10n.localeName,
+                              ),
                         style: text.headlineLarge!.copyWith(color: ink),
                       ),
                     ),
                   ),
-                  if (view.fx case final fx?)
+                  if ((converted == null ? view.fx : converted!.fx)
+                      case final fx?)
                     RateCaption(
                       fx: fx,
                       rateId: SemanticsIds.homeRateText,
                       staleId: SemanticsIds.homeRateStaleText,
                       style: small,
                     ),
-                  if (view.totalLeavesOutForeign)
+                  if (converted == null && view.totalLeavesOutForeign)
                     Semantics(
                       identifier: SemanticsIds.homeTotalNoteText,
                       child: Text(

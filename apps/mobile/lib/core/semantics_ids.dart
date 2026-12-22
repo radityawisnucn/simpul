@@ -59,6 +59,14 @@ abstract final class SemanticsIds {
   static const homeFlowNoteText = 'home.flowNote.text';
   static const homeSwitchCardButton = 'home.switchCard.button';
   static const homeActiveCardButton = 'home.activeCard.button';
+  static const homeNetWorthText = 'home.netWorth.text';
+  static const homeNetWorthRateText = 'home.netWorthRate.text';
+  static const homeNetWorthRateStaleText = 'home.netWorthRateStale.text';
+  static const homeNetWorthErrorText = 'home.netWorthError.text';
+  static const homeNetWorthRetryButton = 'home.netWorthRetry.button';
+  static const homeNetWorthBaseButton = 'home.netWorthBase.button';
+  // Items end in .idr or .usd.
+  static const homeCurrencyItem = 'home.currency.item';
   // Items end in .<wallet id> or .total.
   static const homeCardOptionItem = 'home.cardOption.item';
   static const homeManageWalletsButton = 'home.manageWallets.button';
@@ -84,6 +92,11 @@ abstract final class SemanticsIds {
   static const walletTotalText = 'wallet.total.text';
   static const walletRateText = 'wallet.rate.text';
   static const walletRateStaleText = 'wallet.rateStale.text';
+  // Items end in .idr or .usd.
+  static const walletCurrencyItem = 'wallet.currency.item';
+  static const walletSummaryErrorText = 'wallet.summaryError.text';
+  static const walletSummaryRetryButton = 'wallet.summaryRetry.button';
+  static const walletSummaryBaseButton = 'wallet.summaryBase.button';
   static const walletTotalNoteText = 'wallet.totalNote.text';
   // Items end in .<wallet id>.
   static const walletCardItem = 'wallet.card.item';
