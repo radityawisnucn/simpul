@@ -52,7 +52,11 @@ func TestReportsHTTP_Summary(t *testing.T) {
 	if got := decode(t, u.call(e, http.MethodGet, "/reports/summary?displayCurrency=IDR", "")); got["currency"] != "IDR" {
 		t.Errorf("IDR: %v", got)
 	}
-	p := wantProblem(t, u.call(e, http.MethodGet, "/reports/summary?displayCurrency=USD", ""), http.StatusBadRequest, "VALIDATION_FAILED")
+	// No rate is stored, so the IDR journal cannot become dollars: it is left out and counted.
+	if got := decode(t, u.call(e, http.MethodGet, "/reports/summary?displayCurrency=USD", "")); got["currency"] != "USD" || got["foreignCurrencyExcluded"] != true || got["excludedJournalCount"] != float64(1) {
+		t.Errorf("USD: %v", got)
+	}
+	p := wantProblem(t, u.call(e, http.MethodGet, "/reports/summary?displayCurrency=EUR", ""), http.StatusBadRequest, "VALIDATION_FAILED")
 	wantFieldError(t, p, "displayCurrency", "UNSUPPORTED")
 
 	// The other user's own figures, and nothing of ours in them.
