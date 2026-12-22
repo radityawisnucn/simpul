@@ -240,6 +240,7 @@ abstract final class SemanticsIds {
   static const addCategoryButton = 'add.category.button';
   static const addNoteInput = 'add.note.input';
   static const addQuickInput = 'add.quick.input';
+  static const addQuickFillButton = 'add.quickFill.button';
   static const addDayChip = 'add.day.chip';
   static const addAmountText = 'add.amount.text';
   static const addHintText = 'add.hint.text';

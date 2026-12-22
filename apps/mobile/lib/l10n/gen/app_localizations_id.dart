@@ -765,7 +765,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get addQuickHelp =>
-      'Contoh: kopi 25k gopay kemarin. Hanya baris pertama yang dibaca.';
+      'Contoh: kopi 25k gopay kemarin. Tekan Enter atau tombol untuk mengisi form.';
+
+  @override
+  String get addQuickFill => 'Isi form';
 
   @override
   String get addYesterday => 'Kemarin';

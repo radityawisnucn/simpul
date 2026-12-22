@@ -111,10 +111,65 @@ void main() {
     expect(byId(SemanticsIds.addDayChip), findsNothing);
   });
 
-  testWidgets('says only the first line is read', (tester) async {
+  testWidgets('the fill button does what Done does; Enter is Done', (
+    tester,
+  ) async {
     await signedIn(tester, view: _view);
     await tapId(tester, SemanticsIds.navAddButton);
+    await enter(tester, SemanticsIds.addQuickInput, 'kopi 25k');
+    await tapId(tester, SemanticsIds.addQuickFillButton);
 
-    expect(find.textContaining('baris pertama'), findsOneWidget);
+    expect(textIn(SemanticsIds.addAmountText, 'Rp 25.000'), findsOneWidget);
+    expect(_note(tester), 'kopi');
+    final field = tester.widget<TextField>(
+      find.descendant(
+        of: byId(SemanticsIds.addQuickInput),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(field.maxLines, 1);
+  });
+
+  testWidgets('a line naming only an account keeps the Budget it offers', (
+    tester,
+  ) async {
+    await signedIn(tester, view: _view);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
+    await _fill(tester, 'kopi bca harian');
+
+    expect(
+      textIn(SemanticsIds.addAccountButton, 'BCA · Harian'),
+      findsOneWidget,
+    );
+    expect(textIn(SemanticsIds.addBudgetButton, 'Makan'), findsOneWidget);
+
+    await _fill(tester, 'kopi tunai');
+    expect(byId(SemanticsIds.addBudgetButton), findsNothing);
+  });
+
+  testWidgets('the category stays while the Budget does not change', (
+    tester,
+  ) async {
+    await signedIn(
+      tester,
+      view: _view,
+      catalog: const [
+        (id: 'c-food', code: 'food_drinks', income: false),
+        (id: 'c-transport', code: 'transport', income: false),
+      ],
+    );
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
+    await tapId(tester, SemanticsIds.addCategoryButton);
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.transport');
+    await _fill(tester, 'kopi bca harian');
+
+    expect(
+      textIn(SemanticsIds.addCategoryButton, 'Transportasi'),
+      findsOneWidget,
+    );
   });
 }
