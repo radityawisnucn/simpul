@@ -18,7 +18,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 cleanup() {
   "${compose[@]}" down -v >/dev/null 2>&1 || true
   docker image rm "$src" \
-    simpul-deploytest-img:v1 simpul-deploytest-img:v2 simpul-deploytest-img:bad simpul-deploytest-img:v3 >/dev/null 2>&1 || true
+    simpul-deploytest-img:v1 simpul-deploytest-img:v2 simpul-deploytest-img:bad simpul-deploytest-img:v3 simpul-deploytest-img:v4 >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -48,6 +48,7 @@ variant() { printf 'FROM simpul-api:smoke\nLABEL deploytest=%s\n' "$1" | docker 
 variant v1
 variant v2
 variant v3
+variant v4
 # Starts and then crash-loops, so only the readiness check can catch it.
 pg="$(grep -m1 -o 'postgres:16-alpine[^ ]*' "$root/infra/docker-compose.yml")"
 printf 'FROM %s\nENTRYPOINT ["false"]\n' "$pg" | docker build -q -t simpul-deploytest-img:bad - >/dev/null
@@ -58,6 +59,14 @@ container() { "${compose[@]}" ps -aq api; }
 running_image() { docker inspect -f '{{.Image}}' "$(container)"; }
 ready() { curl -fsS "http://127.0.0.1:18092/api/v1/health/ready" >/dev/null 2>&1; }
 deploy() { "$root/infra/deploy/deploy.sh" staging; }
+marker="$SIMPUL_STATE_DIR/staging.failed"
+admin() { "${compose[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -U simpul -d postgres -qtAc "$1" >/dev/null; }
+# An outage that no image can do anything about: the server runs, the database refuses the api.
+db_down() {
+  admin "ALTER DATABASE simpul ALLOW_CONNECTIONS false"
+  admin "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'simpul'"
+}
+db_up() { admin "ALTER DATABASE simpul ALLOW_CONNECTIONS true"; }
 
 # The hosted projects run the GHCR tag of their environment (the workflows push it).
 for e in staging prod; do
@@ -104,5 +113,37 @@ deploy || fail "known-bad image should be skipped quietly"
 publish v3
 deploy || fail "deploy after a bad image"
 [ "$(running_image)" = "$(id_of v3)" ] || fail "fix not deployed"
+
+# A run that died between "up" and the readiness check leaves an unchecked image running.
+publish bad
+rm "$marker" 2>/dev/null || true
+"${compose[@]}" up -d api >/dev/null 2>&1
+deploy && fail "an unchecked broken image was trusted"
+[ "$(running_image)" = "$(id_of v3)" ] || fail "no rollback to the last good image"
+ready || fail "not ready after rolling back the unchecked image"
+[ "$(cat "$marker")" = "$(id_of bad)" ] || fail "unchecked broken image not remembered"
+
+# During an outage both images fail: the new release must not be blacklisted for it.
+publish v4
+db_down
+rc=0
+deploy || rc=$?
+[ "$rc" = 2 ] || fail "deploy during an outage exited $rc, want 2"
+[ "$(cat "$marker")" != "$(id_of v4)" ] || fail "a release was blacklisted because of an outage"
+db_up
+publish v4 # the next docker pull
+deploy || fail "release not deployed after the outage"
+[ "$(running_image)" = "$(id_of v4)" ] || fail "release missing after the outage"
+
+# First deploy (nothing to go back to) during an outage: the next run notices that it works after all.
+"${compose[@]}" rm -sf api >/dev/null 2>&1
+rm "$SIMPUL_STATE_DIR/staging.ok"
+publish v2
+db_down
+deploy && fail "first deploy during an outage reported success"
+db_up
+READY_TIMEOUT=90 deploy || fail "first deploy not rechecked after the outage"
+ready || fail "not ready after the recheck"
+[ ! -f "$marker" ] || fail "marker left behind for a working image"
 
 echo "PASS: deploy and rollback"
