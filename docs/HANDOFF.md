@@ -4,17 +4,18 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 
 ## Status
 
+Dicek dengan `gh` dan git pada 2026-12-22. Rincian per tiket ada di spec 16, keputusan di spec 18.
+
 | Bagian | Status |
 | --- | --- |
-| Spec v1.0 | Frozen, dengan update v1.1 dari ADR-0017 s.d. 0021. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated). |
-| ADR | 0001–0021 di `docs/adr/`. Accepted: 0017, 0020 (D-69, owner 2026-12-10), 0021 (D-70, gambar kartu bank di app, risiko di owner). 0018 dan 0019 Accepted (D-71, owner 2026-12-11; di-merge lewat PR #12 pada 2026-12-15). 0014 tetap ada di branch `tkt-00-design-system`; PR #4 ditutup tanpa merge pada 2026-12-15. |
-| Kode di `main` | TKT-01 sampai TKT-14 (sisi backend). PR #11 (accounts), #13 (envelopes), #14 (ledger), #15 (transfers), #16 (UI mobile, data in-memory), #17 (penyambungan mobile ke API, TKT-07), #18 (TKT-12 koreksi jurnal), #19 (TKT-13 riwayat), #20 (TKT-14 budget engine), plus fix auto-link Google (#7) dan docs (#8, #10, #12). Semua sudah di-merge. |
-| PR terbuka | #21 `claude/splash-screen-money-tracker-17cf27` (splash beranimasi dan pager Welcome). #24 `claude/figcraft-dark-light-prototype-9ceb7a` (UI tagihan, kekayaan, kartu member dan tur produk; data in-memory, tanpa perubahan backend). PR #4 `tkt-00-design-system` ditutup tanpa merge (2026-12-15). Issue terbuka: #22 (`ListNetSince` BR-29) dan #23 (indeks riwayat dan jumlah berjalan). |
-| Design | Dilanjutkan sebagai mockup + dokumen (ADR-0014). Mockup ada di file FigCraft yang di-gitignore (`docs/design/figcraft/`, 235 MB). Referensi screenshot `docs/design/references/` (94 MB) **untracked**, hanya ada di Mac ini. Layar produk tetap widget Flutter polos sampai token disetujui. |
-| Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain. |
-| TKT-19 FX (backend) | Di-merge lewat PR #28: tabel `fx_rates` (migrasi 00009; 00008 dipakai TKT-15 s.d. 18), `internal/fx` (konversi BR-28 dengan `math/big`, klien Frankfurter, job 00:30 WIB dengan retry tiap jam maksimal 6 kali dan backfill 5 tahun yang bisa dilanjutkan), `GET /fx/latest`, `POST /transfers/fx` (peringatan `FX_RATE_DEVIATION`), amend FX_TRANSFER, `grandTotal` dan `fx` di `GET /accounts`. Keputusan: D-79 (menunggu review owner). Sisi mobile selesai di branch `tkt-19-mobile` (D-92, menunggu review owner; lihat bagian "TKT-19 mobile" di bawah). Belum: setting `FX_SOURCE_URL`. |
-| TKT-20 Wealth (backend) | Selesai (PR #30, dibawa ke `main` lewat PR dari `tkt-19-fx`): tabel `assets` (migrasi 00010), `internal/wealth` (nilai BR-30 dengan `math/big`, PnL dan PnL % satu desimal, batas 100 aset dan 50 untuk demo), `GET/POST /assets`, `PATCH /assets/{id}`, `POST /assets/{id}/archive`, `GET /wealth/summary` (net worth BR-32, alokasi, PnL, blok `fx` dengan `rate`, `rateDate`, `rateFetchedAt`, `stale`; 503 `FX_UNAVAILABLE` bila perlu kurs). Keputusan: D-80 (menunggu review owner; nomor bisa bentrok dengan cabang lain). Belum: layar Wealth di mobile masih data in-memori (sambungkan ke endpoint ini, lot = lembar / 100 hanya di UI, toggle IDR/USD, label "kurs per tanggal"), net worth di Home. |
-| TKT-20 Wealth (mobile) | Selesai (PR #35, dibawa ke `main` lewat PR dari `tkt-20-wealth`). Layar S50, S55, S56 membaca dan menulis lewat `WealthRepository` (klien Dart), rencana: `docs/superpowers/plans/2026-12-18-tkt-20-wealth-mobile.md`. Ada: daftar, buat, ubah dan arsip (konfirmasi) aset dan utang, ringkasan dari `GET /wealth/summary`, lot = lembar / 100 hanya di UI, toggle IDR/USD ke server, label "Kurs <tanggal>" dan peringatan kurs lama, `FX_UNAVAILABLE` yang bisa dipulihkan, `LIMIT_REACHED`, `VERSION_CONFLICT`. Demo dengan data contoh memakai repository dalam memori (tanpa panggilan server, D-75). Default sisi klien (menunggu review owner): harga IDR diketik rupiah penuh dengan titik sebagai pemisah ribuan hanya bila tiga digit mengikutinya, USD sampai empat desimal; harga beli opsional; kelas dan mata uang tidak bisa diubah di halaman ubah; tidak ada `Idempotency-Key` pada aset (D-80 butir 5), jadi simpan yang timeout lalu diulang bisa menggandakan. Belum: net worth di Home (belum ada slotnya), diagram alokasi (ringkasan sudah membawa `allocation`, mockup belum punya), `POST /onboarding/complete` tetap menolak `assets`, batas 50 aset demo di repository contoh. |
+| Spec | v1.0 frozen dengan update v1.1. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated, `make spec`). |
+| ADR | `docs/adr/`, nomor 0001 s.d. 0027 (tanpa 0014, yang hanya ada di branch `tkt-00-design-system`). 0023 masih Proposed. 0025 Accepted hanya untuk bagian PWA; bagian Android masih menunggu review. |
+| Kode di `main` | PR sampai #67 sudah di-merge (kecuali #4, ditutup tanpa merge): backend sampai TKT-24 (TKT-23 dipotong, D-66), layar mobile, TKT-31 s.d. TKT-43 dan TKT-45 s.d. TKT-47. TKT-22 baru sebagian (ikon menunggu logo). Migrasi terakhir 00012. |
+| PR terbuka | #68 (TKT-48) dan #69 (TKT-49). Tidak ada issue terbuka (#22 dan #23 sudah ditutup). |
+| Belum dikerjakan | TKT-22 sisa (ikon, uji iOS Safari), TKT-02D (deploy), TKT-25 (rilis APK; `build.gradle.kts` masih memakai signing `debug`), lalu TKT-26 s.d. TKT-30. |
+| Design | UI Flutter mengikuti mockup FigCraft (ADR-0022, D-74). File mockup lokal dan di-gitignore. Gambar referensi di `docs/design/references/` tidak di-commit (hanya dua file teks yang ter-track). |
+| Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain sampai owner membukanya. |
+| Repo | Saat dicek berstatus **public** (sementara, untuk menit Actions gratis). |
 
 ## Sisa roadmap sampai beta (diperbarui 2026-12-22, malam)
 
@@ -31,7 +32,7 @@ Semua pekerjaan fitur dari rencana awal sudah di-merge ke `main`:
 | Kartu | TKT-46 kode QR, ADR-0024 (#65); TKT-47 salinan offline PWA terenkripsi, ADR-0025 (#67) |
 | Bersih-bersih | TKT-48 buang jalur contoh yang tak terjangkau dan 429 di Tagihan (#68); TKT-49 rapikan utang review (#69). **Keduanya terbuka, menunggu merge.** |
 
-Yang tersisa sampai beta ada di `menuju-beta.md`: input dari owner (hosting D-54, domain, akun Cloudflare, Resend, Google OAuth, logo, keystore), TKT-22 sisa (ikon), TKT-02D (deploy), TKT-25 (rilis APK), uji perangkat, dan housekeeping kecil. Repo dijadikan **public** sementara oleh owner pada 2026-12-22 untuk menit Actions gratis; kembalikan ke private (gambar kartu bank ikut terlihat selama public, ADR-0021).
+Yang tersisa sampai beta ada di `menuju-beta.md`: input dari owner (hosting D-54, domain, akun Cloudflare, Resend, Google OAuth, logo, keystore), TKT-22 sisa (ikon), TKT-02D (deploy), TKT-25 (rilis APK), uji perangkat, dan housekeeping kecil. Repo dijadikan **public** sementara oleh owner pada 2026-12-22 untuk menit Actions gratis; kembalikan ke private sesudahnya. Gambar kartu bank (`apps/mobile/assets/cards/`, ADR-0021) tidak ter-track di commit mana pun di clone ini.
 
 Utang yang masih ada (hasil review, sengaja tidak diperbaiki):
 
@@ -41,7 +42,6 @@ Utang yang masih ada (hasil review, sengaja tidak diperbaiki):
 - Budget sebuah Tagihan tidak bisa dikosongkan (klien Dart membuang `null`); butuh perubahan kontrak atau codegen.
 - `displayCurrency` hanya di ringkasan laporan; arus kas dan rasio tetap mata uang dasar.
 - Net worth dan Dana Bebas kini mengonversi akun mata uang asing dengan kurs terbaru (D-95 butir 6); owner perlu mengonfirmasi.
-- `make check-numbers` gagal di `main` karena dua baris D-94 (dua-duanya TKT-33).
 - Pesan 429 baru di formulir dan tindakan; layar muat (Aktivitas, Laporan, kartu rasio dan tren, tab shell) masih pesan umum.
 - `SampleData`, `sampleDataProvider`, `sampleMoneyView` dan `SampleFxRepository` masih dipakai sekitar 25 tes sebagai seam; hapus bersama tesnya di perubahan terpisah.
 - Belum ada yang dicoba di perangkat: kode QR dengan kamera HP, kecerahan dan Keystore di Android, lembar bagikan CSV, PWA di iOS Safari.
