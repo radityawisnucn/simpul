@@ -113,6 +113,7 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       'ACCOUNT_NOT_EMPTY' =>
         pocket ? l10n.pocketErrorNotEmpty : l10n.walletErrorNotEmpty,
       'ENVELOPE_NOT_EMPTY' => l10n.budgetErrorNotEmpty,
+      'SYSTEM_ENVELOPE' => l10n.budgetErrorSystem,
       'LIMIT_REACHED' => l10n.walletErrorLimit,
       'VERSION_CONFLICT' => l10n.errorVersion,
       'NAME_TAKEN' => l10n.budgetNameTaken,

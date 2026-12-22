@@ -119,6 +119,8 @@ List<BudgetView> _perBudget(List<BudgetView> cells) {
             target: c.target,
             targetDate: c.targetDate,
             requiredPerPeriodMinor: c.requiredPerPeriodMinor,
+            kind: c.kind,
+            period: c.period,
           );
   }
   return [...byId.values];
@@ -151,6 +153,8 @@ BudgetView _budget(Envelope e, int balanceMinor, bool first) {
         ? null
         : DateTime(e.targetDate!.year, e.targetDate!.month, e.targetDate!.day),
     requiredPerPeriodMinor: e.requiredPerPeriodMinor,
+    kind: e.kind,
+    period: e.budgetPeriod.name,
   );
 }
 

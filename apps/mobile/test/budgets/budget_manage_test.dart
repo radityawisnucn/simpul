@@ -53,6 +53,9 @@ void main() {
       'name': 'Makan siang',
       'limitMinor': null,
       'targetMinor': null,
+      'kind': null,
+      'period': null,
+      'targetDate': null,
     });
   });
 

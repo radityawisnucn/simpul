@@ -19,6 +19,7 @@ import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart' show freeFundsServerName;
 import '../domain/target_form.dart';
+import 'target_date_picker.dart';
 
 String _keyOf(Account a) => a.pocket ?? a.walletId;
 
@@ -55,12 +56,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
   void _close() => context.canPop() ? context.pop() : context.go('/budgets');
 
   Future<void> _pickDate(DateTime today) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date ?? today.add(const Duration(days: 1)),
-      firstDate: today.add(const Duration(days: 1)),
-      lastDate: DateTime(today.year + 30),
-    );
+    final picked = await pickTargetDate(context, today, initial: _date);
     if (picked != null) {
       setState(() {
         _date = picked;

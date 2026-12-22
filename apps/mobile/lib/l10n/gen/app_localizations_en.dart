@@ -1104,6 +1104,47 @@ class AppLocalizationsEn extends AppLocalizations {
       'This Budget still holds money. Move it first, then try again.';
 
   @override
+  String get budgetKind => 'Change type';
+
+  @override
+  String get budgetKindTitle => 'Budget type';
+
+  @override
+  String get budgetKindDropTitle => 'Change this Budget\'s type?';
+
+  @override
+  String budgetKindDropBody(String amount, String date) {
+    return 'The $amount target and its date, $date, are removed. The money in the Budget stays.';
+  }
+
+  @override
+  String budgetKindDropBodyNoDate(String amount) {
+    return 'The $amount target is removed. The money in the Budget stays.';
+  }
+
+  @override
+  String get budgetKindDropConfirm => 'Change type';
+
+  @override
+  String get budgetPeriod => 'Change period';
+
+  @override
+  String get budgetPeriodTitle => 'Limit period';
+
+  @override
+  String get budgetPeriodHint =>
+      'Pick No limit to remove this Budget\'s limit.';
+
+  @override
+  String get budgetPeriodNone => 'No limit';
+
+  @override
+  String get budgetEditDate => 'Change date';
+
+  @override
+  String get budgetErrorSystem => 'Free Funds cannot be changed.';
+
+  @override
   String get seeAll => 'See all';
 
   @override

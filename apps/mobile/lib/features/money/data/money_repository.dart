@@ -37,12 +37,18 @@ abstract interface class MoneyRepository {
 
   /// Changes one thing of a Budget, on the version just read. A [limitMinor]
   /// keeps the Budget's period (monthly when it had none); zero removes the
-  /// limit. [targetMinor] is for a savings Budget.
+  /// limit. [targetMinor] and [targetDate] are for a savings Budget. [kind] is
+  /// NEEDS, WANTS or SAVINGS (not SAVINGS drops the target); [period] is NONE
+  /// (drops the limit), DAILY, WEEKLY or MONTHLY and needs a limit to exist or
+  /// [limitMinor].
   Future<JournalOutcome> updateBudget(
     String id, {
     String? name,
     int? limitMinor,
     int? targetMinor,
+    String? kind,
+    String? period,
+    DateTime? targetDate,
   });
 
   /// A Budget must hold nothing in any account.
@@ -211,6 +217,9 @@ class ApiMoneyRepository implements MoneyRepository {
     String? name,
     int? limitMinor,
     int? targetMinor,
+    String? kind,
+    String? period,
+    DateTime? targetDate,
   }) async {
     final envelopes = _api.getEnvelopesApi();
     final current = (await envelopes.getEnvelope(id: id)).data!;
@@ -219,17 +228,20 @@ class ApiMoneyRepository implements MoneyRepository {
       envelopeUpdate: EnvelopeUpdate((b) {
         b.version = current.version;
         if (name != null) b.name = name;
+        if (kind != null) b.kind = EnvelopeKind.valueOf(kind);
+        if (period != null) b.budgetPeriod = BudgetPeriod.valueOf(period);
         if (limitMinor != null) {
           if (limitMinor == 0) {
             b.budgetPeriod = BudgetPeriod.NONE;
           } else {
-            b.budgetPeriod = current.budgetPeriod == BudgetPeriod.NONE
+            b.budgetPeriod ??= current.budgetPeriod == BudgetPeriod.NONE
                 ? BudgetPeriod.MONTHLY
                 : current.budgetPeriod;
             b.budgetLimitMinor = limitMinor;
           }
         }
         if (targetMinor != null) b.targetMinor = targetMinor;
+        if (targetDate != null) b.targetDate = targetDate.toDate();
       }),
     );
     return const JournalOutcome(overspent: false);

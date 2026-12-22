@@ -1072,6 +1072,47 @@ class AppLocalizationsId extends AppLocalizations {
       'Budget ini masih berisi uang. Pindahkan dulu, lalu coba lagi.';
 
   @override
+  String get budgetKind => 'Ubah jenis';
+
+  @override
+  String get budgetKindTitle => 'Jenis Budget';
+
+  @override
+  String get budgetKindDropTitle => 'Ubah jenis Budget ini?';
+
+  @override
+  String budgetKindDropBody(String amount, String date) {
+    return 'Target $amount dan tanggalnya, $date, dihapus. Uang di Budget tetap ada.';
+  }
+
+  @override
+  String budgetKindDropBodyNoDate(String amount) {
+    return 'Target $amount dihapus. Uang di Budget tetap ada.';
+  }
+
+  @override
+  String get budgetKindDropConfirm => 'Ubah jenis';
+
+  @override
+  String get budgetPeriod => 'Ubah periode';
+
+  @override
+  String get budgetPeriodTitle => 'Periode batas';
+
+  @override
+  String get budgetPeriodHint =>
+      'Pilih Tanpa batas untuk menghapus batas Budget ini.';
+
+  @override
+  String get budgetPeriodNone => 'Tanpa batas';
+
+  @override
+  String get budgetEditDate => 'Ubah tanggal';
+
+  @override
+  String get budgetErrorSystem => 'Dana Bebas tidak bisa diubah.';
+
+  @override
   String get seeAll => 'Lihat semua';
 
   @override

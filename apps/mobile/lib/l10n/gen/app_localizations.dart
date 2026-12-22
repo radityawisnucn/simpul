@@ -1970,6 +1970,78 @@ abstract class AppLocalizations {
   /// **'This Budget still holds money. Move it first, then try again.'**
   String get budgetErrorNotEmpty;
 
+  /// No description provided for @budgetKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Change type'**
+  String get budgetKind;
+
+  /// No description provided for @budgetKindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget type'**
+  String get budgetKindTitle;
+
+  /// No description provided for @budgetKindDropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change this Budget\'s type?'**
+  String get budgetKindDropTitle;
+
+  /// No description provided for @budgetKindDropBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The {amount} target and its date, {date}, are removed. The money in the Budget stays.'**
+  String budgetKindDropBody(String amount, String date);
+
+  /// No description provided for @budgetKindDropBodyNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'The {amount} target is removed. The money in the Budget stays.'**
+  String budgetKindDropBodyNoDate(String amount);
+
+  /// No description provided for @budgetKindDropConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Change type'**
+  String get budgetKindDropConfirm;
+
+  /// No description provided for @budgetPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Change period'**
+  String get budgetPeriod;
+
+  /// No description provided for @budgetPeriodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit period'**
+  String get budgetPeriodTitle;
+
+  /// No description provided for @budgetPeriodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick No limit to remove this Budget\'s limit.'**
+  String get budgetPeriodHint;
+
+  /// No description provided for @budgetPeriodNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get budgetPeriodNone;
+
+  /// No description provided for @budgetEditDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change date'**
+  String get budgetEditDate;
+
+  /// No description provided for @budgetErrorSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds cannot be changed.'**
+  String get budgetErrorSystem;
+
   /// No description provided for @seeAll.
   ///
   /// In en, this message translates to:
