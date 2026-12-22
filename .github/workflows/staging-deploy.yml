@@ -1,0 +1,61 @@
+name: staging-deploy
+
+# Called by api.yml on main once PUBLISH_IMAGE is true: push the tested image, which the host then pulls, and smoke-test
+# staging. The caller holds the `staging` lock around both jobs, so the weekly reset and verify-staging wait.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/radityawisnucn/simpul-api
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # includes up to 15 minutes of waiting out the weekly wipe
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: stay clear of the weekly staging wipe
+        run: scripts/staging/wait-for-wipe.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: api-image
+          path: ${{ runner.temp }}
+      - name: push it as sha-<commit> and :staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docker load -i "$RUNNER_TEMP/api-image.tar"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "sha-$GITHUB_SHA" staging; do
+            docker tag simpul-api:smoke "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+
+  # An early warning only: it marks nothing, because it cannot tell which build answered.
+  smoke:
+    needs: publish
+    if: vars.STAGING_API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      # shortcut: a fixed wait for the host's deployer (it polls every 2 minutes). /api/v1/health/ready reports no
+      # version, so a slower or rolled-back deploy is smoke-tested on the old image. Upgrade: a build id in the health
+      # response (a contract change), wait for this commit's, and let this job mark the image verified.
+      - name: wait for the host to pull the new image
+        run: sleep 240
+      - name: smoke test (health, demo, onboarding, one expense)
+        env:
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+        run: scripts/staging/smoke.sh "$STAGING_API_URL"
