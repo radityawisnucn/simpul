@@ -5,6 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../core/platform_capabilities.dart';
 import '../domain/member_card.dart';
+import 'cards_cache_io.dart'
+    if (dart.library.js_interop) 'cards_cache_web.dart';
 
 /// The last list the server sent, for opening cards without a connection
 /// (FR-CRD-02). It holds card numbers, so an implementation must keep them
@@ -38,16 +40,23 @@ MemberCard _fromJson(Map<String, Object?> j) => MemberCard(
   sortOrder: j['sortOrder']! as int,
 );
 
-/// Android: one entry in the Keystore-backed secure storage.
-class SecureCardsCache implements CardsCache {
-  const SecureCardsCache([this._storage = const FlutterSecureStorage()]);
+/// Where the JSON text of the copy is kept; the store owns the encryption and
+/// may bind the blob to [userId] (the web store does).
+abstract interface class CardsBlobStore {
+  Future<String?> read(String userId);
+  Future<void> write(String userId, String json);
+  Future<void> clear();
+}
 
-  static const _key = 'cards_cache';
-  final FlutterSecureStorage _storage;
+/// The list as one JSON entry in a [CardsBlobStore].
+class StoredCardsCache implements CardsCache {
+  const StoredCardsCache(this._blob);
+
+  final CardsBlobStore _blob;
 
   @override
   Future<List<MemberCard>?> read(String userId) async {
-    final raw = await _storage.read(key: _key);
+    final raw = await _blob.read(userId);
     if (raw == null) return null;
     try {
       final j = jsonDecode(raw) as Map<String, Object?>;
@@ -63,18 +72,40 @@ class SecureCardsCache implements CardsCache {
   }
 
   @override
-  Future<void> write(String userId, List<MemberCard> cards) => _storage.write(
-    key: _key,
-    value: jsonEncode({'userId': userId, 'cards': cards.map(_toJson).toList()}),
+  Future<void> write(String userId, List<MemberCard> cards) => _blob.write(
+    userId,
+    jsonEncode({'userId': userId, 'cards': cards.map(_toJson).toList()}),
   );
+
+  @override
+  Future<void> clear() => _blob.clear();
+}
+
+/// Android: one entry in the Keystore-backed secure storage.
+class SecureCardsCache extends StoredCardsCache {
+  const SecureCardsCache() : super(const _SecureBlob());
+}
+
+class _SecureBlob implements CardsBlobStore {
+  const _SecureBlob();
+
+  static const _key = 'cards_cache';
+  static const _storage = FlutterSecureStorage();
+
+  @override
+  Future<String?> read(String userId) => _storage.read(key: _key);
+
+  @override
+  Future<void> write(String userId, String json) =>
+      _storage.write(key: _key, value: json);
 
   @override
   Future<void> clear() => _storage.delete(key: _key);
 }
 
-/// Web: nothing is kept. `flutter_secure_storage` on the web keeps its key in
-/// the same browser storage as the data, so it would not protect a number;
-/// the PWA waits for its own store (ADR-0025).
+/// Nothing is kept: the fallback where no store exists (not a browser, or no
+/// IndexedDB). `flutter_secure_storage` on the web would keep its key beside
+/// the data, so the PWA has its own store (ADR-0025).
 class NoCardsCache implements CardsCache {
   const NoCardsCache();
 
@@ -90,6 +121,6 @@ class NoCardsCache implements CardsCache {
 
 final cardsCacheProvider = Provider<CardsCache>(
   (ref) => ref.watch(platformCapabilitiesProvider).isWeb
-      ? const NoCardsCache()
+      ? browserCardsCache()
       : const SecureCardsCache(),
 );

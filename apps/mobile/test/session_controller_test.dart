@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/auth/presentation/session_controller.dart';
+import 'package:simpul/features/cards/data/cards_cache.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import 'support/fake_auth_repository.dart';
+import 'support/fake_cards_cache.dart';
 
 Me _me() => fakeMe();
 
@@ -69,15 +71,19 @@ class _FakeRepo implements AuthRepository {
       throw UnimplementedError();
 }
 
-ProviderContainer _container(_FakeRepo repo) {
+ProviderContainer _container(_FakeRepo repo, [FakeCardsCache? cards]) {
   final c = ProviderContainer(
-    overrides: [authRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      authRepositoryProvider.overrideWithValue(repo),
+      cardsCacheProvider.overrideWithValue(cards ?? FakeCardsCache()),
+    ],
   );
   addTearDown(c.dispose);
   return c;
 }
 
 void main() {
+  _sessionWaitsForTheWipe();
   test('build restores the session and is signed out without one', () async {
     final repo = _FakeRepo();
     final c = _container(repo);
@@ -151,5 +157,82 @@ void main() {
     await expectLater(controller.logout(), throwsStateError);
 
     expect(c.read(sessionControllerProvider).value, isNull);
+  });
+
+  test('logout and account deletion wipe the card copy', () async {
+    final cards = FakeCardsCache(userId: 'u1', cards: const []);
+    final c = _container(_FakeRepo(), cards);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+    await controller.logout();
+    expect(cards.cleared, 1);
+
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+    await controller.accountDeleted();
+    expect(cards.cleared, 2);
+  });
+
+  test('a card store that fails does not stop the sign-out', () async {
+    final cards = _FailingClear();
+    final c = _container(_FakeRepo(), cards);
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+    await controller.logout();
+
+    expect(c.read(sessionControllerProvider).value, isNull);
+  });
+}
+
+class _FailingClear extends FakeCardsCache {
+  @override
+  Future<void> clear() async => throw StateError('idb');
+}
+
+class _GatedClear extends FakeCardsCache {
+  final gate = Completer<void>();
+
+  @override
+  Future<void> clear() => gate.future;
+}
+
+void _sessionWaitsForTheWipe() {
+  testWidgets('a wipe that never ends does not hold the sign-out', (
+    tester,
+  ) async {
+    final c = _container(_FakeRepo(), _GatedClear());
+    final controller = c.read(sessionControllerProvider.notifier);
+    await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+    var finished = false;
+    controller.logout().then((_) => finished = true);
+    await tester.pump(const Duration(seconds: 2));
+    expect(finished, isFalse);
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(finished, isTrue);
+    expect(c.read(sessionControllerProvider).value, isNull);
+  });
+
+  test('logout and account deletion wait for the card wipe', () async {
+    for (final deleteAccount in [false, true]) {
+      final cards = _GatedClear();
+      final c = _container(_FakeRepo(), cards);
+      final controller = c.read(sessionControllerProvider.notifier);
+      await controller.signedIn(AuthSession(accessToken: 'a', user: _me()));
+
+      var finished = false;
+      (deleteAccount ? controller.accountDeleted() : controller.logout()).then(
+        (_) => finished = true,
+      );
+      await pumpEventQueue();
+      expect(finished, isFalse, reason: 'deleteAccount=$deleteAccount');
+
+      cards.gate.complete();
+      await pumpEventQueue();
+      expect(finished, isTrue);
+      expect(c.read(sessionControllerProvider).value, isNull);
+    }
   });
 }

@@ -4,6 +4,9 @@ import 'package:simpul_api/simpul_api.dart';
 import '../../cards/data/cards_cache.dart';
 import '../data/auth_repository.dart';
 
+/// A store that hangs (a blocked IndexedDB open) must not hold a sign-out.
+const _wipeTimeout = Duration(seconds: 3);
+
 /// The signed-in user, or null when signed out.
 class SessionController extends AsyncNotifier<Me?> {
   Future<bool>? _refreshing;
@@ -40,22 +43,27 @@ class SessionController extends AsyncNotifier<Me?> {
   }
 
   /// The repository already cleared the tokens; the server has no session.
-  void accountDeleted() {
-    _wipeCards();
+  Future<void> accountDeleted() async {
+    await _wipeCards();
     state = const AsyncData(null);
   }
 
   /// Card numbers on the device go with the session.
-  void _wipeCards() {
+  Future<void> _wipeCards() async {
     // The copy is a courtesy: a store that fails must not stop a sign-out.
-    ref.read(cardsCacheProvider).clear().catchError((_) {});
+    try {
+      await ref.read(cardsCacheProvider).clear().timeout(_wipeTimeout);
+    } on Object {
+      // Nothing more to do: the next user never reads this copy (userId); a
+      // wipe that timed out goes on in the background.
+    }
   }
 
   Future<void> logout() async {
     try {
       await ref.read(authRepositoryProvider).logout();
     } finally {
-      _wipeCards();
+      await _wipeCards();
       state = const AsyncData(null);
     }
   }
