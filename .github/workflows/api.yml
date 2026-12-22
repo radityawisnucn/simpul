@@ -1,18 +1,27 @@
 name: api
 
+# main: build, smoke-test and push ghcr.io/.../simpul-api:sha-<commit> and :staging, then smoke-test staging once the
+# host has pulled it. v* tag: retag the image that passed on staging as :prod, without building (ADR-0009).
+# Repository variable STAGING_API_URL (https://<host>/api/v1): without it the staging smoke test is skipped.
+
 on:
   pull_request:
-    paths: ["apps/api/**", "packages/contract/**", "infra/**", ".github/workflows/api.yml"]
+    paths: ["apps/api/**", "packages/contract/**", "infra/**", "tests/smoke/**", ".github/workflows/api.yml"]
   push:
     branches: [main]
-    paths: ["apps/api/**", "packages/contract/**", "infra/**", ".github/workflows/api.yml"]
+    tags: ["v*"] # path filters do not apply to tag pushes
+    paths: ["apps/api/**", "packages/contract/**", "infra/**", "tests/smoke/**", ".github/workflows/api.yml"]
 
 permissions:
   contents: read
 
 concurrency:
   group: api-${{ github.ref }}
-  cancel-in-progress: true
+  # On main the runs queue, so :staging cannot move while the run before is still smoke-testing it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/radityawisnucn/simpul-api
 
 defaults:
   run:
@@ -20,6 +29,7 @@ defaults:
 
 jobs:
   api:
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -50,13 +60,16 @@ jobs:
     needs: api
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
     defaults:
       run:
         working-directory: .
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
-      - name: build api image (not pushed until TKT-02D, D-54)
+      - name: build api image
         uses: docker/build-push-action@v6
         with:
           context: apps/api
@@ -67,3 +80,79 @@ jobs:
           cache-to: type=gha,mode=max
       - name: smoke-test image and compose stack
         run: SKIP_BUILD=1 bash infra/test/compose_smoke.sh
+      - name: push the smoke-tested image as sha-<commit> and :staging
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "sha-$GITHUB_SHA" staging; do
+            docker tag simpul-api:smoke "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+
+  staging-smoke:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.STAGING_API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: .
+    env:
+      STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      # shortcut: a fixed wait for the host's deployer (it polls every 2 minutes). /health/ready reports no version, so
+      # a slower or rolled-back deploy is smoke-tested on the old image. Upgrade: a build id in the health response
+      # (a contract change) and wait for this commit's.
+      - name: wait for the host to pull the new image
+        run: sleep 240
+      - name: wait until staging is ready
+        run: >-
+          curl --fail --silent --show-error --max-time 10 --retry 20 --retry-delay 6 --retry-all-errors
+          "$STAGING_API_URL/health/ready"
+      - name: Newman smoke (health, demo, onboarding, one expense)
+        run: >-
+          npx --yes newman@6.2.1 run tests/smoke/smoke.postman_collection.json
+          --env-var "baseUrl=$STAGING_API_URL"
+      - name: mark the image as verified on staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create --prefer-index=false -t "$IMAGE:verified-$GITHUB_SHA" "$IMAGE:sha-$GITHUB_SHA"
+
+  promote:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Never rebuilds. The newest verified commit at or before the tag counts, as long as apps/api (the whole image
+      # build context) has not changed since; a tag on a docs or mobile commit has no image of its own.
+      - name: retag the image verified on staging as :prod
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for commit in $(git rev-list -n 100 "$GITHUB_SHA"); do
+            docker buildx imagetools inspect "$IMAGE:verified-$commit" >/dev/null 2>&1 || continue
+            git diff --quiet "$commit" "$GITHUB_SHA" -- apps/api ||
+              { echo "::error::apps/api changed after $commit, the last image verified on staging"; exit 1; }
+            docker buildx imagetools create --prefer-index=false -t "$IMAGE:prod" "$IMAGE:verified-$commit"
+            exit 0
+          done
+          echo "::error::no image verified on staging among the last 100 commits"
+          exit 1
