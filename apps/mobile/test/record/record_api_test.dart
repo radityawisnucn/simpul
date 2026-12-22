@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/presentation/session_controller.dart';
 import 'package:simpul/features/activity/presentation/session_transactions.dart';
+import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/l10n/gen/app_localizations.dart';
 
@@ -65,6 +66,36 @@ void main() {
     await tapId(tester, SemanticsIds.navActivityTab);
     expect(find.text('Jago · Utama · Makan'), findsOneWidget);
     expect(find.text('-Rp 25.000'), findsWidgets);
+  });
+
+  testWidgets('a Budget with no cell on the account can take an expense', (
+    tester,
+  ) async {
+    const hiburan = BudgetView(
+      id: 'e2',
+      name: 'Hiburan',
+      remainingMinor: 0,
+      limitMinor: 0,
+    );
+    final (money, _) = await signedIn(
+      tester,
+      view: serverView.copyWith(budgets: [...serverView.budgets, hiburan]),
+    );
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+
+    expect(find.text('Hiburan'), findsOneWidget);
+    expect(find.text('Rp 0'), findsWidgets);
+
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e2');
+    await type(tester, '5 000');
+    expect(
+      find.text('Hiburan akan lewat Rp 5.000. Tetap bisa disimpan.'),
+      findsOneWidget,
+    );
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    expect(money.calls.single.args['budgetId'], 'e2');
   });
 
   testWidgets('a Pocket is the account the server gets', (tester) async {
@@ -175,6 +206,7 @@ void main() {
     money
       ..journalError = problemError(409, 'ARCHIVED')
       ..view = serverView.copyWith(
+        budgets: const [],
         wallets: [
           a1.copyWith(
             balanceMinor: a1.balanceMinor,

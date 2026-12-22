@@ -74,9 +74,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             )
             .firstOrNull ??
         accounts.first;
+    // The server takes a Budget the account holds nothing of yet (BR-03).
+    final budgets = server ? budgetsOn(view, account) : account.budgets;
     final budget = _income || !account.budgeted
         ? null
-        : account.budgets.where((b) => b.key == wanted?.budget).firstOrNull;
+        : budgets.where((b) => b.key == wanted?.budget).firstOrNull;
     final place = (
       walletId: account.walletId,
       pocket: account.pocket,
@@ -98,9 +100,15 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             ? l10n.freeFunds
             : account.label);
     final request = (_income, place, value, note);
+    // checkEntry only knows the cells an account holds; a new cell is no
+    // reason to refuse, and the balance check is the same without it.
+    final held = account.budgets.any((b) => b.key == budget?.key);
+    final at = held || budget == null
+        ? place
+        : (walletId: place.walletId, pocket: place.pocket, budget: null);
     final entry = Entry(
-      from: _income ? null : place,
-      to: _income ? place : null,
+      from: _income ? null : at,
+      to: _income ? at : null,
       amountMinor: value,
       title: title,
       detail: account.budgeted
@@ -331,7 +339,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 SemanticsIds.addBudgetButton,
                 budget?.name ?? l10n.freeFunds,
                 () async {
-                  final next = await pickBudget(context, account);
+                  final next = await pickBudget(
+                    context,
+                    account,
+                    budgets: budgets,
+                  );
                   if (next == null || !mounted) return;
                   setState(
                     () => _picked = (

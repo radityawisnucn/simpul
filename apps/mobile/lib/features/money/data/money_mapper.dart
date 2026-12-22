@@ -125,6 +125,7 @@ List<BudgetView> _perBudget(List<BudgetView> cells) {
             requiredPerPeriodMinor: c.requiredPerPeriodMinor,
             kind: c.kind,
             period: c.period,
+            defaultCategoryId: c.defaultCategoryId,
           );
   }
   return [...byId.values];
@@ -159,6 +160,7 @@ BudgetView _budget(Envelope e, int balanceMinor, bool first) {
     requiredPerPeriodMinor: e.requiredPerPeriodMinor,
     kind: e.kind,
     period: e.budgetPeriod.name,
+    defaultCategoryId: e.defaultCategoryId,
   );
 }
 

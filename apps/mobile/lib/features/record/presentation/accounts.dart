@@ -50,6 +50,24 @@ List<Account> accountsOf(MoneyView view) {
   return all;
 }
 
+/// Every Budget, each with the account's own cell or an empty one: a cell
+/// may go negative (BR-03), so a Budget with no money yet still takes an
+/// expense.
+List<BudgetView> budgetsOn(MoneyView view, Account account) => [
+  for (final b in view.budgets)
+    account.budgets.where((c) => c.key == b.key).firstOrNull ??
+        BudgetView(
+          id: b.id,
+          name: b.name,
+          remainingMinor: 0,
+          limitMinor: 0,
+          target: b.target,
+          kind: b.kind,
+          period: b.period,
+          defaultCategoryId: b.defaultCategoryId,
+        ),
+];
+
 /// Resolves to the picked account, or null.
 Future<Account?> pickAccount(
   BuildContext context,
@@ -73,7 +91,11 @@ Future<Account?> pickAccount(
 }
 
 /// Resolves to (budget key, or null for Dana Bebas), or null when dismissed.
-Future<({String? budget})?> pickBudget(BuildContext context, Account account) {
+Future<({String? budget})?> pickBudget(
+  BuildContext context,
+  Account account, {
+  List<BudgetView>? budgets,
+}) {
   final l10n = AppLocalizations.of(context);
   String money(int minor) =>
       formatMoney(minor, account.currency, l10n.localeName);
@@ -84,7 +106,7 @@ Future<({String? budget})?> pickBudget(BuildContext context, Account account) {
       value: money(account.freeFundsMinor),
       result: (budget: null),
     ),
-    for (final b in account.budgets)
+    for (final b in budgets ?? account.budgets)
       (
         id: '${SemanticsIds.addBudgetOption}.${b.key}',
         label: b.name,
