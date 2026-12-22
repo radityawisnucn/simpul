@@ -415,6 +415,7 @@ class ApiMoneyRepository implements MoneyRepository {
       outflowMinor: point.outflowMinor,
       foreignExcluded: r.foreignCurrencyExcluded,
       excludedCount: r.excludedJournalCount,
+      approximated: r.approximated,
     );
   }
 
@@ -428,6 +429,7 @@ class ApiMoneyRepository implements MoneyRepository {
     )).data!;
     return MonthTrend(
       currency: r.currency.name,
+      approximated: r.approximated,
       months: [
         for (final p in r.series)
           MonthFlow(p.start.year, p.start.month, p.inflowMinor, p.outflowMinor),
@@ -452,6 +454,7 @@ class ApiMoneyRepository implements MoneyRepository {
       unassignedMinor: r.unassignedMinor,
       foreignExcluded: r.foreignCurrencyExcluded,
       excludedCount: r.excludedJournalCount,
+      approximated: r.approximated,
     );
   }
 

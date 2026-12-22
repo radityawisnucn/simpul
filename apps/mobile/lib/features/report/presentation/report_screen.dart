@@ -166,7 +166,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(l10n.reportEmpty, textAlign: TextAlign.center),
             ),
-          if (r.foreignExcluded) ForeignNote(count: r.excludedCount),
+          ForeignNote(
+            excluded: r.foreignExcluded,
+            count: r.excludedCount,
+            approximated: r.approximated,
+          ),
         ],
         if (server)
           TrendCard(

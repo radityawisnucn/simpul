@@ -867,14 +867,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get reportForeignExcluded =>
-      'Transaksi mata uang asing belum dihitung di laporan ini.';
+      'Transaksi mata uang asing belum punya kurs, jadi belum dihitung di laporan ini.';
 
   @override
   String reportForeignExcludedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count transaksi mata uang asing belum dihitung di laporan ini.',
+      other:
+          '$count transaksi mata uang asing belum punya kurs, jadi belum dihitung di laporan ini.',
     );
     return '$_temp0';
   }
@@ -2086,7 +2087,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get fxFlowApproximated =>
-      'Sebagian angka memakai kurs tersimpan terdekat.';
+      'Sebagian jumlah memakai kurs terdekat yang tersedia.';
 
   @override
   String transferFxDetail(String out, String into) {
