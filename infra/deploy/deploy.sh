@@ -14,6 +14,7 @@ compose=("$dir/compose.sh" "$env")
 log() { echo "deploy $env: $*"; }
 read_state() { if [ -f "$1" ]; then cat "$1"; fi; }
 
+mkdir -p "$state"
 [ "${SKIP_PULL:-0}" = 1 ] || docker pull -q "$ref" >/dev/null
 new="$(docker image inspect -f '{{.Id}}' "$ref")"
 
@@ -21,20 +22,6 @@ container="$("${compose[@]}" ps -aq api)"
 previous=""
 [ -z "$container" ] || previous="$(docker inspect -f '{{.Image}}' "$container")"
 good="$(read_state "$passed")"
-
-if [ "$new" = "$previous" ]; then
-  # Running and checked: nothing to do. Running but never checked (an interrupted run): check it below.
-  [ "$new" != "$good" ] || exit 0
-elif [ "$new" = "$(read_state "$failed")" ]; then
-  # A release that already failed waits for the next one. The pull moved the tag back to it; a manual "up" must not start it.
-  [ -z "$previous" ] || docker tag "$previous" "$ref"
-  exit 0
-fi
-
-# Where to go back to: the running image, or the last good one when the running image is the one being checked.
-target="$previous"
-if [ -z "$target" ] || [ "$target" = "$new" ]; then target="$good"; fi
-[ "$target" != "$new" ] || target=""
 
 # Starts the api on image $1 and succeeds once it answers ready, which records it as good.
 start() {
@@ -44,6 +31,7 @@ start() {
     if address="$("${compose[@]}" port api 8080 2>/dev/null)" &&
       curl -fsS --max-time 2 "http://$address/api/v1/health/ready" >/dev/null 2>&1; then
       echo "$1" >"$passed"
+      docker tag "$1" "$ref-good" # a local tag only, so "docker image prune" keeps the rollback image
       return 0
     fi
     sleep 1
@@ -51,7 +39,25 @@ start() {
   return 1
 }
 
-mkdir -p "$state"
+if [ "$new" = "$previous" ]; then
+  # Running and checked: nothing to do. Running but never checked (an interrupted run): check it below.
+  [ "$new" != "$good" ] || exit 0
+elif [ "$new" = "$(read_state "$failed")" ]; then
+  # A release that already failed waits for the next one. The pull moved the tag back to it; a manual "up" must not start it.
+  if [ -n "$previous" ]; then
+    docker tag "$previous" "$ref"
+  elif [ -n "$good" ]; then
+    log "no api container, starting the last good image $good"
+    start "$good" || exit 2
+  fi
+  exit 0
+fi
+
+# Where to go back to: the running image, or the last good one when the running image is the one being checked.
+target="$previous"
+if [ -z "$target" ] || [ "$target" = "$new" ]; then target="$good"; fi
+[ "$target" != "$new" ] || target=""
+
 log "starting $new"
 if start "$new"; then
   rm -f "$failed"
@@ -63,7 +69,7 @@ log "not ready, last api log lines follow"
 "${compose[@]}" logs --tail 30 api || true
 
 if [ -z "$target" ]; then
-  echo "$new" >"$failed"
+  # Nothing healthy to compare with, so the release cannot be blamed: the next run checks it again.
   log "no previous image to roll back to"
   exit 1
 fi

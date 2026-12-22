@@ -17,7 +17,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 
 cleanup() {
   "${compose[@]}" down -v >/dev/null 2>&1 || true
-  docker image rm "$src" \
+  docker image rm "$src" "$src-good" \
     simpul-deploytest-img:v1 simpul-deploytest-img:v2 simpul-deploytest-img:bad simpul-deploytest-img:v3 simpul-deploytest-img:v4 >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
@@ -107,6 +107,8 @@ deploy || fail "deploy with no new image"
 publish v2
 deploy || fail "upgrade"
 [ "$(running_image)" = "$(id_of v2)" ] || fail "upgrade did not switch image"
+# A second tag keeps the last good image through "docker image prune".
+[ "$(docker image inspect -f '{{.Id}}' "$src-good")" = "$(id_of v2)" ] || fail "last good image not pinned"
 
 publish bad
 deploy && fail "deploy of a broken image reported success"
@@ -133,6 +135,13 @@ deploy && fail "an unchecked broken image was trusted"
 ready || fail "not ready after rolling back the unchecked image"
 [ "$(cat "$marker")" = "$(id_of bad)" ] || fail "unchecked broken image not remembered"
 
+# The container is gone while the published release is a known-bad one: the last good image starts.
+"${compose[@]}" rm -sf api >/dev/null 2>&1
+publish bad
+deploy || fail "no container and a known-bad release"
+[ "$(running_image)" = "$(id_of v3)" ] || fail "the api stayed down"
+ready || fail "not ready after starting the last good image"
+
 # During an outage both images fail: the new release must not be blacklisted for it.
 publish v4
 db_down
@@ -151,6 +160,7 @@ rm "$SIMPUL_STATE_DIR/staging.ok"
 publish v2
 db_down
 deploy && fail "first deploy during an outage reported success"
+[ ! -f "$marker" ] || fail "release blacklisted with no healthy image to compare it with"
 db_up
 READY_TIMEOUT=90 deploy || fail "first deploy not rechecked after the outage"
 ready || fail "not ready after the recheck"
