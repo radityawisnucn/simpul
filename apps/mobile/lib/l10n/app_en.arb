@@ -282,6 +282,7 @@
   "addPickBudget": "Budgets in {account}",
   "@addPickBudget": {"placeholders": {"account": {"type": "String"}}},
   "addCategory": "Category",
+  "addNoCategory": "No category",
   "addPickCategory": "Choose a category",
   "categoryFoodDrinks": "Food & drinks",
   "categoryGroceries": "Groceries",

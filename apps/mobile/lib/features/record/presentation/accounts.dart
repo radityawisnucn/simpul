@@ -120,19 +120,26 @@ Future<({String? budget})?> pickBudget(
   ]);
 }
 
-/// Resolves to the picked category id, or null when dismissed.
-Future<String?> pickCategory(
+/// Resolves to the picked category (a null id is "none"), or null when
+/// dismissed.
+Future<({String? id})?> pickCategory(
   BuildContext context,
   List<JournalCategory> categories,
 ) {
   final l10n = AppLocalizations.of(context);
   return _sheet(context, l10n.addPickCategory, [
+    (
+      id: '${SemanticsIds.addCategoryOption}.none',
+      label: l10n.addNoCategory,
+      value: null,
+      result: (id: null),
+    ),
     for (final c in categories)
       (
         id: '${SemanticsIds.addCategoryOption}.${c.code}',
         label: categoryName(l10n, c.code),
         value: null,
-        result: c.id,
+        result: (id: c.id),
       ),
   ]);
 }

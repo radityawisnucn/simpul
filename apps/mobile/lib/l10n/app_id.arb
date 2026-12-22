@@ -236,6 +236,7 @@
   "journalErrorInvalid": "Ada isian yang tidak valid. Periksa, lalu coba lagi.",
   "addPickBudget": "Budget di {account}",
   "addCategory": "Kategori",
+  "addNoCategory": "Tanpa kategori",
   "addPickCategory": "Pilih kategori",
   "categoryFoodDrinks": "Makan & minum",
   "categoryGroceries": "Belanja harian",

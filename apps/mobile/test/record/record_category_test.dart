@@ -11,6 +11,7 @@ import 'server_fixture.dart';
 
 const _catalog = <JournalCategory>[
   (id: 'c-food', code: 'food_drinks', income: false),
+  (id: 'c-groceries', code: 'groceries', income: false),
   (id: 'c-transport', code: 'transport', income: false),
   (id: 'c-salary', code: 'salary', income: true),
 ];
@@ -23,8 +24,16 @@ const _makan = BudgetView(
   defaultCategoryId: 'c-food',
 );
 
+const _ongkos = BudgetView(
+  id: 'e2',
+  name: 'Ongkos',
+  remainingMinor: 100000,
+  limitMinor: 100000,
+  defaultCategoryId: 'c-transport',
+);
+
 final _view = serverView.copyWith(
-  budgets: [_makan],
+  budgets: [_makan, _ongkos],
   wallets: [
     for (final w in serverView.wallets)
       w.id == 'a1'
@@ -32,7 +41,7 @@ final _view = serverView.copyWith(
               balanceMinor: w.balanceMinor,
               freeFundsMinor: w.freeFundsMinor,
               pockets: w.pockets,
-              budgets: [_makan],
+              budgets: [_makan, _ongkos],
             )
           : w,
   ],
@@ -139,5 +148,79 @@ void main() {
     await tapId(tester, '${SemanticsIds.addKindItem}.income');
 
     expect(money.catalogReads, 1);
+  });
+
+  testWidgets('a new Budget brings its own default after a manual pick', (
+    tester,
+  ) async {
+    final money = await _open(tester);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
+    await tapId(tester, SemanticsIds.addCategoryButton);
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.groceries');
+    expect(
+      textIn(SemanticsIds.addCategoryButton, 'Belanja harian'),
+      findsOneWidget,
+    );
+
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e2');
+    expect(
+      textIn(SemanticsIds.addCategoryButton, 'Transportasi'),
+      findsOneWidget,
+    );
+    await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    expect(money.calls.single.args['categoryId'], 'c-transport');
+  });
+
+  testWidgets('switching income and expense drops the pick', (tester) async {
+    await _open(tester);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
+    await tapId(tester, SemanticsIds.addCategoryButton);
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.transport');
+
+    await tapId(tester, '${SemanticsIds.addKindItem}.income');
+    expect(textIn(SemanticsIds.addCategoryButton, 'Kategori'), findsOneWidget);
+
+    // Back on expense the Budget's default applies, not the old pick.
+    await tapId(tester, '${SemanticsIds.addKindItem}.expense');
+    expect(
+      textIn(SemanticsIds.addCategoryButton, 'Makan & minum'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('another Wallet starts the category over', (tester) async {
+    await _open(tester);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
+    await tapId(tester, SemanticsIds.addCategoryButton);
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.transport');
+
+    await tapId(tester, SemanticsIds.addAccountButton);
+    await tapId(tester, '${SemanticsIds.addAccountOption}.w2.p1');
+
+    expect(textIn(SemanticsIds.addCategoryButton, 'Kategori'), findsOneWidget);
+  });
+
+  testWidgets('a prefilled category can be taken off', (tester) async {
+    final money = await _open(tester);
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
+    expect(
+      textIn(SemanticsIds.addCategoryButton, 'Makan & minum'),
+      findsOneWidget,
+    );
+
+    await tapId(tester, SemanticsIds.addCategoryButton);
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.none');
+
+    expect(textIn(SemanticsIds.addCategoryButton, 'Kategori'), findsOneWidget);
+    await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+    expect(money.calls.single.args.containsKey('categoryId'), isFalse);
   });
 }

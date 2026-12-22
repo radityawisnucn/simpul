@@ -34,8 +34,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   /// Null until picked: the last used account, else the first.
   Place? _picked;
 
-  /// The category picked; null takes the Budget's default.
-  String? _category;
+  /// The category picked: null follows the Budget's default, a null id is
+  /// "none". Starts over with the Wallet, the Budget and income or expense.
+  ({String? id})? _category;
 
   @override
   void dispose() {
@@ -114,7 +115,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
               const <JournalCategory>[])
         if (c.income == _income) c,
     ];
-    final defaultId = _category ?? (_income ? null : budget?.defaultCategoryId);
+    final defaultId = _category != null
+        ? _category!.id
+        : (_income ? null : budget?.defaultCategoryId);
     final category = options.where((c) => c.id == defaultId).firstOrNull;
     final request = (_income, place, value, note, category?.id);
     // checkEntry only knows the cells an account holds; a new cell is no
@@ -285,7 +288,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 context.pushReplacement('/transfer');
                 return;
               }
-              setState(() => _income = kind == 'income');
+              setState(() {
+                _income = kind == 'income';
+                _category = null;
+              });
             },
             options: [
               ('expense', 'expense', l10n.addExpense),
@@ -345,13 +351,14 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             pick(SemanticsIds.addAccountButton, account.label, () async {
               final next = await pickAccount(context, view, l10n.navWallet);
               if (next == null || !mounted) return;
-              setState(
-                () => _picked = (
+              setState(() {
+                _picked = (
                   walletId: next.walletId,
                   pocket: next.pocket,
                   budget: null,
-                ),
-              );
+                );
+                _category = null;
+              });
             }),
             if (!_income && account.budgeted)
               pick(
@@ -364,13 +371,14 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     budgets: budgets,
                   );
                   if (next == null || !mounted) return;
-                  setState(
-                    () => _picked = (
+                  setState(() {
+                    _picked = (
                       walletId: account.walletId,
                       pocket: account.pocket,
                       budget: next.budget,
-                    ),
-                  );
+                    );
+                    _category = null;
+                  });
                 },
               ),
             if (options.isNotEmpty)

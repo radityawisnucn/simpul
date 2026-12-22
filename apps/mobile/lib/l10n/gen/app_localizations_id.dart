@@ -816,6 +816,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get addCategory => 'Kategori';
 
   @override
+  String get addNoCategory => 'Tanpa kategori';
+
+  @override
   String get addPickCategory => 'Pilih kategori';
 
   @override

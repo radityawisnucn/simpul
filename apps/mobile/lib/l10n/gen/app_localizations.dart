@@ -1514,6 +1514,12 @@ abstract class AppLocalizations {
   /// **'Category'**
   String get addCategory;
 
+  /// No description provided for @addNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get addNoCategory;
+
   /// No description provided for @addPickCategory.
   ///
   /// In en, this message translates to:
