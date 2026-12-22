@@ -33,6 +33,11 @@ class FakeMoneyRepository implements MoneyRepository {
   var overspent = false;
   var fxDeviation = false;
 
+  /// What [categories] answers, or throws.
+  List<JournalCategory> catalog = const [];
+  Object? catalogError;
+  var catalogReads = 0;
+
   /// What [lastAllocation] and [shortfalls] answer.
   List<BudgetShare> last = const [];
   List<Shortfall> suggestions = const [];
@@ -217,6 +222,13 @@ class FakeMoneyRepository implements MoneyRepository {
   }
 
   @override
+  Future<List<JournalCategory>> categories() async {
+    catalogReads++;
+    if (catalogError case final e?) throw e;
+    return catalog;
+  }
+
+  @override
   Future<MoneyView> load() async {
     loads++;
     await gate?.future;
@@ -280,10 +292,12 @@ class FakeMoneyRepository implements MoneyRepository {
     required String idempotencyKey,
     required DateTime occurredAt,
     String? note,
+    String? categoryId,
   }) => _record('income', idempotencyKey, occurredAt, {
     'accountId': accountId,
     'amountMinor': amountMinor,
     'note': note,
+    'categoryId': ?categoryId,
   });
 
   @override
@@ -294,11 +308,13 @@ class FakeMoneyRepository implements MoneyRepository {
     required String idempotencyKey,
     required DateTime occurredAt,
     String? note,
+    String? categoryId,
   }) => _record('expense', idempotencyKey, occurredAt, {
     'accountId': accountId,
     'budgetId': budgetId,
     'amountMinor': amountMinor,
     'note': note,
+    'categoryId': ?categoryId,
   });
 
   @override

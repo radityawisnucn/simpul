@@ -1154,6 +1154,12 @@ abstract class AppLocalizations {
   /// **'Money in this month'**
   String get incomeThisMonth;
 
+  /// No description provided for @homePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {start} – {end}'**
+  String homePeriod(String start, String end);
+
   /// No description provided for @ofIncome.
   ///
   /// In en, this message translates to:
@@ -1501,6 +1507,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Budgets in {account}'**
   String addPickBudget(String account);
+
+  /// No description provided for @addCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get addCategory;
+
+  /// No description provided for @addNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get addNoCategory;
+
+  /// No description provided for @addPickCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get addPickCategory;
+
+  /// No description provided for @categoryFoodDrinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Food & drinks'**
+  String get categoryFoodDrinks;
+
+  /// No description provided for @categoryGroceries.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get categoryGroceries;
+
+  /// No description provided for @categoryTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// No description provided for @categoryShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryShopping;
+
+  /// No description provided for @categoryBillsUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills & utilities'**
+  String get categoryBillsUtilities;
+
+  /// No description provided for @categoryHousing.
+  ///
+  /// In en, this message translates to:
+  /// **'Housing'**
+  String get categoryHousing;
+
+  /// No description provided for @categoryHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get categoryHealth;
+
+  /// No description provided for @categoryEntertainment.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get categoryEntertainment;
+
+  /// No description provided for @categoryEducation.
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get categoryEducation;
+
+  /// No description provided for @categorySubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get categorySubscriptions;
+
+  /// No description provided for @categoryFamilyGifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Family & gifts'**
+  String get categoryFamilyGifts;
+
+  /// No description provided for @categoryFeesAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees & admin'**
+  String get categoryFeesAdmin;
+
+  /// No description provided for @categoryOtherExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Other expenses'**
+  String get categoryOtherExpense;
+
+  /// No description provided for @categorySalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary'**
+  String get categorySalary;
+
+  /// No description provided for @categoryFreelance.
+  ///
+  /// In en, this message translates to:
+  /// **'Freelance'**
+  String get categoryFreelance;
+
+  /// No description provided for @categoryBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus'**
+  String get categoryBonus;
+
+  /// No description provided for @categoryGiftIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Gifts'**
+  String get categoryGiftIncome;
+
+  /// No description provided for @categoryInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest'**
+  String get categoryInterest;
+
+  /// No description provided for @categoryRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunds'**
+  String get categoryRefund;
+
+  /// No description provided for @categoryOtherIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Other income'**
+  String get categoryOtherIncome;
 
   /// No description provided for @addBackspace.
   ///

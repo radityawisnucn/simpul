@@ -595,6 +595,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get incomeThisMonth => 'Masuk bulan ini';
 
   @override
+  String homePeriod(String start, String end) {
+    return 'Periode $start – $end';
+  }
+
+  @override
   String get ofIncome => 'dari pemasukan';
 
   @override
@@ -806,6 +811,75 @@ class AppLocalizationsId extends AppLocalizations {
   String addPickBudget(String account) {
     return 'Budget di $account';
   }
+
+  @override
+  String get addCategory => 'Kategori';
+
+  @override
+  String get addNoCategory => 'Tanpa kategori';
+
+  @override
+  String get addPickCategory => 'Pilih kategori';
+
+  @override
+  String get categoryFoodDrinks => 'Makan & minum';
+
+  @override
+  String get categoryGroceries => 'Belanja harian';
+
+  @override
+  String get categoryTransport => 'Transportasi';
+
+  @override
+  String get categoryShopping => 'Belanja';
+
+  @override
+  String get categoryBillsUtilities => 'Tagihan & utilitas';
+
+  @override
+  String get categoryHousing => 'Tempat tinggal';
+
+  @override
+  String get categoryHealth => 'Kesehatan';
+
+  @override
+  String get categoryEntertainment => 'Hiburan';
+
+  @override
+  String get categoryEducation => 'Pendidikan';
+
+  @override
+  String get categorySubscriptions => 'Langganan';
+
+  @override
+  String get categoryFamilyGifts => 'Keluarga & hadiah';
+
+  @override
+  String get categoryFeesAdmin => 'Biaya & admin';
+
+  @override
+  String get categoryOtherExpense => 'Pengeluaran lain';
+
+  @override
+  String get categorySalary => 'Gaji';
+
+  @override
+  String get categoryFreelance => 'Freelance';
+
+  @override
+  String get categoryBonus => 'Bonus';
+
+  @override
+  String get categoryGiftIncome => 'Hadiah';
+
+  @override
+  String get categoryInterest => 'Bunga';
+
+  @override
+  String get categoryRefund => 'Pengembalian dana';
+
+  @override
+  String get categoryOtherIncome => 'Pemasukan lain';
 
   @override
   String get addBackspace => 'Hapus angka';

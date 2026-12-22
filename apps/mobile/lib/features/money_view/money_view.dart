@@ -19,6 +19,7 @@ class BudgetView {
     this.id,
     this.kind,
     this.period,
+    this.defaultCategoryId,
   });
 
   /// Tells two Budgets of one name apart; the name does when null.
@@ -45,6 +46,10 @@ class BudgetView {
   final String? kind;
   final String? period;
 
+  /// The EXPENSE category an expense on it takes unless one is chosen; null
+  /// without one and in the sample.
+  final String? defaultCategoryId;
+
   String get key => id ?? name;
 
   BudgetView add(int delta) => BudgetView(
@@ -57,6 +62,7 @@ class BudgetView {
     requiredPerPeriodMinor: requiredPerPeriodMinor,
     kind: kind,
     period: period,
+    defaultCategoryId: defaultCategoryId,
   );
 }
 
@@ -195,6 +201,8 @@ class MoneyView {
     this.convertedTotalMinor,
     this.foreignExcludedCount = 0,
     this.approximated = false,
+    this.periodStart,
+    this.periodEnd,
     this.transactions = const [],
     this.activity = const [],
     this.activityCursor,
@@ -235,6 +243,11 @@ class MoneyView {
   /// whether they used the nearest rate instead of the day's.
   final int foreignExcludedCount;
   final bool approximated;
+
+  /// The income period behind [spentMinor] and [incomeMinor], both days
+  /// included; null in the sample and a draft.
+  final DateTime? periodStart;
+  final DateTime? periodEnd;
   final List<TransactionView> transactions;
 
   /// The server's newest journals, oldest first; the sample and a draft keep
@@ -279,6 +292,8 @@ class MoneyView {
     int? freeFundsMinor,
     int? spentMinor,
     int? incomeMinor,
+    DateTime? periodStart,
+    DateTime? periodEnd,
     bool dropSafePerDay = false,
     List<TransactionView>? transactions,
     List<ActivityRecord>? activity,
@@ -297,6 +312,8 @@ class MoneyView {
     convertedTotalMinor: convertedTotalMinor,
     foreignExcludedCount: foreignExcludedCount,
     approximated: approximated,
+    periodStart: periodStart ?? this.periodStart,
+    periodEnd: periodEnd ?? this.periodEnd,
     transactions: transactions ?? this.transactions,
     activity: activity ?? this.activity,
     activityCursor: activityCursor ?? this.activityCursor,

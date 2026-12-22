@@ -10,7 +10,9 @@ import '../../money_view/calc.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../../money/data/money_repository.dart';
 import 'accounts.dart';
+import 'categories.dart';
 import 'journal_attempt.dart';
 import '../../tour/presentation/tour_hint.dart';
 import 'keypad.dart';
@@ -31,6 +33,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
   /// Null until picked: the last used account, else the first.
   Place? _picked;
+
+  /// The category picked: null follows the Budget's default, a null id is
+  /// "none". Starts over with the Wallet, the Budget and income or expense.
+  ({String? id})? _category;
 
   @override
   void dispose() {
@@ -74,9 +80,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             )
             .firstOrNull ??
         accounts.first;
+    // The server takes a Budget the account holds nothing of yet (BR-03).
+    final budgets = server ? budgetsOn(view, account) : account.budgets;
     final budget = _income || !account.budgeted
         ? null
-        : account.budgets.where((b) => b.key == wanted?.budget).firstOrNull;
+        : budgets.where((b) => b.key == wanted?.budget).firstOrNull;
     final place = (
       walletId: account.walletId,
       pocket: account.pocket,
@@ -97,10 +105,30 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             : account.budgeted
             ? l10n.freeFunds
             : account.label);
-    final request = (_income, place, value, note);
+    // Unknown categories (sample, or the catalog did not load): no chip.
+    final user = ref.watch(serverUserProvider);
+    final options = [
+      for (final c
+          in (user == null
+                  ? null
+                  : ref.watch(categoriesProvider(user)).value) ??
+              const <JournalCategory>[])
+        if (c.income == _income) c,
+    ];
+    final defaultId = _category != null
+        ? _category!.id
+        : (_income ? null : budget?.defaultCategoryId);
+    final category = options.where((c) => c.id == defaultId).firstOrNull;
+    final request = (_income, place, value, note, category?.id);
+    // checkEntry only knows the cells an account holds; a new cell is no
+    // reason to refuse, and the balance check is the same without it.
+    final held = account.budgets.any((b) => b.key == budget?.key);
+    final at = held || budget == null
+        ? place
+        : (walletId: place.walletId, pocket: place.pocket, budget: null);
     final entry = Entry(
-      from: _income ? null : place,
-      to: _income ? place : null,
+      from: _income ? null : at,
+      to: _income ? at : null,
       amountMinor: value,
       title: title,
       detail: account.budgeted
@@ -202,6 +230,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                                 idempotencyKey: key,
                                 occurredAt: at,
                                 note: note,
+                                categoryId: category?.id,
                               )
                             : repo.expense(
                                 accountId: accountId,
@@ -210,6 +239,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                                 idempotencyKey: key,
                                 occurredAt: at,
                                 note: note,
+                                categoryId: category?.id,
                               ),
                       );
                       if (outcome == null) return;
@@ -258,7 +288,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 context.pushReplacement('/transfer');
                 return;
               }
-              setState(() => _income = kind == 'income');
+              setState(() {
+                _income = kind == 'income';
+                _category = null;
+              });
             },
             options: [
               ('expense', 'expense', l10n.addExpense),
@@ -318,28 +351,45 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             pick(SemanticsIds.addAccountButton, account.label, () async {
               final next = await pickAccount(context, view, l10n.navWallet);
               if (next == null || !mounted) return;
-              setState(
-                () => _picked = (
+              setState(() {
+                _picked = (
                   walletId: next.walletId,
                   pocket: next.pocket,
                   budget: null,
-                ),
-              );
+                );
+                _category = null;
+              });
             }),
             if (!_income && account.budgeted)
               pick(
                 SemanticsIds.addBudgetButton,
                 budget?.name ?? l10n.freeFunds,
                 () async {
-                  final next = await pickBudget(context, account);
+                  final next = await pickBudget(
+                    context,
+                    account,
+                    budgets: budgets,
+                  );
                   if (next == null || !mounted) return;
-                  setState(
-                    () => _picked = (
+                  setState(() {
+                    _picked = (
                       walletId: account.walletId,
                       pocket: account.pocket,
                       budget: next.budget,
-                    ),
-                  );
+                    );
+                    _category = null;
+                  });
+                },
+              ),
+            if (options.isNotEmpty)
+              pick(
+                SemanticsIds.addCategoryButton,
+                category == null
+                    ? l10n.addCategory
+                    : categoryName(l10n, category.code),
+                () async {
+                  final next = await pickCategory(context, options);
+                  if (next != null && mounted) setState(() => _category = next);
                 },
               ),
           ],

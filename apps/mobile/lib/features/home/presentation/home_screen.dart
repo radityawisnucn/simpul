@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
@@ -67,18 +68,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: HomeBlocks(
-                      view: view.copyWith(
-                        transactions: transactionsOf(
-                          ref,
-                          AppLocalizations.of(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (view.periodStart != null && view.periodEnd != null)
+                          _PeriodLabel(view.periodStart!, view.periodEnd!),
+                        HomeBlocks(
+                          view: view.copyWith(
+                            transactions: transactionsOf(
+                              ref,
+                              AppLocalizations.of(context),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Which days Spent and Money in cover: the income period, not the month.
+class _PeriodLabel extends StatelessWidget {
+  const _PeriodLabel(this.start, this.end);
+
+  final DateTime start;
+  final DateTime end;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final day = DateFormat.MMMd(l10n.localeName);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      child: Semantics(
+        identifier: SemanticsIds.homePeriodText,
+        child: Text(
+          l10n.homePeriod(day.format(start), day.format(end)),
+          style: theme.textTheme.bodySmall!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ),

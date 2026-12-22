@@ -147,6 +147,8 @@ void main() {
     expect(view.safePerDayMinor, 118000);
     expect(view.spentMinor, 5230000);
     expect(view.incomeMinor, 8500000);
+    expect(view.periodStart, DateTime(2026, 12, 1));
+    expect(view.periodEnd, DateTime(2026, 12, 31));
     expect(view.plannedIncomeMinor, 10000000);
   });
 
@@ -282,6 +284,72 @@ void main() {
     expect(outcome.overspent, isFalse);
     expect(adapter.requests.single.path, '/journals/income');
     expect(adapter.requests.single.headers['Idempotency-Key'], _key);
+  });
+
+  test('income and expense send the category', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(201, _journalResult([])),
+    );
+
+    await repo.income(
+      accountId: 'p1',
+      amountMinor: 1000,
+      idempotencyKey: _key,
+      occurredAt: _at,
+      categoryId: 'c-salary',
+    );
+    await repo.expense(
+      accountId: 'p1',
+      amountMinor: 1000,
+      idempotencyKey: _key,
+      occurredAt: _at,
+    );
+
+    expect((adapter.requests[0].data as Map)['categoryId'], 'c-salary');
+    expect(
+      (adapter.requests[1].data as Map).containsKey('categoryId'),
+      isFalse,
+    );
+  });
+
+  test('categories reads the catalog and keeps the kind', () async {
+    final (repo, adapter) = _repo(
+      (_) async => FakeReply(200, {
+        'institutions': <Object?>[],
+        'currencies': ['IDR'],
+        'categories': [
+          {'id': 'c1', 'code': 'food_drinks', 'type': 'EXPENSE', 'icon': 'x'},
+          {'id': 'c2', 'code': 'salary', 'type': 'INCOME', 'icon': 'y'},
+        ],
+      }),
+    );
+
+    final all = await repo.categories();
+
+    expect(adapter.requests.single.path, '/onboarding/catalog');
+    expect(all, [
+      (id: 'c1', code: 'food_drinks', income: false),
+      (id: 'c2', code: 'salary', income: true),
+    ]);
+  });
+
+  test('load carries the default category of a Budget', () async {
+    final (repo, _) = _repo((r) async {
+      if (_period(r.path) case final reply?) return reply;
+      return r.path == '/accounts'
+          ? FakeReply(200, accountListJson([]))
+          : FakeReply(
+              200,
+              envelopeListJson([
+                envelopeJson('ff', 'Dana Bebas', system: true),
+                envelopeJson('e1', 'Makan', category: 'c-food'),
+              ]),
+            );
+    });
+
+    final view = await repo.load();
+
+    expect(view.budgets.single.defaultCategoryId, 'c-food');
   });
 
   Map<String, Object?> transferResult(List<String> warnings) => {

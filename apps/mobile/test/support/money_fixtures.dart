@@ -48,6 +48,7 @@ Map<String, Object?> envelopeJson(
   int? required,
   int total = 0,
   bool archived = false,
+  String? category,
 }) => {
   'id': id,
   'name': name,
@@ -59,6 +60,7 @@ Map<String, Object?> envelopeJson(
   'budgetLimitMinor': limit,
   'targetMinor': target,
   'targetDate': targetDate,
+  'defaultCategoryId': category,
   'sortOrder': 0,
   'isArchived': archived,
   'version': 0,

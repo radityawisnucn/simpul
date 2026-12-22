@@ -234,4 +234,37 @@ void main() {
 
     expect(byId(SemanticsIds.homeAllocateButton), findsNothing);
   });
+
+  for (final (locale, text) in [
+    (const Locale('id'), 'Periode 25 Nov – 24 Des'),
+    (const Locale('en'), 'Period Nov 25 – Dec 24'),
+  ]) {
+    testWidgets(
+      'Home names the period of its figures in ${locale.languageCode}',
+      (tester) async {
+        await pumpApp(
+          tester,
+          FakeAuthRepository()..restored = fakeSession(displayName: 'Rani'),
+          locale: locale,
+          overrides: [
+            moneyViewProvider.overrideWithValue(
+              sampleMoneyView.copyWith(
+                periodStart: DateTime(2026, 11, 25),
+                periodEnd: DateTime(2026, 12, 24),
+              ),
+            ),
+            serverUserProvider.overrideWithValue(null),
+          ],
+        );
+
+        expect(textIn(SemanticsIds.homePeriodText, text), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets('Home has no period label without a period', (tester) async {
+    await _home(tester, sampleMoneyView);
+
+    expect(byId(SemanticsIds.homePeriodText), findsNothing);
+  });
 }

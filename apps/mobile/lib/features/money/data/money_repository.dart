@@ -26,12 +26,18 @@ class JournalOutcome {
 /// the last page. Each item carries the balance after it.
 typedef HistoryPage = ({List<JournalListItem> items, String? nextCursor});
 
+/// A system category (BR-10); [code] is what the name is localized by.
+typedef JournalCategory = ({String id, String code, bool income});
+
 /// The money screens depend on this only. Failures are the generated
 /// client's `DioException`; read them with `problemCode` and `fieldErrors`.
 /// [occurredAt] is part of the body the server hashes with the
 /// `Idempotency-Key`: a retry must send the same instant to replay.
 abstract interface class MoneyRepository {
   Future<MoneyView> load();
+
+  /// The system categories, EXPENSE first, in display order.
+  Future<List<JournalCategory>> categories();
 
   Future<JournalDetail> journal(String id);
 
@@ -139,12 +145,14 @@ abstract interface class MoneyRepository {
   /// What each Budget lacks on the account (FR-TRF-08).
   Future<List<Shortfall>> shortfalls(String accountId);
 
+  /// A null [categoryId] leaves it to the server.
   Future<JournalOutcome> income({
     required String accountId,
     required int amountMinor,
     required String idempotencyKey,
     required DateTime occurredAt,
     String? note,
+    String? categoryId,
   });
 
   /// Creates a SAVINGS Budget with a target and its date; returns its id.
@@ -156,7 +164,8 @@ abstract interface class MoneyRepository {
     required DateTime targetDate,
   });
 
-  /// A null [budgetId] takes from Free Funds.
+  /// A null [budgetId] takes from Free Funds; a null [categoryId] takes the
+  /// Budget's default category (BR-10).
   Future<JournalOutcome> expense({
     required String accountId,
     String? budgetId,
@@ -164,6 +173,7 @@ abstract interface class MoneyRepository {
     required String idempotencyKey,
     required DateTime occurredAt,
     String? note,
+    String? categoryId,
   });
 
   Future<JournalOutcome> transferBudgets({
@@ -469,6 +479,20 @@ class ApiMoneyRepository implements MoneyRepository {
   }
 
   @override
+  Future<List<JournalCategory>> categories() async {
+    final catalog =
+        (await _api.getOnboardingApi().getOnboardingCatalog()).data!;
+    return [
+      for (final c in catalog.categories)
+        (
+          id: c.id,
+          code: c.code,
+          income: c.type == CatalogCategoryTypeEnum.INCOME,
+        ),
+    ];
+  }
+
+  @override
   Future<MoneyView> load() async {
     // Future.wait rethrows the first DioException as it is; a record's
     // `.wait` would wrap it.
@@ -599,6 +623,7 @@ class ApiMoneyRepository implements MoneyRepository {
     required String idempotencyKey,
     required DateTime occurredAt,
     String? note,
+    String? categoryId,
   }) async {
     final response = await _api.getJournalsApi().createIncome(
       idempotencyKey: idempotencyKey,
@@ -607,6 +632,7 @@ class ApiMoneyRepository implements MoneyRepository {
           ..accountId = accountId
           ..amountMinor = amountMinor
           ..occurredAt = occurredAt.toUtc()
+          ..categoryId = categoryId
           ..note = note,
       ),
     );
@@ -625,6 +651,7 @@ class ApiMoneyRepository implements MoneyRepository {
     required String idempotencyKey,
     required DateTime occurredAt,
     String? note,
+    String? categoryId,
   }) async {
     final response = await _api.getJournalsApi().createExpense(
       idempotencyKey: idempotencyKey,
@@ -634,6 +661,7 @@ class ApiMoneyRepository implements MoneyRepository {
           ..envelopeId = budgetId
           ..amountMinor = amountMinor
           ..occurredAt = occurredAt.toUtc()
+          ..categoryId = categoryId
           ..note = note,
       ),
     );

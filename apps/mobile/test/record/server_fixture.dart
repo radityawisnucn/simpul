@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/fx/data/fx_repository.dart';
+import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
@@ -100,10 +101,13 @@ Future<(FakeMoneyRepository, ProviderContainer)> signedIn(
   List<ActivityRecord> activity = const [],
   MoneyView? view,
   FxRepository? fx,
+  List<JournalCategory> catalog = const [],
+  Object? catalogError,
 }) async {
-  final money = FakeMoneyRepository(
-    (view ?? serverView).copyWith(activity: activity),
-  );
+  final money =
+      FakeMoneyRepository((view ?? serverView).copyWith(activity: activity))
+        ..catalog = catalog
+        ..catalogError = catalogError;
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(),
