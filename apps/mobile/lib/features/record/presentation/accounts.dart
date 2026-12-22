@@ -54,20 +54,22 @@ List<Account> accountsOf(MoneyView view) {
 
 /// Every Budget, each with the account's own cell or an empty one: a cell
 /// may go negative (BR-03), so a Budget with no money yet still takes an
-/// expense.
+/// expense. Only a budgeted account has Budgets (INV-5, 400
+/// ENVELOPE_NOT_ALLOWED); those are in the base currency (BR-11).
 List<BudgetView> budgetsOn(MoneyView view, Account account) => [
-  for (final b in view.budgets)
-    account.budgets.where((c) => c.key == b.key).firstOrNull ??
-        BudgetView(
-          id: b.id,
-          name: b.name,
-          remainingMinor: 0,
-          limitMinor: 0,
-          target: b.target,
-          kind: b.kind,
-          period: b.period,
-          defaultCategoryId: b.defaultCategoryId,
-        ),
+  if (account.budgeted)
+    for (final b in view.budgets)
+      account.budgets.where((c) => c.key == b.key).firstOrNull ??
+          BudgetView(
+            id: b.id,
+            name: b.name,
+            remainingMinor: 0,
+            limitMinor: 0,
+            target: b.target,
+            kind: b.kind,
+            period: b.period,
+            defaultCategoryId: b.defaultCategoryId,
+          ),
 ];
 
 /// Resolves to the picked account, or null.
