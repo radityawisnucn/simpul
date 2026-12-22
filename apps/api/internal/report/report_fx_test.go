@@ -190,3 +190,99 @@ func TestForeignConversion_UserIsolation(t *testing.T) {
 		t.Errorf("B summary = %+v", s)
 	}
 }
+
+// approximated counts only journals that enter the figures: a voided foreign pair dated before the oldest rate nets to
+// zero and does not set it.
+func TestApproximated_VoidedPairDoesNotSetIt(t *testing.T) {
+	w := newWorld(t)
+	w.rate(t, "2026-12-01", "16500")
+	usd := w.usdWallet(t)
+	gone := w.spend(t, usd, uuid.Nil, 500, "2026-11-30T09:00:00+07:00")
+	if _, err := w.ledger.Reverse(context.Background(), w.uid, idempotency.Key{}, gone); err != nil {
+		t.Fatal(err)
+	}
+	w.spend(t, usd, uuid.Nil, 200, "2026-12-04T09:00:00+07:00")
+	s := w.summary(t)
+	if s.Approximated || s.PeriodOutflowMinor != 33_000 {
+		t.Errorf("summary = %+v", s)
+	}
+}
+
+// The cashflow sets approximated from a live journal that used the oldest rate.
+func TestCashflow_ApproximatedFromOldestRate(t *testing.T) {
+	w := newWorld(t)
+	w.rate(t, "2026-12-01", "16000")
+	usd := w.wallet(t, "Dollar", "USD", false)
+	w.income(t, usd, 1_000, "2026-11-30T09:00:00+07:00")
+	cf, err := w.reports.Cashflow(context.Background(), w.uid, day(t, "2026-11-28"), day(t, "2026-12-02"), "day")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cf.Approximated || cf.Series[2].InflowMinor != 160_000 {
+		t.Errorf("cashflow = %+v", cf)
+	}
+}
+
+// The ratio counts spending only: a foreign income on the oldest rate does not set approximated, a foreign expense does.
+func TestRatio_ApproximatedOnlyFromExpenses(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	w.rate(t, "2026-12-01", "16000")
+	usd := w.usdWallet(t)
+	w.income(t, usd, 1_000, "2026-11-30T09:00:00+07:00")
+	r, err := w.reports.Ratio(ctx, w.uid)
+	if err != nil || r.Approximated {
+		t.Fatalf("income only: %+v %v", r, err)
+	}
+	w.spend(t, usd, uuid.Nil, 1_000, "2026-11-30T10:00:00+07:00")
+	r, err = w.reports.Ratio(ctx, w.uid)
+	if err != nil || !r.Approximated || r.UnassignedMinor != 160_000 {
+		t.Errorf("with expense: %+v %v", r, err)
+	}
+}
+
+// INV-9: cells and Free Funds live on leaf accounts, so counting leaves only drops nothing when a Wallet has Pockets.
+func TestSummary_FreeFundsOfPocketsEqualsWalletBefore(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	w.income(t, w.account, 1_000_000, "2026-12-01T09:00:00+07:00")
+	before := w.summary(t).FreeFundsTotalMinor
+	for _, name := range []string{"Liburan", "Darurat"} {
+		if _, err := account.NewService(w.pool).Create(ctx, w.uid, account.CreateInput{Name: name, ParentID: &w.account}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var held int64
+	err := w.pool.QueryRow(ctx, `SELECT COALESCE(sum(abs(c.balance_minor)), 0) FROM account_envelope_balances c
+		WHERE c.user_id = $1 AND c.account_id = $2`, w.uid, w.account).Scan(&held)
+	if err != nil || held != 0 {
+		t.Fatalf("the Wallet still holds cells: %d %v", held, err)
+	}
+	if after := w.summary(t).FreeFundsTotalMinor; before != 1_000_000 || after != before {
+		t.Errorf("free funds before %d, after %d, want 1000000 both", before, after)
+	}
+}
+
+// A user with no foreign journal or account, and rates stored, gets the figures of base-currency data alone.
+func TestSummary_NoForeignDataUnchangedWithRates(t *testing.T) {
+	w := newWorld(t)
+	w.rate(t, "2026-12-01", "16000")
+	food := w.budget(t, "Makan", "NEEDS")
+	w.income(t, w.account, 1_000_000, "2026-12-01T09:00:00+07:00")
+	w.move(t, food, 300_000, "2026-12-01T10:00:00+07:00")
+	w.spend(t, w.account, food, 100_000, "2026-12-02T09:00:00+07:00")
+	w.spend(t, w.account, uuid.Nil, 50_000, "2026-12-03T09:00:00+07:00")
+	s := w.summary(t)
+	if s.NetWorthMinor != 850_000 || s.FreeFundsTotalMinor != 650_000 || s.PeriodInflowMinor != 1_000_000 || s.PeriodOutflowMinor != 150_000 ||
+		s.Approximated || s.ForeignCurrencyExcluded || s.ExcludedJournalCount != 0 || s.Currency != "IDR" {
+		t.Errorf("summary = %+v", s)
+	}
+	cf, err := w.reports.Cashflow(context.Background(), w.uid, day(t, "2026-12-01"), day(t, "2026-12-03"), "day")
+	if err != nil || cf.Approximated || cf.Series[0].InflowMinor != 1_000_000 || cf.Series[1].OutflowMinor != 100_000 || cf.Series[2].OutflowMinor != 50_000 {
+		t.Errorf("cashflow = %+v %v", cf, err)
+	}
+	r, err := w.reports.Ratio(context.Background(), w.uid)
+	if err != nil || r.Approximated || r.Kinds[0].SpentMinor != 100_000 || r.UnassignedMinor != 50_000 {
+		t.Errorf("ratio = %+v %v", r, err)
+	}
+}

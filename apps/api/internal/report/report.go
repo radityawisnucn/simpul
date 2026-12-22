@@ -97,8 +97,10 @@ func (s *Service) read(ctx context.Context, userID uuid.UUID, displayCurrency st
 func date(t time.Time) pgtype.Date { return pgtype.Date{Time: t, Valid: true} }
 
 // foreign converts each INCOME or EXPENSE journal outside the display currency with the rate of its own day (BR-35,
-// BR-28), one rate read for the whole request. With no rate stored they are left out and counted.
-func (c calendar) foreign(ctx context.Context, q *store.Queries, userID uuid.UUID, w budget.Window) ([]store.ListDailyFlowRow, Excluded, error) {
+// BR-28), one rate read for the whole request. With no rate stored they are left out and counted. Approximated comes
+// only from live journals that enter the figures: with outflowOnly (the ratio) the ones that spent, not a voided
+// pair that nets to zero.
+func (c calendar) foreign(ctx context.Context, q *store.Queries, userID uuid.UUID, w budget.Window, outflowOnly bool) ([]store.ListDailyFlowRow, Excluded, error) {
 	var ex Excluded
 	rows, err := q.ListForeignFlow(ctx, store.ListForeignFlowParams{
 		UserID: userID, Timezone: c.timezone, FromDate: date(w.Start), ToDate: date(w.End), Currency: c.display,
@@ -133,7 +135,8 @@ func (c calendar) foreign(ctx context.Context, q *store.Queries, userID uuid.UUI
 		if err != nil {
 			return nil, ex, fmt.Errorf("report: convert: %w", err)
 		}
-		ex.Approximated = ex.Approximated || approximated
+		counted := r.Live && (r.OutflowMinor != 0 || (!outflowOnly && r.InflowMinor != 0))
+		ex.Approximated = ex.Approximated || (approximated && counted)
 		out = append(out, store.ListDailyFlowRow{Day: r.Day, InflowMinor: in, OutflowMinor: spent})
 	}
 	ex.ForeignCurrencyExcluded = ex.ExcludedJournalCount > 0
@@ -148,7 +151,7 @@ func (c calendar) flow(ctx context.Context, q *store.Queries, userID uuid.UUID, 
 	if err != nil {
 		return nil, Excluded{}, fmt.Errorf("report: daily flow: %w", err)
 	}
-	more, ex, err := c.foreign(ctx, q, userID, w)
+	more, ex, err := c.foreign(ctx, q, userID, w, false)
 	return append(rows, more...), ex, err
 }
 
@@ -347,7 +350,7 @@ func (s *Service) Ratio(ctx context.Context, userID uuid.UUID) (Ratio, error) {
 			{Kind: "WANTS", TargetPercent: int(cal.ratio[1])},
 			{Kind: "SAVINGS", TargetPercent: int(cal.ratio[2])},
 		}
-		more, ex, err := cal.foreign(ctx, q, userID, out.Period)
+		more, ex, err := cal.foreign(ctx, q, userID, out.Period, true)
 		if err != nil {
 			return err
 		}
