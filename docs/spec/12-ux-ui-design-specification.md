@@ -47,7 +47,7 @@ Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)
 | Capability | Android APK | PWA (iOS, desktop) |
 | --- | --- | --- |
 | Screen brightness on card detail | yes | no, show hint |
-| Offline cards | yes (drift) | yes (service worker + IndexedDB via drift web) |
+| Offline cards | yes (Keystore-backed secure storage) | yes, while the app is open (IndexedDB, AES-GCM, non-extractable key; ADR-0025) |
 | Secure token storage | flutter_secure_storage | refresh cookie + memory |
 | Install | APK from GitHub Releases | Add to Home Screen / browser install |
 
