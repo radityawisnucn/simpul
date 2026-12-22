@@ -16,6 +16,34 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 | TKT-20 Wealth (backend) | Selesai (PR #30, dibawa ke `main` lewat PR dari `tkt-19-fx`): tabel `assets` (migrasi 00010), `internal/wealth` (nilai BR-30 dengan `math/big`, PnL dan PnL % satu desimal, batas 100 aset dan 50 untuk demo), `GET/POST /assets`, `PATCH /assets/{id}`, `POST /assets/{id}/archive`, `GET /wealth/summary` (net worth BR-32, alokasi, PnL, blok `fx` dengan `rate`, `rateDate`, `rateFetchedAt`, `stale`; 503 `FX_UNAVAILABLE` bila perlu kurs). Keputusan: D-80 (menunggu review owner; nomor bisa bentrok dengan cabang lain). Belum: layar Wealth di mobile masih data in-memori (sambungkan ke endpoint ini, lot = lembar / 100 hanya di UI, toggle IDR/USD, label "kurs per tanggal"), net worth di Home. |
 | TKT-20 Wealth (mobile) | Selesai (PR #35, dibawa ke `main` lewat PR dari `tkt-20-wealth`). Layar S50, S55, S56 membaca dan menulis lewat `WealthRepository` (klien Dart), rencana: `docs/superpowers/plans/2026-12-18-tkt-20-wealth-mobile.md`. Ada: daftar, buat, ubah dan arsip (konfirmasi) aset dan utang, ringkasan dari `GET /wealth/summary`, lot = lembar / 100 hanya di UI, toggle IDR/USD ke server, label "Kurs <tanggal>" dan peringatan kurs lama, `FX_UNAVAILABLE` yang bisa dipulihkan, `LIMIT_REACHED`, `VERSION_CONFLICT`. Demo dengan data contoh memakai repository dalam memori (tanpa panggilan server, D-75). Default sisi klien (menunggu review owner): harga IDR diketik rupiah penuh dengan titik sebagai pemisah ribuan hanya bila tiga digit mengikutinya, USD sampai empat desimal; harga beli opsional; kelas dan mata uang tidak bisa diubah di halaman ubah; tidak ada `Idempotency-Key` pada aset (D-80 butir 5), jadi simpan yang timeout lalu diulang bisa menggandakan. Belum: net worth di Home (belum ada slotnya), diagram alokasi (ringkasan sudah membawa `allocation`, mockup belum punya), `POST /onboarding/complete` tetap menolak `assets`, batas 50 aset demo di repository contoh. |
 
+## Sisa roadmap sampai beta (koordinator Opus, mulai 2026-12-22)
+
+Rencana lengkap, wave, dan pertanyaan keputusan: `docs/superpowers/plans/sisa-roadmap.md`. Cara kerja: koordinator hanya merencanakan, mengatur, dan mereview; semua tiket dikerjakan subagent sonnet (effort high), maksimal 3 paralel, masing-masing di worktree dan branch sendiri dari `main` (`.claude/worktrees/<branch>`), dengan `ponytail` dan TDD. Review sekali per wave dengan `mp-code-review` (reviewer juga sonnet), perbaikan oleh subagent yang sama, lalu PR bukan draft. Wave berikutnya mulai setelah owner bilang sudah di-merge.
+
+Status wave:
+
+| Wave | Isi | Status |
+| --- | --- | --- |
+| 1 | TKT-35 ubah tanggal, akun, Budget transaksi (PR #55); TKT-36 kelola Pocket sendiri (PR #56); TKT-37 ubah jenis, periode, tanggal target Budget (PR #57) | **PR terbuka, menunggu merge owner.** Urutan bebas; gabungan ketiganya sudah dicoba bersih (analyze tanpa temuan, 870 tes lulus). Tidak ada perubahan backend, kontrak, migrasi atau dependency. |
+| 2 | Baris Aktivitas yang kurang dan muat lebih banyak; celah layar catat dan label periode Home; ubah Tagihan, "Tandai diterima" ke Alokasi, ubah dan hapus target | Belum mulai. Mulai setelah wave 1 di-merge; W2-A butuh W1-A, W2-C butuh W1-C. |
+| 3 | TKT-32 catat cepat; net worth dan toggle IDR/USD di Home; hardening mobile (429, refresh saat dibuka lagi, sheet demo FR-ONB-16) | Belum |
+| 4 | Backend konversi kurs laporan (BR-35), bersih-bersih jalur contoh dalam memori, laporan kurs di mobile | Belum |
+| 5 | QR (ADR-0024), salinan offline PWA (ADR-0025), ikon, TKT-02D, TKT-25 | Menunggu jawaban owner atas lima pertanyaan di bagian 4 rencana |
+
+Yang perlu dicek owner di wave 1: `journal_edit_screen.dart` (satu `Idempotency-Key` per percobaan amend, tanggal dijepit ke sekarang, waktu asli dipertahankan), `account_manage.dart` (rename, adjust, archive dipakai bersama oleh Wallet dan Pocket), dan `updateBudget` (kirim `kind`, `budgetPeriod`, `targetDate`; period tanpa limit meminta jumlah limit lebih dulu). Belum dicoba di perangkat atau emulator; hanya tes widget.
+
+Utang kecil yang sengaja tidak diperbaiki (hasil review wave 1):
+
+- Pembantu `pick(...)` (tombol pilih dengan ikon `expand_more`) kini ada tiga salinan: `record_screen.dart`, `transfer_screen.dart`, `journal_edit_screen.dart`. Satukan di `core/design` saat salah satunya disentuh lagi.
+- `chooseDialog` di `features/budgets/presentation/budget_choice_dialog.dart` bersifat umum; pindahkan ke `core/design` bersama `askText` dan `confirmDialog`.
+- Dialog Pocket memakai id `walletNameInput`, `walletBalanceInput`, `walletDialogSaveButton` dan `walletArchiveConfirmButton` dari dialog Wallet (dibagi lewat mixin); ganti nama bila Pocket butuh id sendiri.
+- Label jenis Budget memakai key `reportRatio*` dan label periode memakai `freq*`; buat key sendiri bila teks laporan berubah.
+- Tombol ubah transaksi hilang tanpa pesan bila Wallet atau Budget-nya sudah diarsipkan (`journalEditSeed` null).
+- `pocketName` muncul dua kali di kedua `.arb` (sudah ada sebelum wave 1).
+- Commit `fc6237e` (branch TKT-36) tidak bisa dikompilasi sendirian; ujung branch baik.
+
+Pelajaran proses: tiga branch paralel menyentuh `money_repository.dart`, `journal_attempt.dart`, dua `.arb` dan `lib/l10n/gen/`, tetapi merge otomatis bersih. Subagent yang membatasi diri pada "file yang boleh disentuh" tetap perlu menyentuh `journal_attempt.dart` untuk pesan galat; izinkan file itu di brief wave berikutnya.
+
 ## Belum selesai
 
 1. ~~Merge PR #10 setelah dicek owner.~~ Sudah di-merge.

@@ -55,6 +55,8 @@ Each wave: at most 3 parallel branches, no shared files between them. After the 
 
 ### Wave 1: edit what already exists (mobile, no migration)
 
+Status: built and reviewed; PRs #55 (W1-A), #56 (W1-B), #57 (W1-C) wait for the owner to merge. Ticket ids TKT-35 to TKT-37 were assigned at dispatch; branches are `tkt-35-edit-journal-fields`, `tkt-36-pocket-manage`, `tkt-37-budget-kind-period`. Lesson for later briefs: allow `features/record/presentation/journal_attempt.dart` (shared error texts) in every brief that adds a server error code.
+
 | ID | Ticket | Done when | Files | Depends |
 | --- | --- | --- | --- | --- |
 | W1-A | `tkt-35-edit-journal-fields`: change date, Wallet/Pocket and Budget of an INCOME or EXPENSE, and the accounts and Budgets of a transfer, from the journal detail | form pre-filled from the journal, sends `POST /journals/{id}/amend` with the full corrected journal, one `Idempotency-Key` per attempt, errors (`NOT_ALLOWED`, `ALREADY_REVERSED`, `INSUFFICIENT_FUNDS`, `VERSION_CONFLICT`) have messages, widget tests per type | `features/activity/presentation/journal_detail_screen.dart`, a new `features/activity/presentation/journal_edit_*.dart`, the amend call in `features/money/data/` | none |
