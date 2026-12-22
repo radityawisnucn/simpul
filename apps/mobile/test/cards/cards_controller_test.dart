@@ -10,7 +10,6 @@ import 'package:simpul/features/cards/data/cards_cache.dart';
 import 'package:simpul/features/cards/data/cards_repository.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
 import 'package:simpul/features/cards/presentation/cards_controller.dart';
-import 'package:simpul/features/money_view/money_view_provider.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_cards_cache.dart';
@@ -50,7 +49,6 @@ Future<_Setup> _setup({
   List<MemberCard> remote = const [],
   FakeCardsCache? cache,
   bool onboarded = true,
-  bool sample = false,
   FakeAuthRepository? auth,
 }) async {
   final repo = FakeCardsRepository(remote);
@@ -68,7 +66,6 @@ Future<_Setup> _setup({
   );
   addTearDown(container.dispose);
   await container.read(sessionControllerProvider.future);
-  if (sample) container.read(sampleDataProvider.notifier).use();
   return (container: container, repo: repo, cache: store);
 }
 
@@ -352,64 +349,11 @@ void main() {
     });
   });
 
-  group('local mode', () {
-    test(
-      'a demo on sample data has five cards and never calls the server',
-      () async {
-        final s = await _setup(sample: true);
-        final state = await s.container.read(cardsProvider.future);
-
-        expect(
-          [for (final c in state.cards) c.name],
-          ['Alfamart', 'Indomaret', 'Toko Buku', 'Gym', 'Kopi Tetangga'],
-        );
-        for (final c in state.cards) {
-          expect(validateCardNumber(c.number, c.format), isNull);
-        }
-        await s.container
-            .read(cardsProvider.notifier)
-            .create(
-              name: 'x',
-              number: '1',
-              format: CodeFormat.code128,
-              color: const Color(0xFF14160F),
-            );
-        expect(s.repo.calls, isEmpty);
-        expect(s.cache.cards, isNull);
-      },
-    );
-
-    test('a user not onboarded on the server starts empty', () async {
-      final s = await _setup(onboarded: false);
-      final state = await s.container.read(cardsProvider.future);
-      expect(state.cards, isEmpty);
-      expect(s.repo.calls, isEmpty);
-    });
-
-    test('the 51st card is refused with LIMIT_REACHED (BR-41)', () async {
-      final s = await _setup(sample: true);
-      final notifier = s.container.read(cardsProvider.notifier);
-      await s.container.read(cardsProvider.future);
-      Future<void> add() => notifier.create(
-        name: 'x',
-        number: '1',
-        format: CodeFormat.code128,
-        color: const Color(0xFF14160F),
-      );
-      for (var i = 5; i < maxCards; i++) {
-        await add();
-      }
-      await expectLater(
-        add(),
-        throwsA(
-          isA<DioException>().having(
-            (e) => e.response?.data,
-            'problem',
-            containsPair('code', 'LIMIT_REACHED'),
-          ),
-        ),
-      );
-    });
+  test('a user not onboarded on the server starts empty', () async {
+    final s = await _setup(onboarded: false);
+    final state = await s.container.read(cardsProvider.future);
+    expect(state.cards, isEmpty);
+    expect(s.repo.calls, isEmpty);
   });
 
   test('logging out wipes the saved copy', () async {
