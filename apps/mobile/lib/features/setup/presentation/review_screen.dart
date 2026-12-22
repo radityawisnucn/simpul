@@ -6,6 +6,7 @@ import '../../../core/api_error.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../data/onboarding_repository.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
@@ -84,7 +85,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             'INSUFFICIENT_FUNDS' => l10n.reviewErrorFunds,
             'NAME_TAKEN' => l10n.reviewErrorName,
             'VALIDATION_FAILED' => l10n.reviewErrorInvalid,
-            _ => l10n.errorGeneric,
+            _ => rateLimitMessage(l10n, _error) ?? l10n.errorGeneric,
           };
     final muted = text.bodySmall!.copyWith(color: colors.onSurfaceVariant);
     final small = text.labelMedium!;

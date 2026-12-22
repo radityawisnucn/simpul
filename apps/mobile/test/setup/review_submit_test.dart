@@ -193,6 +193,19 @@ void main() {
     expect(find.byType(ReviewScreen), findsOneWidget);
   });
 
+  testWidgets('a rate limit says how long to wait', (tester) async {
+    await _open(tester);
+    _repo.script = (_) async =>
+        throw problemError(429, 'RATE_LIMITED', retryAfter: '30');
+
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('an unexpected error ends the spinner and allows a retry', (
     tester,
   ) async {

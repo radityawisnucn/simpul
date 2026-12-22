@@ -26,6 +26,32 @@ class AppLocalizationsId extends AppLocalizations {
       'Terlalu banyak percobaan demo dari jaringan ini. Coba lagi nanti.';
 
   @override
+  String get demoSheetStored => 'Disimpan di server Simpul.';
+
+  @override
+  String get demoSheetDeleted => 'Dihapus otomatis setelah 24 jam.';
+
+  @override
+  String get demoSheetPermanent => 'Tidak bisa dijadikan akun permanen.';
+
+  @override
+  String get demoSheetStart => 'Mulai demo';
+
+  @override
+  String get errorRateLimited =>
+      'Terlalu banyak percobaan. Coba lagi sebentar lagi.';
+
+  @override
+  String errorRateLimitedSeconds(int count) {
+    return 'Terlalu banyak percobaan. Coba lagi dalam $count detik.';
+  }
+
+  @override
+  String errorRateLimitedMinutes(int count) {
+    return 'Terlalu banyak percobaan. Coba lagi dalam $count menit.';
+  }
+
+  @override
   String get login => 'Masuk';
 
   @override

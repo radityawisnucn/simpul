@@ -43,6 +43,7 @@ DioException problemError(
   int status,
   String code, {
   List<Map<String, String>> errors = const [],
+  String? retryAfter,
 }) {
   final request = RequestOptions(path: '/auth');
   return DioException.badResponse(
@@ -52,6 +53,9 @@ DioException problemError(
       requestOptions: request,
       statusCode: status,
       data: {'status': status, 'code': code, 'errors': errors},
+      headers: Headers.fromMap({
+        'retry-after': ?(retryAfter == null ? null : [retryAfter]),
+      }),
     ),
   );
 }

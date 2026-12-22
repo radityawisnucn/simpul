@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/presentation/session_controller.dart';
@@ -99,4 +100,29 @@ final moneyViewProvider = Provider<MoneyView>((ref) {
             : MoneyView.fromDraft(ref.watch(setupControllerProvider)),
         applyEntry,
       );
+});
+
+/// Time in the background after which coming back reloads the money.
+const resumeRefreshAfter = Duration(seconds: 60);
+
+final moneyClockProvider = Provider<DateTime Function()>((_) => DateTime.now);
+
+/// Reloads the server's money when the app returns after [resumeRefreshAfter]
+/// away. The old figures stay readable while it loads. Watch it once, in the app.
+final resumeRefreshProvider = Provider<void>((ref) {
+  final now = ref.watch(moneyClockProvider);
+  DateTime? hiddenAt;
+  final listener = AppLifecycleListener(
+    onHide: () => hiddenAt = now(),
+    onShow: () {
+      final since = hiddenAt;
+      hiddenAt = null;
+      if (since != null &&
+          now().difference(since) >= resumeRefreshAfter &&
+          ref.read(serverUserProvider) != null) {
+        ref.invalidate(serverMoneyProvider);
+      }
+    },
+  );
+  ref.onDispose(listener.dispose);
 });

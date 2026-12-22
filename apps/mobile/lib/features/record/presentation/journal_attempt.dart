@@ -5,6 +5,7 @@ import '../../../core/api_error.dart';
 import '../../../core/idempotency_key.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 
@@ -117,7 +118,7 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       'LIMIT_REACHED' => l10n.walletErrorLimit,
       'VERSION_CONFLICT' => l10n.errorVersion,
       'NAME_TAKEN' => l10n.budgetNameTaken,
-      _ => l10n.errorGeneric,
+      _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
     };
     return Padding(
       padding: const EdgeInsets.only(top: 8),

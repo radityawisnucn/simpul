@@ -128,6 +128,48 @@ abstract class AppLocalizations {
   /// **'Too many demo starts from this network. Try again in a while.'**
   String get demoRateLimited;
 
+  /// No description provided for @demoSheetStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored on the Simpul server.'**
+  String get demoSheetStored;
+
+  /// No description provided for @demoSheetDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted automatically after 24 hours.'**
+  String get demoSheetDeleted;
+
+  /// No description provided for @demoSheetPermanent.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be turned into a permanent account.'**
+  String get demoSheetPermanent;
+
+  /// No description provided for @demoSheetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start demo'**
+  String get demoSheetStart;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in a moment.'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorRateLimitedSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {count, plural, =1{1 second} other{{count} seconds}}.'**
+  String errorRateLimitedSeconds(int count);
+
+  /// No description provided for @errorRateLimitedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {count, plural, =1{1 minute} other{{count} minutes}}.'**
+  String errorRateLimitedMinutes(int count);
+
   /// No description provided for @login.
   ///
   /// In en, this message translates to:

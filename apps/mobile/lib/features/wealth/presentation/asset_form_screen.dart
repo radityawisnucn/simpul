@@ -10,6 +10,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/asset.dart';
@@ -532,7 +533,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       'VERSION_CONFLICT' => l10n.wealthErrorConflict,
       'ARCHIVED' || 'NOT_FOUND' => l10n.wealthErrorGone,
       'VALIDATION_FAILED' => l10n.wealthErrorInvalid,
-      _ => l10n.errorGeneric,
+      _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
     };
   }
 

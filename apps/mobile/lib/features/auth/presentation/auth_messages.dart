@@ -28,6 +28,17 @@ Map<String, String> shownFieldErrors(
       if (shown.contains(key)) key: fieldMessage(l10n, key, value),
 };
 
+/// Copy for a 429 `RATE_LIMITED`: the wait when the server said it, else
+/// a plain "later". Null for any other failure.
+String? rateLimitMessage(AppLocalizations l10n, Object? error) {
+  if (error == null || problemCode(error) != 'RATE_LIMITED') return null;
+  final seconds = retryAfterSeconds(error);
+  if (seconds == null) return l10n.errorRateLimited;
+  return seconds < 60
+      ? l10n.errorRateLimitedSeconds(seconds)
+      : l10n.errorRateLimitedMinutes((seconds / 60).ceil());
+}
+
 /// Form-level copy: [known] maps problem codes; field errors shown under
 /// their field need none; anything else (network included) is generic.
 String? formMessage(
@@ -37,5 +48,7 @@ String? formMessage(
   Map<String, String> shownFields,
 ) {
   if (error == null || shownFields.isNotEmpty) return null;
-  return known[problemCode(error)] ?? l10n.errorGeneric;
+  return known[problemCode(error)] ??
+      rateLimitMessage(l10n, error) ??
+      l10n.errorGeneric;
 }

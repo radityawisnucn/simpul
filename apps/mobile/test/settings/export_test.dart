@@ -102,6 +102,19 @@ void main() {
     expect(sharer.shared, hasLength(1));
   });
 
+  testWidgets('an export on a rate limit says how long to wait', (
+    tester,
+  ) async {
+    final (export, _) = await _settings(tester);
+    export.error = problemError(429, 'RATE_LIMITED', retryAfter: '30');
+    await _tap(tester, SemanticsIds.settingsExportButton);
+
+    expect(
+      find.text('Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a demo on sample data has nothing to export', (tester) async {
     await _settings(tester, sample: true);
 

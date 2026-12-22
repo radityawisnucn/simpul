@@ -21,6 +21,7 @@ class SimpulApp extends ConsumerWidget {
     // inside the tab shell's build, it would refresh the scope mid-build.
     // Server data still loads only for an onboarded user off the sample.
     ref.listen(moneyLoadProvider, (_, _) {});
+    ref.watch(resumeRefreshProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       locale: locale ?? ref.watch(effectiveLocaleProvider),

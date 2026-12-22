@@ -635,6 +635,26 @@ void main() {
       expect(saveEnabled(tester), isTrue);
     });
 
+    testWidgets('a rate limit says how long to wait', (tester) async {
+      final repo = _server(assets: const [])
+        ..writeError = problemError(429, 'RATE_LIMITED', retryAfter: '30');
+      await form(tester, repo);
+
+      await enter(tester, SemanticsIds.wealthFormNameInput, 'Emas');
+      await _tap(tester, '${SemanticsIds.wealthFormClassItem}.gold');
+      await enter(tester, SemanticsIds.wealthFormQuantityInput, '5');
+      await enter(tester, SemanticsIds.wealthFormNowPriceInput, '1450000');
+      await _tap(tester, SemanticsIds.wealthFormSaveButton);
+
+      expect(
+        textIn(
+          SemanticsIds.wealthFormErrorText,
+          'Terlalu banyak percobaan. Coba lagi dalam 30 detik.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a server rejection marks the field and names the fix', (
       tester,
     ) async {

@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api_error.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
+import 'demo_notice_sheet.dart';
 import 'intro_art.dart';
 import 'knot_art.dart';
 import 'welcome_controller.dart';
@@ -295,7 +297,9 @@ class _Actions extends ConsumerWidget {
               identifier: SemanticsIds.welcomeErrorText,
               child: Text(
                 formMessage(l10n, state.error, {
-                  'RATE_LIMITED': l10n.demoRateLimited,
+                  // Without a wait time from the server, the demo wording.
+                  if (retryAfterSeconds(state.error!) == null)
+                    'RATE_LIMITED': l10n.demoRateLimited,
                 }, const {})!,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: theme.colorScheme.error),
@@ -313,9 +317,14 @@ class _Actions extends ConsumerWidget {
             child: TextButton(
               onPressed: state.isLoading
                   ? null
-                  : () => ref
-                        .read(welcomeControllerProvider.notifier)
-                        .startDemo(),
+                  : () async {
+                      final controller = ref.read(
+                        welcomeControllerProvider.notifier,
+                      );
+                      if (await showDemoNoticeSheet(context)) {
+                        controller.startDemo();
+                      }
+                    },
               child: Text(l10n.welcomeTryDemo),
             ),
           ),
