@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/choice_row.dart';
+import '../../../core/design/picker_button.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -177,16 +178,6 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       warning = null;
     }
 
-    Widget pick(String id, String label, VoidCallback onTap) => Semantics(
-      identifier: id,
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        iconAlignment: IconAlignment.end,
-        icon: const Icon(Icons.expand_more, size: 18),
-        label: Text(label),
-      ),
-    );
-
     return SimpulPage(
       compact: true,
       title: l10n.navAdd,
@@ -348,20 +339,24 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           spacing: 8,
           runSpacing: 8,
           children: [
-            pick(SemanticsIds.addAccountButton, account.label, () async {
-              final next = await pickAccount(context, view, l10n.navWallet);
-              if (next == null || !mounted) return;
-              setState(() {
-                _picked = (
-                  walletId: next.walletId,
-                  pocket: next.pocket,
-                  budget: null,
-                );
-                _category = null;
-              });
-            }),
+            PickerButton(
+              SemanticsIds.addAccountButton,
+              account.label,
+              () async {
+                final next = await pickAccount(context, view, l10n.navWallet);
+                if (next == null || !mounted) return;
+                setState(() {
+                  _picked = (
+                    walletId: next.walletId,
+                    pocket: next.pocket,
+                    budget: null,
+                  );
+                  _category = null;
+                });
+              },
+            ),
             if (!_income && account.budgeted)
-              pick(
+              PickerButton(
                 SemanticsIds.addBudgetButton,
                 budget?.name ?? l10n.freeFunds,
                 () async {
@@ -382,7 +377,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 },
               ),
             if (options.isNotEmpty)
-              pick(
+              PickerButton(
                 SemanticsIds.addCategoryButton,
                 category == null
                     ? l10n.addCategory
