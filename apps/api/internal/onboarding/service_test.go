@@ -182,3 +182,104 @@ func TestComplete_ConcurrentProfilePatchLosesNoWrite(t *testing.T) {
 		}
 	}
 }
+
+func sampleKey(t *testing.T) idempotency.Key {
+	t.Helper()
+	h, err := idempotency.Hash("POST", "/onboarding/sample", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return idempotency.Key{ID: uuid.New(), Hash: h}
+}
+
+func newDemo(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
+	t.Helper()
+	uid := newUser(t, pool)
+	if _, err := pool.Exec(context.Background(), `UPDATE users SET is_demo = true, demo_expires_at = now() + interval '1 day' WHERE id = $1`, uid); err != nil {
+		t.Fatal(err)
+	}
+	return uid
+}
+
+func count(t *testing.T, pool *pgxpool.Pool, query string, args ...any) int {
+	t.Helper()
+	var n int
+	if err := pool.QueryRow(context.Background(), query, args...).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// The sample is a real setup: Wallets, Pockets, Budgets and allocations, then income and spending,
+// all through the ledger, and the books balance.
+func TestSample_SeedsThroughTheLedger(t *testing.T) {
+	pool := testdb.New(t)
+	svc := onboarding.NewService(pool)
+	uid := newDemo(t, pool)
+
+	res, err := svc.Sample(context.Background(), uid, sampleKey(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Accounts) != 5 || len(res.Envelopes) != 6 {
+		t.Fatalf("result = %d accounts, %d Budgets", len(res.Accounts), len(res.Envelopes))
+	}
+	if n := count(t, pool, `SELECT count(*) FROM users WHERE id = $1 AND is_onboarded`, uid); n != 1 {
+		t.Errorf("user not onboarded")
+	}
+	for typ, want := range map[string]int{"INCOME": 1, "EXPENSE": 4, "ALLOCATION": 3, "OPENING_BALANCE": 4} {
+		if n := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = $2`, uid, typ); n != want {
+			t.Errorf("%s journals = %d, want %d", typ, n, want)
+		}
+	}
+	if n := count(t, pool, `SELECT count(*) FROM envelopes WHERE user_id = $1 AND kind = 'SAVINGS' AND target_minor IS NOT NULL`, uid); n != 2 {
+		t.Errorf("savings targets = %d, want 2", n)
+	}
+	if broken, err := ledger.Reconcile(context.Background(), pool); err != nil || len(broken) > 0 {
+		t.Errorf("reconcile: %v %v", broken, err)
+	}
+}
+
+// A retry with the same key answers the stored result and seeds nothing twice.
+func TestSample_ReplayAndSecondCall(t *testing.T) {
+	pool := testdb.New(t)
+	svc := onboarding.NewService(pool)
+	uid := newDemo(t, pool)
+	k := sampleKey(t)
+
+	first, err := svc.Sample(context.Background(), uid, k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := svc.Sample(context.Background(), uid, k)
+	if err != nil || fmt.Sprint(again) != fmt.Sprint(first) {
+		t.Fatalf("replay = %+v, %v; want %+v", again, err, first)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = 'INCOME'`, uid); n != 1 {
+		t.Errorf("replay seeded again: %d income journals", n)
+	}
+	if _, err := svc.Sample(context.Background(), uid, sampleKey(t)); !errors.Is(err, onboarding.ErrAlreadyCompleted) {
+		t.Errorf("second call = %v, want ErrAlreadyCompleted", err)
+	}
+}
+
+// Only a demo user gets the sample; a registered user keeps an empty start.
+func TestSample_NotForRegisteredUsers(t *testing.T) {
+	pool := testdb.New(t)
+	uid := newUser(t, pool)
+	_, err := onboarding.NewService(pool).Sample(context.Background(), uid, sampleKey(t))
+	if !errors.Is(err, onboarding.ErrNotDemo) {
+		t.Fatalf("err = %v, want ErrNotDemo", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM accounts WHERE user_id = $1`, uid); n != 0 {
+		t.Errorf("%d accounts left behind", n)
+	}
+}
+
+func TestSample_ZeroKeyRefused(t *testing.T) {
+	pool := testdb.New(t)
+	_, err := onboarding.NewService(pool).Sample(context.Background(), newDemo(t, pool), idempotency.Key{})
+	if !errors.Is(err, onboarding.ErrKeyRequired) {
+		t.Fatalf("err = %v", err)
+	}
+}

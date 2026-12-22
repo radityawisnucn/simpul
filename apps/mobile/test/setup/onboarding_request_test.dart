@@ -246,6 +246,37 @@ void main() {
     expect((sent.data as Map)['allocations'], hasLength(4));
   });
 
+  test(
+    'seedSample posts to the sample endpoint with the key and no body',
+    () async {
+      final api = SimpulApi(
+        basePathOverride: 'http://api.test',
+        interceptors: [],
+      );
+      final adapter = FakeAdapter(
+        (_) async => FakeReply(201, {
+          'isOnboarded': true,
+          'accounts': <Object?>[],
+          'envelopes': <Object?>[],
+        }),
+      );
+      api.dio.httpClientAdapter = adapter;
+
+      await ApiOnboardingRepository(
+        api,
+      ).seedSample(idempotencyKey: '11111111-1111-4111-8111-111111111111');
+
+      final sent = adapter.requests.single;
+      expect(sent.method, 'POST');
+      expect(sent.path, '/onboarding/sample');
+      expect(
+        sent.headers['Idempotency-Key'],
+        '11111111-1111-4111-8111-111111111111',
+      );
+      expect(sent.data, isNull);
+    },
+  );
+
   test('the same key and time send the same body on a later day', () async {
     final api = SimpulApi(
       basePathOverride: 'http://api.test',
