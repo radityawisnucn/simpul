@@ -11,6 +11,8 @@ import 'package:simpul/app/router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
+import 'package:simpul/features/auth/presentation/session_controller.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
 import 'package:simpul/features/tour/presentation/tour_controller.dart';
 import 'package:simpul/features/setup/presentation/setup_controller.dart';
@@ -180,9 +182,15 @@ void main() {
       ),
   );
 
+  // The in-memory sample the mockups show; a real demo seeds the server instead.
   Future<void> home(WidgetTester tester) async {
     await demo(tester);
-    await tap(tester, SemanticsIds.demoStartNextButton);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    container.read(sampleDataProvider.notifier).use();
+    container.read(sessionControllerProvider.notifier).setupFinished();
+    await tester.pumpAndSettle();
   }
 
   /// Signed in with a password, so every row shows.

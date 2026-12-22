@@ -470,6 +470,46 @@ paths:
           $ref: "#/components/responses/Problem"
         "428":
           $ref: "#/components/responses/Problem"
+  /onboarding/sample:
+    post:
+      tags: [onboarding]
+      operationId: seedSampleData
+      summary: Set a demo user up with sample data (FR-ONB-14)
+      description: |
+        Does what the setup wizard does for a demo user who picked "Use sample data": the profile (base currency IDR, a
+        monthly income period that starts on the 1st of this month), five accounts (the Wallets Jago with two Pockets,
+        BCA and GoPay), six Budgets (two of them savings targets), the money allocated to them, and then one income and
+        four expenses of the current month. Everything goes through the ledger in one transaction and the user is marked
+        onboarded, all or nothing. There is no body: the data is fixed by the server. Only a demo user may call it; any
+        other user is 403 DEMO_ONLY. A second call after success is 409 ONBOARDING_ALREADY_COMPLETED. The answer is the
+        one of `/onboarding/complete`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Sample data created
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
   /accounts:
     get:
       tags: [accounts]

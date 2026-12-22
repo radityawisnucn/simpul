@@ -46,6 +46,7 @@ func (s *server) GetOnboardingCatalog(ctx context.Context, _ GetOnboardingCatalo
 
 type OnboardingService interface {
 	Complete(ctx context.Context, userID uuid.UUID, key idempotency.Key, in onboarding.Input) (onboarding.Result, error)
+	Sample(ctx context.Context, userID uuid.UUID, key idempotency.Key) (onboarding.Result, error)
 }
 
 func (s *server) CompleteOnboarding(ctx context.Context, req CompleteOnboardingRequestObject) (CompleteOnboardingResponseObject, error) {
@@ -106,6 +107,18 @@ func (s *server) CompleteOnboarding(ctx context.Context, req CompleteOnboardingR
 	}
 	out := OnboardingResult{IsOnboarded: true, Accounts: toRefs(res.Accounts), Envelopes: toRefs(res.Envelopes)}
 	return CompleteOnboarding201JSONResponse{Body: out}, nil
+}
+
+func (s *server) SeedSampleData(ctx context.Context, req SeedSampleDataRequestObject) (SeedSampleDataResponseObject, error) {
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/onboarding/sample", nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.deps.Onboarding.Sample(ctx, userIDFrom(ctx), key)
+	if err != nil {
+		return nil, err
+	}
+	return SeedSampleData201JSONResponse{Body: OnboardingResult{IsOnboarded: true, Accounts: toRefs(res.Accounts), Envelopes: toRefs(res.Envelopes)}}, nil
 }
 
 func toRefs(refs []onboarding.Ref) []OnboardingRef {

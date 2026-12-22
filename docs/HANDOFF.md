@@ -165,6 +165,15 @@ Status:
 
 Urutan: 1, 2, 3. Mode sample: tanpa panggilan API (D-75); kartu rasio dan tren disembunyikan di sample karena data contoh tidak punya jenis Budget per pengeluaran atau riwayat bulan lalu. Pengaturan `showRatioCard` belum ada di klien, jadi kartu selalu tampil untuk user server.
 
+## TKT-31: data contoh demo (branch `tkt-31-demo-sample-data`, 2026-12-22)
+
+Keputusan default: D-93 (menunggu review owner). Menyentuh backend (jalur tulis ledger lewat `ledger.EntryTx`) dan kontrak.
+
+- Backend: `POST /onboarding/sample` (hanya user demo, `Idempotency-Key`, tanpa body, 201 `OnboardingResult`). Satu transaksi: jalur `complete` yang sama (profil, akun, Budget, alokasi), lalu satu pemasukan dan empat pengeluaran lewat `EntryTx`. Bukan demo 403 `DEMO_ONLY`, sudah onboarded 409, kunci yang sama mengulang 201 pertama. Kode: `internal/onboarding/sample.go`, tes di `service_test.go` dan `onboarding_http_test.go`. Dicek ke API nyata di port 8081 (Budget, akun, rasio, replay, 409, 403).
+- Mobile: tombol Lanjut di layar mulai demo mengirim `POST /onboarding/sample` dengan satu kunci yang dipakai ulang sampai berhasil, menonaktifkan tombol selama mengirim, menganggap `ONBOARDING_ALREADY_COMPLETED` sebagai berhasil, dan menampilkan galat umum bila gagal. Setelah itu Home membaca server seperti user biasa; tidak ada lagi label "Data contoh".
+- Yang perlu direview owner: `sample.go` (data dan urutan kunci), pemanggilan `EntryTx` dengan `ledger.NewService(nil, ...)` (EntryTx hanya memakai transaksi pemanggil), dan jalur tes `TestSample_*`.
+- Belum: Tagihan di sampel (`recurring.Service` tidak punya varian dalam transaksi pemanggil, jadi langkah tur Tagihan dilewati), Wallet dolar (katalog tak punya bank USD, kurs perlu `fx_rates`), dan pembersihan jalur sampel dalam memori di mobile (`sampleDataProvider`, Wealth, Bills, Cards, Wallet dalam memori) yang kini tak terjangkau dari app dan hanya dipakai tes.
+
 ## TKT-33: ekspor CSV (branch `tkt-33-csv-export`, 2026-12-22)
 
 Keputusan default: D-94 (menunggu review owner). Backend saja atas pilihan owner; tanpa migrasi.

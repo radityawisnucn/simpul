@@ -15,6 +15,11 @@ abstract interface class OnboardingRepository {
     required String idempotencyKey,
     required DateTime now,
   });
+
+  /// Sets a demo user up with the sample data and marks them onboarded
+  /// (FR-ONB-14). There is no body, so every retry may reuse one
+  /// [idempotencyKey].
+  Future<void> seedSample({required String idempotencyKey});
 }
 
 class ApiOnboardingRepository implements OnboardingRepository {
@@ -32,6 +37,13 @@ class ApiOnboardingRepository implements OnboardingRepository {
     await _api.getOnboardingApi().completeOnboarding(
       idempotencyKey: idempotencyKey,
       onboardingComplete: buildCompleteRequest(draft, locale: locale, now: now),
+    );
+  }
+
+  @override
+  Future<void> seedSample({required String idempotencyKey}) async {
+    await _api.getOnboardingApi().seedSampleData(
+      idempotencyKey: idempotencyKey,
     );
   }
 }

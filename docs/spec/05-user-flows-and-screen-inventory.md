@@ -175,7 +175,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 #### Routes built so far (UI only)
 
-The money screens read the in-memory setup draft, or sample data for a demo, plus the entries recorded since sign-in, until the ledger API exists. Nothing is saved: a reload asks for setup again. Not built yet: date and category pickers, quick text entry, undo, transfer between currencies, Activity summary, search and filters, Budget create, edit and cover-shortfall.
+The money screens read the server for an onboarded user, including a demo user who took the sample data (`POST /onboarding/sample`, D-93); a user mid-setup sees the in-memory setup draft. Nothing is saved: a reload asks for setup again. Not built yet: date and category pickers, quick text entry, undo, transfer between currencies, Activity summary, search and filters, Budget create, edit and cover-shortfall.
 
 | Route | Screen | Note |
 | --- | --- | --- |
