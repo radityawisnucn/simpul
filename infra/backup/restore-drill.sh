@@ -1,5 +1,6 @@
 #!/bin/sh
 # Restore a backup into a throwaway PostgreSQL inside this container and check it. The live database is never touched.
+# APP_ENV=prod also fails a backup with no users.
 # usage: restore-drill.sh <age identity file> [daily/<name> | weekly/<name>]   (default: newest daily, max 48h old)
 # shellcheck disable=SC3040 # busybox ash has pipefail
 set -euo pipefail
@@ -40,8 +41,10 @@ $result
 EOF
 
 summary="$object schema=$schema users=$users journals=$journals drift=$drift"
-if [ "$schema" -eq 0 ] || [ "$drift" -ne 0 ]; then
+# No users is not a usable production backup: an empty or wrong database was dumped.
+if [ "$schema" -eq 0 ] || [ "$drift" -ne 0 ] || { [ "$users" -eq 0 ] && [ "${APP_ENV:-}" = prod ]; }; then
   echo "FAIL: $summary" >&2
   exit 1
 fi
+[ "$users" -ne 0 ] || echo "WARN: users=0, the backup holds no accounts" >&2
 echo "PASS: $summary"

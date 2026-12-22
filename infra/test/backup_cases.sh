@@ -45,6 +45,15 @@ sh /backup/backup.sh >/dev/null || fail "backup of drifted data"
 out="$(sh /backup/restore-drill.sh /tmp/age.key 2>&1)" && fail "drill passed on drifted balances"
 case "$out" in *"drift=1"*) ;; *) fail "drift not reported: $out" ;; esac
 
+# A backup without a single user: a warning on staging, a failure on prod (an empty or wrong database).
+psql -qc "DELETE FROM users"
+sleep 1
+sh /backup/backup.sh >/dev/null || fail "backup of an empty database"
+out="$(APP_ENV=staging sh /backup/restore-drill.sh /tmp/age.key 2>&1)" || fail "drill on empty staging: $out"
+case "$out" in *"WARN: users=0"*) ;; *) fail "no warning for users=0: $out" ;; esac
+out="$(APP_ENV=prod sh /backup/restore-drill.sh /tmp/age.key 2>&1)" && fail "drill passed an empty prod backup"
+case "$out" in *FAIL*"users=0"*) ;; *) fail "users=0 not reported: $out" ;; esac
+
 # Stale backups mean the job stopped: the drill must say so.
 find /remote/daily -type f -exec touch -d '2000-01-01 00:00:00' {} +
 out="$(sh /backup/restore-drill.sh /tmp/age.key 2>&1)" && fail "drill passed with no recent backup"

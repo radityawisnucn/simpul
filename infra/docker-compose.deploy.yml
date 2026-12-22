@@ -37,6 +37,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      APP_ENV: ${APP_ENV}
       PGHOST: postgres
       PGUSER: simpul
       PGDATABASE: simpul
