@@ -31,9 +31,6 @@ class QuickEntry {
   final String note;
 }
 
-/// Only the first line is read; true when there was more.
-bool hasMoreLines(String text) => text.trim().contains('\n');
-
 final _edges = RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
 String _norm(String w) => w.toLowerCase().replaceAll(_edges, '');
 
