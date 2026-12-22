@@ -104,6 +104,12 @@ abstract class AppLocalizations {
   /// **'Simpul'**
   String get appTitle;
 
+  /// No description provided for @stagingBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'STAGING'**
+  String get stagingBanner;
+
   /// No description provided for @welcomeTryDemo.
   ///
   /// In en, this message translates to:

@@ -12,6 +12,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Simpul';
 
   @override
+  String get stagingBanner => 'STAGING';
+
+  @override
   String get welcomeTryDemo => 'Try without an account';
 
   @override
