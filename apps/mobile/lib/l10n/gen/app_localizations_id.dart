@@ -1107,6 +1107,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get budgetPeriodNone => 'Tanpa batas';
 
   @override
+  String get budgetTargetRemove => 'Hapus target';
+
+  @override
+  String get budgetTargetRemoveTitle => 'Hapus target ini?';
+
+  @override
   String get budgetEditDate => 'Ubah tanggal';
 
   @override

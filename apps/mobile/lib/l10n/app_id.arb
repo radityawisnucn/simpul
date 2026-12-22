@@ -330,6 +330,8 @@
   "budgetPeriodHint": "Pilih Tanpa batas untuk menghapus batas Budget ini.",
   "budgetPeriodNone": "Tanpa batas",
   "budgetEditDate": "Ubah tanggal",
+  "budgetTargetRemove": "Hapus target",
+  "budgetTargetRemoveTitle": "Hapus target ini?",
   "budgetErrorSystem": "Dana Bebas tidak bisa diubah.",
   "seeAll": "Lihat semua",
   "transferFrom": "Dari",

@@ -2030,6 +2030,18 @@ abstract class AppLocalizations {
   /// **'No limit'**
   String get budgetPeriodNone;
 
+  /// No description provided for @budgetTargetRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove target'**
+  String get budgetTargetRemove;
+
+  /// No description provided for @budgetTargetRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this target?'**
+  String get budgetTargetRemoveTitle;
+
   /// No description provided for @budgetEditDate.
   ///
   /// In en, this message translates to:

@@ -376,6 +376,8 @@
   "budgetPeriodTitle": "Limit period",
   "budgetPeriodHint": "Pick No limit to remove this Budget's limit.",
   "budgetPeriodNone": "No limit",
+  "budgetTargetRemove": "Remove target",
+  "budgetTargetRemoveTitle": "Remove this target?",
   "budgetEditDate": "Change date",
   "budgetErrorSystem": "Free Funds cannot be changed.",
   "seeAll": "See all",

@@ -39,6 +39,27 @@ const _goal = BudgetView(
   target: true,
 );
 
+/// Signed in on the server and in the detail of the savings goal [_goal].
+Future<FakeMoneyRepository> _openGoal(WidgetTester tester) async {
+  final (money, container) = await signedIn(tester);
+  money.view = serverView.copyWith(
+    budgets: [_goal],
+    wallets: [
+      serverView.wallets.first.copyWith(
+        balanceMinor: 500000,
+        freeFundsMinor: 200000,
+        pockets: const [],
+        budgets: [_goal],
+      ),
+    ],
+  );
+  container.invalidate(serverMoneyProvider);
+  await tester.pumpAndSettle();
+  container.read(routerProvider).go('/budgets/e3');
+  await tester.pumpAndSettle();
+  return money;
+}
+
 void main() {
   testWidgets('a Budget is renamed', (tester) async {
     final (money, _) = await _open(tester);
@@ -93,22 +114,7 @@ void main() {
   });
 
   testWidgets('a savings goal changes its target, not a limit', (tester) async {
-    final (money, container) = await signedIn(tester);
-    money.view = serverView.copyWith(
-      budgets: [_goal],
-      wallets: [
-        serverView.wallets.first.copyWith(
-          balanceMinor: 500000,
-          freeFundsMinor: 200000,
-          pockets: const [],
-          budgets: [_goal],
-        ),
-      ],
-    );
-    container.invalidate(serverMoneyProvider);
-    await tester.pumpAndSettle();
-    container.read(routerProvider).go('/budgets/e3');
-    await tester.pumpAndSettle();
+    final money = await _openGoal(tester);
 
     expect(byId(SemanticsIds.budgetLimitButton), findsNothing);
     await tapId(tester, SemanticsIds.budgetTargetButton);
@@ -117,6 +123,29 @@ void main() {
 
     expect(money.calls.single.args['targetMinor'], 8000000);
     expect(money.calls.single.args['limitMinor'], isNull);
+  });
+
+  testWidgets('removing a target asks first, then sends zero', (tester) async {
+    final money = await _openGoal(tester);
+
+    await tapId(tester, SemanticsIds.budgetTargetRemoveButton);
+    expect(find.text('Hapus target ini?'), findsOneWidget);
+    await tapId(tester, SemanticsIds.budgetTargetRemoveCancelButton);
+    expect(money.calls, isEmpty);
+
+    await tapId(tester, SemanticsIds.budgetTargetRemoveButton);
+    await tapId(tester, SemanticsIds.budgetTargetRemoveConfirmButton);
+
+    expect(money.calls.single.method, 'updateBudget');
+    expect(money.calls.single.args['id'], 'e3');
+    expect(money.calls.single.args['targetMinor'], 0);
+    expect(money.calls.single.args['targetDate'], isNull);
+  });
+
+  testWidgets('a plain Budget has no target to remove', (tester) async {
+    await _open(tester);
+
+    expect(byId(SemanticsIds.budgetTargetRemoveButton), findsNothing);
   });
 
   testWidgets('archiving asks first, then archives and leaves', (tester) async {

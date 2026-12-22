@@ -1139,6 +1139,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetPeriodNone => 'No limit';
 
   @override
+  String get budgetTargetRemove => 'Remove target';
+
+  @override
+  String get budgetTargetRemoveTitle => 'Remove this target?';
+
+  @override
   String get budgetEditDate => 'Change date';
 
   @override
