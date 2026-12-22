@@ -71,9 +71,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
   }
 
   Future<void> _edit(JournalDetail j) async {
-    final done = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => JournalEditScreen(journal: j)),
-    );
+    final done = await context.push<bool>('/journal/${j.id}/edit');
     if (done == true && mounted) _leave();
   }
 

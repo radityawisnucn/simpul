@@ -23,6 +23,7 @@ import '../features/home/presentation/home_screen.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../features/allocate/presentation/allocate_screen.dart';
 import '../features/activity/presentation/journal_detail_screen.dart';
+import '../features/activity/presentation/journal_edit_screen.dart';
 import '../features/report/presentation/report_screen.dart';
 import '../features/record/presentation/record_screen.dart';
 import '../features/record/presentation/transfer_screen.dart';
@@ -268,6 +269,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/journal/:id',
         builder: (context, state) =>
             JournalDetailScreen(id: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (context, state) =>
+                JournalEditScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: '/report',

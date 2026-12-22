@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart'
     show JournalDetail, JournalDetailTypeEnum, JournalPosting;
@@ -16,6 +17,7 @@ import '../../record/presentation/accounts.dart';
 import '../../record/presentation/journal_attempt.dart';
 import '../../record/presentation/keypad.dart';
 import '../../setup/domain/money.dart';
+import 'journal_detail_screen.dart';
 
 /// Where a journal starts in the edit form: the side it takes money from
 /// (null for an income) and the side it puts it in (null for an expense).
@@ -53,20 +55,59 @@ JournalEditSeed? journalEditSeed(JournalDetail j, MoneyView view) {
   return ok ? (from: from, to: to) : null;
 }
 
-/// The corrected journal: amount, date, Wallet or Pocket and Budget of an
-/// income, expense or same-currency transfer. Pops with true once the server
-/// has taken it.
-class JournalEditScreen extends ConsumerStatefulWidget {
-  const JournalEditScreen({super.key, required this.journal});
+/// The corrected journal at `/journal/:id/edit`: amount, date, Wallet or
+/// Pocket and Budget of an income, expense or same-currency transfer. Pops
+/// with true once the server has taken it.
+class JournalEditScreen extends ConsumerWidget {
+  const JournalEditScreen({super.key, required this.id});
 
-  final JournalDetail journal;
+  final String id;
 
   @override
-  ConsumerState<JournalEditScreen> createState() => _JournalEditScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final detail = ref.watch(journalDetailProvider(id));
+    // Read once: a reload of the money must not swap the form for the
+    // message while it is being filled.
+    final seed = detail.value == null
+        ? null
+        : journalEditSeed(detail.value!, ref.read(moneyViewProvider));
+    if (detail.value case final j? when seed != null) {
+      return _JournalEditForm(journal: j, seed: seed);
+    }
+    return SimpulPage(
+      compact: true,
+      title: l10n.journalEdit,
+      backId: SemanticsIds.journalEditBackButton,
+      onBack: () => context.pop(),
+      children: [
+        if (detail.isLoading)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else
+          Text(
+            detail.hasError ? l10n.errorGeneric : l10n.journalErrorNotFound,
+            textAlign: TextAlign.center,
+          ),
+      ],
+    );
+  }
 }
 
-class _JournalEditScreenState extends ConsumerState<JournalEditScreen>
-    with JournalAttempt<JournalEditScreen> {
+class _JournalEditForm extends ConsumerStatefulWidget {
+  const _JournalEditForm({required this.journal, required this.seed});
+
+  final JournalDetail journal;
+  final JournalEditSeed seed;
+
+  @override
+  ConsumerState<_JournalEditForm> createState() => _JournalEditFormState();
+}
+
+class _JournalEditFormState extends ConsumerState<_JournalEditForm>
+    with JournalAttempt<_JournalEditForm> {
   late final _type = widget.journal.type;
   late final _currency = widget.journal.postings.first.currency.name;
   late var _keys = widget.journal.postings.first.amountMinor.abs().toString();
@@ -77,20 +118,23 @@ class _JournalEditScreenState extends ConsumerState<JournalEditScreen>
   @override
   void initState() {
     super.initState();
-    final seed = journalEditSeed(widget.journal, ref.read(moneyViewProvider))!;
-    _from = seed.from;
-    _to = seed.to;
+    _from = widget.seed.from;
+    _to = widget.seed.to;
   }
 
   bool get _budgetTransfer => _type == JournalDetailTypeEnum.ENVELOPE_TRANSFER;
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    // The server takes five years back, and nothing ahead; the journal's own
+    // day stays pickable even when it is older.
+    final floor = DateTime(now.year - 5, now.month, now.day + 1);
     final picked = await showDatePicker(
       context: context,
       initialDate: _at,
-      // The server takes five years back, and nothing ahead.
-      firstDate: DateTime(now.year - 5, now.month, now.day + 1),
+      firstDate: _at.isBefore(floor)
+          ? DateTime(_at.year, _at.month, _at.day)
+          : floor,
       lastDate: now,
     );
     if (picked == null) return;
@@ -146,7 +190,7 @@ class _JournalEditScreenState extends ConsumerState<JournalEditScreen>
 
     Future<void> save() async {
       final messenger = ScaffoldMessenger.of(context);
-      final navigator = Navigator.of(context);
+      final router = GoRouter.of(context);
       final src = from == null ? null : accountOf(from);
       final dst = to == null ? null : accountOf(to);
       final outcome = await post(
@@ -185,7 +229,7 @@ class _JournalEditScreenState extends ConsumerState<JournalEditScreen>
         ),
       );
       if (outcome == null || !mounted) return;
-      navigator.pop(true);
+      router.pop(true);
       if (outcome.overspent) {
         final cell = from == null
             ? ''
@@ -278,7 +322,7 @@ class _JournalEditScreenState extends ConsumerState<JournalEditScreen>
       compact: true,
       title: l10n.journalEdit,
       backId: SemanticsIds.journalEditBackButton,
-      onBack: () => Navigator.of(context).pop(),
+      onBack: () => context.pop(),
       actions: [
         Semantics(
           identifier: SemanticsIds.journalEditSaveButton,

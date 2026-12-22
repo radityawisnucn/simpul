@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
@@ -23,13 +24,14 @@ JournalDetail _detail(
   String type,
   List<Map<String, Object?>> postings, {
   String? reversedAt,
+  DateTime? at,
 }) => standardSerializers.deserializeWith(
   JournalDetail.serializer,
   journalDetailJson(
     'j1',
     type,
     postings,
-    at: _at.toUtc().toIso8601String(),
+    at: (at ?? _at).toUtc().toIso8601String(),
     note: 'Kopi',
     reversedAt: reversedAt,
   ),
@@ -88,7 +90,50 @@ final _wallets = _detail('ACCOUNT_TRANSFER', [
   postingJson('p1', 'ff', 1000),
 ]);
 
+GoRouter _router(WidgetTester tester) =>
+    GoRouter.of(tester.element(find.byType(Scaffold).first));
+
+String _path(WidgetTester tester) =>
+    _router(tester).routerDelegate.currentConfiguration.last.matchedLocation;
+
 void main() {
+  testWidgets('the form is a route under the journal', (tester) async {
+    await _open(tester, _expense);
+
+    expect(_path(tester), '/journal/j1/edit');
+  });
+
+  testWidgets('a journal older than five years still opens the date', (
+    tester,
+  ) async {
+    final old = DateTime.now().subtract(const Duration(days: 365 * 6));
+    final money = await _open(
+      tester,
+      _detail('EXPENSE', [postingJson('a1', 'e1', -25000)], at: old),
+    );
+
+    await tapId(tester, SemanticsIds.journalEditDateButton);
+
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(money.calls, isEmpty);
+  });
+
+  testWidgets('a form for a journal the view no longer holds says so', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _detail('EXPENSE', [postingJson('zz', 'e1', -25000)]),
+      edit: false,
+    );
+
+    _router(tester).push('/journal/j1/edit');
+    await tester.pumpAndSettle();
+
+    expect(find.text(_l10n.journalErrorNotFound), findsOneWidget);
+    expect(byId(SemanticsIds.journalEditSaveButton), findsNothing);
+  });
+
   testWidgets('an expense form starts as the journal and saves it as is', (
     tester,
   ) async {
