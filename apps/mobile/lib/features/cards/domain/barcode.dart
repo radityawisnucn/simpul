@@ -1,3 +1,5 @@
+import 'package:qr/qr.dart';
+
 import 'member_card.dart';
 
 /// Code128 symbols 0..106 as alternating bar and space widths in modules,
@@ -60,11 +62,27 @@ List<bool> barModules(String value, CodeFormat format) {
     throw ArgumentError.value(value, 'value', 'not a valid $format: $error');
   }
   return switch (format) {
-    CodeFormat.qr => throw UnsupportedError('no QR encoder yet (ADR-0024)'),
+    CodeFormat.qr => throw ArgumentError('QR is a matrix: use qrMatrix'),
     CodeFormat.code128 => _code128(number),
     CodeFormat.ean13 => _ean13(number),
     CodeFormat.code39 => _code39(number),
   };
+}
+
+/// The QR matrix of [value] at error correction level M, row by row, true for
+/// a dark module (ADR-0024). Validated like [barModules]; the quiet zone is
+/// the caller's to draw.
+List<List<bool>> qrMatrix(String value) {
+  final number = value.trim();
+  final error = validateCardNumber(number, CodeFormat.qr);
+  if (error != null) {
+    throw ArgumentError.value(value, 'value', 'not a valid QR number: $error');
+  }
+  final image = QrImage(QrCode(payload: QrPayload.fromString(number)));
+  return [
+    for (var r = 0; r < image.moduleCount; r++)
+      [for (var c = 0; c < image.moduleCount; c++) image.isDark(r, c)],
+  ];
 }
 
 List<bool> _runs(Iterable<(bool, int)> runs) => [

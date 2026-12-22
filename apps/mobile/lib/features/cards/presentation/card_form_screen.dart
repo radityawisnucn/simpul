@@ -29,8 +29,6 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
   final _note = TextEditingController();
   var _format = CodeFormat.code128;
   var _color = colorOfHex(cardPalette.first);
-  // QR cannot be drawn yet, so it is offered only to a card that already is QR.
-  var _offerQr = false;
   CardDesign _design = CardDesign.rings;
   // Errors show once the user has tried to save.
   var _submitted = false;
@@ -56,7 +54,6 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
       _number.text = card.number;
       _note.text = card.note ?? '';
       _format = card.format;
-      _offerQr = card.format == CodeFormat.qr;
       _color = card.color;
       _design = card.design;
     }
@@ -162,7 +159,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
     final editing = widget.id != null;
 
     final formats = [
-      if (_offerQr) (CodeFormat.qr, 'qr', l10n.cardsFormatQr),
+      (CodeFormat.qr, 'qr', l10n.cardsFormatQr),
       (CodeFormat.code128, 'code128', l10n.cardsFormatCode128),
       (CodeFormat.ean13, 'ean13', l10n.cardsFormatEan13),
       (CodeFormat.code39, 'code39', l10n.cardsFormatCode39),

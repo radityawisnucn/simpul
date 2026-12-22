@@ -87,6 +87,9 @@ void main() {
     test('takes printable ASCII like Code128', () {
       expect(validateCardNumber('https://x.id/a?b=1', CodeFormat.qr), isNull);
       expect(validateCardNumber('café', CodeFormat.qr), CardError.charset);
+      expect(validateCardNumber('x' * 64, CodeFormat.qr), isNull);
+      expect(validateCardNumber('x' * 65, CodeFormat.qr), CardError.tooLong);
+      expect(validateCardNumber('  ', CodeFormat.qr), CardError.required);
     });
   });
 
