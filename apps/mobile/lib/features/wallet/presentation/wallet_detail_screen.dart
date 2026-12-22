@@ -3,20 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/ask_text_dialog.dart';
-import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../home/presentation/home_blocks.dart';
-import '../../money/data/money_repository.dart';
-import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
 import '../../setup/presentation/wallet_card.dart';
+import 'account_manage.dart';
 import 'wallet_screen.dart';
 
 /// S91: one Wallet, its Pockets and their Budgets. A server user can also
@@ -31,23 +29,7 @@ class WalletDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
-    with JournalAttempt<WalletDetailScreen> {
-  Object? _request;
-
-  Future<void> _run(
-    Object request,
-    Future<JournalOutcome> Function(MoneyRepository repo, String key) send, {
-    bool leave = false,
-  }) async {
-    _request = request;
-    final outcome = await post(
-      request,
-      null,
-      (repo, key, _) => send(repo, key),
-    );
-    if (outcome != null && leave && mounted) context.go('/wallet');
-  }
-
+    with JournalAttempt<WalletDetailScreen>, AccountManage<WalletDetailScreen> {
   Future<void> _pocket() async {
     final l10n = AppLocalizations.of(context);
     final name = await askText(
@@ -59,72 +41,13 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
       valid: (t) => t.trim().isNotEmpty,
     );
     if (name == null) return;
-    await _run(
+    await run(
       ('pocket', name.trim()),
       (repo, key) => repo.createPocket(
         walletId: widget.id,
         name: name.trim(),
         idempotencyKey: key,
       ),
-    );
-  }
-
-  Future<void> _rename(WalletView w) async {
-    final l10n = AppLocalizations.of(context);
-    final name = await askText(
-      context,
-      title: l10n.walletRenameTitle,
-      inputId: SemanticsIds.walletNameInput,
-      saveId: SemanticsIds.walletDialogSaveButton,
-      initial: w.name,
-      maxLength: maxNameLength,
-      valid: (t) => t.trim().isNotEmpty,
-    );
-    if (name == null) return;
-    await _run((
-      'rename',
-      name.trim(),
-    ), (repo, _) => repo.renameAccount(w.id, name.trim()));
-  }
-
-  Future<void> _adjust(WalletView w) async {
-    final l10n = AppLocalizations.of(context);
-    final text = await askText(
-      context,
-      title: l10n.walletAdjustTitle,
-      inputId: SemanticsIds.walletBalanceInput,
-      saveId: SemanticsIds.walletDialogSaveButton,
-      initial: plainMoney(w.balanceMinor, w.currency),
-      numeric: true,
-      valid: (t) => parseMoney(t, w.currency) != null,
-    );
-    if (text == null) return;
-    final balance = parseMoney(text, w.currency)!;
-    await _run(
-      ('adjust', balance),
-      (repo, key) => repo.adjustAccount(
-        accountId: w.id,
-        balanceMinor: balance,
-        idempotencyKey: key,
-      ),
-    );
-  }
-
-  Future<void> _archive() async {
-    final l10n = AppLocalizations.of(context);
-    final sure = await confirmDialog(
-      context,
-      title: l10n.walletArchiveTitle,
-      body: l10n.walletArchiveBody,
-      confirmLabel: l10n.walletArchiveConfirm,
-      confirmId: SemanticsIds.walletArchiveConfirmButton,
-      cancelId: SemanticsIds.walletArchiveCancelButton,
-    );
-    if (!sure) return;
-    await _run(
-      ('archive', widget.id),
-      (repo, _) => repo.archiveAccount(widget.id),
-      leave: true,
     );
   }
 
@@ -154,15 +77,6 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
       ],
     );
 
-    Widget action(String id, String label, VoidCallback onTap) => Semantics(
-      container: true,
-      identifier: id,
-      child: OutlinedButton(
-        onPressed: sending ? null : onTap,
-        child: Text(label),
-      ),
-    );
-
     // A Wallet without Pockets has only Dana Bebas and its own Budgets.
     final cards = [
       if (w.pockets.isEmpty && w.budgeted)
@@ -172,11 +86,27 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
         ],
       for (final p in w.pockets)
         [
-          header(
-            l10n.reviewPocket(p.name),
-            money(p.balanceMinor),
-            // Tracking Wallets have no Dana Bebas.
-            w.budgeted ? l10n.freeFundsAmount(money(p.freeFundsMinor)) : null,
+          Builder(
+            builder: (context) {
+              final row = header(
+                l10n.reviewPocket(p.name),
+                money(p.balanceMinor),
+                // Tracking Wallets have no Dana Bebas.
+                w.budgeted
+                    ? l10n.freeFundsAmount(money(p.freeFundsMinor))
+                    : null,
+              );
+              final id = p.id;
+              if (!serverMode || id == null) return row;
+              return Semantics(
+                identifier: '${SemanticsIds.walletPocketItem}.$id',
+                button: true,
+                child: InkWell(
+                  onTap: () => context.go('/wallet/${w.id}/pocket/$id'),
+                  child: row,
+                ),
+              );
+            },
           ),
           for (final b in p.budgets) BudgetRow(b, money),
         ],
@@ -206,21 +136,26 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
               action(
                 SemanticsIds.walletRenameButton,
                 l10n.walletRename,
-                () => _rename(w),
+                () => rename(w.id, w.name, l10n.walletRenameTitle),
               ),
               // A Wallet with Pockets holds nothing itself (INV-9).
               if (w.pockets.isEmpty)
                 action(
                   SemanticsIds.walletAdjustButton,
                   l10n.walletAdjust,
-                  () => _adjust(w),
+                  () => adjust(w.id, w.balanceMinor, w.currency),
                 ),
               action(
                 SemanticsIds.walletArchiveButton,
                 l10n.walletArchive,
-                _archive,
+                () => archive(
+                  w.id,
+                  title: l10n.walletArchiveTitle,
+                  body: l10n.walletArchiveBody,
+                  leaveTo: '/wallet',
+                ),
               ),
-              if (_request case final r?) ?failureText(r),
+              if (request case final r?) ?failureText(r),
             ],
           ),
         ],

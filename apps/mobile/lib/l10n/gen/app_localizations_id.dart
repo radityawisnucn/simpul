@@ -1001,6 +1001,28 @@ class AppLocalizationsId extends AppLocalizations {
       'Wallet dan Pocket-nya disembunyikan. Saldonya harus nol lebih dulu.';
 
   @override
+  String get pocketErrorArchived =>
+      'Pocket ini sudah diarsipkan. Kembali ke Wallet-nya.';
+
+  @override
+  String get pocketErrorNotFound =>
+      'Pocket ini sudah tidak ada. Kembali ke Wallet-nya.';
+
+  @override
+  String get pocketErrorNotEmpty =>
+      'Saldo atau Budget di Pocket ini belum kosong. Pindahkan dulu, lalu coba lagi.';
+
+  @override
+  String get pocketArchive => 'Arsipkan Pocket';
+
+  @override
+  String get pocketArchiveTitle => 'Arsipkan Pocket ini?';
+
+  @override
+  String get pocketArchiveBody =>
+      'Pocket disembunyikan. Saldo dan Budget-nya harus nol lebih dulu.';
+
+  @override
   String get walletArchiveConfirm => 'Arsipkan';
 
   @override

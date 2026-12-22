@@ -1033,6 +1033,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Wallet and its Pockets are hidden. It must hold nothing first.';
 
   @override
+  String get pocketErrorArchived =>
+      'This Pocket is already archived. Go back to its Wallet.';
+
+  @override
+  String get pocketErrorNotFound =>
+      'This Pocket no longer exists. Go back to its Wallet.';
+
+  @override
+  String get pocketErrorNotEmpty =>
+      'This Pocket still holds money or Budgets. Move them first, then try again.';
+
+  @override
+  String get pocketArchive => 'Archive Pocket';
+
+  @override
+  String get pocketArchiveTitle => 'Archive this Pocket?';
+
+  @override
+  String get pocketArchiveBody =>
+      'The Pocket is hidden. Its balance and Budgets must be zero first.';
+
+  @override
   String get walletArchiveConfirm => 'Archive';
 
   @override

@@ -39,6 +39,7 @@ import '../features/setup/presentation/pockets_screen.dart';
 import '../features/setup/presentation/review_screen.dart';
 import '../features/setup/presentation/setup_controller.dart';
 import '../features/setup/presentation/wallets_screen.dart';
+import '../features/wallet/presentation/pocket_detail_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
 import '../features/wallet/presentation/wallet_form_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
@@ -211,6 +212,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                         : '/wallet',
                     builder: (context, state) =>
                         WalletDetailScreen(id: state.pathParameters['id']!),
+                    routes: [
+                      GoRoute(
+                        path: 'pocket/:pid',
+                        builder: (context, state) => PocketDetailScreen(
+                          walletId: state.pathParameters['id']!,
+                          id: state.pathParameters['pid']!,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
