@@ -1844,6 +1844,24 @@ abstract class AppLocalizations {
   /// **'The Wallet and its Pockets are hidden. It must hold nothing first.'**
   String get walletArchiveBody;
 
+  /// No description provided for @pocketErrorArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'This Pocket is already archived. Go back to its Wallet.'**
+  String get pocketErrorArchived;
+
+  /// No description provided for @pocketErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This Pocket no longer exists. Go back to its Wallet.'**
+  String get pocketErrorNotFound;
+
+  /// No description provided for @pocketErrorNotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This Pocket still holds money or Budgets. Move them first, then try again.'**
+  String get pocketErrorNotEmpty;
+
   /// No description provided for @pocketArchive.
   ///
   /// In en, this message translates to:

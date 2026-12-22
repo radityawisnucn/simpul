@@ -86,8 +86,13 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   /// The message for the last failure, while [request] is unchanged (or
   /// until the next attempt for a stale place). [fundsText] replaces the
-  /// Wallet balance message of 409 `INSUFFICIENT_FUNDS`.
-  Widget? failureText(Object request, {String? fundsText}) {
+  /// Wallet balance message of 409 `INSUFFICIENT_FUNDS`; [pocket] words
+  /// three messages for a Pocket.
+  Widget? failureText(
+    Object request, {
+    String? fundsText,
+    bool pocket = false,
+  }) {
     final e = _failure;
     if (e == null) return null;
     final code = problemCode(e);
@@ -95,14 +100,17 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final l10n = AppLocalizations.of(context);
     final text = switch (code) {
       'INSUFFICIENT_FUNDS' => fundsText ?? l10n.journalErrorFunds,
-      'ARCHIVED' => l10n.journalErrorArchived,
+      'ARCHIVED' =>
+        pocket ? l10n.pocketErrorArchived : l10n.journalErrorArchived,
       'ACCOUNT_HAS_POCKETS' => l10n.journalErrorHasPockets,
       'SAME_SOURCE_AND_TARGET' => l10n.transferSame,
       'CURRENCY_MISMATCH' => l10n.transferCurrency,
-      'NOT_FOUND' => l10n.journalErrorNotFound,
+      'NOT_FOUND' =>
+        pocket ? l10n.pocketErrorNotFound : l10n.journalErrorNotFound,
       'VALIDATION_FAILED' => l10n.journalErrorInvalid,
       'ALREADY_REVERSED' || 'NOT_REVERSIBLE' => l10n.journalErrorReversed,
-      'ACCOUNT_NOT_EMPTY' => l10n.walletErrorNotEmpty,
+      'ACCOUNT_NOT_EMPTY' =>
+        pocket ? l10n.pocketErrorNotEmpty : l10n.walletErrorNotEmpty,
       'ENVELOPE_NOT_EMPTY' => l10n.budgetErrorNotEmpty,
       'LIMIT_REACHED' => l10n.walletErrorLimit,
       'VERSION_CONFLICT' => l10n.errorVersion,

@@ -104,7 +104,7 @@ class _PocketDetailScreenState extends ConsumerState<PocketDetailScreen>
                     leaveTo: back,
                   ),
                 ),
-                if (request case final r?) ?failureText(r),
+                if (request case final r?) ?failureText(r, pocket: true),
               ],
             ),
           ),

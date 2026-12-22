@@ -86,7 +86,7 @@ void main() {
   for (final (code, text) in [
     (
       'ACCOUNT_NOT_EMPTY',
-      'Saldo atau Budget di Wallet ini belum kosong. '
+      'Saldo atau Budget di Pocket ini belum kosong. '
           'Pindahkan dulu, lalu coba lagi.',
     ),
     ('NAME_TAKEN', 'Nama ini sudah dipakai.'),
@@ -94,8 +94,8 @@ void main() {
       'VERSION_CONFLICT',
       'Data ini baru diubah di tempat lain. Buka lagi, lalu coba lagi.',
     ),
-    ('ARCHIVED', 'Wallet atau Budget ini sudah diarsipkan. Pilih yang lain.'),
-    ('NOT_FOUND', 'Wallet atau Budget ini sudah tidak ada. Pilih yang lain.'),
+    ('ARCHIVED', 'Pocket ini sudah diarsipkan. Kembali ke Wallet-nya.'),
+    ('NOT_FOUND', 'Pocket ini sudah tidak ada. Kembali ke Wallet-nya.'),
     (
       'VALIDATION_FAILED',
       'Ada isian yang tidak valid. Periksa, lalu coba lagi.',
