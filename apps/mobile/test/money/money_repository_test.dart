@@ -577,7 +577,7 @@ void main() {
               'netMinor': 2850000,
             },
           ],
-          'approximated': false,
+          'approximated': true,
           'foreignCurrencyExcluded': true,
           'excludedJournalCount': 2,
         }),
@@ -594,6 +594,7 @@ void main() {
       expect(report.netMinor, 2850000);
       expect(report.foreignExcluded, isTrue);
       expect(report.excludedCount, 2);
+      expect(report.approximated, isTrue);
     },
   );
 
@@ -625,7 +626,7 @@ void main() {
             },
           ],
           'unassignedMinor': 40,
-          'approximated': false,
+          'approximated': true,
           'foreignCurrencyExcluded': true,
           'excludedJournalCount': 2,
         }),
@@ -646,6 +647,7 @@ void main() {
       expect(ratio.currency, 'IDR');
       expect(ratio.foreignExcluded, isTrue);
       expect(ratio.excludedCount, 2);
+      expect(ratio.approximated, isTrue);
     },
   );
 
@@ -672,7 +674,7 @@ void main() {
               'netMinor': i * 90,
             },
         ],
-        'approximated': false,
+        'approximated': true,
         'foreignCurrencyExcluded': false,
         'excludedJournalCount': 0,
       }),
@@ -695,6 +697,7 @@ void main() {
     ]);
     expect(trend.months.last.inflowMinor, 500);
     expect(trend.months.last.outflowMinor, 50);
+    expect(trend.approximated, isTrue);
   });
 
   test('journal reads one journal by id', () async {

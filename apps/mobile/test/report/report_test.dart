@@ -131,7 +131,9 @@ void main() {
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
-      find.text('Transaksi mata uang asing belum dihitung di laporan ini.'),
+      find.text(
+        'Transaksi mata uang asing belum punya kurs, jadi belum dihitung di laporan ini.',
+      ),
       findsOneWidget,
     );
   });
@@ -334,7 +336,9 @@ void main() {
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
-      find.text('3 transaksi mata uang asing belum dihitung di laporan ini.'),
+      find.text(
+        '3 transaksi mata uang asing belum punya kurs, jadi belum dihitung di laporan ini.',
+      ),
       findsOneWidget,
     );
   });
@@ -354,9 +358,92 @@ void main() {
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
-      find.text('2 transaksi mata uang asing belum dihitung di laporan ini.'),
+      find.text(
+        '2 transaksi mata uang asing belum punya kurs, jadi belum dihitung di laporan ini.',
+      ),
       findsOneWidget,
     );
+  });
+
+  group('exchange rate notes', () {
+    const approx = 'Sebagian jumlah memakai kurs terdekat yang tersedia.';
+    const excluded =
+        '2 transaksi mata uang asing belum punya kurs, jadi belum dihitung di laporan ini.';
+    final cases = <(String, bool, int)>[
+      ('approximated', true, 0),
+      ('excluded', false, 2),
+      ('both', true, 2),
+      ('neither', false, 0),
+    ];
+
+    for (final (name, approximated, count) in cases) {
+      void expectNotes(int each) {
+        expect(
+          find.text(approx),
+          approximated ? findsNWidgets(each) : findsNothing,
+        );
+        expect(
+          find.text(excluded),
+          count > 0 ? findsNWidgets(each) : findsNothing,
+        );
+      }
+
+      testWidgets('month card, $name', (tester) async {
+        final (money, _) = await signedIn(tester);
+        money.reports = {
+          _thisMonth: MonthReport(
+            currency: 'IDR',
+            inflowMinor: 10,
+            outflowMinor: 0,
+            foreignExcluded: count > 0,
+            excludedCount: count,
+            approximated: approximated,
+          ),
+        };
+        await tapId(tester, SemanticsIds.homeAvatarButton);
+        await tapId(tester, SemanticsIds.moreReportButton);
+
+        expectNotes(1);
+      });
+
+      testWidgets('ratio card, $name', (tester) async {
+        final (money, _) = await signedIn(tester);
+        money.ratio = RatioReport(
+          currency: 'IDR',
+          unassignedMinor: 0,
+          foreignExcluded: count > 0,
+          excludedCount: count,
+          approximated: approximated,
+          kinds: ratio().kinds,
+        );
+        await tapId(tester, SemanticsIds.homeAvatarButton);
+        await tapId(tester, SemanticsIds.moreReportButton);
+
+        expectNotes(1);
+      });
+    }
+
+    testWidgets('trend card says it when approximated', (tester) async {
+      final (money, _) = await signedIn(tester);
+      money.trend = MonthTrend(
+        currency: 'IDR',
+        approximated: true,
+        months: trend().months,
+      );
+      await tapId(tester, SemanticsIds.homeAvatarButton);
+      await tapId(tester, SemanticsIds.moreReportButton);
+
+      expect(find.text(approx), findsOneWidget);
+    });
+
+    testWidgets('trend card is quiet when exact', (tester) async {
+      final (money, _) = await signedIn(tester);
+      money.trend = trend();
+      await tapId(tester, SemanticsIds.homeAvatarButton);
+      await tapId(tester, SemanticsIds.moreReportButton);
+
+      expect(find.text(approx), findsNothing);
+    });
   });
 
   testWidgets('the sample reports its own figures and calls nothing', (
