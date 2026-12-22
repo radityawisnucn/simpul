@@ -36,6 +36,7 @@ R2_ACCESS_KEY_ID=not-a-real-id
 R2_SECRET_ACCESS_KEY=not-a-real-secret
 R2_BUCKET=none
 AGE_RECIPIENT=age1stub
+RATE_LIMITS=auth=11,user=121
 ENV
 
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
@@ -78,6 +79,7 @@ env="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$(containe
 grep -qx 'TRUSTED_PROXY_CIDRS=172.31.254.0/24' <<<"$env" || fail "TRUSTED_PROXY_CIDRS not the compose subnet"
 grep -qx 'CLIENT_IP_HEADER=CF-Connecting-IP' <<<"$env" || fail "CLIENT_IP_HEADER not set"
 grep -qx 'APP_ENV=staging' <<<"$env" || fail "APP_ENV not taken from compose.sh"
+grep -qx 'RATE_LIMITS=auth=11,user=121' <<<"$env" || fail "RATE_LIMITS not passed to the api"
 
 first="$(container)"
 deploy || fail "deploy with no new image"
