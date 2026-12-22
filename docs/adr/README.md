@@ -32,3 +32,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0025](0025-offline-card-cache-storage.md) | Where the offline copy of member cards lives (Proposed) | D-45, D-84 |
 | [0027](0027-pwa-caching-and-update-prompt.md) | PWA caching and the new-version prompt without Flutter's service worker | NFR-PERF-03 |
 | [0026](0026-share-plus-for-csv-export.md) | share_plus to hand the CSV export to the user | D-94 |
+| [0028](0028-rclone-for-backup-upload.md) | rclone to upload database backups to R2 | D-96 |
