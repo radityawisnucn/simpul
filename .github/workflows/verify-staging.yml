@@ -1,18 +1,20 @@
 name: verify-staging
 
 # Marks one build as verified on staging. Only such a build can become :prod (api.yml, job promote). Manual on purpose:
-# the health check reports no version, so a person first confirms on the host which build is running:
-#   docker pull ghcr.io/radityawisnucn/simpul-api:sha-<commit>
-#   docker image inspect -f '{{.Id}}' ghcr.io/radityawisnucn/simpul-api:sha-<commit>
+# the health check reports no version, so a person reads which image the host is running and types it in:
 #   docker inspect -f '{{.Image}}' "$(infra/deploy/compose.sh staging ps -q api)"
-# The same id twice means staging runs that commit. Then run this with the full commit sha.
-# Environment `staging-verify`: add required reviewers in the repository settings where the GitHub plan offers it.
+# together with the commit sha (the tag sha-<commit> in GHCR). The run refuses an image id that is not that commit's,
+# and a commit that is no longer :staging. It trusts what is typed: GitHub cannot see the host.
+# Environment `staging-verify`: give it a main-only branch rule, and required reviewers where the plan offers them.
 
 on:
   workflow_dispatch:
     inputs:
       sha:
         description: Full commit sha of the build running on staging
+        required: true
+      running_image:
+        description: "Image id of the running staging api (sha256:...), read on the host"
         required: true
 
 permissions:
@@ -21,20 +23,27 @@ permissions:
 env:
   IMAGE: ghcr.io/radityawisnucn/simpul-api
   SHA: ${{ inputs.sha }}
+  RUNNING_IMAGE: ${{ inputs.running_image }}
 
 jobs:
   smoke:
-    if: vars.STAGING_API_URL != ''
+    if: github.ref == 'refs/heads/main' && vars.STAGING_API_URL != ''
+    concurrency:
+      group: staging # never beside a staging deploy or the weekly reset
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
-      - name: check the sha
+      - name: check the inputs
         run: |
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::give the full 40-character commit sha"; exit 1; }
+          [[ "$RUNNING_IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]] ||
+            { echo "::error::give the running image id as sha256:<64 hex characters>"; exit 1; }
       - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.sha }}
           persist-credentials: false
+      - name: stay clear of the weekly staging wipe
+        run: scripts/staging/wait-for-wipe.sh
       - name: smoke test (health, demo, onboarding, one expense)
         env:
           STAGING_API_URL: ${{ vars.STAGING_API_URL }}
@@ -53,4 +62,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          digest() { docker buildx imagetools inspect "$IMAGE:$1" --format '{{.Manifest.Digest}}'; }
+          built="$(digest "sha-$SHA")"
+          staging="$(digest staging)"
+          [ "$staging" = "$built" ] ||
+            { echo "::error::$SHA is not what :staging points to any more; verify the newest build"; exit 1; }
+          # The host reports the config digest, or the manifest digest with Docker's containerd image store.
+          config="$(docker buildx imagetools inspect "$IMAGE:sha-$SHA" --raw | jq -r '.config.digest // empty')"
+          [ "$RUNNING_IMAGE" = "$built" ] || [ "$RUNNING_IMAGE" = "$config" ] ||
+            { echo "::error::the running image $RUNNING_IMAGE is not the build of $SHA"; exit 1; }
           docker buildx imagetools create --prefer-index=false -t "$IMAGE:verified-$SHA" "$IMAGE:sha-$SHA"
