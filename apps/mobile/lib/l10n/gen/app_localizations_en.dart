@@ -981,7 +981,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalEditNote => 'Edit note';
 
   @override
-  String get journalEditAmount => 'Edit amount';
+  String get journalEdit => 'Edit transaction';
 
   @override
   String get journalVoid => 'Void transaction';
@@ -997,7 +997,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalVoidConfirm => 'Void';
 
   @override
-  String get journalNewAmount => 'New amount';
+  String get journalErrorNotAllowed =>
+      'These choices do not fit this transaction. Check its Wallet and Budget, then try again.';
 
   @override
   String get journalNote => 'Note';
