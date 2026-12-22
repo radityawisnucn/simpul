@@ -1,6 +1,7 @@
 // Rebuilds the seed workspace on staging from fixed data (spec 15.1), through the public API so every amount goes
 // through the ledger: delete the seed user if it exists, register it again, set it up and record a month of journals.
 // Usage: SEED_PASSWORD=... node scripts/staging/seed.mjs <api base url ending in /api/v1>
+// Only api-staging.* and localhost: it deletes and creates an account, which must never happen in production.
 import { randomUUID } from 'node:crypto';
 
 const base = process.argv[2];
@@ -8,6 +9,11 @@ const password = process.env.SEED_PASSWORD;
 const email = 'seed@staging.simpul.test';
 if (!base || !password) {
   console.error('usage: SEED_PASSWORD=... node scripts/staging/seed.mjs <api base url>');
+  process.exit(2);
+}
+const host = new URL(base).hostname;
+if (!host.startsWith('api-staging.') && host !== 'localhost' && host !== '127.0.0.1') {
+  console.error(`refusing to seed ${host}: not api-staging.* or localhost`);
   process.exit(2);
 }
 

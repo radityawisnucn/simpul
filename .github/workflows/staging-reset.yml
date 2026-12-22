@@ -1,8 +1,8 @@
 name: staging-reset
 
 # Weekly (spec 15.1): rebuild the seed workspace on staging from scripts/staging/seed.mjs. This goes through the public
-# API, so it resets the seed user only; emptying the whole database is scripts/staging/wipe.sh, run on the host before
-# this schedule. Needs variable STAGING_API_URL and secret STAGING_SEED_PASSWORD (at least 10 characters).
+# API, so it resets the seed user only; the whole database is emptied half an hour earlier by
+# infra/deploy/simpul-staging-wipe.timer on the host (scripts/staging/wipe.sh). Needs variable STAGING_API_URL and secret STAGING_SEED_PASSWORD (at least 10 characters).
 
 on:
   schedule:
@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: reset the seed workspace
         env:
           STAGING_API_URL: ${{ vars.STAGING_API_URL }}
