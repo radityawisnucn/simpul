@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/wealth/domain/asset.dart';
 import 'package:simpul/features/wealth/presentation/wealth_controller.dart';
@@ -12,6 +13,7 @@ import 'package:simpul/features/wealth/presentation/wealth_controller.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/fake_wealth_repository.dart';
 import '../support/pump_app.dart';
+import '../support/sample_wealth_repository.dart';
 import '../support/wealth_fixtures.dart';
 
 final _clock = wealthClockProvider.overrideWithValue(
@@ -25,8 +27,9 @@ Future<void> _tap(WidgetTester tester, String id) async {
   await tester.pumpAndSettle();
 }
 
-/// Signed in on the Wealth tab. [sample] is a demo user on the sample data
-/// (the in-memory repository); otherwise [repo] answers as the server.
+/// Signed in on the Wealth tab. [sample] fills it with the mockup data (an
+/// in-memory repository over the sample Wallets); otherwise [repo] answers
+/// as the server.
 Future<ProviderContainer> _wealth(
   WidgetTester tester, {
   bool sample = false,
@@ -38,17 +41,25 @@ Future<ProviderContainer> _wealth(
     tester,
     FakeAuthRepository()..restored = fakeSession(locale: locale),
     locale: Locale(locale),
-    overrides: [_clock],
-    wealth: repo,
+    overrides: [
+      _clock,
+      if (sample) moneyViewProvider.overrideWithValue(sampleMoneyView),
+    ],
+    wealth: sample
+        ? SampleWealthRepository(
+            seed: sampleAssets,
+            rate: FxRate(idrPerUsd: 16250, asOf: DateTime(2026, 12, 7)),
+            now: () => DateTime(2026, 12, 17),
+            wallets: () => (
+              currency: sampleMoneyView.currency,
+              totalMinor: sampleMoneyView.totalMinor,
+            ),
+          )
+        : repo,
   );
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
   );
-  if (sample) {
-    container.read(sampleDataProvider.notifier).use();
-    // Home asked as a server user before the demo began.
-    repo?.summariesAsked.clear();
-  }
   if (at == null) {
     await _tap(tester, SemanticsIds.navWealthTab);
   } else {
@@ -97,8 +108,7 @@ void main() {
     testWidgets('the tab shows net worth, Wallets and investments', (
       tester,
     ) async {
-      final repo = _server();
-      await _wealth(tester, sample: true, repo: repo);
+      await _wealth(tester, sample: true);
 
       expect(
         textIn(SemanticsIds.wealthNetText, 'Rp 25.902.500'),
@@ -122,9 +132,6 @@ void main() {
         tester.getTopLeft(byId(_item('gold'))).dy,
         lessThan(tester.getTopLeft(byId(_item('stock'))).dy),
       );
-      // A demo on sample data never calls the server.
-      expect(repo.lists, 0);
-      expect(repo.summariesAsked, isEmpty);
     });
 
     testWidgets('the USD chip shows the same wealth in dollars', (

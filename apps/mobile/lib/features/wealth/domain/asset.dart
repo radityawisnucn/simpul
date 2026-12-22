@@ -207,28 +207,3 @@ String formatPercent(int tenths, String locale, {bool signed = true}) {
   final abs = tenths.abs();
   return '$sign${abs ~/ 10}$mark${abs % 10}%';
 }
-
-int _divRound(int n, int d) => ((n.abs() * 2 + d) ~/ (2 * d)) * n.sign;
-
-/// The USD/IDR reference rate: rupiah per dollar, a whole number. Only the
-/// sample data converts on the device; the server converts everything else.
-class FxRate {
-  const FxRate({required this.idrPerUsd, required this.asOf});
-
-  final int idrPerUsd;
-  final DateTime asOf;
-
-  /// [minor] of one currency in the other (IDR has no decimals, USD has
-  /// cents), rounded half away from zero. Other currencies stay as they are.
-  int convert(int minor, {required String from, required String to}) {
-    if (from == to) return minor;
-    final up = from == 'IDR' && to == 'USD';
-    if (!up && !(from == 'USD' && to == 'IDR')) return minor;
-    if (up) return _divRound(minor * 100, idrPerUsd);
-    // Split at the cents so the product stays below 2^53 on the web even at
-    // the largest amount the app takes.
-    final sign = minor < 0 ? -1 : 1;
-    final whole = minor.abs() ~/ 100, cents = minor.abs() % 100;
-    return sign * (whole * idrPerUsd + _divRound(cents * idrPerUsd, 100));
-  }
-}

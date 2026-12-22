@@ -42,15 +42,6 @@ void main() {
     expect(groups[1].$2.map((a) => a.id), ['big', 'small']);
   });
 
-  test('FxRate converts with integer rounding both ways', () {
-    final rate = FxRate(idrPerUsd: 16250, asOf: DateTime(2026, 12, 7));
-    expect(rate.convert(16250, from: 'IDR', to: 'USD'), 100);
-    expect(rate.convert(24840000, from: 'IDR', to: 'USD'), 152862);
-    expect(rate.convert(-16250, from: 'IDR', to: 'USD'), -100);
-    expect(rate.convert(100, from: 'USD', to: 'IDR'), 16250);
-    expect(rate.convert(5, from: 'IDR', to: 'IDR'), 5);
-  });
-
   test('exponentOf gives USD cents and the rest none', () {
     expect(exponentOf('USD'), 2);
     expect(exponentOf('IDR'), 0);

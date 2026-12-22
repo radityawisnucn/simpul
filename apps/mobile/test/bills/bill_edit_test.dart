@@ -256,6 +256,17 @@ void main() {
     expect(find.text('Bagikan pemasukan'), findsNothing);
   });
 
+  testWidgets('a rate limit on Paid says how long to wait', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill()])
+      ..settleError = problemError(429, 'RATE_LIMITED', retryAfter: '30');
+    await _receive(tester, repo);
+
+    expect(
+      find.text('Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('an income on a tracking Wallet has nothing to allocate', (
     tester,
   ) async {

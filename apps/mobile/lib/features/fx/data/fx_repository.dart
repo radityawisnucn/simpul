@@ -35,8 +35,8 @@ class ApiFxRepository implements FxRepository {
   }
 }
 
-/// A demo on sample data holds one rate and never calls the server (D-75);
-/// it is the one the sample Wealth uses.
+/// One fixed rate and no server call: the sample seam of the transfer form
+/// and the frame while a signed-out user is still on screen.
 class SampleFxRepository implements FxRepository {
   const SampleFxRepository();
 
