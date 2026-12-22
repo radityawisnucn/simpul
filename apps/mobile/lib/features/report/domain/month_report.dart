@@ -6,6 +6,7 @@ class MonthReport {
     required this.outflowMinor,
     this.foreignExcluded = false,
     this.excludedCount = 0,
+    this.approximated = false,
   });
 
   final String currency;
@@ -17,6 +18,9 @@ class MonthReport {
 
   /// How many journals that left out.
   final int excludedCount;
+
+  /// A journal used the oldest stored rate, none being dated on or before it.
+  final bool approximated;
 
   int get netMinor => inflowMinor - outflowMinor;
 }
