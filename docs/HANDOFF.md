@@ -11,7 +11,7 @@ Dicek dengan `gh` dan git pada 2026-12-22. Rincian per tiket ada di spec 16, kep
 | Spec | v1.0 frozen dengan update v1.1. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated, `make spec`). |
 | ADR | `docs/adr/`, nomor 0001 s.d. 0027 (tanpa 0014, yang hanya ada di branch `tkt-00-design-system`). 0023 masih Proposed. 0025 Accepted hanya untuk bagian PWA; bagian Android masih menunggu review. |
 | Kode di `main` | PR sampai #67 sudah di-merge (kecuali #4, ditutup tanpa merge): backend sampai TKT-24 (TKT-23 dipotong, D-66), layar mobile, TKT-31 s.d. TKT-43 dan TKT-45 s.d. TKT-47. TKT-22 baru sebagian (ikon menunggu logo). Migrasi terakhir 00012. |
-| PR terbuka | #68 (TKT-48) dan #69 (TKT-49). Tidak ada issue terbuka (#22 dan #23 sudah ditutup). |
+| PR terbuka | #68 (TKT-48), #69 (TKT-49), #70 dan #71 (TKT-02D bagian tanpa server), #72 (docs ini). Tidak ada issue terbuka (#22 dan #23 sudah ditutup). |
 | Belum dikerjakan | TKT-22 sisa (ikon, uji iOS Safari), TKT-02D (deploy), TKT-25 (rilis APK; `build.gradle.kts` masih memakai signing `debug`), lalu TKT-26 s.d. TKT-30. |
 | Design | UI Flutter mengikuti mockup FigCraft (ADR-0022, D-74). File mockup lokal dan di-gitignore. Gambar referensi di `docs/design/references/` tidak di-commit (hanya dua file teks yang ter-track). |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain sampai owner membukanya. |
@@ -32,7 +32,7 @@ Semua pekerjaan fitur dari rencana awal sudah di-merge ke `main`:
 | Kartu | TKT-46 kode QR, ADR-0024 (#65); TKT-47 salinan offline PWA terenkripsi, ADR-0025 (#67) |
 | Bersih-bersih | TKT-48 buang jalur contoh yang tak terjangkau dan 429 di Tagihan (#68); TKT-49 rapikan utang review (#69). **Keduanya terbuka, menunggu merge.** |
 
-Yang tersisa sampai beta ada di `menuju-beta.md`: input dari owner (hosting D-54, domain, akun Cloudflare, Resend, Google OAuth, logo, keystore), TKT-22 sisa (ikon), TKT-02D (deploy), TKT-25 (rilis APK), uji perangkat, dan housekeeping kecil. Repo dijadikan **public** sementara oleh owner pada 2026-12-22 untuk menit Actions gratis; kembalikan ke private sesudahnya. Gambar kartu bank (`apps/mobile/assets/cards/`, ADR-0021) tidak ter-track di commit mana pun di clone ini.
+Yang tersisa sampai beta ada di `docs/superpowers/plans/menuju-beta.md`: input dari owner (hosting D-54, domain, akun Cloudflare, Resend, Google OAuth, logo, keystore), TKT-22 sisa (ikon), TKT-02D (deploy), TKT-25 (rilis APK), uji perangkat, dan housekeeping kecil. Bagian TKT-02D yang tidak butuh server ada di PR #70 dan #71 (terbuka). Repo dijadikan **public** sementara oleh owner pada 2026-12-22 untuk menit Actions gratis; kembalikan ke private sesudahnya. Gambar kartu bank (`apps/mobile/assets/cards/`, ADR-0021) tidak ter-track di commit mana pun di clone ini.
 
 Utang yang masih ada (hasil review, sengaja tidak diperbaiki):
 
@@ -46,7 +46,11 @@ Utang yang masih ada (hasil review, sengaja tidak diperbaiki):
 - `SampleData`, `sampleDataProvider`, `sampleMoneyView` dan `SampleFxRepository` masih dipakai sekitar 25 tes sebagai seam; hapus bersama tesnya di perubahan terpisah.
 - Belum ada yang dicoba di perangkat: kode QR dengan kamera HP, kecerahan dan Keystore di Android, lembar bagikan CSV, PWA di iOS Safari.
 
-Cara kerja koordinator yang dipakai (ringkas; rinci di `menuju-beta.md` bagian 3): koordinator hanya merencanakan, mengatur, dan mereview; subagent sonnet (effort high) menulis kode, maksimal tiga paralel, tiap satu di worktree dan branch sendiri dari `main`; review sekali per wave oleh dua reviewer sonnet; satu push per branch; PR bukan draft tanpa baris "Generated with Claude Code".
+Cara kerja koordinator yang dipakai (ringkas; rinci di `docs/superpowers/plans/menuju-beta.md` bagian 3): koordinator hanya merencanakan, mengatur, dan mereview; subagent sonnet (effort high) menulis kode, maksimal tiga paralel, tiap satu di worktree dan branch sendiri dari `main`; review sekali per wave oleh dua reviewer sonnet; satu push per branch; PR bukan draft tanpa baris "Generated with Claude Code".
+
+## Arsip (riwayat, bukan status terkini)
+
+Semua bagian di bawah ini adalah catatan saat tiket dikerjakan. Kata "belum", "menunggu", "Proposed" atau "PR belum di-merge" di dalamnya bisa sudah basi; status terkini ada di "Status" dan "Sisa roadmap sampai beta" di atas, spec 16 dan spec 18.
 
 ## Belum selesai
 
@@ -81,7 +85,7 @@ Perlu keputusan owner atau ADR sebelum dibangun:
 
 | Hal | Catatan |
 | --- | --- |
-| QR di kartu member | FR-CRD-01 menyebut QR; butuh encoder sendiri atau paket baru: ADR-0024 (Proposed) |
+| QR di kartu member | FR-CRD-01 menyebut QR; butuh encoder sendiri atau paket baru: ADR-0024 (Accepted 2026-12-22, sudah dibangun di TKT-46) |
 | Pola desain kartu (Cincin, Gelombang, Kotak, Polos) | Ada di mockup, tidak ada di FR-CRD-01 atau API; dilepas dari form di TKT-21 mobile (D-84) |
 | Welcome 4 slide (S02a sampai S02d) | Spec dan ADR-0022 menetapkan welcome satu layar |
 | Spotlight putih di tur (T04, T05) | Tidak dibangun; tur punya langkah target (D-91) tetapi tetap kartu dengan scrim, tanpa lubang di sekeliling widget |
@@ -107,7 +111,7 @@ Branch `tkt-21-member-cards-mobile` (PR #34), dari `tkt-21-member-cards` (PR #33
 - Kecerahan (FR-CRD-04): channel `id.simpul.simpul/brightness` di `MainActivity.kt` (kecerahan jendela, tanpa izin, tanpa paket); PWA hanya petunjuk. Kotlin dikompilasi lewat `flutter build apk --debug`, belum dijalankan di perangkat.
 - Pola desain kartu (Cincin, Gelombang, Kotak, Polos) dilepas dari form karena API tidak punya field-nya; pola kini diturunkan dari id kartu. Batas nama 60 dan catatan 140 (API), bukan 40.
 
-Menunggu keputusan owner: ADR-0024 (encoder QR: paket `qr`, tulis sendiri, atau buang QR) dan ADR-0025 (salinan offline PWA: IndexedDB dengan kunci tak-ekstrak, terima tanpa enkripsi, atau tanpa offline PWA; apakah drift tetap dipakai di Android). Belum bisa dilihat berjalan: layar di perangkat atau emulator Android sungguhan (kecerahan, Keystore), dan PWA.
+Saat itu menunggu keputusan owner (sudah diputuskan 2026-12-22: ADR-0024 Accepted, ADR-0025 Accepted untuk PWA): ADR-0024 (encoder QR: paket `qr`, tulis sendiri, atau buang QR) dan ADR-0025 (salinan offline PWA: IndexedDB dengan kunci tak-ekstrak, terima tanpa enkripsi, atau tanpa offline PWA; apakah drift tetap dipakai di Android). Belum bisa dilihat berjalan: layar di perangkat atau emulator Android sungguhan (kecerahan, Keystore), dan PWA.
 
 ## MVP di HP (branch `mvp-phone-trial`, mulai 2026-12-22)
 
