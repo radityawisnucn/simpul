@@ -78,6 +78,15 @@ export DEPLOY_IMAGE="${src%:*}"
 
 "${compose[@]}" down -v >/dev/null 2>&1
 "${compose[@]}" config -q || fail "staging compose config"
+# Only cloudflared shares the network whose addresses the api trusts for the client IP.
+trusted="$("${compose[@]}" config --format json | python3 -c '
+import json, sys
+c = json.load(sys.stdin)
+cidr = c["services"]["api"]["environment"]["TRUSTED_PROXY_CIDRS"]
+nets = {k for k, v in c["networks"].items() if any(s.get("subnet") == cidr for s in (v.get("ipam") or {}).get("config", []))}
+print(*sorted(n for n, s in c["services"].items() if nets & set(s.get("networks") or {})))
+')"
+[ "$trusted" = "api cloudflared" ] || fail "containers on the trusted proxy network: $trusted"
 SIMPUL_PROJECT=simpul-deploytest-prod "$root/infra/deploy/compose.sh" prod config -q || fail "prod compose config"
 "$root/infra/deploy/compose.sh" nope config -q >/dev/null 2>&1 && fail "unknown environment accepted"
 

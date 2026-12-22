@@ -12,8 +12,11 @@ services:
 
   api:
     logging: *logging
+    networks:
+      - default
+      - tunnel
     environment:
-      # Only cloudflared reaches the api, over this network (spec 15.2).
+      # The tunnel network holds the api and cloudflared only, so no other container can forge a client IP (spec 15.2).
       TRUSTED_PROXY_CIDRS: ${COMPOSE_SUBNET:?set COMPOSE_SUBNET}
       CLIENT_IP_HEADER: CF-Connecting-IP
 
@@ -23,6 +26,8 @@ services:
     restart: unless-stopped
     logging: *logging
     command: tunnel --no-autoupdate run
+    networks:
+      - tunnel
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN}
     depends_on:
@@ -53,7 +58,7 @@ services:
       RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
 
 networks:
-  default:
+  tunnel:
     ipam:
       config:
         - subnet: ${COMPOSE_SUBNET}
