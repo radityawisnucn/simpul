@@ -1,0 +1,30 @@
+#!/bin/sh
+# Test stand-in for rclone on a local directory: only the calls the backup scripts make.
+set -eu
+cmd=$1; shift
+ignore=0 age='' a='' b=''
+while [ $# -gt 0 ]; do # flags may follow the paths, as with rclone
+  case "$1" in
+    --ignore-existing) ignore=1 ;;
+    --files-only) ;;
+    --max-age) age=$2; shift ;;
+    --*) echo "rclone stub: unknown flag $1" >&2; exit 2 ;;
+    *) if [ -z "$a" ]; then a=$1; else b=$1; fi ;;
+  esac
+  shift
+done
+set -- "$a" "$b"
+case "$cmd" in
+  copyto)
+    [ "$ignore" = 1 ] && [ -e "$2" ] && exit 0
+    mkdir -p "$(dirname "$2")"; cp "$1" "$2" ;;
+  lsf)
+    if [ -n "$age" ]; then
+      [ "$age" = 48h ] || { echo "rclone stub: max-age $age" >&2; exit 2; }
+      find "$1" -maxdepth 1 -type f -mmin -2880 -exec basename {} \;
+    else
+      find "$1" -maxdepth 1 -type f -exec basename {} \;
+    fi ;;
+  deletefile) rm "$1" ;;
+  *) echo "rclone stub: unknown command $cmd" >&2; exit 2 ;;
+esac
