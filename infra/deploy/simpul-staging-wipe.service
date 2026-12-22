@@ -1,0 +1,9 @@
+# Staging only: empties the staging database. The staging-reset workflow seeds it again afterwards.
+[Unit]
+Description=Empty the simpul staging database
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash /opt/simpul/scripts/staging/wipe.sh
