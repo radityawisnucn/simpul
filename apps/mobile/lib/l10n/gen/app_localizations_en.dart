@@ -845,6 +845,72 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get addCategory => 'Category';
+
+  @override
+  String get addPickCategory => 'Choose a category';
+
+  @override
+  String get categoryFoodDrinks => 'Food & drinks';
+
+  @override
+  String get categoryGroceries => 'Groceries';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryShopping => 'Shopping';
+
+  @override
+  String get categoryBillsUtilities => 'Bills & utilities';
+
+  @override
+  String get categoryHousing => 'Housing';
+
+  @override
+  String get categoryHealth => 'Health';
+
+  @override
+  String get categoryEntertainment => 'Entertainment';
+
+  @override
+  String get categoryEducation => 'Education';
+
+  @override
+  String get categorySubscriptions => 'Subscriptions';
+
+  @override
+  String get categoryFamilyGifts => 'Family & gifts';
+
+  @override
+  String get categoryFeesAdmin => 'Fees & admin';
+
+  @override
+  String get categoryOtherExpense => 'Other expenses';
+
+  @override
+  String get categorySalary => 'Salary';
+
+  @override
+  String get categoryFreelance => 'Freelance';
+
+  @override
+  String get categoryBonus => 'Bonus';
+
+  @override
+  String get categoryGiftIncome => 'Gifts';
+
+  @override
+  String get categoryInterest => 'Interest';
+
+  @override
+  String get categoryRefund => 'Refunds';
+
+  @override
+  String get categoryOtherIncome => 'Other income';
+
+  @override
   String get addBackspace => 'Delete digit';
 
   @override

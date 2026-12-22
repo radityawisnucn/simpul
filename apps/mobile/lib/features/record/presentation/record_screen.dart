@@ -10,7 +10,9 @@ import '../../money_view/calc.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../../money/data/money_repository.dart';
 import 'accounts.dart';
+import 'categories.dart';
 import 'journal_attempt.dart';
 import '../../tour/presentation/tour_hint.dart';
 import 'keypad.dart';
@@ -31,6 +33,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
   /// Null until picked: the last used account, else the first.
   Place? _picked;
+
+  /// The category picked; null takes the Budget's default.
+  String? _category;
 
   @override
   void dispose() {
@@ -99,7 +104,19 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             : account.budgeted
             ? l10n.freeFunds
             : account.label);
-    final request = (_income, place, value, note);
+    // Unknown categories (sample, or the catalog did not load): no chip.
+    final user = ref.watch(serverUserProvider);
+    final options = [
+      for (final c
+          in (user == null
+                  ? null
+                  : ref.watch(categoriesProvider(user)).value) ??
+              const <JournalCategory>[])
+        if (c.income == _income) c,
+    ];
+    final defaultId = _category ?? (_income ? null : budget?.defaultCategoryId);
+    final category = options.where((c) => c.id == defaultId).firstOrNull;
+    final request = (_income, place, value, note, category?.id);
     // checkEntry only knows the cells an account holds; a new cell is no
     // reason to refuse, and the balance check is the same without it.
     final held = account.budgets.any((b) => b.key == budget?.key);
@@ -210,6 +227,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                                 idempotencyKey: key,
                                 occurredAt: at,
                                 note: note,
+                                categoryId: category?.id,
                               )
                             : repo.expense(
                                 accountId: accountId,
@@ -218,6 +236,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                                 idempotencyKey: key,
                                 occurredAt: at,
                                 note: note,
+                                categoryId: category?.id,
                               ),
                       );
                       if (outcome == null) return;
@@ -352,6 +371,17 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                       budget: next.budget,
                     ),
                   );
+                },
+              ),
+            if (options.isNotEmpty)
+              pick(
+                SemanticsIds.addCategoryButton,
+                category == null
+                    ? l10n.addCategory
+                    : categoryName(l10n, category.code),
+                () async {
+                  final next = await pickCategory(context, options);
+                  if (next != null && mounted) setState(() => _category = next);
                 },
               ),
           ],

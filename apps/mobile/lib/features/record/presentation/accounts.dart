@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../money/data/money_repository.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
+import 'categories.dart';
 
 /// Where money can be posted: a Pocket, or a Wallet without Pockets.
 typedef Account = ({
@@ -116,10 +118,27 @@ Future<({String? budget})?> pickBudget(
   ]);
 }
 
+/// Resolves to the picked category id, or null when dismissed.
+Future<String?> pickCategory(
+  BuildContext context,
+  List<JournalCategory> categories,
+) {
+  final l10n = AppLocalizations.of(context);
+  return _sheet(context, l10n.addPickCategory, [
+    for (final c in categories)
+      (
+        id: '${SemanticsIds.addCategoryOption}.${c.code}',
+        label: categoryName(l10n, c.code),
+        value: null,
+        result: c.id,
+      ),
+  ]);
+}
+
 Future<T?> _sheet<T>(
   BuildContext context,
   String title,
-  List<({String id, String label, String value, T result})> options,
+  List<({String id, String label, String? value, T result})> options,
 ) => showModalBottomSheet<T>(
   context: context,
   useRootNavigator: true,

@@ -218,8 +218,10 @@ abstract final class SemanticsIds {
   static const addKeyItem = 'add.key.item';
   static const addAccountOption = 'add.accountOption.item';
   static const addBudgetOption = 'add.budgetOption.item';
+  static const addCategoryOption = 'add.categoryOption.item';
   static const addAccountButton = 'add.account.button';
   static const addBudgetButton = 'add.budget.button';
+  static const addCategoryButton = 'add.category.button';
   static const addNoteInput = 'add.note.input';
   static const addAmountText = 'add.amount.text';
   static const addHintText = 'add.hint.text';
