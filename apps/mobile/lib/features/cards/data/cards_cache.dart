@@ -40,10 +40,11 @@ MemberCard _fromJson(Map<String, Object?> j) => MemberCard(
   sortOrder: j['sortOrder']! as int,
 );
 
-/// Where the JSON text of the copy is kept; the store owns the encryption.
+/// Where the JSON text of the copy is kept; the store owns the encryption and
+/// may bind the blob to [userId] (the web store does).
 abstract interface class CardsBlobStore {
-  Future<String?> read();
-  Future<void> write(String json);
+  Future<String?> read(String userId);
+  Future<void> write(String userId, String json);
   Future<void> clear();
 }
 
@@ -55,7 +56,7 @@ class StoredCardsCache implements CardsCache {
 
   @override
   Future<List<MemberCard>?> read(String userId) async {
-    final raw = await _blob.read();
+    final raw = await _blob.read(userId);
     if (raw == null) return null;
     try {
       final j = jsonDecode(raw) as Map<String, Object?>;
@@ -72,6 +73,7 @@ class StoredCardsCache implements CardsCache {
 
   @override
   Future<void> write(String userId, List<MemberCard> cards) => _blob.write(
+    userId,
     jsonEncode({'userId': userId, 'cards': cards.map(_toJson).toList()}),
   );
 
@@ -91,10 +93,11 @@ class _SecureBlob implements CardsBlobStore {
   static const _storage = FlutterSecureStorage();
 
   @override
-  Future<String?> read() => _storage.read(key: _key);
+  Future<String?> read(String userId) => _storage.read(key: _key);
 
   @override
-  Future<void> write(String json) => _storage.write(key: _key, value: json);
+  Future<void> write(String userId, String json) =>
+      _storage.write(key: _key, value: json);
 
   @override
   Future<void> clear() => _storage.delete(key: _key);

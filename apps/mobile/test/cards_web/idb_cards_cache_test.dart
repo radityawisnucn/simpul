@@ -111,10 +111,127 @@ return (await req(store('readonly').getAllKeys())).length;
     expect(await cache.read('u1'), isNull);
   });
 
+  test('each write has its own IV', () async {
+    await cache.write('u1', [_card]);
+    final first = await _ivHex();
+    await cache.write('u1', [_card]);
+
+    expect(await _ivHex(), isNot(first));
+  });
+
   test('a second write reuses the key', () async {
     await cache.write('u1', [_card]);
+    await _js(
+      '$_open globalThis.firstBlob = await req(store("readonly").get("blob"));',
+    );
     await cache.write('u1', [_card.copyWith(favorite: false)]);
 
-    expect((await cache.read('u1'))!.single.favorite, isFalse);
+    // The first blob opens only with the key that was there when it was made.
+    final opens =
+        ((await _js('''
+$_open
+const key = await req(store('readonly').get('key'));
+const blob = globalThis.firstBlob;
+return await crypto.subtle.decrypt(
+  { name: 'AES-GCM', iv: blob.slice(0, 12), additionalData: new TextEncoder().encode('u1') },
+  key, blob.slice(12)).then(() => true, () => false);
+'''))
+                as JSBoolean)
+            .toDart;
+
+    expect(opens, isTrue);
   });
+
+  test('a blob is bound to its user, even with the JSON altered', () async {
+    await cache.write('u1', [_card]);
+
+    final report =
+        ((await _js('''
+$_open
+const blob = await req(store('readonly').get('blob'));
+const key = await req(store('readonly').get('key'));
+const open = (user) => crypto.subtle.decrypt(
+  { name: 'AES-GCM', iv: blob.slice(0, 12), additionalData: new TextEncoder().encode(user) },
+  key, blob.slice(12)).then(() => true, () => false);
+return [await open('u1'), await open('u2')].join();
+'''))
+                as JSString)
+            .toDart;
+
+    expect(report, 'true,false');
+    expect(await cache.read('u2'), isNull);
+  });
+
+  test('overlapping writes leave a copy that opens', () async {
+    await Future.wait([
+      cache.write('u1', [_card]),
+      cache.write('u1', [_card.copyWith(favorite: false)]),
+      cache.write('u1', [_card]),
+    ]);
+
+    expect(await cache.read('u1'), isNotNull);
+  });
+
+  test(
+    'a key that decrypts nothing is dropped, and the next write heals',
+    () async {
+      await cache.write('u1', [_card]);
+      await _js('''
+$_open
+await req(store('readwrite').put(
+  await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
+  'key'));
+''');
+
+      expect(await cache.read('u1'), isNull);
+      expect(await _entries(), 0);
+
+      await _js('''
+$_open
+await req(store('readwrite').put('not a key', 'key'));
+''');
+      await cache.write('u1', [_card]);
+      expect(await cache.read('u1'), isNull);
+      expect(await _entries(), 0);
+
+      await cache.write('u1', [_card]);
+      expect(await cache.read('u1'), isNotNull);
+    },
+  );
+
+  for (final (name, owner, prop) in [
+    ('IndexedDB', 'globalThis', 'indexedDB'),
+    ('SubtleCrypto', 'crypto', 'subtle'),
+  ]) {
+    test('without $name it is a miss, never an error', () async {
+      await cache.write('u1', [_card]);
+      await _js(
+        'Object.defineProperty($owner, "$prop", {value: undefined, configurable: true});',
+      );
+      try {
+        await cache.write('u1', [_card]);
+        expect(await cache.read('u1'), isNull);
+        await cache.clear();
+      } finally {
+        await _js('delete $owner.$prop;');
+      }
+    });
+  }
 }
+
+Future<int> _entries() async =>
+    ((await _js('''
+$_open
+return (await req(store('readonly').getAllKeys())).length;
+'''))
+            as JSNumber)
+        .toDartInt;
+
+Future<String> _ivHex() async =>
+    ((await _js('''
+$_open
+const blob = await req(store('readonly').get('blob'));
+return Array.from(blob.slice(0, 12)).join('.');
+'''))
+            as JSString)
+        .toDart;

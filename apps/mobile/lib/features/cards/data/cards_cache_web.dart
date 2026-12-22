@@ -69,7 +69,11 @@ extension type _KeyParams._(JSObject _) implements JSObject {
 }
 
 extension type _GcmParams._(JSObject _) implements JSObject {
-  external factory _GcmParams({String name, JSUint8Array iv});
+  external factory _GcmParams({
+    String name,
+    JSUint8Array iv,
+    JSUint8Array additionalData,
+  });
 }
 
 Future<JSAny?> _done(_Request r) {
@@ -108,71 +112,95 @@ class IdbCardsBlob implements CardsBlobStore {
     }
   }
 
-  _GcmParams _params(Uint8List iv) => _GcmParams(name: 'AES-GCM', iv: iv.toJS);
+  // One run at a time, so overlapping writes cannot leave a key and a blob
+  // that do not belong together (a second tab is healed on read).
+  static Future<void> _tail = Future.value();
+
+  Future<T> _serial<T>(Future<T> Function() body) {
+    final run = _tail.then((_) => body());
+    _tail = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  /// The user id goes in as additional data: a blob made for one user does not
+  /// open for another, whatever its JSON says.
+  _GcmParams _params(Uint8List iv, String userId) => _GcmParams(
+    name: 'AES-GCM',
+    iv: iv.toJS,
+    additionalData: Uint8List.fromList(utf8.encode(userId)).toJS,
+  );
 
   @override
-  Future<String?> read() async {
+  Future<String?> read(String userId) => _serial(() async {
     try {
       final subtle = _subtle;
       if (subtle == null) return null;
-      final stored = await _withStore('readonly', (s) async {
-        final key = await _done(s.get(_keyId));
-        final blob = await _done(s.get(_blobId));
-        return (key, blob);
+      final (key, blob) = await _withStore('readonly', (s) async {
+        return (await _done(s.get(_keyId)), await _done(s.get(_blobId)));
       });
-      final (key, blob) = stored;
       if (key == null || blob == null) return null;
       final bytes = (blob as JSUint8Array).toDart;
       final iv = Uint8List.sublistView(bytes, 0, _ivLength);
       final plain = await subtle
-          .decrypt(_params(iv), key, bytes.sublist(_ivLength).toJS)
+          .decrypt(_params(iv, userId), key, bytes.sublist(_ivLength).toJS)
           .toDart;
       return utf8.decode(plain.toDart.asUint8List());
     } on Object {
+      // A key that opens nothing is never replaced by a failing read.
+      await _drop();
       return null;
     }
-  }
+  });
 
   @override
-  Future<void> write(String json) async {
+  Future<void> write(String userId, String json) => _serial(() async {
     try {
       final subtle = _subtle;
       if (subtle == null) return;
-      final existing = await _withStore(
-        'readonly',
-        (s) => _done(s.get(_keyId)),
-      );
-      final key =
-          existing ??
-          await subtle
-              .generateKey(
-                _KeyParams(name: 'AES-GCM', length: 256),
-                false,
-                ['encrypt'.toJS, 'decrypt'.toJS].toJS,
-              )
-              .toDart;
+      final stored = await _withStore('readonly', (s) => _done(s.get(_keyId)));
+      final key = stored ?? await _newKey(subtle);
       final random = Random.secure();
       final iv = Uint8List.fromList([
         for (var i = 0; i < _ivLength; i++) random.nextInt(256),
       ]);
       final sealed =
           (await subtle
-                  .encrypt(_params(iv), key, utf8.encode(json).toJS)
+                  .encrypt(
+                    _params(iv, userId),
+                    key,
+                    Uint8List.fromList(utf8.encode(json)).toJS,
+                  )
                   .toDart)
               .toDart
               .asUint8List();
-      await _withStore('readwrite', (s) async {
-        // The key goes in first: a blob without its key is unreadable.
-        await _done(s.put(key, _keyId));
-        await _done(s.put(Uint8List.fromList(iv + sealed).toJS, _blobId));
-      });
+      await _withStore(
+        'readwrite',
+        (s) => _done(s.put(Uint8List.fromList(iv + sealed).toJS, _blobId)),
+      );
     } on Object {
-      // No copy is kept; the list loads from the server next time.
+      // Key and blob may not match: drop both so the next write starts clean.
+      await _drop();
     }
+  });
+
+  /// Generates a key and keeps it unless another run stored one first.
+  Future<JSAny> _newKey(_Subtle subtle) async {
+    final fresh = await subtle
+        .generateKey(
+          _KeyParams(name: 'AES-GCM', length: 256),
+          false,
+          ['encrypt'.toJS, 'decrypt'.toJS].toJS,
+        )
+        .toDart;
+    return _withStore('readwrite', (s) async {
+      final current = await _done(s.get(_keyId));
+      if (current != null) return current;
+      await _done(s.put(fresh, _keyId));
+      return fresh;
+    });
   }
 
-  @override
-  Future<void> clear() async {
+  Future<void> _drop() async {
     try {
       await _withStore('readwrite', (s) async {
         await _done(s.delete(_blobId));
@@ -182,4 +210,7 @@ class IdbCardsBlob implements CardsBlobStore {
       // Nothing to wipe where nothing could be written.
     }
   }
+
+  @override
+  Future<void> clear() => _serial(_drop);
 }

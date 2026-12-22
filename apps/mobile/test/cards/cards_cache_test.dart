@@ -17,12 +17,19 @@ const _card = MemberCard(
 
 class _MemoryBlob implements CardsBlobStore {
   String? raw;
+  final seenUsers = <String>[];
 
   @override
-  Future<String?> read() async => raw;
+  Future<String?> read(String userId) async {
+    seenUsers.add(userId);
+    return raw;
+  }
 
   @override
-  Future<void> write(String json) async => raw = json;
+  Future<void> write(String userId, String json) async {
+    seenUsers.add(userId);
+    raw = json;
+  }
 
   @override
   Future<void> clear() async => raw = null;
@@ -45,6 +52,12 @@ void main() {
       expect(copy.single.number, '880122764821');
       expect(copy.single.format, CodeFormat.ean13);
       expect(await cache.read('u2'), isNull);
+    });
+
+    test('the store is told whose copy it is, for binding the blob', () async {
+      await cache.write('u1', [_card]);
+      await cache.read('u2');
+      expect(blob.seenUsers, ['u1', 'u2']);
     });
 
     test('a copy that cannot be read is no copy', () async {
