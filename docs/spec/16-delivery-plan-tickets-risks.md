@@ -62,6 +62,20 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-32 | Quick text entry | 10 | on-device parser (BR-47) with table tests, quick line on Add | L |
 | TKT-33 | CSV export | 13 | export endpoint and Settings action. Backend done (D-94): `GET /export/journals.csv`. Mobile done (branch `tkt-33-mobile`, ADR-0026): Settings > Data > Export CSV fetches the file and opens the share sheet (`share_plus`; a plain download on a desktop browser) | S |
 | TKT-34 | Product tour | 07 | three-step tour on the user's own data, replay from Settings, demo sheet before a demo starts (FR-ONB-15, FR-ONB-16); account period figures in the detail header (ADR-0018 R5) are scoped here or in a later ticket | M |
+| TKT-35 | Edit a transaction's date, Wallet and Budget | 12, 13 | mobile: edit form on the journal detail (`/journal/:id/edit`) for date, Wallet or Pocket, Budget and amount of income, expense and same-currency transfers, through `POST /journals/{id}/amend`. Done (#55). Not offered for FX transfers, allocations, reversed or replaced journals | M |
+| TKT-36 | Manage a Pocket | 08, 12 | mobile: rename, adjust balance and archive a Pocket on its own screen. Done (#56) | S |
+| TKT-37 | Budget type, period and target date | 14, 18 | mobile: change type (Needs, Wants, Savings), period and target date from the Budget detail; leaving Savings asks before the target is removed. Done (#57) | S |
+| TKT-38 | Every journal type in Activity, load more | 13 | mobile: allocation, adjustment, opening balance and reversal rows, voided and amended marks, older pages by the `GET /journals` cursor. Done (#58) | M |
+| TKT-39 | Record any Budget, category chip, period label | 10, 14, 15 | mobile: an expense can pick a Budget with no money yet (BR-03), category chip on income and expense (BR-10), income period label on Home. Done (#59). Known: "no category" cannot override a Budget's default category (needs an explicit null in the API) | M |
+| TKT-40 | Edit Bills, mark received, remove a target | 15, 16, 18 | mobile: edit a recurring item, "Mark received" opens Allocate, message for the BR-41 limit, remove a savings target. Done (#60). Known: a Bill's Budget cannot be cleared once set (the Dart client drops null) | M |
+| TKT-41 | Net worth on Home, IDR/USD toggle | 19, 20 | mobile: net worth card from `GET /wealth/summary` with rate date and stale note, currency toggle on Home and the Wallet tab (FR-ACC-02, BR-32). Done (#63) | S |
+| TKT-42 | Mobile hardening | 24 | mobile: "try again in N seconds" on 429 (D-87), money refresh on app resume, demo notice sheet before a demo starts (FR-ONB-16). Done (#64) | S |
+| TKT-43 | Reports convert foreign journals | 17, 19 | backend: per-journal-date conversion (BR-35), `displayCurrency` on the summary, net worth and Free Funds converted per account, D-95. Done (#61). The number TKT-44 was planned for the sample-path cleanup and shipped as TKT-48 | M |
+| TKT-45 | Report conversion notes | 43 | mobile: Reports show when amounts use the nearest rate (`approximated`) and when journals have no rate at all. Done (#66) | S |
+| TKT-46 | QR codes on member cards | 21 | mobile: QR drawn locally with the `qr` package and offered in the card form (ADR-0024). Done (#65). Not done: a scan check with a phone camera | S |
+| TKT-47 | PWA offline copy of member cards | 21 | mobile web: AES-GCM copy in IndexedDB with a non-extractable key (ADR-0025, FR-CRD-02). Done (#67). Not run on a real iOS Safari | M |
+| TKT-48 | Drop unreachable sample paths | 31, 42 | mobile: remove the in-memory Bills, Wealth and Cards repositories no user can reach, 429 message on Bills. PR #68, open | S |
+| TKT-49 | Tidy review debts | 35 to 42 | mobile: shared picker button and choose dialog, own Pocket ids and Budget labels, a disabled edit action with a reason when a Wallet or Budget is archived. PR #69, open | S |
 
 Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any order.
 
