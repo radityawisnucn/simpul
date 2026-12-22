@@ -2210,6 +2210,18 @@ abstract class AppLocalizations {
   /// **'No limit'**
   String get budgetPeriodNone;
 
+  /// No description provided for @budgetTargetRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove target'**
+  String get budgetTargetRemove;
+
+  /// No description provided for @budgetTargetRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this target?'**
+  String get budgetTargetRemoveTitle;
+
   /// No description provided for @budgetEditDate.
   ///
   /// In en, this message translates to:
@@ -2611,6 +2623,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New bill'**
   String get billsFormTitle;
+
+  /// No description provided for @billsEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit bill'**
+  String get billsEditTitle;
+
+  /// No description provided for @billsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get billsEdit;
+
+  /// No description provided for @billsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get billsDue;
 
   /// No description provided for @billsKindExpense.
   ///
@@ -3665,8 +3695,20 @@ abstract class AppLocalizations {
   /// No description provided for @billsErrorLimit.
   ///
   /// In en, this message translates to:
-  /// **'You have reached the limit of bills. Delete the ones you no longer use, then try again.'**
-  String get billsErrorLimit;
+  /// **'You have reached the limit of {max} bills; paused ones count too. Delete the ones you no longer use, then try again.'**
+  String billsErrorLimit(int max);
+
+  /// No description provided for @billsErrorChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill changed. Reload and try again.'**
+  String get billsErrorChanged;
+
+  /// No description provided for @billsErrorBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'This Wallet is for tracking only, so its bills cannot use a Budget.'**
+  String get billsErrorBudget;
 
   /// No description provided for @billsErrorAccount.
   ///

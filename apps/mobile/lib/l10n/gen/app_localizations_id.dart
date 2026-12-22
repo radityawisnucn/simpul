@@ -1201,6 +1201,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get budgetPeriodNone => 'Tanpa batas';
 
   @override
+  String get budgetTargetRemove => 'Hapus target';
+
+  @override
+  String get budgetTargetRemoveTitle => 'Hapus target ini?';
+
+  @override
   String get budgetEditDate => 'Ubah tanggal';
 
   @override
@@ -1417,6 +1423,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get billsFormTitle => 'Tagihan baru';
+
+  @override
+  String get billsEditTitle => 'Ubah tagihan';
+
+  @override
+  String get billsEdit => 'Ubah';
+
+  @override
+  String get billsDue => 'Jatuh tempo';
 
   @override
   String get billsKindExpense => 'Pengeluaran';
@@ -2013,8 +2028,17 @@ class AppLocalizationsId extends AppLocalizations {
       'Tagihan ini sudah berubah atau dihapus. Daftar sudah dimuat ulang.';
 
   @override
-  String get billsErrorLimit =>
-      'Batas jumlah tagihan tercapai. Hapus yang tidak dipakai, lalu coba lagi.';
+  String billsErrorLimit(int max) {
+    return 'Batas $max tagihan tercapai, yang dijeda ikut dihitung. Hapus yang tidak dipakai, lalu coba lagi.';
+  }
+
+  @override
+  String get billsErrorChanged =>
+      'Tagihan ini berubah. Muat ulang, lalu coba lagi.';
+
+  @override
+  String get billsErrorBudget =>
+      'Wallet ini hanya untuk pencatatan, jadi tagihannya tidak bisa memakai Budget.';
 
   @override
   String get billsErrorAccount =>

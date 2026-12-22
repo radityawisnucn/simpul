@@ -139,6 +139,13 @@ class BillsController extends AsyncNotifier<BillsState> {
     (s, made) => s.copyWith(bills: [...s.bills, made]),
   );
 
+  Future<void> edit(Bill bill, BillEdit edit) => _write(
+    () => _repo.update(bill.id, edit),
+    (s, changed) => s.copyWith(
+      bills: [for (final b in s.bills) b.id == changed.id ? changed : b],
+    ),
+  );
+
   Future<void> setActive(Bill bill, bool active) => _write(
     () => _repo.setActive(bill.id, active),
     (s, changed) => s.copyWith(

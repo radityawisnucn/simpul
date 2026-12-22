@@ -303,6 +303,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'new',
             builder: (context, state) => const BillFormScreen(),
           ),
+          GoRoute(
+            path: ':id/edit',
+            builder: (context, state) =>
+                BillFormScreen(id: state.pathParameters['id']),
+          ),
         ],
       ),
       GoRoute(

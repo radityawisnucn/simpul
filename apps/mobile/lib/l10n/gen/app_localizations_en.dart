@@ -1233,6 +1233,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetPeriodNone => 'No limit';
 
   @override
+  String get budgetTargetRemove => 'Remove target';
+
+  @override
+  String get budgetTargetRemoveTitle => 'Remove this target?';
+
+  @override
   String get budgetEditDate => 'Change date';
 
   @override
@@ -1450,6 +1456,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billsFormTitle => 'New bill';
+
+  @override
+  String get billsEditTitle => 'Edit bill';
+
+  @override
+  String get billsEdit => 'Edit';
+
+  @override
+  String get billsDue => 'Due';
 
   @override
   String get billsKindExpense => 'Expense';
@@ -2063,8 +2078,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'This bill changed or was deleted. The list was reloaded.';
 
   @override
-  String get billsErrorLimit =>
-      'You have reached the limit of bills. Delete the ones you no longer use, then try again.';
+  String billsErrorLimit(int max) {
+    return 'You have reached the limit of $max bills; paused ones count too. Delete the ones you no longer use, then try again.';
+  }
+
+  @override
+  String get billsErrorChanged => 'This bill changed. Reload and try again.';
+
+  @override
+  String get billsErrorBudget =>
+      'This Wallet is for tracking only, so its bills cannot use a Budget.';
 
   @override
   String get billsErrorAccount =>

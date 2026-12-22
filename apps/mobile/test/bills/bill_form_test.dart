@@ -28,10 +28,11 @@ Future<void> _form(
   WidgetTester tester,
   FakeBillsRepository repo, {
   MoneyView view = serverView,
+  bool demo = false,
 }) async {
   await pumpApp(
     tester,
-    FakeAuthRepository()..restored = fakeSession(),
+    FakeAuthRepository()..restored = fakeSession(isDemo: demo),
     bills: repo,
     overrides: [
       moneyViewProvider.overrideWithValue(view),
@@ -140,11 +141,21 @@ void main() {
 
     expect(
       find.text(
-        'Batas jumlah tagihan tercapai. Hapus yang tidak dipakai, lalu coba lagi.',
+        'Batas 50 tagihan tercapai, yang dijeda ikut dihitung. Hapus yang tidak dipakai, lalu coba lagi.',
       ),
       findsOneWidget,
     );
     expect(byId(SemanticsIds.billFormSaveButton), findsOneWidget);
+  });
+
+  testWidgets('a demo user is told the limit is 25', (tester) async {
+    final repo = FakeBillsRepository()
+      ..writeError = problemError(409, 'LIMIT_REACHED');
+    await _form(tester, repo, demo: true);
+    await _fillIn(tester);
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    expect(find.textContaining('Batas 25 tagihan'), findsOneWidget);
   });
 
   testWidgets('a double tap creates one item', (tester) async {

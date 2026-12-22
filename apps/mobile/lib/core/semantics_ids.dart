@@ -280,6 +280,11 @@ abstract final class SemanticsIds {
   static const budgetDateButton = 'budgetDetail.date.button';
   static const budgetChoiceCancelButton = 'budgetDetail.choiceCancel.button';
   static const budgetKindConfirmButton = 'budgetDetail.kindConfirm.button';
+  static const budgetTargetRemoveButton = 'budgetDetail.targetRemove.button';
+  static const budgetTargetRemoveConfirmButton =
+      'budgetDetail.targetRemoveConfirm.button';
+  static const budgetTargetRemoveCancelButton =
+      'budgetDetail.targetRemoveCancel.button';
   static const budgetKindCancelButton = 'budgetDetail.kindCancel.button';
   // Items end in .<NEEDS, WANTS or SAVINGS> and .<NONE, DAILY, WEEKLY or MONTHLY>.
   static const budgetKindOption = 'budgetDetail.kindOption.item';
@@ -313,6 +318,7 @@ abstract final class SemanticsIds {
   static const billsMonthlyText = 'bills.monthly.text';
   // Ends in .<bill id>.
   static const billsMoreButton = 'bills.more.button';
+  static const billsEditAction = 'bills.edit.item';
   static const billsPauseAction = 'bills.pause.item';
   static const billsResumeAction = 'bills.resume.item';
   static const billsDeleteAction = 'bills.delete.item';

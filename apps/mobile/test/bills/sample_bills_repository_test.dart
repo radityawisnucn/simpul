@@ -20,6 +20,23 @@ Bill _bill(
 void main() {
   final today = DateTime(2026, 12, 21);
 
+  test('update changes the item in memory and the monthly total', () async {
+    final repo = SampleBillsRepository(
+      seed: [_bill('a', today)],
+      now: () => today,
+    );
+
+    await repo.update(
+      'a',
+      const BillEdit(name: 'B', amountMinor: 120000, cycle: BillCycle.yearly),
+    );
+
+    final list = await repo.list();
+    expect(list.bills.single.name, 'B');
+    expect(list.bills.single.nextDue, today, reason: 'no new anchor');
+    expect(list.monthlyTotalMinor, 10000);
+  });
+
   test('list totals the active expenses only', () async {
     final repo = SampleBillsRepository(
       seed: [

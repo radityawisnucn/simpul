@@ -90,6 +90,26 @@ class BillInput {
   final String currency;
 }
 
+/// What the form sends to change an item. The kind and the account stay.
+/// [budgetId] and [anchorDate] are left out when null: the server cannot be
+/// told "no Budget" through the generated client, and a new anchor moves the
+/// due date (BR-37), so only a date the user picked is sent.
+class BillEdit {
+  const BillEdit({
+    required this.name,
+    required this.amountMinor,
+    required this.cycle,
+    this.budgetId,
+    this.anchorDate,
+  });
+
+  final String name;
+  final int amountMinor;
+  final BillCycle cycle;
+  final String? budgetId;
+  final DateTime? anchorDate;
+}
+
 /// The items and what the active expenses cost a month (BR-34).
 class BillList {
   const BillList({
