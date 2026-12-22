@@ -7,6 +7,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/platform_capabilities.dart';
 import '../../../core/screen_brightness.dart';
+import '../../../core/design/confirm_dialog.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/member_card.dart';
@@ -67,33 +68,15 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
 
   Future<void> _delete(MemberCard card) async {
     final l10n = AppLocalizations.of(context);
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.cardsDeleteTitle),
-        content: Text(l10n.cardsDeleteBody(card.name)),
-        actions: [
-          Semantics(
-            identifier: SemanticsIds.cardDetailDeleteCancelButton,
-            child: TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancel),
-            ),
-          ),
-          Semantics(
-            identifier: SemanticsIds.cardDetailDeleteConfirmButton,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.cardsDelete),
-            ),
-          ),
-        ],
-      ),
+    final sure = await confirmDialog(
+      context,
+      title: l10n.cardsDeleteTitle,
+      body: l10n.cardsDeleteBody(card.name),
+      confirmLabel: l10n.cardsDelete,
+      confirmId: SemanticsIds.cardDetailDeleteConfirmButton,
+      cancelId: SemanticsIds.cardDetailDeleteCancelButton,
     );
-    if (sure != true || !mounted) return;
+    if (!sure || !mounted) return;
     final controller = ref.read(cardsProvider.notifier);
     if (await _try(() => controller.remove(card.id)) && mounted) _close();
   }

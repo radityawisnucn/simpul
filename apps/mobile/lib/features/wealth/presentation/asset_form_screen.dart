@@ -7,6 +7,7 @@ import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
+import '../../../core/design/confirm_dialog.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view_provider.dart';
@@ -120,33 +121,15 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
 
   Future<void> _archive(Asset asset) async {
     final l10n = AppLocalizations.of(context);
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.wealthArchiveTitle),
-        content: Text(l10n.wealthArchiveBody(asset.name)),
-        actions: [
-          Semantics(
-            identifier: SemanticsIds.wealthFormArchiveCancelButton,
-            child: TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancel),
-            ),
-          ),
-          Semantics(
-            identifier: SemanticsIds.wealthFormArchiveConfirmButton,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.wealthArchive),
-            ),
-          ),
-        ],
-      ),
+    final sure = await confirmDialog(
+      context,
+      title: l10n.wealthArchiveTitle,
+      body: l10n.wealthArchiveBody(asset.name),
+      confirmLabel: l10n.wealthArchive,
+      confirmId: SemanticsIds.wealthFormArchiveConfirmButton,
+      cancelId: SemanticsIds.wealthFormArchiveCancelButton,
     );
-    if (sure != true || !mounted) return;
+    if (!sure || !mounted) return;
     await _run(() => ref.read(assetsProvider.notifier).archive(asset));
   }
 
