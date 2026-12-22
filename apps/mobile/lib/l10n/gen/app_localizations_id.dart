@@ -1939,6 +1939,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get billsErrorChanged =>
+      'Tagihan ini berubah. Muat ulang, lalu coba lagi.';
+
+  @override
   String get billsErrorBudget =>
       'Wallet ini hanya untuk pencatatan, jadi tagihannya tidak bisa memakai Budget.';
 

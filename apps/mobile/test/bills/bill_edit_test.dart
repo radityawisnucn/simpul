@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
@@ -55,6 +59,30 @@ Future<void> _edit(WidgetTester tester, FakeBillsRepository repo) async {
   await _list(tester, repo);
   await _tap(tester, '${SemanticsIds.billsMoreButton}.listrik');
   await _tap(tester, SemanticsIds.billsEditAction);
+}
+
+/// A server user who opens the edit form of "listrik" as a deep link, with
+/// the list still to load (or failed).
+Future<ProviderContainer> _deepLink(
+  WidgetTester tester,
+  FakeBillsRepository repo,
+) async {
+  await pumpApp(
+    tester,
+    FakeAuthRepository()..restored = fakeSession(),
+    bills: repo,
+    overrides: [
+      moneyViewProvider.overrideWithValue(serverView),
+      billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
+    ],
+  );
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(MaterialApp)),
+  );
+  container.read(routerProvider).go('/bills/listrik/edit');
+  await tester.pump();
+  await tester.pump();
+  return container;
 }
 
 Future<void> _receive(WidgetTester tester, FakeBillsRepository repo) async {
@@ -136,7 +164,7 @@ void main() {
     (
       'VERSION_CONFLICT',
       409,
-      'Tagihan ini sudah berubah atau dihapus. Daftar sudah dimuat ulang.',
+      'Tagihan ini berubah. Muat ulang, lalu coba lagi.',
     ),
     (
       'NOT_FOUND',
@@ -238,5 +266,42 @@ void main() {
 
     expect(repo.calls.single.method, 'settle');
     expect(find.text('Bagikan pemasukan'), findsNothing);
+  });
+
+  testWidgets('a deep link waits for the list instead of saying gone', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(bills: [_bill()])..gate = Completer();
+    await _deepLink(tester, repo);
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.textContaining('sudah berubah atau dihapus'), findsNothing);
+
+    repo.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester, SemanticsIds.billFormNameInput), 'Listrik');
+  });
+
+  testWidgets('a deep link whose list failed offers a retry', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill()])
+      ..listError = Exception('offline');
+    await _deepLink(tester, repo);
+    await tester.pumpAndSettle();
+
+    expect(byId(SemanticsIds.billsLoadErrorText), findsOneWidget);
+    expect(find.textContaining('sudah berubah atau dihapus'), findsNothing);
+
+    repo.listError = null;
+    await _tap(tester, SemanticsIds.billsRetryButton);
+    expect(_fieldText(tester, SemanticsIds.billFormNameInput), 'Listrik');
+  });
+
+  testWidgets('a deep link to an id that is not there says gone', (
+    tester,
+  ) async {
+    await _deepLink(tester, FakeBillsRepository());
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('sudah berubah atau dihapus'), findsOneWidget);
   });
 }

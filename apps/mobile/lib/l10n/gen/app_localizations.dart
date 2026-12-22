@@ -3518,6 +3518,12 @@ abstract class AppLocalizations {
   /// **'You have reached the limit of {max} bills; paused ones count too. Delete the ones you no longer use, then try again.'**
   String billsErrorLimit(int max);
 
+  /// No description provided for @billsErrorChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill changed. Reload and try again.'**
+  String get billsErrorChanged;
+
   /// No description provided for @billsErrorBudget.
   ///
   /// In en, this message translates to:

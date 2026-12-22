@@ -30,17 +30,14 @@ class BillFormScreen extends ConsumerStatefulWidget {
 }
 
 class _BillFormScreenState extends ConsumerState<BillFormScreen> {
-  late final Bill? _bill = widget.id == null
-      ? null
-      : ref
-            .read(billsProvider)
-            .value
-            ?.bills
-            .where((b) => b.id == widget.id)
-            .firstOrNull;
+  /// The item being edited, found once the list has loaded and kept after
+  /// that, so a reload that drops it does not blank the form.
+  Bill? _bill;
   late final _name = TextEditingController(text: _bill?.name);
   late final _amount = TextEditingController(
-    text: _bill == null ? null : plainMoney(_bill.amountMinor, _bill.currency),
+    text: _bill == null
+        ? null
+        : plainMoney(_bill!.amountMinor, _bill!.currency),
   );
   late var _kind = _bill?.kind ?? BillKind.expense;
   late var _cycle = _bill?.cycle ?? BillCycle.monthly;
@@ -140,7 +137,8 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           'ARCHIVED' || 'ACCOUNT_HAS_POCKETS' => l10n.billsErrorAccount,
           'VALIDATION_FAILED' || 'CURRENCY_MISMATCH' => l10n.billsErrorInvalid,
           'ENVELOPE_NOT_ALLOWED' => l10n.billsErrorBudget,
-          'NOT_FOUND' || 'VERSION_CONFLICT' => l10n.billsErrorGone,
+          'NOT_FOUND' => l10n.billsErrorGone,
+          'VERSION_CONFLICT' => l10n.billsErrorChanged,
           _ => l10n.errorGeneric,
         };
       });
@@ -155,8 +153,12 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
-    final bill = _bill;
     final editing = widget.id != null;
+    final list = ref.watch(billsProvider);
+    if (editing && _bill == null) {
+      _bill = list.value?.bills.where((b) => b.id == widget.id).firstOrNull;
+    }
+    final bill = _bill;
     final start = _start ?? bill?.nextDue ?? today;
     final accounts = accountsOf(view);
     final account =
@@ -185,7 +187,27 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         title: l10n.billsEditTitle,
         backId: SemanticsIds.billFormBackButton,
         onBack: _close,
-        children: [Text(l10n.billsErrorGone)],
+        children: [
+          if (list.isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (!list.hasValue) ...[
+            Semantics(
+              identifier: SemanticsIds.billsLoadErrorText,
+              liveRegion: true,
+              child: Text(l10n.billsLoadFailed),
+            ),
+            const SizedBox(height: 12),
+            Semantics(
+              container: true,
+              identifier: SemanticsIds.billsRetryButton,
+              child: FilledButton(
+                onPressed: () => ref.invalidate(billsProvider),
+                child: Text(l10n.moneyRetry),
+              ),
+            ),
+          ] else
+            Text(l10n.billsErrorGone),
+        ],
       );
     }
 

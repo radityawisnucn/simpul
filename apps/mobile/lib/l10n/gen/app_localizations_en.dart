@@ -1989,6 +1989,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get billsErrorChanged => 'This bill changed. Reload and try again.';
+
+  @override
   String get billsErrorBudget =>
       'This Wallet is for tracking only, so its bills cannot use a Budget.';
 

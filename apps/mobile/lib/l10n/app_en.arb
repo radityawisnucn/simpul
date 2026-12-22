@@ -651,6 +651,7 @@
   "billsErrorGone": "This bill changed or was deleted. The list was reloaded.",
   "billsErrorLimit": "You have reached the limit of {max} bills; paused ones count too. Delete the ones you no longer use, then try again.",
   "@billsErrorLimit": {"placeholders": {"max": {"type": "int"}}},
+  "billsErrorChanged": "This bill changed. Reload and try again.",
   "billsErrorBudget": "This Wallet is for tracking only, so its bills cannot use a Budget.",
   "billsErrorAccount": "This Wallet is archived or has Pockets. Pick another one.",
   "billsErrorInvalid": "Something in this bill is not valid. Check the name, the amount and the start date.",
