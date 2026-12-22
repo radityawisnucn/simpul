@@ -35,8 +35,19 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         ? null
         : ref.watch(accountHistoryProvider(account));
 
+    // The pages after the first: the Wallet's own, or the older journals of
+    // every Wallet; the sample has none.
+    final state = account != null
+        ? history?.value
+        : server
+        ? ref.watch(activityMoreProvider)
+        : null;
+
     final rows = account == null
-        ? transactionsOf(ref, l10n)
+        ? [
+            ...transactionsOf(ref, l10n),
+            ...sessionTransactions(activityOf(state?.items ?? [], view), l10n),
+          ]
         : [
             for (final j in history?.value?.items ?? const [])
               for (final r in activityOf([j], view))
@@ -48,7 +59,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     for (final t in rows) {
       days.putIfAbsent(t.daysAgo, () => []).add(t);
     }
-    final state = history?.value;
 
     Widget chip(String? id, String label) => Semantics(
       identifier: '${SemanticsIds.activityAccountItem}.${id ?? 'all'}',
@@ -86,9 +96,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ),
           ),
         ],
-        // Hidden rows (allocations, opening balances) can fill a whole page.
+        // A page of journals on archived accounts can come back with no row.
         if (days.isEmpty &&
-            (history == null || (state != null && state.nextCursor == null)))
+            (state == null ? history == null : state.nextCursor == null))
           Text(l10n.noTransactions),
         for (final day in days.keys.toList()..sort()) ...[
           Padding(
@@ -106,10 +116,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 ),
                 Text(
                   signedMoney(
-                    // Transfers move money, they do not add or take any.
+                    // Transfers move money, they do not add or take any;
+                    // nor do corrections and what was voided.
                     days[day]!
                         .where(
-                          (t) => !t.transfer && t.currency == view.currency,
+                          (t) =>
+                              t.counts &&
+                              !t.transfer &&
+                              t.currency == view.currency,
                         )
                         .fold(0, (sum, t) => sum + t.amountMinor),
                     view.currency,
@@ -130,8 +144,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           Semantics(
             identifier: SemanticsIds.activityMoreButton,
             child: TextButton(
-              onPressed: () =>
-                  ref.read(accountHistoryProvider(account!).notifier).more(),
+              onPressed: () => account == null
+                  ? ref.read(activityMoreProvider.notifier).more()
+                  : ref.read(accountHistoryProvider(account).notifier).more(),
               child: Text(l10n.activityMore),
             ),
           ),

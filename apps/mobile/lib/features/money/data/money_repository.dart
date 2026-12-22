@@ -121,8 +121,9 @@ abstract interface class MoneyRepository {
   /// Spending of the current income period by Budget kind (BR-39).
   Future<RatioReport> ratioReport();
 
-  /// The history of a Wallet (with its Pockets) or Pocket, from [cursor].
-  Future<HistoryPage> accountHistory(String accountId, {String? cursor});
+  /// The history of a Wallet (with its Pockets) or Pocket, from [cursor];
+  /// a null [accountId] is every Wallet, without balances.
+  Future<HistoryPage> accountHistory(String? accountId, {String? cursor});
 
   /// Moves Free Funds of [accountId] into the Budgets of [lines] (BR-04).
   Future<JournalOutcome> allocate({
@@ -456,7 +457,10 @@ class ApiMoneyRepository implements MoneyRepository {
   }
 
   @override
-  Future<HistoryPage> accountHistory(String accountId, {String? cursor}) async {
+  Future<HistoryPage> accountHistory(
+    String? accountId, {
+    String? cursor,
+  }) async {
     final page = (await _api.getJournalsApi().listJournals(
       accountId: accountId,
       cursor: cursor,
@@ -479,8 +483,7 @@ class ApiMoneyRepository implements MoneyRepository {
       _api.getEnvelopesApi().listEnvelopes(),
       _api.getBudgetApi().getCurrentBudget(),
       _api.getReportsApi().getReportSummary(),
-      // shortcut: the first page only (20), add a cursor when Activity
-      // scrolls.
+      // The first page (20); Activity asks for the rest.
       _api.getJournalsApi().listJournals(),
     ]);
     final list = accounts.data! as AccountList;
@@ -509,11 +512,10 @@ class ApiMoneyRepository implements MoneyRepository {
       current: current.data! as CurrentBudget,
       summary: summary.data! as ReportSummary,
     );
+    final page = journals.data! as JournalList;
     return view.copyWith(
-      activity: activityOf(
-        (journals.data! as JournalList).items.toList(),
-        view,
-      ),
+      activity: activityOf(page.items.toList(), view),
+      activityCursor: page.nextCursor,
     );
   }
 

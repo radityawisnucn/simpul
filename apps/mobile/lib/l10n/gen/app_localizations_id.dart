@@ -845,6 +845,26 @@ class AppLocalizationsId extends AppLocalizations {
   String get activityMore => 'Muat lebih banyak';
 
   @override
+  String get activityAllocation => 'Alokasi ke Budget';
+
+  @override
+  String get activityAdjustment => 'Penyesuaian saldo';
+
+  @override
+  String get activityOpening => 'Saldo awal';
+
+  @override
+  String get activityReversal => 'Pembatalan';
+
+  @override
+  String get activityVoided => 'Dibatalkan';
+
+  @override
+  String activityWas(String amount) {
+    return 'Semula $amount';
+  }
+
+  @override
   String get moreReport => 'Laporan';
 
   @override

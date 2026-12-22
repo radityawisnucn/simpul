@@ -97,4 +97,44 @@ void main() {
 
     expect(find.text('Belum ada transaksi.'), findsOneWidget);
   });
+
+  testWidgets('a day total counts live income and spending only', (
+    tester,
+  ) async {
+    ActivitySide side(String? budget) => (
+      place: (walletId: 'a1', pocket: null, budget: budget),
+      account: 'Jago · Utama',
+      budget: budget == null ? null : 'Makan',
+      budgeted: true,
+    );
+    ActivityRecord rec(
+      ActivityKind kind,
+      int amount, {
+      bool from = false,
+      bool voided = false,
+    }) => ActivityRecord(
+      kind: kind,
+      from: from ? side('e1') : null,
+      to: from ? null : side(null),
+      amountMinor: amount,
+      currency: 'IDR',
+      occurredAt: DateTime.now(),
+      voided: voided,
+    );
+    await signedIn(
+      tester,
+      // Oldest first.
+      activity: [
+        rec(ActivityKind.openingBalance, 9000000),
+        rec(ActivityKind.adjustment, 4000),
+        rec(ActivityKind.expense, 20000, from: true, voided: true),
+        rec(ActivityKind.reversal, 20000),
+        rec(ActivityKind.income, 100000),
+        rec(ActivityKind.expense, 30000, from: true),
+      ],
+    );
+    await tapId(tester, SemanticsIds.navActivityTab);
+
+    expect(find.text('+Rp 70.000'), findsOneWidget);
+  });
 }

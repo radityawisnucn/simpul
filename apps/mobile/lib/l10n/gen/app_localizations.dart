@@ -1568,6 +1568,42 @@ abstract class AppLocalizations {
   /// **'Load more'**
   String get activityMore;
 
+  /// No description provided for @activityAllocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocated to Budgets'**
+  String get activityAllocation;
+
+  /// No description provided for @activityAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance adjustment'**
+  String get activityAdjustment;
+
+  /// No description provided for @activityOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance'**
+  String get activityOpening;
+
+  /// No description provided for @activityReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal'**
+  String get activityReversal;
+
+  /// No description provided for @activityVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided'**
+  String get activityVoided;
+
+  /// No description provided for @activityWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Was {amount}'**
+  String activityWas(String amount);
+
   /// No description provided for @moreReport.
   ///
   /// In en, this message translates to:

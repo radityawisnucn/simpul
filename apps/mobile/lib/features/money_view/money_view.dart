@@ -142,7 +142,11 @@ class TransactionView {
     this.budget,
     this.balanceMinor,
     this.journalId,
+    this.counts = true,
   });
+
+  /// Whether a day total adds it up: live income and spending only.
+  final bool counts;
 
   /// The balance of the account after it, in an account's history only.
   final int? balanceMinor;
@@ -160,6 +164,7 @@ class TransactionView {
     budget: budget,
     balanceMinor: balance,
     journalId: journalId,
+    counts: counts,
   );
 
   /// The key of the Budget it came out of or went into.
@@ -192,6 +197,7 @@ class MoneyView {
     this.approximated = false,
     this.transactions = const [],
     this.activity = const [],
+    this.activityCursor,
     this.sample = false,
   });
 
@@ -234,6 +240,9 @@ class MoneyView {
   /// The server's newest journals, oldest first; the sample and a draft keep
   /// their rows in [transactions].
   final List<ActivityRecord> activity;
+
+  /// Where the journals older than [activity] start; null when it holds all.
+  final String? activityCursor;
   final bool sample;
 
   /// Every Wallet in [currency]: the server's grand total, else each Wallet
@@ -273,6 +282,7 @@ class MoneyView {
     bool dropSafePerDay = false,
     List<TransactionView>? transactions,
     List<ActivityRecord>? activity,
+    String? activityCursor,
   }) => MoneyView(
     currency: currency,
     wallets: wallets ?? this.wallets,
@@ -289,6 +299,7 @@ class MoneyView {
     approximated: approximated,
     transactions: transactions ?? this.transactions,
     activity: activity ?? this.activity,
+    activityCursor: activityCursor ?? this.activityCursor,
     sample: sample,
   );
 
