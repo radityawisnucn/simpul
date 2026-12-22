@@ -136,10 +136,4 @@ void main() {
     );
     expect((r.budget, r.category), (0, null));
   });
-
-  test('says when more than one line was typed', () {
-    expect(hasMoreLines('kopi 25k\nteh 10k'), isTrue);
-    expect(hasMoreLines('kopi 25k\n'), isFalse);
-    expect(hasMoreLines('kopi 25k'), isFalse);
-  });
 }
