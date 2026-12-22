@@ -412,4 +412,5 @@ abstract final class SemanticsIds {
   static const tourMoreWalletButton = 'tour.moreWallet.button';
   static const tourMoreAssetsButton = 'tour.moreAssets.button';
   static const settingsTourButton = 'settings.tour.button';
+  static const settingsExportButton = 'settings.export.button';
 }

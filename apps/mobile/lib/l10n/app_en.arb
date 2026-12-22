@@ -246,6 +246,7 @@
   "languageIndonesian": "Bahasa Indonesia",
   "languageEnglish": "English",
   "settingsData": "Data",
+  "settingsExport": "Export CSV",
   "addExpense": "Expense",
   "addIncome": "Income",
   "addTransfer": "Transfer",

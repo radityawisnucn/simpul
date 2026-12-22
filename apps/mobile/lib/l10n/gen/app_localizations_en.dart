@@ -747,6 +747,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsData => 'Data';
 
   @override
+  String get settingsExport => 'Export CSV';
+
+  @override
   String get addExpense => 'Expense';
 
   @override

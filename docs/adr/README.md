@@ -28,3 +28,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0023](0023-welcome-pager-with-fixed-actions.md) | Welcome is a pager of five slides with the way in fixed below (Proposed) | D-77 |
 | [0024](0024-qr-encoder-for-member-cards.md) | QR encoder for member cards (Proposed) | D-07, D-84 |
 | [0025](0025-offline-card-cache-storage.md) | Where the offline copy of member cards lives (Proposed) | D-45, D-84 |
+| [0026](0026-share-plus-for-csv-export.md) | share_plus to hand the CSV export to the user | D-94 |

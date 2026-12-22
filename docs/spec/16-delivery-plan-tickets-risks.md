@@ -60,7 +60,7 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-30 | Public release and retro | 26, 27, 29 | v1.0.0 tag, announcement links, retro notes, scorecard SC-1 to SC-8 | S |
 | TKT-31 | Demo sample data | 07, 11, 16 | sample or empty choice, seeded through the ledger. Done (D-93): `POST /onboarding/sample` (demo users only, `Idempotency-Key`, no body) seeds five accounts, six Budgets, the allocations, one income and four expenses in one transaction; the start screen calls it and Home then reads the server. No bills (D-93) | M |
 | TKT-32 | Quick text entry | 10 | on-device parser (BR-47) with table tests, quick line on Add | L |
-| TKT-33 | CSV export | 13 | export endpoint and Settings action. Backend done (D-94): `GET /export/journals.csv`. The Settings action waits for the owner to choose how the file reaches the user (clipboard without a dependency, or `share_plus` with an ADR) | S |
+| TKT-33 | CSV export | 13 | export endpoint and Settings action. Backend done (D-94): `GET /export/journals.csv`. Mobile done (branch `tkt-33-mobile`, ADR-0026): Settings > Data > Export CSV fetches the file and opens the share sheet (`share_plus`; a plain download on a desktop browser) | S |
 | TKT-34 | Product tour | 07 | three-step tour on the user's own data, replay from Settings, demo sheet before a demo starts (FR-ONB-15, FR-ONB-16); account period figures in the detail header (ADR-0018 R5) are scoped here or in a later ticket | M |
 
 Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any order.
