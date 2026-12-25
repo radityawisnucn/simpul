@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/budgets/domain/slide_amount.dart';
-import 'package:simpul/features/budgets/presentation/target_stack.dart';
+import 'package:simpul/features/budgets/presentation/target_orbit.dart';
+import 'package:simpul/features/budgets/presentation/target_saver.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 
 import '../record/record_robot.dart';
@@ -136,4 +137,85 @@ void main() {
       findsOneWidget,
     );
   });
+
+  test('the way round is the short one', () {
+    expect(orbitOffset(0, 0, 3), 0);
+    expect(orbitOffset(2, 0, 3), -1);
+    expect(orbitOffset(0, 2, 3), 1);
+    expect(orbitOffset(1, 7, 3), 0);
+    expect(orbitOffset(0, -1, 3), 1);
+  });
+
+  testWidgets('a card at the side comes forward from its slider too', (
+    tester,
+  ) async {
+    await signedIn(tester, view: _view());
+    await tapId(tester, SemanticsIds.navGoalsTab);
+    await tapId(tester, SemanticsIds.goalsViewButton);
+    await tapId(tester, '${SemanticsIds.goalsViewItem}.ring');
+    await tester.tapAt(
+      tester.getBottomRight(byId(_band('g2'))) + const Offset(-60, 40),
+    );
+    await tester.pumpAndSettle();
+
+    expect(isSelected(tester, _band('g2')), isTrue);
+  });
+
+  for (final view in ['ring', 'wheel']) {
+    testWidgets('the $view brings a tapped goal forward and saves into it', (
+      tester,
+    ) async {
+      final (money, _) = await signedIn(tester, view: _view());
+      await tapId(tester, SemanticsIds.navGoalsTab);
+      await tapId(tester, SemanticsIds.goalsViewButton);
+      await tapId(tester, '${SemanticsIds.goalsViewItem}.$view');
+      expect(isSelected(tester, _band('g1')), isTrue);
+
+      // Beside the front card its middle can be covered: tap its edge.
+      await tester.tapAt(
+        tester.getTopRight(byId(_band('g2'))) + const Offset(-60, 24),
+      );
+      await tester.pumpAndSettle();
+      expect(isSelected(tester, _band('g2')), isTrue);
+      expect(isSelected(tester, _band('g1')), isFalse);
+
+      // The other cards of the ring draw a slider too, out of reach.
+      for (final id in [
+        SemanticsIds.targetSlider,
+        SemanticsIds.targetAddButton,
+      ]) {
+        // The front one is painted, and found, last.
+        await tester.ensureVisible(byId(id).last);
+        await tester.pumpAndSettle();
+        await tester.tap(byId(id).last);
+        await tester.pumpAndSettle();
+      }
+      expect(
+        (money.calls.single.args['lines']! as List<BudgetShare>)
+            .single
+            .budgetId,
+        'g2',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the $view turns with a drag and ends on a new goal', (
+      tester,
+    ) async {
+      await signedIn(tester, view: _view());
+      await tapId(tester, SemanticsIds.navGoalsTab);
+      await tapId(tester, SemanticsIds.goalsViewButton);
+      await tapId(tester, '${SemanticsIds.goalsViewItem}.$view');
+      final across = view == 'ring';
+      await tester.drag(
+        byId(across ? SemanticsIds.goalsRing : SemanticsIds.goalsWheel),
+        across ? const Offset(200, 0) : const Offset(0, 55),
+      );
+      await tester.pumpAndSettle();
+      expect(isSelected(tester, _band('g1')), isFalse);
+
+      await tapId(tester, SemanticsIds.budgetsNewTargetButton);
+      expect(byId(SemanticsIds.targetNameInput), findsOneWidget);
+    });
+  }
 }
