@@ -56,6 +56,34 @@
     "budgeted": true
   },
   {
+    "code": "danamon",
+    "name": "Danamon",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "ocbc",
+    "name": "OCBC",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "mega",
+    "name": "Bank Mega",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
+    "code": "sinarmas",
+    "name": "Bank Sinarmas",
+    "type": "BANK",
+    "currency": "IDR",
+    "budgeted": true
+  },
+  {
     "code": "seabank",
     "name": "SeaBank",
     "type": "BANK",
