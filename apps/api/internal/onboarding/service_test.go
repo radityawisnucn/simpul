@@ -235,6 +235,15 @@ func TestSample_SeedsThroughTheLedger(t *testing.T) {
 	if n := count(t, pool, `SELECT count(*) FROM envelopes WHERE user_id = $1 AND kind = 'SAVINGS' AND target_minor IS NOT NULL`, uid); n != 2 {
 		t.Errorf("savings targets = %d, want 2", n)
 	}
+	// Two groups of two, so the app has something to group.
+	for class, want := range map[string]int{"CRYPTO": 2, "STOCK": 2} {
+		if n := count(t, pool, `SELECT count(*) FROM assets WHERE user_id = $1 AND asset_class = $2`, uid, class); n != want {
+			t.Errorf("%s assets = %d, want %d", class, n, want)
+		}
+	}
+	if n := count(t, pool, `SELECT count(*) FROM assets WHERE user_id = $1 AND symbol = 'AAPL' AND quote_currency = 'USD'`, uid); n != 1 {
+		t.Errorf("no Apple share in dollars")
+	}
 	if broken, err := ledger.Reconcile(context.Background(), pool); err != nil || len(broken) > 0 {
 		t.Errorf("reconcile: %v %v", broken, err)
 	}

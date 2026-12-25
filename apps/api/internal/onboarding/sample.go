@@ -13,13 +13,14 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
+	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
 )
 
 // ErrNotDemo is a registered user asking for the sample data, which only a demo user gets (FR-ONB-14).
 var ErrNotDemo = errors.New("sample data is for demo users")
 
 // Sample sets up a demo user with the sample data and marks them onboarded (FR-ONB-14): the same setup
-// as Complete, then one income and four expenses, all through the ledger in the transaction idempotency.Run
+// as Complete, then one income and four expenses, all through the ledger, and four investments, in the transaction idempotency.Run
 // opens, so a failure leaves nothing behind and a retry with the same key answers the stored result.
 func (s *Service) Sample(ctx context.Context, userID uuid.UUID, key idempotency.Key) (Result, error) {
 	if key.ID == uuid.Nil {
@@ -48,6 +49,11 @@ func (s *Service) Sample(ctx context.Context, userID uuid.UUID, key idempotency.
 		}
 		if err := sampleJournals(ctx, q, userID, res, now); err != nil {
 			return Result{}, err
+		}
+		for _, a := range sampleAssets() {
+			if _, err := wealth.CreateTx(ctx, q, userID, a); err != nil {
+				return Result{}, fmt.Errorf("sample asset %q: %w", a.Name, err)
+			}
 		}
 		return res, nil
 	})
@@ -115,6 +121,21 @@ func sampleInput(u store.User, now time.Time) Input {
 			{AccountRef: "bca", EnvelopeRef: "hiburan", AmountMinor: 400_000},
 			{AccountRef: "bca", EnvelopeRef: "internet", AmountMinor: 395_000},
 		},
+	}
+}
+
+// sampleAssets are two coins and two shares. The prices are made up: the app takes prices from the user.
+func sampleAssets() []wealth.CreateInput {
+	asset := func(class, name, symbol, quantity, avg, price, quote string) wealth.CreateInput {
+		return wealth.CreateInput{
+			Class: class, Name: name, Symbol: &symbol, Quantity: quantity, AvgBuyPrice: &avg, CurrentPrice: price, QuoteCurrency: quote,
+		}
+	}
+	return []wealth.CreateInput{
+		asset("CRYPTO", "Bitcoin", "BTC", "0.01", "1500000000", "1620000000", "IDR"),
+		asset("CRYPTO", "Solana", "SOL", "2", "2600000", "2450000", "IDR"),
+		asset("STOCK", "Bank Central Asia", "BBCA", "500", "9400", "9700", "IDR"),
+		asset("STOCK", "Apple", "AAPL", "3", "215", "245.5", "USD"),
 	}
 }
 

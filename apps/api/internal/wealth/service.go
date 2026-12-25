@@ -260,6 +260,24 @@ func pgDate(t *time.Time) pgtype.Date {
 
 // Create adds an asset (FR-WLT-01). The user row lock serialises the BR-41 limit check across concurrent creates.
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Asset, error) {
+	var out Asset
+	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		var err error
+		out, err = CreateTx(ctx, q, userID, in)
+		return err
+	})
+	if err != nil {
+		var ve *auth.ValidationError
+		if errors.As(err, &ve) {
+			return Asset{}, err
+		}
+		return Asset{}, fmt.Errorf("wealth: create: %w", err)
+	}
+	return out, nil
+}
+
+// CreateTx is Create inside the caller's transaction, e.g. the demo's sample data.
+func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput) (Asset, error) {
 	c, err := fields{
 		class: in.Class, quote: in.QuoteCurrency, name: in.Name, quantity: in.Quantity, price: in.CurrentPrice,
 		symbol: in.Symbol, avg: in.AvgBuyPrice, rate: in.InterestRatePct, note: in.Note, maturity: in.MaturityDate,
@@ -267,42 +285,34 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	if err != nil {
 		return Asset{}, err
 	}
-	var out Asset
-	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
-			return fmt.Errorf("lock user: %w", err)
-		}
-		user, err := q.GetUserByID(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("get user: %w", err)
-		}
-		limit := int64(LimitUser)
-		if user.IsDemo {
-			limit = LimitDemo
-		}
-		n, err := q.CountActiveAssets(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("count: %w", err)
-		}
-		if n >= limit {
-			return ErrLimitReached
-		}
-		f := c.f
-		row, err := q.InsertAsset(ctx, store.InsertAssetParams{
-			UserID: userID, AssetClass: f.class, Name: f.name, Symbol: f.symbol, Quantity: f.quantity,
-			AvgBuyPrice: f.avg, CurrentPrice: f.price, QuoteCurrency: f.quote, MaturityDate: pgDate(f.maturity),
-			InterestRatePct: f.rate, Note: f.note,
-		})
-		if err != nil {
-			return err
-		}
-		out, err = toAsset(store.ListAssetsRow(row))
-		return err
+	if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
+		return Asset{}, fmt.Errorf("lock user: %w", err)
+	}
+	user, err := q.GetUserByID(ctx, userID)
+	if err != nil {
+		return Asset{}, fmt.Errorf("get user: %w", err)
+	}
+	limit := int64(LimitUser)
+	if user.IsDemo {
+		limit = LimitDemo
+	}
+	n, err := q.CountActiveAssets(ctx, userID)
+	if err != nil {
+		return Asset{}, fmt.Errorf("count: %w", err)
+	}
+	if n >= limit {
+		return Asset{}, ErrLimitReached
+	}
+	f := c.f
+	row, err := q.InsertAsset(ctx, store.InsertAssetParams{
+		UserID: userID, AssetClass: f.class, Name: f.name, Symbol: f.symbol, Quantity: f.quantity,
+		AvgBuyPrice: f.avg, CurrentPrice: f.price, QuoteCurrency: f.quote, MaturityDate: pgDate(f.maturity),
+		InterestRatePct: f.rate, Note: f.note,
 	})
 	if err != nil {
-		return Asset{}, fmt.Errorf("wealth: create: %w", err)
+		return Asset{}, err
 	}
-	return out, nil
+	return toAsset(store.ListAssetsRow(row))
 }
 
 // Update patches an asset under optimistic locking (spec 9.3). The patch is merged over the locked row and the
