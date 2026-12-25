@@ -165,7 +165,7 @@ class HomeChip extends StatelessWidget {
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelMedium!.copyWith(
-            color: dark ? WarnaDark.onChip : Warna.onChip,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ),

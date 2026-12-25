@@ -67,10 +67,7 @@ class SimpulNavBar extends StatelessWidget {
                           child: Center(
                             child: CustomPaint(
                               size: const Size.square(24),
-                              painter: _IconPainter(
-                                items[i],
-                                i == addIndex ? active : icon,
-                              ),
+                              painter: _IconPainter(items[i], icon),
                             ),
                           ),
                         ),

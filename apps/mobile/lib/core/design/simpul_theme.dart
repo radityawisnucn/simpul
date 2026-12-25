@@ -27,7 +27,7 @@ ThemeData simpulTheme(Brightness brightness) {
     outline: dark ? WarnaDark.outline : Warna.outline,
     outlineVariant: dark ? WarnaDark.line : Warna.line,
     // The action on a snackbar, which is light in dark mode and dark in light.
-    inversePrimary: dark ? Warna.primary : WarnaDark.onPrimaryContainer,
+    inversePrimary: dark ? Palet.tinta : Palet.putih,
   );
 
   // Sizes and line heights sit on a 4 px grid (ADR-0020 addendum).
@@ -85,6 +85,7 @@ ThemeData simpulTheme(Brightness brightness) {
         minimumSize: buttonSize,
         shape: buttonShape,
         textStyle: text.labelLarge,
+        foregroundColor: colors.onSurface,
         side: BorderSide(color: colors.outlineVariant),
       ),
     ),
@@ -92,13 +93,14 @@ ThemeData simpulTheme(Brightness brightness) {
       style: TextButton.styleFrom(
         minimumSize: const Size(44, 44),
         textStyle: text.labelLarge,
-        // Dark primary is 3.7:1 as text; the lighter tint passes AA.
-        foregroundColor: dark ? Palet.amethyst300 : colors.primary,
+        // Amethyst is a fill, never a text colour (ADR-0028).
+        foregroundColor: colors.onSurface,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surface,
+      floatingLabelStyle: TextStyle(color: colors.onSurface),
       // Flat at rest like the mockup; focus and errors must still be visible.
       border: field(BorderSide.none),
       enabledBorder: field(BorderSide.none),
@@ -108,3 +110,16 @@ ThemeData simpulTheme(Brightness brightness) {
     ),
   );
 }
+
+/// Before the app itself, from Welcome to the last setup step, the one button
+/// that goes on is a dark pill (ADR-0032).
+ThemeData introTheme(ThemeData theme) => theme.copyWith(
+  filledButtonTheme: FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      backgroundColor: theme.colorScheme.onSurface,
+      foregroundColor: theme.colorScheme.surface,
+      shape: const StadiumBorder(),
+      minimumSize: const Size.fromHeight(56),
+    ).merge(theme.filledButtonTheme.style),
+  ),
+);
