@@ -9,13 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get pickCardTitle => 'Choose the active card';
-
-  @override
-  String get pickCardHint =>
-      'Pick one wallet, or see the total assets of all wallets.';
-
-  @override
   String get appTitle => 'Simpul';
 
   @override

@@ -98,18 +98,6 @@ abstract class AppLocalizations {
     Locale('id'),
   ];
 
-  /// No description provided for @pickCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the active card'**
-  String get pickCardTitle;
-
-  /// No description provided for @pickCardHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick one wallet, or see the total assets of all wallets.'**
-  String get pickCardHint;
-
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

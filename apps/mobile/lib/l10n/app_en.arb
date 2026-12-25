@@ -1,6 +1,4 @@
 {
-  "pickCardTitle": "Choose the active card",
-  "pickCardHint": "Pick one wallet, or see the total assets of all wallets.",
   "@@locale": "en",
   "appTitle": "Simpul",
   "welcomeTryDemo": "Try without an account",

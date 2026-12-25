@@ -1,6 +1,4 @@
 {
-  "pickCardTitle": "Pilih kartu aktif",
-  "pickCardHint": "Pilih satu wallet, atau lihat total aset dari semua wallet.",
   "@@locale": "id",
   "appTitle": "Simpul",
   "welcomeTryDemo": "Coba tanpa akun",

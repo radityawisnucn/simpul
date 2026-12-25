@@ -9,13 +9,6 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
-  String get pickCardTitle => 'Pilih kartu aktif';
-
-  @override
-  String get pickCardHint =>
-      'Pilih satu wallet, atau lihat total aset dari semua wallet.';
-
-  @override
   String get appTitle => 'Simpul';
 
   @override

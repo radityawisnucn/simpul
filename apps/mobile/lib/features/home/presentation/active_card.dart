@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/select_field.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -12,7 +13,7 @@ import '../../wealth/domain/asset.dart' show WealthSummary;
 /// Card choice for all Wallets together.
 const totalCard = 'total';
 
-/// The sheet's "Manage wallets" answer.
+/// The menu's "Manage wallets" answer.
 const manageWallets = 'manage';
 
 /// The picked Wallet, else the first; null stands for total assets.
@@ -21,12 +22,15 @@ WalletView? _walletOf(MoneyView view, String? selected) => selected == totalCard
     : view.wallets.where((w) => w.id == selected).firstOrNull ??
           view.wallets.firstOrNull;
 
+/// The active card. A tap drops the other Wallets down under it; [menu] lets
+/// another control open the same list.
 class ActiveCard extends StatelessWidget {
   const ActiveCard({
     super.key,
     required this.view,
     required this.selected,
-    required this.onTap,
+    required this.onPick,
+    required this.menu,
     this.converted,
   });
 
@@ -35,29 +39,86 @@ class ActiveCard extends StatelessWidget {
 
   /// The total in the currency picked on the toggle; a Wallet keeps its own.
   final WealthSummary? converted;
-  final VoidCallback onTap;
+
+  /// Gets a Wallet id, [totalCard] or [manageWallets].
+  final ValueChanged<String> onPick;
+  final GlobalKey<PopupMenuButtonState<String>> menu;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    identifier: SemanticsIds.homeActiveCardButton,
-    button: true,
-    child: Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: _CardRow(
-            view: view,
-            wallet: _walletOf(view, selected),
-            converted: converted,
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final current = _walletOf(view, selected)?.id ?? totalCard;
+
+    PopupMenuItem<String> option(String id, WalletView? wallet) =>
+        PopupMenuItem(
+          value: id,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Semantics(
+            identifier: '${SemanticsIds.homeCardOptionItem}.$id',
+            inMutuallyExclusiveGroup: true,
+            checked: id == current,
+            child: _CardRow(
+              view: view,
+              wallet: wallet,
+              converted: converted,
+              trailing: SizedBox(
+                width: 20,
+                child: id == current
+                    ? Icon(Icons.check, size: 20, color: colors.onSurface)
+                    : null,
+              ),
+            ),
+          ),
+        );
+
+    return LayoutBuilder(
+      builder: (context, box) => Semantics(
+        identifier: SemanticsIds.homeActiveCardButton,
+        child: Material(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(18),
+          child: PopupMenuButton<String>(
+            key: menu,
+            tooltip: l10n.switchCard,
+            initialValue: current,
+            position: PopupMenuPosition.under,
+            offset: const Offset(0, 6),
+            color: colors.surface,
+            shape: menuShape,
+            borderRadius: BorderRadius.circular(18),
+            constraints: BoxConstraints(
+              minWidth: box.maxWidth,
+              maxWidth: box.maxWidth,
+              maxHeight: 400,
+            ),
+            onSelected: onPick,
+            itemBuilder: (context) => [
+              option(totalCard, null),
+              for (final w in view.wallets) option(w.id, w),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: manageWallets,
+                child: Semantics(
+                  identifier: SemanticsIds.homeManageWalletsButton,
+                  child: Text(l10n.manageWallets),
+                ),
+              ),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: _CardRow(
+                view: view,
+                wallet: _walletOf(view, selected),
+                converted: converted,
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Swatch, names and balance of a Wallet, or of all of them.
@@ -158,90 +219,4 @@ class _Swatch extends StatelessWidget {
       ),
     );
   }
-}
-
-/// S86: resolves to a Wallet id, [totalCard], [manageWallets] or null.
-Future<String?> showCardSheet(
-  BuildContext context,
-  MoneyView view,
-  String? selected, {
-  WealthSummary? converted,
-}) {
-  final l10n = AppLocalizations.of(context);
-  final theme = Theme.of(context);
-  final colors = theme.colorScheme;
-  final current = _walletOf(view, selected)?.id ?? totalCard;
-
-  return showModalBottomSheet<String>(
-    context: context,
-    // Above the tab bar.
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: theme.scaffoldBackgroundColor,
-    builder: (context) {
-      Widget option(String id, WalletView? wallet) => Semantics(
-        identifier: '${SemanticsIds.homeCardOptionItem}.$id',
-        inMutuallyExclusiveGroup: true,
-        checked: id == current,
-        child: Material(
-          color: id == current ? colors.primaryContainer : colors.surface,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            onTap: () => Navigator.pop(context, id),
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: _CardRow(
-                view: view,
-                wallet: wallet,
-                converted: converted,
-                trailing: Icon(
-                  id == current
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  color: id == current ? colors.primary : colors.outline,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.pickCardTitle,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge,
-              ),
-            ),
-            Text(
-              l10n.pickCardHint,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall!.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            option(totalCard, null),
-            for (final w in view.wallets) option(w.id, w),
-            Semantics(
-              identifier: SemanticsIds.homeManageWalletsButton,
-              child: TextButton(
-                onPressed: () => Navigator.pop(context, manageWallets),
-                child: Text(l10n.manageWallets),
-              ),
-            ),
-          ],
-        ),
-      );
-    },
-  );
 }

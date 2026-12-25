@@ -33,17 +33,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// A Wallet id or [totalCard]; null until the user picks one.
   String? _card;
 
-  Future<void> _pickCard(MoneyView view) async {
-    final picked = await showCardSheet(
-      context,
-      view,
-      _card,
-      converted: ref.read(convertedTotalProvider),
-    );
-    if (!mounted || picked == null) return;
-    if (picked == manageWallets) return context.go('/wallet');
-    setState(() => _card = picked);
-  }
+  final _menu = GlobalKey<PopupMenuButtonState<String>>();
+
+  void _pickCard(String picked) => picked == manageWallets
+      ? context.go('/wallet')
+      : setState(() => _card = picked);
 
   @override
   Widget build(BuildContext context) {
@@ -74,9 +68,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       view: view,
                       selected: _card,
                       converted: ref.watch(convertedTotalProvider),
-                      onTap: () => _pickCard(view),
+                      menu: _menu,
+                      onPick: _pickCard,
                     ),
-                    onSwitch: () => _pickCard(view),
+                    onSwitch: () => _menu.currentState?.showButtonMenu(),
                   ),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
