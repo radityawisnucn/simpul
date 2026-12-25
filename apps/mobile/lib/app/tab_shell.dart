@@ -51,9 +51,10 @@ class TabShell extends ConsumerWidget {
         id: SemanticsIds.navActivityTab,
         label: l10n.navActivity,
         icon:
-            'M1.5 3.5L14 3.5 M10.5 0L14 3.5L10.5 7 M12.5 13.5L0 13.5 '
-            'M3.5 10L0 13.5L3.5 17',
-        at: const Offset(5, 3.5),
+            // A list, not two arrows: those mean a transfer.
+            'M0 1.5L1 1.5 M5 1.5L16 1.5 M0 7.5L1 7.5 M5 7.5L16 7.5 '
+            'M0 13.5L1 13.5 M5 13.5L12 13.5',
+        at: const Offset(4, 5),
       ),
       (
         id: SemanticsIds.navGoalsTab,
