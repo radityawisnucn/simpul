@@ -88,7 +88,10 @@ class TabShell extends ConsumerWidget {
                     builder: (context) => MediaQuery.removePadding(
                       context: context,
                       removeTop: stale,
-                      child: shell,
+                      child: _TabMotion(
+                        index: shell.currentIndex,
+                        child: shell,
+                      ),
                     ),
                   ),
                 ),
@@ -105,7 +108,7 @@ class TabShell extends ConsumerWidget {
       extendBody: true,
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           child: SimpulNavBar(
             items: items,
             selected: selected,
@@ -125,6 +128,59 @@ class TabShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The tab picked comes in from its side of the bar.
+class _TabMotion extends StatefulWidget {
+  const _TabMotion({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_TabMotion> createState() => _TabMotionState();
+}
+
+class _TabMotionState extends State<_TabMotion>
+    with SingleTickerProviderStateMixin {
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+  late final _in = CurvedAnimation(parent: _clock, curve: Curves.easeOutCubic);
+  var _side = 1.0;
+
+  @override
+  void didUpdateWidget(_TabMotion old) {
+    super.didUpdateWidget(old);
+    if (old.index == widget.index || MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    _side = widget.index > old.index ? 1 : -1;
+    _clock.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    // Never fully gone: a screen reader would lose the page for a moment.
+    opacity: _in.drive(Tween(begin: 0.2, end: 1)),
+    child: AnimatedBuilder(
+      animation: _in,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(48 * _side * (1 - _in.value), 0),
+        child: child,
+      ),
+      child: RepaintBoundary(child: widget.child),
+    ),
+  );
 }
 
 Future<void> _add(BuildContext context, WidgetRef ref) async {

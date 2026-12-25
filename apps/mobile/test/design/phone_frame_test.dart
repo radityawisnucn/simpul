@@ -54,4 +54,34 @@ void main() {
     await tester.pump();
     expect(find.text('seen 430'), findsOneWidget);
   });
+
+  testWidgets('an unreported home indicator gets room, a reported one or an '
+      'open keyboard is left alone', (tester) async {
+    Future<double> bottom({double padding = 0, double keyboard = 0}) async {
+      late double seen;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: const Size(390, 844),
+            padding: EdgeInsets.only(bottom: padding),
+            viewInsets: EdgeInsets.only(bottom: keyboard),
+          ),
+          child: PhoneFrame(
+            bottomInset: 24,
+            child: Builder(
+              builder: (context) {
+                seen = MediaQuery.paddingOf(context).bottom;
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      return seen;
+    }
+
+    expect(await bottom(), 24);
+    expect(await bottom(padding: 34), 34);
+    expect(await bottom(keyboard: 300), 0);
+  });
 }

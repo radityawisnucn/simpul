@@ -7,7 +7,7 @@ import 'tokens.dart';
 typedef NavItem = ({String id, String label, String icon, Offset at});
 
 /// The mockup's dark bead bar: five icons, Add in the middle (ADR-0019).
-/// Drawn at 328 x 60 and scaled down on narrow screens.
+/// Drawn at 328 x 60 and scaled to the width it gets.
 class SimpulNavBar extends StatelessWidget {
   const SimpulNavBar({
     super.key,
@@ -35,7 +35,7 @@ class SimpulNavBar extends StatelessWidget {
     final icon = dark ? WarnaDark.navIcon : Warna.navIcon;
     final active = dark ? WarnaDark.navActive : Warna.navActive;
     return FittedBox(
-      fit: BoxFit.scaleDown,
+      fit: BoxFit.fitWidth,
       child: SizedBox.fromSize(
         size: size,
         child: CustomPaint(
@@ -45,6 +45,23 @@ class SimpulNavBar extends StatelessWidget {
             type: MaterialType.transparency,
             child: Stack(
               children: [
+                // The bead slides to the tab that was picked (ADR-0034).
+                AnimatedPositioned(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 340),
+                  curve: Curves.easeOutCubic,
+                  left: _centres[selected] - 24,
+                  top: 6,
+                  width: 48,
+                  height: 48,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: active,
+                    ),
+                  ),
+                ),
                 for (var i = 0; i < items.length; i++)
                   Positioned(
                     left: _centres[i] - 24,
@@ -57,13 +74,12 @@ class SimpulNavBar extends StatelessWidget {
                       child: InkResponse(
                         onTap: () => onTap(i),
                         radius: 30,
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: i == selected ? active : null,
-                          ),
+                        // The bead answers a press; focus still shows.
+                        splashFactory: NoSplash.splashFactory,
+                        highlightColor: Colors.transparent,
+                        hoverColor: Colors.transparent,
+                        child: SizedBox.square(
+                          dimension: 48,
                           child: Center(
                             child: CustomPaint(
                               size: const Size.square(24),

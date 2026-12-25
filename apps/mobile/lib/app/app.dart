@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/design/phone_frame.dart';
 import '../core/design/simpul_theme.dart';
+import '../core/platform_capabilities.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../features/tour/presentation/tour_overlay.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -30,8 +31,12 @@ class SimpulApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) =>
-          PhoneFrame(child: TourOverlay(child: child!)),
+      builder: (context, child) => PhoneFrame(
+        bottomInset: ref
+            .watch(platformCapabilitiesProvider)
+            .unreportedBottomInset,
+        child: TourOverlay(child: child!),
+      ),
     );
   }
 }
