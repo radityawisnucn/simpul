@@ -4796,12 +4796,6 @@ abstract class AppLocalizations {
   /// **'Use this date'**
   String get targetDateSave;
 
-  /// No description provided for @walletGroupTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'Total {name}'**
-  String walletGroupTotal(Object name);
-
   /// No description provided for @walletGroupAdd.
   ///
   /// In en, this message translates to:
@@ -4921,6 +4915,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done speaking'**
   String get voiceStop;
+
+  /// No description provided for @walletGroupMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank & e-wallet'**
+  String get walletGroupMoney;
+
+  /// No description provided for @walletGroupCards.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card} other{{count} cards}}'**
+  String walletGroupCards(int count);
+
+  /// No description provided for @walletSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort cards'**
+  String get walletSort;
+
+  /// No description provided for @walletSortOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'My order'**
+  String get walletSortOwn;
+
+  /// No description provided for @walletSortValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest value'**
+  String get walletSortValue;
+
+  /// No description provided for @walletSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name A–Z'**
+  String get walletSortName;
+
+  /// No description provided for @walletFilterNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No cards of this kind.'**
+  String get walletFilterNone;
 }
 
 class _AppLocalizationsDelegate

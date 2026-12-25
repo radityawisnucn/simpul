@@ -115,6 +115,10 @@ abstract final class SemanticsIds {
   static const targetAccountButton = 'target.account.button';
   static const targetDateSaveButton = 'target.dateSave.button';
   static const targetDateCloseButton = 'target.dateClose.button';
+  static const walletMoneyGroupButton = 'wallet.moneyGroup.button';
+  static const walletFilterItem = 'wallet.filter.item';
+  static const walletSortButton = 'wallet.sort.button';
+  static const walletSortItem = 'wallet.sort.item';
   static const walletClassItem = 'wallet.assetClass.item';
   static const walletClassAddButton = 'wallet.assetClassAdd.button';
   static const walletClassOpenButton = 'wallet.assetClassOpen.button';

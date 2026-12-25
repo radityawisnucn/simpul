@@ -825,7 +825,6 @@
   "goalEdit": "Ubah",
   "targetSetAside": "Sisihkan sekarang (opsional)",
   "targetDateSave": "Pakai tanggal ini",
-  "walletGroupTotal": "Total {name}",
   "walletGroupAdd": "Tambah",
   "walletGroupOpen": "Rincian",
   "walletGroupMore": "+{count} lagi",
@@ -847,5 +846,13 @@
   "cardSkinChange": "Ganti skin kartu",
   "keepDemoLimit": "Tanpa akun, paling banyak {accounts} wallet dan pocket serta {budgets} budget. Buat akun atau kurangi dulu.",
   "@keepDemoLimit": {"placeholders": {"accounts": {"type": "int"}, "budgets": {"type": "int"}}},
-  "voiceStop": "Selesai bicara"
+  "voiceStop": "Selesai bicara",
+  "walletGroupMoney": "Bank & e-wallet",
+  "walletGroupCards": "{count} kartu",
+  "walletSort": "Urutkan kartu",
+  "walletSortOwn": "Urutanku",
+  "walletSortValue": "Nilai terbesar",
+  "walletSortName": "Nama A–Z",
+  "walletFilterNone": "Tidak ada kartu jenis ini.",
+  "@walletGroupCards": {"placeholders": {"count": {"type": "int"}}}
 }

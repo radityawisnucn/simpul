@@ -2780,11 +2780,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetDateSave => 'Use this date';
 
   @override
-  String walletGroupTotal(Object name) {
-    return 'Total $name';
-  }
-
-  @override
   String get walletGroupAdd => 'Add';
 
   @override
@@ -2851,4 +2846,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceStop => 'Done speaking';
+
+  @override
+  String get walletGroupMoney => 'Bank & e-wallet';
+
+  @override
+  String walletGroupCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards',
+      one: '1 card',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get walletSort => 'Sort cards';
+
+  @override
+  String get walletSortOwn => 'My order';
+
+  @override
+  String get walletSortValue => 'Highest value';
+
+  @override
+  String get walletSortName => 'Name A–Z';
+
+  @override
+  String get walletFilterNone => 'No cards of this kind.';
 }

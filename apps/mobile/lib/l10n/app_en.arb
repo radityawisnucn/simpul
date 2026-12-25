@@ -891,7 +891,6 @@
   "goalEdit": "Edit",
   "targetSetAside": "Set aside now (optional)",
   "targetDateSave": "Use this date",
-  "walletGroupTotal": "Total {name}",
   "walletGroupAdd": "Add",
   "walletGroupOpen": "Details",
   "walletGroupMore": "+{count} more",
@@ -913,5 +912,13 @@
   "cardSkinChange": "Change card skin",
   "keepDemoLimit": "Without an account you can keep up to {accounts} wallets and pockets and {budgets} budgets. Create an account or remove some first.",
   "@keepDemoLimit": {"placeholders": {"accounts": {"type": "int"}, "budgets": {"type": "int"}}},
-  "voiceStop": "Done speaking"
+  "voiceStop": "Done speaking",
+  "walletGroupMoney": "Bank & e-wallet",
+  "walletGroupCards": "{count, plural, =1{1 card} other{{count} cards}}",
+  "walletSort": "Sort cards",
+  "walletSortOwn": "My order",
+  "walletSortValue": "Highest value",
+  "walletSortName": "Name A–Z",
+  "walletFilterNone": "No cards of this kind.",
+  "@walletGroupCards": {"placeholders": {"count": {"type": "int"}}}
 }

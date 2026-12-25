@@ -2700,11 +2700,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get targetDateSave => 'Pakai tanggal ini';
 
   @override
-  String walletGroupTotal(Object name) {
-    return 'Total $name';
-  }
-
-  @override
   String get walletGroupAdd => 'Tambah';
 
   @override
@@ -2771,4 +2766,27 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get voiceStop => 'Selesai bicara';
+
+  @override
+  String get walletGroupMoney => 'Bank & e-wallet';
+
+  @override
+  String walletGroupCards(int count) {
+    return '$count kartu';
+  }
+
+  @override
+  String get walletSort => 'Urutkan kartu';
+
+  @override
+  String get walletSortOwn => 'Urutanku';
+
+  @override
+  String get walletSortValue => 'Nilai terbesar';
+
+  @override
+  String get walletSortName => 'Nama A–Z';
+
+  @override
+  String get walletFilterNone => 'Tidak ada kartu jenis ini.';
 }

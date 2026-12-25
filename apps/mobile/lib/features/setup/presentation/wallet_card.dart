@@ -72,7 +72,13 @@ class WalletCard extends ConsumerWidget {
       child: Align(
         alignment: Alignment.topLeft,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(art ? 44 : 16, 16, 16, 0),
+          padding: EdgeInsets.fromLTRB(
+            art ? 44 : 16,
+            16,
+            // Clear of the balance.
+            balance == null ? 16 : 140,
+            0,
+          ),
           child: Text(
             title,
             maxLines: 1,
@@ -380,7 +386,7 @@ class WalletStack extends StatelessWidget {
   Widget _face(StackedWallet card, double? peek) => WalletCard(
     skin: card.skin,
     title: card.title,
-    balance: card.balance,
+    balance: card.balance.isEmpty ? null : card.balance,
     design: card.design,
     color: card.color,
     peek: peek,
@@ -389,7 +395,11 @@ class WalletStack extends StatelessWidget {
   Widget _button(StackedWallet card, Widget face) => Semantics(
     identifier: card.id,
     button: true,
-    label: '${card.title}, ${card.name}, ${card.balance}',
+    label: [
+      card.title,
+      if (card.name != card.title) card.name,
+      if (card.balance.isNotEmpty) card.balance,
+    ].join(', '),
     container: true,
     onTap: card.onTap,
     child: Stack(
