@@ -193,7 +193,7 @@ void main() {
     final speech = FakeSpeech(waits: true);
     await signedIn(tester, view: _view, speech: speech);
     await tapId(tester, SemanticsIds.navAddButton);
-    // The mic spins while it listens, so nothing settles.
+    // The dots rain while it listens, so nothing settles.
     await tester.tap(byId(SemanticsIds.addMenuVoiceItem));
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -203,5 +203,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(speech.stops, 1);
+  });
+
+  testWidgets('the words show as they are heard; stop puts them in the field', (
+    tester,
+  ) async {
+    final speech = FakeSpeech(waits: true, line: 'kopi 25 ribu');
+    await signedIn(tester, view: _view, speech: speech);
+    await tapId(tester, SemanticsIds.navAddButton);
+    // The dots rain while it listens, so nothing settles.
+    Future<void> frames() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await tester.tap(byId(SemanticsIds.addMenuVoiceItem));
+    await frames();
+    expect(
+      textIn(SemanticsIds.quickVoiceStateText, 'Mendengarkan'),
+      findsOneWidget,
+    );
+    speech.say!('kopi dua');
+    await frames();
+    expect(find.text('kopi'), findsOneWidget);
+    expect(find.text('dua'), findsOneWidget);
+    expect(byId(SemanticsIds.addQuickInput), findsNothing);
+
+    await tester.tap(byId(SemanticsIds.quickMicButton));
+    await tester.pumpAndSettle();
+    expect(speech.stops, 0);
+    expect(find.text('kopi 25 ribu'), findsOneWidget);
+    await tapId(tester, SemanticsIds.addQuickFillButton);
+    expect(textIn(SemanticsIds.addAmountText, 'Rp 25.000'), findsOneWidget);
   });
 }

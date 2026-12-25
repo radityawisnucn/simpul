@@ -7,6 +7,7 @@ import '../core/semantics_ids.dart';
 import '../core/speech.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../features/record/presentation/quick_sheet.dart';
+import '../features/record/presentation/voice_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'add_menu.dart';
 
@@ -193,13 +194,19 @@ Future<void> _add(BuildContext context, WidgetRef ref) async {
       context.push('/add');
     case AddChoice.asset:
       context.push('/wallet/assets/new');
-    case AddChoice.quick || AddChoice.voice:
-      final line = await showQuickSheet(
-        context,
-        voice: choice == AddChoice.voice,
-      );
-      if (line != null && context.mounted) context.push('/add', extra: line);
+    case AddChoice.quick:
+      await _addLine(context, showQuickSheet);
+    case AddChoice.voice:
+      await _addLine(context, showVoiceSheet);
   }
+}
+
+Future<void> _addLine(
+  BuildContext context,
+  Future<String?> Function(BuildContext) ask,
+) async {
+  final line = await ask(context);
+  if (line != null && context.mounted) context.push('/add', extra: line);
 }
 
 /// The first load failed: nothing to show yet.
