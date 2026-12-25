@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'streak_provider.dart';
@@ -17,7 +16,7 @@ class StreakChip extends ConsumerWidget {
     final streak = ref.watch(streakProvider(currentMonth())).value;
     if (streak == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    const ink = Palet.putih;
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
       identifier: SemanticsIds.homeStreakButton,
@@ -27,8 +26,8 @@ class StreakChip extends ConsumerWidget {
       onTap: () => context.push('/streak'),
       child: TextButton.icon(
         style: TextButton.styleFrom(
-          foregroundColor: ink,
-          backgroundColor: ink.withValues(alpha: 0.16),
+          foregroundColor: colors.onSurface,
+          backgroundColor: colors.surface,
           minimumSize: const Size(44, 44),
           padding: const EdgeInsets.symmetric(horizontal: 12),
         ),
@@ -37,6 +36,7 @@ class StreakChip extends ConsumerWidget {
               ? Icons.local_fire_department
               : Icons.local_fire_department_outlined,
           size: 20,
+          color: streak.recordedToday ? colors.primary : null,
         ),
         label: Text('${streak.current}', textScaler: TextScaler.noScaling),
         onPressed: () => context.push('/streak'),

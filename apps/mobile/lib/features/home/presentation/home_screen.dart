@@ -159,9 +159,9 @@ class _Hero extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final dark = theme.brightness == Brightness.dark;
-    final ink = dark ? WarnaDark.onHero : Warna.onHero;
-    final sub = dark ? WarnaDark.onHeroSub : Warna.onHeroSub;
-    final from = dark ? WarnaDark.heroFrom : Warna.heroFrom;
+    final colors = theme.colorScheme;
+    final ink = colors.onSurface;
+    final sub = colors.onSurfaceVariant;
     String money(int minor) =>
         formatMoney(minor, view.currency, l10n.localeName);
     final free = view.freeFundsMinor;
@@ -169,7 +169,7 @@ class _Hero extends StatelessWidget {
     final small = text.bodySmall!.copyWith(color: sub);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
         child: DecoratedBox(
@@ -177,11 +177,15 @@ class _Hero extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [from, dark ? WarnaDark.heroTo : Warna.heroTo],
+              // A tint that ends in the page: amethyst is an accent here.
+              colors: [
+                dark ? Palet.amethyst900 : Palet.amethyst100,
+                theme.scaffoldBackgroundColor,
+              ],
             ),
           ),
           child: CustomPaint(
-            painter: _Rings(ink.withValues(alpha: 0.09)),
+            painter: _Rings(colors.primary.withValues(alpha: 0.06)),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -201,13 +205,15 @@ class _Hero extends StatelessWidget {
                           tooltip: l10n.spacesTitle,
                           onPressed: () => showSpaceSheet(context),
                           style: IconButton.styleFrom(
-                            backgroundColor: ink,
+                            backgroundColor: colors.primary,
                             fixedSize: const Size.square(44),
                           ),
                           icon: Text(
                             name.characters.take(1).toString().toUpperCase(),
                             textScaler: TextScaler.noScaling,
-                            style: text.titleMedium!.copyWith(color: from),
+                            style: text.titleMedium!.copyWith(
+                              color: colors.onPrimary,
+                            ),
                           ),
                         ),
                       ),
@@ -245,7 +251,7 @@ class _Hero extends StatelessWidget {
                           onPressed: () => context.push('/overview'),
                           style: IconButton.styleFrom(
                             foregroundColor: ink,
-                            backgroundColor: ink.withValues(alpha: 0.16),
+                            backgroundColor: colors.surface,
                             fixedSize: const Size.square(44),
                           ),
                           icon: const Icon(Icons.dashboard_outlined, size: 20),
@@ -351,7 +357,7 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// The two rings of the mockup.
+/// The ring of the mockup.
 class _Rings extends CustomPainter {
   const _Rings(this.color);
 
@@ -368,7 +374,6 @@ class _Rings extends CustomPainter {
         ..strokeWidth = diameter * 0.1,
     );
     ring(Offset(size.width - 32, 27), 267);
-    ring(Offset(size.width - 8, size.height - 31), 155);
   }
 
   @override

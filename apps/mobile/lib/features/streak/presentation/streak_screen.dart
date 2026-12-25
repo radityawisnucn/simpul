@@ -56,8 +56,8 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
     final dark = theme.brightness == Brightness.dark;
     final async = ref.watch(streakProvider(_now));
     final streak = async.value;
-    final from = dark ? WarnaDark.heroFrom : Warna.heroFrom;
-    final to = dark ? WarnaDark.heroTo : Warna.heroTo;
+    final from = dark ? Palet.amethyst900 : Palet.amethyst800;
+    final to = dark ? Palet.amethyst950 : Palet.amethyst900;
 
     Widget reveal(double at, Widget child) => AnimatedBuilder(
       animation: _clock,

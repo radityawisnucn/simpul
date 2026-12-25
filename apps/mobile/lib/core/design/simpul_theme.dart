@@ -73,8 +73,12 @@ ThemeData simpulTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
     ),
+    // The main action is ink, not amethyst: that is the accent, kept for what
+    // is picked, how far something is, and focus (ADR-0033).
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: colors.onSurface,
+        foregroundColor: colors.surface,
         minimumSize: buttonSize,
         shape: buttonShape,
         textStyle: text.labelLarge,
@@ -112,12 +116,10 @@ ThemeData simpulTheme(Brightness brightness) {
 }
 
 /// Before the app itself, from Welcome to the last setup step, the one button
-/// that goes on is a dark pill (ADR-0032).
+/// that goes on is a tall pill (ADR-0032).
 ThemeData introTheme(ThemeData theme) => theme.copyWith(
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
-      backgroundColor: theme.colorScheme.onSurface,
-      foregroundColor: theme.colorScheme.surface,
       shape: const StadiumBorder(),
       minimumSize: const Size.fromHeight(56),
     ).merge(theme.filledButtonTheme.style),

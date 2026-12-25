@@ -5,7 +5,8 @@ import 'tokens.dart';
 /// Fills for coloured cards, in the order neighbours stay apart. White text
 /// passes AA on each, in both themes.
 const stackFills = [
-  Warna.tileAmethyst,
+  // Muted: a whole card in full amethyst would be the loudest thing on screen.
+  Palet.amethystTone50,
   Warna.tileLangit,
   Warna.tilePlum,
   Warna.tileBatu,

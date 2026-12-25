@@ -201,8 +201,8 @@ class SheetHeader extends StatelessWidget {
               tooltip: confirmLabel,
               style: IconButton.styleFrom(
                 fixedSize: const Size.square(44),
-                backgroundColor: colors.primary,
-                foregroundColor: colors.onPrimary,
+                backgroundColor: colors.onSurface,
+                foregroundColor: colors.surface,
                 disabledBackgroundColor: colors.surface,
                 disabledForegroundColor: colors.onSurfaceVariant,
               ),
