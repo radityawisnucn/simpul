@@ -26,6 +26,8 @@ ThemeData simpulTheme(Brightness brightness) {
     onSurfaceVariant: dark ? WarnaDark.textSub : Warna.textSub,
     outline: dark ? WarnaDark.outline : Warna.outline,
     outlineVariant: dark ? WarnaDark.line : Warna.line,
+    // The action on a snackbar, which is light in dark mode and dark in light.
+    inversePrimary: dark ? Warna.primary : WarnaDark.onPrimaryContainer,
   );
 
   // Sizes and line heights sit on a 4 px grid (ADR-0020 addendum).

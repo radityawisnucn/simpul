@@ -329,6 +329,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     messenger.showSnackBar(
                       SnackBar(
                         content: Text(saved),
+                        // With an action it would stay until tapped, over
+                        // the Save button of the next screen.
+                        persist: false,
                         action: allocate
                             ? SnackBarAction(
                                 label: l10n.allocateAction,
