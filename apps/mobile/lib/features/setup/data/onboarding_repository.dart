@@ -98,6 +98,7 @@ OnboardingComplete buildCompleteRequest(
               ..institutionCode = w.institutionCode
               ..institutionName = w.institutionName
               ..name = w.name
+              ..cardDesign = w.design
               ..currency = Currency.valueOf(w.currency)
               ..isBudgeted = draft.isBudgeted(w)
               // The Pockets take over the money of a Wallet that has them.

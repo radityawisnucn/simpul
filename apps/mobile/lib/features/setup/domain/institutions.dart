@@ -31,6 +31,10 @@ class Institution {
 const _bank = WalletType.bank;
 const _pay = WalletType.ewallet;
 
+/// One colour per kind where there is no art: cash is green (ADR-0034).
+const _invest = 0xFF0369A1;
+const _crypto = 0xFFB45309;
+
 const institutions = [
   Institution('bca', 'BCA', _bank, 0xFF0060AF),
   Institution('mandiri', 'Mandiri', _bank, 0xFF003D79),
@@ -55,20 +59,20 @@ const institutions = [
   Institution('dana', 'DANA', _pay, 0xFF118EEA, darkText: true),
   Institution('shopeepay', 'ShopeePay', _pay, 0xFFEE4D2D, darkText: true),
   Institution('linkaja', 'LinkAja', _pay, 0xFFE21A1A),
-  Institution('cash', 'Tunai', WalletType.cash, 0xFF475569),
+  Institution('cash', 'Tunai', WalletType.cash, 0xFF15803D),
   // Brokers and exchanges track money but take no budgets.
-  Institution('bibit', 'Bibit', _pay, 0xFF475569, budgeted: false),
-  Institution('stockbit', 'Stockbit', _pay, 0xFF475569, budgeted: false),
-  Institution('ajaib', 'Ajaib', _pay, 0xFF475569, budgeted: false),
-  Institution('pluang', 'Pluang', _pay, 0xFF475569, budgeted: false),
-  Institution('indodax', 'Indodax', _pay, 0xFF475569, budgeted: false),
-  Institution('pintu', 'Pintu', _pay, 0xFF475569, budgeted: false),
-  Institution('tokocrypto', 'Tokocrypto', _pay, 0xFF475569, budgeted: false),
+  Institution('bibit', 'Bibit', _pay, _invest, budgeted: false),
+  Institution('stockbit', 'Stockbit', _pay, _invest, budgeted: false),
+  Institution('ajaib', 'Ajaib', _pay, _invest, budgeted: false),
+  Institution('pluang', 'Pluang', _pay, _invest, budgeted: false),
+  Institution('indodax', 'Indodax', _pay, _crypto, budgeted: false),
+  Institution('pintu', 'Pintu', _pay, _crypto, budgeted: false),
+  Institution('tokocrypto', 'Tokocrypto', _pay, _crypto, budgeted: false),
   Institution(
     'bybit',
     'Bybit',
     _pay,
-    0xFF475569,
+    _crypto,
     currency: 'USD',
     budgeted: false,
   ),
@@ -76,7 +80,7 @@ const institutions = [
     'binance',
     'Binance',
     _pay,
-    0xFF475569,
+    _crypto,
     currency: 'USD',
     budgeted: false,
   ),

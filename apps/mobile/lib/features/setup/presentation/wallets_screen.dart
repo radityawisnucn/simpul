@@ -128,7 +128,7 @@ class WalletsScreen extends ConsumerWidget {
                       title: wallet.institutionName,
                       name: wallet.name,
                       balance: money(wallet.balanceMinor, wallet.currency),
-                      design: null,
+                      design: wallet.design,
                       color: null,
                       onTap: () => showWalletSheet(
                         context,
@@ -169,7 +169,7 @@ class _Quick extends StatelessWidget {
           button: true,
           child: Material(
             color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(32),
+            borderRadius: BorderRadius.circular(18),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,

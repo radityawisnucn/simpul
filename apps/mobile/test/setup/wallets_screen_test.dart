@@ -375,4 +375,43 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('the skin is picked while the wallet is added', (tester) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(isOnboarded: false),
+      art: const ['bca-paspor-gpn-blue', 'bca-kk-visa-black'],
+    );
+    await _tap(tester, SemanticsIds.setupNextButton);
+    await _tap(tester, '${SemanticsIds.setupWalletQuickItem}.bca');
+    await _tap(tester, SemanticsIds.setupWalletSkinButton);
+    await _tap(tester, '${SemanticsIds.cardEditDesignItem}.bca-kk-visa-black');
+    await _tap(tester, SemanticsIds.cardEditSaveButton);
+    await _save(tester);
+    expect(_draft(tester).wallets.single.design, 'bca-kk-visa-black');
+  });
+
+  testWidgets('a wallet without card art offers no skin', (tester) async {
+    await _open(tester);
+    await _tap(tester, '${SemanticsIds.setupWalletQuickItem}.cash');
+    expect(byId(SemanticsIds.setupWalletSkinButton), findsNothing);
+  });
+
+  testWidgets('only the switch splits a wallet, not its row', (tester) async {
+    await _open(tester);
+    _apply(tester, (d) => d.saveWallet(_wallet('w1', balance: 1000)));
+    await tester.pumpAndSettle();
+    await _tap(tester, SemanticsIds.setupNextButton);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(PocketsScreen)),
+    );
+    List<SetupPocket> pockets() =>
+        container.read(setupControllerProvider).wallets.single.pockets;
+
+    await tester.tap(find.text('BCA · Utama'));
+    await tester.pumpAndSettle();
+    expect(pockets(), isEmpty);
+    await _tap(tester, '${SemanticsIds.setupPocketSplitToggle}.w1');
+    expect(pockets(), hasLength(2));
+  });
 }

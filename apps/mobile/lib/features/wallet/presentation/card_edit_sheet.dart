@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../money_view/money_view.dart';
 import '../../setup/domain/institutions.dart';
-import '../../setup/domain/money.dart';
 import '../../setup/presentation/card_art.dart';
 import '../../setup/presentation/wallet_card.dart';
 
@@ -25,33 +23,62 @@ const _colors = [
   '#0A0B12',
 ];
 
-/// Resolves to the look picked for [wallet], or null when closed.
-Future<CardLook?> showCardEditSheet(BuildContext context, WalletView wallet) =>
-    showSimpulSheet<CardLook>(context, (_) => _CardEdit(wallet));
+/// Resolves to the look picked for a Wallet, or null when closed. [colors]
+/// offers colours for the plain card.
+Future<CardLook?> showCardEditSheet(
+  BuildContext context, {
+  required Institution skin,
+  required String title,
+  String? balance,
+  String? design,
+  String? color,
+  bool colors = false,
+}) => showSimpulSheet<CardLook>(
+  context,
+  (_) => _CardEdit(
+    skin: skin,
+    title: title,
+    balance: balance,
+    design: design,
+    color: color,
+    colors: colors,
+  ),
+);
 
 class _CardEdit extends ConsumerStatefulWidget {
-  const _CardEdit(this.wallet);
+  const _CardEdit({
+    required this.skin,
+    required this.title,
+    required this.balance,
+    required this.design,
+    required this.color,
+    required this.colors,
+  });
 
-  final WalletView wallet;
+  final Institution skin;
+  final String title;
+  final String? balance;
+  final String? design;
+  final String? color;
+  final bool colors;
 
   @override
   ConsumerState<_CardEdit> createState() => _CardEditState();
 }
 
 class _CardEditState extends ConsumerState<_CardEdit> {
-  late var _design = widget.wallet.design;
-  late var _color = widget.wallet.color;
+  late var _design = widget.design;
+  late var _color = widget.color;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final w = widget.wallet;
-    final skin = institutionFor(w.institutionCode);
+    final skin = widget.skin;
     final art = ref.watch(cardArtProvider).value ?? const <String>[];
     final shown = designFor(skin.code, _design, art);
     final all = designsOf(skin.code, art);
-    final changed = _design != w.design || _color != w.color;
+    final changed = _design != widget.design || _color != widget.color;
 
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 8),
@@ -89,7 +116,7 @@ class _CardEditState extends ConsumerState<_CardEdit> {
                 child: MediaQuery.withNoTextScaling(
                   child: WalletCard(
                     skin: skin,
-                    title: w.institutionName,
+                    title: widget.title,
                     design: design,
                     color: _color,
                   ),
@@ -129,7 +156,7 @@ class _CardEditState extends ConsumerState<_CardEdit> {
             : () => Navigator.pop<CardLook>(context, (
                 design: _design ?? '',
                 // Null keeps the colour; the brand's goes back to unset.
-                color: _color == w.color ? null : _color ?? unsetCardColor,
+                color: _color == widget.color ? null : _color ?? unsetCardColor,
               )),
       ),
       children: [
@@ -140,14 +167,14 @@ class _CardEditState extends ConsumerState<_CardEdit> {
             child: WalletCard(
               key: ValueKey((_design, _color)),
               skin: skin,
-              title: w.institutionName,
-              balance: formatMoney(w.balanceMinor, w.currency, l10n.localeName),
+              title: widget.title,
+              balance: widget.balance,
               design: _design,
               color: _color,
             ),
           ),
         ),
-        if (shown == null) ...[
+        if (shown == null && widget.colors) ...[
           const SizedBox(height: 16),
           Wrap(
             alignment: WrapAlignment.center,

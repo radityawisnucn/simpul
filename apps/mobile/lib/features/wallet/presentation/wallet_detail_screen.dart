@@ -53,7 +53,19 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
   }
 
   Future<void> _design(WalletView w) async {
-    final look = await showCardEditSheet(context, w);
+    final look = await showCardEditSheet(
+      context,
+      skin: institutionFor(w.institutionCode),
+      title: w.institutionName,
+      balance: formatMoney(
+        w.balanceMinor,
+        w.currency,
+        AppLocalizations.of(context).localeName,
+      ),
+      design: w.design,
+      color: w.color,
+      colors: true,
+    );
     if (look == null) return;
     await run(
       ('design', look),

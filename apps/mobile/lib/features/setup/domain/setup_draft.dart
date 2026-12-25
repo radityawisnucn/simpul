@@ -9,6 +9,10 @@ enum WalletType { bank, ewallet, cash }
 enum BudgetKind { limit, bill, saving }
 
 const maxAccounts = 40;
+
+/// What a session without an account may hold (BR-41).
+const demoMaxAccounts = 20;
+const demoMaxBudgets = 15;
 const maxNameLength = 40;
 
 /// The name of the server's Free Funds Budget: no other Budget may take it.
@@ -37,6 +41,7 @@ class SetupWallet {
     required this.budgeted,
     required this.balanceMinor,
     this.pockets = const [],
+    this.design,
   });
 
   final String id;
@@ -49,6 +54,9 @@ class SetupWallet {
   final int balanceMinor;
   final List<SetupPocket> pockets;
 
+  /// The card art picked; null is the bank's default.
+  final String? design;
+
   SetupWallet copyWith({bool? budgeted, List<SetupPocket>? pockets}) =>
       SetupWallet(
         id: id,
@@ -60,6 +68,7 @@ class SetupWallet {
         budgeted: budgeted ?? this.budgeted,
         balanceMinor: balanceMinor,
         pockets: pockets ?? this.pockets,
+        design: design,
       );
 }
 
@@ -183,6 +192,11 @@ class SetupDraft {
   /// Wallets and Pockets both count toward the account limit (BR-41).
   int get accountCount =>
       wallets.length + wallets.fold(0, (n, w) => n + w.pockets.length);
+
+  bool get fitsDemo =>
+      accountCount <= demoMaxAccounts &&
+      {for (final b in activeBudgets) b.name.toLowerCase()}.length <=
+          demoMaxBudgets;
 
   int totalMinor(String currency) => wallets
       .where((w) => w.currency == currency)

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/knot_art.dart';
+import '../../../core/design/svg_path.dart';
 import '../../../core/design/tokens.dart';
 import '../domain/institutions.dart';
 import 'card_art.dart';
@@ -60,17 +62,21 @@ class WalletCard extends ConsumerWidget {
 
     final plain = ColoredBox(
       color: fill,
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium!.copyWith(color: ink),
+      child: CustomPaint(
+        // Ours, never a stand-in for the bank's logo in an illustration.
+        painter: art && peek == null ? _KnotMark(ink) : null,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium!.copyWith(color: ink),
+            ),
           ),
         ),
       ),
@@ -122,6 +128,32 @@ class WalletCard extends ConsumerWidget {
         ? AspectRatio(aspectRatio: cardRatio, child: card)
         : SizedBox(height: strip, child: card);
   }
+}
+
+/// Simpul's knot in the middle of a card without art.
+class _KnotMark extends CustomPainter {
+  const _KnotMark(this.ink);
+
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.height * 0.38 / 76;
+    canvas
+      ..translate(size.width / 2 - 41 * scale, size.height * 0.62 - 38 * scale)
+      ..scale(scale)
+      ..drawPath(
+        svgPath(KnotPaths.knot.$2),
+        Paint()
+          ..color = ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8
+          ..strokeJoin = StrokeJoin.round,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_KnotMark old) => old.ink != ink;
 }
 
 /// The balance on a card: a dark pill reads on every art and colour.
@@ -234,20 +266,27 @@ class WalletStack extends StatelessWidget {
   );
 }
 
-/// The card in small, for list rows.
+/// The card in small, for list rows and pickers.
 class WalletSwatch extends StatelessWidget {
-  const WalletSwatch(this.skin, {super.key, this.design, this.color});
+  const WalletSwatch(
+    this.skin, {
+    super.key,
+    this.design,
+    this.color,
+    this.width = 48,
+  });
 
   final Institution skin;
   final String? design;
   final String? color;
+  final double width;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
-      width: 48,
+      width: width,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(width / 8),
         // Drawn at card size and shrunk, so the plain card's name stays inside.
         child: FittedBox(
           child: SizedBox(

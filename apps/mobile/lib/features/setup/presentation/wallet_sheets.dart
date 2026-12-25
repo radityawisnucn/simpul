@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/simpul_page.dart';
-import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../../wallet/presentation/card_edit_sheet.dart';
 import 'amount_field.dart';
+import 'card_art.dart';
 import 'setup_controller.dart';
 import 'wallet_card.dart';
 
@@ -253,20 +254,9 @@ class _InstitutionTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 6,
             children: [
-              Container(
-                height: 96,
-                decoration: BoxDecoration(
-                  color: Color(institution.color),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  institution.name.characters.first.toUpperCase(),
-                  textScaler: TextScaler.noScaling,
-                  style: Theme.of(context).textTheme.headlineMedium!.copyWith(
-                    color: institution.darkText ? Palet.tinta : Palet.putih,
-                  ),
-                ),
+              LayoutBuilder(
+                builder: (context, box) =>
+                    WalletSwatch(institution, width: box.maxWidth),
               ),
               Text(
                 institution.name,
@@ -336,6 +326,7 @@ class _WalletSheet extends ConsumerStatefulWidget {
 class _WalletSheetState extends ConsumerState<_WalletSheet> {
   late var _type = widget.wallet?.type ?? widget.institution.type;
   late var _currency = widget.wallet?.currency ?? widget.institution.currency;
+  late var _design = widget.wallet?.design;
 
   /// The wish; a foreign currency overrides it without forgetting it (BR-11).
   late var _budgeted = widget.wallet?.budgeted ?? widget.institution.budgeted;
@@ -382,6 +373,17 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
     });
   }
 
+  Future<void> _pickSkin(String title) async {
+    final look = await showCardEditSheet(
+      context,
+      skin: widget.institution,
+      title: title,
+      design: _design,
+    );
+    if (look == null || !mounted) return;
+    setState(() => _design = look.design.isEmpty ? null : look.design);
+  }
+
   void _save() {
     final l10n = AppLocalizations.of(context);
     final draft = ref.read(setupControllerProvider);
@@ -419,6 +421,7 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
       currency: _currency,
       budgeted: _budgeted,
       balanceMinor: balance,
+      design: _design,
       // Pocket amounts mean nothing in another currency.
       pockets: old != null && old.currency == _currency
           ? old.pockets
@@ -437,6 +440,15 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
     final title = wallet?.institutionName ?? widget.institution.name;
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
+    );
+    final skins = designsOf(
+      widget.institution.code,
+      ref.watch(cardArtProvider).value ?? const [],
+    ).isNotEmpty;
+    final card = WalletCard(
+      skin: widget.institution,
+      title: title,
+      design: _design,
     );
 
     Widget labelled(String label, Widget child) => Column(
@@ -467,9 +479,27 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
         Center(
           child: SizedBox(
             width: 300,
-            child: WalletCard(skin: widget.institution, title: title),
+            // The button below says the same to assistive technology.
+            child: skins
+                ? GestureDetector(
+                    excludeFromSemantics: true,
+                    onTap: () => _pickSkin(title),
+                    child: card,
+                  )
+                : card,
           ),
         ),
+        if (skins)
+          Center(
+            child: Semantics(
+              identifier: SemanticsIds.setupWalletSkinButton,
+              child: TextButton.icon(
+                icon: const Icon(Icons.style_outlined, size: 20),
+                label: Text(l10n.cardSkinChange),
+                onPressed: () => _pickSkin(title),
+              ),
+            ),
+          ),
         ChoiceRow(
           idPrefix: SemanticsIds.setupWalletTypeItem,
           options: [
