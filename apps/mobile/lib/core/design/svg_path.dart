@@ -1,7 +1,13 @@
 import 'dart:ui';
 
-/// Reads the absolute M, L, C and Z commands the FigCraft export uses.
-Path svgPath(String data) {
+final _parsed = <String, Path>{};
+
+/// Reads the absolute M, L, C and Z commands the FigCraft export uses. Parsed
+/// once: painters ask for the same few drawings on every frame. Do not change
+/// the result; `shift` copies it.
+Path svgPath(String data) => _parsed[data] ??= _parse(data);
+
+Path _parse(String data) {
   final path = Path();
   for (final command in RegExp('([MLCZ])([^MLCZ]*)').allMatches(data)) {
     final n = [

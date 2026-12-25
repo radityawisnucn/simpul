@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design/svg_path.dart';
-import '../../../core/design/tokens.dart';
-import '../../../l10n/gen/app_localizations.dart';
+import '../../l10n/gen/app_localizations.dart';
+import 'svg_path.dart';
+import 'tokens.dart';
 
 /// The welcome illustration: four threads tied into one knot. Decorative.
 class KnotArt extends StatelessWidget {
