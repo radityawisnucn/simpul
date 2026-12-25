@@ -382,7 +382,11 @@ class BudgetRow extends StatelessWidget {
     final icon = _budgetIcons[budget.name.toLowerCase()] ?? Icons.sell_outlined;
     final over = !budget.target && left < 0;
     // A goal fills with what is saved, a limit with what is used.
-    final done = budget.target ? left : limit - left;
+    final done = budget.target
+        ? left
+        : budget.unfunded
+        ? 0
+        : limit - left;
     // One colour per icon, in the order of the list.
     final color = tileColor(
       context,
