@@ -11,8 +11,12 @@ Wallet and Wealth both answered "what do I own" and repeated the same total. Tar
 3. Bills has two views of the same month: a stack of cards, and a calendar whose selected day lists its bills. Future due dates are projected on the client from the cycle (BR-37).
 4. Add opens a small menu above the button: quick add, manual add, add asset, voice. Each opens a bottom sheet over the current tab. The routes stay, so links and tests keep working. Wallet, Pocket, Budget and category are picked inside the sheet; the picker takes the place of the keypad.
 5. Activity: filters live in one menu, active ones show as removable chips, and a donut shows the month's spending per category from `GET /reports/categories` (BR-49). This brings back the category half of FR-RPT-03, cut by D-66.
-6. Targets are drawn as full-width colour bands, one open at a time. Tapping a closed one opens it with a spring; dragging the coin picks an amount and the button under it saves, so a slip of the thumb records nothing.
-7. Amethyst is a fill, not a text colour: links, text buttons and operators use the normal text colour.
+6. Targets have three views, picked from a pill beside the title and kept on the device: a stack of full-width colour bands with one open at a time; a ring of cards, turned by a drag or a tap, where the front one is live; and a wheel, a turning list whose middle row shows its figure and a hundred dots, one per percent. The reference's fourth view, slanted bands, is left out (owner). All three share one slider: dragging the coin picks an amount and the button under it saves, so a slip of the thumb records nothing.
+7. A new Target and a new Wallet open as sheets. The calendar opens inside the sheet, not as a dialog over it. Setting money aside with a new Target is optional: the server makes the Budget and no journal.
+8. A choice from a list drops down where it is made: the active card on Home, the bank and currency of a new Wallet, and the edits of a Budget or Target, which were a row of buttons.
+9. Amounts show their currency and group thousands while typed (`3.250.000`; `1.234,56` for USD). Only IDR and USD exist: a third currency needs rates, a contract change and its own ADR.
+10. The Activity tab is drawn as a list. Two opposite arrows mean a transfer and nothing else.
+11. Amethyst is a fill, not a text colour: links, text buttons and operators use the normal text colour.
 
 ## Consequences
 - One place for assets. Net worth is one tap further away.

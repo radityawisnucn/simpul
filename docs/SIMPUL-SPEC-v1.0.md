@@ -2930,6 +2930,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-98 | Space switching built because the owner asked for it on 2026-12-25; the model (a Space is a `users` row owned by the login, migration 00014, five at most) is the implementer's proposal, owner review pending (ADR-0030). | implementer | ADR-0030 |
 | D-99 | Owner, 2026-12-25: voice entry with the platform's recogniser, read by the quick text parser; no dependency, no microphone permission, no audio on our server (ADR-0031). | owner | ADR-0031, BR-47 |
 | D-100 | Owner, 2026-12-25: a streak page, an Overview page and a new setup look (ADR-0032). Implementer's defaults, owner review pending: a day counts by date of entry; opening balances, allocations, voids and system journals do not count (BR-50). | owner, implementer | ADR-0032, BR-50 |
+| D-101 | Owner, 2026-12-25: Target views stack, ring and wheel (no slant); Target and Wallet forms as sheets with the calendar inside; setting money aside with a new Target is optional; dropdowns for the active card, a new Wallet and Budget edits; amounts typed with currency and thousands separators; the Activity icon differs from the transfer icon. Implementer: currencies stay IDR and USD. | owner, implementer | ADR-0028, FR-ENV-02 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
