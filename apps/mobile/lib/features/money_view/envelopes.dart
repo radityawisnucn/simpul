@@ -31,6 +31,10 @@ List<Envelope> envelopesOf(MoneyView view) {
       }
     }
   }
+  // A Budget has a cell only once money is in it.
+  for (final b in view.budgets) {
+    byKey.putIfAbsent(b.key, () => [(label: '', budget: b)]);
+  }
   return [
     for (final MapEntry(:key, :value) in byKey.entries)
       (
@@ -49,7 +53,8 @@ List<Envelope> envelopesOf(MoneyView view) {
         period: value.first.budget.period,
         cells: [
           for (final c in value)
-            (label: c.label, remainingMinor: c.budget.remainingMinor),
+            if (c.label.isNotEmpty)
+              (label: c.label, remainingMinor: c.budget.remainingMinor),
         ],
       ),
   ];

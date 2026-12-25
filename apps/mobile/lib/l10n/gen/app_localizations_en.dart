@@ -804,6 +804,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addNote => 'Note';
 
   @override
+  String get addQuick => 'Quick entry';
+
+  @override
+  String get addQuickHelp =>
+      'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.';
+
+  @override
+  String get addQuickFill => 'Fill the form';
+
+  @override
+  String get addYesterday => 'Yesterday';
+
+  @override
+  String get addDayToday => 'Back to today';
+
+  @override
   String addBudgetLeft(String budget, String account, String amount) {
     return '$amount left of $budget in $account';
   }
@@ -1030,7 +1046,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportForeignExcluded =>
-      'Foreign currency transactions are not counted in this report.';
+      'Foreign currency transactions have no exchange rate yet, so they are not counted in this report.';
 
   @override
   String reportForeignExcludedCount(int count) {
@@ -1038,8 +1054,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count foreign currency transactions are not counted in this report.',
-      one: '$count foreign currency transaction is not counted in this report.',
+          '$count foreign currency transactions have no exchange rate yet, so they are not counted in this report.',
+      one:
+          '$count foreign currency transaction has no exchange rate yet, so it is not counted in this report.',
     );
     return '$_temp0';
   }
@@ -2300,7 +2317,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fxFlowApproximated => 'Some figures use the nearest stored rate.';
+  String get fxFlowApproximated =>
+      'Some amounts use the nearest available exchange rate.';
 
   @override
   String transferFxDetail(String out, String into) {
@@ -2373,4 +2391,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tourTargetsBody =>
       'A target shows how far you are and how much to set aside each income period to reach it on time.';
+
+  @override
+  String get budgetsNew => 'New Budget';
+
+  @override
+  String get budgetFormSave => 'Save Budget';
+
+  @override
+  String get budgetFormErrorName => 'Enter a name, 40 characters at most.';
+
+  @override
+  String get budgetFormErrorLimit => 'Enter a limit above zero.';
+
+  @override
+  String get budgetFormErrorFull =>
+      'You have reached the Budget limit. Archive one first.';
+
+  @override
+  String budgetCreated(String name) {
+    return 'Budget $name created';
+  }
 }

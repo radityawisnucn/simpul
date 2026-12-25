@@ -75,5 +75,7 @@
     {"accountRef": "p1", "envelopeRef": "b3", "amountMinor": 395000},
     {"accountRef": "p2", "envelopeRef": "b4", "amountMinor": 600000}
   ],
-  "recurringItems": []
+  "recurringItems": [
+    {"name": "Internet", "accountRef": "p1", "envelopeRef": "b3", "amountMinor": 395000, "dueDay": 5}
+  ]
 }

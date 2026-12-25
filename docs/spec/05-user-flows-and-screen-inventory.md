@@ -175,7 +175,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 #### Routes built so far (UI only)
 
-The money screens read the server for an onboarded user, including a demo user who took the sample data (`POST /onboarding/sample`, D-93); a user mid-setup sees the in-memory setup draft. Nothing is saved: a reload asks for setup again. Not built yet: date and category pickers, quick text entry, undo, transfer between currencies, Activity summary, search and filters, Budget create, edit and cover-shortfall.
+The money screens read the server for an onboarded user, including a demo user who took the sample data (`POST /onboarding/sample`, D-93); a user mid-setup sees the in-memory setup draft. Nothing is saved: a reload asks for setup again. Not built yet: date and category pickers, quick text entry, undo, transfer between currencies, Activity summary, search and filters, Budget cover-shortfall. "Budget baru" (`/envelopes/new`, TKT-51) creates a spending Budget: name, Needs or Wants, and an optional limit with its period; money goes in through Alokasikan, savings through "Target baru".
 
 | Route | Screen | Note |
 | --- | --- | --- |

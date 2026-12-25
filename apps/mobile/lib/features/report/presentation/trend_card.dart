@@ -11,6 +11,7 @@ import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/month_trend.dart';
+import 'foreign_note.dart';
 
 typedef Month = (int year, int month);
 
@@ -96,11 +97,13 @@ class TrendCard extends ConsumerWidget {
                     child: Text(l10n.moneyRetry),
                   ),
                 ),
-              ] else if (trend.value case final t?)
+              ] else if (trend.value case final t?) ...[
                 if (t.isEmpty)
                   Text(l10n.reportTrendEmpty)
                 else
                   _Bars(trend: t, selected: selected, onSelect: onSelect),
+                ForeignNote(approximated: t.approximated),
+              ],
             ],
           ),
         ),

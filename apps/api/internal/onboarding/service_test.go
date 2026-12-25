@@ -283,3 +283,64 @@ func TestSample_ZeroKeyRefused(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// FR-ONB-07: a Bill's due day becomes a monthly recurring item, due on the next such day.
+func TestComplete_CreatesBills(t *testing.T) {
+	pool := testdb.New(t)
+	uid := newUser(t, pool)
+	in := input()
+	in.Bills = []onboarding.Bill{{Name: "Internet", AccountRef: "p", EnvelopeRef: "e", AmountMinor: 300, DueDay: 31}}
+	res, err := onboarding.NewService(pool).Complete(context.Background(), uid, key(t), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var (
+		kind, name, cycle string
+		account, env      uuid.UUID
+		amount            int64
+		anchorDay         int
+		due               string
+	)
+	if err := pool.QueryRow(context.Background(), `SELECT kind, name, cycle, account_id, envelope_id, amount_minor,
+		extract(day FROM anchor_date)::int, next_due_date::text
+		FROM recurring_items WHERE user_id = $1`, uid).Scan(&kind, &name, &cycle, &account, &env, &amount, &anchorDay, &due); err != nil {
+		t.Fatal(err)
+	}
+	// A day of 31 is always next due on the last day of the current month (BR-36).
+	jakarta, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().In(jakarta)
+	wantDue := time.Date(now.Year(), now.Month()+1, 0, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+	if kind != "EXPENSE" || name != "Internet" || cycle != "MONTHLY" || amount != 300 || anchorDay != 31 || due != wantDue {
+		t.Errorf("item = %s %s %s %d day %d due %s, want %s", kind, name, cycle, amount, anchorDay, due, wantDue)
+	}
+	if account != res.Accounts[1].ID || env != res.Envelopes[0].ID {
+		t.Errorf("targets = %s %s", account, env)
+	}
+}
+
+func TestComplete_BillFieldErrors(t *testing.T) {
+	pool := testdb.New(t)
+	in := input()
+	in.Bills = []onboarding.Bill{{Name: " ", AccountRef: "w", EnvelopeRef: "x", AmountMinor: 0, DueDay: 32}}
+	_, err := onboarding.NewService(pool).Complete(context.Background(), newUser(t, pool), key(t), in)
+	var ve *auth.ValidationError
+	if !errors.As(err, &ve) {
+		t.Fatalf("err = %v", err)
+	}
+	got := map[string]string{}
+	for _, f := range ve.Fields {
+		got[f.Field] = f.Code
+	}
+	for field, code := range map[string]string{
+		"recurringItems[0].name": "REQUIRED", "recurringItems[0].accountRef": "HAS_POCKETS",
+		"recurringItems[0].envelopeRef": "UNKNOWN", "recurringItems[0].amountMinor": "INVALID",
+		"recurringItems[0].dueDay": "INVALID",
+	} {
+		if got[field] != code {
+			t.Errorf("%s = %q, want %q (all %v)", field, got[field], code, got)
+		}
+	}
+}

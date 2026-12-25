@@ -98,7 +98,11 @@ func (s *server) CompleteOnboarding(ctx context.Context, req CompleteOnboardingR
 		in.Assets = len(*b.Assets)
 	}
 	if b.RecurringItems != nil {
-		in.RecurringItems = len(*b.RecurringItems)
+		for _, r := range *b.RecurringItems {
+			in.Bills = append(in.Bills, onboarding.Bill{
+				Name: r.Name, AccountRef: r.AccountRef, EnvelopeRef: r.EnvelopeRef, AmountMinor: r.AmountMinor, DueDay: r.DueDay,
+			})
+		}
 	}
 
 	res, err := s.deps.Onboarding.Complete(ctx, userIDFrom(ctx), key, in)

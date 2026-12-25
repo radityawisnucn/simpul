@@ -173,12 +173,17 @@ class BillsController extends AsyncNotifier<BillsState> {
     );
     return _write(
       () async {
-        await _repo.settle(
-          bill.id,
-          amountMinor: amountMinor,
-          occurredAt: attempt.at,
-          idempotencyKey: attempt.key,
-        );
+        try {
+          await _repo.settle(
+            bill.id,
+            amountMinor: amountMinor,
+            occurredAt: attempt.at,
+            idempotencyKey: attempt.key,
+          );
+        } finally {
+          // A settle posts a journal, and a failed one may have committed.
+          ref.invalidate(serverMoneyProvider);
+        }
         _attempts.remove(asked);
       },
       (s, _) => s.copyWith(

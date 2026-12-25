@@ -138,16 +138,22 @@ List<BudgetView> _withEmpty(List<BudgetView> held, Iterable<Envelope> all) {
   return [
     ...held,
     for (final e in all)
-      if (!seen.contains(e.id)) _budget(e, 0, true),
+      if (!seen.contains(e.id)) _budget(e, 0, true, unfunded: true),
   ];
 }
 
-BudgetView _budget(Envelope e, int balanceMinor, bool first) {
+BudgetView _budget(
+  Envelope e,
+  int balanceMinor,
+  bool first, {
+  bool unfunded = false,
+}) {
   final goal = e.targetMinor ?? e.budgetLimitMinor;
   return BudgetView(
     id: e.id,
     name: e.name,
     remainingMinor: balanceMinor,
+    unfunded: unfunded,
     // Without a limit, what it holds is all there is to spend.
     // A SAVINGS Budget without a target has no goal to reach.
     limitMinor: goal == null

@@ -200,7 +200,7 @@ sequenceDiagram
   App->>O: POST /onboarding/complete (full draft, key K)
   O->>DB: BEGIN, advisory lock on key K
   O->>O: K stored? replay the first 201 (same body) or 422 IDEMPOTENCY_KEY_REUSED
-  O->>O: validate whole draft (assets and recurringItems must be empty)
+  O->>O: validate whole draft (assets must be empty)
   O->>DB: LockUserForAccountLimit (SELECT user FOR NO KEY UPDATE, never FOR UPDATE, BR-48)
   O->>O: is_onboarded already true? 409 ONBOARDING_ALREADY_COMPLETED
   O->>DB: UPDATE users (locale, currency, timezone, income)

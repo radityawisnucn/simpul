@@ -44,7 +44,11 @@ class RatioCard extends ConsumerWidget {
         return Column(
           children: [
             Text(l10n.reportRatioEmpty),
-            if (r.foreignExcluded) ForeignNote(count: r.excludedCount),
+            ForeignNote(
+              excluded: r.foreignExcluded,
+              count: r.excludedCount,
+              approximated: r.approximated,
+            ),
           ],
         );
       }
@@ -77,7 +81,11 @@ class RatioCard extends ConsumerWidget {
                 ],
               ),
             ),
-          if (r.foreignExcluded) ForeignNote(count: r.excludedCount),
+          ForeignNote(
+            excluded: r.foreignExcluded,
+            count: r.excludedCount,
+            approximated: r.approximated,
+          ),
         ],
       );
     }

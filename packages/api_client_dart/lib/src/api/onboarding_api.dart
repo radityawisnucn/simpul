@@ -22,7 +22,7 @@ class OnboardingApi {
   const OnboardingApi(this._dio, this._serializers);
 
   /// Finish setup in one transaction
-  /// Sets the profile, creates the Wallets, Pockets and Budgets, allocates Free Funds into Budgets and marks the user onboarded, all or nothing. &#x60;clientRef&#x60; names an item inside this request; &#x60;parentRef&#x60; names an earlier Wallet entry, and a Pocket entry sends only &#x60;name&#x60; and &#x60;openingBalanceMinor&#x60; (a Wallet with Pockets sends 0). Each allocation account must be a budgeted Pocket, or a budgeted Wallet without Pockets. &#x60;assets&#x60; and &#x60;recurringItems&#x60; must be empty until their tickets ship. Field errors name the item, e.g. &#x60;accounts[2].parentRef&#x60;. A second call after success is 409 ONBOARDING_ALREADY_COMPLETED. Open to a user who has not finished setup. 
+  /// Sets the profile, creates the Wallets, Pockets and Budgets, allocates Free Funds into Budgets and marks the user onboarded, all or nothing. &#x60;clientRef&#x60; names an item inside this request; &#x60;parentRef&#x60; names an earlier Wallet entry, and a Pocket entry sends only &#x60;name&#x60; and &#x60;openingBalanceMinor&#x60; (a Wallet with Pockets sends 0). Each allocation account must be a budgeted Pocket, or a budgeted Wallet without Pockets. &#x60;recurringItems&#x60; holds the Bills; &#x60;assets&#x60; must be empty until its ticket ships. Field errors name the item, e.g. &#x60;accounts[2].parentRef&#x60;. A second call after success is 409 ONBOARDING_ALREADY_COMPLETED. Open to a user who has not finished setup. 
   ///
   /// Parameters:
   /// * [onboardingComplete] 

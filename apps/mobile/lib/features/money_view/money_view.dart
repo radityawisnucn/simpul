@@ -13,6 +13,7 @@ class BudgetView {
     required this.name,
     required this.remainingMinor,
     required this.limitMinor,
+    this.unfunded = false,
     this.target = false,
     this.targetDate,
     this.requiredPerPeriodMinor,
@@ -49,6 +50,10 @@ class BudgetView {
   /// The EXPENSE category an expense on it takes unless one is chosen; null
   /// without one and in the sample.
   final String? defaultCategoryId;
+
+  /// No money was ever put in it: nothing is left, yet none of its limit is
+  /// used.
+  final bool unfunded;
 
   String get key => id ?? name;
 

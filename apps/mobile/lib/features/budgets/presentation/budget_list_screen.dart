@@ -63,6 +63,7 @@ class BudgetListScreen extends ConsumerWidget {
                         remainingMinor: e.remainingMinor,
                         limitMinor: e.limitMinor,
                         target: e.target,
+                        unfunded: e.cells.isEmpty,
                       ),
                       money,
                     ),
@@ -72,6 +73,17 @@ class BudgetListScreen extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 16),
+        // shortcut: the sample keeps money in memory and cannot hold a
+        // Budget with nothing in it, so only server users get this.
+        if (ref.watch(serverUserProvider) != null) ...[
+          DashedButton(
+            id: SemanticsIds.budgetsNewButton,
+            label: l10n.budgetsNew,
+            height: 52,
+            onPressed: () => context.push('/envelopes/new'),
+          ),
+          const SizedBox(height: 8),
+        ],
         DashedButton(
           id: SemanticsIds.budgetsNewTargetButton,
           label: l10n.budgetsNewTarget,

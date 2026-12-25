@@ -761,6 +761,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get addNote => 'Catatan';
 
   @override
+  String get addQuick => 'Tulis cepat';
+
+  @override
+  String get addQuickHelp =>
+      'Contoh: kopi 25k gopay kemarin. Tekan Enter atau tombol untuk mengisi form.';
+
+  @override
+  String get addQuickFill => 'Isi form';
+
+  @override
+  String get addYesterday => 'Kemarin';
+
+  @override
+  String get addDayToday => 'Kembali ke hari ini';
+
+  @override
   String addBudgetLeft(String budget, String account, String amount) {
     return 'Sisa $budget di $account $amount';
   }
@@ -987,14 +1003,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get reportForeignExcluded =>
-      'Transaksi mata uang asing belum dihitung di laporan ini.';
+      'Transaksi mata uang asing belum punya kurs, jadi belum dihitung di laporan ini.';
 
   @override
   String reportForeignExcludedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count transaksi mata uang asing belum dihitung di laporan ini.',
+      other:
+          '$count transaksi mata uang asing belum punya kurs, jadi belum dihitung di laporan ini.',
     );
     return '$_temp0';
   }
@@ -2235,7 +2252,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get fxFlowApproximated =>
-      'Sebagian angka memakai kurs tersimpan terdekat.';
+      'Sebagian jumlah memakai kurs terdekat yang tersedia.';
 
   @override
   String transferFxDetail(String out, String into) {
@@ -2308,4 +2325,25 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get tourTargetsBody =>
       'Target menunjukkan sudah sampai mana dan berapa yang perlu disisihkan tiap periode pemasukan agar tercapai tepat waktu.';
+
+  @override
+  String get budgetsNew => 'Budget baru';
+
+  @override
+  String get budgetFormSave => 'Simpan Budget';
+
+  @override
+  String get budgetFormErrorName => 'Isi nama, maksimal 40 huruf.';
+
+  @override
+  String get budgetFormErrorLimit => 'Isi limit di atas nol.';
+
+  @override
+  String get budgetFormErrorFull =>
+      'Sudah mencapai batas jumlah Budget. Arsipkan salah satu dulu.';
+
+  @override
+  String budgetCreated(String name) {
+    return 'Budget $name dibuat';
+  }
 }

@@ -13,6 +13,7 @@ import '../features/auth/presentation/session_controller.dart';
 import '../features/bills/presentation/bill_form_screen.dart';
 import '../features/bills/presentation/bills_screen.dart';
 import '../features/budgets/presentation/budget_detail_screen.dart';
+import '../features/budgets/presentation/budget_form_screen.dart';
 import '../features/budgets/presentation/budget_list_screen.dart';
 import '../features/budgets/presentation/target_form_screen.dart';
 import '../features/cards/presentation/card_detail_screen.dart';
@@ -290,6 +291,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/report',
         builder: (context, state) => const ReportScreen(),
+      ),
+      // Not under /budgets, where the segment is a Budget's key.
+      GoRoute(
+        path: '/envelopes/new',
+        builder: (context, state) => const BudgetFormScreen(),
       ),
       GoRoute(
         path: '/targets/new',

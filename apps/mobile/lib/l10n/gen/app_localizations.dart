@@ -1448,6 +1448,36 @@ abstract class AppLocalizations {
   /// **'Note'**
   String get addNote;
 
+  /// No description provided for @addQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick entry'**
+  String get addQuick;
+
+  /// No description provided for @addQuickHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.'**
+  String get addQuickHelp;
+
+  /// No description provided for @addQuickFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the form'**
+  String get addQuickFill;
+
+  /// No description provided for @addYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get addYesterday;
+
+  /// No description provided for @addDayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to today'**
+  String get addDayToday;
+
   /// No description provided for @addBudgetLeft.
   ///
   /// In en, this message translates to:
@@ -1835,13 +1865,13 @@ abstract class AppLocalizations {
   /// No description provided for @reportForeignExcluded.
   ///
   /// In en, this message translates to:
-  /// **'Foreign currency transactions are not counted in this report.'**
+  /// **'Foreign currency transactions have no exchange rate yet, so they are not counted in this report.'**
   String get reportForeignExcluded;
 
   /// No description provided for @reportForeignExcludedCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} foreign currency transaction is not counted in this report.} other{{count} foreign currency transactions are not counted in this report.}}'**
+  /// **'{count, plural, one{{count} foreign currency transaction has no exchange rate yet, so it is not counted in this report.} other{{count} foreign currency transactions have no exchange rate yet, so they are not counted in this report.}}'**
   String reportForeignExcludedCount(int count);
 
   /// No description provided for @reportRatioTitle.
@@ -4007,7 +4037,7 @@ abstract class AppLocalizations {
   /// No description provided for @fxFlowApproximated.
   ///
   /// In en, this message translates to:
-  /// **'Some figures use the nearest stored rate.'**
+  /// **'Some amounts use the nearest available exchange rate.'**
   String get fxFlowApproximated;
 
   /// No description provided for @transferFxDetail.
@@ -4135,6 +4165,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A target shows how far you are and how much to set aside each income period to reach it on time.'**
   String get tourTargetsBody;
+
+  /// No description provided for @budgetsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New Budget'**
+  String get budgetsNew;
+
+  /// No description provided for @budgetFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Budget'**
+  String get budgetFormSave;
+
+  /// No description provided for @budgetFormErrorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name, 40 characters at most.'**
+  String get budgetFormErrorName;
+
+  /// No description provided for @budgetFormErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a limit above zero.'**
+  String get budgetFormErrorLimit;
+
+  /// No description provided for @budgetFormErrorFull.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the Budget limit. Archive one first.'**
+  String get budgetFormErrorFull;
+
+  /// No description provided for @budgetCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget {name} created'**
+  String budgetCreated(String name);
 }
 
 class _AppLocalizationsDelegate
