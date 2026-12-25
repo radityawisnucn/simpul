@@ -5,6 +5,7 @@ import '../../../core/design/knot_art.dart';
 import '../../../core/design/svg_path.dart';
 import '../../../core/design/tokens.dart';
 import '../domain/institutions.dart';
+import '../domain/setup_draft.dart' show WalletType;
 import 'card_art.dart';
 
 /// Width over height of a bank card (ISO 7810).
@@ -60,23 +61,25 @@ class WalletCard extends ConsumerWidget {
         ? (skin.darkText ? Palet.tinta : Palet.putih)
         : (custom.computeLuminance() > 0.35 ? Palet.tinta : Palet.putih);
 
-    final plain = ColoredBox(
-      color: fill,
-      child: CustomPaint(
+    final plain = CustomPaint(
+      painter: _MetalCard(
+        fill: fill,
+        ink: ink,
         // Ours, never a stand-in for the bank's logo in an illustration.
-        painter: art && peek == null ? _KnotMark(ink) : null,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium!.copyWith(color: ink),
-            ),
+        knot: art,
+        chip: skin.type != WalletType.cash,
+      ),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(art ? 44 : 16, 16, 16, 0),
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium!.copyWith(color: ink),
           ),
         ),
       ),
@@ -130,30 +133,172 @@ class WalletCard extends ConsumerWidget {
   }
 }
 
-/// Simpul's knot in the middle of a card without art.
-class _KnotMark extends CustomPainter {
-  const _KnotMark(this.ink);
+/// A card without art: brushed metal in the brand's colour, a small knot by
+/// the name, a chip, and the knot again, large and faint, in the corner
+/// (ADR-0035).
+class _MetalCard extends CustomPainter {
+  const _MetalCard({
+    required this.fill,
+    required this.ink,
+    required this.knot,
+    required this.chip,
+  });
 
+  final Color fill;
   final Color ink;
+  final bool knot;
+  final bool chip;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final scale = size.height * 0.38 / 76;
+  void _knot(Canvas canvas, Offset middle, double width, Paint paint) {
     canvas
-      ..translate(size.width / 2 - 41 * scale, size.height * 0.62 - 38 * scale)
-      ..scale(scale)
+      ..save()
+      ..translate(middle.dx, middle.dy)
+      ..scale(width / 82)
+      ..translate(-41, -38)
       ..drawPath(
         svgPath(KnotPaths.knot.$2),
-        Paint()
-          ..color = ink
+        paint
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 8
           ..strokeJoin = StrokeJoin.round,
-      );
+      )
+      ..restore();
   }
 
   @override
-  bool shouldRepaint(_KnotMark old) => old.ink != ink;
+  void paint(Canvas canvas, Size size) {
+    // The whole card, also when only its top strip shows.
+    final card = Offset.zero & Size(size.width, size.width / cardRatio);
+    final u = card.width / 320;
+    Color lit(double by) => Color.lerp(fill, Palet.putih, by)!;
+    Color dim(double by) => Color.lerp(fill, Palet.tinta, by)!;
+    // Deep under white words, pale under dark ones: the name keeps its contrast.
+    final satin = ink == Palet.putih
+        ? [dim(0.2), dim(0.1), lit(0.13), dim(0.12), dim(0.52)]
+        : [lit(0.26), lit(0.18), lit(0.46), lit(0.14), dim(0.2)];
+    canvas.drawRect(
+      card,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-1, -0.8),
+          end: const Alignment(1, 0.9),
+          stops: const [0, 0.28, 0.5, 0.74, 1],
+          colors: satin,
+        ).createShader(card),
+    );
+    // The brush: hairlines that only show where the light falls.
+    final brush = Paint()
+      ..strokeWidth = 0.6 * u
+      ..color = Palet.putih.withValues(alpha: 0.045);
+    for (var y = 1.5 * u; y < card.height; y += 3 * u) {
+      canvas.drawLine(Offset(0, y), Offset(card.width, y), brush);
+    }
+
+    if (knot) {
+      _knot(
+        canvas,
+        Offset(card.width * 0.86, card.height * 0.8),
+        190 * u,
+        Paint()
+          ..strokeWidth = 11
+          ..color = ink.withValues(alpha: 0.13),
+      );
+      // Beside the name, whose size does not follow the card.
+      _knot(
+        canvas,
+        const Offset(28, 27),
+        21,
+        Paint()
+          ..strokeWidth = 10
+          ..color = ink,
+      );
+    }
+
+    if (chip) {
+      final plate = Rect.fromLTWH(18, card.height * 0.42, 40 * u, 30 * u);
+      final body = RRect.fromRectAndRadius(plate, Radius.circular(6 * u));
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9 * u
+        ..color = const Color(0x8C5A4416);
+      canvas
+        ..drawRRect(
+          body,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFF3E2AE), Color(0xFFC9A654), Color(0xFFE9D08E)],
+            ).createShader(plate),
+        )
+        ..drawRRect(body, line)
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: plate.center,
+              width: 14 * u,
+              height: 16 * u,
+            ),
+            Radius.circular(4 * u),
+          ),
+          line,
+        );
+      for (final dy in [-4.0, 4.0]) {
+        final y = plate.center.dy + dy * u;
+        canvas
+          ..drawLine(
+            Offset(plate.left, y),
+            Offset(plate.center.dx - 7 * u, y),
+            line,
+          )
+          ..drawLine(
+            Offset(plate.center.dx + 7 * u, y),
+            Offset(plate.right, y),
+            line,
+          );
+      }
+      // Pay by tap.
+      for (var i = 0; i < 3; i++) {
+        canvas.drawArc(
+          Rect.fromCircle(
+            center: Offset(plate.right + 6 * u, plate.center.dy),
+            radius: (6 + 5 * i) * u,
+          ),
+          -0.65,
+          1.3,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = 1.9 * u
+            ..color = ink.withValues(alpha: 0.75),
+        );
+      }
+    }
+
+    // A lit edge all round.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(card.deflate(0.6), _radius),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Palet.putih.withValues(alpha: 0.5),
+            Palet.putih.withValues(alpha: 0.06),
+            Palet.putih.withValues(alpha: 0.22),
+          ],
+        ).createShader(card),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MetalCard old) =>
+      old.fill != fill ||
+      old.ink != ink ||
+      old.knot != knot ||
+      old.chip != chip;
 }
 
 /// The balance on a card: a dark pill reads on every art and colour.
