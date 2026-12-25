@@ -391,10 +391,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pocketsTitle => 'Split wallets into pockets?';
 
   @override
-  String get pocketsSubtitle =>
-      'Like the pockets in banking apps. Turn it on only for wallets you really split.';
-
-  @override
   String get pocketsSingle => 'One pocket. You can split it later.';
 
   @override
@@ -2820,4 +2816,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get registerNoBank => 'Not connected to any bank account.';
+
+  @override
+  String get welcomeLanguage => 'Language';
+
+  @override
+  String get keepTitle => 'Where should we keep this?';
+
+  @override
+  String get keepAccount => 'Create an account';
+
+  @override
+  String get keepAccountHint =>
+      'Kept until you delete it, and opens on your other devices.';
+
+  @override
+  String get keepLoginHint =>
+      'If your account already has data, that data opens and what you just entered is not saved.';
+
+  @override
+  String get keepAnonymous => 'Go on without an account';
+
+  @override
+  String get keepAnonymousHint =>
+      'Stored on the Simpul server, deleted automatically after 24 hours, and it cannot become an account.';
+
+  @override
+  String get cardSkinChange => 'Change card skin';
+
+  @override
+  String keepDemoLimit(int accounts, int budgets) {
+    return 'Without an account you can keep up to $accounts wallets and pockets and $budgets budgets. Create an account or remove some first.';
+  }
 }

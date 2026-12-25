@@ -374,10 +374,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get pocketsTitle => 'Bagi wallet jadi pocket?';
 
   @override
-  String get pocketsSubtitle =>
-      'Seperti kantong di aplikasi bank. Nyalakan hanya untuk wallet yang memang kamu bagi.';
-
-  @override
   String get pocketsSingle => 'Satu pocket. Bisa dibagi nanti.';
 
   @override
@@ -2740,4 +2736,36 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get registerNoBank => 'Tidak terhubung ke rekening bank mana pun.';
+
+  @override
+  String get welcomeLanguage => 'Bahasa';
+
+  @override
+  String get keepTitle => 'Simpan isianmu di mana?';
+
+  @override
+  String get keepAccount => 'Buat akun';
+
+  @override
+  String get keepAccountHint =>
+      'Tersimpan sampai kamu menghapusnya, dan bisa dibuka di perangkat lain.';
+
+  @override
+  String get keepLoginHint =>
+      'Kalau akunmu sudah berisi data, data itu yang dibuka dan isian ini tidak disimpan.';
+
+  @override
+  String get keepAnonymous => 'Lanjut tanpa akun';
+
+  @override
+  String get keepAnonymousHint =>
+      'Disimpan di server Simpul, dihapus otomatis setelah 24 jam, dan tidak bisa dijadikan akun.';
+
+  @override
+  String get cardSkinChange => 'Ganti skin kartu';
+
+  @override
+  String keepDemoLimit(int accounts, int budgets) {
+    return 'Tanpa akun, paling banyak $accounts wallet dan pocket serta $budgets budget. Buat akun atau kurangi dulu.';
+  }
 }

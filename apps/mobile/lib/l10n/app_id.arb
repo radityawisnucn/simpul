@@ -112,7 +112,6 @@
   "walletBalanceMax": "Maksimal {amount}.",
   "walletDelete": "Hapus wallet",
   "pocketsTitle": "Bagi wallet jadi pocket?",
-  "pocketsSubtitle": "Seperti kantong di aplikasi bank. Nyalakan hanya untuk wallet yang memang kamu bagi.",
   "pocketsSingle": "Satu pocket. Bisa dibagi nanti.",
   "pocketDefaultDaily": "Harian",
   "pocketDefaultSavings": "Tabungan",
@@ -837,5 +836,15 @@
   "transferTotal": "Total dipindahkan",
   "registerKept": "Datamu tersimpan sampai kamu menghapusnya.",
   "registerDevices": "Bisa dibuka di perangkat lain dengan akun yang sama.",
-  "registerNoBank": "Tidak terhubung ke rekening bank mana pun."
+  "registerNoBank": "Tidak terhubung ke rekening bank mana pun.",
+  "welcomeLanguage": "Bahasa",
+  "keepTitle": "Simpan isianmu di mana?",
+  "keepAccount": "Buat akun",
+  "keepAccountHint": "Tersimpan sampai kamu menghapusnya, dan bisa dibuka di perangkat lain.",
+  "keepLoginHint": "Kalau akunmu sudah berisi data, data itu yang dibuka dan isian ini tidak disimpan.",
+  "keepAnonymous": "Lanjut tanpa akun",
+  "keepAnonymousHint": "Disimpan di server Simpul, dihapus otomatis setelah 24 jam, dan tidak bisa dijadikan akun.",
+  "cardSkinChange": "Ganti skin kartu",
+  "keepDemoLimit": "Tanpa akun, paling banyak {accounts} wallet dan pocket serta {budgets} budget. Buat akun atau kurangi dulu.",
+  "@keepDemoLimit": {"placeholders": {"accounts": {"type": "int"}, "budgets": {"type": "int"}}}
 }

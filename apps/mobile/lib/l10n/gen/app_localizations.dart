@@ -770,12 +770,6 @@ abstract class AppLocalizations {
   /// **'Split wallets into pockets?'**
   String get pocketsTitle;
 
-  /// No description provided for @pocketsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Like the pockets in banking apps. Turn it on only for wallets you really split.'**
-  String get pocketsSubtitle;
-
   /// No description provided for @pocketsSingle.
   ///
   /// In en, this message translates to:
@@ -4867,6 +4861,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not connected to any bank account.'**
   String get registerNoBank;
+
+  /// No description provided for @welcomeLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get welcomeLanguage;
+
+  /// No description provided for @keepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should we keep this?'**
+  String get keepTitle;
+
+  /// No description provided for @keepAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get keepAccount;
+
+  /// No description provided for @keepAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept until you delete it, and opens on your other devices.'**
+  String get keepAccountHint;
+
+  /// No description provided for @keepLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If your account already has data, that data opens and what you just entered is not saved.'**
+  String get keepLoginHint;
+
+  /// No description provided for @keepAnonymous.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on without an account'**
+  String get keepAnonymous;
+
+  /// No description provided for @keepAnonymousHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored on the Simpul server, deleted automatically after 24 hours, and it cannot become an account.'**
+  String get keepAnonymousHint;
+
+  /// No description provided for @cardSkinChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change card skin'**
+  String get cardSkinChange;
+
+  /// No description provided for @keepDemoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Without an account you can keep up to {accounts} wallets and pockets and {budgets} budgets. Create an account or remove some first.'**
+  String keepDemoLimit(int accounts, int budgets);
 }
 
 class _AppLocalizationsDelegate

@@ -3,11 +3,11 @@
 abstract final class SemanticsIds {
   static const welcomeTryDemoButton = 'welcome.tryDemo.button';
   static const welcomeLoginButton = 'welcome.login.button';
-  static const welcomeRegisterButton = 'welcome.register.button';
+  static const welcomeStartButton = 'welcome.start.button';
+  static const welcomeLanguageItem = 'welcome.language.item';
   static const welcomeErrorText = 'welcome.error.text';
   static const welcomeDemoContinueButton = 'welcome.demo.continue.button';
   static const welcomeDemoCancelButton = 'welcome.demo.cancel.button';
-  static const welcomeNoticeText = 'welcome.notice.text';
   // Items end in .<slide index>.
   static const welcomeDotButton = 'welcome.dot.button';
 
@@ -158,6 +158,11 @@ abstract final class SemanticsIds {
 
   static const setupBackButton = 'setup.back.button';
   static const setupNextButton = 'setup.next.button';
+  static const setupKeepAccountItem = 'setupKeep.account.item';
+  static const setupKeepLoginItem = 'setupKeep.login.item';
+  static const setupKeepAnonymousItem = 'setupKeep.anonymous.item';
+  static const setupKeepErrorText = 'setupKeep.error.text';
+  static const setupWalletSkinButton = 'setupWallet.skin.button';
   static const setupLogoutButton = 'setup.logout.button';
   // Items end in .<value>, e.g. setup.day.item.25.
   static const setupCurrencyItem = 'setup.currency.item';
