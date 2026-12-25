@@ -712,5 +712,11 @@
   "budgetReached": "Target tercapai",
   "tourPlaceTargets": "Target",
   "tourTargetsTitle": "Target tabungan",
-  "tourTargetsBody": "Target menunjukkan sudah sampai mana dan berapa yang perlu disisihkan tiap periode pemasukan agar tercapai tepat waktu."
+  "tourTargetsBody": "Target menunjukkan sudah sampai mana dan berapa yang perlu disisihkan tiap periode pemasukan agar tercapai tepat waktu.",
+  "budgetsNew": "Budget baru",
+  "budgetFormSave": "Simpan Budget",
+  "budgetFormErrorName": "Isi nama, maksimal 40 huruf.",
+  "budgetFormErrorLimit": "Isi limit di atas nol.",
+  "budgetCreated": "Budget {name} dibuat",
+  "@budgetCreated": {"placeholders": {"name": {"type": "String"}}}
 }

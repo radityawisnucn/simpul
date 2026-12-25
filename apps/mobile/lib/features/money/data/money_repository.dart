@@ -155,6 +155,15 @@ abstract interface class MoneyRepository {
     String? categoryId,
   });
 
+  /// Creates a spending Budget. A [period] of NONE has no [limitMinor]. No
+  /// `Idempotency-Key`: a second one with the same name is the server's 409.
+  Future<void> createBudget({
+    required String name,
+    required String kind,
+    required String period,
+    int? limitMinor,
+  });
+
   /// Creates a SAVINGS Budget with a target and its date; returns its id.
   /// The call carries no `Idempotency-Key`: a second one with the same name
   /// is the server's 409.
@@ -571,6 +580,24 @@ class ApiMoneyRepository implements MoneyRepository {
     );
     // An allocation moves money inside one account: no cell can end below zero.
     return const JournalOutcome(overspent: false);
+  }
+
+  @override
+  Future<void> createBudget({
+    required String name,
+    required String kind,
+    required String period,
+    int? limitMinor,
+  }) async {
+    await _api.getEnvelopesApi().createEnvelope(
+      envelopeCreate: EnvelopeCreate(
+        (b) => b
+          ..name = name
+          ..kind = EnvelopeKind.valueOf(kind)
+          ..budgetPeriod = BudgetPeriod.valueOf(period)
+          ..budgetLimitMinor = limitMinor,
+      ),
+    );
   }
 
   @override

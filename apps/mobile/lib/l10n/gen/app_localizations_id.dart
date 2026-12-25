@@ -2325,4 +2325,21 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get tourTargetsBody =>
       'Target menunjukkan sudah sampai mana dan berapa yang perlu disisihkan tiap periode pemasukan agar tercapai tepat waktu.';
+
+  @override
+  String get budgetsNew => 'Budget baru';
+
+  @override
+  String get budgetFormSave => 'Simpan Budget';
+
+  @override
+  String get budgetFormErrorName => 'Isi nama, maksimal 40 huruf.';
+
+  @override
+  String get budgetFormErrorLimit => 'Isi limit di atas nol.';
+
+  @override
+  String budgetCreated(String name) {
+    return 'Budget $name dibuat';
+  }
 }

@@ -2391,4 +2391,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tourTargetsBody =>
       'A target shows how far you are and how much to set aside each income period to reach it on time.';
+
+  @override
+  String get budgetsNew => 'New Budget';
+
+  @override
+  String get budgetFormSave => 'Save Budget';
+
+  @override
+  String get budgetFormErrorName => 'Enter a name, 40 characters at most.';
+
+  @override
+  String get budgetFormErrorLimit => 'Enter a limit above zero.';
+
+  @override
+  String budgetCreated(String name) {
+    return 'Budget $name created';
+  }
 }

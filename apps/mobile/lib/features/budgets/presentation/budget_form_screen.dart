@@ -1,0 +1,174 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/api_error.dart';
+import '../../../core/design/choice_row.dart';
+import '../../../core/design/simpul_field.dart';
+import '../../../core/design/simpul_page.dart';
+import '../../../core/semantics_ids.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/auth_messages.dart';
+import '../../money/data/money_repository.dart';
+import '../../money_view/money_view_provider.dart';
+import '../../setup/domain/money.dart';
+import '../../setup/domain/setup_draft.dart' show maxNameLength;
+
+/// "Budget baru": a spending Budget with an optional limit (FR-ENV-02). Money
+/// goes in later, through Alokasikan.
+class BudgetFormScreen extends ConsumerStatefulWidget {
+  const BudgetFormScreen({super.key});
+
+  @override
+  ConsumerState<BudgetFormScreen> createState() => _BudgetFormScreenState();
+}
+
+class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
+  final _name = TextEditingController();
+  final _limit = TextEditingController();
+  var _kind = 'NEEDS';
+  var _period = 'NONE';
+  String? _error;
+  var _sending = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _limit.dispose();
+    super.dispose();
+  }
+
+  void _close() => context.canPop() ? context.pop() : context.go('/budgets');
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final name = _name.text.trim();
+    final limit = _period == 'NONE'
+        ? null
+        : parseMoney(_limit.text, ref.read(moneyViewProvider).currency);
+    final invalid = name.isEmpty || name.length > maxNameLength
+        ? l10n.budgetFormErrorName
+        : _period != 'NONE' &&
+              (limit == null || limit <= 0 || limit > maxAmountMinor)
+        ? l10n.budgetFormErrorLimit
+        : null;
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await container
+          .read(moneyRepositoryProvider)
+          .createBudget(
+            name: name,
+            kind: _kind,
+            period: _period,
+            limitMinor: limit,
+          );
+      container.invalidate(serverMoneyProvider);
+      if (mounted) _close();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.budgetCreated(name))));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = switch (problemCode(e)) {
+          'NAME_TAKEN' => l10n.budgetNameTaken,
+          'LIMIT_REACHED' => l10n.walletErrorLimit,
+          _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
+        };
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    void edited() => setState(() => _error = null);
+
+    return SimpulPage(
+      compact: true,
+      title: l10n.budgetsNew,
+      backId: SemanticsIds.budgetFormBackButton,
+      onBack: _close,
+      actions: [
+        if (_error != null)
+          Semantics(
+            identifier: SemanticsIds.budgetFormErrorText,
+            liveRegion: true,
+            child: Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+        Semantics(
+          identifier: SemanticsIds.budgetFormSaveButton,
+          child: FilledButton(
+            onPressed: _sending ? null : _save,
+            child: Text(l10n.budgetFormSave),
+          ),
+        ),
+      ],
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            Semantics(
+              identifier: SemanticsIds.budgetFormNameInput,
+              child: SimpulField(
+                label: l10n.budgetName,
+                controller: _name,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => edited(),
+              ),
+            ),
+            Text(l10n.budgetKindTitle, style: theme.textTheme.bodySmall),
+            ChoiceRow<String>(
+              idPrefix: SemanticsIds.budgetFormKindItem,
+              selected: _kind,
+              onSelected: (kind) => setState(() => _kind = kind),
+              options: [
+                ('NEEDS', 'NEEDS', l10n.reportRatioNeeds),
+                ('WANTS', 'WANTS', l10n.reportRatioWants),
+              ],
+            ),
+            Text(l10n.budgetPeriodTitle, style: theme.textTheme.bodySmall),
+            ChoiceRow<String>(
+              idPrefix: SemanticsIds.budgetFormPeriodItem,
+              selected: _period,
+              onSelected: (period) => setState(() {
+                _period = period;
+                _error = null;
+              }),
+              options: [
+                ('NONE', 'NONE', l10n.budgetPeriodNone),
+                ('DAILY', 'DAILY', l10n.freqDaily),
+                ('WEEKLY', 'WEEKLY', l10n.freqWeekly),
+                ('MONTHLY', 'MONTHLY', l10n.freqMonthly),
+              ],
+            ),
+            if (_period != 'NONE')
+              Semantics(
+                identifier: SemanticsIds.budgetFormLimitInput,
+                child: SimpulField(
+                  label: l10n.budgetLimit,
+                  controller: _limit,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => edited(),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

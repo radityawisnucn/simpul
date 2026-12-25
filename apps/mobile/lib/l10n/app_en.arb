@@ -778,5 +778,11 @@
   "budgetReached": "Target reached",
   "tourPlaceTargets": "Targets",
   "tourTargetsTitle": "Savings targets",
-  "tourTargetsBody": "A target shows how far you are and how much to set aside each income period to reach it on time."
+  "tourTargetsBody": "A target shows how far you are and how much to set aside each income period to reach it on time.",
+  "budgetsNew": "New Budget",
+  "budgetFormSave": "Save Budget",
+  "budgetFormErrorName": "Enter a name, 40 characters at most.",
+  "budgetFormErrorLimit": "Enter a limit above zero.",
+  "budgetCreated": "Budget {name} created",
+  "@budgetCreated": {"placeholders": {"name": {"type": "String"}}}
 }

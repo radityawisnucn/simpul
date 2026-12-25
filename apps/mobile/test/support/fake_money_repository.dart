@@ -259,6 +259,24 @@ class FakeMoneyRepository implements MoneyRepository {
     'lines': lines,
   });
 
+  final createdBudgets = <Map<String, Object?>>[];
+
+  @override
+  Future<void> createBudget({
+    required String name,
+    required String kind,
+    required String period,
+    int? limitMinor,
+  }) async {
+    createdBudgets.add({
+      'name': name,
+      'kind': kind,
+      'period': period,
+      'limitMinor': limitMinor,
+    });
+    if (createError case final e?) throw e;
+  }
+
   /// What [createTarget] answers; it throws [createError] when set.
   var createdId = 'e-new';
   Object? createError;

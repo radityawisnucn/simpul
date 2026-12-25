@@ -313,6 +313,15 @@ abstract final class SemanticsIds {
   static const budgetDialogSaveButton = 'budgetDetail.dialogSave.button';
   static const budgetDetailProgressText = 'budgetDetail.progress.text';
   static const budgetDetailNeededText = 'budgetDetail.needed.text';
+  static const budgetsNewButton = 'budgets.new.button';
+  static const budgetFormBackButton = 'budgetForm.back.button';
+  static const budgetFormNameInput = 'budgetForm.name.input';
+  // Items end in .<NEEDS or WANTS> and .<NONE, DAILY, WEEKLY or MONTHLY>.
+  static const budgetFormKindItem = 'budgetForm.kind.item';
+  static const budgetFormPeriodItem = 'budgetForm.period.item';
+  static const budgetFormLimitInput = 'budgetForm.limit.input';
+  static const budgetFormSaveButton = 'budgetForm.save.button';
+  static const budgetFormErrorText = 'budgetForm.error.text';
   static const budgetsNewTargetButton = 'budgets.newTarget.button';
   static const targetBackButton = 'target.back.button';
   static const targetNameInput = 'target.name.input';

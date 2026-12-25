@@ -4165,6 +4165,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A target shows how far you are and how much to set aside each income period to reach it on time.'**
   String get tourTargetsBody;
+
+  /// No description provided for @budgetsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New Budget'**
+  String get budgetsNew;
+
+  /// No description provided for @budgetFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Budget'**
+  String get budgetFormSave;
+
+  /// No description provided for @budgetFormErrorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name, 40 characters at most.'**
+  String get budgetFormErrorName;
+
+  /// No description provided for @budgetFormErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a limit above zero.'**
+  String get budgetFormErrorLimit;
+
+  /// No description provided for @budgetCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget {name} created'**
+  String budgetCreated(String name);
 }
 
 class _AppLocalizationsDelegate
