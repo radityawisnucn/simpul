@@ -94,6 +94,16 @@ abstract final class KnotPaths {
         'L45.4 8.3L39.4 6.9L33.2 5.6L26.9 4.4L20.4 3.3L13.7 2.1L6.9 1L0 0',
   );
 
+  static const threads = [wallet, pocket, budget, asset];
+
+  /// The colour of each of [threads]; the knot itself is the primary colour.
+  static List<Color> inks(ColorScheme colors) => [
+    colors.onSurface,
+    colors.primary,
+    Palet.amethyst300,
+    colors.onSurfaceVariant,
+  ];
+
   static const knot = (
     Offset(123, 150),
     'M41 30L44.9 30.1L48.8 30.6L52.6 31.3L56.3 32.3L59.9 33.5L63.3 35L66.4 '
@@ -129,12 +139,9 @@ class _KnotPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    for (final (data, color) in [
-      (KnotPaths.wallet, colors.onSurface),
-      (KnotPaths.pocket, colors.primary),
-      (KnotPaths.budget, Palet.amethyst300),
-      (KnotPaths.asset, colors.onSurfaceVariant),
-    ]) {
+    final inks = KnotPaths.inks(colors);
+    for (final (i, data) in KnotPaths.threads.indexed) {
+      final color = inks[i];
       final path = svgPath(data.$2).shift(data.$1);
       canvas.drawPath(path, stroke(color, 3));
       // Each thread starts at the centre of its dot.

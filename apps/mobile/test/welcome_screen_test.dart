@@ -93,14 +93,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('splash is the wordmark on primary', (tester) async {
+  testWidgets('splash is the wordmark on the page colour', (tester) async {
     await pumpApp(tester, _Restoring());
 
     expect(find.text('Simpul'), findsOneWidget);
     expect(find.bySemanticsLabel('Simpul'), findsOneWidget);
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      Warna.primary,
+      Warna.bg,
     );
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });

@@ -315,7 +315,7 @@ class _Actions extends ConsumerWidget {
             identifier: SemanticsIds.welcomeRegisterButton,
             child: FilledButton(
               style: introTheme(theme).filledButtonTheme.style,
-              onPressed: () => context.go('/register'),
+              onPressed: () => context.push('/register'),
               child: Text(l10n.welcomeStart),
             ),
           ),
@@ -346,7 +346,7 @@ class _Actions extends ConsumerWidget {
               Semantics(
                 identifier: SemanticsIds.welcomeLoginButton,
                 child: TextButton(
-                  onPressed: () => context.go('/login'),
+                  onPressed: () => context.push('/login'),
                   child: Text(l10n.login),
                 ),
               ),

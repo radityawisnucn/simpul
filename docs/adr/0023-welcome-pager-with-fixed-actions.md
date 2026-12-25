@@ -21,7 +21,7 @@ Follow Monveo before sign-in and Worthful's wording and setup afterwards.
 ## Consequences
 - `/intro`, the seen flag, `introSeen` in `authRedirect` and the Skip and Next ids are removed; Semantics ids `welcome.dot.button.<index>` are added.
 - The splash tells the router when its intro is over (`splashDoneProvider`) instead of the router timing it. A 10 s timeout stays as a safety net, so a stall longer than that still skips the intro. A frame that takes long on a slow phone moves the intro by at most 250 ms, so it plays through (found on the iPhone simulator: the first frame came seconds late and the intro was skipped).
-- `web/index.html` paints the page in the splash colours (Amethyst 500 in light, Amethyst 400 in dark, from `tokens.dart`), so the web app is not white while Flutter starts; on the iPhone simulator that took about nine seconds.
+- `web/index.html` paints the page in the splash colour (since ADR-0033 the page colour, `bg` in `tokens.dart`; before, Amethyst), so nothing flashes while Flutter starts; on the iPhone simulator that took about nine seconds.
 - At large text sizes the panel scrolls (it takes at most 60% of the height), so the not-a-bank notice may need a scroll to reach.
 - Setup after sign-in keeps ADR-0018 and the existing wizard; Worthful's progress bar and "all set" screen are noted for TKT-07 but not changed here.
 

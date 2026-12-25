@@ -22,12 +22,7 @@ const _wordmarkAt = 1250.0;
 
 // Paths measured once; each thread starts at its dot.
 final _threads = [
-  for (final t in [
-    KnotPaths.wallet,
-    KnotPaths.pocket,
-    KnotPaths.budget,
-    KnotPaths.asset,
-  ])
+  for (final t in KnotPaths.threads)
     svgPath(t.$2).shift(t.$1).computeMetrics().first,
 ];
 final _knot = svgPath(
@@ -109,10 +104,10 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ink = theme.colorScheme.onPrimary;
     final name = AppLocalizations.of(context).appTitle;
     return Scaffold(
-      backgroundColor: theme.colorScheme.primary,
+      // The page colour, so the way to Welcome or Home is not a flash.
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Semantics(
         label: name,
         child: ExcludeSemantics(
@@ -128,7 +123,7 @@ class _SplashScreenState extends State<SplashScreen>
                     RepaintBoundary(
                       child: CustomPaint(
                         size: KnotArt.size,
-                        painter: _SplashPainter(_intro, ink),
+                        painter: _SplashPainter(_intro, theme.colorScheme),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -142,7 +137,6 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Text(
                           name,
                           style: theme.textTheme.displaySmall!.copyWith(
-                            color: ink,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -160,13 +154,10 @@ class _SplashScreenState extends State<SplashScreen>
 }
 
 class _SplashPainter extends CustomPainter {
-  _SplashPainter(this.intro, this.ink) : super(repaint: intro);
+  _SplashPainter(this.intro, this.colors) : super(repaint: intro);
 
   final Animation<double> intro;
-  final Color ink;
-
-  // Ink strength per thread; the knot stays at full strength.
-  static const _strength = [1.0, 0.85, 0.7, 0.55];
+  final ColorScheme colors;
 
   /// 0 before [from], 1 after [to] (milliseconds), eased by [curve].
   double _span(double from, double to, [Curve curve = Curves.linear]) {
@@ -176,8 +167,10 @@ class _SplashPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    Paint stroke(double alpha, double width) => Paint()
-      ..color = ink.withValues(alpha: alpha)
+    final knot = colors.primary;
+    final inks = KnotPaths.inks(colors);
+    Paint stroke(Color color, double width) => Paint()
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
       ..strokeCap = StrokeCap.round
@@ -187,7 +180,7 @@ class _SplashPainter extends CustomPainter {
     final settle = 1 - 0.4 * _span(_knotAt, _knotEnd);
     for (var i = 0; i < _threads.length; i++) {
       final thread = _threads[i];
-      final alpha = _strength[i] * settle;
+      final ink = inks[i].withValues(alpha: settle);
       final dot = _span(
         _dotsAt + i * _dotStagger,
         _dotsAt + i * _dotStagger + 120,
@@ -201,33 +194,36 @@ class _SplashPainter extends CustomPainter {
       if (drawn > 0) {
         canvas.drawPath(
           thread.extractPath(0, thread.length * drawn),
-          stroke(alpha, 3),
+          stroke(ink, 3),
         );
       }
       canvas.drawCircle(
         thread.getTangentForOffset(0)!.position,
         5 * dot,
-        Paint()..color = ink.withValues(alpha: alpha),
+        Paint()..color = ink,
       );
     }
 
     final tied = _span(_knotAt, _knotEnd, Curves.easeOutCubic);
     if (tied > 0) {
-      canvas.drawPath(_knot.extractPath(0, _knot.length * tied), stroke(1, 4));
+      canvas.drawPath(
+        _knot.extractPath(0, _knot.length * tied),
+        stroke(knot, 4),
+      );
     }
 
     final centre = _span(_centreAt, _centreAt + 300, Curves.easeOutBack);
     if (centre > 0) {
-      canvas.drawCircle(_knotCentre, 7 * centre, Paint()..color = ink);
+      canvas.drawCircle(_knotCentre, 7 * centre, Paint()..color = knot);
       final ring = _span(_centreAt, _centreAt + 300, Curves.easeOut);
       canvas.drawCircle(
         _knotCentre,
         lerpDouble(10, 22, ring)!,
-        stroke(0.35 * (1 - ring), 2),
+        stroke(knot.withValues(alpha: 0.35 * (1 - ring)), 2),
       );
     }
   }
 
   @override
-  bool shouldRepaint(_SplashPainter old) => old.ink != ink;
+  bool shouldRepaint(_SplashPainter old) => old.colors != colors;
 }
