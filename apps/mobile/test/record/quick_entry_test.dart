@@ -36,6 +36,11 @@ void main() {
     ('kopi 25K', 25000, null, null, null, null, 'kopi'),
     ('kopi 25rb', 25000, null, null, null, null, 'kopi'),
     ('kopi 25ribu', 25000, null, null, null, null, 'kopi'),
+    // As speech recognisers write it.
+    ('kopi 25 ribu', 25000, null, null, null, null, 'kopi'),
+    ('kopi 1,5 juta kemarin', 1500000, null, null, null, 1, 'kopi'),
+    ('kopi Rp 25.000', 25000, null, null, null, null, 'kopi'),
+    ('juta 5', 5, null, null, null, null, 'juta'),
     ('kopi 1,5jt', 1500000, null, null, null, null, 'kopi'),
     ('kopi 1.5jt', 1500000, null, null, null, null, 'kopi'),
     ('kopi 2jt', 2000000, null, null, null, null, 'kopi'),

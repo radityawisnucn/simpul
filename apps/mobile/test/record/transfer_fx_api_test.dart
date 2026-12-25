@@ -18,6 +18,8 @@ final _rate = FxStamp(
 /// Opens the transfer form with the Wallet in dollars as the target.
 Future<void> _open(WidgetTester tester) async {
   await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuManualItem);
+  await tapId(tester, SemanticsIds.addKindButton);
   await tapId(tester, '${SemanticsIds.addKindItem}.transfer');
   await tapId(tester, SemanticsIds.transferToAccountButton);
   await tapId(tester, '${SemanticsIds.addAccountOption}.usd1');

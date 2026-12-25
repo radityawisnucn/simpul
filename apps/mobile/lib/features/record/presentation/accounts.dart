@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../money/data/money_repository.dart';
 import '../../money_view/money_view.dart';
+import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
-import 'categories.dart';
+import '../../setup/presentation/wallet_card.dart';
 
 /// Where money can be posted: a Pocket, or a Wallet without Pockets.
 typedef Account = ({
@@ -72,42 +72,57 @@ List<BudgetView> budgetsOn(MoneyView view, Account account) => [
           ),
 ];
 
-/// Resolves to the picked account, or null.
-Future<Account?> pickAccount(
-  BuildContext context,
-  MoneyView view,
-  String title, {
+/// One row of a picker.
+typedef PickOption<T> = ({
+  String id,
+  String label,
+  String? value,
+  Widget? leading,
+  T result,
+});
+
+List<PickOption<Account>> accountOptions(
+  AppLocalizations l10n,
+  MoneyView view, {
   bool budgetedOnly = false,
-}) {
-  final l10n = AppLocalizations.of(context);
-  return _sheet(context, title, [
-    for (final a in accountsOf(view))
-      if (!budgetedOnly || a.budgeted)
-        (
-          id:
-              '${SemanticsIds.addAccountOption}.${a.walletId}'
-              '${a.pocket == null ? '' : '.${a.pocket}'}',
-          label: a.label,
-          value: formatMoney(a.balanceMinor, a.currency, l10n.localeName),
-          result: a,
-        ),
-  ]);
+}) => [
+  for (final a in accountsOf(view))
+    if (!budgetedOnly || a.budgeted)
+      (
+        id:
+            '${SemanticsIds.addAccountOption}.${a.walletId}'
+            '${a.pocket == null ? '' : '.${a.pocket}'}',
+        label: a.label,
+        value: formatMoney(a.balanceMinor, a.currency, l10n.localeName),
+        leading: accountSwatch(view, a),
+        result: a,
+      ),
+];
+
+/// The card of the Wallet [a] sits in, in small.
+Widget accountSwatch(MoneyView view, Account a) {
+  final w = view.wallets.firstWhere((w) => w.id == a.walletId);
+  return WalletSwatch(
+    institutionFor(w.institutionCode),
+    design: w.design,
+    color: w.color,
+  );
 }
 
-/// Resolves to (budget key, or null for Dana Bebas), or null when dismissed.
-Future<({String? budget})?> pickBudget(
-  BuildContext context,
+/// The Budgets of [account]; a null key is Dana Bebas.
+List<PickOption<({String? budget})>> budgetOptions(
+  AppLocalizations l10n,
   Account account, {
   List<BudgetView>? budgets,
 }) {
-  final l10n = AppLocalizations.of(context);
   String money(int minor) =>
       formatMoney(minor, account.currency, l10n.localeName);
-  return _sheet(context, l10n.addPickBudget(account.label), [
+  return [
     (
       id: '${SemanticsIds.addBudgetOption}.free',
       label: l10n.freeFunds,
       value: money(account.freeFundsMinor),
+      leading: null,
       result: (budget: null),
     ),
     for (final b in budgets ?? account.budgets)
@@ -115,39 +130,42 @@ Future<({String? budget})?> pickBudget(
         id: '${SemanticsIds.addBudgetOption}.${b.key}',
         label: b.name,
         value: money(b.remainingMinor),
+        leading: null,
         result: (budget: b.key),
       ),
-  ]);
+  ];
 }
 
-/// Resolves to the picked category (a null id is "none"), or null when
-/// dismissed.
-Future<({String? id})?> pickCategory(
+/// Resolves to the picked account, or null.
+Future<Account?> pickAccount(
   BuildContext context,
-  List<JournalCategory> categories,
-) {
+  MoneyView view,
+  String title, {
+  bool budgetedOnly = false,
+}) => _sheet(
+  context,
+  title,
+  accountOptions(
+    AppLocalizations.of(context),
+    view,
+    budgetedOnly: budgetedOnly,
+  ),
+);
+
+/// Resolves to (budget key, or null for Dana Bebas), or null when dismissed.
+Future<({String? budget})?> pickBudget(BuildContext context, Account account) {
   final l10n = AppLocalizations.of(context);
-  return _sheet(context, l10n.addPickCategory, [
-    (
-      id: '${SemanticsIds.addCategoryOption}.none',
-      label: l10n.addNoCategory,
-      value: null,
-      result: (id: null),
-    ),
-    for (final c in categories)
-      (
-        id: '${SemanticsIds.addCategoryOption}.${c.code}',
-        label: categoryName(l10n, c.code),
-        value: null,
-        result: (id: c.id),
-      ),
-  ]);
+  return _sheet(
+    context,
+    l10n.addPickBudget(account.label),
+    budgetOptions(l10n, account),
+  );
 }
 
 Future<T?> _sheet<T>(
   BuildContext context,
   String title,
-  List<({String id, String label, String? value, T result})> options,
+  List<PickOption<T>> options,
 ) => showModalBottomSheet<T>(
   context: context,
   useRootNavigator: true,

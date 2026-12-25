@@ -4,8 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../core/design/nav_bar.dart';
 import '../core/semantics_ids.dart';
+import '../core/speech.dart';
 import '../features/money_view/money_view_provider.dart';
+import '../features/record/presentation/quick_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'add_menu.dart';
 
 /// The four tabs under the bead bar; Add opens above them. Until the
 /// server's money has loaded once, the tabs wait or offer a retry.
@@ -107,7 +110,7 @@ class TabShell extends ConsumerWidget {
             selected: selected,
             onTap: (i) {
               if (i == SimpulNavBar.addIndex) {
-                context.push('/add');
+                _add(context, ref);
                 return;
               }
               final branch = i > SimpulNavBar.addIndex ? i - 1 : i;
@@ -120,6 +123,25 @@ class TabShell extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _add(BuildContext context, WidgetRef ref) async {
+  final voice = await ref.read(speechAvailableProvider.future);
+  if (!context.mounted) return;
+  final choice = await showAddMenu(context, voice: voice);
+  if (choice == null || !context.mounted) return;
+  switch (choice) {
+    case AddChoice.manual:
+      context.push('/add');
+    case AddChoice.asset:
+      context.push('/wallet/assets/new');
+    case AddChoice.quick || AddChoice.voice:
+      final line = await showQuickSheet(
+        context,
+        voice: choice == AddChoice.voice,
+      );
+      if (line != null && context.mounted) context.push('/add', extra: line);
   }
 }
 

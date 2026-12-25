@@ -8,6 +8,8 @@ import 'server_fixture.dart';
 
 Future<void> _open(WidgetTester tester) async {
   await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuManualItem);
+  await tapId(tester, SemanticsIds.addKindButton);
   await tapId(tester, '${SemanticsIds.addKindItem}.transfer');
 }
 

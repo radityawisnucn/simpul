@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+
+import 'entry_parts.dart';
+import 'record_screen.dart';
+import 'transfer_screen.dart';
+
+/// The Add sheet: spending, income or a transfer, switched in place
+/// (ADR-0028). [line] is a quick line to fill the form from.
+class EntrySheet extends StatefulWidget {
+  const EntrySheet({super.key, this.kind = EntryKind.expense, this.line});
+
+  final EntryKind kind;
+  final String? line;
+
+  @override
+  State<EntrySheet> createState() => _EntrySheetState();
+}
+
+class _EntrySheetState extends State<EntrySheet> {
+  late var _kind = widget.kind;
+
+  /// The kind the hidden record form goes back to.
+  late var _record = widget.kind == EntryKind.transfer
+      ? EntryKind.expense
+      : widget.kind;
+  late var _transferSeen = widget.kind == EntryKind.transfer;
+  late var _recordSeen = !_transferSeen;
+
+  void _pick(EntryKind kind) => setState(() {
+    _kind = kind;
+    if (kind == EntryKind.transfer) {
+      _transferSeen = true;
+    } else {
+      _record = kind;
+      _recordSeen = true;
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+    duration: const Duration(milliseconds: 220),
+    curve: Curves.easeOutCubic,
+    alignment: Alignment.topCenter,
+    // Both stay once opened: a look at the other keeps what was typed, and
+    // the key that makes sending it again safe.
+    child: Stack(
+      children: [
+        if (_recordSeen)
+          Offstage(
+            key: const ValueKey(EntryKind.expense),
+            offstage: _kind == EntryKind.transfer,
+            child: RecordScreen(
+              kind: _record,
+              line: widget.line,
+              onKind: _pick,
+            ),
+          ),
+        if (_transferSeen)
+          Offstage(
+            key: const ValueKey(EntryKind.transfer),
+            offstage: _kind != EntryKind.transfer,
+            child: TransferScreen(onKind: _pick),
+          ),
+      ],
+    ),
+  );
+}

@@ -28,8 +28,8 @@ import '../features/allocate/presentation/allocate_screen.dart';
 import '../features/activity/presentation/journal_detail_screen.dart';
 import '../features/activity/presentation/journal_edit_screen.dart';
 import '../features/report/presentation/report_screen.dart';
-import '../features/record/presentation/record_screen.dart';
-import '../features/record/presentation/transfer_screen.dart';
+import '../features/record/presentation/entry_parts.dart';
+import '../features/record/presentation/entry_sheet.dart';
 import '../features/settings/presentation/more_screen.dart';
 import '../features/settings/presentation/password_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -276,7 +276,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(path: '/add', builder: (context, state) => const RecordScreen()),
+      // Entry opens as sheets over the current tab (ADR-0028).
+      GoRoute(
+        path: '/add',
+        pageBuilder: (context, state) =>
+            _sheet(state, EntrySheet(line: state.extra as String?)),
+      ),
       GoRoute(
         path: '/allocate',
         builder: (context, state) =>
@@ -284,7 +289,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/transfer',
-        builder: (context, state) => const TransferScreen(),
+        pageBuilder: (context, state) =>
+            _sheet(state, const EntrySheet(kind: EntryKind.transfer)),
       ),
       // Above the tabs like Add, so the bar never covers its Save button.
       GoRoute(

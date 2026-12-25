@@ -61,7 +61,7 @@ class Keypad extends StatelessWidget {
           style: TextButton.styleFrom(
             minimumSize: const Size(44, 48),
             foregroundColor: _operators.contains(k)
-                ? theme.colorScheme.primary
+                ? theme.colorScheme.onSurfaceVariant
                 : theme.colorScheme.onSurface,
             textStyle: theme.textTheme.titleLarge,
           ),

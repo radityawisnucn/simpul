@@ -7,6 +7,7 @@ import 'package:simpul/features/money_view/money_view_provider.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';
 import 'record_robot.dart';
+import 'server_fixture.dart' show canPress;
 
 /// Signed in with sample data, on the Add screen.
 Future<ProviderContainer> _add(WidgetTester tester) async {
@@ -17,19 +18,12 @@ Future<ProviderContainer> _add(WidgetTester tester) async {
   container.read(sampleDataProvider.notifier).use();
   await tester.pumpAndSettle();
   await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuManualItem);
   return container;
 }
 
 bool _canSave(WidgetTester tester) =>
-    tester
-        .widget<FilledButton>(
-          find.descendant(
-            of: byId(SemanticsIds.addSaveButton),
-            matching: find.byType(FilledButton),
-          ),
-        )
-        .onPressed !=
-    null;
+    canPress(tester, SemanticsIds.addSaveButton);
 
 void main() {
   testWidgets('spending from a Budget shows on Home', (tester) async {
@@ -63,6 +57,8 @@ void main() {
     await tapId(tester, SemanticsIds.addSaveButton);
 
     await tapId(tester, SemanticsIds.navAddButton);
+
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     expect(textIn(SemanticsIds.addBudgetButton, 'Makan'), findsOneWidget);
   });
 
@@ -102,6 +98,7 @@ void main() {
 
   testWidgets('income goes to Dana Bebas of the chosen Wallet', (tester) async {
     final container = await _add(tester);
+    await tapId(tester, SemanticsIds.addKindButton);
     await tapId(tester, '${SemanticsIds.addKindItem}.income');
     await tapId(tester, SemanticsIds.addAccountButton);
     await tapId(tester, '${SemanticsIds.addAccountOption}.s2');

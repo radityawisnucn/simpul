@@ -121,6 +121,12 @@ int? _amount(String word, int exponent) {
       : minor.toInt();
 }
 
+/// Words that only make one amount together: "rp", a figure, a unit. Two
+/// figures side by side stay two figures.
+bool _spaced(List<String> words) =>
+    !words.contains('') &&
+    words.where((w) => w.startsWith(RegExp(r'\d'))).length == 1;
+
 const _days = [
   QuickCandidate(['hari ini', 'today']),
   QuickCandidate(['kemarin', 'yesterday']),
@@ -155,12 +161,20 @@ QuickEntry parseQuickEntry(
       ? fallbackExponent
       : accounts[account].exponent;
   int? amount;
-  int? at;
+  var from = 0;
+  var to = 0;
   for (var i = 0; i < words.length; i++) {
-    final a = used[i] ? null : _amount(words[i], exponent);
-    if (a != null && (amount == null || a > amount)) (amount, at) = (a, i);
+    // Speech puts a space inside an amount: "25 ribu", "Rp 25.000".
+    for (final n in [1, 2, 3]) {
+      if (i + n > words.length || used.sublist(i, i + n).contains(true)) break;
+      final a = _amount(words.sublist(i, i + n).join(), exponent);
+      if (a == null || n > 1 && !_spaced(words.sublist(i, i + n))) continue;
+      if (amount == null || a > amount || a == amount && n > to - from) {
+        (amount, from, to) = (a, i, i + n);
+      }
+    }
   }
-  if (at != null) used[at] = true;
+  used.fillRange(from, to, true);
 
   return QuickEntry(
     amountMinor: amount,
