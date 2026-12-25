@@ -4,13 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/choice_row.dart';
-import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_step.dart';
 import 'wallet_sheets.dart';
 import 'wallets_screen.dart';
 
@@ -99,11 +98,11 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     Widget page({
       required List<Widget> children,
       required List<Widget> actions,
-    }) => SimpulPage(
+    }) => SetupStep(
+      step: 4,
       title: l10n.budgetsTitle,
       backId: SemanticsIds.setupBackButton,
       onBack: () => context.go('/setup/pockets'),
-      trailing: const StepRing(step: 4),
       actions: actions,
       children: children,
     );
@@ -212,13 +211,16 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         ),
       ],
       children: [
-        ChoiceRow(
-          idPrefix: SemanticsIds.setupBudgetLeafItem,
-          options: [for (final l in leaves) (l.id, l.id, draft.labelOf(l))],
-          selected: leaf.id,
-          onSelected: (id) => setState(() => _leafId = id),
-        ),
-        const SizedBox(height: 12),
+        // With one place the money can be in there is nothing to choose.
+        if (leaves.length > 1) ...[
+          ChoiceRow(
+            idPrefix: SemanticsIds.setupBudgetLeafItem,
+            options: [for (final l in leaves) (l.id, l.id, draft.labelOf(l))],
+            selected: leaf.id,
+            onSelected: (id) => setState(() => _leafId = id),
+          ),
+          const SizedBox(height: 12),
+        ],
         LayoutBuilder(
           builder: (context, box) {
             final single =
@@ -273,6 +275,7 @@ class _BudgetCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final selected = amount != null;
+    final ink = selected ? colors.surface : colors.onSurface;
     final radius = BorderRadius.circular(18);
     return MergeSemantics(
       child: Semantics(
@@ -280,13 +283,8 @@ class _BudgetCard extends StatelessWidget {
         button: true,
         selected: selected,
         child: Material(
-          color: selected ? colors.primaryContainer : colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: selected
-                ? BorderSide(color: colors.primary, width: 1.5)
-                : BorderSide.none,
-          ),
+          color: selected ? colors.onSurface : colors.surface,
+          borderRadius: radius,
           child: InkWell(
             borderRadius: radius,
             onTap: onTap,
@@ -302,31 +300,43 @@ class _BudgetCard extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: colors.secondaryContainer,
+                          color: selected
+                              ? colors.surface.withValues(alpha: 0.16)
+                              : colors.secondaryContainer,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(icon, size: 20, color: colors.onSurface),
+                        child: Icon(icon, size: 20, color: ink),
                       ),
                       Icon(
                         selected
                             ? Icons.check_circle
                             : Icons.radio_button_unchecked,
-                        color: selected ? colors.primary : colors.outline,
+                        color: selected ? colors.surface : colors.outline,
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(name, style: theme.textTheme.titleMedium),
+                  Text(
+                    name,
+                    style: theme.textTheme.titleMedium!.copyWith(color: ink),
+                  ),
                   Text(
                     detail,
                     style: theme.textTheme.bodySmall!.copyWith(
-                      color: colors.onSurfaceVariant,
+                      color: selected
+                          ? colors.surface.withValues(alpha: 0.75)
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                   if (amount != null)
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(amount!, style: theme.textTheme.titleMedium),
+                      child: Text(
+                        amount!,
+                        style: theme.textTheme.titleMedium!.copyWith(
+                          color: ink,
+                        ),
+                      ),
                     ),
                 ],
               ),

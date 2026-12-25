@@ -26,8 +26,7 @@ void main() {
   ) async {
     await pumpApp(tester, _newUser());
 
-    expect(find.text('Dua hal dulu'), findsOneWidget);
-    expect(find.text('1/5'), findsOneWidget);
+    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
   });
 
   testWidgets('currency, frequency and payday are kept in the draft', (

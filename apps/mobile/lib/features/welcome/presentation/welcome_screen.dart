@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api_error.dart';
 import '../../../core/design/simpul_page.dart';
+import '../../../core/design/simpul_theme.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
@@ -210,11 +211,16 @@ class _Slide extends StatelessWidget {
               const SizedBox(height: 16),
               Semantics(
                 header: true,
-                child: Text(title, style: theme.textTheme.headlineMedium),
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineMedium,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
                 body,
+                textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge!.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -281,7 +287,7 @@ class _Actions extends ConsumerWidget {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(4),
                               color: i == index
-                                  ? theme.colorScheme.primary
+                                  ? theme.colorScheme.onSurface
                                   : theme.colorScheme.outline,
                             ),
                           ),
@@ -308,6 +314,7 @@ class _Actions extends ConsumerWidget {
           Semantics(
             identifier: SemanticsIds.welcomeRegisterButton,
             child: FilledButton(
+              style: introTheme(theme).filledButtonTheme.style,
               onPressed: () => context.go('/register'),
               child: Text(l10n.welcomeStart),
             ),

@@ -39,6 +39,7 @@ import '../features/setup/presentation/income_screen.dart';
 import '../features/setup/presentation/pockets_screen.dart';
 import '../features/setup/presentation/review_screen.dart';
 import '../features/setup/presentation/setup_controller.dart';
+import '../features/setup/presentation/setup_step.dart';
 import '../features/setup/presentation/wallets_screen.dart';
 import '../features/wallet/presentation/pocket_detail_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
@@ -147,31 +148,35 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/setup/start',
-        builder: (context, state) => const DemoStartScreen(),
+        pageBuilder: (context, state) =>
+            setupPage(state, const DemoStartScreen()),
       ),
       GoRoute(
         path: '/setup/income',
-        builder: (context, state) => const IncomeScreen(),
+        pageBuilder: (context, state) => setupPage(state, const IncomeScreen()),
       ),
       GoRoute(
         path: '/setup/wallets',
-        builder: (context, state) => const WalletsScreen(),
+        pageBuilder: (context, state) =>
+            setupPage(state, const WalletsScreen()),
       ),
       GoRoute(
         path: '/setup/pockets',
-        builder: (context, state) => const PocketsScreen(),
+        pageBuilder: (context, state) =>
+            setupPage(state, const PocketsScreen()),
       ),
       GoRoute(
         path: '/setup/budgets',
-        builder: (context, state) => const BudgetsScreen(),
+        pageBuilder: (context, state) =>
+            setupPage(state, const BudgetsScreen()),
       ),
       GoRoute(
         path: '/setup/review',
-        builder: (context, state) => const ReviewScreen(),
+        pageBuilder: (context, state) => setupPage(state, const ReviewScreen()),
       ),
       GoRoute(
         path: '/setup/done',
-        builder: (context, state) => const DoneScreen(),
+        pageBuilder: (context, state) => setupPage(state, const DoneScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => TabShell(shell: shell),

@@ -105,16 +105,25 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('2/5'), findsOneWidget);
     expect(byId(SemanticsIds.setupNextButton), findsNothing);
 
-    await _tap(tester, SemanticsIds.setupWalletFirstButton);
+    await _tap(tester, SemanticsIds.setupWalletAddButton);
     expect(find.text('Pilih wallet'), findsOneWidget);
     await _tap(tester, SemanticsIds.setupSheetCloseButton);
     expect(find.text('Pilih wallet'), findsNothing);
 
     await _tap(tester, SemanticsIds.setupBackButton);
-    expect(find.text('Dua hal dulu'), findsOneWidget);
+    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+  });
+
+  testWidgets('a common wallet opens its details at once', (tester) async {
+    await _open(tester);
+    await _tap(tester, '${SemanticsIds.setupWalletQuickItem}.gopay');
+    expect(find.text('Pilih wallet'), findsNothing);
+    expect(byId(SemanticsIds.setupWalletSaveButton), findsOneWidget);
+    // Back leads to all the others.
+    await _tap(tester, SemanticsIds.setupSheetBackButton);
+    expect(find.text('Pilih wallet'), findsOneWidget);
   });
 
   testWidgets('adding a wallet puts it in the draft and the list', (
@@ -241,7 +250,7 @@ void main() {
     await _tap(tester, '${SemanticsIds.setupWalletCardItem}.$id');
     await _tap(tester, SemanticsIds.setupWalletDeleteButton);
     expect(_draft(tester).wallets, isEmpty);
-    expect(byId(SemanticsIds.setupWalletFirstButton), findsOneWidget);
+    expect(byId(SemanticsIds.setupWalletAddButton), findsOneWidget);
   });
 
   testWidgets('editing keeps Pockets until the currency changes', (

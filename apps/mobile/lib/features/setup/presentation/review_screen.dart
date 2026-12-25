@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api_error.dart';
-import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
@@ -12,7 +11,7 @@ import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_step.dart';
 import 'wallet_card.dart';
 
 /// O06: the whole structure before saving it (FR-ONB-13).
@@ -141,11 +140,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ];
     }
 
-    return SimpulPage(
+    return SetupStep(
+      step: 5,
       title: l10n.reviewTitle,
       backId: SemanticsIds.setupBackButton,
       onBack: () => context.go('/setup/budgets'),
-      trailing: const StepRing(step: 5),
       actions: [
         Semantics(
           identifier: failed

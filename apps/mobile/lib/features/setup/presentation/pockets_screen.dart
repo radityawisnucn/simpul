@@ -3,14 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_step.dart';
 import 'wallet_card.dart';
 import 'wallet_sheets.dart';
 
@@ -41,12 +40,12 @@ class PocketsScreen extends ConsumerWidget {
           (w) => w.pockets.every((p) => _nameError(l10n, w.pockets, p) == null),
         );
 
-    return SimpulPage(
+    return SetupStep(
+      step: 3,
       title: l10n.pocketsTitle,
       subtitle: l10n.pocketsSubtitle,
       backId: SemanticsIds.setupBackButton,
       onBack: () => context.go('/setup/wallets'),
-      trailing: const StepRing(step: 3),
       actions: [
         Semantics(
           identifier: SemanticsIds.setupNextButton,

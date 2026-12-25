@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/simpul_theme.dart';
 import 'package:simpul/core/semantics_ids.dart';
@@ -218,14 +219,16 @@ void main() {
       );
       addTearDown(t.dispose);
       await tester.pumpWidget(
-        MaterialApp(
-          theme: simpulTheme(Brightness.light),
-          locale: const Locale('id'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: Center(
-              child: AnimatedBuilder(animation: t, builder: (_, _) => art(t)),
+        ProviderScope(
+          child: MaterialApp(
+            theme: simpulTheme(Brightness.light),
+            locale: const Locale('id'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Center(
+                child: AnimatedBuilder(animation: t, builder: (_, _) => art(t)),
+              ),
             ),
           ),
         ),
