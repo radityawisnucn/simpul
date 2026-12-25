@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,6 +32,9 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   String? _error;
   var _sending = false;
 
+  /// A request that got no answer, so the server may have made the Budget.
+  Object? _unsure;
+
   @override
   void dispose() {
     _name.dispose();
@@ -48,7 +52,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
     final limit = _period == 'NONE'
         ? null
         : parseMoney(_limit.text, ref.read(moneyViewProvider).currency);
-    final invalid = name.isEmpty || name.length > maxNameLength
+    final invalid = name.isEmpty || name.runes.length > maxNameLength
         ? l10n.budgetFormErrorName
         : _period != 'NONE' &&
               (limit == null || limit <= 0 || limit > maxAmountMinor)
@@ -62,6 +66,12 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
       _sending = true;
       _error = null;
     });
+    final request = (name, _kind, _period, limit);
+    void done() {
+      if (mounted) _close();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.budgetCreated(name))));
+    }
+
     try {
       await container
           .read(moneyRepositoryProvider)
@@ -71,19 +81,25 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
             period: _period,
             limitMinor: limit,
           );
-      container.invalidate(serverMoneyProvider);
-      if (mounted) _close();
-      messenger.showSnackBar(SnackBar(content: Text(l10n.budgetCreated(name))));
+      done();
     } catch (e) {
+      final code = problemCode(e);
+      // The call has no Idempotency-Key: a name taken after an unanswered
+      // try of this same request is the Budget it asked for.
+      if (code == 'NAME_TAKEN' && request == _unsure) return done();
+      if (e is DioException && e.response == null) _unsure = request;
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = switch (problemCode(e)) {
+        _error = switch (code) {
           'NAME_TAKEN' => l10n.budgetNameTaken,
-          'LIMIT_REACHED' => l10n.walletErrorLimit,
+          'LIMIT_REACHED' => l10n.budgetFormErrorFull,
           _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
         };
       });
+    } finally {
+      // Also after a failure, which may have committed.
+      container.invalidate(serverMoneyProvider);
     }
   }
 

@@ -1,11 +1,16 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/home/presentation/home_blocks.dart';
 import 'package:simpul/features/money_view/envelopes.dart';
 import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul/l10n/gen/app_localizations.dart';
 
 import '../record/record_robot.dart';
 import '../record/server_fixture.dart';
+import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';
 
 void main() {
@@ -65,5 +70,79 @@ void main() {
     await tapId(tester, SemanticsIds.budgetFormSaveButton);
     expect(byId(SemanticsIds.budgetFormErrorText), findsOneWidget);
     expect(money.createdBudgets, isEmpty);
+  });
+
+  testWidgets('a lost answer reloads, and the retry finds the Budget made', (
+    tester,
+  ) async {
+    final (money, container) = await signedIn(tester);
+    container.read(routerProvider).go('/budgets');
+    await tester.pumpAndSettle();
+    await tapId(tester, SemanticsIds.budgetsNewButton);
+    await enter(tester, SemanticsIds.budgetFormNameInput, 'Bensin');
+    final loads = money.loads;
+
+    money.createError = DioException.connectionTimeout(
+      timeout: const Duration(seconds: 1),
+      requestOptions: RequestOptions(path: '/envelopes'),
+    );
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
+    expect(money.loads, greaterThan(loads));
+    expect(byId(SemanticsIds.budgetFormErrorText), findsOneWidget);
+
+    money.createError = problemError(409, 'NAME_TAKEN');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
+
+    expect(byId(SemanticsIds.budgetsNewButton), findsOneWidget);
+  });
+
+  testWidgets('the Budget limit is named as such', (tester) async {
+    final (money, container) = await signedIn(tester);
+    money.createError = problemError(409, 'LIMIT_REACHED');
+    container.read(routerProvider).go('/budgets');
+    await tester.pumpAndSettle();
+    await tapId(tester, SemanticsIds.budgetsNewButton);
+    await enter(tester, SemanticsIds.budgetFormNameInput, 'Bensin');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
+
+    expect(find.textContaining('batas jumlah Budget'), findsOneWidget);
+  });
+
+  testWidgets('a name is measured in characters, as the server does', (
+    tester,
+  ) async {
+    final (money, container) = await signedIn(tester);
+    container.read(routerProvider).go('/budgets');
+    await tester.pumpAndSettle();
+    await tapId(tester, SemanticsIds.budgetsNewButton);
+    await enter(tester, SemanticsIds.budgetFormNameInput, '\u{1F697}' * 30);
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
+
+    expect(money.createdBudgets, hasLength(1));
+  });
+
+  testWidgets('a Budget nothing was put in shows no progress', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: BudgetRow(
+            const BudgetView(
+              name: 'Bensin',
+              remainingMinor: 0,
+              limitMinor: 300000,
+              unfunded: true,
+            ),
+            (minor) => '$minor',
+          ),
+        ),
+      ),
+    );
+
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(bar.value, 0);
   });
 }

@@ -783,6 +783,7 @@
   "budgetFormSave": "Save Budget",
   "budgetFormErrorName": "Enter a name, 40 characters at most.",
   "budgetFormErrorLimit": "Enter a limit above zero.",
+  "budgetFormErrorFull": "You have reached the Budget limit. Archive one first.",
   "budgetCreated": "Budget {name} created",
   "@budgetCreated": {"placeholders": {"name": {"type": "String"}}}
 }

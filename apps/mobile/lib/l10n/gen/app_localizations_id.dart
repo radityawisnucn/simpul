@@ -2339,6 +2339,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get budgetFormErrorLimit => 'Isi limit di atas nol.';
 
   @override
+  String get budgetFormErrorFull =>
+      'Sudah mencapai batas jumlah Budget. Arsipkan salah satu dulu.';
+
+  @override
   String budgetCreated(String name) {
     return 'Budget $name dibuat';
   }

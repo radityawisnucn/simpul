@@ -93,6 +93,24 @@ void main() {
     expect(money.loads, 2);
   });
 
+  test('a settle that may have committed reads the money again', () async {
+    final money = FakeMoneyRepository();
+    final repo = FakeBillsRepository(bills: [_bill('b1')])
+      ..settleError = _timeout;
+    final container = _container(repo, money: money);
+    container.listen(serverMoneyProvider('u1'), (_, _) {});
+    await container.read(serverMoneyProvider('u1').future);
+    await container.read(billsProvider.future);
+
+    await expectLater(
+      container.read(billsProvider.notifier).settle(_bill('b1'), 100000, _on),
+      throwsA(isA<DioException>()),
+    );
+    await container.read(serverMoneyProvider('u1').future);
+
+    expect(money.loads, 2);
+  });
+
   test('settle replays the same key and instant after a failure', () async {
     final repo = FakeBillsRepository(bills: [_bill('b1')]);
     final container = _container(repo);

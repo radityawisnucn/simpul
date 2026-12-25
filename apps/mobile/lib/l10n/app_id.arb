@@ -717,6 +717,7 @@
   "budgetFormSave": "Simpan Budget",
   "budgetFormErrorName": "Isi nama, maksimal 40 huruf.",
   "budgetFormErrorLimit": "Isi limit di atas nol.",
+  "budgetFormErrorFull": "Sudah mencapai batas jumlah Budget. Arsipkan salah satu dulu.",
   "budgetCreated": "Budget {name} dibuat",
   "@budgetCreated": {"placeholders": {"name": {"type": "String"}}}
 }

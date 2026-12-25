@@ -4190,6 +4190,12 @@ abstract class AppLocalizations {
   /// **'Enter a limit above zero.'**
   String get budgetFormErrorLimit;
 
+  /// No description provided for @budgetFormErrorFull.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the Budget limit. Archive one first.'**
+  String get budgetFormErrorFull;
+
   /// No description provided for @budgetCreated.
   ///
   /// In en, this message translates to:

@@ -2405,6 +2405,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetFormErrorLimit => 'Enter a limit above zero.';
 
   @override
+  String get budgetFormErrorFull =>
+      'You have reached the Budget limit. Archive one first.';
+
+  @override
   String budgetCreated(String name) {
     return 'Budget $name created';
   }
