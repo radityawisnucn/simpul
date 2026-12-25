@@ -119,7 +119,7 @@ class IntroCardsArt extends StatelessWidget {
               child: WalletCard(
                 skin: _skin(code),
                 title: _skin(code).name,
-                minHeight: 146,
+                art: false,
               ),
             ),
           ),

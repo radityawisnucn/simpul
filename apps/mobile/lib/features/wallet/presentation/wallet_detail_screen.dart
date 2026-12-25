@@ -8,6 +8,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../home/presentation/home_blocks.dart';
+import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/institutions.dart';
@@ -15,7 +16,7 @@ import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
 import '../../setup/presentation/wallet_card.dart';
 import 'account_manage.dart';
-import 'wallet_screen.dart';
+import 'card_edit_sheet.dart';
 
 /// S91: one Wallet, its Pockets and their Budgets. A server user can also
 /// add a Pocket, rename it, set its balance to the real one, or archive it.
@@ -48,6 +49,16 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
         name: name.trim(),
         idempotencyKey: key,
       ),
+    );
+  }
+
+  Future<void> _design(WalletView w) async {
+    final look = await showCardEditSheet(context, w);
+    if (look == null) return;
+    await run(
+      ('design', look),
+      (repo, _) =>
+          repo.setCardDesign(w.id, design: look.design, color: look.color),
     );
   }
 
@@ -117,14 +128,28 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
       title: '${w.institutionName} · ${w.name}',
       backId: SemanticsIds.walletDetailBackButton,
       onBack: () => context.go('/wallet'),
+      trailing: serverMode
+          ? Semantics(
+              identifier: SemanticsIds.walletDesignButton,
+              child: IconButton.filled(
+                icon: const Icon(Icons.palette_outlined),
+                tooltip: l10n.walletDesign,
+                style: IconButton.styleFrom(
+                  fixedSize: const Size.square(44),
+                  backgroundColor: theme.colorScheme.surface,
+                  foregroundColor: theme.colorScheme.onSurface,
+                ),
+                onPressed: sending ? null : () => _design(w),
+              ),
+            )
+          : null,
       children: [
         WalletCard(
           skin: institutionFor(w.institutionCode),
           title: w.institutionName,
-          name: w.name,
           balance: money(w.balanceMinor),
-          note: pocketCount(l10n, w),
-          minHeight: 180,
+          design: w.design,
+          color: w.color,
         ),
         if (serverMode) ...[
           const SizedBox(height: 12),

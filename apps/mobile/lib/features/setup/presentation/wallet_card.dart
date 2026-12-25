@@ -1,137 +1,155 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/tokens.dart';
 import '../domain/institutions.dart';
+import 'card_art.dart';
 
-/// Logo-free skin: brand colour, monogram and names (docs/design/skins).
-class WalletCard extends StatelessWidget {
+/// Width over height of a bank card (ISO 7810).
+const cardRatio = 1.586;
+
+const _radius = Radius.circular(20);
+
+/// "#RRGGBB" as a colour; null when it is not one.
+Color? cardColor(String? hex) {
+  final v = hex == null || hex.length != 7
+      ? null
+      : int.tryParse(hex.substring(1), radix: 16);
+  return v == null ? null : Color(0xFF000000 | v);
+}
+
+/// One card: the bank's art when this build has it, else a plain card in the
+/// brand colour with the bank's name. The only other text is the balance.
+class WalletCard extends ConsumerWidget {
   const WalletCard({
     super.key,
     required this.skin,
     required this.title,
-    this.name,
     this.balance,
-    this.note,
-    this.minHeight = 0,
-    this.stacked = false,
-    this.radius = const BorderRadius.all(Radius.circular(22)),
+    this.design,
+    this.color,
+    this.art = true,
+    this.peek,
   });
 
   final Institution skin;
   final String title;
-  final String? name;
   final String? balance;
 
-  /// Small line under the balance.
-  final String? note;
-  final double minHeight;
+  /// The design picked; null is the bank's default.
+  final String? design;
 
-  /// Lies on top of another card.
-  final bool stacked;
-  final BorderRadius radius;
+  /// "#RRGGBB" of the plain card; null is the brand colour.
+  final String? color;
+
+  /// False keeps the plain card whatever the build has.
+  final bool art;
+
+  /// Height of the strip that shows when another card lies on this one.
+  final double? peek;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final ink = skin.darkText ? Palet.tinta : Palet.putih;
-    return Container(
-      width: double.infinity,
-      constraints: BoxConstraints(minHeight: minHeight),
-      padding: const EdgeInsets.all(14),
-      alignment: Alignment.topLeft,
-      decoration: BoxDecoration(
-        color: Color(skin.color),
-        borderRadius: radius,
-        // Keeps two stacked cards of the same bank apart.
-        boxShadow: [
-          if (stacked)
-            const BoxShadow(
-              color: Color(0x33000000),
-              blurRadius: 8,
-              offset: Offset(0, -2),
-            ),
-        ],
-      ),
-      // The balance drops to its own line when it does not fit beside the name.
-      child: SizedBox(
-        width: double.infinity,
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 10,
-              children: [
-                ExcludeSemantics(
-                  child: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: ink.withValues(alpha: 0.15),
-                    child: Text(
-                      title.characters.first.toUpperCase(),
-                      textScaler: TextScaler.noScaling,
-                      style: text.labelMedium!.copyWith(color: ink),
-                    ),
-                  ),
-                ),
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: text.labelMedium!.copyWith(color: ink),
-                      ),
-                      if (name != null)
-                        Text(
-                          name!,
-                          style: text.titleMedium!.copyWith(color: ink),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (balance != null)
-              // A dark pill reads on every brand colour.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Palet.tinta.withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          balance!,
-                          style: text.titleMedium!.copyWith(color: Palet.putih),
-                        ),
-                      ),
-                      if (note != null)
-                        Text(
-                          note!,
-                          style: text.bodySmall!.copyWith(color: Palet.putih),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final names = ref.watch(cardArtProvider).value ?? const <String>[];
+    final picked = art ? designFor(skin.code, design, names) : null;
+    final custom = cardColor(color);
+    final fill = custom ?? Color(skin.color);
+    final ink = custom == null
+        ? (skin.darkText ? Palet.tinta : Palet.putih)
+        : (custom.computeLuminance() > 0.35 ? Palet.tinta : Palet.putih);
+
+    final plain = ColoredBox(
+      color: fill,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium!.copyWith(color: ink),
+          ),
         ),
       ),
     );
+    final face = Stack(
+      fit: StackFit.expand,
+      children: [
+        // The name on a picture is the picture's; a reader gets it from the
+        // button around the card.
+        if (picked == null)
+          plain
+        else
+          Image.asset(
+            cardArtPath(picked),
+            fit: BoxFit.fitWidth,
+            alignment: Alignment.topCenter,
+            excludeFromSemantics: true,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => plain,
+          ),
+        if (balance != null)
+          Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: BalancePill(balance!),
+            ),
+          ),
+      ],
+    );
+    final strip = peek;
+    final shape = strip == null
+        ? const BorderRadius.all(_radius)
+        : const BorderRadius.vertical(top: _radius);
+    final card = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: shape,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x29000000),
+            blurRadius: 12,
+            offset: Offset(0, -2),
+          ),
+        ],
+      ),
+      child: ClipRRect(borderRadius: shape, child: face),
+    );
+    return strip == null
+        ? AspectRatio(aspectRatio: cardRatio, child: card)
+        : SizedBox(height: strip, child: card);
   }
+}
+
+/// The balance on a card: a dark pill reads on every art and colour.
+class BalancePill extends StatelessWidget {
+  const BalancePill(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Palet.tinta.withValues(alpha: 0.82),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+            color: Palet.putih,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 typedef StackedWallet = ({
@@ -139,95 +157,110 @@ typedef StackedWallet = ({
   String id,
   Institution skin,
   String title,
+
+  /// Read out, not drawn.
   String name,
   String balance,
-  String? note,
+  String? design,
+  String? color,
   VoidCallback onTap,
 });
 
-/// Cards on top of each other; the last one lies in front, at full height.
+/// Cards on top of each other; the last one lies in front, whole.
 class WalletStack extends StatelessWidget {
   const WalletStack({super.key, required this.cards});
 
   final List<StackedWallet> cards;
 
+  /// How far a card reaches under the next one's round corners.
+  static const _tuck = 24.0;
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [for (var i = 0; i < cards.length; i++) _layer(i)],
+  Widget build(BuildContext context) {
+    // The pill and the name grow with the text.
+    final strip = MediaQuery.textScalerOf(context).scale(24) + 32;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, card) in cards.indexed)
+          _button(
+            card,
+            i == cards.length - 1
+                ? _face(card, null)
+                : SizedBox(
+                    height: strip,
+                    child: OverflowBox(
+                      alignment: Alignment.topCenter,
+                      maxHeight: strip + _tuck,
+                      child: _face(card, strip + _tuck),
+                    ),
+                  ),
+          ),
+      ],
+    );
+  }
+
+  Widget _face(StackedWallet card, double? peek) => WalletCard(
+    skin: card.skin,
+    title: card.title,
+    balance: card.balance,
+    design: card.design,
+    color: card.color,
+    peek: peek,
   );
 
-  Widget _layer(int i) {
-    final card = cards[i];
-    final front = i == cards.length - 1;
-    final radius = BorderRadius.vertical(
-      top: const Radius.circular(22),
-      bottom: Radius.circular(front ? 22 : 0),
-    );
-    return Stack(
+  Widget _button(StackedWallet card, Widget face) => Semantics(
+    identifier: card.id,
+    button: true,
+    label: '${card.title}, ${card.name}, ${card.balance}',
+    container: true,
+    onTap: card.onTap,
+    child: Stack(
       children: [
-        // The card above shows behind this one's round corners.
-        if (i > 0)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 22,
-            child: ColoredBox(color: Color(cards[i - 1].skin.color)),
-          ),
-        MergeSemantics(
-          child: Semantics(
-            identifier: card.id,
-            button: true,
-            child: Stack(
-              children: [
-                WalletCard(
-                  skin: card.skin,
-                  title: card.title,
-                  name: card.name,
-                  balance: card.balance,
-                  note: card.note,
-                  stacked: i > 0,
-                  minHeight: front ? 180 : 64,
-                  radius: radius,
-                ),
-                // On top of the skin, so focus and ripple show.
-                Positioned.fill(
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(borderRadius: radius, onTap: card.onTap),
-                  ),
-                ),
-              ],
+        ExcludeSemantics(child: face),
+        // On top of the card, so focus and ripple show.
+        Positioned.fill(
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: const BorderRadius.vertical(top: _radius),
+              excludeFromSemantics: true,
+              onTap: card.onTap,
             ),
           ),
         ),
       ],
-    );
-  }
+    ),
+  );
 }
 
-/// The skin in small, for list rows.
+/// The card in small, for list rows.
 class WalletSwatch extends StatelessWidget {
-  const WalletSwatch(this.skin, {super.key});
+  const WalletSwatch(this.skin, {super.key, this.design, this.color});
 
   final Institution skin;
+  final String? design;
+  final String? color;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: 40,
-      height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: Color(skin.color),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        skin.name.characters.first.toUpperCase(),
-        textScaler: TextScaler.noScaling,
-        style: Theme.of(context).textTheme.labelMedium!.copyWith(
-          color: skin.darkText ? Palet.tinta : Palet.putih,
+    child: SizedBox(
+      width: 48,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        // Drawn at card size and shrunk, so the plain card's name stays inside.
+        child: FittedBox(
+          child: SizedBox(
+            width: 192,
+            child: MediaQuery.withNoTextScaling(
+              child: WalletCard(
+                skin: skin,
+                title: skin.name,
+                design: design,
+                color: color,
+              ),
+            ),
+          ),
         ),
       ),
     ),

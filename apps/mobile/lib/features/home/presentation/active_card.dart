@@ -6,6 +6,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/wallet_card.dart';
 import '../../wealth/domain/asset.dart' show WealthSummary;
 
 /// Card choice for all Wallets together.
@@ -132,32 +133,28 @@ class _Swatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = wallet;
+    if (w != null) {
+      return WalletSwatch(
+        institutionFor(w.institutionCode),
+        design: w.design,
+        color: w.color,
+      );
+    }
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final skin = w == null ? null : institutionFor(w.institutionCode);
     return ExcludeSemantics(
       child: Container(
-        width: 52,
-        height: 36,
+        width: 48,
+        height: 30,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: skin == null
-              ? (dark ? WarnaDark.chip : Warna.chip)
-              : Color(skin.color),
-          borderRadius: BorderRadius.circular(8),
+          color: dark ? WarnaDark.chip : Warna.chip,
+          borderRadius: BorderRadius.circular(6),
         ),
-        child: skin == null
-            ? Icon(
-                Icons.account_balance_wallet_outlined,
-                size: 20,
-                color: dark ? WarnaDark.onChip : Warna.onChip,
-              )
-            : Text(
-                skin.name.characters.first.toUpperCase(),
-                textScaler: TextScaler.noScaling,
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                  color: skin.darkText ? Palet.tinta : Palet.putih,
-                ),
-              ),
+        child: Icon(
+          Icons.account_balance_wallet_outlined,
+          size: 20,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
       ),
     );
   }

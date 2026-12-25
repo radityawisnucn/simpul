@@ -67,10 +67,7 @@ class _DemoStartScreenState extends ConsumerState<DemoStartScreen> {
       return WalletCard(
         skin: skin,
         title: skin.name,
-        name: l10n.sampleCardName,
         balance: formatMoney(balance, 'IDR', l10n.localeName),
-        minHeight: 120,
-        stacked: true,
       );
     }
 

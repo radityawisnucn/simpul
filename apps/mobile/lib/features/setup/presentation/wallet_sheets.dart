@@ -565,11 +565,7 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
         Center(
           child: SizedBox(
             width: 300,
-            child: WalletCard(
-              skin: widget.institution,
-              title: title,
-              minHeight: 170,
-            ),
+            child: WalletCard(skin: widget.institution, title: title),
           ),
         ),
         ChoiceRow(
