@@ -119,12 +119,19 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ReportCashflow.serializer)
       ..add(ReportCashflowGranularityEnum.serializer)
       ..add(ReportCashflowPoint.serializer)
+      ..add(ReportCategories.serializer)
+      ..add(ReportCategory.serializer)
       ..add(ReportPeriod.serializer)
       ..add(ReportRatio.serializer)
       ..add(ReportRatioKind.serializer)
       ..add(ReportRatioKindKindEnum.serializer)
+      ..add(ReportStreak.serializer)
       ..add(ReportSummary.serializer)
       ..add(Session.serializer)
+      ..add(Space.serializer)
+      ..add(SpaceCreate.serializer)
+      ..add(SpaceList.serializer)
+      ..add(SpaceSwitchRequest.serializer)
       ..add(TransferResult.serializer)
       ..add(TransferResultBalances.serializer)
       ..add(TransferResultWarningsEnum.serializer)
@@ -189,6 +196,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Currency)]),
           () => ListBuilder<Currency>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Date)]),
+          () => ListBuilder<Date>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Envelope)]),
           () => ListBuilder<Envelope>())
       ..addBuilderFactory(
@@ -250,8 +260,14 @@ Serializers _$serializers = (Serializers().toBuilder()
               BuiltList, const [const FullType(ReportCashflowPoint)]),
           () => ListBuilder<ReportCashflowPoint>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ReportCategory)]),
+          () => ListBuilder<ReportCategory>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ReportRatioKind)]),
           () => ListBuilder<ReportRatioKind>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Space)]),
+          () => ListBuilder<Space>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(TransferResultWarningsEnum)]),

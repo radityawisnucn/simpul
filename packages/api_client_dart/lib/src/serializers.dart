@@ -106,12 +106,19 @@ import 'package:simpul_api/src/model/refresh_request.dart';
 import 'package:simpul_api/src/model/register_request.dart';
 import 'package:simpul_api/src/model/report_cashflow.dart';
 import 'package:simpul_api/src/model/report_cashflow_point.dart';
+import 'package:simpul_api/src/model/report_categories.dart';
+import 'package:simpul_api/src/model/report_category.dart';
 import 'package:simpul_api/src/model/report_excluded.dart';
 import 'package:simpul_api/src/model/report_period.dart';
 import 'package:simpul_api/src/model/report_ratio.dart';
 import 'package:simpul_api/src/model/report_ratio_kind.dart';
+import 'package:simpul_api/src/model/report_streak.dart';
 import 'package:simpul_api/src/model/report_summary.dart';
 import 'package:simpul_api/src/model/session.dart';
+import 'package:simpul_api/src/model/space.dart';
+import 'package:simpul_api/src/model/space_create.dart';
+import 'package:simpul_api/src/model/space_list.dart';
+import 'package:simpul_api/src/model/space_switch_request.dart';
 import 'package:simpul_api/src/model/transfer_result.dart';
 import 'package:simpul_api/src/model/transfer_result_balances.dart';
 import 'package:simpul_api/src/model/wealth_allocation.dart';
@@ -215,12 +222,19 @@ part 'serializers.g.dart';
   RegisterRequest,
   ReportCashflow,
   ReportCashflowPoint,
+  ReportCategories,
+  ReportCategory,
   ReportExcluded,$ReportExcluded,
   ReportPeriod,
   ReportRatio,
   ReportRatioKind,
+  ReportStreak,
   ReportSummary,
   Session,
+  Space,
+  SpaceCreate,
+  SpaceList,
+  SpaceSwitchRequest,
   TransferResult,
   TransferResultBalances,
   WealthAllocation,
@@ -307,6 +321,10 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<OnboardingEnvelope>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ReportCategory)]),
+        () => ListBuilder<ReportCategory>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(FieldError)]),
         () => ListBuilder<FieldError>(),
       )
@@ -351,12 +369,20 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<RecurringItem>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Date)]),
+        () => ListBuilder<Date>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AllocationLine)]),
         () => ListBuilder<AllocationLine>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(String)]),
         () => ListBuilder<String>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(Space)]),
+        () => ListBuilder<Space>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountBalance)]),

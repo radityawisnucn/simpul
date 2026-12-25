@@ -18,6 +18,8 @@ class _$AccountUpdate extends AccountUpdate {
   @override
   final String? institutionName;
   @override
+  final String? cardDesign;
+  @override
   final int? sortOrder;
   @override
   final bool? isBudgeted;
@@ -31,6 +33,7 @@ class _$AccountUpdate extends AccountUpdate {
       this.color,
       this.institutionCode,
       this.institutionName,
+      this.cardDesign,
       this.sortOrder,
       this.isBudgeted})
       : super._();
@@ -50,6 +53,7 @@ class _$AccountUpdate extends AccountUpdate {
         color == other.color &&
         institutionCode == other.institutionCode &&
         institutionName == other.institutionName &&
+        cardDesign == other.cardDesign &&
         sortOrder == other.sortOrder &&
         isBudgeted == other.isBudgeted;
   }
@@ -62,6 +66,7 @@ class _$AccountUpdate extends AccountUpdate {
     _$hash = $jc(_$hash, color.hashCode);
     _$hash = $jc(_$hash, institutionCode.hashCode);
     _$hash = $jc(_$hash, institutionName.hashCode);
+    _$hash = $jc(_$hash, cardDesign.hashCode);
     _$hash = $jc(_$hash, sortOrder.hashCode);
     _$hash = $jc(_$hash, isBudgeted.hashCode);
     _$hash = $jf(_$hash);
@@ -76,6 +81,7 @@ class _$AccountUpdate extends AccountUpdate {
           ..add('color', color)
           ..add('institutionCode', institutionCode)
           ..add('institutionName', institutionName)
+          ..add('cardDesign', cardDesign)
           ..add('sortOrder', sortOrder)
           ..add('isBudgeted', isBudgeted))
         .toString();
@@ -108,6 +114,10 @@ class AccountUpdateBuilder
   set institutionName(String? institutionName) =>
       _$this._institutionName = institutionName;
 
+  String? _cardDesign;
+  String? get cardDesign => _$this._cardDesign;
+  set cardDesign(String? cardDesign) => _$this._cardDesign = cardDesign;
+
   int? _sortOrder;
   int? get sortOrder => _$this._sortOrder;
   set sortOrder(int? sortOrder) => _$this._sortOrder = sortOrder;
@@ -128,6 +138,7 @@ class AccountUpdateBuilder
       _color = $v.color;
       _institutionCode = $v.institutionCode;
       _institutionName = $v.institutionName;
+      _cardDesign = $v.cardDesign;
       _sortOrder = $v.sortOrder;
       _isBudgeted = $v.isBudgeted;
       _$v = null;
@@ -157,6 +168,7 @@ class AccountUpdateBuilder
           color: color,
           institutionCode: institutionCode,
           institutionName: institutionName,
+          cardDesign: cardDesign,
           sortOrder: sortOrder,
           isBudgeted: isBudgeted,
         );

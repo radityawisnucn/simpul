@@ -29,6 +29,7 @@ part 'me.g.dart';
 /// * [hasPassword] 
 /// * [hasGoogle] 
 /// * [demoExpiresAt] 
+/// * [spaceName] - Name of the Space this session is in; null in the main one. `id` is the Space's own user id.
 @BuiltValue()
 abstract class Me implements Built<Me, MeBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -80,6 +81,10 @@ abstract class Me implements Built<Me, MeBuilder> {
 
   @BuiltValueField(wireName: r'demoExpiresAt')
   DateTime? get demoExpiresAt;
+
+  /// Name of the Space this session is in; null in the main one. `id` is the Space's own user id.
+  @BuiltValueField(wireName: r'spaceName')
+  String? get spaceName;
 
   Me._();
 
@@ -178,6 +183,11 @@ class _$MeSerializer implements PrimitiveSerializer<Me> {
     yield object.demoExpiresAt == null ? null : serializers.serialize(
       object.demoExpiresAt,
       specifiedType: const FullType.nullable(DateTime),
+    );
+    yield r'spaceName';
+    yield object.spaceName == null ? null : serializers.serialize(
+      object.spaceName,
+      specifiedType: const FullType.nullable(String),
     );
   }
 
@@ -310,6 +320,14 @@ class _$MeSerializer implements PrimitiveSerializer<Me> {
           ) as DateTime?;
           if (valueDes == null) continue;
           result.demoExpiresAt = valueDes;
+          break;
+        case r'spaceName':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.spaceName = valueDes;
           break;
         default:
           unhandled.add(key);
