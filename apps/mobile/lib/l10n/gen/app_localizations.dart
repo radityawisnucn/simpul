@@ -563,7 +563,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupIncomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Two things first'**
+  /// **'When do you get paid?'**
   String get setupIncomeTitle;
 
   /// No description provided for @setupCurrency.
@@ -572,47 +572,29 @@ abstract class AppLocalizations {
   /// **'Main currency'**
   String get setupCurrency;
 
-  /// No description provided for @setupPayday.
-  ///
-  /// In en, this message translates to:
-  /// **'Payday'**
-  String get setupPayday;
-
   /// No description provided for @freqMonthly.
   ///
   /// In en, this message translates to:
-  /// **'Monthly'**
+  /// **'Once a month'**
   String get freqMonthly;
 
   /// No description provided for @freqBiweekly.
   ///
   /// In en, this message translates to:
-  /// **'Every 2 weeks'**
+  /// **'Every two weeks'**
   String get freqBiweekly;
 
   /// No description provided for @freqWeekly.
   ///
   /// In en, this message translates to:
-  /// **'Weekly'**
+  /// **'Once a week'**
   String get freqWeekly;
 
   /// No description provided for @freqDaily.
   ///
   /// In en, this message translates to:
-  /// **'Daily'**
+  /// **'Every day'**
   String get freqDaily;
-
-  /// No description provided for @setupMonthDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Payday date'**
-  String get setupMonthDay;
-
-  /// No description provided for @setupWeekday.
-  ///
-  /// In en, this message translates to:
-  /// **'Payday weekday'**
-  String get setupWeekday;
 
   /// No description provided for @setupNextDate.
   ///
@@ -655,12 +637,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add them all now. Start with the ones you use most.'**
   String get walletsSubtitle;
-
-  /// No description provided for @walletsAddFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Add your first wallet'**
-  String get walletsAddFirst;
 
   /// No description provided for @walletsAdd.
   ///
@@ -1058,18 +1034,6 @@ abstract class AppLocalizations {
   /// **'Something in this setup is not valid. Check the names and amounts, then try again.'**
   String get reviewErrorInvalid;
 
-  /// No description provided for @donePercent.
-  ///
-  /// In en, this message translates to:
-  /// **'100%'**
-  String get donePercent;
-
-  /// No description provided for @doneReady.
-  ///
-  /// In en, this message translates to:
-  /// **'ready'**
-  String get doneReady;
-
   /// No description provided for @doneTitle.
   ///
   /// In en, this message translates to:
@@ -1123,12 +1087,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Activity'**
   String get navActivity;
-
-  /// No description provided for @navWealth.
-  ///
-  /// In en, this message translates to:
-  /// **'Wealth'**
-  String get navWealth;
 
   /// No description provided for @totalBalance.
   ///
@@ -1334,23 +1292,11 @@ abstract class AppLocalizations {
   /// **'Fill it in yourself in 5 steps.'**
   String get demoEmptyHint;
 
-  /// No description provided for @sampleCardName.
-  ///
-  /// In en, this message translates to:
-  /// **'Sample'**
-  String get sampleCardName;
-
   /// No description provided for @walletsNone.
   ///
   /// In en, this message translates to:
   /// **'No wallets yet.'**
   String get walletsNone;
-
-  /// No description provided for @walletTabHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a card to see its pockets and budgets.'**
-  String get walletTabHint;
 
   /// No description provided for @budgetTarget.
   ///
@@ -1441,24 +1387,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transfer'**
   String get addTransfer;
-
-  /// No description provided for @addNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Note'**
-  String get addNote;
-
-  /// No description provided for @addQuick.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick entry'**
-  String get addQuick;
-
-  /// No description provided for @addQuickHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.'**
-  String get addQuickHelp;
 
   /// No description provided for @addQuickFill.
   ///
@@ -1579,24 +1507,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Budgets in {account}'**
   String addPickBudget(String account);
-
-  /// No description provided for @addCategory.
-  ///
-  /// In en, this message translates to:
-  /// **'Category'**
-  String get addCategory;
-
-  /// No description provided for @addNoCategory.
-  ///
-  /// In en, this message translates to:
-  /// **'No category'**
-  String get addNoCategory;
-
-  /// No description provided for @addPickCategory.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a category'**
-  String get addPickCategory;
 
   /// No description provided for @categoryFoodDrinks.
   ///
@@ -2570,12 +2480,6 @@ abstract class AppLocalizations {
   /// **'Go to slide {n}'**
   String welcomeGoToSlide(int n);
 
-  /// No description provided for @billsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Bills'**
-  String get billsTitle;
-
   /// No description provided for @billsUnpaid.
   ///
   /// In en, this message translates to:
@@ -2845,30 +2749,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rate {date}'**
   String wealthRowRate(String date);
-
-  /// No description provided for @wealthSectionWallets.
-  ///
-  /// In en, this message translates to:
-  /// **'Wallets'**
-  String get wealthSectionWallets;
-
-  /// No description provided for @wealthManage.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage'**
-  String get wealthManage;
-
-  /// No description provided for @wealthSectionInvestments.
-  ///
-  /// In en, this message translates to:
-  /// **'Investments'**
-  String get wealthSectionInvestments;
-
-  /// No description provided for @wealthAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get wealthAll;
 
   /// No description provided for @wealthInvestmentsEmpty.
   ///
@@ -4201,6 +4081,810 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Budget {name} created'**
   String budgetCreated(String name);
+
+  /// No description provided for @walletAssetsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total assets'**
+  String get walletAssetsTotal;
+
+  /// No description provided for @walletDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Change card design'**
+  String get walletDesign;
+
+  /// No description provided for @cardEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Card design'**
+  String get cardEditTitle;
+
+  /// No description provided for @cardEditDebit.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit'**
+  String get cardEditDebit;
+
+  /// No description provided for @cardEditCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit'**
+  String get cardEditCredit;
+
+  /// No description provided for @cardEditPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get cardEditPlain;
+
+  /// No description provided for @cardEditColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour {hex}'**
+  String cardEditColor(Object hex);
+
+  /// No description provided for @walletSeeAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset details'**
+  String get walletSeeAssets;
+
+  /// No description provided for @navBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get navBills;
+
+  /// No description provided for @addMenuQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick add'**
+  String get addMenuQuick;
+
+  /// No description provided for @addMenuManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual add'**
+  String get addMenuManual;
+
+  /// No description provided for @addMenuAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Add asset'**
+  String get addMenuAsset;
+
+  /// No description provided for @addMenuVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get addMenuVoice;
+
+  /// No description provided for @addMenuClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close menu'**
+  String get addMenuClose;
+
+  /// No description provided for @quickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type it the way you would text it.'**
+  String get quickHint;
+
+  /// No description provided for @quickExample1.
+  ///
+  /// In en, this message translates to:
+  /// **'coffee 25k'**
+  String get quickExample1;
+
+  /// No description provided for @quickExample2.
+  ///
+  /// In en, this message translates to:
+  /// **'grab 32,500 yesterday'**
+  String get quickExample2;
+
+  /// No description provided for @quickExample3.
+  ///
+  /// In en, this message translates to:
+  /// **'lunch 45k bca'**
+  String get quickExample3;
+
+  /// No description provided for @voiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you paid for and how much.'**
+  String get voiceHint;
+
+  /// No description provided for @voicePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone or browser handles the audio, not Simpul.'**
+  String get voicePrivacy;
+
+  /// No description provided for @voiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start speaking'**
+  String get voiceStart;
+
+  /// No description provided for @voiceListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get voiceListening;
+
+  /// No description provided for @voiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That was not understood. Try again or type it.'**
+  String get voiceFailed;
+
+  /// No description provided for @addKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry type'**
+  String get addKind;
+
+  /// No description provided for @addNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get addNoteHint;
+
+  /// No description provided for @addCategoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get addCategoryAll;
+
+  /// No description provided for @pickClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close choices'**
+  String get pickClose;
+
+  /// No description provided for @billsCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar view'**
+  String get billsCalendar;
+
+  /// No description provided for @billsStack.
+  ///
+  /// In en, this message translates to:
+  /// **'Card view'**
+  String get billsStack;
+
+  /// No description provided for @billsPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get billsPrevMonth;
+
+  /// No description provided for @billsNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get billsNextMonth;
+
+  /// No description provided for @billsPercentPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% paid'**
+  String billsPercentPaid(int percent);
+
+  /// No description provided for @billsDayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is due on this day.'**
+  String get billsDayNone;
+
+  /// No description provided for @billsDayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {count} bills'**
+  String billsDayCount(String date, int count);
+
+  /// No description provided for @spacesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch Space'**
+  String get spacesTitle;
+
+  /// No description provided for @spaceMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get spaceMain;
+
+  /// No description provided for @spaceNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New Space'**
+  String get spaceNew;
+
+  /// No description provided for @spaceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Space name'**
+  String get spaceName;
+
+  /// No description provided for @spaceNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Business, Family, Holiday'**
+  String get spaceNameHint;
+
+  /// No description provided for @spaceCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Space'**
+  String get spaceCreate;
+
+  /// No description provided for @spaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each Space has its own Wallets, Budgets and entries.'**
+  String get spaceHint;
+
+  /// No description provided for @spaceMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get spaceMore;
+
+  /// No description provided for @spaceMoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Report, member cards, settings'**
+  String get spaceMoreHint;
+
+  /// No description provided for @spaceLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Spaces did not load. Check your connection and try again.'**
+  String get spaceLoadFailed;
+
+  /// No description provided for @spaceSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch Space. Check your connection and try again.'**
+  String get spaceSwitchFailed;
+
+  /// No description provided for @spaceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the limit of 5 Spaces.'**
+  String get spaceLimit;
+
+  /// No description provided for @spaceNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for the Space.'**
+  String get spaceNameRequired;
+
+  /// No description provided for @spaceSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up yet'**
+  String get spaceSetup;
+
+  /// No description provided for @activityFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get activityFilter;
+
+  /// No description provided for @activityKindAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get activityKindAll;
+
+  /// No description provided for @activityKindExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get activityKindExpense;
+
+  /// No description provided for @activityKindIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get activityKindIncome;
+
+  /// No description provided for @activityKindTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers'**
+  String get activityKindTransfer;
+
+  /// No description provided for @activityWalletAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All Wallets'**
+  String get activityWalletAll;
+
+  /// No description provided for @activityNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches this filter.'**
+  String get activityNoMatch;
+
+  /// No description provided for @activityChart.
+  ///
+  /// In en, this message translates to:
+  /// **'This month as a chart'**
+  String get activityChart;
+
+  /// No description provided for @activitySpentIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {month}'**
+  String activitySpentIn(Object month);
+
+  /// No description provided for @activityDailyAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily average'**
+  String get activityDailyAverage;
+
+  /// No description provided for @activityIncomeTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get activityIncomeTotal;
+
+  /// No description provided for @activitySpentToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get activitySpentToday;
+
+  /// No description provided for @activityOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get activityOther;
+
+  /// No description provided for @activityNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get activityNoCategory;
+
+  /// No description provided for @activityNoSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent this month yet.'**
+  String get activityNoSpending;
+
+  /// No description provided for @activityChartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The chart did not load.'**
+  String get activityChartFailed;
+
+  /// No description provided for @activitySlice.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {amount}, {percent}'**
+  String activitySlice(Object amount, Object name, Object percent);
+
+  /// No description provided for @targetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get targetsTitle;
+
+  /// No description provided for @targetsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} goals · {amount} saved'**
+  String targetsSummary(Object amount, Object count);
+
+  /// No description provided for @targetToGo.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to go'**
+  String targetToGo(Object amount);
+
+  /// No description provided for @targetOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {amount}'**
+  String targetOf(Object amount);
+
+  /// No description provided for @targetDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'by {date}'**
+  String targetDueOn(Object date);
+
+  /// No description provided for @targetReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached'**
+  String get targetReached;
+
+  /// No description provided for @targetSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide to save'**
+  String get targetSlide;
+
+  /// No description provided for @targetSaveAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {amount}'**
+  String targetSaveAmount(Object amount);
+
+  /// No description provided for @targetSlideLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Save into {name}'**
+  String targetSlideLabel(Object name);
+
+  /// No description provided for @targetFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from {account} Free Funds'**
+  String targetFrom(Object account);
+
+  /// No description provided for @targetAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} saved into {name}'**
+  String targetAdded(Object amount, Object name);
+
+  /// No description provided for @targetNoFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Funds are empty. Record income first.'**
+  String get targetNoFunds;
+
+  /// No description provided for @targetOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get targetOpen;
+
+  /// No description provided for @budgetsLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending Budgets'**
+  String get budgetsLimits;
+
+  /// No description provided for @navGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get navGoals;
+
+  /// No description provided for @targetsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals yet. Name one, set the amount, then put money aside bit by bit.'**
+  String get targetsEmpty;
+
+  /// No description provided for @streakTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak'**
+  String get streakTitle;
+
+  /// No description provided for @streakUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day in a row} other{days in a row}}'**
+  String streakUnit(int count);
+
+  /// No description provided for @streakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day in a row} other{{count} days in a row}}'**
+  String streakDays(int count);
+
+  /// No description provided for @streakDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is recorded. See you tomorrow.'**
+  String get streakDone;
+
+  /// No description provided for @streakKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Record one transaction today to keep it going.'**
+  String get streakKeep;
+
+  /// No description provided for @streakStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Record one transaction to start.'**
+  String get streakStart;
+
+  /// No description provided for @streakRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record today'**
+  String get streakRecord;
+
+  /// No description provided for @streakFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your streak could not be loaded.'**
+  String get streakFailed;
+
+  /// No description provided for @streakTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'days recorded'**
+  String get streakTotal;
+
+  /// No description provided for @streakLongest.
+  ///
+  /// In en, this message translates to:
+  /// **'longest'**
+  String get streakLongest;
+
+  /// No description provided for @streakDayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, recorded'**
+  String streakDayDone(Object day);
+
+  /// No description provided for @streakDayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, nothing recorded'**
+  String streakDayNone(Object day);
+
+  /// No description provided for @overviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get overviewTitle;
+
+  /// No description provided for @overviewLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left in Budgets'**
+  String get overviewLeft;
+
+  /// No description provided for @overviewDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{last day} =1{1 day left} other{{count} days left}}'**
+  String overviewDays(int count);
+
+  /// No description provided for @overviewSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} spent this period'**
+  String overviewSpent(Object amount);
+
+  /// No description provided for @overviewTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending'**
+  String get overviewTrend;
+
+  /// No description provided for @overviewChange.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} vs {month}'**
+  String overviewChange(String change, String month);
+
+  /// No description provided for @overviewCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Top category'**
+  String get overviewCategory;
+
+  /// No description provided for @overviewFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Money flow'**
+  String get overviewFlow;
+
+  /// No description provided for @overviewSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} of income left'**
+  String overviewSaved(Object percent);
+
+  /// No description provided for @overviewNet.
+  ///
+  /// In en, this message translates to:
+  /// **'net this month'**
+  String get overviewNet;
+
+  /// No description provided for @overviewBillsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'still to pay this month'**
+  String get overviewBillsLeft;
+
+  /// No description provided for @overviewAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get overviewAssets;
+
+  /// No description provided for @overviewDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts'**
+  String get overviewDebts;
+
+  /// No description provided for @overviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some figures could not be loaded.'**
+  String get overviewFailed;
+
+  /// No description provided for @overviewStreakDone.
+  ///
+  /// In en, this message translates to:
+  /// **'today is recorded'**
+  String get overviewStreakDone;
+
+  /// No description provided for @overviewStreakOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing recorded today'**
+  String get overviewStreakOpen;
+
+  /// No description provided for @streakCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String streakCount(int count);
+
+  /// No description provided for @homeOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the overview'**
+  String get homeOverview;
+
+  /// No description provided for @setupIncomeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets run from payday to payday.'**
+  String get setupIncomeHint;
+
+  /// No description provided for @walletsFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find another one'**
+  String get walletsFind;
+
+  /// No description provided for @overviewSpendingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending this month yet.'**
+  String get overviewSpendingNone;
+
+  /// No description provided for @setupPayday.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday'**
+  String get setupPayday;
+
+  /// No description provided for @setupMonthDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday date'**
+  String get setupMonthDay;
+
+  /// No description provided for @setupWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday weekday'**
+  String get setupWeekday;
+
+  /// No description provided for @walletsAddFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first wallet'**
+  String get walletsAddFirst;
+
+  /// No description provided for @donePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'100%'**
+  String get donePercent;
+
+  /// No description provided for @doneReady.
+  ///
+  /// In en, this message translates to:
+  /// **'ready'**
+  String get doneReady;
+
+  /// No description provided for @navWealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Wealth'**
+  String get navWealth;
+
+  /// No description provided for @sampleCardName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample'**
+  String get sampleCardName;
+
+  /// No description provided for @walletTabHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a card to see its pockets and budgets.'**
+  String get walletTabHint;
+
+  /// No description provided for @addNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get addNote;
+
+  /// No description provided for @addQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick entry'**
+  String get addQuick;
+
+  /// No description provided for @addQuickHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.'**
+  String get addQuickHelp;
+
+  /// No description provided for @addCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get addCategory;
+
+  /// No description provided for @addNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get addNoCategory;
+
+  /// No description provided for @addPickCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get addPickCategory;
+
+  /// No description provided for @billsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get billsTitle;
+
+  /// No description provided for @wealthSectionWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets'**
+  String get wealthSectionWallets;
+
+  /// No description provided for @wealthManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get wealthManage;
+
+  /// No description provided for @wealthSectionInvestments.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get wealthSectionInvestments;
+
+  /// No description provided for @wealthAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get wealthAll;
 }
 
 class _AppLocalizationsDelegate

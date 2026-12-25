@@ -258,31 +258,22 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get setupIncomeTitle => 'Dua hal dulu';
+  String get setupIncomeTitle => 'Kapan kamu gajian?';
 
   @override
   String get setupCurrency => 'Mata uang utama';
 
   @override
-  String get setupPayday => 'Gajian';
+  String get freqMonthly => 'Sebulan sekali';
 
   @override
-  String get freqMonthly => 'Bulanan';
+  String get freqBiweekly => 'Dua minggu sekali';
 
   @override
-  String get freqBiweekly => '2 mingguan';
+  String get freqWeekly => 'Seminggu sekali';
 
   @override
-  String get freqWeekly => 'Mingguan';
-
-  @override
-  String get freqDaily => 'Harian';
-
-  @override
-  String get setupMonthDay => 'Tanggal gajian';
-
-  @override
-  String get setupWeekday => 'Hari gajian';
+  String get freqDaily => 'Setiap hari';
 
   @override
   String get setupNextDate => 'Tanggal gajian terdekat';
@@ -305,9 +296,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get walletsSubtitle =>
       'Tambahkan semua sekarang. Mulai dari yang paling sering dipakai.';
-
-  @override
-  String get walletsAddFirst => 'Tambah wallet pertamamu';
 
   @override
   String get walletsAdd => 'Tambah wallet';
@@ -539,12 +527,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Ada isian di setup ini yang tidak valid. Periksa nama dan jumlahnya, lalu coba lagi.';
 
   @override
-  String get donePercent => '100%';
-
-  @override
-  String get doneReady => 'siap';
-
-  @override
   String get doneTitle => 'Semua siap';
 
   @override
@@ -576,9 +558,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get navActivity => 'Aktivitas';
-
-  @override
-  String get navWealth => 'Kekayaan';
 
   @override
   String get totalBalance => 'Total saldo';
@@ -701,14 +680,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get demoEmptyHint => 'Isi sendiri lewat 5 langkah.';
 
   @override
-  String get sampleCardName => 'Contoh';
-
-  @override
   String get walletsNone => 'Belum ada wallet.';
-
-  @override
-  String get walletTabHint =>
-      'Ketuk kartu untuk melihat pocket dan budget di dalamnya.';
 
   @override
   String budgetTarget(String amount) {
@@ -756,16 +728,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get addTransfer => 'Transfer';
-
-  @override
-  String get addNote => 'Catatan';
-
-  @override
-  String get addQuick => 'Tulis cepat';
-
-  @override
-  String get addQuickHelp =>
-      'Contoh: kopi 25k gopay kemarin. Tekan Enter atau tombol untuk mengisi form.';
 
   @override
   String get addQuickFill => 'Isi form';
@@ -853,15 +815,6 @@ class AppLocalizationsId extends AppLocalizations {
   String addPickBudget(String account) {
     return 'Budget di $account';
   }
-
-  @override
-  String get addCategory => 'Kategori';
-
-  @override
-  String get addNoCategory => 'Tanpa kategori';
-
-  @override
-  String get addPickCategory => 'Pilih kategori';
 
   @override
   String get categoryFoodDrinks => 'Makan & minum';
@@ -1400,9 +1353,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get billsTitle => 'Tagihan';
-
-  @override
   String get billsUnpaid => 'Belum dibayar bulan ini';
 
   @override
@@ -1545,18 +1495,6 @@ class AppLocalizationsId extends AppLocalizations {
   String wealthRowRate(String date) {
     return 'Kurs $date';
   }
-
-  @override
-  String get wealthSectionWallets => 'Wallet';
-
-  @override
-  String get wealthManage => 'Kelola';
-
-  @override
-  String get wealthSectionInvestments => 'Investasi';
-
-  @override
-  String get wealthAll => 'Semua';
 
   @override
   String get wealthInvestmentsEmpty => 'Belum ada investasi.';
@@ -2346,4 +2284,469 @@ class AppLocalizationsId extends AppLocalizations {
   String budgetCreated(String name) {
     return 'Budget $name dibuat';
   }
+
+  @override
+  String get walletAssetsTotal => 'Total aset';
+
+  @override
+  String get walletDesign => 'Ubah skin kartu';
+
+  @override
+  String get cardEditTitle => 'Skin kartu';
+
+  @override
+  String get cardEditDebit => 'Debit';
+
+  @override
+  String get cardEditCredit => 'Kredit';
+
+  @override
+  String get cardEditPlain => 'Polos';
+
+  @override
+  String cardEditColor(Object hex) {
+    return 'Warna $hex';
+  }
+
+  @override
+  String get walletSeeAssets => 'Rincian aset';
+
+  @override
+  String get navBills => 'Tagihan';
+
+  @override
+  String get addMenuQuick => 'Catat cepat';
+
+  @override
+  String get addMenuManual => 'Catat manual';
+
+  @override
+  String get addMenuAsset => 'Tambah aset';
+
+  @override
+  String get addMenuVoice => 'Suara';
+
+  @override
+  String get addMenuClose => 'Tutup menu';
+
+  @override
+  String get quickHint => 'Tulis seperti mengirim pesan.';
+
+  @override
+  String get quickExample1 => 'kopi 25rb';
+
+  @override
+  String get quickExample2 => 'grab 32.500 kemarin';
+
+  @override
+  String get quickExample3 => 'makan 45rb bca';
+
+  @override
+  String get voiceHint => 'Sebutkan apa yang kamu bayar dan berapa.';
+
+  @override
+  String get voicePrivacy =>
+      'Suara diproses layanan ponsel atau browser, bukan Simpul.';
+
+  @override
+  String get voiceStart => 'Mulai bicara';
+
+  @override
+  String get voiceListening => 'Mendengarkan';
+
+  @override
+  String get voiceFailed => 'Suara tidak terbaca. Coba lagi atau ketik saja.';
+
+  @override
+  String get addKind => 'Jenis catatan';
+
+  @override
+  String get addNoteHint => 'Catatan (opsional)';
+
+  @override
+  String get addCategoryAll => 'Semua';
+
+  @override
+  String get pickClose => 'Tutup pilihan';
+
+  @override
+  String get billsCalendar => 'Tampilan kalender';
+
+  @override
+  String get billsStack => 'Tampilan kartu';
+
+  @override
+  String get billsPrevMonth => 'Bulan sebelumnya';
+
+  @override
+  String get billsNextMonth => 'Bulan berikutnya';
+
+  @override
+  String billsPercentPaid(int percent) {
+    return '$percent% lunas';
+  }
+
+  @override
+  String get billsDayNone => 'Tidak ada tagihan di tanggal ini.';
+
+  @override
+  String billsDayCount(String date, int count) {
+    return '$date, $count tagihan';
+  }
+
+  @override
+  String get spacesTitle => 'Pindah Space';
+
+  @override
+  String get spaceMain => 'Utama';
+
+  @override
+  String get spaceNew => 'Space baru';
+
+  @override
+  String get spaceName => 'Nama Space';
+
+  @override
+  String get spaceNameHint => 'Usaha, Keluarga, Liburan';
+
+  @override
+  String get spaceCreate => 'Buat Space';
+
+  @override
+  String get spaceHint =>
+      'Tiap Space punya Wallet, Budget, dan catatan sendiri.';
+
+  @override
+  String get spaceMore => 'Lainnya';
+
+  @override
+  String get spaceMoreHint => 'Laporan, kartu member, pengaturan';
+
+  @override
+  String get spaceLoadFailed =>
+      'Daftar Space gagal dimuat. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get spaceSwitchFailed =>
+      'Belum bisa pindah Space. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get spaceLimit => 'Batas 5 Space sudah tercapai.';
+
+  @override
+  String get spaceNameRequired => 'Isi nama Space.';
+
+  @override
+  String get spaceSetup => 'Belum disiapkan';
+
+  @override
+  String get activityFilter => 'Filter';
+
+  @override
+  String get activityKindAll => 'Semua jenis';
+
+  @override
+  String get activityKindExpense => 'Pengeluaran';
+
+  @override
+  String get activityKindIncome => 'Pemasukan';
+
+  @override
+  String get activityKindTransfer => 'Transfer';
+
+  @override
+  String get activityWalletAll => 'Semua Wallet';
+
+  @override
+  String get activityNoMatch => 'Tidak ada yang cocok dengan filter ini.';
+
+  @override
+  String get activityChart => 'Grafik bulan ini';
+
+  @override
+  String activitySpentIn(Object month) {
+    return 'Pengeluaran $month';
+  }
+
+  @override
+  String get activityDailyAverage => 'Rata-rata harian';
+
+  @override
+  String get activityIncomeTotal => 'Pemasukan';
+
+  @override
+  String get activitySpentToday => 'Hari ini';
+
+  @override
+  String get activityOther => 'Lainnya';
+
+  @override
+  String get activityNoCategory => 'Tanpa kategori';
+
+  @override
+  String get activityNoSpending => 'Belum ada pengeluaran bulan ini.';
+
+  @override
+  String get activityChartFailed => 'Grafik gagal dimuat.';
+
+  @override
+  String activitySlice(Object amount, Object name, Object percent) {
+    return '$name, $amount, $percent';
+  }
+
+  @override
+  String get targetsTitle => 'Target';
+
+  @override
+  String targetsSummary(Object amount, Object count) {
+    return '$count target · $amount tersimpan';
+  }
+
+  @override
+  String targetToGo(Object amount) {
+    return '$amount lagi';
+  }
+
+  @override
+  String targetOf(Object amount) {
+    return 'dari $amount';
+  }
+
+  @override
+  String targetDueOn(Object date) {
+    return 'sampai $date';
+  }
+
+  @override
+  String get targetReached => 'Tercapai';
+
+  @override
+  String get targetSlide => 'Geser untuk menabung';
+
+  @override
+  String targetSaveAmount(Object amount) {
+    return 'Simpan $amount';
+  }
+
+  @override
+  String targetSlideLabel(Object name) {
+    return 'Tabung ke $name';
+  }
+
+  @override
+  String targetFrom(Object account) {
+    return 'dari Dana Bebas $account';
+  }
+
+  @override
+  String targetAdded(Object amount, Object name) {
+    return '$amount masuk ke $name';
+  }
+
+  @override
+  String get targetNoFunds => 'Dana Bebas kosong. Catat pemasukan dulu.';
+
+  @override
+  String get targetOpen => 'Detail';
+
+  @override
+  String get budgetsLimits => 'Budget bulanan';
+
+  @override
+  String get navGoals => 'Target';
+
+  @override
+  String get targetsEmpty =>
+      'Belum ada target. Beri nama, tentukan jumlahnya, lalu sisihkan sedikit demi sedikit.';
+
+  @override
+  String get streakTitle => 'Hari beruntun';
+
+  @override
+  String streakUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hari beruntun',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakDays(int count) {
+    return '$count hari beruntun';
+  }
+
+  @override
+  String get streakDone => 'Hari ini sudah tercatat. Sampai besok.';
+
+  @override
+  String get streakKeep =>
+      'Catat satu transaksi hari ini supaya tidak terputus.';
+
+  @override
+  String get streakStart => 'Catat satu transaksi untuk memulai.';
+
+  @override
+  String get streakRecord => 'Catat hari ini';
+
+  @override
+  String get streakFailed => 'Hari beruntun belum bisa dimuat.';
+
+  @override
+  String get streakTotal => 'hari tercatat';
+
+  @override
+  String get streakLongest => 'terpanjang';
+
+  @override
+  String streakDayDone(Object day) {
+    return '$day, tercatat';
+  }
+
+  @override
+  String streakDayNone(Object day) {
+    return '$day, tidak ada catatan';
+  }
+
+  @override
+  String get overviewTitle => 'Ringkasan';
+
+  @override
+  String get overviewLeft => 'Sisa di Budget';
+
+  @override
+  String overviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hari lagi',
+      zero: 'hari terakhir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewSpent(Object amount) {
+    return '$amount terpakai periode ini';
+  }
+
+  @override
+  String get overviewTrend => 'Pengeluaran';
+
+  @override
+  String overviewChange(String change, String month) {
+    return '$change dari $month';
+  }
+
+  @override
+  String get overviewCategory => 'Kategori terbesar';
+
+  @override
+  String get overviewFlow => 'Arus uang';
+
+  @override
+  String overviewSaved(Object percent) {
+    return '$percent pemasukan tersisa';
+  }
+
+  @override
+  String get overviewNet => 'selisih bulan ini';
+
+  @override
+  String get overviewBillsLeft => 'belum dibayar bulan ini';
+
+  @override
+  String get overviewAssets => 'Aset';
+
+  @override
+  String get overviewDebts => 'Utang';
+
+  @override
+  String get overviewFailed => 'Sebagian angka belum bisa dimuat.';
+
+  @override
+  String get overviewStreakDone => 'hari ini sudah tercatat';
+
+  @override
+  String get overviewStreakOpen => 'hari ini belum dicatat';
+
+  @override
+  String streakCount(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String get homeOverview => 'Buka ringkasan';
+
+  @override
+  String get setupIncomeHint => 'Budget dihitung dari gajian ke gajian.';
+
+  @override
+  String get walletsFind => 'Cari yang lain';
+
+  @override
+  String get overviewSpendingNone => 'Belum ada pengeluaran bulan ini.';
+
+  @override
+  String get setupPayday => 'Gajian';
+
+  @override
+  String get setupMonthDay => 'Tanggal gajian';
+
+  @override
+  String get setupWeekday => 'Hari gajian';
+
+  @override
+  String get walletsAddFirst => 'Tambah wallet pertamamu';
+
+  @override
+  String get donePercent => '100%';
+
+  @override
+  String get doneReady => 'siap';
+
+  @override
+  String get navWealth => 'Kekayaan';
+
+  @override
+  String get sampleCardName => 'Contoh';
+
+  @override
+  String get walletTabHint =>
+      'Ketuk kartu untuk melihat pocket dan budget di dalamnya.';
+
+  @override
+  String get addNote => 'Catatan';
+
+  @override
+  String get addQuick => 'Tulis cepat';
+
+  @override
+  String get addQuickHelp =>
+      'Contoh: kopi 25k gopay kemarin. Tekan Enter atau tombol untuk mengisi form.';
+
+  @override
+  String get addCategory => 'Kategori';
+
+  @override
+  String get addNoCategory => 'Tanpa kategori';
+
+  @override
+  String get addPickCategory => 'Pilih kategori';
+
+  @override
+  String get billsTitle => 'Tagihan';
+
+  @override
+  String get wealthSectionWallets => 'Wallet';
+
+  @override
+  String get wealthManage => 'Kelola';
+
+  @override
+  String get wealthSectionInvestments => 'Investasi';
+
+  @override
+  String get wealthAll => 'Semua';
 }

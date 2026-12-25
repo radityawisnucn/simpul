@@ -269,31 +269,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get setupIncomeTitle => 'Two things first';
+  String get setupIncomeTitle => 'When do you get paid?';
 
   @override
   String get setupCurrency => 'Main currency';
 
   @override
-  String get setupPayday => 'Payday';
+  String get freqMonthly => 'Once a month';
 
   @override
-  String get freqMonthly => 'Monthly';
+  String get freqBiweekly => 'Every two weeks';
 
   @override
-  String get freqBiweekly => 'Every 2 weeks';
+  String get freqWeekly => 'Once a week';
 
   @override
-  String get freqWeekly => 'Weekly';
-
-  @override
-  String get freqDaily => 'Daily';
-
-  @override
-  String get setupMonthDay => 'Payday date';
-
-  @override
-  String get setupWeekday => 'Payday weekday';
+  String get freqDaily => 'Every day';
 
   @override
   String get setupNextDate => 'Nearest payday';
@@ -316,9 +307,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get walletsSubtitle =>
       'Add them all now. Start with the ones you use most.';
-
-  @override
-  String get walletsAddFirst => 'Add your first wallet';
 
   @override
   String get walletsAdd => 'Add wallet';
@@ -557,12 +545,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something in this setup is not valid. Check the names and amounts, then try again.';
 
   @override
-  String get donePercent => '100%';
-
-  @override
-  String get doneReady => 'ready';
-
-  @override
   String get doneTitle => 'All set';
 
   @override
@@ -612,9 +594,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navActivity => 'Activity';
-
-  @override
-  String get navWealth => 'Wealth';
 
   @override
   String get totalBalance => 'Total balance';
@@ -744,13 +723,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demoEmptyHint => 'Fill it in yourself in 5 steps.';
 
   @override
-  String get sampleCardName => 'Sample';
-
-  @override
   String get walletsNone => 'No wallets yet.';
-
-  @override
-  String get walletTabHint => 'Tap a card to see its pockets and budgets.';
 
   @override
   String budgetTarget(String amount) {
@@ -799,16 +772,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addTransfer => 'Transfer';
-
-  @override
-  String get addNote => 'Note';
-
-  @override
-  String get addQuick => 'Quick entry';
-
-  @override
-  String get addQuickHelp =>
-      'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.';
 
   @override
   String get addQuickFill => 'Fill the form';
@@ -896,15 +859,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String addPickBudget(String account) {
     return 'Budgets in $account';
   }
-
-  @override
-  String get addCategory => 'Category';
-
-  @override
-  String get addNoCategory => 'No category';
-
-  @override
-  String get addPickCategory => 'Choose a category';
 
   @override
   String get categoryFoodDrinks => 'Food & drinks';
@@ -1444,9 +1398,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get billsTitle => 'Bills';
-
-  @override
   String get billsUnpaid => 'Unpaid this month';
 
   @override
@@ -1589,18 +1540,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String wealthRowRate(String date) {
     return 'Rate $date';
   }
-
-  @override
-  String get wealthSectionWallets => 'Wallets';
-
-  @override
-  String get wealthManage => 'Manage';
-
-  @override
-  String get wealthSectionInvestments => 'Investments';
-
-  @override
-  String get wealthAll => 'All';
 
   @override
   String get wealthInvestmentsEmpty => 'No investments yet.';
@@ -2412,4 +2351,481 @@ class AppLocalizationsEn extends AppLocalizations {
   String budgetCreated(String name) {
     return 'Budget $name created';
   }
+
+  @override
+  String get walletAssetsTotal => 'Total assets';
+
+  @override
+  String get walletDesign => 'Change card design';
+
+  @override
+  String get cardEditTitle => 'Card design';
+
+  @override
+  String get cardEditDebit => 'Debit';
+
+  @override
+  String get cardEditCredit => 'Credit';
+
+  @override
+  String get cardEditPlain => 'Plain';
+
+  @override
+  String cardEditColor(Object hex) {
+    return 'Colour $hex';
+  }
+
+  @override
+  String get walletSeeAssets => 'Asset details';
+
+  @override
+  String get navBills => 'Bills';
+
+  @override
+  String get addMenuQuick => 'Quick add';
+
+  @override
+  String get addMenuManual => 'Manual add';
+
+  @override
+  String get addMenuAsset => 'Add asset';
+
+  @override
+  String get addMenuVoice => 'Voice';
+
+  @override
+  String get addMenuClose => 'Close menu';
+
+  @override
+  String get quickHint => 'Type it the way you would text it.';
+
+  @override
+  String get quickExample1 => 'coffee 25k';
+
+  @override
+  String get quickExample2 => 'grab 32,500 yesterday';
+
+  @override
+  String get quickExample3 => 'lunch 45k bca';
+
+  @override
+  String get voiceHint => 'Say what you paid for and how much.';
+
+  @override
+  String get voicePrivacy =>
+      'Your phone or browser handles the audio, not Simpul.';
+
+  @override
+  String get voiceStart => 'Start speaking';
+
+  @override
+  String get voiceListening => 'Listening';
+
+  @override
+  String get voiceFailed => 'That was not understood. Try again or type it.';
+
+  @override
+  String get addKind => 'Entry type';
+
+  @override
+  String get addNoteHint => 'Note (optional)';
+
+  @override
+  String get addCategoryAll => 'All';
+
+  @override
+  String get pickClose => 'Close choices';
+
+  @override
+  String get billsCalendar => 'Calendar view';
+
+  @override
+  String get billsStack => 'Card view';
+
+  @override
+  String get billsPrevMonth => 'Previous month';
+
+  @override
+  String get billsNextMonth => 'Next month';
+
+  @override
+  String billsPercentPaid(int percent) {
+    return '$percent% paid';
+  }
+
+  @override
+  String get billsDayNone => 'Nothing is due on this day.';
+
+  @override
+  String billsDayCount(String date, int count) {
+    return '$date, $count bills';
+  }
+
+  @override
+  String get spacesTitle => 'Switch Space';
+
+  @override
+  String get spaceMain => 'Main';
+
+  @override
+  String get spaceNew => 'New Space';
+
+  @override
+  String get spaceName => 'Space name';
+
+  @override
+  String get spaceNameHint => 'Business, Family, Holiday';
+
+  @override
+  String get spaceCreate => 'Create Space';
+
+  @override
+  String get spaceHint =>
+      'Each Space has its own Wallets, Budgets and entries.';
+
+  @override
+  String get spaceMore => 'More';
+
+  @override
+  String get spaceMoreHint => 'Report, member cards, settings';
+
+  @override
+  String get spaceLoadFailed =>
+      'Your Spaces did not load. Check your connection and try again.';
+
+  @override
+  String get spaceSwitchFailed =>
+      'Could not switch Space. Check your connection and try again.';
+
+  @override
+  String get spaceLimit => 'You have reached the limit of 5 Spaces.';
+
+  @override
+  String get spaceNameRequired => 'Enter a name for the Space.';
+
+  @override
+  String get spaceSetup => 'Not set up yet';
+
+  @override
+  String get activityFilter => 'Filter';
+
+  @override
+  String get activityKindAll => 'All types';
+
+  @override
+  String get activityKindExpense => 'Expenses';
+
+  @override
+  String get activityKindIncome => 'Income';
+
+  @override
+  String get activityKindTransfer => 'Transfers';
+
+  @override
+  String get activityWalletAll => 'All Wallets';
+
+  @override
+  String get activityNoMatch => 'Nothing matches this filter.';
+
+  @override
+  String get activityChart => 'This month as a chart';
+
+  @override
+  String activitySpentIn(Object month) {
+    return 'Spent in $month';
+  }
+
+  @override
+  String get activityDailyAverage => 'Daily average';
+
+  @override
+  String get activityIncomeTotal => 'Income';
+
+  @override
+  String get activitySpentToday => 'Today';
+
+  @override
+  String get activityOther => 'Other';
+
+  @override
+  String get activityNoCategory => 'No category';
+
+  @override
+  String get activityNoSpending => 'Nothing spent this month yet.';
+
+  @override
+  String get activityChartFailed => 'The chart did not load.';
+
+  @override
+  String activitySlice(Object amount, Object name, Object percent) {
+    return '$name, $amount, $percent';
+  }
+
+  @override
+  String get targetsTitle => 'Goals';
+
+  @override
+  String targetsSummary(Object amount, Object count) {
+    return '$count goals · $amount saved';
+  }
+
+  @override
+  String targetToGo(Object amount) {
+    return '$amount to go';
+  }
+
+  @override
+  String targetOf(Object amount) {
+    return 'of $amount';
+  }
+
+  @override
+  String targetDueOn(Object date) {
+    return 'by $date';
+  }
+
+  @override
+  String get targetReached => 'Reached';
+
+  @override
+  String get targetSlide => 'Slide to save';
+
+  @override
+  String targetSaveAmount(Object amount) {
+    return 'Save $amount';
+  }
+
+  @override
+  String targetSlideLabel(Object name) {
+    return 'Save into $name';
+  }
+
+  @override
+  String targetFrom(Object account) {
+    return 'from $account Free Funds';
+  }
+
+  @override
+  String targetAdded(Object amount, Object name) {
+    return '$amount saved into $name';
+  }
+
+  @override
+  String get targetNoFunds => 'Free Funds are empty. Record income first.';
+
+  @override
+  String get targetOpen => 'Details';
+
+  @override
+  String get budgetsLimits => 'Spending Budgets';
+
+  @override
+  String get navGoals => 'Goals';
+
+  @override
+  String get targetsEmpty =>
+      'No goals yet. Name one, set the amount, then put money aside bit by bit.';
+
+  @override
+  String get streakTitle => 'Streak';
+
+  @override
+  String streakUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days in a row',
+      one: 'day in a row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days in a row',
+      one: '1 day in a row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get streakDone => 'Today is recorded. See you tomorrow.';
+
+  @override
+  String get streakKeep => 'Record one transaction today to keep it going.';
+
+  @override
+  String get streakStart => 'Record one transaction to start.';
+
+  @override
+  String get streakRecord => 'Record today';
+
+  @override
+  String get streakFailed => 'Your streak could not be loaded.';
+
+  @override
+  String get streakTotal => 'days recorded';
+
+  @override
+  String get streakLongest => 'longest';
+
+  @override
+  String streakDayDone(Object day) {
+    return '$day, recorded';
+  }
+
+  @override
+  String streakDayNone(Object day) {
+    return '$day, nothing recorded';
+  }
+
+  @override
+  String get overviewTitle => 'Overview';
+
+  @override
+  String get overviewLeft => 'Left in Budgets';
+
+  @override
+  String overviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days left',
+      one: '1 day left',
+      zero: 'last day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewSpent(Object amount) {
+    return '$amount spent this period';
+  }
+
+  @override
+  String get overviewTrend => 'Spending';
+
+  @override
+  String overviewChange(String change, String month) {
+    return '$change vs $month';
+  }
+
+  @override
+  String get overviewCategory => 'Top category';
+
+  @override
+  String get overviewFlow => 'Money flow';
+
+  @override
+  String overviewSaved(Object percent) {
+    return '$percent of income left';
+  }
+
+  @override
+  String get overviewNet => 'net this month';
+
+  @override
+  String get overviewBillsLeft => 'still to pay this month';
+
+  @override
+  String get overviewAssets => 'Assets';
+
+  @override
+  String get overviewDebts => 'Debts';
+
+  @override
+  String get overviewFailed => 'Some figures could not be loaded.';
+
+  @override
+  String get overviewStreakDone => 'today is recorded';
+
+  @override
+  String get overviewStreakOpen => 'nothing recorded today';
+
+  @override
+  String streakCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeOverview => 'Open the overview';
+
+  @override
+  String get setupIncomeHint => 'Budgets run from payday to payday.';
+
+  @override
+  String get walletsFind => 'Find another one';
+
+  @override
+  String get overviewSpendingNone => 'No spending this month yet.';
+
+  @override
+  String get setupPayday => 'Payday';
+
+  @override
+  String get setupMonthDay => 'Payday date';
+
+  @override
+  String get setupWeekday => 'Payday weekday';
+
+  @override
+  String get walletsAddFirst => 'Add your first wallet';
+
+  @override
+  String get donePercent => '100%';
+
+  @override
+  String get doneReady => 'ready';
+
+  @override
+  String get navWealth => 'Wealth';
+
+  @override
+  String get sampleCardName => 'Sample';
+
+  @override
+  String get walletTabHint => 'Tap a card to see its pockets and budgets.';
+
+  @override
+  String get addNote => 'Note';
+
+  @override
+  String get addQuick => 'Quick entry';
+
+  @override
+  String get addQuickHelp =>
+      'Like: coffee 25k gopay yesterday. Press Enter or the button to fill the form.';
+
+  @override
+  String get addCategory => 'Category';
+
+  @override
+  String get addNoCategory => 'No category';
+
+  @override
+  String get addPickCategory => 'Choose a category';
+
+  @override
+  String get billsTitle => 'Bills';
+
+  @override
+  String get wealthSectionWallets => 'Wallets';
+
+  @override
+  String get wealthManage => 'Manage';
+
+  @override
+  String get wealthSectionInvestments => 'Investments';
+
+  @override
+  String get wealthAll => 'All';
 }
