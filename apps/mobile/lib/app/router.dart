@@ -28,6 +28,7 @@ import '../features/allocate/presentation/allocate_screen.dart';
 import '../features/activity/presentation/journal_detail_screen.dart';
 import '../features/activity/presentation/journal_edit_screen.dart';
 import '../features/report/presentation/report_screen.dart';
+import '../features/overview/presentation/overview_screen.dart';
 import '../features/record/presentation/entry_parts.dart';
 import '../features/record/presentation/entry_sheet.dart';
 import '../features/settings/presentation/more_screen.dart';
@@ -342,6 +343,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/targets/new',
         builder: (context, state) => const TargetFormScreen(),
+      ),
+      GoRoute(
+        path: '/overview',
+        builder: (context, state) => const OverviewScreen(),
       ),
       GoRoute(
         path: '/streak',

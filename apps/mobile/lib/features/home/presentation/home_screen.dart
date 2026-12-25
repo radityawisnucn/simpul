@@ -243,6 +243,19 @@ class _Hero extends StatelessWidget {
                           ),
                         ),
                       const StreakChip(),
+                      Semantics(
+                        identifier: SemanticsIds.homeOverviewButton,
+                        child: IconButton(
+                          tooltip: l10n.homeOverview,
+                          onPressed: () => context.push('/overview'),
+                          style: IconButton.styleFrom(
+                            foregroundColor: ink,
+                            backgroundColor: ink.withValues(alpha: 0.16),
+                            fixedSize: const Size.square(44),
+                          ),
+                          icon: const Icon(Icons.dashboard_outlined, size: 20),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
