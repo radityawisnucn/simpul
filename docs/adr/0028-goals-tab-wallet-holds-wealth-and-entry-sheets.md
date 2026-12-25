@@ -1,6 +1,6 @@
 # ADR-0028: Targets are the fourth tab, Wallet shows all assets, and entry opens as sheets
 
-Date: 2026-12-25. Status: Accepted (owner asked for each point in chat on 2026-12-25). Supersedes the fourth tab and the full-screen Add of ADR-0019 and ADR-0022; the bar's shape, colours and centred Add stay. Relates to FR-ACC-11, FR-AST-01 to 04, FR-REC-*, FR-TRX-*, BR-49.
+Date: 2026-12-25. Status: Accepted (owner asked for each point in chat on 2026-12-25). Supersedes the fourth tab and the full-screen Add of ADR-0019 and ADR-0022; the bar's shape, colours and centred Add stay. Relates to FR-ACC-11, FR-AST-01 to 04, FR-REC-*, FR-TRX-*, BR-49. The folders of item 2 are replaced by ADR-0036.
 
 ## Context
 Wallet and Wealth both answered "what do I own" and repeated the same total. Targets were mixed into the Budget list, though people look at them for another reason. Recording money left the current screen for a full page and opened a second sheet for each choice.

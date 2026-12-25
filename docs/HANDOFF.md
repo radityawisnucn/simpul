@@ -18,7 +18,7 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 
 ## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
 
-Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0035, D-96 s.d. D-107. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
+Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0036, D-96 s.d. D-108. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
 
 Review baris demi baris yang menunggu owner:
 

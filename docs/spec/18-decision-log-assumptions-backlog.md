@@ -86,6 +86,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-105 | Owner, 2026-12-25: smaller intro text, one button shape, a filled "Try without an account", no notice line on Welcome, a language switch first, skins picked during setup, Simpul's knot on cards without art with a colour per kind, a split switch that only answers to itself, a splash like the streak page that ends on the logo, a knot that scrolls with the streak page, a larger and higher tab bar with a sliding bead and no ripple. Implementer: the splash keeps the page colour. | owner, implementer | ADR-0034 |
 | D-106 | Implementer, 2026-12-25: the web app builds its semantics tree on demand only, because it cost half of the work of every scroll frame. | implementer | ADR-0034, spec 12.6 |
 | D-107 | Owner, 2026-12-25: cards without art look like real cards, and voice entry shows the words over a wave of dots, both after references. Implementer: the wave follows the words, not loudness; cash has no chip. | owner, implementer | ADR-0035, ADR-0031 |
+| D-108 | Owner, 2026-12-25: Wallet groups its cards; an open group loses its pocket and shows its cards in a row, apart from the groups below, with a filter and an order. Implementer, on the owner's request for advice: banks, e-wallets and cash share one group. | owner, implementer | ADR-0036, ADR-0028 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
