@@ -434,8 +434,8 @@ paths:
         Sets the profile, creates the Wallets, Pockets and Budgets, allocates Free Funds into Budgets and marks the user
         onboarded, all or nothing. `clientRef` names an item inside this request; `parentRef` names an earlier Wallet
         entry, and a Pocket entry sends only `name` and `openingBalanceMinor` (a Wallet with Pockets sends 0).
-        Each allocation account must be a budgeted Pocket, or a budgeted Wallet without Pockets. `assets` and
-        `recurringItems` must be empty until their tickets ship. Field errors name the item, e.g. `accounts[2].parentRef`.
+        Each allocation account must be a budgeted Pocket, or a budgeted Wallet without Pockets. `recurringItems`
+        holds the Bills; `assets` must be empty until its ticket ships. Field errors name the item, e.g. `accounts[2].parentRef`.
         A second call after success is 409 ONBOARDING_ALREADY_COMPLETED. Open to a user who has not finished setup.
       security:
         - bearerAuth: []
