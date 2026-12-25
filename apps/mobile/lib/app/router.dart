@@ -43,6 +43,7 @@ import '../features/setup/presentation/review_screen.dart';
 import '../features/setup/presentation/setup_controller.dart';
 import '../features/setup/presentation/setup_step.dart';
 import '../features/setup/presentation/wallets_screen.dart';
+import '../features/streak/presentation/streak_screen.dart';
 import '../features/wallet/presentation/pocket_detail_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
 import '../features/wallet/presentation/wallet_form_screen.dart';
@@ -341,6 +342,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/targets/new',
         builder: (context, state) => const TargetFormScreen(),
+      ),
+      GoRoute(
+        path: '/streak',
+        builder: (context, state) => const StreakScreen(),
       ),
       GoRoute(path: '/bills', builder: (context, state) => const BillsScreen()),
       GoRoute(

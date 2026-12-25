@@ -14,6 +14,7 @@ import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../../streak/presentation/streak_chip.dart';
 import '../../wealth/domain/asset.dart' show WealthSummary;
 import '../../wealth/presentation/net_worth.dart';
 import '../../spaces/presentation/space_sheet.dart';
@@ -241,6 +242,7 @@ class _Hero extends StatelessWidget {
                             child: HomeChip(l10n.sampleData),
                           ),
                         ),
+                      const StreakChip(),
                     ],
                   ),
                   const SizedBox(height: 16),
