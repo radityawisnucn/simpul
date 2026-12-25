@@ -10,8 +10,15 @@ abstract interface class SpeechInput {
   Future<bool> available();
 
   /// What was said, or null when the user closed the recogniser or said
-  /// nothing. Throws [SpeechFailed] when it could not listen.
-  Future<String?> listen(String languageTag);
+  /// nothing. Throws [SpeechFailed] when it could not listen. [onHeard] gets
+  /// the words so far, where the recogniser tells them (the web).
+  Future<String?> listen(
+    String languageTag, {
+    void Function(String words)? onHeard,
+  });
+
+  /// The user is done speaking: [listen] answers with what was heard.
+  void finish();
 
   /// Ends a [listen] nobody waits for any more.
   void stop();

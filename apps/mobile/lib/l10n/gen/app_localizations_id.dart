@@ -2768,4 +2768,7 @@ class AppLocalizationsId extends AppLocalizations {
   String keepDemoLimit(int accounts, int budgets) {
     return 'Tanpa akun, paling banyak $accounts wallet dan pocket serta $budgets budget. Buat akun atau kurangi dulu.';
   }
+
+  @override
+  String get voiceStop => 'Selesai bicara';
 }

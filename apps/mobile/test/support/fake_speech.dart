@@ -18,15 +18,28 @@ class FakeSpeech implements SpeechInput {
   /// Listens until [stop].
   final bool waits;
   var stops = 0;
+
+  /// The words so far, as the web's recogniser tells them.
+  void Function(String words)? say;
   Completer<String?>? _open;
 
   @override
   Future<bool> available() async => exists;
 
   @override
-  Future<String?> listen(String languageTag) async {
+  Future<String?> listen(
+    String languageTag, {
+    void Function(String words)? onHeard,
+  }) async {
+    say = onHeard;
     if (fails) throw const SpeechFailed();
     return waits ? (_open = Completer()).future : line;
+  }
+
+  @override
+  void finish() {
+    _open?.complete(line);
+    _open = null;
   }
 
   @override

@@ -248,6 +248,7 @@ abstract final class SemanticsIds {
   static const quickBackButton = 'quick.back.button';
   // Items end in .1 to .3.
   static const quickExampleItem = 'quick.example.item';
+  static const quickVoiceStateText = 'quick.voiceState.text';
   static const quickMicButton = 'quick.mic.button';
   static const quickVoiceErrorText = 'quick.voiceError.text';
   static const addKindButton = 'add.kind.button';

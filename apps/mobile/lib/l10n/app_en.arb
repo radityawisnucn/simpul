@@ -912,5 +912,6 @@
   "keepAnonymousHint": "Stored on the Simpul server, deleted automatically after 24 hours, and it cannot become an account.",
   "cardSkinChange": "Change card skin",
   "keepDemoLimit": "Without an account you can keep up to {accounts} wallets and pockets and {budgets} budgets. Create an account or remove some first.",
-  "@keepDemoLimit": {"placeholders": {"accounts": {"type": "int"}, "budgets": {"type": "int"}}}
+  "@keepDemoLimit": {"placeholders": {"accounts": {"type": "int"}, "budgets": {"type": "int"}}},
+  "voiceStop": "Done speaking"
 }

@@ -2848,4 +2848,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String keepDemoLimit(int accounts, int budgets) {
     return 'Without an account you can keep up to $accounts wallets and pockets and $budgets budgets. Create an account or remove some first.';
   }
+
+  @override
+  String get voiceStop => 'Done speaking';
 }

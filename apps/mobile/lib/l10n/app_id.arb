@@ -846,5 +846,6 @@
   "keepAnonymousHint": "Disimpan di server Simpul, dihapus otomatis setelah 24 jam, dan tidak bisa dijadikan akun.",
   "cardSkinChange": "Ganti skin kartu",
   "keepDemoLimit": "Tanpa akun, paling banyak {accounts} wallet dan pocket serta {budgets} budget. Buat akun atau kurangi dulu.",
-  "@keepDemoLimit": {"placeholders": {"accounts": {"type": "int"}, "budgets": {"type": "int"}}}
+  "@keepDemoLimit": {"placeholders": {"accounts": {"type": "int"}, "budgets": {"type": "int"}}},
+  "voiceStop": "Selesai bicara"
 }

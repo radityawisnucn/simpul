@@ -22,7 +22,10 @@ class ChannelSpeech implements SpeechInput {
   }
 
   @override
-  Future<String?> listen(String languageTag) async {
+  Future<String?> listen(
+    String languageTag, {
+    void Function(String words)? onHeard,
+  }) async {
     try {
       return await channel.invokeMethod<String>('listen', languageTag);
     } on PlatformException {
@@ -31,6 +34,10 @@ class ChannelSpeech implements SpeechInput {
       throw const SpeechFailed();
     }
   }
+
+  /// The system's dialog has its own button for this.
+  @override
+  void finish() {}
 
   /// The system's dialog covers the app, so it is closed before the app is.
   @override

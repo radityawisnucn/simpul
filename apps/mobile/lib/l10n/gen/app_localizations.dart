@@ -4915,6 +4915,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Without an account you can keep up to {accounts} wallets and pockets and {budgets} budgets. Create an account or remove some first.'**
   String keepDemoLimit(int accounts, int budgets);
+
+  /// No description provided for @voiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Done speaking'**
+  String get voiceStop;
 }
 
 class _AppLocalizationsDelegate
