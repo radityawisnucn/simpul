@@ -665,3 +665,69 @@ func TestCategories(t *testing.T) {
 		t.Errorf("reversed range: %v", err)
 	}
 }
+
+// enteredAt moves the moment a journal was recorded; the journal is append-only, so the guard steps aside for the test.
+func (w *world) enteredAt(t *testing.T, journal uuid.UUID, when string) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := w.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, "UPDATE journal_entries SET created_at = $2 WHERE id = $1", journal, at(t, when)); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStreakCountsTheDayOfEntry(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	w.enteredAt(t, w.income(t, w.account, 500_000, "2026-11-01T09:00:00+07:00"), "2026-12-02T09:00:00+07:00")
+	// 23:30 and 00:30 in Jakarta are one UTC day and two local ones.
+	w.enteredAt(t, w.spend(t, w.account, uuid.Nil, 1_000, "2026-11-02T09:00:00+07:00"), "2026-12-04T23:30:00+07:00")
+	voided := w.spend(t, w.account, uuid.Nil, 1_000, "2026-11-02T09:00:00+07:00")
+	w.enteredAt(t, voided, "2026-12-05T00:30:00+07:00")
+	void, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, voided)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.enteredAt(t, void.Journal.ID, "2026-12-09T09:00:00+07:00")
+	// Filling a Budget is planning, not recording; setup does it for everyone.
+	filled, err := w.ledger.AllocateJournal(ctx, w.uid, idempotency.Key{}, ledger.AllocateInput{
+		AccountID: w.account, Lines: []ledger.AllocationLine{{EnvelopeID: w.budget(t, "Makan", "NEEDS"), AmountMinor: 1_000}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.enteredAt(t, filled.ID, "2026-12-06T09:00:00+07:00")
+	// The first Pocket takes the Wallet's money over by itself (ADR-0020); nobody recorded that.
+	if _, err := account.NewService(w.pool).Create(ctx, w.uid, account.CreateInput{ParentID: &w.account, Name: "Harian"}); err != nil {
+		t.Fatal(err)
+	}
+	var taken uuid.UUID
+	if err := w.pool.QueryRow(ctx, "SELECT id FROM journal_entries WHERE user_id = $1 AND type = 'ACCOUNT_TRANSFER'", w.uid).Scan(&taken); err != nil {
+		t.Fatal(err)
+	}
+	w.enteredAt(t, taken, "2026-12-07T09:00:00+07:00")
+	b := w.another(t)
+	b.enteredAt(t, b.income(t, b.account, 9_000, "2026-12-02T09:00:00+07:00"), "2026-12-03T09:00:00+07:00")
+
+	got, err := w.reports.Streak(ctx, w.uid, day(t, "2026-12-03"), day(t, "2026-12-31"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Total != 3 || got.Longest != 2 || len(got.Days) != 2 || !got.Days[0].Equal(day(t, "2026-12-04")) || !got.Days[1].Equal(day(t, "2026-12-05")) {
+		t.Errorf("streak = %+v", got)
+	}
+	var ve *auth.ValidationError
+	if _, err := w.reports.Streak(ctx, w.uid, day(t, "2026-12-02"), day(t, "2026-12-01")); !errors.As(err, &ve) {
+		t.Errorf("reversed range: %v", err)
+	}
+}

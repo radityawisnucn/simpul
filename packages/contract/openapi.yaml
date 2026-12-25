@@ -2198,6 +2198,46 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /reports/streak:
+    get:
+      tags: [reports]
+      operationId: getReportStreak
+      summary: Days in a row with something recorded
+      description: |
+        BR-50. A day counts when the user recorded at least one journal on it: the local date it was entered, not `occurredAt`, so a backdated entry counts today. Opening balances, allocations, voids and journals the system writes do not count; a later void takes nothing away. `days` lists the counting days from `from` to `to`, both included, at most 366 days apart (400 VALIDATION_FAILED: `to` BEFORE_FROM or RANGE_TOO_LONG); the other figures cover the whole history.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Report
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportStreak"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
   /export/journals.csv:
     get:
       tags: [export]
@@ -3091,6 +3131,27 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/ReportCategory"
+    ReportStreak:
+      type: object
+      required: [today, currentDays, longestDays, totalDays, days]
+      properties:
+        today:
+          type: string
+          format: date
+          description: The user's local date.
+        currentDays:
+          type: integer
+          description: Days in a row up to today, or up to yesterday while nothing is recorded today.
+        longestDays:
+          type: integer
+        totalDays:
+          type: integer
+        days:
+          type: array
+          description: Ascending.
+          items:
+            type: string
+            format: date
     ReportRatioKind:
       type: object
       required: [kind, spentMinor, shareTenths, targetPercent]

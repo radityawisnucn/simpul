@@ -67,3 +67,11 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::tex
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND COALESCE(o.type, j.type) = 'EXPENSE'
 GROUP BY 1;
+
+-- BR-50: the local days the user entered something, oldest first. created_at, not occurred_at: a backdated entry counts
+-- on the day it was made.
+-- name: ListRecordedDays :many
+SELECT DISTINCT (created_at AT TIME ZONE sqlc.arg('timezone')::text)::date AS day
+FROM journal_entries
+WHERE user_id = sqlc.arg('user_id') AND source <> 'SYSTEM' AND type NOT IN ('OPENING_BALANCE', 'ALLOCATION', 'REVERSAL')
+ORDER BY 1;

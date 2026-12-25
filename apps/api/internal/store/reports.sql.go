@@ -175,6 +175,40 @@ func (q *Queries) ListNetWorthAccounts(ctx context.Context, userID uuid.UUID) ([
 	return items, nil
 }
 
+const listRecordedDays = `-- name: ListRecordedDays :many
+SELECT DISTINCT (created_at AT TIME ZONE $1::text)::date AS day
+FROM journal_entries
+WHERE user_id = $2 AND source <> 'SYSTEM' AND type NOT IN ('OPENING_BALANCE', 'ALLOCATION', 'REVERSAL')
+ORDER BY 1
+`
+
+type ListRecordedDaysParams struct {
+	Timezone string
+	UserID   uuid.UUID
+}
+
+// BR-50: the local days the user entered something, oldest first. created_at, not occurred_at: a backdated entry counts
+// on the day it was made.
+func (q *Queries) ListRecordedDays(ctx context.Context, arg ListRecordedDaysParams) ([]pgtype.Date, error) {
+	rows, err := q.db.Query(ctx, listRecordedDays, arg.Timezone, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.Date
+	for rows.Next() {
+		var day pgtype.Date
+		if err := rows.Scan(&day); err != nil {
+			return nil, err
+		}
+		items = append(items, day)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSpentByCategory = `-- name: ListSpentByCategory :many
 SELECT COALESCE(c.code, '')::text AS category, (-sum(p.amount_minor))::bigint AS spent_minor
 FROM postings p

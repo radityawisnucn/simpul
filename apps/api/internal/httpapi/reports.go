@@ -16,6 +16,7 @@ type ReportService interface {
 	Cashflow(ctx context.Context, userID uuid.UUID, from, to time.Time, granularity string) (report.Cashflow, error)
 	Categories(ctx context.Context, userID uuid.UUID, from, to time.Time) (report.Categories, error)
 	Ratio(ctx context.Context, userID uuid.UUID) (report.Ratio, error)
+	Streak(ctx context.Context, userID uuid.UUID, from, to time.Time) (report.Streak, error)
 }
 
 func toReportPeriod(w budget.Window) ReportPeriod {
@@ -97,5 +98,19 @@ func (s *server) GetReportCategories(ctx context.Context, req GetReportCategorie
 		Approximated: approximated, ForeignCurrencyExcluded: foreign, ExcludedJournalCount: excluded,
 		Currency: Currency(r.Currency), From: openapi_types.Date{Time: r.From}, To: openapi_types.Date{Time: r.To},
 		TotalMinor: r.TotalMinor, Items: items,
+	}}, nil
+}
+
+func (s *server) GetReportStreak(ctx context.Context, req GetReportStreakRequestObject) (GetReportStreakResponseObject, error) {
+	r, err := s.deps.Reports.Streak(ctx, userIDFrom(ctx), req.Params.From.Time, req.Params.To.Time)
+	if err != nil {
+		return nil, err
+	}
+	days := make([]openapi_types.Date, len(r.Days))
+	for i, d := range r.Days {
+		days[i] = openapi_types.Date{Time: d}
+	}
+	return GetReportStreak200JSONResponse{Body: ReportStreak{
+		Today: openapi_types.Date{Time: r.Today}, CurrentDays: r.Current, LongestDays: r.Longest, TotalDays: r.Total, Days: days,
 	}}, nil
 }
