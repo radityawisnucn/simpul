@@ -56,7 +56,7 @@ void main() {
     expect(money.calls.single.args['color'], '#0F766E');
   });
 
-  testWidgets('each asset class is one card, a debt as a minus', (
+  testWidgets('each asset class is a folder, a debt as a minus', (
     tester,
   ) async {
     await signedIn(
@@ -82,15 +82,27 @@ void main() {
     await tapId(tester, SemanticsIds.navWalletTab);
 
     const stock = '${SemanticsIds.walletClassItem}.stock';
-    expect(textIn(stock, 'BBCA, TLKM'), findsOneWidget);
-    expect(textIn(stock, 'Rp 4.000.000'), findsOneWidget);
+    // Open: the dearest first, and the total in the pocket.
+    expect(find.text('Rp 4.000.000'), findsOneWidget);
+    const item = SemanticsIds.walletAssetItem;
+    expect(textIn('$item.BBCA', 'Rp 3.000.000'), findsOneWidget);
+    expect(
+      tester.getTopLeft(byId('$item.BBCA')).dy,
+      lessThan(tester.getTopLeft(byId('$item.TLKM')).dy),
+    );
     // Of Wallets and assets together; a debt has no share.
-    expect(textIn(stock, '40,0%'), findsOneWidget);
+    expect(textIn(stock, '40,0% · BBCA, TLKM'), findsOneWidget);
     const debt = '${SemanticsIds.walletClassItem}.debt';
     expect(textIn(debt, '-Rp 2.000.000'), findsOneWidget);
     expect(byId('${SemanticsIds.walletClassItem}.gold'), findsNothing);
 
+    // Closed, the head still says what the group is worth.
     await tapId(tester, stock);
+    expect(byId('$item.BBCA'), findsNothing);
+    expect(textIn(stock, 'Rp 4.000.000'), findsOneWidget);
+
+    await tapId(tester, stock);
+    await tapId(tester, '${SemanticsIds.walletClassOpenButton}.stock');
     expect(byId('${SemanticsIds.walletClassItem}.stock'), findsNothing);
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/notched_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
@@ -222,7 +223,7 @@ class DashedButton extends StatelessWidget {
     return Semantics(
       identifier: id,
       child: CustomPaint(
-        painter: _DashedBorder(Theme.of(context).colorScheme.outline),
+        painter: DashedPainter(Theme.of(context).colorScheme.outline),
         child: TextButton(
           style: TextButton.styleFrom(
             minimumSize: Size.fromHeight(height),
@@ -245,33 +246,4 @@ class DashedButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(1),
-          const Radius.circular(18),
-        ),
-      );
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (final metric in path.computeMetrics()) {
-      for (var start = 0.0; start < metric.length; start += 13) {
-        canvas.drawPath(metric.extractPath(start, start + 7), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }
