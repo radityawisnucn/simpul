@@ -436,6 +436,21 @@ void main() {
       expect(find.text(approx), findsOneWidget);
     });
 
+    testWidgets('an empty trend still says it was approximated', (
+      tester,
+    ) async {
+      final (money, _) = await signedIn(tester);
+      money.trend = MonthTrend(
+        currency: 'IDR',
+        approximated: true,
+        months: const [],
+      );
+      await tapId(tester, SemanticsIds.homeAvatarButton);
+      await tapId(tester, SemanticsIds.moreReportButton);
+
+      expect(find.text(approx), findsOneWidget);
+    });
+
     testWidgets('trend card is quiet when exact', (tester) async {
       final (money, _) = await signedIn(tester);
       money.trend = trend();

@@ -97,13 +97,13 @@ class TrendCard extends ConsumerWidget {
                     child: Text(l10n.moneyRetry),
                   ),
                 ),
-              ] else if (trend.value case final t?)
+              ] else if (trend.value case final t?) ...[
                 if (t.isEmpty)
                   Text(l10n.reportTrendEmpty)
-                else ...[
+                else
                   _Bars(trend: t, selected: selected, onSelect: onSelect),
-                  ForeignNote(approximated: t.approximated),
-                ],
+                ForeignNote(approximated: t.approximated),
+              ],
             ],
           ),
         ),
