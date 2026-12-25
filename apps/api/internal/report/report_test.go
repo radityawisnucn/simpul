@@ -616,3 +616,52 @@ func TestUserIsolation(t *testing.T) {
 		t.Errorf("B ratio = %+v", r)
 	}
 }
+
+func (w *world) categorise(t *testing.T, journal uuid.UUID, code string) {
+	t.Helper()
+	if _, err := w.pool.Exec(context.Background(),
+		`UPDATE journal_entries SET category_id = (SELECT id FROM categories WHERE code = $2) WHERE id = $1`, journal, code); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// BR-49: spending per category, largest first, voided spending netted out under the category of its original.
+func TestCategories(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	w.rate(t, "2026-12-01", "16000")
+	w.income(t, w.account, 500_000, "2026-12-01T09:00:00+07:00")
+	w.categorise(t, w.spend(t, w.account, uuid.Nil, 10_000, "2026-12-02T09:00:00+07:00"), "food_drinks")
+	w.categorise(t, w.spend(t, w.account, uuid.Nil, 5_000, "2026-12-03T09:00:00+07:00"), "food_drinks")
+	w.categorise(t, w.spend(t, w.account, uuid.Nil, 40_000, "2026-12-03T10:00:00+07:00"), "transport")
+	voided := w.spend(t, w.account, uuid.Nil, 90_000, "2026-12-03T11:00:00+07:00")
+	w.categorise(t, voided, "health")
+	if _, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, voided); err != nil {
+		t.Fatal(err)
+	}
+	w.categorise(t, w.spend(t, w.usdWallet(t), uuid.Nil, 100, "2026-12-04T09:00:00+07:00"), "food_drinks") // US$1.00
+	w.spend(t, w.account, uuid.Nil, 7_000, "2026-11-30T09:00:00+07:00")                                    // outside the range
+	b := w.another(t)
+	b.income(t, b.account, 9_000, "2026-12-02T09:00:00+07:00")
+	b.spend(t, b.account, uuid.Nil, 9_000, "2026-12-02T10:00:00+07:00")
+
+	got, err := w.reports.Categories(ctx, w.uid, day(t, "2026-12-01"), day(t, "2026-12-31"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Currency != "IDR" || got.TotalMinor != 71_000 || len(got.Items) != 2 || got.ForeignCurrencyExcluded || got.Approximated {
+		t.Fatalf("categories = %+v", got)
+	}
+	for i, want := range []struct {
+		code  string
+		spent int64
+	}{{"transport", 40_000}, {"food_drinks", 31_000}} {
+		if got.Items[i].Category != want.code || got.Items[i].SpentMinor != want.spent {
+			t.Errorf("item %d = %+v, want %+v", i, got.Items[i], want)
+		}
+	}
+	var ve *auth.ValidationError
+	if _, err := w.reports.Categories(ctx, w.uid, day(t, "2026-12-02"), day(t, "2026-12-01")); !errors.As(err, &ve) {
+		t.Errorf("reversed range: %v", err)
+	}
+}

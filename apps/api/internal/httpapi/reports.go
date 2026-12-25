@@ -14,6 +14,7 @@ import (
 type ReportService interface {
 	Summary(ctx context.Context, userID uuid.UUID, displayCurrency string) (report.Summary, error)
 	Cashflow(ctx context.Context, userID uuid.UUID, from, to time.Time, granularity string) (report.Cashflow, error)
+	Categories(ctx context.Context, userID uuid.UUID, from, to time.Time) (report.Categories, error)
 	Ratio(ctx context.Context, userID uuid.UUID) (report.Ratio, error)
 }
 
@@ -76,5 +77,25 @@ func (s *server) GetReportRatio(ctx context.Context, _ GetReportRatioRequestObje
 		Approximated: approximated, ForeignCurrencyExcluded: foreign, ExcludedJournalCount: excluded,
 		Currency: Currency(r.Currency), Period: toReportPeriod(r.Period),
 		Kinds: kinds, UnassignedMinor: r.UnassignedMinor,
+	}}, nil
+}
+
+func (s *server) GetReportCategories(ctx context.Context, req GetReportCategoriesRequestObject) (GetReportCategoriesResponseObject, error) {
+	r, err := s.deps.Reports.Categories(ctx, userIDFrom(ctx), req.Params.From.Time, req.Params.To.Time)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]ReportCategory, len(r.Items))
+	for i, it := range r.Items {
+		items[i].SpentMinor = it.SpentMinor
+		if it.Category != "" {
+			items[i].Category = &it.Category
+		}
+	}
+	approximated, foreign, excluded := excludedOf(r.Excluded)
+	return GetReportCategories200JSONResponse{Body: ReportCategories{
+		Approximated: approximated, ForeignCurrencyExcluded: foreign, ExcludedJournalCount: excluded,
+		Currency: Currency(r.Currency), From: openapi_types.Date{Time: r.From}, To: openapi_types.Date{Time: r.To},
+		TotalMinor: r.TotalMinor, Items: items,
 	}}, nil
 }

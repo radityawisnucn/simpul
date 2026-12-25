@@ -2158,6 +2158,46 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /reports/categories:
+    get:
+      tags: [reports]
+      operationId: getReportCategories
+      summary: Spending per category
+      description: |
+        BR-49. EXPENSE journals from `from` to `to`, local dates, both included, at most 366 days apart (400 VALIDATION_FAILED: `to` BEFORE_FROM or RANGE_TOO_LONG), largest first. Voided spending is netted out under the category its original has now, and a category with nothing left is not listed. Foreign currency and `approximated` are those of the summary; the figures are in the base currency.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Report
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportCategories"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
   /export/journals.csv:
     get:
       tags: [export]
@@ -3018,6 +3058,39 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/ReportCashflowPoint"
+    ReportCategory:
+      type: object
+      required: [category, spentMinor]
+      properties:
+        category:
+          type: string
+          nullable: true
+          description: Category code of the catalog; null for spending without a category.
+        spentMinor:
+          type: integer
+          format: int64
+    ReportCategories:
+      allOf:
+        - $ref: "#/components/schemas/ReportExcluded"
+        - type: object
+          required: [currency, from, to, totalMinor, items]
+          properties:
+            currency:
+              $ref: "#/components/schemas/Currency"
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+            totalMinor:
+              type: integer
+              format: int64
+              description: Sum of `items`.
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/ReportCategory"
     ReportRatioKind:
       type: object
       required: [kind, spentMinor, shareTenths, targetPercent]

@@ -72,16 +72,17 @@ func (q *Queries) ListDailyFlow(ctx context.Context, arg ListDailyFlowParams) ([
 const listForeignFlow = `-- name: ListForeignFlow :many
 SELECT (j.occurred_at AT TIME ZONE $1::text)::date AS day, p.currency::text AS currency,
   (j.type IN ('INCOME', 'EXPENSE') AND j.reversed_at IS NULL)::boolean AS live,
+  COALESCE((SELECT c.code FROM categories c WHERE c.id = COALESCE(o.category_id, j.category_id)), '')::text AS category,
   COALESCE(sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'INCOME'), 0)::bigint AS inflow_minor,
   COALESCE(-sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'EXPENSE'), 0)::bigint AS outflow_minor
 FROM postings p
 JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
-LEFT JOIN LATERAL (SELECT oj.type FROM journal_entries oj WHERE oj.id = j.reversal_of AND oj.user_id = j.user_id) o ON true
+LEFT JOIN LATERAL (SELECT oj.type, oj.category_id FROM journal_entries oj WHERE oj.id = j.reversal_of AND oj.user_id = j.user_id) o ON true
 WHERE p.user_id = $2 AND p.currency <> $3::text
   AND j.occurred_at >= $4::date::timestamp AT TIME ZONE $1::text
   AND j.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $1::text
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
-GROUP BY j.id, p.currency
+GROUP BY j.id, p.currency, o.category_id
 `
 
 type ListForeignFlowParams struct {
@@ -96,6 +97,7 @@ type ListForeignFlowRow struct {
 	Day          pgtype.Date
 	Currency     string
 	Live         bool
+	Category     string
 	InflowMinor  int64
 	OutflowMinor int64
 }
@@ -121,6 +123,7 @@ func (q *Queries) ListForeignFlow(ctx context.Context, arg ListForeignFlowParams
 			&i.Day,
 			&i.Currency,
 			&i.Live,
+			&i.Category,
 			&i.InflowMinor,
 			&i.OutflowMinor,
 		); err != nil {
@@ -162,6 +165,59 @@ func (q *Queries) ListNetWorthAccounts(ctx context.Context, userID uuid.UUID) ([
 	for rows.Next() {
 		var i ListNetWorthAccountsRow
 		if err := rows.Scan(&i.Currency, &i.BalanceMinor, &i.FreeFundsMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSpentByCategory = `-- name: ListSpentByCategory :many
+SELECT COALESCE(c.code, '')::text AS category, (-sum(p.amount_minor))::bigint AS spent_minor
+FROM postings p
+JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
+LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
+LEFT JOIN categories c ON c.id = COALESCE(o.category_id, j.category_id)
+WHERE p.user_id = $1 AND p.currency = $2::text
+  AND j.occurred_at >= $4::date::timestamp AT TIME ZONE $3::text
+  AND j.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $3::text
+  AND COALESCE(o.type, j.type) = 'EXPENSE'
+GROUP BY 1
+`
+
+type ListSpentByCategoryParams struct {
+	UserID   uuid.UUID
+	Currency string
+	Timezone string
+	FromDate pgtype.Date
+	ToDate   pgtype.Date
+}
+
+type ListSpentByCategoryRow struct {
+	Category   string
+	SpentMinor int64
+}
+
+// BR-49: EXPENSE per category in one currency; a reversal counts under the category its original has now.
+func (q *Queries) ListSpentByCategory(ctx context.Context, arg ListSpentByCategoryParams) ([]ListSpentByCategoryRow, error) {
+	rows, err := q.db.Query(ctx, listSpentByCategory,
+		arg.UserID,
+		arg.Currency,
+		arg.Timezone,
+		arg.FromDate,
+		arg.ToDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSpentByCategoryRow
+	for rows.Next() {
+		var i ListSpentByCategoryRow
+		if err := rows.Scan(&i.Category, &i.SpentMinor); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
