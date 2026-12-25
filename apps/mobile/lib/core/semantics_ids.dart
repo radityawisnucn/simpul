@@ -547,10 +547,4 @@ abstract final class SemanticsIds {
   static const tourMoreAssetsButton = 'tour.moreAssets.button';
   static const settingsTourButton = 'settings.tour.button';
   static const settingsExportButton = 'settings.export.button';
-  static const walletRateText = 'wallet.rate.text';
-  static const setupWalletFirstButton = 'setup.walletFirst.button';
-  static const navWealthTab = 'nav.wealth.tab';
-  static const wealthManageButton = 'wealth.manage.button';
-  static const wealthAllButton = 'wealth.all.button';
-  static const wealthAssetItem = 'wealth.asset.item';
 }
