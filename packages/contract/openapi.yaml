@@ -2645,6 +2645,10 @@ components:
           type: string
         name:
           type: string
+        cardDesign:
+          type: string
+          maxLength: 60
+          description: The card art picked for a Wallet, lowercase words joined by hyphens; absent shows the default. 400 NOT_ALLOWED on a Pocket.
         currency:
           $ref: "#/components/schemas/Currency"
         isBudgeted:

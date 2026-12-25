@@ -131,8 +131,9 @@ func validateUpdate(in UpdateInput) (UpdateInput, error) {
 		in.Name = &name
 	}
 	checkColor(in.Color, bad)
-	if d := in.CardDesign; d != nil && *d != "" && (len(*d) > maxCardDesignLen || !cardDesignRe.MatchString(*d)) {
-		bad("cardDesign", "INVALID")
+	// Empty goes back to the default.
+	if d := in.CardDesign; d != nil && *d != "" {
+		checkCardDesign(*d, bad)
 	}
 	if in.InstitutionName != nil {
 		name := checkInstitutionName(*in.InstitutionName, bad)
@@ -144,6 +145,12 @@ func validateUpdate(in UpdateInput) (UpdateInput, error) {
 		return in, &auth.ValidationError{Fields: fields}
 	}
 	return in, nil
+}
+
+func checkCardDesign(d string, bad func(field, code string)) {
+	if len(d) > maxCardDesignLen || !cardDesignRe.MatchString(d) {
+		bad("cardDesign", "INVALID")
+	}
 }
 
 // pocketRestrictions rejects the fields a Pocket inherits from its Wallet.

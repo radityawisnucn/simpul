@@ -74,6 +74,7 @@ type CreateInput struct {
 	Currency        string
 	IsBudgeted      *bool
 	Color           *string
+	CardDesign      *string // Wallets only; nil shows the default art
 	// OpeningBalanceMinor above zero posts an OPENING_BALANCE journal on the new account.
 	OpeningBalanceMinor int64
 	// Key makes the create safe to retry; the zero Key means no idempotency (internal callers).
@@ -168,6 +169,7 @@ func create(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateIn
 		params.Currency = in.Currency
 		params.IsBudgeted = *in.IsBudgeted
 		params.Color = DefaultColor
+		params.CardDesign = in.CardDesign
 	}
 	if in.Color != nil {
 		params.Color = *in.Color
@@ -254,6 +256,9 @@ func ValidateCreate(in CreateInput) (CreateInput, error) {
 		if in.IsBudgeted != nil {
 			bad("isBudgeted", "NOT_ALLOWED")
 		}
+		if in.CardDesign != nil {
+			bad("cardDesign", "NOT_ALLOWED")
+		}
 	} else {
 		switch in.Type {
 		case "":
@@ -273,6 +278,9 @@ func ValidateCreate(in CreateInput) (CreateInput, error) {
 		}
 		if in.IsBudgeted == nil {
 			bad("isBudgeted", "REQUIRED")
+		}
+		if in.CardDesign != nil {
+			checkCardDesign(*in.CardDesign, bad)
 		}
 	}
 

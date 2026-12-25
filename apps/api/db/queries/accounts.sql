@@ -2,8 +2,8 @@
 SELECT count(*) FROM accounts WHERE user_id = $1 AND NOT is_archived;
 
 -- name: InsertAccount :one
-INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color, card_design)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING *;
 
 -- The account and its direct children, locked in ascending id order (ledger lock rule).

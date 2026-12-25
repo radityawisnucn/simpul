@@ -66,7 +66,7 @@ func (s *server) CompleteOnboarding(ctx context.Context, req CompleteOnboardingR
 		Allocations: make([]onboarding.Allocation, len(b.Allocations)),
 	}
 	for i, a := range b.Accounts {
-		ci := account.CreateInput{Name: a.Name, InstitutionCode: a.InstitutionCode, IsBudgeted: a.IsBudgeted}
+		ci := account.CreateInput{Name: a.Name, InstitutionCode: a.InstitutionCode, IsBudgeted: a.IsBudgeted, CardDesign: a.CardDesign}
 		if a.Type != nil {
 			ci.Type = string(*a.Type)
 		}

@@ -93,8 +93,8 @@ func (q *Queries) GetAccount(ctx context.Context, arg GetAccountParams) (Account
 }
 
 const insertAccount = `-- name: InsertAccount :one
-INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color, card_design)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design
 `
 
@@ -108,6 +108,7 @@ type InsertAccountParams struct {
 	Currency        string
 	IsBudgeted      bool
 	Color           string
+	CardDesign      *string
 }
 
 func (q *Queries) InsertAccount(ctx context.Context, arg InsertAccountParams) (Account, error) {
@@ -121,6 +122,7 @@ func (q *Queries) InsertAccount(ctx context.Context, arg InsertAccountParams) (A
 		arg.Currency,
 		arg.IsBudgeted,
 		arg.Color,
+		arg.CardDesign,
 	)
 	var i Account
 	err := row.Scan(
