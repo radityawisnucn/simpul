@@ -299,15 +299,22 @@ func TestComplete_CreatesBills(t *testing.T) {
 		account, env      uuid.UUID
 		amount            int64
 		anchorDay         int
-		dueNotPast        bool
+		due               string
 	)
 	if err := pool.QueryRow(context.Background(), `SELECT kind, name, cycle, account_id, envelope_id, amount_minor,
-		extract(day FROM anchor_date)::int, next_due_date >= (now() AT TIME ZONE 'Asia/Jakarta')::date
-		FROM recurring_items WHERE user_id = $1`, uid).Scan(&kind, &name, &cycle, &account, &env, &amount, &anchorDay, &dueNotPast); err != nil {
+		extract(day FROM anchor_date)::int, next_due_date::text
+		FROM recurring_items WHERE user_id = $1`, uid).Scan(&kind, &name, &cycle, &account, &env, &amount, &anchorDay, &due); err != nil {
 		t.Fatal(err)
 	}
-	if kind != "EXPENSE" || name != "Internet" || cycle != "MONTHLY" || amount != 300 || anchorDay != 31 || !dueNotPast {
-		t.Errorf("item = %s %s %s %d day %d notPast %v", kind, name, cycle, amount, anchorDay, dueNotPast)
+	// A day of 31 is always next due on the last day of the current month (BR-36).
+	jakarta, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().In(jakarta)
+	wantDue := time.Date(now.Year(), now.Month()+1, 0, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+	if kind != "EXPENSE" || name != "Internet" || cycle != "MONTHLY" || amount != 300 || anchorDay != 31 || due != wantDue {
+		t.Errorf("item = %s %s %s %d day %d due %s, want %s", kind, name, cycle, amount, anchorDay, due, wantDue)
 	}
 	if account != res.Accounts[1].ID || env != res.Envelopes[0].ID {
 		t.Errorf("targets = %s %s", account, env)
