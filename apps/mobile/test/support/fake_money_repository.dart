@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul/features/streak/domain/streak.dart';
+import 'package:simpul/features/overview/domain/daily_spending.dart';
+import 'package:simpul/features/report/domain/category_report.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
 import 'package:simpul/features/report/domain/month_trend.dart';
 import 'package:simpul/features/report/domain/ratio_report.dart';
@@ -99,6 +102,17 @@ class FakeMoneyRepository implements MoneyRepository {
       _record('renameAccount', '', DateTime.now(), {'id': id, 'name': name});
 
   @override
+  Future<JournalOutcome> setCardDesign(
+    String id, {
+    required String design,
+    String? color,
+  }) => _record('setCardDesign', '', DateTime.now(), {
+    'id': id,
+    'design': design,
+    'color': color,
+  });
+
+  @override
   Future<JournalOutcome> adjustAccount({
     required String accountId,
     required int balanceMinor,
@@ -171,6 +185,45 @@ class FakeMoneyRepository implements MoneyRepository {
     if (reportError case final e?) throw e;
     return reports[(year, month)] ??
         const MonthReport(currency: 'IDR', inflowMinor: 0, outflowMinor: 0);
+  }
+
+  /// What [categoryReport] answers. It throws [categoryError] when set.
+  CategoryReport categorySpending = const CategoryReport(
+    currency: 'IDR',
+    items: [],
+  );
+  Object? categoryError;
+
+  @override
+  Future<CategoryReport> categoryReport(int year, int month) async {
+    if (categoryError case final e?) throw e;
+    return categorySpending;
+  }
+
+  /// What [dailySpending] answers. It throws [dailyError] when set.
+  DailySpending daily = const DailySpending(
+    currency: 'IDR',
+    days: [],
+    before: [],
+  );
+  Object? dailyError;
+
+  @override
+  Future<DailySpending> dailySpending(int year, int month) async {
+    if (dailyError case final e?) throw e;
+    return daily;
+  }
+
+  /// What [streak] answers, counted from these days. It throws [streakError]
+  /// when set.
+  List<DateTime> recorded = const [];
+  Object? streakError;
+
+  @override
+  Future<Streak> streak(int year, int month) async {
+    if (streakError case final e?) throw e;
+    final now = DateTime.now();
+    return Streak.of(recorded, DateTime(now.year, now.month, now.day));
   }
 
   /// What [monthTrend] answers; empty when unset. It throws [trendError]

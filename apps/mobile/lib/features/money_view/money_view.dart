@@ -104,6 +104,8 @@ class WalletView {
     this.pockets = const [],
     this.budgets = const [],
     this.digits,
+    this.design,
+    this.color,
   });
 
   final String id;
@@ -122,6 +124,12 @@ class WalletView {
   /// Last digits of the card, when known.
   final String? digits;
 
+  /// The card design picked (ADR-0029); null is the institution's default.
+  final String? design;
+
+  /// "#RRGGBB" of the plain card, when the user picked one.
+  final String? color;
+
   WalletView copyWith({
     required int balanceMinor,
     required int freeFundsMinor,
@@ -139,6 +147,8 @@ class WalletView {
     pockets: pockets,
     budgets: budgets,
     digits: digits,
+    design: design,
+    color: color,
   );
 }
 

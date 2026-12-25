@@ -5,8 +5,11 @@ import 'package:simpul_api/simpul_api.dart';
 import '../../../core/api_client.dart';
 import '../../allocate/domain/allocation.dart';
 import '../../money_view/money_view.dart';
+import '../../overview/domain/daily_spending.dart';
+import '../../report/domain/category_report.dart';
 import '../../report/domain/month_report.dart';
 import '../../report/domain/month_trend.dart';
+import '../../streak/domain/streak.dart';
 import '../../report/domain/ratio_report.dart';
 import 'money_mapper.dart';
 
@@ -83,6 +86,14 @@ abstract interface class MoneyRepository {
   /// Reads the account's version first, so a stale screen cannot overwrite.
   Future<JournalOutcome> renameAccount(String id, String name);
 
+  /// Sets what a Wallet's card looks like (ADR-0029). An empty [design] is the
+  /// institution's default; a null [color] keeps the one it has.
+  Future<JournalOutcome> setCardDesign(
+    String id, {
+    required String design,
+    String? color,
+  });
+
   /// Records the difference to [balanceMinor], what the account really holds.
   Future<JournalOutcome> adjustAccount({
     required String accountId,
@@ -120,6 +131,16 @@ abstract interface class MoneyRepository {
 
   /// Inflow and outflow of the calendar month [month] of [year] (1 to 12).
   Future<MonthReport> monthReport(int year, int month);
+
+  /// Spending of a calendar month by category (BR-49).
+  Future<CategoryReport> categoryReport(int year, int month);
+
+  /// The recorded days of a calendar month and of the weeks at its edges, with
+  /// the counts over the whole history (BR-50).
+  Future<Streak> streak(int year, int month);
+
+  /// Spending per day of a calendar month, up to today, and of the one before.
+  Future<DailySpending> dailySpending(int year, int month);
 
   /// The six calendar months ending at [month] of [year], oldest first.
   Future<MonthTrend> monthTrend(int year, int month);
@@ -332,6 +353,25 @@ class ApiMoneyRepository implements MoneyRepository {
   }
 
   @override
+  Future<JournalOutcome> setCardDesign(
+    String id, {
+    required String design,
+    String? color,
+  }) async {
+    final account = (await _accounts.getAccount(id: id)).data!;
+    await _accounts.updateAccount(
+      id: id,
+      accountUpdate: AccountUpdate(
+        (b) => b
+          ..version = account.version
+          ..cardDesign = design
+          ..color = color,
+      ),
+    );
+    return const JournalOutcome(overspent: false);
+  }
+
+  @override
   Future<JournalOutcome> adjustAccount({
     required String accountId,
     required int balanceMinor,
@@ -436,6 +476,66 @@ class ApiMoneyRepository implements MoneyRepository {
       foreignExcluded: r.foreignCurrencyExcluded,
       excludedCount: r.excludedJournalCount,
       approximated: r.approximated,
+    );
+  }
+
+  @override
+  Future<CategoryReport> categoryReport(int year, int month) async {
+    final r = (await _api.getReportsApi().getReportCategories(
+      from: Date(year, month, 1),
+      to: Date(year, month, DateTime(year, month + 1, 0).day),
+    )).data!;
+    return CategoryReport(
+      currency: r.currency.name,
+      items: [
+        for (final i in r.items) (code: i.category, spentMinor: i.spentMinor),
+      ],
+      foreignExcluded: r.foreignCurrencyExcluded,
+      excludedCount: r.excludedJournalCount,
+      approximated: r.approximated,
+    );
+  }
+
+  @override
+  Future<DailySpending> dailySpending(int year, int month) async {
+    final from = DateTime(year, month - 1);
+    final now = DateTime.now();
+    final last = DateTime(year, month + 1, 0);
+    final to = now.isBefore(last) ? now : last;
+    final r = (await _api.getReportsApi().getReportCashflow(
+      from: Date(from.year, from.month, 1),
+      to: Date(to.year, to.month, to.day),
+      granularity: 'day',
+    )).data!;
+    List<int> of(int m) => [
+      for (final p in r.series)
+        if (p.start.month == m) p.outflowMinor,
+    ];
+    return DailySpending(
+      currency: r.currency.name,
+      days: of(month),
+      before: of(from.month),
+      approximated: r.approximated,
+      foreignExcluded: r.foreignCurrencyExcluded,
+      excludedCount: r.excludedJournalCount,
+    );
+  }
+
+  @override
+  Future<Streak> streak(int year, int month) async {
+    final from = DateTime(year, month, -5);
+    final to = DateTime(year, month + 1, 6);
+    final r = (await _api.getReportsApi().getReportStreak(
+      from: Date(from.year, from.month, from.day),
+      to: Date(to.year, to.month, to.day),
+    )).data!;
+    DateTime day(Date d) => DateTime(d.year, d.month, d.day);
+    return Streak(
+      today: day(r.today),
+      current: r.currentDays,
+      longest: r.longestDays,
+      total: r.totalDays,
+      days: {for (final d in r.days) day(d)},
     );
   }
 

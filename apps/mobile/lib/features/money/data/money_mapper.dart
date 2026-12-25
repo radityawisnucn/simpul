@@ -4,6 +4,7 @@ import '../../fx/data/fx_repository.dart';
 import '../../money_view/activity_record.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
+import '../../setup/presentation/card_art.dart' show unsetCardColor;
 
 /// Maps the account and Budget lists into what the screens show.
 ///
@@ -61,6 +62,8 @@ MoneyView moneyViewOf({
               name: a.name,
               currency: a.currency.name,
               budgeted: a.isBudgeted,
+              design: a.cardDesign,
+              color: a.color == unsetCardColor ? null : a.color,
               balanceMinor: a.balance.amountMinor,
               // A Wallet with Pockets holds nothing of its own (INV-9).
               freeFundsMinor: pockets.isEmpty ? free(a.id) : 0,
