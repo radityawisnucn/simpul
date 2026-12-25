@@ -33,6 +33,7 @@ void main() {
   testWidgets('what is recorded comes first', (tester) async {
     await _app(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '10 000');
     await tapId(tester, SemanticsIds.addSaveButton);
     await tapId(tester, SemanticsIds.navActivityTab);
@@ -48,6 +49,7 @@ void main() {
   ) async {
     await _app(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '10 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
