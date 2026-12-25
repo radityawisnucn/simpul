@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart';
 
@@ -68,6 +70,25 @@ class SessionController extends AsyncNotifier<Me?> {
     }
   }
 
+  /// Every provider keyed on the user id starts over in the new Space. The
+  /// switch spends the refresh token, so it must not run beside a refresh.
+  Future<void> switchSpace(String id) async {
+    while (_refreshing != null) {
+      await _refreshing;
+    }
+    final session = Completer<bool>();
+    _refreshing = session.future;
+    try {
+      final next = await ref.read(authRepositoryProvider).switchSpace(id);
+      // First, so no screen of the old Space sends with the new token.
+      state = AsyncData(next.user);
+      await _wipeCards();
+    } finally {
+      _refreshing = null;
+      session.complete(false);
+    }
+  }
+
   /// Single-flight: parallel 401s share one refresh call.
   Future<bool> refreshAccess() =>
       _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
@@ -87,4 +108,10 @@ class SessionController extends AsyncNotifier<Me?> {
 
 final sessionControllerProvider = AsyncNotifierProvider<SessionController, Me?>(
   SessionController.new,
+);
+
+/// The id of the signed-in user, which is also the Space's; null signed out.
+/// The key of every provider whose previous value must not outlive the user.
+final sessionUserProvider = Provider<String?>(
+  (ref) => ref.watch(sessionControllerProvider.select((s) => s.value?.id)),
 );
