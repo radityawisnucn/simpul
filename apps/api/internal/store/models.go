@@ -223,4 +223,6 @@ type User struct {
 	DemoExpiresAt   *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	OwnerUserID     *uuid.UUID
+	SpaceName       *string
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
+	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
 type fakeMailer struct {
@@ -308,5 +309,24 @@ func TestSetPassword_WritesPasswordChangedAudit(t *testing.T) {
 	entity, entityID, rid := f.auditRow(t, s.User.ID, "PASSWORD_CHANGED")
 	if entity != "user" || entityID != s.User.ID || rid != nil {
 		t.Fatalf("audit = %s %v %v", entity, entityID, rid)
+	}
+}
+
+func TestResetPassword_EndsTheSessionsOfEverySpace(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	sess := f.register(t, "a@mail.com", auth.ClientAndroid)
+	sp := f.space(t, sess.User.ID, "Usaha")
+	in, err := f.svc.SwitchSpace(ctx, sess.RefreshToken, sp.ID, auth.ClientAndroid, "ua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := *f.now
+	q := store.New(f.pool)
+	if err := q.RevokeAllUserRefresh(ctx, store.RevokeAllUserRefreshParams{UserID: sess.User.ID, RevokedAt: &now}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Refresh(ctx, in.RefreshToken, auth.ClientAndroid, "ua"); !errors.Is(err, auth.ErrUnauthenticated) {
+		t.Fatalf("a Space session outlived the reset: %v", err)
 	}
 }

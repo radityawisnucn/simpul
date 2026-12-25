@@ -193,11 +193,13 @@ func noStore() gin.HandlerFunc {
 }
 
 // webCookieGuard is the CSRF check for the cookie endpoints (spec 9.1): web requests to
-// refresh and logout must carry X-Requested-With: simpul and the app Origin.
+// refresh, logout and the Space switch must carry X-Requested-With: simpul and the app Origin.
 func webCookieGuard(appOrigin string) MiddlewareFunc {
+	guarded := map[string]bool{
+		basePath + "/auth/refresh": true, basePath + "/auth/logout": true, basePath + "/auth/space": true,
+	}
 	return func(c *gin.Context) {
-		p := c.FullPath()
-		if c.Request.Method != http.MethodPost || (p != basePath+"/auth/refresh" && p != basePath+"/auth/logout") ||
+		if c.Request.Method != http.MethodPost || !guarded[c.FullPath()] ||
 			c.GetHeader("X-Client") != string(auth.ClientWeb) {
 			return
 		}

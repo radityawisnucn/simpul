@@ -273,6 +273,9 @@ func (s *Service) SetPassword(ctx context.Context, userID uuid.UUID, current *st
 	if u.IsDemo {
 		return ErrDemoRestricted
 	}
+	if u.OwnerUserID != nil {
+		return ErrSpaceRestricted
+	}
 	var ve ValidationError
 	if u.PasswordHash != nil && current == nil {
 		ve.Fields = append(ve.Fields, FieldError{"currentPassword", "REQUIRED"})
@@ -320,6 +323,12 @@ func (s *Service) SetPassword(ctx context.Context, userID uuid.UUID, current *st
 
 // Refresh rotates a refresh token. Presenting an already rotated token revokes the whole family.
 func (s *Service) Refresh(ctx context.Context, raw string, c Client, ua string) (Session, error) {
+	return s.rotate(ctx, raw, c, ua, nil)
+}
+
+// rotate spends a refresh token for a new session: of the same user, or of the Space `to` of the
+// same login. A Space that is not the login's leaves the token unspent.
+func (s *Service) rotate(ctx context.Context, raw string, c Client, ua string, to *uuid.UUID) (Session, error) {
 	var sess Session
 	var reused bool
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
@@ -349,15 +358,25 @@ func (s *Service) Refresh(ctx context.Context, raw string, c Client, ua string) 
 		if u.IsDemo && u.DemoExpiresAt != nil && !u.DemoExpiresAt.After(now) {
 			return ErrUnauthenticated
 		}
+		family := rt.FamilyID
+		if to != nil && *to != u.ID {
+			if u, err = q.GetSpace(ctx, store.GetSpaceParams{ID: *to, MainID: mainID(u)}); errors.Is(err, pgx.ErrNoRows) {
+				return ErrSpaceNotFound
+			} else if err != nil {
+				return err
+			}
+			// A family belongs to one user_id, which is how reuse and logout revoke it.
+			family = uuid.New()
+		}
 		if err := q.MarkRefreshRotated(ctx, store.MarkRefreshRotatedParams{ID: rt.ID, RotatedAt: &now, UserID: rt.UserID}); err != nil {
 			return err
 		}
-		sess, err = s.issue(ctx, q, u, rt.FamilyID, c, ua)
+		sess, err = s.issue(ctx, q, u, family, c, ua)
 		return err
 	})
 	if err != nil {
-		if errors.Is(err, ErrUnauthenticated) {
-			return Session{}, ErrUnauthenticated
+		if errors.Is(err, ErrUnauthenticated) || errors.Is(err, ErrSpaceNotFound) {
+			return Session{}, err
 		}
 		return Session{}, fmt.Errorf("auth: refresh: %w", err)
 	}

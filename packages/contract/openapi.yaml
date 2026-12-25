@@ -262,6 +262,91 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /auth/space:
+    post:
+      tags: [auth]
+      operationId: postAuthSpace
+      summary: Switch to another Space of the same login
+      description: |
+        Spends the refresh token like `/auth/refresh` (same cookie and header checks on web) and answers with a
+        session in the Space `spaceId`. An id that is not a Space of this login is 404 NOT_FOUND, and the refresh
+        token stays good.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XClientRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpaceSwitchRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Session"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /spaces:
+    get:
+      tags: [auth]
+      operationId: listSpaces
+      summary: Spaces of the signed-in login, the main one first
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Spaces
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceList"
+        "401":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [auth]
+      operationId: createSpace
+      summary: Add an empty Space
+      description: |
+        A Space has its own Wallets, Budgets, bills and history, and runs its own onboarding after the first switch.
+        Five Spaces at most, the main one included (409 LIMIT_REACHED). Demo users answer 403 DEMO_RESTRICTED.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpaceCreate"
+      responses:
+        "201":
+          description: Space
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Space"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /auth/logout:
     post:
       tags: [auth]
@@ -352,7 +437,7 @@ paths:
       summary: Delete the account and all its data
       description: |
         A user with a password sends `password`; a Google-only user sends a fresh `googleIdToken`.
-        Demo users answer 403 DEMO_RESTRICTED. Web also gets the refresh cookie cleared.
+        Demo users answer 403 DEMO_RESTRICTED, and so does a session inside a Space with SPACE_RESTRICTED. The Spaces of the login go with it. Web also gets the refresh cookie cleared.
       security:
         - bearerAuth: []
       parameters:
@@ -3415,6 +3500,44 @@ components:
           type: string
         googleIdToken:
           type: string
+    SpaceSwitchRequest:
+      type: object
+      required: [spaceId]
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+        refreshToken:
+          type: string
+          description: Android only. Web sends the cookie instead.
+    Space:
+      type: object
+      required: [id, name, isOnboarded]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+          description: Null for the main Space, the one that holds the login.
+        isOnboarded:
+          type: boolean
+    SpaceList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Space"
+    SpaceCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 40
     RefreshRequest:
       type: object
       properties:
@@ -3463,6 +3586,7 @@ components:
         - hasPassword
         - hasGoogle
         - demoExpiresAt
+        - spaceName
       properties:
         id:
           type: string
@@ -3508,6 +3632,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        spaceName:
+          type: string
+          nullable: true
+          description: Name of the Space this session is in; null in the main one. `id` is the Space's own user id.
     FieldError:
       type: object
       required: [field, code]
