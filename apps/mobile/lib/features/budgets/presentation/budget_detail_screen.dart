@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/design/ask_text_dialog.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
+import '../../../core/design/select_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -17,6 +18,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
+import '../../setup/presentation/amount_field.dart';
 import '../domain/target_progress.dart';
 import 'budget_choice_dialog.dart';
 import 'target_date_picker.dart';
@@ -77,20 +79,16 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
   Future<void> _amount(Envelope e) async {
     final l10n = AppLocalizations.of(context);
     final currency = ref.read(moneyViewProvider).currency;
-    final text = await askText(
+    final minor = await askMoney(
       context,
       title: e.target ? l10n.budgetEditTargetTitle : l10n.budgetEditLimitTitle,
       inputId: SemanticsIds.budgetLimitInput,
       saveId: SemanticsIds.budgetDialogSaveButton,
-      initial: plainMoney(e.limitMinor, currency),
-      numeric: true,
-      valid: (t) {
-        final minor = parseMoney(t, currency);
-        return minor != null && (!e.target || minor > 0);
-      },
+      currency: currency,
+      initialMinor: e.limitMinor,
+      valid: (minor) => !e.target || minor > 0,
     );
-    if (text == null) return;
-    final minor = parseMoney(text, currency)!;
+    if (minor == null) return;
     await _run(
       ('amount', minor),
       (repo) => e.target
@@ -192,17 +190,15 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
     if (period == null || period == e.period || !mounted) return;
     int? limit;
     if (period != 'NONE' && e.period == 'NONE') {
-      final text = await askText(
+      limit = await askMoney(
         context,
         title: l10n.budgetEditLimitTitle,
         inputId: SemanticsIds.budgetLimitInput,
         saveId: SemanticsIds.budgetDialogSaveButton,
-        initial: '',
-        numeric: true,
-        valid: (t) => (parseMoney(t, currency) ?? 0) > 0,
+        currency: currency,
+        valid: (minor) => minor > 0,
       );
-      if (text == null) return;
-      limit = parseMoney(text, currency);
+      if (limit == null) return;
     }
     await _run((
       'period',
@@ -265,12 +261,17 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       ),
     );
 
-    Widget action(String id, String label, VoidCallback onTap) => Semantics(
-      container: true,
-      identifier: id,
-      child: OutlinedButton(
-        onPressed: sending ? null : onTap,
-        child: Text(label),
+    PopupMenuItem<VoidCallback> action(
+      String id,
+      String label,
+      VoidCallback onTap, {
+      bool danger = false,
+    }) => PopupMenuItem(
+      value: onTap,
+      child: MenuRow(
+        id: id,
+        label: label,
+        color: danger ? theme.colorScheme.error : null,
       ),
     );
 
@@ -284,55 +285,72 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       title: e?.name,
       backId: SemanticsIds.budgetDetailBackButton,
       onBack: () => context.go(widget.list),
+      trailing: e == null || !serverMode
+          ? null
+          : Semantics(
+              identifier: SemanticsIds.budgetEditButton,
+              child: PopupMenuButton<VoidCallback>(
+                enabled: !sending,
+                tooltip: l10n.goalEdit,
+                position: PopupMenuPosition.under,
+                color: theme.colorScheme.surface,
+                shape: menuShape,
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                style: IconButton.styleFrom(
+                  fixedSize: const Size.square(44),
+                  backgroundColor: theme.colorScheme.surface,
+                  foregroundColor: theme.colorScheme.onSurface,
+                ),
+                onSelected: (edit) => edit(),
+                itemBuilder: (context) => [
+                  action(
+                    SemanticsIds.budgetRenameButton,
+                    l10n.budgetRename,
+                    () => _rename(e),
+                  ),
+                  action(
+                    e.target
+                        ? SemanticsIds.budgetTargetButton
+                        : SemanticsIds.budgetLimitButton,
+                    e.target ? l10n.budgetEditTarget : l10n.budgetEditLimit,
+                    () => _amount(e),
+                  ),
+                  action(
+                    SemanticsIds.budgetKindButton,
+                    l10n.budgetKind,
+                    () => _kind(e),
+                  ),
+                  if (!e.target)
+                    action(
+                      SemanticsIds.budgetPeriodButton,
+                      l10n.budgetPeriod,
+                      () => _period(e),
+                    ),
+                  if (e.target && e.limitMinor > 0)
+                    action(
+                      SemanticsIds.budgetDateButton,
+                      l10n.budgetEditDate,
+                      () => _date(e),
+                    ),
+                  if (e.target && e.limitMinor > 0)
+                    action(
+                      SemanticsIds.budgetTargetRemoveButton,
+                      l10n.budgetTargetRemove,
+                      () => _removeTarget(e),
+                    ),
+                  action(
+                    SemanticsIds.budgetArchiveButton,
+                    l10n.budgetArchive,
+                    _archive,
+                    danger: true,
+                  ),
+                ],
+              ),
+            ),
       children: e == null
           ? [Text(l10n.envelopeListEmpty)]
           : [
               if (serverMode) ...[
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    action(
-                      SemanticsIds.budgetRenameButton,
-                      l10n.budgetRename,
-                      () => _rename(e),
-                    ),
-                    action(
-                      e.target
-                          ? SemanticsIds.budgetTargetButton
-                          : SemanticsIds.budgetLimitButton,
-                      e.target ? l10n.budgetEditTarget : l10n.budgetEditLimit,
-                      () => _amount(e),
-                    ),
-                    action(
-                      SemanticsIds.budgetKindButton,
-                      l10n.budgetKind,
-                      () => _kind(e),
-                    ),
-                    if (!e.target)
-                      action(
-                        SemanticsIds.budgetPeriodButton,
-                        l10n.budgetPeriod,
-                        () => _period(e),
-                      ),
-                    if (e.target && e.limitMinor > 0)
-                      action(
-                        SemanticsIds.budgetDateButton,
-                        l10n.budgetEditDate,
-                        () => _date(e),
-                      ),
-                    if (e.target && e.limitMinor > 0)
-                      action(
-                        SemanticsIds.budgetTargetRemoveButton,
-                        l10n.budgetTargetRemove,
-                        () => _removeTarget(e),
-                      ),
-                    action(
-                      SemanticsIds.budgetArchiveButton,
-                      l10n.budgetArchive,
-                      _archive,
-                    ),
-                  ],
-                ),
                 ?(_request == null ? null : failureText(_request!)),
                 const SizedBox(height: 12),
               ],
