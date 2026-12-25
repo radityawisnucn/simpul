@@ -108,6 +108,11 @@ void main() {
     });
   }
 
+  test('where no day can be set, the day word stays in the note', () {
+    final r = parseQuickEntry('kopi 25k kemarin', dates: false);
+    expect((r.daysAgo, r.amountMinor, r.note), (null, 25000, 'kopi kemarin'));
+  });
+
   test('without an account the screen account sets the exponent', () {
     expect(_parse('lunch 12,50', fallbackExponent: 2).amountMinor, 1250);
     expect(_parse('lunch 12,50').amountMinor, isNull);

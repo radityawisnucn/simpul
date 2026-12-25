@@ -173,6 +173,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           for (final c in options) QuickCandidate([categoryName(l10n, c.code)]),
         ],
         fallbackExponent: exponentOf(account.currency),
+        dates: server,
       );
       final target = r.account == null ? account : accounts[r.account!];
       final key = r.budget == null ? null : view.budgets[r.budget!].key;
@@ -196,7 +197,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         if (r.category != null) _category = (id: options[r.category!].id);
         if (r.amountMinor != null) _keys = '${r.amountMinor}';
         if (r.note.isNotEmpty) _note.text = r.note;
-        if (server && r.daysAgo != null) {
+        if (r.daysAgo != null) {
           _daysAgo = r.daysAgo == 1 ? 1 : null;
         }
         _quick.clear();

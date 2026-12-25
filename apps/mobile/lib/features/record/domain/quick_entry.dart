@@ -135,6 +135,8 @@ QuickEntry parseQuickEntry(
   List<QuickCandidate> budgets = const [],
   List<QuickCandidate> categories = const [],
   int fallbackExponent = 0,
+  // False where the form cannot set a day, so the word is not lost.
+  bool dates = true,
 }) {
   final first = line.trim().split(RegExp(r'\r?\n')).first;
   final raw = [
@@ -144,7 +146,7 @@ QuickEntry parseQuickEntry(
   final words = [for (final w in raw) _norm(w)];
   final used = List.filled(raw.length, false);
 
-  final days = _pick(words, used, _days);
+  final days = dates ? _pick(words, used, _days) : null;
   final account = _pick(words, used, accounts);
   final budget = _pick(words, used, budgets);
   final category = _pick(words, used, categories);
