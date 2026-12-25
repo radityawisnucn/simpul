@@ -135,12 +135,13 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-ONB-09 | POST /onboarding/complete runs everything in one database transaction: profile update, Wallets and Pockets, opening-balance journals, Budgets (with limit, target and date), allocation journals, recurring items for Bills, is_onboarded = true. `assets` is sent empty. All or nothing. Requires Idempotency-Key. | M | B |
 | FR-ONB-10 | A second call returns 409 ONBOARDING_ALREADY_COMPLETED and changes nothing. | M | B |
 | FR-ONB-11 | Route guard on the server (403 ONBOARDING_REQUIRED on every domain endpoint) and on the client. | M | B A P |
-| FR-ONB-12 | The wizard draft survives app backgrounding and PWA reload (local storage of the draft only, never tokens). | S | A P |
+| FR-ONB-12 | The wizard draft survives app backgrounding, signing in and an expired session. It lives in memory, so a PWA reload loses it (ADR-0034). | S | A P |
 | FR-ONB-13 | Limits: 1 to 40 accounts (Pockets count, D-69), 0 to 30 envelopes, opening balance 0 to 999,999,999,999 minor units. | M | B A P |
 | FR-ONB-14 | A demo user chooses "Use sample data" or "Start empty". Sample data is created through the ledger in one transaction, marks the user onboarded and opens Home. Not offered to registered users. Requires Idempotency-Key. | M | B A P |
 | FR-ONB-15 | Product tour of three steps on the user's own data after onboarding, or after a demo user takes sample data: record an expense, Budgets and their deadlines, Bills and "Paid". Every step can be skipped, the tour can be replayed from Settings, it never creates a journal by itself, and a step with nothing to show is left out (ADR-0018 R4). A fourth step about savings targets follows the Budgets step for a user who has a target (D-91). Whether it was seen is stored on the device only. | S | A P |
 | FR-ONB-16 | Before a demo starts, a sheet states that a demo is stored on the Simpul server, deleted after 24 hours (FR-AUTH-09) and cannot be turned into a permanent account (BR-42). | S | A P |
-| FR-ONB-17 | Welcome shows five slides (the knot, all money in one place, Budgets and Dana Bebas, recording in three steps (amount, Wallet, Budget), a tracker not a bank) above a fixed panel: Get started, Try without an account, "Already have an account? Log in" and the not-a-bank notice. Each drawing plays once; reduce motion shows end states (ADR-0023). | S | A P |
+| FR-ONB-18 | Get started opens setup without an account. The draft stays in memory; after the review the user creates an account, logs in or goes on without one, and only then is it sent (ADR-0034). An account that is already set up opens as it is and the draft is dropped. | M | A P |
+| FR-ONB-17 | Welcome shows five slides (the knot, all money in one place, Budgets and Dana Bebas, recording in three steps (amount, Wallet, Budget), a tracker not a bank) above a fixed panel: Get started, Try without an account, "Already have an account? Log in". A language switch sits above the slides (ADR-0034). Each drawing plays once; reduce motion shows end states (ADR-0023). | S | A P |
 
 **ACC (accounts)**
 
@@ -271,7 +272,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
 | FR-SEC-01 | ~~App lock (PIN, biometric)~~ Cut from v1.0 (D-66). | - | - |
-| FR-SEC-02 | Permanent small notice "Personal finance tracker. Not a bank. No real money moves." on Welcome and Settings. | M | A P |
+| FR-SEC-02 | Permanent small notice "Personal finance tracker. Not a bank. No real money moves." on Settings; Welcome says it on its fifth slide (ADR-0034). | M | A P |
 
 **SYS (system)**
 
@@ -475,16 +476,15 @@ flowchart TD
   A[Open app] --> B{Stored session}
   B -->|valid| F[GET auth me]
   B -->|none| W[Welcome, five slides and the way in]
-  W -->|Get started| R[Register]
+  W -->|Get started| O
   W -->|Try without account| D[POST auth demo]
   D --> C{Sample data or empty}
   C -->|sample| SD[POST onboarding sample] --> H
   C -->|empty| F
   W -->|Log in| L[Login or Google]
-  R --> F
   L --> F
   F --> G{isOnboarded}
-  G -->|false| O[Onboarding step 1]
+  G -->|false| O[Onboarding step 1, no session needed]
   G -->|true| H[Home]
   F -->|401| W
 ```
@@ -499,7 +499,10 @@ flowchart TD
   S4 --> S5[5 Budgets per Pocket, with deadlines]
   S5 -->|Add another Wallet| S3
   S5 --> RV[Review: Total aset, Wallet, Pocket, Budget]
-  RV -->|Confirm| API[POST onboarding complete]
+  RV -->|signed in| API[POST onboarding complete]
+  RV -->|signed out| K[Keep: create account, log in, or go on without one]
+  K -->|new account or demo| API
+  K -->|account already set up| H
   API -->|200| D[Done] --> H[Home]
   API -->|network or 5xx| E[Error, draft kept, Retry with same key]
   E --> API
@@ -603,7 +606,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | ID | Screen | Notes |
 | --- | --- | --- |
 | SCR-M01 | Splash | the four welcome threads are drawn and tied into the knot, then the wordmark (logo when the owner supplies one); 1.7 s intro, shown at least that long while the session is checked; no looping animation; reduce motion shows the end frame at once |
-| SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (register), Try without account, "Already have an account? Log in" and the not-a-bank notice |
+| SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (setup, no account needed; ADR-0034), Try without account, "Already have an account? Log in", and a language switch on top|
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
 | SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; base currency is a small switch on Setup 2 (ADR-0032) |
@@ -2234,7 +2237,7 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
 - **`PATCH /me`.** The fields are `displayName`, `locale`, `timezone`, `incomeFrequency` and `incomeAnchor`; only the fields present change and an explicit `null` counts as absent. `displayName` is trimmed and has 1 to 60 runes (`REQUIRED` or `TOO_LONG`); `locale` is `id` or `en`; `timezone` is an IANA name; a frequency other than DAILY needs an anchor in the request or already stored (`incomeAnchor` `REQUIRED`), and DAILY clears the anchor. The base currency, the ratio and show ratio card are not patchable here. It takes the user-row lock `NO KEY UPDATE`, as account create does, so it serialises with `complete` and loses no write.
 - **`POST /onboarding/complete`.** All or nothing in the transaction `Idempotency-Key` opens: a missing key is 428 `IDEMPOTENCY_KEY_REQUIRED`, the all-zero UUID is 400 `VALIDATION_FAILED` on `Idempotency-Key`, a stored key is answered before the body is validated (replaying the first 201, even though the user is onboarded by then), and the same key with another body is 422 `IDEMPOTENCY_KEY_REUSED`. Order inside the transaction: lock the user row; a user who is already onboarded gets 409 `ONBOARDING_ALREADY_COMPLETED` and nothing changes; write the profile (locale, base currency, timezone, income schedule); create Wallets, then Pockets, in request order, each with its own `OPENING_BALANCE` journal when `openingBalanceMinor` is above zero; create Budgets; one `ALLOCATION` journal per allocation account, moving Free Funds into the Budget cells; set `is_onboarded`.
 - **`POST /onboarding/sample`** (TKT-31, D-93). The demo user's "Use sample data" (FR-ONB-14): the same transaction as `complete`, then one income and four expenses through `ledger.EntryTx` and four assets (two coins, two shares) through `wealth.CreateTx`. No body; `Idempotency-Key` as `complete` (a replay answers the stored 201). A user who is not a demo user is 403 `DEMO_ONLY`; an onboarded one is 409 `ONBOARDING_ALREADY_COMPLETED`. The answer is the `OnboardingResult` of `complete`.
-  - **Request.** `profile` needs `locale`, `baseCurrency` (`IDR` or `USD`) and `incomeFrequency`, plus `incomeAnchor` unless DAILY. `timezone` is optional; when absent the stored value (default `Asia/Jakarta`) stays (D-75 item 5). `clientRef` names an entry inside this request and must be unique among accounts and, separately, among Budgets. A Pocket entry has `parentRef`, the `clientRef` of an earlier Wallet entry, and sends only `name` and `openingBalanceMinor`; the other Wallet fields on a Pocket are `NOT_ALLOWED`. A Wallet that gets Pockets in the same request sends `openingBalanceMinor` 0; any other value is 400 `NOT_ALLOWED` on `accounts[i].openingBalanceMinor`, because the Pocket takes over its Wallet's money (D-75 item 9). Amounts are 0 to 999,999,999,999 (opening balance) and 1 to 999,999,999,999 (allocation). `assets` must be empty or absent: anything in it is 400 `NOT_ALLOWED`. Each `recurringItems` entry is a Bill with a due day: `name`, `accountRef` (a budgeted Pocket, or a budgeted Wallet without Pockets), `envelopeRef`, `amountMinor` and `dueDay` (1 to 31). It becomes a monthly expense item in the same transaction, first due on the next such day in the user's timezone (a shorter month clamps to its last day), and counts toward the item limit (BR-41, 409 `LIMIT_REACHED`). An allocation account is a budgeted Pocket, or a budgeted Wallet without Pockets; an allocation larger than the account's Free Funds cell is 409 `INSUFFICIENT_FUNDS` (D-75 item 4).
+  - **Request.** `profile` needs `locale`, `baseCurrency` (`IDR` or `USD`) and `incomeFrequency`, plus `incomeAnchor` unless DAILY. `timezone` is optional; when absent the stored value (default `Asia/Jakarta`) stays (D-75 item 5). `cardDesign` on a Wallet entry is the card art picked during setup (ADR-0034), with the format of `PATCH /accounts/{id}`. `clientRef` names an entry inside this request and must be unique among accounts and, separately, among Budgets. A Pocket entry has `parentRef`, the `clientRef` of an earlier Wallet entry, and sends only `name` and `openingBalanceMinor`; the other Wallet fields on a Pocket are `NOT_ALLOWED`. A Wallet that gets Pockets in the same request sends `openingBalanceMinor` 0; any other value is 400 `NOT_ALLOWED` on `accounts[i].openingBalanceMinor`, because the Pocket takes over its Wallet's money (D-75 item 9). Amounts are 0 to 999,999,999,999 (opening balance) and 1 to 999,999,999,999 (allocation). `assets` must be empty or absent: anything in it is 400 `NOT_ALLOWED`. Each `recurringItems` entry is a Bill with a due day: `name`, `accountRef` (a budgeted Pocket, or a budgeted Wallet without Pockets), `envelopeRef`, `amountMinor` and `dueDay` (1 to 31). It becomes a monthly expense item in the same transaction, first due on the next such day in the user's timezone (a shorter month clamps to its last day), and counts toward the item limit (BR-41, 409 `LIMIT_REACHED`). An allocation account is a budgeted Pocket, or a budgeted Wallet without Pockets; an allocation larger than the account's Free Funds cell is 409 `INSUFFICIENT_FUNDS` (D-75 item 4).
   - **Response.** 201 `OnboardingResult`: `isOnboarded` true, `accounts` and `envelopes`, each a list of `{clientRef, id}` in request order, so the client maps its drafts to server ids.
   - **Field errors.** 400 `VALIDATION_FAILED` lists every problem at once, and `field` points into the request (`accounts[2].parentRef`, `allocations[0].envelopeRef`, `profile.incomeAnchor`, `envelopes[1].budgetLimitMinor`). The codes added by this endpoint: `UNKNOWN` (an `institutionCode` that is not in the catalog, a `parentRef` or `accountRef` or `envelopeRef` that names nothing earlier or listed, a `parentRef` that comes later in the list), `DUPLICATE` (a `clientRef` used twice, or the same account and Budget pair in two allocations), `NOT_A_WALLET` (`parentRef` names a Pocket), `NOT_BUDGETED` (an allocation to a tracking account), `HAS_POCKETS` (an allocation to a Wallet that has Pockets, INV-9) and `NOT_ALLOWED` (a Wallet field on a Pocket, an opening balance on a Wallet that gets Pockets, non-empty `assets`). `REQUIRED`, `INVALID`, `TOO_SHORT` and `TOO_LONG` keep their meaning from the other endpoints.
   - **Other errors.** 409 `LIMIT_REACHED` (more than 40 accounts, Pockets included, or 30 Budgets; demo users 20 and 15, BR-41), 409 `NAME_TAKEN` (two active Wallets with one name, two Pockets with one name under one Wallet, or a duplicate Budget name), 400 `CURRENCY_MISMATCH` (a budgeted Wallet not in the base currency), 409 `INSUFFICIENT_FUNDS`, 409 `ONBOARDING_ALREADY_COMPLETED`, 401 `UNAUTHENTICATED`. Whatever the error, no account, Budget, journal or profile change is saved and `is_onboarded` stays false.
@@ -2511,7 +2514,7 @@ Touch targets ≥ 44 pt; Dynamic Type up to 200% with no clipped amounts (amount
 
 ### 12.6 Semantics identifiers (testability)
 
-Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)`. Convention: `<screen>.<element>.<kind>`, lower camel inside segments, for example `addTxn.amount.display`, `addTxn.save.button`, `accountPicker.item.bca-tahapan`, `home.netWorth.text`. Kinds: button, input, text, item, toggle, tab, sheet. The list lives in `apps/mobile/lib/core/semantics_ids.dart` as constants and is reused by Playwright and Maestro. The PWA enables the semantics tree on start (`SemanticsBinding.instance.ensureSemantics()`).
+Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)`. Convention: `<screen>.<element>.<kind>`, lower camel inside segments, for example `addTxn.amount.display`, `addTxn.save.button`, `accountPicker.item.bca-tahapan`, `home.netWorth.text`. Kinds: button, input, text, item, toggle, tab, sheet. The list lives in `apps/mobile/lib/core/semantics_ids.dart` as constants and is reused by Playwright and Maestro. The PWA builds the semantics tree when a screen reader asks for it, or when the address has `?semantics` (`http://localhost:5050/?semantics`), which Playwright uses (ADR-0034).
 
 ### 12.7 Platform capability matrix
 
@@ -2933,6 +2936,9 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-101 | Owner, 2026-12-25: Target views stack, ring and wheel (no slant); Target and Wallet forms as sheets with the calendar inside; setting money aside with a new Target is optional; dropdowns for the active card, a new Wallet and Budget edits; amounts typed with currency and thousands separators; the Activity icon differs from the transfer icon. Implementer: currencies stay IDR and USD. | owner, implementer | ADR-0028, FR-ENV-02 |
 | D-102 | Owner, 2026-12-25: the transfer sheet shows both sides as cards with a swap button, and a swipe confirms on the same sheet instead of a review page; assets of one class are a folder on Wallet; the demo's sample data gets Bitcoin, Solana, BBCA and Apple. Implementer: the sample prices are made up, and the swipe is a plain button for a screen reader or keyboard. | owner, implementer | ADR-0028, ADR-0033, FR-ONB-14 |
 | D-103 | Owner, 2026-12-25: registration (and log in) opens as a sheet over Welcome, like the demo's notice; amethyst becomes an accent, Home's header included. | owner | ADR-0032, ADR-0033 |
+| D-104 | Owner, 2026-12-25: Get started goes to setup first; the last step before Home offers an account, log in or going on without one. Implementer, owner review pending: the draft stays in memory, "without an account" is the 24-hour demo session, and logging in to an account that is set up drops the draft. | owner, implementer | ADR-0034, FR-ONB-18 |
+| D-105 | Owner, 2026-12-25: smaller intro text, one button shape, a filled "Try without an account", no notice line on Welcome, a language switch first, skins picked during setup, Simpul's knot on cards without art with a colour per kind, a split switch that only answers to itself, a splash like the streak page that ends on the logo, a knot that scrolls with the streak page, a larger and higher tab bar with a sliding bead and no ripple. Implementer: the splash keeps the page colour. | owner, implementer | ADR-0034 |
+| D-106 | Implementer, 2026-12-25: the web app builds its semantics tree on demand only, because it cost half of the work of every scroll frame. | implementer | ADR-0034, spec 12.6 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

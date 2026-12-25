@@ -35,12 +35,13 @@
 | FR-ONB-09 | POST /onboarding/complete runs everything in one database transaction: profile update, Wallets and Pockets, opening-balance journals, Budgets (with limit, target and date), allocation journals, recurring items for Bills, is_onboarded = true. `assets` is sent empty. All or nothing. Requires Idempotency-Key. | M | B |
 | FR-ONB-10 | A second call returns 409 ONBOARDING_ALREADY_COMPLETED and changes nothing. | M | B |
 | FR-ONB-11 | Route guard on the server (403 ONBOARDING_REQUIRED on every domain endpoint) and on the client. | M | B A P |
-| FR-ONB-12 | The wizard draft survives app backgrounding and PWA reload (local storage of the draft only, never tokens). | S | A P |
+| FR-ONB-12 | The wizard draft survives app backgrounding, signing in and an expired session. It lives in memory, so a PWA reload loses it (ADR-0034). | S | A P |
 | FR-ONB-13 | Limits: 1 to 40 accounts (Pockets count, D-69), 0 to 30 envelopes, opening balance 0 to 999,999,999,999 minor units. | M | B A P |
 | FR-ONB-14 | A demo user chooses "Use sample data" or "Start empty". Sample data is created through the ledger in one transaction, marks the user onboarded and opens Home. Not offered to registered users. Requires Idempotency-Key. | M | B A P |
 | FR-ONB-15 | Product tour of three steps on the user's own data after onboarding, or after a demo user takes sample data: record an expense, Budgets and their deadlines, Bills and "Paid". Every step can be skipped, the tour can be replayed from Settings, it never creates a journal by itself, and a step with nothing to show is left out (ADR-0018 R4). A fourth step about savings targets follows the Budgets step for a user who has a target (D-91). Whether it was seen is stored on the device only. | S | A P |
 | FR-ONB-16 | Before a demo starts, a sheet states that a demo is stored on the Simpul server, deleted after 24 hours (FR-AUTH-09) and cannot be turned into a permanent account (BR-42). | S | A P |
-| FR-ONB-17 | Welcome shows five slides (the knot, all money in one place, Budgets and Dana Bebas, recording in three steps (amount, Wallet, Budget), a tracker not a bank) above a fixed panel: Get started, Try without an account, "Already have an account? Log in" and the not-a-bank notice. Each drawing plays once; reduce motion shows end states (ADR-0023). | S | A P |
+| FR-ONB-18 | Get started opens setup without an account. The draft stays in memory; after the review the user creates an account, logs in or goes on without one, and only then is it sent (ADR-0034). An account that is already set up opens as it is and the draft is dropped. | M | A P |
+| FR-ONB-17 | Welcome shows five slides (the knot, all money in one place, Budgets and Dana Bebas, recording in three steps (amount, Wallet, Budget), a tracker not a bank) above a fixed panel: Get started, Try without an account, "Already have an account? Log in". A language switch sits above the slides (ADR-0034). Each drawing plays once; reduce motion shows end states (ADR-0023). | S | A P |
 
 **ACC (accounts)**
 
@@ -171,7 +172,7 @@
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
 | FR-SEC-01 | ~~App lock (PIN, biometric)~~ Cut from v1.0 (D-66). | - | - |
-| FR-SEC-02 | Permanent small notice "Personal finance tracker. Not a bank. No real money moves." on Welcome and Settings. | M | A P |
+| FR-SEC-02 | Permanent small notice "Personal finance tracker. Not a bank. No real money moves." on Settings; Welcome says it on its fifth slide (ADR-0034). | M | A P |
 
 **SYS (system)**
 

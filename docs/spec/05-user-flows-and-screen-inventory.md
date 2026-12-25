@@ -9,16 +9,15 @@ flowchart TD
   A[Open app] --> B{Stored session}
   B -->|valid| F[GET auth me]
   B -->|none| W[Welcome, five slides and the way in]
-  W -->|Get started| R[Register]
+  W -->|Get started| O
   W -->|Try without account| D[POST auth demo]
   D --> C{Sample data or empty}
   C -->|sample| SD[POST onboarding sample] --> H
   C -->|empty| F
   W -->|Log in| L[Login or Google]
-  R --> F
   L --> F
   F --> G{isOnboarded}
-  G -->|false| O[Onboarding step 1]
+  G -->|false| O[Onboarding step 1, no session needed]
   G -->|true| H[Home]
   F -->|401| W
 ```
@@ -33,7 +32,10 @@ flowchart TD
   S4 --> S5[5 Budgets per Pocket, with deadlines]
   S5 -->|Add another Wallet| S3
   S5 --> RV[Review: Total aset, Wallet, Pocket, Budget]
-  RV -->|Confirm| API[POST onboarding complete]
+  RV -->|signed in| API[POST onboarding complete]
+  RV -->|signed out| K[Keep: create account, log in, or go on without one]
+  K -->|new account or demo| API
+  K -->|account already set up| H
   API -->|200| D[Done] --> H[Home]
   API -->|network or 5xx| E[Error, draft kept, Retry with same key]
   E --> API
@@ -137,7 +139,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | ID | Screen | Notes |
 | --- | --- | --- |
 | SCR-M01 | Splash | the four welcome threads are drawn and tied into the knot, then the wordmark (logo when the owner supplies one); 1.7 s intro, shown at least that long while the session is checked; no looping animation; reduce motion shows the end frame at once |
-| SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (register), Try without account, "Already have an account? Log in" and the not-a-bank notice |
+| SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (setup, no account needed; ADR-0034), Try without account, "Already have an account? Log in", and a language switch on top|
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
 | SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; base currency is a small switch on Setup 2 (ADR-0032) |
