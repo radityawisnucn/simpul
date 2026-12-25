@@ -39,8 +39,7 @@ Future<void> _form(
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
   await _tap(tester, SemanticsIds.billsAddButton);
 }
 

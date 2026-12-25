@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../auth/presentation/session_controller.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -34,7 +35,8 @@ class BillsDueCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
     final due = billsDueSoon(
-      ref.watch(billsProvider).value?.bills ?? const [],
+      ref.watch(billsProvider(ref.watch(sessionUserProvider))).value?.bills ??
+          const [],
       today,
     );
     if (due.isEmpty) return const SizedBox.shrink();

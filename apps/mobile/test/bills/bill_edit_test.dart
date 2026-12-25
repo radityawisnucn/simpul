@@ -50,8 +50,7 @@ Future<void> _list(WidgetTester tester, FakeBillsRepository repo) async {
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
 }
 
 /// A server user on the edit form of the item.

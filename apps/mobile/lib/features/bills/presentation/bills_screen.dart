@@ -3,16 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../auth/presentation/session_controller.dart';
 import '../../../core/api_error.dart';
+import '../../../core/design/color_stack.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
 import '../../setup/domain/money.dart';
 import '../domain/bill.dart';
+import 'bill_calendar.dart';
 import 'bills_controller.dart';
 import 'mark_paid_sheet.dart';
 
@@ -25,199 +29,298 @@ String dueLabel(AppLocalizations l10n, Bill bill, DateTime today) {
   return DateFormat.MMMd(l10n.localeName).format(bill.nextDue);
 }
 
-/// S57: what is due, soonest first, and what the month has cost so far.
-class BillsScreen extends ConsumerWidget {
+/// S57: the month's bills as cards or on a calendar (ADR-0028).
+class BillsScreen extends ConsumerStatefulWidget {
   const BillsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BillsScreen> createState() => _BillsScreenState();
+}
+
+class _BillsScreenState extends ConsumerState<BillsScreen> {
+  var _calendar = false;
+
+  /// The day picked on the calendar; null is today.
+  DateTime? _day;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: colors.onSurfaceVariant,
     );
-    final async = ref.watch(billsProvider);
+    final async = ref.watch(billsProvider(ref.watch(sessionUserProvider)));
     final state = async.value ?? const BillsState();
     final currency = ref.watch(moneyViewProvider).currency;
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
+    final day = _day ?? today;
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
     // An item is in the currency of its account, not always the base one.
     String billMoney(Bill b) =>
-        formatMoney(b.amountMinor, b.currency, l10n.localeName);
+        '${b.kind == BillKind.income ? '+' : ''}'
+        '${formatMoney(b.amountMinor, b.currency, l10n.localeName)}';
+    // A bill keeps its colour in every section, on the calendar too.
+    Color colorOf(Bill b) =>
+        stackFill(state.bills.indexWhere((x) => x.id == b.id));
 
-    final unpaid = unpaidThisMonth(state.bills, today, currency);
-    final groups = groupBills(state.bills, today);
-
-    Widget section(String title, List<Bill> bills) {
-      if (bills.isEmpty) return const SizedBox.shrink();
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-            child: Semantics(
-              header: true,
-              child: Text(title, style: theme.textTheme.titleMedium),
-            ),
+    StackItem card(Bill b, {DateTime? on}) {
+      final next = on == null || on == b.nextDue;
+      final late = b.nextDue.isBefore(today);
+      return (
+        id: '${SemanticsIds.billsItem}.${b.id}',
+        color: colorOf(b),
+        // Only the next due date can be settled.
+        onTap: b.active && next
+            ? () => _settle(context, ref, b, currency, today)
+            : null,
+        trailing: Semantics(
+          container: true,
+          identifier: '${SemanticsIds.billsMoreButton}.${b.id}',
+          child: IconButton(
+            icon: const Icon(Icons.more_vert),
+            color: Palet.putih,
+            tooltip: l10n.billsMore,
+            onPressed: () => _actions(context, ref, b),
           ),
-          RowCard(
-            children: [
-              for (final b in bills)
-                Semantics(
-                  identifier: '${SemanticsIds.billsItem}.${b.id}',
-                  button: b.active,
-                  child: InkWell(
-                    onTap: b.active
-                        ? () => _settle(context, ref, b, currency, today)
-                        : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(b.name, style: theme.textTheme.bodyLarge),
-                                Text(
-                                  b.active
-                                      ? dueLabel(l10n, b, today)
-                                      : l10n.billsPausedHint,
-                                  style: b.active && b.nextDue.isBefore(today)
-                                      ? muted.copyWith(color: colors.error)
-                                      : muted,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            b.kind == BillKind.income
-                                ? '+${billMoney(b)}'
-                                : billMoney(b),
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          Semantics(
-                            container: true,
-                            identifier:
-                                '${SemanticsIds.billsMoreButton}.${b.id}',
-                            child: IconButton(
-                              icon: const Icon(Icons.more_vert),
-                              tooltip: l10n.billsMore,
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () => _actions(context, ref, b),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
+        ),
+        child: StackRow(
+          title: b.name,
+          icon: b.active && next && late ? Icons.priority_high : null,
+          amount: billMoney(b),
+          pill: !b.active
+              ? l10n.billsPausedHint
+              : next
+              ? dueLabel(l10n, b, today)
+              : DateFormat.MMMd(l10n.localeName).format(on),
+          dimmed: !b.active || !next,
+        ),
       );
     }
 
+    Widget section(String title, List<Bill> bills) => bills.isEmpty
+        ? const SizedBox.shrink()
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+                child: Semantics(
+                  header: true,
+                  child: Text(title, style: theme.textTheme.titleMedium),
+                ),
+              ),
+              ColorStack(items: [for (final b in bills) card(b)]),
+            ],
+          );
+
+    List<Widget> cards() {
+      final unpaid = unpaidThisMonth(state.bills, today, currency);
+      final paid = state.paidInMonth(today);
+      final total = unpaid + paid;
+      final groups = groupBills(state.bills, today);
+      return [
+        SimpulCard(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    Text(l10n.billsUnpaid, style: muted),
+                    if (total > 0)
+                      Text(
+                        l10n.billsPercentPaid(
+                          (BigInt.from(paid) *
+                                  BigInt.from(100) ~/
+                                  BigInt.from(total))
+                              .toInt(),
+                        ),
+                        style: theme.textTheme.labelMedium,
+                      ),
+                  ],
+                ),
+                Semantics(
+                  identifier: SemanticsIds.billsUnpaidText,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      money(unpaid),
+                      style: theme.textTheme.headlineLarge,
+                    ),
+                  ),
+                ),
+                if (total > 0)
+                  ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: paid / total,
+                      minHeight: 8,
+                      borderRadius: BorderRadius.circular(4),
+                      backgroundColor: colors.secondaryContainer,
+                    ),
+                  ),
+                _SummaryRow(
+                  label: l10n.billsPaid,
+                  value: money(paid),
+                  id: SemanticsIds.billsPaidText,
+                ),
+                _SummaryRow(label: l10n.billsTotal, value: money(total)),
+                _SummaryRow(
+                  label: l10n.billsMonthly,
+                  value: money(state.monthlyTotalMinor),
+                  id: SemanticsIds.billsMonthlyText,
+                ),
+                if (state.excludesForeign)
+                  Semantics(
+                    identifier: SemanticsIds.billsMonthlyNoteText,
+                    child: Text(l10n.billsMonthlyExcludes, style: muted),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        section(l10n.billsOverdue, groups.overdue),
+        section(l10n.billsSoon, groups.soon),
+        section(l10n.billsLater, groups.later),
+        section(l10n.billsIncome, groups.income),
+        section(l10n.billsPaused, groups.paused),
+      ];
+    }
+
+    List<Widget> calendar() {
+      final dues = duesInMonth(state.bills, day);
+      final onDay = [
+        for (final d in dues)
+          if (d.on == day) d,
+      ];
+      final spending = [
+        for (final d in onDay)
+          if (d.bill.kind == BillKind.expense) d.bill,
+      ];
+      final sum = spending.fold(0, (sum, b) => sum + b.amountMinor);
+      return [
+        BillCalendar(
+          day: day,
+          today: today,
+          dues: dues,
+          colorOf: colorOf,
+          onDay: (d) => setState(() => _day = d),
+        ),
+        const SizedBox(height: 20),
+        Semantics(
+          identifier: SemanticsIds.billsDayText,
+          liveRegion: true,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              Text(
+                DateFormat.MMMMEEEEd(l10n.localeName).format(day),
+                style: theme.textTheme.titleMedium,
+              ),
+              // Two currencies have no sum; each row shows its own amount.
+              if (spending.isNotEmpty &&
+                  spending.every((b) => b.currency == currency))
+                Text(money(sum), style: theme.textTheme.titleMedium),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: onDay.isEmpty
+              ? SizedBox(
+                  key: ValueKey(day),
+                  width: double.infinity,
+                  child: Text(l10n.billsDayNone, style: muted),
+                )
+              : ColorStack(
+                  key: ValueKey(day),
+                  items: [for (final d in onDay) card(d.bill, on: d.on)],
+                ),
+        ),
+      ];
+    }
+
+    Widget round(String id, IconData icon, String tip, VoidCallback onTap) =>
+        Semantics(
+          identifier: id,
+          child: IconButton.filled(
+            icon: Icon(icon),
+            tooltip: tip,
+            style: IconButton.styleFrom(
+              fixedSize: const Size.square(44),
+              backgroundColor: colors.surface,
+              foregroundColor: colors.onSurface,
+            ),
+            onPressed: onTap,
+          ),
+        );
+
     return SimpulPage(
-      compact: true,
-      title: l10n.billsTitle,
+      title: l10n.navBills,
       backId: SemanticsIds.billsBackButton,
       onBack: () => context.canPop() ? context.pop() : context.go('/home'),
-      trailing: Semantics(
-        identifier: SemanticsIds.billsAddButton,
-        child: IconButton.filled(
-          icon: const Icon(Icons.add),
-          tooltip: l10n.billsAdd,
-          style: IconButton.styleFrom(
-            fixedSize: const Size.square(44),
-            backgroundColor: colors.surface,
-            foregroundColor: colors.onSurface,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          if (state.bills.isNotEmpty)
+            round(
+              SemanticsIds.billsViewButton,
+              _calendar
+                  ? Icons.view_agenda_outlined
+                  : Icons.calendar_month_outlined,
+              _calendar ? l10n.billsStack : l10n.billsCalendar,
+              () => setState(() => _calendar = !_calendar),
+            ),
+          round(
+            SemanticsIds.billsAddButton,
+            Icons.add,
+            l10n.billsAdd,
+            () => context.push('/bills/new'),
           ),
-          onPressed: () => context.push('/bills/new'),
-        ),
+        ],
       ),
-      children: !async.hasValue
-          ? [
-              if (async.isLoading)
-                const Center(child: CircularProgressIndicator())
-              else ...[
-                Semantics(
-                  identifier: SemanticsIds.billsLoadErrorText,
-                  liveRegion: true,
-                  child: Text(l10n.billsLoadFailed),
+      children: [
+        if (!async.hasValue) ...[
+          if (async.isLoading)
+            const Center(child: CircularProgressIndicator())
+          else ...[
+            Semantics(
+              identifier: SemanticsIds.billsLoadErrorText,
+              liveRegion: true,
+              child: Text(l10n.billsLoadFailed),
+            ),
+            const SizedBox(height: 12),
+            Semantics(
+              container: true,
+              identifier: SemanticsIds.billsRetryButton,
+              child: FilledButton(
+                onPressed: () => ref.invalidate(
+                  billsProvider(ref.read(sessionUserProvider)),
                 ),
-                const SizedBox(height: 12),
-                Semantics(
-                  container: true,
-                  identifier: SemanticsIds.billsRetryButton,
-                  child: FilledButton(
-                    onPressed: () => ref.invalidate(billsProvider),
-                    child: Text(l10n.moneyRetry),
-                  ),
-                ),
-              ],
-            ]
-          : state.bills.isEmpty
-          ? [
-              Semantics(
-                identifier: SemanticsIds.billsEmptyText,
-                child: Text(l10n.billsEmpty, style: theme.textTheme.bodyLarge),
+                child: Text(l10n.moneyRetry),
               ),
-            ]
-          : [
-              SimpulCard(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 8,
-                    children: [
-                      Text(l10n.billsUnpaid, style: muted),
-                      Semantics(
-                        identifier: SemanticsIds.billsUnpaidText,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            money(unpaid),
-                            style: theme.textTheme.headlineLarge,
-                          ),
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      _SummaryRow(
-                        label: l10n.billsPaid,
-                        value: money(state.paidInMonth(today)),
-                        id: SemanticsIds.billsPaidText,
-                      ),
-                      _SummaryRow(
-                        label: l10n.billsTotal,
-                        value: money(unpaid + state.paidInMonth(today)),
-                      ),
-                      _SummaryRow(
-                        label: l10n.billsMonthly,
-                        value: money(state.monthlyTotalMinor),
-                        id: SemanticsIds.billsMonthlyText,
-                      ),
-                      if (state.excludesForeign)
-                        Semantics(
-                          identifier: SemanticsIds.billsMonthlyNoteText,
-                          child: Text(l10n.billsMonthlyExcludes, style: muted),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              section(l10n.billsOverdue, groups.overdue),
-              section(l10n.billsSoon, groups.soon),
-              section(l10n.billsLater, groups.later),
-              section(l10n.billsIncome, groups.income),
-              section(l10n.billsPaused, groups.paused),
-            ],
+            ),
+          ],
+        ] else if (state.bills.isEmpty)
+          Semantics(
+            identifier: SemanticsIds.billsEmptyText,
+            child: Text(l10n.billsEmpty, style: theme.textTheme.bodyLarge),
+          )
+        else if (_calendar)
+          ...calendar()
+        else
+          ...cards(),
+      ],
     );
   }
 
@@ -228,7 +331,9 @@ class BillsScreen extends ConsumerWidget {
     String currency,
     DateTime today,
   ) async {
-    final controller = ref.read(billsProvider.notifier);
+    final controller = ref.read(
+      billsProvider(ref.read(sessionUserProvider)).notifier,
+    );
     final paid = await showMarkPaidSheet(context, bill, bill.currency, today);
     if (paid == null || !context.mounted) return;
     final done = await _run(
@@ -249,7 +354,9 @@ class BillsScreen extends ConsumerWidget {
   /// Pause or resume, or delete after asking.
   Future<void> _actions(BuildContext context, WidgetRef ref, Bill bill) async {
     final l10n = AppLocalizations.of(context);
-    final controller = ref.read(billsProvider.notifier);
+    final controller = ref.read(
+      billsProvider(ref.read(sessionUserProvider)).notifier,
+    );
     final choice = await showModalBottomSheet<_Action>(
       context: context,
       useRootNavigator: true,

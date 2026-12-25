@@ -51,8 +51,7 @@ Future<ProviderContainer> _open(
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
   return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
 }
 
@@ -68,6 +67,7 @@ void main() {
       overrides: [moneyViewProvider.overrideWithValue(sampleMoneyView)],
     );
     await _tap(tester, SemanticsIds.homeAvatarButton);
+    await _tap(tester, SemanticsIds.spaceMoreButton);
     await tester.tap(byId(SemanticsIds.moreBillsButton));
     await tester.pump();
     await tester.pump();
@@ -195,5 +195,16 @@ void main() {
     expect(repo.calls, hasLength(2));
     expect(repo.calls[1].key, repo.calls[0].key);
     expect(repo.calls[1].at, repo.calls[0].at);
+  });
+
+  testWidgets('a day with only income shows no sum of zero', (tester) async {
+    final repo = FakeBillsRepository(
+      bills: [_bill('gaji', 0, kind: BillKind.income)],
+    );
+    await _open(tester, repo);
+    await _tap(tester, SemanticsIds.billsViewButton);
+
+    expect(byId(SemanticsIds.billsDayText), findsOneWidget);
+    expect(textIn(SemanticsIds.billsDayText, 'Rp 0'), findsNothing);
   });
 }

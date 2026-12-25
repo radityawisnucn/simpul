@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/auth/presentation/session_controller.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
@@ -37,8 +38,7 @@ Future<ProviderContainer> _bills(
   );
   if (sample) container.read(sampleDataProvider.notifier).use();
   await tester.pumpAndSettle();
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
   return container;
 }
 
@@ -98,13 +98,22 @@ void main() {
 
     await _tap(tester, SemanticsIds.billFormSaveButton);
     expect(byId(SemanticsIds.billFormErrorText), findsOneWidget);
-    expect(container.read(billsProvider).value!.bills, isEmpty);
+    expect(
+      container
+          .read(billsProvider(container.read(sessionUserProvider)))
+          .value!
+          .bills,
+      isEmpty,
+    );
 
     await enter(tester, SemanticsIds.billFormNameInput, 'Listrik');
     await enter(tester, SemanticsIds.billFormAmountInput, '320000');
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
-    final bills = container.read(billsProvider).value!.bills;
+    final bills = container
+        .read(billsProvider(container.read(sessionUserProvider)))
+        .value!
+        .bills;
     expect(bills.single.name, 'Listrik');
     expect(bills.single.amountMinor, 320000);
     expect(find.text('Listrik'), findsOneWidget);
@@ -119,7 +128,13 @@ void main() {
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
     expect(byId(SemanticsIds.billFormErrorText), findsOneWidget);
-    expect(container.read(billsProvider).value!.bills, isEmpty);
+    expect(
+      container
+          .read(billsProvider(container.read(sessionUserProvider)))
+          .value!
+          .bills,
+      isEmpty,
+    );
   });
 
   testWidgets('only an expense can name a Budget', (tester) async {

@@ -213,3 +213,23 @@ int unpaidThisMonth(List<Bill> bills, DateTime today, String currency) => bills
               (b.nextDue.year == today.year && b.nextDue.month == today.month)),
     )
     .fold(0, (sum, b) => sum + b.amountMinor);
+
+/// One day a bill falls due.
+typedef Due = ({Bill bill, DateTime on});
+
+/// Every due date of the active [bills] inside the month of [month], oldest
+/// first. A bill counts from its next due date on: what was settled is past.
+List<Due> duesInMonth(List<Bill> bills, DateTime month) {
+  final first = DateTime(month.year, month.month);
+  final end = DateTime(month.year, month.month + 1);
+  final out = <Due>[];
+  for (final b in bills) {
+    if (!b.active) continue;
+    var on = b.nextDue;
+    while (on.isBefore(end)) {
+      if (!on.isBefore(first)) out.add((bill: b, on: on));
+      on = advanceDue(on, b.cycle, b.anchorDay ?? b.nextDue.day);
+    }
+  }
+  return out..sort((a, b) => a.on.compareTo(b.on));
+}

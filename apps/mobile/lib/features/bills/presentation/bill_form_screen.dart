@@ -98,7 +98,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       _error = null;
     });
     try {
-      final bills = ref.read(billsProvider.notifier);
+      final bills = ref.read(
+        billsProvider(ref.read(sessionUserProvider)).notifier,
+      );
       if (bill != null) {
         await bills.edit(
           bill,
@@ -154,7 +156,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     final view = ref.watch(moneyViewProvider);
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
     final editing = widget.id != null;
-    final list = ref.watch(billsProvider);
+    final list = ref.watch(billsProvider(ref.watch(sessionUserProvider)));
     if (editing && _bill == null) {
       _bill = list.value?.bills.where((b) => b.id == widget.id).firstOrNull;
     }
@@ -201,7 +203,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
               container: true,
               identifier: SemanticsIds.billsRetryButton,
               child: FilledButton(
-                onPressed: () => ref.invalidate(billsProvider),
+                onPressed: () => ref.invalidate(
+                  billsProvider(ref.read(sessionUserProvider)),
+                ),
                 child: Text(l10n.moneyRetry),
               ),
             ),

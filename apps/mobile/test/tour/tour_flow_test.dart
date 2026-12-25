@@ -130,6 +130,8 @@ void main() {
     await tapId(tester, SemanticsIds.tourSkipButton);
 
     await tapId(tester, SemanticsIds.homeAvatarButton);
+
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreSettingsButton);
     await tapId(tester, SemanticsIds.settingsTourButton);
 

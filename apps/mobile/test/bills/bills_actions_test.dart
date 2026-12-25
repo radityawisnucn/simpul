@@ -37,8 +37,7 @@ Future<void> _open(WidgetTester tester, FakeBillsRepository repo) async {
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
 }
 
 String _more(String id) => '${SemanticsIds.billsMoreButton}.$id';

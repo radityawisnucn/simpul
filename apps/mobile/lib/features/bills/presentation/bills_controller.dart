@@ -79,14 +79,22 @@ const _gone = {'VERSION_CONFLICT', 'ARCHIVED', 'NOT_FOUND', 'RECURRING_PAUSED'};
 /// for the screen to read; when it says the item changed, the list reloads
 /// first.
 class BillsController extends AsyncNotifier<BillsState> {
+  BillsController(this.userId);
+
+  /// Whose data this is: a rebuild keeps the previous value, which must never
+  /// be another user's or Space's.
+  final String? userId;
+
   /// The key and instant of a settle that has not succeeded yet, by what
   /// was asked: a retry replays instead of settling twice.
   final _attempts = <Object, ({String key, DateTime at})>{};
 
   @override
   Future<BillsState> build() async {
-    // Another user starts over.
-    ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+    // Left behind by a switch or a sign-out: asking now would answer with
+    // someone else's list.
+    final now = ref.watch(sessionUserProvider);
+    if (userId == null || now != userId) return const BillsState();
     _attempts.clear();
     if (!ref.watch(billsEnabledProvider)) return const BillsState();
     return _stateOf(await ref.watch(billsRepositoryProvider).list());
@@ -210,9 +218,10 @@ class BillsController extends AsyncNotifier<BillsState> {
   }
 }
 
-final billsProvider = AsyncNotifierProvider<BillsController, BillsState>(
-  BillsController.new,
-);
+final billsProvider =
+    AsyncNotifierProvider.family<BillsController, BillsState, String?>(
+      BillsController.new,
+    );
 
 List<Bill> _sample(DateTime today) {
   DateTime day(int n) => DateTime(today.year, today.month, today.day + n);
