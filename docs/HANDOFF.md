@@ -18,14 +18,18 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 
 ## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
 
-Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0032, D-96 s.d. D-100. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
+Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0033, D-96 s.d. D-103. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
 
 Review baris demi baris yang menunggu owner:
 
 - Migrasi 00013 (`accounts.card_design`) dan 00014 (Space di tabel `users`, termasuk dua CHECK lama yang diganti).
 - `internal/auth`: `POST /auth/space` memakai refresh token, `GET/POST /spaces`, reset password dan hapus akun menjangkau Space.
 - `db/queries/reports.sql`: BR-49 (kategori) dan BR-50 (streak: hari input, bukan tanggal transaksi).
-- Belum ada: ubah nama atau hapus Space, transfer antar Space.
+- `internal/ledger/open.go`: pemindahan saldo ke Pocket pertama ditandai `source = SYSTEM`; hasil edit (`amends_id`) tidak dihitung streak.
+- `internal/wealth`: `CreateTx` dipisah dari `Create` supaya data contoh demo bisa menyimpan aset di transaksi yang sama.
+- Belum ada: ubah nama atau hapus Space, transfer antar Space, mata uang selain IDR dan USD (butuh sumber kurs dan ADR).
+
+Coba di iPhone (PWA, Wi-Fi yang sama dengan Mac): `flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=/api/v1 -o build/web-hp`, lalu nyalakan `api-hp` (127.0.0.1:8090) dan `web-hp` (5070) dari `.claude/launch.json`. `.claude/phone_server.py` menjawab HTTP dan HTTPS di port yang sama dan meneruskan `/api/` ke API; sertifikat HTTPS-nya buatan sendiri, jadi browser memberi peringatan sekali. Hanya untuk development. Jangan pakai port 5060: browser memblokirnya.
 
 Gambar kartu tidak ada di git (repo publik). Bangun ulang dengan `scripts/build-card-art.py`; tanpa itu kartu tampil polos.
 
