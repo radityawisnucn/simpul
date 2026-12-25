@@ -115,13 +115,9 @@ ThemeData simpulTheme(Brightness brightness) {
   );
 }
 
-/// Before the app itself, from Welcome to the last setup step, the one button
-/// that goes on is a tall pill (ADR-0032).
-ThemeData introTheme(ThemeData theme) => theme.copyWith(
-  filledButtonTheme: FilledButtonThemeData(
-    style: FilledButton.styleFrom(
-      shape: const StadiumBorder(),
-      minimumSize: const Size.fromHeight(56),
-    ).merge(theme.filledButtonTheme.style),
-  ),
+/// The muted text under a title before the app itself: Welcome and setup.
+TextStyle introBody(ThemeData theme) => theme.textTheme.bodyLarge!.copyWith(
+  color: theme.colorScheme.onSurfaceVariant,
+  fontSize: 14,
+  height: 20 / 14,
 );

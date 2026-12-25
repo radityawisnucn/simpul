@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/simpul_page.dart';
-import '../../../core/design/simpul_theme.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
 /// One setup screen, one question: a centred title and one dark button
@@ -74,11 +73,7 @@ Page<void> setupPage(GoRouterState state, Widget child) => CustomTransitionPage(
       ),
     );
   },
-  child: Builder(
-    // Here and not in [SetupStep], so the sheets of a step get it too.
-    builder: (context) =>
-        Theme(data: introTheme(Theme.of(context)), child: child),
-  ),
+  child: child,
 );
 
 /// A large answer. Picking it turns it dark and opens its [child] inside.
@@ -115,7 +110,7 @@ class SetupChoice extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: selected ? colors.onSurface : colors.surface,
-          borderRadius: BorderRadius.circular(32),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Material(
           type: MaterialType.transparency,

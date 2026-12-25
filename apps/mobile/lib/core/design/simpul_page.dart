@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import 'sheet.dart';
+import 'simpul_theme.dart';
 
 /// Page shell from the mockups: round back button, large title, scrolling
 /// content, and actions that sit at the bottom but scroll when space runs out.
@@ -116,7 +117,9 @@ class SimpulPage extends StatelessWidget {
                       child: Text(
                         title!,
                         textAlign: centered ? TextAlign.center : null,
-                        style: theme.textTheme.headlineMedium,
+                        style: centered
+                            ? theme.textTheme.headlineSmall
+                            : theme.textTheme.headlineMedium,
                       ),
                     ),
                   if (subtitle != null) ...[
@@ -124,9 +127,11 @@ class SimpulPage extends StatelessWidget {
                     Text(
                       subtitle!,
                       textAlign: centered ? TextAlign.center : null,
-                      style: theme.textTheme.bodyLarge!.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      style: centered
+                          ? introBody(theme)
+                          : theme.textTheme.bodyLarge!.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                     ),
                   ],
                   if (title != null && !compact) const SizedBox(height: 28),

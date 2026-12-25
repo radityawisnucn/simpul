@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/design/bullet_line.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
-import '../../../core/design/simpul_theme.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/google_auth.dart';
@@ -91,7 +90,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         Semantics(
           identifier: SemanticsIds.registerSubmitButton,
           child: FilledButton(
-            style: introTheme(Theme.of(context)).filledButtonTheme.style,
             onPressed: state.isLoading ? null : () => _submit(l10n),
             child: Text(l10n.register),
           ),

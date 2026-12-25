@@ -17,7 +17,8 @@ class DoneScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final draft = ref.watch(setupControllerProvider);
+    // Not watched: the draft goes as this screen leaves.
+    final draft = ref.read(setupControllerProvider);
     String total(Iterable<String> currencies, int Function(String) minor) => [
       for (final c in currencies) formatMoney(minor(c), c, l10n.localeName),
     ].join(', ');
@@ -63,7 +64,7 @@ class DoneScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
                 color: colors.surface,
-                borderRadius: BorderRadius.circular(32),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
                 spacing: 14,

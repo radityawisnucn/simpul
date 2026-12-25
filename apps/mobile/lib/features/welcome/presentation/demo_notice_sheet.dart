@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/bullet_line.dart';
-import '../../../core/design/simpul_theme.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
@@ -38,7 +37,6 @@ Future<bool> showDemoNoticeSheet(BuildContext context) async {
             Semantics(
               identifier: SemanticsIds.welcomeDemoContinueButton,
               child: FilledButton(
-                style: introTheme(theme).filledButtonTheme.style,
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(l10n.demoSheetStart),
               ),
