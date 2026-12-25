@@ -16,13 +16,26 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 | TKT-20 Wealth (backend) | Selesai (PR #30, dibawa ke `main` lewat PR dari `tkt-19-fx`): tabel `assets` (migrasi 00010), `internal/wealth` (nilai BR-30 dengan `math/big`, PnL dan PnL % satu desimal, batas 100 aset dan 50 untuk demo), `GET/POST /assets`, `PATCH /assets/{id}`, `POST /assets/{id}/archive`, `GET /wealth/summary` (net worth BR-32, alokasi, PnL, blok `fx` dengan `rate`, `rateDate`, `rateFetchedAt`, `stale`; 503 `FX_UNAVAILABLE` bila perlu kurs). Keputusan: D-80 (menunggu review owner; nomor bisa bentrok dengan cabang lain). Belum: layar Wealth di mobile masih data in-memori (sambungkan ke endpoint ini, lot = lembar / 100 hanya di UI, toggle IDR/USD, label "kurs per tanggal"), net worth di Home. |
 | TKT-20 Wealth (mobile) | Selesai (PR #35, dibawa ke `main` lewat PR dari `tkt-20-wealth`). Layar S50, S55, S56 membaca dan menulis lewat `WealthRepository` (klien Dart), rencana: `docs/superpowers/plans/2026-12-18-tkt-20-wealth-mobile.md`. Ada: daftar, buat, ubah dan arsip (konfirmasi) aset dan utang, ringkasan dari `GET /wealth/summary`, lot = lembar / 100 hanya di UI, toggle IDR/USD ke server, label "Kurs <tanggal>" dan peringatan kurs lama, `FX_UNAVAILABLE` yang bisa dipulihkan, `LIMIT_REACHED`, `VERSION_CONFLICT`. Demo dengan data contoh memakai repository dalam memori (tanpa panggilan server, D-75). Default sisi klien (menunggu review owner): harga IDR diketik rupiah penuh dengan titik sebagai pemisah ribuan hanya bila tiga digit mengikutinya, USD sampai empat desimal; harga beli opsional; kelas dan mata uang tidak bisa diubah di halaman ubah; tidak ada `Idempotency-Key` pada aset (D-80 butir 5), jadi simpan yang timeout lalu diulang bisa menggandakan. Belum: net worth di Home (belum ada slotnya), diagram alokasi (ringkasan sudah membawa `allocation`, mockup belum punya), `POST /onboarding/complete` tetap menolak `assets`, batas 50 aset demo di repository contoh. |
 
+## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
+
+Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0032, D-96 s.d. D-100. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
+
+Review baris demi baris yang menunggu owner:
+
+- Migrasi 00013 (`accounts.card_design`) dan 00014 (Space di tabel `users`, termasuk dua CHECK lama yang diganti).
+- `internal/auth`: `POST /auth/space` memakai refresh token, `GET/POST /spaces`, reset password dan hapus akun menjangkau Space.
+- `db/queries/reports.sql`: BR-49 (kategori) dan BR-50 (streak: hari input, bukan tanggal transaksi).
+- Belum ada: ubah nama atau hapus Space, transfer antar Space.
+
+Gambar kartu tidak ada di git (repo publik). Bangun ulang dengan `scripts/build-card-art.py`; tanpa itu kartu tampil polos.
+
 ## Belum selesai
 
 1. ~~Merge PR #10 setelah dicek owner.~~ Sudah di-merge.
 2. Review TKT-08 baris demi baris (daftar di bagian "TKT-08" di bawah) dan putuskan sisa field skema ADR-0020 (`accounts.card_skin`).
 3. Gambar kartu bank (ADR-0021): sesi lokal di Mac mengumpulkannya ke FigCraft dan `docs/design/figcraft/card-art/`; menyalin ke `apps/mobile/assets/cards/` plus `SOURCES.md` menunggu review owner. Repo harus tetap private selama gambar ada di repo.
 4. PR #4 design system ditutup tanpa merge (2026-12-15). Token Amethyst `#4A20D8` + netral Batu dari `docs/design/colors/` dibangun ulang saat design disetujui owner.
-5. Masih perlu ADR sebelum kode: input suara (voice entry).
+5. ~~Masih perlu ADR sebelum kode: input suara (voice entry).~~ ADR-0031.
 6. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
    Splash beranimasi (benang digambar, diikat jadi simpul, lalu wordmark) memakai simpul layar Welcome, bukan logo; keyframe di FigCraft (`S01a` s.d. `S01c`, kiri `S01 Splash`). Splash kini bertahan minimal 1,7 dtk walau sesi cepat siap (`splashDuration`); owner boleh memendekkannya.
    Welcome kini pager lima slide (simpul, kartu, Budget dan Dana Bebas, catat tiga langkah, bukan bank) di atas panel aksi tetap (ADR-0023, Proposed): Monveo untuk pola, Worthful untuk teks. Mockup FigCraft: `S02b` (Welcome baru) dan `S00a` s.d. `S00d` (isi slide). Belum ada: input suara (butuh ADR), progress bar dan layar "all set" ala Worthful untuk setup (catatan untuk TKT-07).
