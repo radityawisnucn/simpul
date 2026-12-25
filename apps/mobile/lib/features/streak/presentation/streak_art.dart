@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/design/knot_art.dart';
 import '../../../core/design/svg_path.dart';
 import '../../../core/design/tokens.dart';
-import '../../welcome/presentation/knot_art.dart';
 
 /// 0 before [from], 1 after [to] on a 0..1 clock, eased by [curve].
 double span(
@@ -17,11 +17,29 @@ double span(
 /// A bead runs down a thread, the thread ties itself into the Simpul knot and
 /// the colour floods the page from it. [t] is the page's opening clock.
 class StreakArt extends CustomPainter {
-  StreakArt(this.t, {required this.from, required this.to}) : super(repaint: t);
+  StreakArt(
+    this.t, {
+    required this.from,
+    required Color this.to,
+    required ScrollController this.scroll,
+  }) : fromMiddle = null,
+       super(repaint: Listenable.merge([t, scroll]));
+
+  /// The splash: no flood, and the knot sits [fromMiddle] of the page.
+  StreakArt.plain(this.t, {required this.from, required double this.fromMiddle})
+    : to = null,
+      scroll = null,
+      super(repaint: t);
 
   final Animation<double> t;
   final Color from;
-  final Color to;
+
+  /// Where the flood ends; null leaves the page as it is.
+  final Color? to;
+  final double? fromMiddle;
+
+  /// The knot leaves with the content, or the words would run over it.
+  final ScrollController? scroll;
 
   /// Where the knot sits, from the top of the page.
   static const centre = 168.0;
@@ -32,11 +50,16 @@ class StreakArt extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final v = t.value;
-    final mid = Offset(size.width / 2, centre);
+    final scrolled = scroll?.hasClients ?? false ? scroll!.offset : 0.0;
+    final mid = Offset(
+      size.width / 2,
+      fromMiddle == null ? centre - scrolled : size.height / 2 + fromMiddle!,
+    );
     final reach = size.longestSide * 1.2;
 
-    final flood = span(v, 0.3, 0.52, Curves.easeInOutCubic);
-    if (flood > 0) {
+    final to = this.to;
+    final flood = to == null ? 0.0 : span(v, 0.3, 0.52, Curves.easeInOutCubic);
+    if (to != null && flood > 0) {
       canvas.save();
       if (flood < 1) {
         canvas.clipPath(
@@ -84,7 +107,9 @@ class StreakArt extends CustomPainter {
       ..save()
       ..translate(mid.dx, mid.dy)
       ..scale(grow);
-    final ink = Color.lerp(from, Palet.putih, span(v, 0.3, 0.36))!;
+    final ink = to == null
+        ? from
+        : Color.lerp(from, Palet.putih, span(v, 0.3, 0.36))!;
     final line = Paint()
       ..color = ink
       ..style = PaintingStyle.stroke

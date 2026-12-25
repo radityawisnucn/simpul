@@ -28,6 +28,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
     vsync: this,
     duration: const Duration(milliseconds: 2800),
   );
+  final _scroll = ScrollController();
   final _now = currentMonth();
   late Month _month = _now;
 
@@ -45,6 +46,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
   @override
   void dispose() {
     _clock.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -78,7 +80,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: CustomPaint(
-          painter: StreakArt(_clock, from: from, to: to),
+          painter: StreakArt(_clock, from: from, to: to, scroll: _scroll),
           child: SafeArea(
             bottom: false,
             child: Center(
@@ -88,6 +90,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                 ),
                 child: LayoutBuilder(
                   builder: (context, box) => SingleChildScrollView(
+                    controller: _scroll,
                     child: ConstrainedBox(
                       constraints: BoxConstraints(minHeight: box.maxHeight),
                       child: Column(
