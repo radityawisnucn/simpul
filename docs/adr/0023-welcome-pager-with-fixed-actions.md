@@ -1,6 +1,6 @@
 # ADR-0023: Welcome is a pager of five slides with the way in fixed below
 
-Date: 2026-12-17. Status: Proposed (owner chose four slides on 2026-12-17; after trying a separate carousel the owner found the flow odd, so the slides moved into Welcome the same day). Adds D-77.
+Date: 2026-12-17. Status: Proposed (owner chose four slides on 2026-12-17; after trying a separate carousel the owner found the flow odd, so the slides moved into Welcome the same day). Adds D-77. Changed in part by ADR-0034: Get started opens setup, the notice line is gone and the splash is drawn differently.
 
 ## Context
 The first cut put four slides on their own route before Welcome (a screen SCR-M01A, since removed). A signed-out user then went splash, four slides, and a second screen with the same kind of pitch, a knot and a different set of buttons, with Log in alone in the top corner. The owner found the hand-off odd. Two apps in `docs/design/references/` solve the same problem:

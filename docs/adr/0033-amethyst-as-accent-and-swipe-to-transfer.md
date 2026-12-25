@@ -1,6 +1,6 @@
 # ADR-0033: Amethyst is an accent, and a transfer is confirmed with a swipe
 
-Date: 2026-12-25. Status: Accepted (owner asked for both in chat on 2026-12-25, with a reference). Changes how ADR-0022's tokens are used, not the tokens. Relates to FR-TRF-*, FR-ONB-14, D-102, D-103.
+Date: 2026-12-25. Status: Accepted (owner asked for both in chat on 2026-12-25, with a reference). Changes how ADR-0022's tokens are used, not the tokens. Relates to FR-TRF-*, FR-ONB-14, D-102, D-103. Changed in part by ADR-0034: the splash is drawn differently.
 
 ## Context
 Full amethyst filled Home's header, every main button and the first card of each stack, so nothing stood out. A transfer took two pages: a form, then a review that repeated it.

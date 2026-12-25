@@ -1,6 +1,6 @@
 # ADR-0032: A recording streak, an Overview page, and setup that asks one thing per screen
 
-Date: 2026-12-25. Status: Accepted (owner asked for the three in chat on 2026-12-25, with references); the counting rule BR-50 is proposed by the implementing agent, owner review pending. Brings back FR-BUD-06, cut by D-66, in another form. Changes the look of ADR-0022 for setup and Welcome only.
+Date: 2026-12-25. Status: Accepted (owner asked for the three in chat on 2026-12-25, with references); the counting rule BR-50 is proposed by the implementing agent, owner review pending. Brings back FR-BUD-06, cut by D-66, in another form. Changes the look of ADR-0022 for setup and Welcome only. Changed in part by ADR-0034: the pill buttons are gone.
 
 ## Context
 The mockup's setup showed a form with a progress ring on each step. Reports sat behind More and answered one question per card. Nothing in the app rewarded the habit it depends on, which is entering money the day it moves.
