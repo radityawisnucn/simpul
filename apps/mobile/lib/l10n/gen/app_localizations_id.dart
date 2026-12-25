@@ -205,9 +205,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get registerTitle => 'Buat akun';
 
   @override
-  String get registerSubtitle => 'Supaya datamu bisa dibuka di perangkat lain.';
-
-  @override
   String get passwordHelper => 'Minimal 10 karakter.';
 
   @override
@@ -1214,9 +1211,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get transferReview => 'Tinjau';
 
   @override
-  String get transferConfirm => 'Konfirmasi';
-
-  @override
   String get transferNotSpent => 'Tidak dihitung sebagai pengeluaran';
 
   @override
@@ -2163,11 +2157,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String transferFxReceiveAmount(String amount) {
-    return 'Kamu terima $amount';
-  }
-
-  @override
   String get fxTotalPartial =>
       'Total ini hanya menghitung Wallet dalam mata uang utama. Kurs belum tersimpan untuk mengonversi yang lain.';
 
@@ -2713,4 +2702,42 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get targetDateSave => 'Pakai tanggal ini';
+
+  @override
+  String walletGroupTotal(Object name) {
+    return 'Total $name';
+  }
+
+  @override
+  String get walletGroupAdd => 'Tambah';
+
+  @override
+  String get walletGroupOpen => 'Rincian';
+
+  @override
+  String walletGroupMore(int count) {
+    return '+$count lagi';
+  }
+
+  @override
+  String get transferSwap => 'Tukar';
+
+  @override
+  String get transferSwipe => 'Geser untuk transfer';
+
+  @override
+  String get transferBalance => 'Saldo';
+
+  @override
+  String get transferTotal => 'Total dipindahkan';
+
+  @override
+  String get registerKept => 'Datamu tersimpan sampai kamu menghapusnya.';
+
+  @override
+  String get registerDevices =>
+      'Bisa dibuka di perangkat lain dengan akun yang sama.';
+
+  @override
+  String get registerNoBank => 'Tidak terhubung ke rekening bank mana pun.';
 }

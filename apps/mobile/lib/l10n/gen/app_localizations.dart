@@ -464,12 +464,6 @@ abstract class AppLocalizations {
   /// **'Create account'**
   String get registerTitle;
 
-  /// No description provided for @registerSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'So your data opens on your other devices.'**
-  String get registerSubtitle;
-
   /// No description provided for @passwordHelper.
   ///
   /// In en, this message translates to:
@@ -2228,12 +2222,6 @@ abstract class AppLocalizations {
   /// **'Review'**
   String get transferReview;
 
-  /// No description provided for @transferConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm'**
-  String get transferConfirm;
-
   /// No description provided for @transferNotSpent.
   ///
   /// In en, this message translates to:
@@ -3884,12 +3872,6 @@ abstract class AppLocalizations {
   /// **'Transfer saved: {out} to {into}'**
   String transferFxSaved(String out, String into);
 
-  /// No description provided for @transferFxReceiveAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'You receive {amount}'**
-  String transferFxReceiveAmount(String amount);
-
   /// No description provided for @fxTotalPartial.
   ///
   /// In en, this message translates to:
@@ -4819,6 +4801,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use this date'**
   String get targetDateSave;
+
+  /// No description provided for @walletGroupTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {name}'**
+  String walletGroupTotal(Object name);
+
+  /// No description provided for @walletGroupAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get walletGroupAdd;
+
+  /// No description provided for @walletGroupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get walletGroupOpen;
+
+  /// No description provided for @walletGroupMore.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String walletGroupMore(int count);
+
+  /// No description provided for @transferSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap'**
+  String get transferSwap;
+
+  /// No description provided for @transferSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe to transfer'**
+  String get transferSwipe;
+
+  /// No description provided for @transferBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get transferBalance;
+
+  /// No description provided for @transferTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total moved'**
+  String get transferTotal;
+
+  /// No description provided for @registerKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data stays until you delete it.'**
+  String get registerKept;
+
+  /// No description provided for @registerDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens on your other devices with the same account.'**
+  String get registerDevices;
+
+  /// No description provided for @registerNoBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected to any bank account.'**
+  String get registerNoBank;
 }
 
 class _AppLocalizationsDelegate

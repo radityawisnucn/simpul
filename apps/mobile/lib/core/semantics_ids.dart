@@ -116,6 +116,9 @@ abstract final class SemanticsIds {
   static const targetDateSaveButton = 'target.dateSave.button';
   static const targetDateCloseButton = 'target.dateClose.button';
   static const walletClassItem = 'wallet.assetClass.item';
+  static const walletClassAddButton = 'wallet.assetClassAdd.button';
+  static const walletClassOpenButton = 'wallet.assetClassOpen.button';
+  static const walletAssetItem = 'wallet.asset.item';
   static const walletDesignButton = 'walletDetail.design.button';
   static const cardEditCloseButton = 'cardEdit.close.button';
   static const cardEditSaveButton = 'cardEdit.save.button';
@@ -328,6 +331,7 @@ abstract final class SemanticsIds {
   static const transferFromBudgetButton = 'transfer.fromBudget.button';
   static const transferToAccountButton = 'transfer.toAccount.button';
   static const transferToBudgetButton = 'transfer.toBudget.button';
+  static const transferSwapButton = 'transfer.swap.button';
   static const transferReviewButton = 'transfer.review.button';
   static const transferConfirmButton = 'transfer.confirm.button';
   static const transferAmountOutButton = 'transfer.amountOut.button';

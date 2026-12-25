@@ -216,9 +216,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerTitle => 'Create account';
 
   @override
-  String get registerSubtitle => 'So your data opens on your other devices.';
-
-  @override
   String get passwordHelper => 'At least 10 characters.';
 
   @override
@@ -1258,9 +1255,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferReview => 'Review';
 
   @override
-  String get transferConfirm => 'Confirm';
-
-  @override
   String get transferNotSpent => 'Not counted as spending';
 
   @override
@@ -2229,11 +2223,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String transferFxReceiveAmount(String amount) {
-    return 'You receive $amount';
-  }
-
-  @override
   String get fxTotalPartial =>
       'This total counts only Wallets in your main currency. No rate is stored to convert the others.';
 
@@ -2793,4 +2782,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get targetDateSave => 'Use this date';
+
+  @override
+  String walletGroupTotal(Object name) {
+    return 'Total $name';
+  }
+
+  @override
+  String get walletGroupAdd => 'Add';
+
+  @override
+  String get walletGroupOpen => 'Details';
+
+  @override
+  String walletGroupMore(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get transferSwap => 'Swap';
+
+  @override
+  String get transferSwipe => 'Swipe to transfer';
+
+  @override
+  String get transferBalance => 'Balance';
+
+  @override
+  String get transferTotal => 'Total moved';
+
+  @override
+  String get registerKept => 'Your data stays until you delete it.';
+
+  @override
+  String get registerDevices =>
+      'Opens on your other devices with the same account.';
+
+  @override
+  String get registerNoBank => 'Not connected to any bank account.';
 }
