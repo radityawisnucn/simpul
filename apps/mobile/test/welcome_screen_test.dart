@@ -22,25 +22,18 @@ void _screen(WidgetTester tester, Size size) {
 }
 
 void main() {
-  testWidgets('welcome shows headline, actions and notice in Indonesian', (
+  testWidgets('welcome shows headline and actions in Indonesian', (
     tester,
   ) async {
     await pumpApp(tester, FakeAuthRepository());
 
     expect(find.text('Uangmu, diikat jadi satu simpul.'), findsOneWidget);
     expect(
-      find.text(
-        'Pencatat keuangan pribadi. Bukan bank. Tidak ada uang yang berpindah.',
-      ),
-      findsOneWidget,
-    );
-    expect(byId(SemanticsIds.welcomeNoticeText), findsOneWidget);
-    expect(
       textIn(SemanticsIds.welcomeTryDemoButton, 'Coba tanpa akun'),
       findsOneWidget,
     );
     expect(textIn(SemanticsIds.welcomeLoginButton, 'Masuk'), findsOneWidget);
-    expect(textIn(SemanticsIds.welcomeRegisterButton, 'Mulai'), findsOneWidget);
+    expect(textIn(SemanticsIds.welcomeStartButton, 'Mulai'), findsOneWidget);
   });
 
   testWidgets('welcome shows English copy for en locale', (tester) async {
@@ -50,12 +43,14 @@ void main() {
     expect(find.text('Try without an account'), findsOneWidget);
     expect(textIn(SemanticsIds.welcomeLoginButton, 'Log in'), findsOneWidget);
     expect(
-      textIn(SemanticsIds.welcomeRegisterButton, 'Get started'),
+      textIn(SemanticsIds.welcomeStartButton, 'Get started'),
       findsOneWidget,
     );
   });
 
-  testWidgets('welcome actions lead to login and register', (tester) async {
+  testWidgets('welcome actions lead to login and to setup, no account asked', (
+    tester,
+  ) async {
     _screen(tester, const Size(390, 844));
     await pumpApp(tester, FakeAuthRepository());
 
@@ -65,9 +60,14 @@ void main() {
 
     await tester.tap(byId(SemanticsIds.loginBackButton));
     await tester.pumpAndSettle();
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await tester.tap(byId(SemanticsIds.welcomeStartButton));
     await tester.pumpAndSettle();
-    expect(byId(SemanticsIds.registerSubmitButton), findsOneWidget);
+    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+    expect(byId(SemanticsIds.setupLogoutButton), findsNothing);
+
+    await tester.tap(byId(SemanticsIds.setupBackButton));
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.welcomeStartButton), findsOneWidget);
   });
 
   testWidgets('knot art labels the four threads and is silent', (tester) async {
@@ -88,7 +88,7 @@ void main() {
     await pumpApp(tester, FakeAuthRepository());
 
     expect(tester.takeException(), isNull);
-    await tester.ensureVisible(byId(SemanticsIds.welcomeNoticeText));
+    await tester.ensureVisible(byId(SemanticsIds.welcomeLoginButton));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

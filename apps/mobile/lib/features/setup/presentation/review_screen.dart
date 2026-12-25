@@ -6,6 +6,7 @@ import '../../../core/api_error.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../data/onboarding_repository.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
@@ -25,6 +26,18 @@ class ReviewScreen extends ConsumerStatefulWidget {
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   bool _sending = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Just signed in to keep the draft: send it without another tap.
+    final keeping = ref.read(setupControllerProvider.notifier).takeKeeping();
+    if (keeping && ref.read(sessionControllerProvider).value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _save();
+      });
+    }
+  }
 
   Future<void> _save() async {
     if (_sending) return;
@@ -70,6 +83,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final colors = theme.colorScheme;
     final text = theme.textTheme;
     final draft = ref.watch(setupControllerProvider);
+    final signedIn = ref.watch(sessionControllerProvider).value != null;
     final code = _error == null ? null : problemCode(_error!);
     // Only an edit fixes these, so the button stays "Save and start".
     final failed =
@@ -120,7 +134,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       final leaves = draft.leaves.where((l) => l.wallet.id == w.id);
       return [
         _Line(
-          leading: WalletSwatch(institutionFor(w.institutionCode)),
+          leading: WalletSwatch(
+            institutionFor(w.institutionCode),
+            design: w.design,
+          ),
           label: '${w.institutionName} · ${w.name}',
           note: w.pockets.isEmpty ? l10n.reviewNoPocket : null,
           amount: money(w.balanceMinor),
@@ -147,11 +164,17 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       onBack: () => context.go('/setup/budgets'),
       actions: [
         Semantics(
-          identifier: failed
+          identifier: !signedIn
+              ? SemanticsIds.setupNextButton
+              : failed
               ? SemanticsIds.setupReviewRetryButton
               : SemanticsIds.setupReviewSaveButton,
           child: FilledButton(
-            onPressed: _sending ? null : _save,
+            onPressed: !signedIn
+                ? () => context.go('/setup/keep')
+                : _sending
+                ? null
+                : _save,
             child: _sending
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
@@ -164,7 +187,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       Text(l10n.reviewSaving),
                     ],
                   )
-                : Text(failed ? l10n.reviewRetry : l10n.reviewSave),
+                : Text(
+                    !signedIn
+                        ? l10n.next
+                        : failed
+                        ? l10n.reviewRetry
+                        : l10n.reviewSave,
+                  ),
           ),
         ),
         Semantics(

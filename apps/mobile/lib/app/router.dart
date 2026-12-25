@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import '../core/design/sheet.dart';
+import '../core/platform_capabilities.dart';
 import '../features/activity/presentation/activity_screen.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -39,6 +40,7 @@ import '../features/setup/presentation/budgets_screen.dart';
 import '../features/setup/presentation/demo_start_screen.dart';
 import '../features/setup/presentation/done_screen.dart';
 import '../features/setup/presentation/income_screen.dart';
+import '../features/setup/presentation/keep_screen.dart';
 import '../features/setup/presentation/pockets_screen.dart';
 import '../features/setup/presentation/review_screen.dart';
 import '../features/setup/presentation/setup_controller.dart';
@@ -62,6 +64,7 @@ const _setupSteps = {
   '/setup/pockets',
   '/setup/budgets',
   '/setup/review',
+  '/setup/keep',
   '/setup/done',
 };
 
@@ -129,14 +132,21 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: session,
     redirect: (context, state) {
       final location = state.uri.path;
-      final target = authRedirect(session: session.value, location: location);
-      if (target != null) return target;
-      return _setupGate(location, ref.read(setupControllerProvider));
+      final draft = ref.read(setupControllerProvider);
+      final target = authRedirect(
+        session: session.value,
+        location: location,
+        keeping:
+            draft.wallets.isNotEmpty &&
+            ref.read(setupControllerProvider.notifier).keeping,
+      );
+      return target ?? _setupGate(location, draft);
     },
     routes: [
       GoRoute(
         path: '/',
         builder: (context, state) => SplashScreen(
+          played: ref.read(platformCapabilitiesProvider).isWeb,
           onDone: () {
             if (!done.isCompleted) done.complete();
           },
@@ -193,6 +203,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/setup/review',
         pageBuilder: (context, state) => setupPage(state, const ReviewScreen()),
+      ),
+      GoRoute(
+        path: '/setup/keep',
+        pageBuilder: (context, state) => setupPage(state, const KeepScreen()),
       ),
       GoRoute(
         path: '/setup/done',

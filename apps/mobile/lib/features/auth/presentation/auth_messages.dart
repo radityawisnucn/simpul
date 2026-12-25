@@ -52,3 +52,14 @@ String? formMessage(
       rateLimitMessage(l10n, error) ??
       l10n.errorGeneric;
 }
+
+/// Why a demo session did not start.
+String demoMessage(AppLocalizations l10n, Object error) => formMessage(
+  l10n,
+  error,
+  {
+    // Without a wait time from the server, the demo wording.
+    if (retryAfterSeconds(error) == null) 'RATE_LIMITED': l10n.demoRateLimited,
+  },
+  const {},
+)!;

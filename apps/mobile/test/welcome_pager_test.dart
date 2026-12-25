@@ -26,10 +26,9 @@ Future<void> _goTo(WidgetTester tester, int slide) async {
 
 void _expectActions() {
   for (final id in [
-    SemanticsIds.welcomeRegisterButton,
+    SemanticsIds.welcomeStartButton,
     SemanticsIds.welcomeLoginButton,
     SemanticsIds.welcomeTryDemoButton,
-    SemanticsIds.welcomeNoticeText,
   ]) {
     expect(byId(id), findsOneWidget, reason: id);
   }
@@ -54,9 +53,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, FakeAuthRepository());
-    final register = tester.getTopLeft(
-      byId(SemanticsIds.welcomeRegisterButton),
-    );
+    final register = tester.getTopLeft(byId(SemanticsIds.welcomeStartButton));
     final demo = tester.getTopLeft(byId(SemanticsIds.welcomeTryDemoButton));
     final login = tester.getTopLeft(byId(SemanticsIds.welcomeLoginButton));
     expect(login.dy, greaterThan(register.dy));
@@ -170,7 +167,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pumpApp(tester, FakeAuthRepository());
-    final notice = tester.getBottomRight(byId(SemanticsIds.welcomeNoticeText));
+    final notice = tester.getBottomRight(byId(SemanticsIds.welcomeLoginButton));
     expect(notice.dy, lessThanOrEqualTo(844));
     expect(tester.takeException(), isNull);
   });
@@ -203,7 +200,7 @@ void main() {
       await tester.ensureVisible(find.text(_titles[i]));
       expect(tester.takeException(), isNull, reason: 'slide $i');
     }
-    await tester.ensureVisible(byId(SemanticsIds.welcomeNoticeText));
+    await tester.ensureVisible(byId(SemanticsIds.welcomeLoginButton));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

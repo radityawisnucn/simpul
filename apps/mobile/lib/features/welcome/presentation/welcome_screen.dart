@@ -5,15 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/api_error.dart';
+import '../../../app/locale_controller.dart';
+import '../../../core/design/choice_row.dart';
+import '../../../core/design/knot_art.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/simpul_theme.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
+import '../../setup/presentation/setup_controller.dart';
 import 'demo_notice_sheet.dart';
 import 'intro_art.dart';
-import 'knot_art.dart';
 import 'welcome_controller.dart';
 
 const _playDuration = Duration(milliseconds: 1400);
@@ -108,6 +111,28 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
             child: LayoutBuilder(
               builder: (context, box) => Column(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Semantics(
+                        label: l10n.welcomeLanguage,
+                        child: ChoiceRow(
+                          idPrefix: SemanticsIds.welcomeLanguageItem,
+                          options: [
+                            ('id', 'id', l10n.languageIndonesian),
+                            ('en', 'en', l10n.languageEnglish),
+                          ],
+                          selected: Localizations.localeOf(
+                            context,
+                          ).languageCode,
+                          onSelected: (code) => ref
+                              .read(localeControllerProvider.notifier)
+                              .choose(Locale(code)),
+                        ),
+                      ),
+                    ),
+                  ),
                   Expanded(
                     // A mouse can drag the slides on the web and desktop.
                     child: ScrollConfiguration(
@@ -204,7 +229,8 @@ class _Slide extends StatelessWidget {
                   },
                   child: ExcludeSemantics(
                     excluding: !readable,
-                    child: FittedBox(child: art),
+                    // Painted once and moved, not redrawn on every frame.
+                    child: RepaintBoundary(child: FittedBox(child: art)),
                   ),
                 ),
               ),
@@ -214,17 +240,11 @@ class _Slide extends StatelessWidget {
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineMedium,
+                  style: theme.textTheme.headlineSmall,
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                body,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge!.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              Text(body, textAlign: TextAlign.center, style: introBody(theme)),
             ],
           ),
         ),
@@ -250,7 +270,6 @@ class _Actions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
     final state = ref.watch(welcomeControllerProvider);
 
     return Padding(
@@ -302,26 +321,28 @@ class _Actions extends ConsumerWidget {
             Semantics(
               identifier: SemanticsIds.welcomeErrorText,
               child: Text(
-                formMessage(l10n, state.error, {
-                  // Without a wait time from the server, the demo wording.
-                  if (retryAfterSeconds(state.error!) == null)
-                    'RATE_LIMITED': l10n.demoRateLimited,
-                }, const {})!,
+                demoMessage(l10n, state.error!),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ),
           Semantics(
-            identifier: SemanticsIds.welcomeRegisterButton,
+            identifier: SemanticsIds.welcomeStartButton,
             child: FilledButton(
-              style: introTheme(theme).filledButtonTheme.style,
-              onPressed: () => context.push('/register'),
+              onPressed: () => context.go('/setup/income'),
               child: Text(l10n.welcomeStart),
             ),
           ),
           Semantics(
             identifier: SemanticsIds.welcomeTryDemoButton,
-            child: TextButton(
+            child: FilledButton(
+              // Amethyst 100: a second way in, apart from the page.
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.brightness == Brightness.dark
+                    ? Palet.amethyst800
+                    : Palet.amethyst100,
+                foregroundColor: theme.colorScheme.onSurface,
+              ),
               onPressed: state.isLoading
                   ? null
                   : () async {
@@ -329,6 +350,8 @@ class _Actions extends ConsumerWidget {
                         welcomeControllerProvider.notifier,
                       );
                       if (await showDemoNoticeSheet(context)) {
+                        // What was filled in before is not part of this one.
+                        ref.read(setupControllerProvider.notifier).drop();
                         controller.startDemo();
                       }
                     },
@@ -339,26 +362,18 @@ class _Actions extends ConsumerWidget {
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                l10n.welcomeHaveAccount,
-                style: theme.textTheme.bodyMedium!.copyWith(color: muted),
-              ),
+              Text(l10n.welcomeHaveAccount, style: introBody(theme)),
               Semantics(
                 identifier: SemanticsIds.welcomeLoginButton,
                 child: TextButton(
-                  onPressed: () => context.push('/login'),
+                  onPressed: () {
+                    ref.read(setupControllerProvider.notifier).drop();
+                    context.push('/login');
+                  },
                   child: Text(l10n.login),
                 ),
               ),
             ],
-          ),
-          Semantics(
-            identifier: SemanticsIds.welcomeNoticeText,
-            child: Text(
-              l10n.welcomeNotice,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall!.copyWith(color: muted),
-            ),
           ),
         ],
       ),

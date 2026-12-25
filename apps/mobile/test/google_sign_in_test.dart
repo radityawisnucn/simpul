@@ -60,7 +60,7 @@ void main() {
         googleWebClientIdProvider.overrideWithValue('web-client-id'),
       ],
     );
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
 
     expect(byId(SemanticsIds.registerGoogleButton), findsOneWidget);

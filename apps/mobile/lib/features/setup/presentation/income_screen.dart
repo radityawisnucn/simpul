@@ -41,13 +41,15 @@ class IncomeScreen extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final draft = ref.watch(setupControllerProvider);
     final apply = ref.read(setupControllerProvider.notifier).apply;
-    final inSpace =
-        ref.watch(sessionControllerProvider).value?.spaceName != null;
+    final me = ref.watch(sessionControllerProvider).value;
+    final inSpace = me?.spaceName != null;
 
     return SetupStep(
       step: 1,
       title: l10n.setupIncomeTitle,
       subtitle: l10n.setupIncomeHint,
+      backId: SemanticsIds.setupBackButton,
+      onBack: me == null ? () => context.go('/welcome') : null,
       trailing: Semantics(
         label: l10n.setupCurrency,
         child: ChoiceRow(
@@ -80,14 +82,19 @@ class IncomeScreen extends ConsumerWidget {
             ),
           ),
         // Without it a signed-in user cannot leave setup.
-        Semantics(
-          identifier: SemanticsIds.setupLogoutButton,
-          child: TextButton(
-            onPressed: () =>
-                ref.read(sessionControllerProvider.notifier).logout(),
-            child: Text(l10n.logout),
+        if (me != null)
+          Semantics(
+            identifier: SemanticsIds.setupLogoutButton,
+            child: TextButton(
+              onPressed: () async {
+                ref.read(setupControllerProvider.notifier).drop();
+                await ref.read(sessionControllerProvider.notifier).logout();
+                // Setup is open to a signed-out user too.
+                if (context.mounted) context.go('/welcome');
+              },
+              child: Text(l10n.logout),
+            ),
           ),
-        ),
       ],
       children: [
         for (final (f, id, label, child) in [
@@ -115,7 +122,6 @@ class IncomeScreen extends ConsumerWidget {
                   side: BorderSide(
                     color: colors.surface.withValues(alpha: 0.4),
                   ),
-                  shape: const StadiumBorder(),
                 ),
                 onPressed: () => _pickDate(context, ref),
                 child: Text(

@@ -22,7 +22,7 @@ void main() {
         ),
       );
       await pumpApp(tester, repo);
-      await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+      await openPath(tester, '/register');
       await tester.pumpAndSettle();
       await enter(tester, SemanticsIds.registerNameInput, 'Rina');
       await enter(tester, SemanticsIds.registerEmailInput, 'rina@example.com');
@@ -49,7 +49,7 @@ void main() {
       () async => throw problemError(409, 'EMAIL_TAKEN'),
     );
     await pumpApp(tester, repo);
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
     await enter(tester, SemanticsIds.registerNameInput, 'Rina');
     await enter(tester, SemanticsIds.registerEmailInput, 'rina@example.com');
@@ -87,7 +87,7 @@ void main() {
       ),
     );
     await pumpApp(tester, repo);
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
     await enter(tester, SemanticsIds.registerNameInput, 'Rina');
     await enter(tester, SemanticsIds.registerEmailInput, 'rina@example.com');
@@ -109,7 +109,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, FakeAuthRepository());
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
 
     expect(find.text('Buat akun'), findsOneWidget);
@@ -138,7 +138,7 @@ void main() {
       () async => fakeSession(isOnboarded: false),
     );
     await pumpApp(tester, repo);
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
     expect(find.byType(WelcomeScreen), findsOneWidget);
 
@@ -157,7 +157,7 @@ void main() {
 
   testWidgets('register back button lands on welcome', (tester) async {
     await pumpApp(tester, FakeAuthRepository());
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.registerBackButton));
     await tester.pumpAndSettle();

@@ -86,4 +86,40 @@ void main() {
       '/setup/income',
     );
   });
+
+  test('setup is open before signing in, except its two ends', () {
+    const out = AsyncData<Me?>(null);
+    for (final open in ['income', 'wallets', 'review', 'keep']) {
+      expect(authRedirect(session: out, location: '/setup/$open'), isNull);
+    }
+    for (final closed in ['start', 'done']) {
+      expect(
+        authRedirect(session: out, location: '/setup/$closed'),
+        '/welcome',
+      );
+    }
+  });
+
+  test('signing in to keep a draft leads to the review', () {
+    final session = AsyncData(fakeMe(isOnboarded: false));
+    // The router reports the page under a sheet, not the sheet.
+    for (final location in ['/setup/keep', '/welcome', '/login']) {
+      expect(
+        authRedirect(session: session, location: location, keeping: true),
+        '/setup/review',
+      );
+    }
+    expect(
+      authRedirect(session: session, location: '/setup/wallets', keeping: true),
+      isNull,
+    );
+    expect(
+      authRedirect(
+        session: AsyncData(fakeMe()),
+        location: '/setup/keep',
+        keeping: true,
+      ),
+      '/home',
+    );
+  });
 }

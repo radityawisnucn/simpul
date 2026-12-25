@@ -100,7 +100,7 @@ void main() {
 
   final screens = <String, Future<void> Function(WidgetTester)>{
     'welcome': (tester) async {},
-    'register': (tester) => tap(tester, SemanticsIds.welcomeRegisterButton),
+    'register': (tester) => openPath(tester, '/register'),
     'login': (tester) => tap(tester, SemanticsIds.welcomeLoginButton),
     'forgot': (tester) async {
       await tap(tester, SemanticsIds.welcomeLoginButton);
