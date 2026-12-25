@@ -6,6 +6,7 @@
 
 - **iOS-first:** follow Apple Human Interface Guidelines even on Android: large-title navigation bars, grouped inset lists, bottom sheets for entry, swipe-back, haptics on success and error (Android equivalents). Font: Plus Jakarta Sans bundled with the app (Flutter web cannot use San Francisco on iPhone PWAs, so a bundled font keeps Android and iOS identical); decided in TKT-00 step 1, see `docs/design/SPEC.md`.
 - **Calm money UI:** one primary number per card, generous spacing, color only to reinforce meaning (green inflow, red overspent, amber warnings), never as the only signal.
+- **Amethyst is a fill, not a text colour** (ADR-0028): links, text buttons and figures use the normal text colour. Before Home, from Welcome to the last setup step, the main button is a dark pill (ADR-0032).
 - **Not a bank:** no official bank logos; institutions shown as colored monograms with initials; a visible notice on Welcome and Settings.
 - **Phone frame on wide screens:** above 600 px width the app renders centered at 430 px max width on a neutral background.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.

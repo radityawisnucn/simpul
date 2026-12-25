@@ -34,6 +34,8 @@
 | POST /auth/password/reset | reset with OTP | public | no |
 | POST /auth/password/change | change or set password | user | no |
 | GET /auth/me | profile | user | no |
+| POST /auth/space | switch to another Space; spends the refresh token, answers with a session | refresh token | no |
+| GET /spaces, POST /spaces | list and add Spaces (five at most; 403 for a demo) | user | no |
 | PATCH /me | display name, locale, timezone, income frequency and anchor (ratio and show ratio card are not patchable yet) | user | no |
 | DELETE /me | delete account (password or fresh Google token in body) | user | no |
 | GET /onboarding/catalog | institutions, currencies and categories (presets and asset classes arrive with their tickets) | user | no |
@@ -41,7 +43,7 @@
 | GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
 | POST /accounts | create a Wallet or a Pocket, with an optional opening balance; a new Pocket of a Wallet that holds money takes it over | onboarded | yes |
 | GET /accounts/{id} | detail with cells; history is `GET /journals?accountId=` | onboarded | no |
-| PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
+| PATCH /accounts/{id} | name, color, card design, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
 | POST /accounts/{id}/archive | archive; a Wallet archives its Pockets too (all balances zero) | onboarded | no |
 | GET /envelopes | list with totals and period figures, Free Funds first | onboarded | no |
@@ -68,7 +70,8 @@
 | GET /reports/summary?displayCurrency= | net worth, period inflow and outflow | onboarded | no |
 | GET /reports/cashflow?from&to&granularity | series | onboarded | no |
 | GET /reports/spending-by-envelope?from&to | breakdown | onboarded | no |
-| GET /reports/spending-by-category?from&to | breakdown | onboarded | no |
+| GET /reports/categories?from&to | spending per category (BR-49) | onboarded | no |
+| GET /reports/streak?from&to | recording streak (BR-50) | onboarded | no |
 | GET /reports/calendar?month= | per day | onboarded | no |
 | GET /reports/ratio | kind shares vs target for current period | onboarded | no |
 | GET /fx/latest | latest reference rate | user | no |

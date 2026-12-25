@@ -18,6 +18,7 @@
 | FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle, demoExpiresAt (null unless demo). | M | B |
 | FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h), not onboarded; the demo user then chooses sample data or an empty start (FR-ONB-14). Rate limited. | M | B A P |
 | FR-AUTH-10 | Change password (users with a password) and set a password (Google-only users). | S | B A P |
+| FR-AUTH-11 | Spaces (ADR-0030): list and add separate sets of money under one login, at most five, and switch between them. A new Space runs onboarding. Not for demo users. | S | B A P |
 
 **ONB (onboarding)**
 
@@ -53,6 +54,7 @@
 | FR-ACC-06 | Adjust balance: the user types the real balance; the system posts an ADJUSTMENT journal for the difference to the account's Free Funds cell. | M | B A P |
 | FR-ACC-07 | Archive only when every cell of the account is zero. Archived accounts accept no new postings and are hidden by default. Archiving a Wallet archives its Pockets in the same transaction. | M | B A P |
 | FR-ACC-08 | Pocket (ADR-0020, D-69): a Wallet may have Pockets, one level deep. A Pocket has a name and a color; type, institution, currency and the budgeted flag are the Wallet's. A Wallet with active Pockets holds no money of its own (its balance is the sum of its active Pockets); archived Pockets do not count. Creating a new Pocket of a Wallet that holds money moves that money, balance and every non-zero cell, into the new Pocket in one journal (TKT-10). | M | B A P |
+| FR-ACC-09 | Pick the card design or the colour of a Wallet (ADR-0029). | S | B A P |
 
 **ENV (envelopes)**
 
@@ -83,6 +85,7 @@
 | FR-TXN-11 | Quick text entry: one line ("kopi 25k gopay kemarin") is parsed on the device (BR-47) and fills the Add form; nothing is saved until the user saves. | S | A P |
 | FR-TXN-12 | The amount keypad supports + − × ÷ and a 000 key; the saved amount is the evaluated result. | S | A P |
 | FR-TXN-13 | Offline, the Add form can be kept as a draft on the device. A draft is sent only when the user saves it online, with one Idempotency-Key per draft. Drafts are deleted on logout. | S | A P |
+| FR-TXN-14 | Voice entry (ADR-0031): the platform's recogniser fills the quick text line (FR-TXN-11). Hidden where the platform has none. | S | A P |
 
 **TRF (transfers and allocation)**
 
@@ -107,7 +110,7 @@
 | FR-BUD-03 | End-of-period projection: "expected money left until payday" (BR-31). | S | B A P |
 | FR-BUD-04 | SAVINGS envelope with target date shows the required contribution per income period (BR-29). | S | B A P |
 | FR-BUD-05 | Ratio card: share of period spending by kind against the user's target ratio (default 50/30/20, editable in steps of 5, total 100). Can be hidden. | C | B A P |
-| FR-BUD-06 | ~~Streaks~~ Cut from v1.0 (D-66). | - | - |
+| FR-BUD-06 | ~~Streaks~~ over budget periods (BR-38), cut from v1.0 (D-66). The recording streak is FR-RPT-06. | - | - |
 | FR-BUD-07 | GET /budget/current returns safe to spend per day (BR-46). Limit bars mark the elapsed share of the window. | M | B A P |
 
 **RPT (activity and reports)** — reports are in base currency; foreign-currency income and expense are converted at the reference rate of their local date (BR-35).
@@ -116,8 +119,11 @@
 | --- | --- | --- | --- |
 | FR-RPT-01 | GET /reports/summary: net worth (cash + assets − debts) in a display currency, period inflow, period outflow, Free Funds total. | M | B A P |
 | FR-RPT-02 | GET /reports/cashflow: series by day, week or month with inflow, outflow, net. | M | B A P |
-| FR-RPT-03 | ~~Spending by envelope and by category reports~~ Cut from v1.0 (D-66). | - | - |
+| FR-RPT-03 | ~~Spending by envelope and by category reports~~ Cut from v1.0 (D-66); the category half is back as FR-RPT-05. | - | - |
 | FR-RPT-04 | ~~Calendar report~~ Cut from v1.0 (D-66). | - | - |
+| FR-RPT-05 | GET /reports/categories: spending per category (BR-49), shown as a donut on Activity. | S | B A P |
+| FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). | S | B A P |
+| FR-RPT-07 | Overview page: one screen of tiles from the existing reports, each opening its page (ADR-0032). | S | A P |
 
 **FX (exchange rates)**
 

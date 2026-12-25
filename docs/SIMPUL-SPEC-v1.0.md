@@ -118,6 +118,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle, demoExpiresAt (null unless demo). | M | B |
 | FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h), not onboarded; the demo user then chooses sample data or an empty start (FR-ONB-14). Rate limited. | M | B A P |
 | FR-AUTH-10 | Change password (users with a password) and set a password (Google-only users). | S | B A P |
+| FR-AUTH-11 | Spaces (ADR-0030): list and add separate sets of money under one login, at most five, and switch between them. A new Space runs onboarding. Not for demo users. | S | B A P |
 
 **ONB (onboarding)**
 
@@ -153,6 +154,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-ACC-06 | Adjust balance: the user types the real balance; the system posts an ADJUSTMENT journal for the difference to the account's Free Funds cell. | M | B A P |
 | FR-ACC-07 | Archive only when every cell of the account is zero. Archived accounts accept no new postings and are hidden by default. Archiving a Wallet archives its Pockets in the same transaction. | M | B A P |
 | FR-ACC-08 | Pocket (ADR-0020, D-69): a Wallet may have Pockets, one level deep. A Pocket has a name and a color; type, institution, currency and the budgeted flag are the Wallet's. A Wallet with active Pockets holds no money of its own (its balance is the sum of its active Pockets); archived Pockets do not count. Creating a new Pocket of a Wallet that holds money moves that money, balance and every non-zero cell, into the new Pocket in one journal (TKT-10). | M | B A P |
+| FR-ACC-09 | Pick the card design or the colour of a Wallet (ADR-0029). | S | B A P |
 
 **ENV (envelopes)**
 
@@ -183,6 +185,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-TXN-11 | Quick text entry: one line ("kopi 25k gopay kemarin") is parsed on the device (BR-47) and fills the Add form; nothing is saved until the user saves. | S | A P |
 | FR-TXN-12 | The amount keypad supports + − × ÷ and a 000 key; the saved amount is the evaluated result. | S | A P |
 | FR-TXN-13 | Offline, the Add form can be kept as a draft on the device. A draft is sent only when the user saves it online, with one Idempotency-Key per draft. Drafts are deleted on logout. | S | A P |
+| FR-TXN-14 | Voice entry (ADR-0031): the platform's recogniser fills the quick text line (FR-TXN-11). Hidden where the platform has none. | S | A P |
 
 **TRF (transfers and allocation)**
 
@@ -207,7 +210,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-BUD-03 | End-of-period projection: "expected money left until payday" (BR-31). | S | B A P |
 | FR-BUD-04 | SAVINGS envelope with target date shows the required contribution per income period (BR-29). | S | B A P |
 | FR-BUD-05 | Ratio card: share of period spending by kind against the user's target ratio (default 50/30/20, editable in steps of 5, total 100). Can be hidden. | C | B A P |
-| FR-BUD-06 | ~~Streaks~~ Cut from v1.0 (D-66). | - | - |
+| FR-BUD-06 | ~~Streaks~~ over budget periods (BR-38), cut from v1.0 (D-66). The recording streak is FR-RPT-06. | - | - |
 | FR-BUD-07 | GET /budget/current returns safe to spend per day (BR-46). Limit bars mark the elapsed share of the window. | M | B A P |
 
 **RPT (activity and reports)** — reports are in base currency; foreign-currency income and expense are converted at the reference rate of their local date (BR-35).
@@ -216,8 +219,11 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | --- | --- | --- | --- |
 | FR-RPT-01 | GET /reports/summary: net worth (cash + assets − debts) in a display currency, period inflow, period outflow, Free Funds total. | M | B A P |
 | FR-RPT-02 | GET /reports/cashflow: series by day, week or month with inflow, outflow, net. | M | B A P |
-| FR-RPT-03 | ~~Spending by envelope and by category reports~~ Cut from v1.0 (D-66). | - | - |
+| FR-RPT-03 | ~~Spending by envelope and by category reports~~ Cut from v1.0 (D-66); the category half is back as FR-RPT-05. | - | - |
 | FR-RPT-04 | ~~Calendar report~~ Cut from v1.0 (D-66). | - | - |
+| FR-RPT-05 | GET /reports/categories: spending per category (BR-49), shown as a donut on Activity. | S | B A P |
+| FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). | S | B A P |
+| FR-RPT-07 | Overview page: one screen of tiles from the existing reports, each opening its page (ADR-0032). | S | A P |
 
 **FX (exchange rates)**
 
@@ -333,6 +339,9 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | Net worth | Kekayaan bersih / Net worth | Accounts + assets − debts, in a display currency. |
 | Recurring item | Tagihan & Rutin / Bills & recurring | A scheduled expense (bill, subscription) or income (salary) with a cycle and next due date. |
 | Settle | Tandai lunas / diterima | Record a recurring item's occurrence as a journal and advance its due date. |
+| Target | Target / Goal | A SAVINGS Budget with a target amount and, optionally, a date. |
+| Space | Space / Space | ADR-0030: a separate set of Wallets, Budgets and history under the same login. |
+| Streak | Hari beruntun / Day streak | Consecutive days on which the user entered something (BR-50). |
 | Member card | Kartu / Card | A loyalty number and its code format, rendered offline. |
 | Demo workspace | Coba tanpa akun / Try without account | A temporary user deleted after 24 h. |
 | Idempotency key | — | Client-generated UUID that makes a write safe to retry. |
@@ -589,7 +598,7 @@ flowchart TD
 
 ### 5.7 Screen inventory (Flutter, shared by Android and PWA)
 
-Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · Wallet (accounts as cards) · Add · Activity (Aktivitas) · Wealth**, with Add always in the center. No text labels; every button carries an accessible label. The active tab is an Amethyst circle with a white icon. The Home avatar opens the Space sheet; its last row opens More (Lainnya). Accounts are reached from Wealth and from More (D-62).
+Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · Wallet (accounts as cards) · Add · Activity (Aktivitas) · Target**, with Add always in the center. No text labels; every button carries an accessible label. The active tab is an Amethyst circle with a white icon. The Home avatar opens the Space sheet; its last row opens More (Lainnya). The + opens a menu of four (quick, manual, asset, voice), each a sheet over the current tab. Assets are reached from Wallet; Bills from Home, Overview and More (D-96).
 
 | ID | Screen | Notes |
 | --- | --- | --- |
@@ -597,14 +606,14 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (register), Try without account, "Already have an account? Log in" and the not-a-bank notice |
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
-| SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; back top left, progress ring top right |
-| SCR-M06 | Setup 2 Payday | frequency chips, payday date picker |
-| SCR-M07 | Setup 3 Add Wallets | institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
+| SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; base currency is a small switch on Setup 2 (ADR-0032) |
+| SCR-M06 | Setup 2 Payday | four large pills; the picked one opens its days, weekdays or date inside |
+| SCR-M07 | Setup 3 Add Wallets | four common Wallets at once, institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
 | SCR-M08 | Setup 4 Pockets (optional) | each Wallet with its own Pocket switch, balance split, Skip |
 | SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
 | SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
-| SCR-M11 | Setup 7 Done | 100% ring and checklist, then Home and the tour |
-| SCR-M12 | Home | avatar (opens More), Free Funds with safe to spend per day and Allocate, envelope strip with progress, due bills, recent transactions |
+| SCR-M11 | Setup 7 Done | what was set up, line by line, then Home and the tour |
+| SCR-M12 | Home | avatar (opens the Space sheet), streak and Overview buttons, Free Funds with safe to spend per day and Allocate, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |
@@ -616,18 +625,21 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M21 | Result | success or failure, new balances, warnings |
 | SCR-M22 | Transaction detail | postings, Edit, Void, note and category edit |
 | SCR-M23 | Allocate income | account, Free Funds available, rows per envelope, Repeat last, Fill shortfalls |
-| SCR-M24 | Wealth overview | net worth, accounts, investments, debts, total PnL, display toggle |
+| SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
 | SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
-| SCR-M27 | Bills & recurring | list, monthly total, countdown, paused section |
+| SCR-M27 | Bills & recurring | stacked cards or a calendar, monthly total, countdown, paused section |
 | SCR-M28 | Add / edit recurring | kind, name, amount, account, envelope, category, cycle, anchor date |
-| SCR-M29 | Activity (tab) | Overview (cashflow chart, payday projection), History (filters, search) |
+| SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day, one filter menu |
 | SCR-M30 | Cards wallet | stacked cards, favorites first |
 | SCR-M31 | Card detail | large code, brightness behaviour |
 | SCR-M32 | Add / edit card | number, format, color, live preview |
 | SCR-M33 | More | opened from the Home avatar: Accounts, Bills, Cards, Settings (with CSV export) |
 | SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
+| SCR-M37 | Targets (tab) | colour bands, one open at a time, slide to save |
+| SCR-M38 | Streak | knot animation, count, week, month calendar |
+| SCR-M39 | Overview | tiles, each opening its page |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
 
 #### Routes built so far (UI only)
@@ -637,13 +649,15 @@ The money screens read the server for an onboarded user, including a demo user w
 | Route | Screen | Note |
 | --- | --- | --- |
 | `/setup/start` | sample data or empty start | demo users only |
-| `/home`, `/wallet`, `/activity`, `/wealth` | the four tabs | Wealth is a placeholder; Activity is the history by day |
+| `/home`, `/wallet`, `/activity`, `/goals` | the four tabs | `/wealth` redirects to `/wallet` |
+| `/streak`, `/overview` | Streak, Overview | from Home; Overview also from More |
 | `/wallet/:id` | one Wallet with its Pockets and Budgets | unknown id goes to `/wallet` |
 | `/add` | record spending or income | opens above the tabs |
 | `/transfer` | move money between Budgets or Wallets, review, confirm | reached from `/add` |
 | `/budgets`, `/budgets/:name` | every Budget, then one | from Home, "Lihat semua" |
 | `/more` | More, from the Home avatar | |
-| `/bills`, `/cards` | placeholders | |
+| `/bills` | Bills as cards or calendar | from Home, Overview and More |
+| `/cards` | member cards | from More |
 | `/settings` | Settings: log out, delete account | demo users cannot delete (BR-42) |
 | `/settings/password` | change or set a password | demo users are redirected to `/settings` |
 
@@ -1561,8 +1575,15 @@ CREATE TABLE users (
   demo_expires_at   timestamptz,
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
-  CHECK (is_demo OR email IS NOT NULL),
-  CHECK (is_demo OR password_hash IS NOT NULL OR google_sub IS NOT NULL),
+  -- ADR-0030: a Space is a row owned by the row that holds the login
+  owner_user_id     uuid REFERENCES users(id) ON DELETE CASCADE,
+  space_name        varchar(40),
+  CONSTRAINT users_space_named CHECK ((owner_user_id IS NULL) = (space_name IS NULL)),
+  CONSTRAINT users_space_no_login CHECK (owner_user_id IS NULL
+    OR (email IS NULL AND password_hash IS NULL AND google_sub IS NULL AND role = 'USER' AND NOT is_demo)),
+  CONSTRAINT users_email_required CHECK (is_demo OR owner_user_id IS NOT NULL OR email IS NOT NULL),
+  CONSTRAINT users_login_required
+    CHECK (is_demo OR owner_user_id IS NOT NULL OR password_hash IS NOT NULL OR google_sub IS NOT NULL),
   CHECK ((is_demo AND demo_expires_at IS NOT NULL) OR (NOT is_demo AND demo_expires_at IS NULL)),
   CHECK (ratio_needs + ratio_wants + ratio_savings = 100),
   CHECK (ratio_needs % 5 = 0 AND ratio_wants % 5 = 0 AND ratio_savings % 5 = 0),
@@ -1570,6 +1591,7 @@ CREATE TABLE users (
   CHECK (income_frequency IS NULL OR income_frequency = 'DAILY' OR income_anchor IS NOT NULL)
 );
 CREATE INDEX ix_users_demo_expiry ON users (demo_expires_at) WHERE is_demo;
+CREATE INDEX ix_users_owner ON users (owner_user_id) WHERE owner_user_id IS NOT NULL;
 
 CREATE TABLE refresh_tokens (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1617,6 +1639,7 @@ CREATE TABLE accounts (
   is_budgeted       boolean NOT NULL,
   balance_minor     bigint NOT NULL DEFAULT 0 CHECK (balance_minor >= 0),
   color             char(7) NOT NULL DEFAULT '#1F6FEB' CHECK (color ~ '^#[0-9A-Fa-f]{6}$'),
+  card_design       varchar(60) CHECK (card_design ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),  -- ADR-0029
   sort_order        int NOT NULL DEFAULT 0,
   is_archived       boolean NOT NULL DEFAULT false,
   version           bigint NOT NULL DEFAULT 0,
@@ -1883,7 +1906,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 
 - **Categories (system, names localized in ARB by code):** EXPENSE: food_drinks, groceries, transport, shopping, bills_utilities, housing, health, entertainment, education, subscriptions, family_gifts, fees_admin, other_expense. INCOME: salary, freelance, bonus, gift_income, interest, refund, other_income.
 - **Envelope presets:** Food (NEEDS), Groceries (NEEDS), Transport (NEEDS), Rent and bills (NEEDS), Fun (WANTS), Shopping (WANTS), Subscriptions (WANTS), Emergency fund (SAVINGS), Holiday (SAVINGS).
-- **Institution catalog (`apps/api/internal/catalog/catalog.json`, served by `GET /onboarding/catalog`):** each entry has code, name, account type (BANK, EWALLET or CASH), default currency and default budgeted flag. Monogram text, colors and card art live in the Flutter institution list, which a test keeps in step with the codes (D-75). Initial set: BCA, Mandiri, BRI, BNI, BSI, CIMB Niaga, Permata, Bank Jago, SeaBank, blu by BCA Digital, Jenius, Allo Bank, Superbank, Bank Neo Commerce; GoPay, OVO, DANA, ShopeePay, LinkAja; Bibit, Stockbit, Ajaib, Pluang, Indodax, Pintu, Tokocrypto, Bybit (USD), Binance (USD); Cash. Broker and exchange entries default to tracking. Entries are text and colors only; no official logos (D-27).
+- **Institution catalog (`apps/api/internal/catalog/catalog.json`, served by `GET /onboarding/catalog`):** each entry has code, name, account type (BANK, EWALLET or CASH), default currency and default budgeted flag. Monogram text, colors and card art live in the Flutter institution list, which a test keeps in step with the codes (D-75). Initial set: BCA, Mandiri, BRI, BNI, BSI, CIMB Niaga, Permata, Danamon, OCBC, Bank Mega, Bank Sinarmas, Bank Jago, SeaBank, blu by BCA Digital, Jenius, Allo Bank, Superbank, Bank Neo Commerce; GoPay, OVO, DANA, ShopeePay, LinkAja; Bibit, Stockbit, Ajaib, Pluang, Indodax, Pintu, Tokocrypto, Bybit (USD), Binance (USD); Cash. Broker and exchange entries default to tracking. Entries are text and colors only; no official logos (D-27).
 - **Recurring presets:** Netflix, Spotify, YouTube Premium, iCloud+, Google One, Disney+ Hotstar, rent (kos), electricity (PLN), internet, BPJS, gym.
 - **Test seed:** deterministic builders in Go test helpers; no real personal data.
 
@@ -1934,6 +1957,8 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | POST /auth/password/reset | reset with OTP | public | no |
 | POST /auth/password/change | change or set password | user | no |
 | GET /auth/me | profile | user | no |
+| POST /auth/space | switch to another Space; spends the refresh token, answers with a session | refresh token | no |
+| GET /spaces, POST /spaces | list and add Spaces (five at most; 403 for a demo) | user | no |
 | PATCH /me | display name, locale, timezone, income frequency and anchor (ratio and show ratio card are not patchable yet) | user | no |
 | DELETE /me | delete account (password or fresh Google token in body) | user | no |
 | GET /onboarding/catalog | institutions, currencies and categories (presets and asset classes arrive with their tickets) | user | no |
@@ -1941,7 +1966,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | GET /accounts | list grouped by institution, Pockets nested, totals | onboarded | no |
 | POST /accounts | create a Wallet or a Pocket, with an optional opening balance; a new Pocket of a Wallet that holds money takes it over | onboarded | yes |
 | GET /accounts/{id} | detail with cells; history is `GET /journals?accountId=` | onboarded | no |
-| PATCH /accounts/{id} | name, color, institution, sort, isBudgeted (zero balance only) | onboarded | no |
+| PATCH /accounts/{id} | name, color, card design, institution, sort, isBudgeted (zero balance only) | onboarded | no |
 | POST /accounts/{id}/adjust | adjust to real balance | onboarded | yes |
 | POST /accounts/{id}/archive | archive; a Wallet archives its Pockets too (all balances zero) | onboarded | no |
 | GET /envelopes | list with totals and period figures, Free Funds first | onboarded | no |
@@ -1968,7 +1993,8 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | GET /reports/summary?displayCurrency= | net worth, period inflow and outflow | onboarded | no |
 | GET /reports/cashflow?from&to&granularity | series | onboarded | no |
 | GET /reports/spending-by-envelope?from&to | breakdown | onboarded | no |
-| GET /reports/spending-by-category?from&to | breakdown | onboarded | no |
+| GET /reports/categories?from&to | spending per category (BR-49) | onboarded | no |
+| GET /reports/streak?from&to | recording streak (BR-50) | onboarded | no |
 | GET /reports/calendar?month= | per day | onboarded | no |
 | GET /reports/ratio | kind shares vs target for current period | onboarded | no |
 | GET /fx/latest | latest reference rate | user | no |
@@ -2391,8 +2417,10 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-44 | Display formatting happens only in clients: id locale `Rp 1.250.000` and `US$1.250,00`; en locale `Rp1,250,000` and `$1,250.00`. IDR never shows decimals. |
 | BR-45 | Journals are ordered ascending by occurred_at, then created_at, then reversals before non-reversals, then id; the list is the exact descending mirror, and the cursor holds all four. So a void follows the journal it voids, and journals recorded in one transaction count the reversal first. Running balance per account = window sum over postings in this same ascending order. shortcut: the query computes it for the page only (the sum of every visible journal older than the page, plus a window sum from the oldest to the newest page row); no index on the full key and no stored balance, because the unfiltered order already runs from `ix_journal_user_time` (measurements: `apps/api/perf/`, issue #23). The older sum still reads that history, so a page with `accountId` slows down as the journals older than it grow. Trigger: such a page over 100 ms; then store the running balance per posting. |
 | BR-46 | (ADR-0017) Safe to spend per day = floor(max(pool, 0) / days). pool = Free Funds total + sum of positive cells of NEEDS and WANTS envelopes in budgeted accounts − active recurring EXPENSE occurrences on budgeted accounts that are overdue or due by the end of the income period. days = days from today to the period end, counting today. |
-| BR-47 | Quick text entry reads: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`), an account name, an envelope or category name, and `hari ini`, `kemarin`, `today` or `yesterday`; the remaining words become the note. One transaction per line; anything not matched is left for the user to choose. |
+| BR-47 | Quick text entry, typed or spoken (ADR-0031), reads: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`, also with a space: `25 ribu`, `Rp 25.000`), an account name, an envelope or category name, and `hari ini`, `kemarin`, `today` or `yesterday`; the remaining words become the note. One transaction per line; anything not matched is left for the user to choose. |
 | BR-48 | (ADR-0020, D-69) Pockets: one level (a Pocket's parent has no parent); the parent must be active and belong to the user; when it holds money (balance or any non-zero cell) the new Pocket takes all of it over in one ACCOUNT_TRANSFER journal, so a Wallet with active Pockets always holds nothing itself (INV-9); archived Pockets do not count, so a Wallet whose Pockets are all archived takes postings again and its next new Pocket takes its money over the same way; a Pocket takes `type`, institution, `currency` and `is_budgeted` from its Wallet. A Wallet's balance is the sum of its active Pockets when it has any. Archiving a Wallet archives its Pockets in the same transaction and needs every balance to be zero (BR-12). Wallet names are unique per user and institution, Pocket names per Wallet, among active accounts. The limit check (BR-41) runs under a `FOR NO KEY UPDATE` lock on the user row so two concurrent creates cannot pass the limit together; a plain `FOR UPDATE` would deadlock with foreign key checks of a transaction that holds account locks. |
+| BR-49 | (ADR-0028) Spending per category over local dates `from` to `to`, both included: EXPENSE journals netted with their reversals under the category the original has now, converted as in BR-35, largest first. A category with nothing left is not listed; journals without a category form one row. |
+| BR-50 | (ADR-0032) Recording streak. A day counts when the user entered at least one journal on it, by the local date of `created_at`; OPENING_BALANCE, ALLOCATION, REVERSAL and source SYSTEM do not count, and a later void takes nothing away. Current = the run of consecutive days ending today, or yesterday while today is still empty; otherwise 0. Longest and total cover the whole history. |
 
 ---
 
@@ -2448,6 +2476,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 
 - **iOS-first:** follow Apple Human Interface Guidelines even on Android: large-title navigation bars, grouped inset lists, bottom sheets for entry, swipe-back, haptics on success and error (Android equivalents). Font: Plus Jakarta Sans bundled with the app (Flutter web cannot use San Francisco on iPhone PWAs, so a bundled font keeps Android and iOS identical); decided in TKT-00 step 1, see `docs/design/SPEC.md`.
 - **Calm money UI:** one primary number per card, generous spacing, color only to reinforce meaning (green inflow, red overspent, amber warnings), never as the only signal.
+- **Amethyst is a fill, not a text colour** (ADR-0028): links, text buttons and figures use the normal text colour. Before Home, from Welcome to the last setup step, the main button is a dark pill (ADR-0032).
 - **Not a bank:** no official bank logos; institutions shown as colored monograms with initials; a visible notice on Welcome and Settings.
 - **Phone frame on wide screens:** above 600 px width the app renders centered at 430 px max width on a neutral background.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
@@ -2888,7 +2917,6 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-87 | TKT-24 defaults, taken by the implementer without an owner answer (review at the PR; branch `tkt-24-hardening`, no migration): (1) the auth limit (10 per minute per client IP) covers `POST` register, login, google, password/forgot and password/reset; refresh and logout carry a high-entropy token and are session upkeep, change-password is a bearer route under the per-user limit, demo keeps its own 10 per hour; (2) the per-user limit (120 per minute) covers every bearer route and runs after the token check, so a request that fails authentication spends nobody's budget; health, preflights and public routes are never counted; (3) an IPv6 client is counted per /64 (`platform.LimitKey`), the demo limit too; (4) `RATE_LIMITS=auth=<n>,user=<n>` (calls per minute) overrides the two limits, a bad value stops the start; (5) limiters stay in memory, exact for one API instance (the homelab beta); a shared limiter in Redis or the database waits for a second instance; (6) `ADMIN_EMAILS` (listed in 15.2) is not built: the role is set in the database only (11.1), and `POST /admin/reconcile` checks `role = ADMIN` through the contract extension `x-requires-admin`; a non-admin gets 403 `FORBIDDEN`, drift is 200 with `ok: false`; (7) `(*ledger.Service).Reconcile` logs the result for both callers, so `POST /admin/reconcile` logs drift too; the daily job runs once at start and then every 24 h plus jitter, logs drift at error level (one record per invariant, with the ids, which are account or journal ids and not user data) and returns no error for drift, so `job failed` still means the queries themselves failed; (8) the log gets the error type for binder errors and the type of a panic value, never their text (a rejected query value and a panic message can hold user data); (9) HSTS (`max-age=31536000; includeSubDomains`) is sent when `APP_ENV` is not local, decided by `CookieSecure`, which is the same condition; `Cache-Control: no-store` is set by the router group, ahead of the parameter binder, on every bearer route, so the 401 and a binder 400 carry it (an unauthenticated call with a bad query still gets that 400 before a 401, as before this ticket); the API itself sends no CSP (it serves JSON and the Swagger page, which loads from a CDN); (10) `http://localhost:<port>` is allowed by CORS only when `APP_ENV=local`; the cookie guard of `/auth/refresh` still wants `APP_ORIGIN`; (11) the PWA CSP (`apps/mobile/web/_headers`) assumes `flutter build web --release --no-web-resources-cdn` (CanvasKit on our host); it still allows `fonts.gstatic.com` for Flutter's fallback font and the Google sign-in paths of Google's CSP guide, which were not exercised without a client id; both API hosts are listed until TKT-02D deploys staging and production apart; Cloudflare Pages applying the file is checked at TKT-02D; (12) depguard gained `services-no-httpapi` and `no-orm`; (13) govulncheck found quic-go, x/net and x/crypto patch releases, bumped without a new dependency; the Go standard library findings come from the local toolchain (1.27.4) and go away with 1.27.5, which CI and the image pick up; (14) the cleanup jobs of 8.6 are built, by owner request: reset OTPs 24 h after expiry (hourly job `otp-purge`), refresh tokens 7 days after expiry or revocation and audit rows after 180 days (one daily job `retention-purge`, which runs both and reports an error from either); no migration; a rotated token is kept until it expires, because reuse detection needs it; the audit rows of a deleted user go with the user (cascade) and the ones without a user go by age. | implementer | FR-SYS-03, FR-SYS-06, 11.4, 8.4, D-54 |
 | D-90 | TKT-16 mobile defaults (proposed by the implementing agent, owner review pending; branch `tkt-16-mobile`, no backend change): (1) the Bills screens go through `BillsRepository`, with an API implementation over `RecurringApi` and an in-memory sample implementation for a demo on sample data (D-75), as Wealth does; `BillsController` is an `AsyncNotifier`; (2) a settle keeps one `Idempotency-Key` and one `occurredAt` while the bill, its due date, the amount and the day are the same, and forgets them on success, so a retry after a timeout replays; today is `now`, another day is noon of that day; the day sheet no longer reaches into the future; (3) after any write the list is read again, and a 409 `RECURRING_PAUSED`, `VERSION_CONFLICT`, `ARCHIVED` or 404 reloads it before the message shows; (4) the create form takes the account from the Pockets and the Wallets without Pockets, preselects the first, and names a Budget by id only for an expense on a budgeted account; `POST /recurring-items` has no `Idempotency-Key`, so Save is disabled while sending and a retry after a lost answer can create a second item; (5) "paid this month" in server mode counts each expense once, at its current amount, in the month of its `lastSettledAt` (the server keeps no payment list for it); (6) paused items sit in their own group, show no due date and cannot be settled; (7) pause, resume and delete are in a row menu, and delete asks first; (8) Home shows at most three active expenses due within 7 days or already late, soonest first, under the Budgets; (9) the tour waits for the bills to load before it picks its steps; (10) the monthly total is the server's `monthlyTotalMinor` with a note when an item in another currency is left out; (11) an item shows, is settled and is created in the currency of its account (the form reads the amount in the chosen account's currency), while the month's unpaid and paid figures count the base currency only; (12) when a write worked but the list cannot be read again, the write is applied to the list on screen and no error shows, so nobody repeats a settle or a create |agent proposal, owner review pending | FR-REC-01 to 04, BR-34, BR-41, D-86 |
 | D-94 | TKT-33 backend defaults, taken by the implementer without an owner answer (review at the PR; branch `tkt-33-csv-export`, no migration): (1) one row per posting with the journal's columns repeated (`journal_id`, `occurred_at`, `type`, `note`, `category` code, `source`, `fx_rate`, `reversal_of`, `amends_id`, `reversed_at`, `account`, `budget`, `amount_minor`, `currency`), reversals and amendments included and nothing netted, so the file can be re-added to the balances; (2) dates are RFC 3339 in the user's time zone; (3) text cells (note, category, account, budget) starting with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading apostrophe; `amount_minor` is a signed integer and is not touched; (4) UTF-8 without a byte order mark; Excel may need the import dialog for non-ASCII text; (5) all rows in one file, built in memory in one read-only `REPEATABLE READ` transaction (a `shortcut:` in `internal/export`); streaming and a date filter come when a history can reach hundreds of thousands of rows; (6) the answer is `text/csv; charset=utf-8` with `Content-Disposition: attachment; filename="simpul-journals-<local date>.csv"`, written by hand because the generated response cannot carry the charset; (7) open to a demo user as well (read only); (8) the Settings action hands the file to the user with `share_plus` (owner's choice in chat, 2026-12-22, over a clipboard copy; ADR-0026): the row `Ekspor CSV` shows for a user the server holds (not for a demo on the in-memory sample), reads the file, names it from `Content-Disposition` and opens the share sheet; a failure of the call or of the sheet shows the generic error in a snack bar; what the user did in the sheet is not reported, because the web and some Android apps cannot tell | implementer | FR-SYS-08, D-64, ADR-0017 |
-| D-94 | TKT-33 backend defaults, taken by the implementer without an owner answer (review at the PR; branch `tkt-33-csv-export`, no migration): (1) one row per posting with the journal's columns repeated (`journal_id`, `occurred_at`, `type`, `note`, `category` code, `source`, `fx_rate`, `reversal_of`, `amends_id`, `reversed_at`, `account`, `budget`, `amount_minor`, `currency`), reversals and amendments included and nothing netted, so the file can be re-added to the balances; (2) dates are RFC 3339 in the user's time zone; (3) text cells (note, category, account, budget) starting with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading apostrophe; `amount_minor` is a signed integer and is not touched; (4) UTF-8 without a byte order mark; Excel may need the import dialog for non-ASCII text; (5) all rows in one file, built in memory in one read-only `REPEATABLE READ` transaction (a `shortcut:` in `internal/export`); streaming and a date filter come when a history can reach hundreds of thousands of rows; (6) the answer is `text/csv; charset=utf-8` with `Content-Disposition: attachment; filename="simpul-journals-<local date>.csv"`, written by hand because the generated response cannot carry the charset; (7) open to a demo user as well (read only); (8) the Settings action is not built: a file cannot be saved or shared from the Android app without a plugin, and a new dependency needs an ADR, so the owner chooses between copying to the clipboard and `share_plus` | implementer | FR-SYS-08, D-64, ADR-0017 |
 | D-95 | TKT-43 reports convert foreign journals (BR-35), taken by the implementer without an owner answer (review at the PR; branch `tkt-43-report-fx`, no migration, no new contract field): (1) a journal outside the display currency is converted per journal with BR-28 at the rate of the latest rate date on or before its local day, else the oldest stored rate (`approximated: true`); one read of `fx_rates` (every stored rate, about 1,900 rows after 5 years, parsed on first use) per request, no lookup per journal; the sums rounded per journal are added, so two journals of US$0,01 at 16.750 are 168 + 168, not round(335); (2) a request is one `REPEATABLE READ` read-only transaction of 3 to 5 queries: the user, the daily flow in the display currency, the foreign journals (one row per journal and currency), `fx_rates` only when a foreign journal or account exists, and for the summary the leaf accounts; (3) `approximated` is true when at least one counted journal used the oldest-rate fallback: a live journal (not voided) with a non-zero amount in the figures; a voided pair, which nets to zero, does not set it, and the ratio looks at spending only; (4) with no rate stored a foreign journal stays out and `excludedJournalCount` counts the live ones as before (a voided journal or a reversal is not counted); (5) only the summary takes `displayCurrency` (IDR or USD, another code 400 `UNSUPPORTED`), so cashflow and ratio stay in the base currency and no parameter was added; (6) net worth and `freeFundsTotalMinor` now convert each account in the other currency at the latest rate (BR-32, rounded per account), so the base-currency summary of a user with a dollar account changes from D-81 item 3 (that account was left out); with no rate the account is left out and `foreignCurrencyExcluded` is true as before; (7) a foreign expense counts in the ratio's `unassignedMinor`, the kinds keep the base-currency Budgets only; (8) `internal/fx` gained the read-side `Table` (`LoadTable`, `On`, `Latest`) and the query `ListFxRates`; `CountForeignJournals`, `CountForeignBalances`, `SumNetWorthAccounts` and `SumFreeFunds` are replaced by `ListForeignFlow` and `ListNetWorthAccounts`. | implementer | BR-28, BR-32, BR-35, D-81, D-79 |
 | D-93 | TKT-31 defaults, taken by the implementer without an owner answer (review at the PR; the number may collide with a parallel branch): (1) `POST /onboarding/sample` takes no body and the data is fixed in `onboarding/sample.go`, because the mobile sample was fixed too and a body would let a client write what `complete` already accepts; (2) it runs `validate` and `complete` (the wizard's own path) and then `ledger.EntryTx` in the transaction `idempotency.Run` opens, so there is one lock order and nothing is left behind on failure; (3) only a demo user (`is_demo`) may call it: 403 `DEMO_ONLY`, a user already onboarded 409 `ONBOARDING_ALREADY_COMPLETED`, a stored key replays the first 201; (4) the data: IDR, monthly income period from the 1st of this month, Wallets Jago (Pockets Harian and Tabungan), BCA and GoPay, six Budgets (Makan, Transport, Hiburan, Internet and two savings targets, Dana Darurat in 12 months and Liburan Bali in 4), the money allocated, one income of Rp 4.500.000 on the 1st (or a minute ago when the month has just begun) and four small expenses dated up to 3 days back; names are Indonesian whatever the locale; the profile keeps the user's locale and time zone; (5) no Wallet in dollars (the mobile sample had one): the catalog has no USD bank and a foreign Wallet needs `fx_rates`, so the FX transfer is not demonstrable from the sample; (6) no Bills: `recurring.Service` has no variant that runs inside the caller's transaction, so the tour's Bills step is left out for the sample (FR-ONB-15 leaves out a step with nothing to show); (7) mobile: the start screen sends `POST /onboarding/sample` with one key kept until it works (no body, so a retry always replays), treats `ONBOARDING_ALREADY_COMPLETED` as a success and shows the generic error otherwise; Home then reads the server like any user, and the in-memory sample (`sampleDataProvider`, in-memory Wealth, Bills, Cards and Wallet paths) is no longer reachable from the app and is kept only for tests, to be removed in a cleanup | implementer | FR-ONB-14, FR-ONB-15, BR-41, D-65, D-75 |
 | D-92 | TKT-19 mobile defaults (proposed by the implementing agent, owner review pending; branch `tkt-19-mobile`, no backend change): (1) the rate math is `BigInt` in `features/fx/domain/fx_math.dart` and mirrors `internal/fx` (BR-28 half-even, BR-33 compared exactly, ten decimals); the 20-significant-digit step of BR-28 is skipped for IDR to USD (the exact quotient is rounded), which can differ from the server only on an exact tie, and the amount the user confirms is what the server stores; (2) the FX transfer goes through `MoneyRepository.transferFx` to `POST /transfers/fx`; the reference rate is read from `GET /fx/latest` (`fxLatestProvider`) only when the two accounts differ in currency, and a demo on sample data or a user the server does not hold gets the sample rate (Rp 16.250, 7 Dec 2026) and never calls the server (D-75); (3) the amount received follows the amount sent at the reference rate until the user types it, then stays when the sent amount changes ("Pakai kurs acuan" goes back to the rate); with no rate stored or a failed lookup a hint asks for the amount and review stays off until it is typed; (4) the 5% warning is worked out on the device against the latest rate (the server judges against the rate of the journal's day), shows on the form and the review and never blocks; when the server answers `FX_RATE_DEVIATION` and the device did not warn, the saved message adds the line; (5) a budgeted side of the transfer names its Budget when one is picked and otherwise lands in or leaves from Dana Bebas, a tracking side sends none; (6) Home and the Wallet tab show the server's `grandTotal` with "Kurs acuan <tanggal>" and a stale note in words (more than 4 days), and when a foreign Wallet has no rate the total counts the base-currency Wallets only and says so; the "N wallet" figure counts what the total adds up; (7) Home says how many foreign-currency journals the period figures left out (`excludedJournalCount`, BR-35) and when they used the nearest rate (`approximated`); the backend still excludes them (D-81); (8) Activity lists an `FX_TRANSFER` as one row (the amount sent, the detail "A jadi B") and the screen adds it to the session activity; (9) the sample gains a tracking Wallet in dollars (Wise, US$250,00) converted at the sample rate, so a demo can try the transfer; nine sample-number tests were updated; (10) not done: a Bill in another currency stays out of the monthly total (the server computes it, D-86), the Reports screens (TKT-17 mobile), a screen to amend an FX transfer, net worth on Home | agent proposal, owner review pending | FR-TRF-03, FR-ACC-02, FR-FX-02 to 04, BR-28, BR-32, BR-33, BR-35, D-75, D-79, D-81 |
@@ -2897,6 +2925,11 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-84 | TKT-21 mobile defaults (proposed by the implementing agent, owner review pending; branch `tkt-21-member-cards-mobile`): (1) the cards screens read and write `/cards` through a `CardsRepository`; a demo on sample data and a user the server does not hold yet use an in-memory repository and call no domain endpoint (D-75), a real user starts empty; (2) the pattern on a face (rings, waves, squares, plain) has no field in the API, so the form no longer offers it and a card takes one from its id (the same on every device); the eight form colours are stored as `#RRGGBB` and any other colour from another client still renders, with white or near-black text, whichever reaches 4.5:1; (3) QR is drawn and offered in the form since ADR-0024 was accepted on 2026-12-22 (it first waited for that decision); (4) the offline copy goes through `CardsCache`: Android keeps one entry in `flutter_secure_storage`, the PWA keeps nothing until ADR-0025 is decided, the copy is cleared on sign-out and account deletion, and it is shown only when the server cannot be reached (no answer or 5xx) and only to the user it belongs to; (5) writes need the server (D-45): offline, the list stays and the action says so; (6) manual order is a "move up" and "move down" in the detail menu; the app renumbers `sortOrder` to the positions and sends one PATCH per card whose number changes, then reloads the list if one fails; (7) brightness (FR-CRD-04) is the window brightness of `MainActivity` through a method channel (no permission, no dependency), raised on open and restored on leave, and only where `PlatformCapabilities.canSetBrightness`; the PWA shows the hint; (8) the card name limit is 60 and the note limit 140 (the API's), not the 40 the mockup had | agent proposal, owner review pending | FR-CRD-01 to 05, BR-40, BR-41, ADR-0024, ADR-0025 |
 | D-81 | TKT-17 defaults, taken by the implementer without an owner answer (review at the PR): (1) fx_rates does not exist before TKT-19, so a journal with a posting outside the base currency cannot be converted (BR-35): it is left out of every report figure, each response carries `foreignCurrencyExcluded` and `excludedJournalCount` (live INCOME and EXPENSE journals of the range that have such a posting; a voided journal or an amended original is not counted), and `approximated` stays false; (2) `displayCurrency` other than the base currency is 400 `VALIDATION_FAILED` (`displayCurrency`, `UNSUPPORTED`) until TKT-19, and empty means the base currency; (3) net worth is the balance of the active accounts in the base currency, budgeted and tracking, leaf accounts only (an active Pocket counts, its Wallet does not); assets and debts join it with TKT-20; foreign-currency accounts are left out, and the summary sets `foreignCurrencyExcluded` when one of them holds money, even with no foreign journal in the period; (4) flow is INCOME and EXPENSE only, by the type of the original for a REVERSAL, by local date (BR-20); the period of the summary and the ratio is the income period of today (BR-21); (5) cashflow takes at most 366 days (both ends included), `to` before `from` is `BEFORE_FROM`, and the series is zero-filled and never null; the first bucket of a week or month may start before `from` and counts only days in range; (6) ratio shares are integers in tenths of a percent (333 is 33.3%), `part * 1000 / total` rounded half to even, over the three kinds together, so they need not add to exactly 1000; a negative net of a kind counts as 0; spending with no Budget kind (Free Funds, a tracking account) is `unassignedMinor`; (7) the ratio is returned whatever `show_ratio_card` says, because the flag is a client display setting; (8) every report request reads in one read-only `REPEATABLE READ` transaction so its figures come from one snapshot; (9) the queries bound the window on `journal_entries.occurred_at` (the postings copy it), which `ix_journal_user_time` serves, so no migration was needed; the join to the original of a reversal still reads the user's journals once, an accepted cost until history is large; (10) `GET /reports/spending-by-envelope`, `spending-by-category` and `calendar` are cut (D-66) and not built, and the category filter on `GET /journals` stays in the backlog (D-79 item 10). | implementer | BR-20, BR-21, BR-24, BR-35, BR-39, D-66, D-80 |
 | D-82 | (D-81 is reserved for TKT-17.) TKT-18 audit, no owner answer needed: BR-29 (`RequiredPerPeriod`, `fillRequired`, `ListNetSince`) was complete since TKT-14, so no production code changed; tests were added for the edges: (1) a target date today, or before the current period, leaves one period; (2) a target reached or passed needs 0, one short needs 1; (3) the ceiling division is pinned at the largest allowed target (999,999,999,999) for one and two periods; overflow of int64 is out of reach because the amount cap is 12 digits and n is at most about 3.7 million days, so nothing else guards it; a MONTHLY anchor on the 31st counts short months as one period each; (4) a void keeps the original's `occurred_at`, so voiding a saving made this period leaves the figure and voiding one from an earlier period moves the start total; (5) `GET /envelopes`, `GET /envelopes/{id}` and `GET /budget/current` return the same `requiredPerPeriodMinor`; (6) `targetMinor` on a NEEDS or WANTS Budget, `targetDate` without a target, and a PATCH that adds either are 400 `VALIDATION_FAILED` (`NOT_ALLOWED`), never 500; changing the kind away from SAVINGS clears the target and its date; (7) `targetProgressPercent` stays a client computation and no contract field was added; (8) streaks stay cut (D-66), and the mobile "Target baru" tile and tour step are built in D-91. | implementer | BR-29, BR-38, D-66, D-78 |
+| D-96 | Owner, 2026-12-25 (branch `tkt-52-worthful-ui`): Wealth and Wallet become one tab (Wallet, with assets under `/wallet/assets`), the fourth tab is Targets, Bills opens from Home, Overview and More; the + opens a small menu (quick, manual, asset, voice) and every entry is a sheet; Activity filters live in one menu and a donut shows spending per category (BR-49, brings back the category half of FR-RPT-03) (ADR-0028). | owner | ADR-0028, BR-49, D-62, D-66 |
+| D-97 | Owner, 2026-12-25: the user picks the card design of a Wallet (`accounts.card_design`, migration 00013). Without a pick a bank shows its first debit card, or a named everyday credit card where we hold no debit art. The art stays out of the public repository (ADR-0029). | owner | ADR-0029, ADR-0021 |
+| D-98 | Space switching built because the owner asked for it on 2026-12-25; the model (a Space is a `users` row owned by the login, migration 00014, five at most) is the implementer's proposal, owner review pending (ADR-0030). | implementer | ADR-0030 |
+| D-99 | Owner, 2026-12-25: voice entry with the platform's recogniser, read by the quick text parser; no dependency, no microphone permission, no audio on our server (ADR-0031). | owner | ADR-0031, BR-47 |
+| D-100 | Owner, 2026-12-25: a streak page, an Overview page and a new setup look (ADR-0032). Implementer's defaults, owner review pending: a day counts by date of entry; opening balances, allocations, voids and system journals do not count (BR-50). | owner, implementer | ADR-0032, BR-50 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
@@ -2941,14 +2974,14 @@ Challenges; automatic crypto (CoinGecko) and stock prices; trade and price histo
 
 | Area | FR | BR / INV | Screens | Tests | Ticket |
 | --- | --- | --- | --- | --- | --- |
-| Auth | AUTH-01 to 10 | BR-42, 43 | M02 to M04, M34 | TC-API-001 to 007, 039 | 03 to 06 |
+| Auth | AUTH-01 to 11 | BR-42, 43 | M02 to M04, M34 | TC-API-001 to 007, 039 | 03 to 06 |
 | Onboarding | ONB-01 to 13 | BR-11, 41 | M05 to M11 | TC-API-008 to 011 | 07 |
-| Accounts | ACC-01 to 07 | BR-08, 11, 12 | M16 to M18 | TC-API-011, 021 | 08 |
+| Accounts | ACC-01 to 09 | BR-08, 11, 12 | M16 to M18 | TC-API-011, 021 | 08 |
 | Envelopes and cells | ENV-01 to 07 | BR-12, 26, INV-2, INV-7 | M13 to M15 | TC-API-022 | 09 |
-| Ledger | TXN-01 to 10 | BR-01 to 10, INV-1 to 8 | M19, M21, M22 | TC-API-012 to 014, 018 to 025, 040, 041 | 10, 12, 13 |
+| Ledger | TXN-01 to 14 | BR-01 to 10, INV-1 to 8 | M19, M21, M22 | TC-API-012 to 014, 018 to 025, 040, 041 | 10, 12, 13 |
 | Transfers and allocation | TRF-01 to 09 | BR-02 to 04, 14, 33 | M20, M23 | TC-API-015 to 017 | 11, 15 |
 | Budget | BUD-01 to 06 | BR-20 to 26, 29, 31, 38, 39 | M12 to M14 | TC-API-026 to 031, 035 | 14, 18 |
-| Reports | RPT-01 to 04 | BR-35 | M29 | TC-API-042, 043; integration per endpoint | 17 |
+| Reports | RPT-01 to 07 | BR-35, 49, 50 | M29, M38, M39 | TC-API-042, 043; integration per endpoint | 17 |
 | FX | FX-01 to 04 | BR-27, 28, 33 | M12, M20, M24 | TC-API-016, 032, 037, 044 | 19 |
 | Wealth | WLT-01 to 06 | BR-30, 32 | M24 to M26 | TC-API-033 | 20 |
 | Recurring | REC-01 to 05 | BR-31, 34, 36, 37 | M27, M28 | TC-API-031, 034 | 16, 23 |
