@@ -13,7 +13,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/wallets_screen.dart' show DashedButton;
 
-/// S41: every Budget with what it has left.
+/// S41: every spending Budget with what it has left; targets have their own tab.
 class BudgetListScreen extends ConsumerWidget {
   const BudgetListScreen({super.key});
 
@@ -22,7 +22,7 @@ class BudgetListScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
-    final envelopes = envelopesOf(view);
+    final envelopes = envelopesOf(view).where((e) => !e.target).toList();
     String money(int minor) =>
         formatMoney(minor, view.currency, l10n.localeName);
 
@@ -62,7 +62,6 @@ class BudgetListScreen extends ConsumerWidget {
                         name: e.name,
                         remainingMinor: e.remainingMinor,
                         limitMinor: e.limitMinor,
-                        target: e.target,
                         unfunded: e.cells.isEmpty,
                       ),
                       money,
@@ -82,14 +81,7 @@ class BudgetListScreen extends ConsumerWidget {
             height: 52,
             onPressed: () => context.push('/envelopes/new'),
           ),
-          const SizedBox(height: 8),
         ],
-        DashedButton(
-          id: SemanticsIds.budgetsNewTargetButton,
-          label: l10n.budgetsNewTarget,
-          height: 52,
-          onPressed: () => context.push('/targets/new'),
-        ),
       ],
     );
   }

@@ -53,10 +53,12 @@ class TabShell extends ConsumerWidget {
         at: const Offset(5, 3.5),
       ),
       (
-        id: SemanticsIds.navWealthTab,
-        label: l10n.navWealth,
-        icon: 'M0 10L6 4L9.5 7.5L16 0 M11 0L16 0L16 5',
-        at: const Offset(4, 7),
+        id: SemanticsIds.navGoalsTab,
+        label: l10n.navGoals,
+        icon:
+            'M1 17L1 0 M1 1.5L12.5 1.5C13.3 1.5 13.8 2.4 13.3 3.1L11.5 6L13.3 '
+            '8.9C13.8 9.6 13.3 10.5 12.5 10.5L1 10.5',
+        at: const Offset(5, 3.5),
       ),
     ];
     // Add sits between the second and third branch.
@@ -76,10 +78,14 @@ class TabShell extends ConsumerWidget {
                 // otherwise drop the banner painted before it.
                 child: Semantics(
                   container: true,
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeTop: stale,
-                    child: shell,
+                  // The context below the Scaffold: its bottom padding holds
+                  // the height of the bar that floats over the tabs.
+                  child: Builder(
+                    builder: (context) => MediaQuery.removePadding(
+                      context: context,
+                      removeTop: stale,
+                      child: shell,
+                    ),
                   ),
                 ),
               ),

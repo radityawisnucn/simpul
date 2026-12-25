@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../auth/presentation/session_controller.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/simpul_field.dart';
@@ -65,7 +66,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
   bool get _editing => widget.assetId != null;
 
   void _leave() =>
-      context.canPop() ? context.pop() : context.go('/wealth/assets');
+      context.canPop() ? context.pop() : context.go('/wallet/assets');
 
   /// Puts the saved values in the fields, once.
   void _seedFrom(Asset a) {
@@ -131,7 +132,11 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       cancelId: SemanticsIds.wealthFormArchiveCancelButton,
     );
     if (!sure || !mounted) return;
-    await _run(() => ref.read(assetsProvider.notifier).archive(asset));
+    await _run(
+      () => ref
+          .read(assetsProvider(ref.read(sessionUserProvider)).notifier)
+          .archive(asset),
+    );
   }
 
   @override
@@ -142,7 +147,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     final base = ref.watch(moneyViewProvider.select((v) => v.currency));
 
     // Watched on both pages: a save then edits a list that has loaded.
-    final list = ref.watch(assetsProvider);
+    final list = ref.watch(assetsProvider(ref.watch(sessionUserProvider)));
 
     // The saved asset behind an edit page: wait for it, or say it is gone.
     Asset? asset;
@@ -546,7 +551,9 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     required String now,
     required String? interest,
   }) {
-    final controller = ref.read(assetsProvider.notifier);
+    final controller = ref.read(
+      assetsProvider(ref.read(sessionUserProvider)).notifier,
+    );
     final symbol = _symbol.text.trim().toUpperCase();
     final amount = klass == AssetClass.deposit || klass == AssetClass.debt;
     if (asset == null) {
@@ -572,7 +579,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     // The version from the list now: a conflict reloads it under the form.
     final latest =
         ref
-            .read(assetsProvider)
+            .read(assetsProvider(ref.read(sessionUserProvider)))
             .value
             ?.where((a) => a.id == asset.id)
             .firstOrNull ??

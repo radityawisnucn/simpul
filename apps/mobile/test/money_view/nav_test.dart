@@ -13,15 +13,17 @@ void main() {
   testWidgets('the bar switches tabs and Add opens above them', (tester) async {
     await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
 
-    await _tap(tester, SemanticsIds.navWealthTab);
-    expect(byId(SemanticsIds.wealthNetText), findsOneWidget);
+    await _tap(tester, SemanticsIds.navGoalsTab);
+    expect(byId(SemanticsIds.goalsEmptyText), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navAddButton);
-    expect(find.text('Catat'), findsOneWidget);
+
+    await _tap(tester, SemanticsIds.addMenuManualItem);
+    expect(byId(SemanticsIds.addBackButton), findsOneWidget);
     await _tap(tester, SemanticsIds.addBackButton);
-    expect(byId(SemanticsIds.wealthNetText), findsOneWidget);
+    expect(byId(SemanticsIds.goalsEmptyText), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navHomeTab);
-    expect(byId(SemanticsIds.wealthNetText), findsNothing);
+    expect(byId(SemanticsIds.goalsEmptyText), findsNothing);
   });
 }

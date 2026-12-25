@@ -53,7 +53,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
     super.dispose();
   }
 
-  void _close() => context.canPop() ? context.pop() : context.go('/budgets');
+  void _close() => context.canPop() ? context.pop() : context.go('/goals');
 
   Future<void> _pickDate(DateTime today) async {
     final picked = await pickTargetDate(context, today, initial: _date);

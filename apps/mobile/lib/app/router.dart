@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart';
 
+import '../core/design/sheet.dart';
 import '../features/activity/presentation/activity_screen.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -15,6 +16,7 @@ import '../features/bills/presentation/bills_screen.dart';
 import '../features/budgets/presentation/budget_detail_screen.dart';
 import '../features/budgets/presentation/budget_form_screen.dart';
 import '../features/budgets/presentation/budget_list_screen.dart';
+import '../features/budgets/presentation/goals_screen.dart';
 import '../features/budgets/presentation/target_form_screen.dart';
 import '../features/cards/presentation/card_detail_screen.dart';
 import '../features/cards/presentation/card_form_screen.dart';
@@ -47,7 +49,6 @@ import '../features/wallet/presentation/wallet_form_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
 import '../features/wealth/presentation/asset_form_screen.dart';
 import '../features/wealth/presentation/assets_screen.dart';
-import '../features/wealth/presentation/wealth_screen.dart';
 import '../features/welcome/presentation/splash_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
 import 'auth_redirect.dart';
@@ -61,6 +62,17 @@ const _setupSteps = {
   '/setup/review',
   '/setup/done',
 };
+
+SheetPage<void> _sheet(
+  GoRouterState state,
+  Widget child, {
+  String under = '/home',
+}) => SheetPage(
+  key: state.pageKey,
+  location: state.uri.toString(),
+  under: under,
+  child: child,
+);
 
 /// Sends a setup deep link or reload to a step the draft can support.
 String? _setupGate(String location, SetupDraft draft) {
@@ -207,6 +219,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/wallet',
                 builder: (context, state) => const WalletScreen(),
                 routes: [
+                  // Before ':id', or "assets" would be read as a Wallet.
+                  GoRoute(
+                    path: 'assets',
+                    builder: (context, state) => const AssetsScreen(),
+                  ),
                   GoRoute(
                     path: ':id',
                     redirect: (context, state) =>
@@ -243,12 +260,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/wealth',
-                builder: (context, state) => const WealthScreen(),
+                path: '/goals',
+                builder: (context, state) => const GoalsScreen(),
                 routes: [
                   GoRoute(
-                    path: 'assets',
-                    builder: (context, state) => const AssetsScreen(),
+                    path: ':key',
+                    builder: (context, state) => BudgetDetailScreen(
+                      budgetKey: state.pathParameters['key']!,
+                      list: '/goals',
+                    ),
                   ),
                 ],
               ),
@@ -268,13 +288,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Above the tabs like Add, so the bar never covers its Save button.
       GoRoute(
-        path: '/wealth/assets/new',
-        builder: (context, state) => const AssetFormScreen(),
+        path: '/wallet/assets/new',
+        pageBuilder: (context, state) =>
+            _sheet(state, const AssetFormScreen(), under: '/wallet/assets'),
       ),
       GoRoute(
-        path: '/wealth/assets/:id/edit',
-        builder: (context, state) =>
-            AssetFormScreen(assetId: state.pathParameters['id']),
+        path: '/wallet/assets/:id/edit',
+        pageBuilder: (context, state) => _sheet(
+          state,
+          AssetFormScreen(assetId: state.pathParameters['id']),
+          under: '/wallet/assets',
+        ),
+      ),
+      // Links from before the Wealth tab was folded into Wallet.
+      GoRoute(path: '/wealth', redirect: (context, state) => '/wallet'),
+      GoRoute(
+        path: '/wealth/assets',
+        redirect: (context, state) => '/wallet/assets',
       ),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
       GoRoute(

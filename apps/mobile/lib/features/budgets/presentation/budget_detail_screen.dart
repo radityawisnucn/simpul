@@ -25,10 +25,17 @@ import 'target_date_picker.dart';
 /// user can also rename it, change its type, limit, period or target, or
 /// archive it.
 class BudgetDetailScreen extends ConsumerStatefulWidget {
-  const BudgetDetailScreen({super.key, required this.budgetKey});
+  const BudgetDetailScreen({
+    super.key,
+    required this.budgetKey,
+    this.list = '/budgets',
+  });
 
   /// The Budget's key: the server id, the name only in the sample.
   final String budgetKey;
+
+  /// Where back leads: the Budgets, or the Target tab.
+  final String list;
 
   @override
   ConsumerState<BudgetDetailScreen> createState() => _BudgetDetailScreenState();
@@ -45,7 +52,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
   }) async {
     _request = request;
     final outcome = await post(request, null, (repo, _, _) => send(repo));
-    if (outcome != null && leave && mounted) context.go('/budgets');
+    if (outcome != null && leave && mounted) context.go(widget.list);
   }
 
   Future<void> _rename(Envelope e) async {
@@ -276,7 +283,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       compact: true,
       title: e?.name,
       backId: SemanticsIds.budgetDetailBackButton,
-      onBack: () => context.go('/budgets'),
+      onBack: () => context.go(widget.list),
       children: e == null
           ? [Text(l10n.envelopeListEmpty)]
           : [

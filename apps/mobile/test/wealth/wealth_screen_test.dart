@@ -25,7 +25,7 @@ Future<void> _tap(WidgetTester tester, String id) async {
   await tester.pumpAndSettle();
 }
 
-/// Signed in on the Wealth tab. [sample] is a demo user on the sample data
+/// Signed in on the assets page. [sample] is a demo user on the sample data
 /// (the in-memory repository); otherwise [repo] answers as the server.
 Future<ProviderContainer> _wealth(
   WidgetTester tester, {
@@ -50,7 +50,8 @@ Future<ProviderContainer> _wealth(
     repo?.summariesAsked.clear();
   }
   if (at == null) {
-    await _tap(tester, SemanticsIds.navWealthTab);
+    await _tap(tester, SemanticsIds.navWalletTab);
+    await _tap(tester, SemanticsIds.walletNetButton);
   } else {
     container.read(routerProvider).go(at);
     await tester.pumpAndSettle();
@@ -58,7 +59,6 @@ Future<ProviderContainer> _wealth(
   return container;
 }
 
-String _item(String id) => '${SemanticsIds.wealthAssetItem}.$id';
 String _row(String id) => '${SemanticsIds.wealthAssetsRowItem}.$id';
 
 WealthSummary _summary({
@@ -114,14 +114,9 @@ void main() {
       expect(_text('Kurs 7 Des'), findsOneWidget);
       expect(textIn(SemanticsIds.wealthRateText, 'Rp 16.250'), findsOne);
       expect(byId(SemanticsIds.wealthRateStaleText), findsNothing);
-      expect(_text('Utama'), findsOneWidget);
-      expect(textIn(_item('gold'), 'Emas'), findsOneWidget);
-      expect(textIn(_item('gold'), '5 gram, harga 1 Des'), findsOneWidget);
-      expect(textIn(_item('gold'), 'Rp 7.250.000'), findsOneWidget);
-      expect(
-        tester.getTopLeft(byId(_item('gold'))).dy,
-        lessThan(tester.getTopLeft(byId(_item('stock'))).dy),
-      );
+      expect(textIn(_row('gold'), 'Emas'), findsOneWidget);
+      expect(textIn(_row('gold'), '5 gram, harga 1 Des'), findsOneWidget);
+      expect(textIn(_row('gold'), 'Rp 7.250.000'), findsOneWidget);
       // A demo on sample data never calls the server.
       expect(repo.lists, 0);
       expect(repo.summariesAsked, isEmpty);
@@ -147,11 +142,9 @@ void main() {
       tester,
     ) async {
       await _wealth(tester, sample: true);
-      await _tap(tester, SemanticsIds.wealthAllButton);
 
-      expect(_text('Nilai sekarang'), findsOneWidget);
       expect(
-        textIn(SemanticsIds.wealthAssetsValueText, 'Rp 16.240.000'),
+        textIn(SemanticsIds.wealthInvestmentsText, 'Rp 16.240.000'),
         findsOneWidget,
       );
       expect(_text('Untung belum direalisasi'), findsOneWidget);
@@ -182,16 +175,16 @@ void main() {
       expect(_text('Aset baru'), findsOneWidget);
       await _tap(tester, SemanticsIds.wealthFormBackButton);
       await _tap(tester, SemanticsIds.wealthAssetsBackButton);
-      expect(byId(SemanticsIds.wealthNetText), findsOneWidget);
+      expect(byId(SemanticsIds.walletTotalText), findsOneWidget);
     });
 
     testWidgets('a sample asset can be edited and archived', (tester) async {
-      await _wealth(tester, sample: true, at: '/wealth/assets/gold/edit');
+      await _wealth(tester, sample: true, at: '/wallet/assets/gold/edit');
 
       await enter(tester, SemanticsIds.wealthFormNowPriceInput, '1500000');
       await _tap(tester, SemanticsIds.wealthFormSaveButton);
       expect(
-        textIn(SemanticsIds.wealthAssetsValueText, 'Rp 16.490.000'),
+        textIn(SemanticsIds.wealthInvestmentsText, 'Rp 16.490.000'),
         findsOneWidget,
       );
       expect(textIn(_row('gold'), 'Rp 7.500.000'), findsOneWidget);
@@ -201,7 +194,7 @@ void main() {
       await _tap(tester, SemanticsIds.wealthFormArchiveConfirmButton);
       expect(byId(_row('gold')), findsNothing);
       expect(
-        textIn(SemanticsIds.wealthAssetsValueText, 'Rp 8.990.000'),
+        textIn(SemanticsIds.wealthInvestmentsText, 'Rp 8.990.000'),
         findsOneWidget,
       );
     });
@@ -232,8 +225,8 @@ void main() {
       expect(_text('Kurs 15 Des'), findsOneWidget);
       expect(textIn(SemanticsIds.wealthRateText, 'Rp 16.789,12'), findsOne);
       expect(byId(SemanticsIds.wealthRateStaleText), findsNothing);
-      expect(textIn(_item('a1'), 'BBCA'), findsOneWidget);
-      expect(textIn(_item('a1'), '2 lot, harga 7 Des'), findsOneWidget);
+      expect(textIn(_row('a1'), 'BBCA'), findsOneWidget);
+      expect(textIn(_row('a1'), '2 lot, harga 7 Des'), findsOneWidget);
       expect(repo.summariesAsked, ['IDR']);
     });
 
@@ -295,7 +288,7 @@ void main() {
       expect(repo.summariesAsked, ['IDR', 'USD']);
       expect(textIn(SemanticsIds.wealthNetText, r'US$464,00'), findsOne);
       // The row shows its value in the display currency.
-      expect(textIn(_item('a1'), r'US$119,38'), findsOneWidget);
+      expect(textIn(_row('a1'), r'US$119,38'), findsOneWidget);
     });
 
     testWidgets('FX_UNAVAILABLE says why and offers the way back', (
@@ -316,7 +309,7 @@ void main() {
       );
       expect(byId(SemanticsIds.wealthNetText), findsNothing);
       // The Wallets and the list stay usable under the message.
-      expect(byId(_item('a1')), findsOneWidget);
+      expect(byId(_row('a1')), findsOneWidget);
 
       await _tap(tester, SemanticsIds.wealthBaseButton);
       expect(byId(SemanticsIds.wealthErrorText), findsNothing);
@@ -325,7 +318,7 @@ void main() {
 
     testWidgets('a failed summary retries and recovers', (tester) async {
       final repo = _server()..summaryError = problemError(500, 'INTERNAL');
-      await _wealth(tester, repo: repo);
+      await _wealth(tester, repo: repo, at: '/wallet/assets');
 
       expect(
         textIn(
@@ -346,12 +339,11 @@ void main() {
       final repo = _server()..listError = problemError(500, 'INTERNAL');
       await _wealth(tester, repo: repo);
 
-      expect(byId(SemanticsIds.wealthInvestmentsErrorText), findsOneWidget);
-      expect(byId(SemanticsIds.wealthNetText), findsOneWidget);
+      expect(byId(SemanticsIds.wealthAssetsErrorText), findsOneWidget);
 
       repo.listError = null;
-      await _tap(tester, SemanticsIds.wealthInvestmentsRetryButton);
-      expect(byId(_item('a1')), findsOneWidget);
+      await _tap(tester, SemanticsIds.wealthAssetsRetryButton);
+      expect(byId(_row('a1')), findsOneWidget);
     });
 
     testWidgets('a spinner shows while the figures load', (tester) async {
@@ -367,7 +359,9 @@ void main() {
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      await tester.tap(byId(SemanticsIds.navWealthTab));
+      ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      ).read(routerProvider).go('/wallet/assets');
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.bySemanticsLabel('Memuat kekayaan'), findsWidgets);
@@ -393,13 +387,11 @@ void main() {
           ),
         },
       );
-      await _wealth(tester, repo: repo);
+      await _wealth(tester, repo: repo, at: '/wallet/assets');
 
       expect(textIn(SemanticsIds.wealthNetText, 'Rp 0'), findsOneWidget);
-      expect(_text('Belum ada wallet.'), findsOneWidget);
       expect(_text('Belum ada investasi.'), findsOneWidget);
       expect(byId(SemanticsIds.wealthRateText), findsNothing);
-      expect(byId(SemanticsIds.wealthAllButton), findsNothing);
 
       await _tap(tester, SemanticsIds.wealthEmptyAddButton);
       expect(_text('Aset baru'), findsOneWidget);
@@ -435,10 +427,10 @@ void main() {
           ),
         },
       );
-      await _wealth(tester, repo: repo, at: '/wealth/assets');
+      await _wealth(tester, repo: repo, at: '/wallet/assets');
 
       expect(
-        textIn(SemanticsIds.wealthAssetsValueText, 'Rp 1.940.000'),
+        textIn(SemanticsIds.wealthInvestmentsText, 'Rp 1.940.000'),
         findsOneWidget,
       );
       expect(textIn(_row('a1'), '+3,2%'), findsOneWidget);
@@ -454,7 +446,7 @@ void main() {
     ) async {
       final repo = _server()
         ..summaryError = problemError(503, 'FX_UNAVAILABLE');
-      await _wealth(tester, repo: repo, at: '/wealth/assets');
+      await _wealth(tester, repo: repo, at: '/wallet/assets');
 
       expect(byId(SemanticsIds.wealthRetryButton), findsOneWidget);
       expect(textIn(_row('a1'), 'Rp 1.940.000'), findsOneWidget);
@@ -465,7 +457,7 @@ void main() {
     Future<ProviderContainer> form(
       WidgetTester tester,
       FakeWealthRepository repo, [
-      String at = '/wealth/assets/new',
+      String at = '/wallet/assets/new',
     ]) => _wealth(tester, repo: repo, at: at);
 
     bool saveEnabled(WidgetTester tester) =>
@@ -554,7 +546,7 @@ void main() {
       expect(sent.currentPrice, '9700');
       expect(sent.currency, 'IDR');
       // Back on the list, with the new asset in its class.
-      expect(byId(SemanticsIds.wealthAssetsValueText), findsOneWidget);
+      expect(byId(SemanticsIds.wealthInvestmentsText), findsOneWidget);
       expect(textIn(_row('new-0'), 'BBCA'), findsOneWidget);
     });
 
@@ -707,7 +699,7 @@ void main() {
       tester,
     ) async {
       final repo = _server(assets: [assetFixture('a1', version: 3)]);
-      await form(tester, repo, '/wealth/assets/a1/edit');
+      await form(tester, repo, '/wallet/assets/a1/edit');
 
       expect(_text('Ubah aset'), findsOneWidget);
       expect(
@@ -729,7 +721,7 @@ void main() {
       tester,
     ) async {
       final repo = _server();
-      await form(tester, repo, '/wealth/assets/a1/edit');
+      await form(tester, repo, '/wallet/assets/a1/edit');
 
       await _tap(tester, SemanticsIds.wealthFormSaveButton);
 
@@ -739,7 +731,7 @@ void main() {
 
     testWidgets('clearing the buy price sends an empty string', (tester) async {
       final repo = _server();
-      await form(tester, repo, '/wealth/assets/a1/edit');
+      await form(tester, repo, '/wallet/assets/a1/edit');
 
       await enter(tester, SemanticsIds.wealthFormBuyPriceInput, '');
       await _tap(tester, SemanticsIds.wealthFormSaveButton);
@@ -751,7 +743,7 @@ void main() {
       'a version conflict reloads and the next save uses the new one',
       (tester) async {
         final repo = _server(assets: [assetFixture('a1', version: 3)]);
-        await form(tester, repo, '/wealth/assets/a1/edit');
+        await form(tester, repo, '/wallet/assets/a1/edit');
         final loaded = repo.lists;
 
         // Another device saved meanwhile.
@@ -780,7 +772,7 @@ void main() {
       tester,
     ) async {
       final repo = _server();
-      await form(tester, repo, '/wealth/assets/a1/edit');
+      await form(tester, repo, '/wallet/assets/a1/edit');
 
       repo.assets = const [];
       repo.writeError = problemError(409, 'ARCHIVED');
@@ -803,7 +795,7 @@ void main() {
       tester,
     ) async {
       final repo = _server();
-      await form(tester, repo, '/wealth/assets/a1/edit');
+      await form(tester, repo, '/wallet/assets/a1/edit');
 
       await _tap(tester, SemanticsIds.wealthFormArchiveButton);
       expect(_text('Arsipkan aset ini?'), findsOneWidget);
@@ -824,7 +816,7 @@ void main() {
       tester,
     ) async {
       final repo = _server()..writeError = Exception('offline');
-      await form(tester, repo, '/wealth/assets/a1/edit');
+      await form(tester, repo, '/wallet/assets/a1/edit');
 
       await _tap(tester, SemanticsIds.wealthFormArchiveButton);
       await _tap(tester, SemanticsIds.wealthFormArchiveConfirmButton);
@@ -843,7 +835,6 @@ void main() {
       expect(_text('Net worth'), findsOneWidget);
       expect(_text('Rate Dec 7'), findsOneWidget);
       expect(_text('5 g, price Dec 1'), findsOneWidget);
-      await _tap(tester, SemanticsIds.wealthAllButton);
       expect(_text('+3.2%'), findsOneWidget);
       expect(_text('4.0% a year'), findsOneWidget);
     });
@@ -863,7 +854,6 @@ void main() {
         const Offset(0, -3000),
       );
       await tester.pumpAndSettle();
-      await _tap(tester, SemanticsIds.wealthAllButton);
       await _tap(tester, _row('deposit'));
       await tester.drag(
         find.byType(SingleChildScrollView).last,

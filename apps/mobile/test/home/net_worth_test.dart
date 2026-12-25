@@ -245,24 +245,17 @@ void main() {
     });
   });
 
-  testWidgets('the Wallet tab total follows the toggle, with its rate', (
+  testWidgets('the Wallet tab total follows the toggle, assets included', (
     tester,
   ) async {
     await _pump(tester, wallet: true);
-    expect(textIn(SemanticsIds.walletTotalText, 'Rp 5.600.000'), findsOne);
+    expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsOne);
 
     await _tap(tester, '${SemanticsIds.walletCurrencyItem}.usd');
-    expect(textIn(SemanticsIds.walletTotalText, r'US$344,62'), findsOne);
-    expect(
-      textIn(
-        SemanticsIds.walletRateText,
-        'Kurs acuan 7 Des: 1 USD = Rp 16.250',
-      ),
-      findsOneWidget,
-    );
+    expect(textIn(SemanticsIds.walletTotalText, r'US$464,00'), findsOne);
 
     await _tap(tester, '${SemanticsIds.walletCurrencyItem}.idr');
-    expect(textIn(SemanticsIds.walletTotalText, 'Rp 5.600.000'), findsOne);
+    expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsOne);
   });
 
   testWidgets('the Wallet total shows progress while the conversion loads', (
@@ -279,7 +272,7 @@ void main() {
     repo.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(textIn(SemanticsIds.walletTotalText, r'US$344,62'), findsOne);
+    expect(textIn(SemanticsIds.walletTotalText, r'US$464,00'), findsOne);
   });
 
   testWidgets('FX_UNAVAILABLE leaves the Wallet total in the base currency', (

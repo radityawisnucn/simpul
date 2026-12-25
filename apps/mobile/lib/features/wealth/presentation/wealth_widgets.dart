@@ -367,12 +367,3 @@ class WealthSectionTitle extends StatelessWidget {
     );
   }
 }
-
-/// The tab bar floats over the page without reserving room (the shell hands
-/// pages no bottom padding), so lists end with this much space.
-class BarClearance extends StatelessWidget {
-  const BarClearance({super.key});
-
-  @override
-  Widget build(BuildContext context) => const SizedBox(height: 88);
-}

@@ -46,9 +46,9 @@ String _error(WidgetTester tester, String id) => tester
     .data!;
 
 void main() {
-  testWidgets('the tile on the Budgets list opens the form', (tester) async {
+  testWidgets('the empty Target tab opens the form', (tester) async {
     final (_, container) = await signedIn(tester);
-    container.read(routerProvider).go('/budgets');
+    container.read(routerProvider).go('/goals');
     await tester.pumpAndSettle();
 
     await tapId(tester, SemanticsIds.budgetsNewTargetButton);

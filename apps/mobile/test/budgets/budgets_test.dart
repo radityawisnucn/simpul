@@ -47,10 +47,11 @@ void main() {
 
     await tapId(tester, SemanticsIds.homeAllBudgetsButton);
     expect(
-      textIn(SemanticsIds.budgetsTotalText, 'Rp 3.150.000'),
+      textIn(SemanticsIds.budgetsTotalText, 'Rp 1.150.000'),
       findsOneWidget,
     );
-    expect(find.text('Dana Darurat'), findsOneWidget);
+    // Targets have their own tab.
+    expect(find.text('Dana Darurat'), findsNothing);
 
     await tapId(tester, '${SemanticsIds.budgetsItem}.Makan');
     expect(find.text('Rp 620.000'), findsWidgets);
@@ -85,8 +86,19 @@ void main() {
         FakeAuthRepository()..restored = fakeSession(),
         overrides: [moneyViewProvider.overrideWithValue(view)],
       );
-      await tapId(tester, SemanticsIds.homeAllBudgetsButton);
-      await tapId(tester, '${SemanticsIds.budgetsItem}.${goal.key}');
+      await tapId(
+        tester,
+        goal.target
+            ? SemanticsIds.navGoalsTab
+            : SemanticsIds.homeAllBudgetsButton,
+      );
+      // The first target is open already.
+      await tapId(
+        tester,
+        goal.target
+            ? SemanticsIds.targetDetailButton
+            : '${SemanticsIds.budgetsItem}.${goal.key}',
+      );
     }
 
     testWidgets('shows progress, date and what to set aside each period', (
