@@ -37,3 +37,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0030](0030-spaces-as-owned-users.md) | A Space is a users row owned by the login | D-98 |
 | [0031](0031-voice-entry-with-the-platform-recogniser.md) | Voice entry with the platform's recogniser | D-99 |
 | [0032](0032-streak-overview-and-one-question-setup.md) | Recording streak, Overview page, one-question setup | D-100 |
+| [0033](0033-amethyst-as-accent-and-swipe-to-transfer.md) | Amethyst as accent, swipe to transfer | D-102, D-103 |
