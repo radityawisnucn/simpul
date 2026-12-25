@@ -5,10 +5,12 @@ import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/bills/data/bills_repository.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
+import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_bills_repository.dart';
+import '../support/fake_money_repository.dart';
 
 final _timeout = DioException.connectionTimeout(
   timeout: const Duration(seconds: 1),
@@ -25,12 +27,17 @@ Bill _bill(String id, {DateTime? due, bool active = true}) => Bill(
   active: active,
 );
 
-ProviderContainer _container(FakeBillsRepository repo, {String? user = 'u1'}) {
+ProviderContainer _container(
+  FakeBillsRepository repo, {
+  String? user = 'u1',
+  FakeMoneyRepository? money,
+}) {
   final container = ProviderContainer(
     overrides: [
       authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
       serverUserProvider.overrideWithValue(user),
       billsApiRepositoryProvider.overrideWithValue(repo),
+      if (money != null) moneyRepositoryProvider.overrideWithValue(money),
     ],
   );
   addTearDown(container.dispose);
@@ -66,6 +73,24 @@ void main() {
     expect(state.bills.map((b) => b.id), contains('internet'));
     expect(state.paidInMonth(DateTime.now()), 270000);
     expect(repo.lists, 0);
+  });
+
+  test('a settled bill reads the money again', () async {
+    final money = FakeMoneyRepository();
+    final container = _container(
+      FakeBillsRepository(bills: [_bill('b1')]),
+      money: money,
+    );
+    container.listen(serverMoneyProvider('u1'), (_, _) {});
+    await container.read(serverMoneyProvider('u1').future);
+    await container.read(billsProvider.future);
+
+    await container
+        .read(billsProvider.notifier)
+        .settle(_bill('b1'), 100000, _on);
+    await container.read(serverMoneyProvider('u1').future);
+
+    expect(money.loads, 2);
   });
 
   test('settle replays the same key and instant after a failure', () async {

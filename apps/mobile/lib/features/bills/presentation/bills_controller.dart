@@ -180,6 +180,8 @@ class BillsController extends AsyncNotifier<BillsState> {
           idempotencyKey: attempt.key,
         );
         _attempts.remove(asked);
+        // A settle posts a journal: the balances on screen are old.
+        ref.invalidate(serverMoneyProvider);
       },
       (s, _) => s.copyWith(
         bills: [
