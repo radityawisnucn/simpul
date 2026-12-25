@@ -29,7 +29,7 @@ Future<void> _review(WidgetTester tester) =>
     tapId(tester, SemanticsIds.transferReviewButton);
 
 Future<void> _confirm(WidgetTester tester) =>
-    tapId(tester, SemanticsIds.transferConfirmButton);
+    swipeId(tester, SemanticsIds.transferConfirmButton);
 
 void main() {
   testWidgets('posts transferFx with both amounts and no Budget', (
@@ -86,8 +86,7 @@ void main() {
     expect(money.calls[1].at, money.calls[0].at);
     expect(money.calls[1].args, money.calls[0].args);
 
-    // Back to the form, a different amount received: another attempt.
-    await tapId(tester, SemanticsIds.addBackButton);
+    // The keypad again, a different amount received: another attempt.
     await tapId(tester, SemanticsIds.transferAmountInButton);
     await type(tester, '510');
     await _review(tester);

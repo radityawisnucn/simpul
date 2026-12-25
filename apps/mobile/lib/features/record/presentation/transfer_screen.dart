@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/row_card.dart';
+import '../../../core/design/notched_card.dart';
 import '../../../core/design/sheet.dart';
-import '../../../core/design/simpul_page.dart';
+import '../../../core/design/swipe_to_confirm.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../fx/domain/fx_math.dart';
@@ -22,7 +23,8 @@ import 'entry_parts.dart';
 import 'journal_attempt.dart';
 import 'keypad.dart';
 
-/// S37, S38 and S40: move money between Budgets or Wallets, review, confirm.
+/// S37, S38 and S40: move money between Budgets or Wallets. Both sides stay on
+/// screen: the keypad gives way to what the move does and a swipe that sends it.
 class TransferScreen extends ConsumerStatefulWidget {
   const TransferScreen({super.key, required this.onKind});
 
@@ -270,15 +272,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           : a.budgets.firstWhere((b) => b.key == p.budget).remainingMinor;
     }
 
-    Widget amountText() => Semantics(
-      identifier: SemanticsIds.addAmountText,
-      liveRegion: true,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(money(amount ?? 0), style: theme.textTheme.displaySmall),
-      ),
-    );
-
     /// The rate in use, the reference one, and what to do about them.
     List<Widget> rateLines({required bool editable}) => [
       if (implied != null)
@@ -329,55 +322,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         ),
     ];
 
-    /// A tappable amount: the keypad types into the one that is selected.
-    Widget amountLine(
-      String id,
-      String label,
-      int? minor,
-      String Function(int) format,
-      bool selected,
-      VoidCallback onTap,
-    ) => Semantics(
-      identifier: id,
-      button: true,
-      selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            spacing: 12,
-            children: [
-              Text(label, style: muted),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      format(minor ?? 0),
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
     // A new account makes what was typed for the old one meaningless.
     ValueChanged<Place> picked(Place was, void Function(Place) set) => (p) {
       if (p.walletId != was.walletId || p.pocket != was.pocket) {
@@ -388,101 +332,37 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
     };
     final activeKeys = fx && _typingIn ? _inKeys ?? '' : _keys;
 
-    if (_reviewing) {
-      final after = accountsOf(applyEntry(view, entry));
-      Widget side(String label, Account a, Place p) => SimpulCard(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              Text(label, style: muted),
-              Text(a.label, style: theme.textTheme.titleMedium),
-              if (a.budgeted) Text(cellName(a, p)),
-              Text(
-                l10n.transferAfter(
-                  formatMoney(cellOf(after, p), a.currency, l10n.localeName),
-                ),
-                style: theme.textTheme.titleLarge,
-              ),
-            ],
-          ),
-        ),
-      );
-      return SimpulPage(
-        compact: true,
-        title: l10n.transferReview,
-        backId: SemanticsIds.addBackButton,
-        onBack: () => setState(() => _reviewing = false),
-        actions: [
-          Semantics(
-            identifier: SemanticsIds.transferConfirmButton,
-            child: FilledButton(
-              onPressed: error != null || sending
-                  ? null
-                  : () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      final value = amount!;
-                      var saved = fx
-                          ? l10n.transferFxSaved(
-                              money(value),
-                              moneyIn(amountIn!),
-                            )
-                          : l10n.addSaved(l10n.addTransfer, money(value));
-                      if (server) {
-                        final outcome = await _post(
-                          view,
-                          from,
-                          to,
-                          value,
-                          fx ? amountIn : null,
-                        );
-                        if (outcome == null) return;
-                        // The server judges against the rate of the day.
-                        if (outcome.fxDeviation && !deviation) {
-                          saved = '$saved ${l10n.transferFxDeviation}';
-                        }
-                        if (outcome.overspent) {
-                          saved = l10n.addSavedOverspent(
-                            l10n.addTransfer,
-                            money(value),
-                            cellName(source, from),
-                          );
-                        }
-                      } else {
-                        ref.read(journalProvider.notifier).add(entry);
-                      }
-                      if (mounted) _close();
-                      messenger.showSnackBar(SnackBar(content: Text(saved)));
-                    },
-              child: saveLabel(l10n.transferConfirm),
-            ),
-          ),
-        ],
-        children: [
-          amountText(),
-          if (fx) ...[
-            Text(
-              l10n.transferFxReceiveAmount(moneyIn(amountIn!)),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            ...rateLines(editable: false),
-          ],
-          ?failureText((from, to, amount, fx ? amountIn : null)),
-          const SizedBox(height: 16),
-          side(l10n.transferFrom, source, from),
-          const SizedBox(height: 8),
-          side(l10n.transferTo, target, to),
-          const SizedBox(height: 16),
-          Text(
-            l10n.transferNotSpent,
-            textAlign: TextAlign.center,
-            style: muted,
-          ),
-        ],
-      );
+    Future<void> send() async {
+      final messenger = ScaffoldMessenger.of(context);
+      final value = amount!;
+      var saved = fx
+          ? l10n.transferFxSaved(money(value), moneyIn(amountIn!))
+          : l10n.addSaved(l10n.addTransfer, money(value));
+      if (server) {
+        final outcome = await _post(
+          view,
+          from,
+          to,
+          value,
+          fx ? amountIn : null,
+        );
+        if (outcome == null) return;
+        // The server judges against the rate of the day.
+        if (outcome.fxDeviation && !deviation) {
+          saved = '$saved ${l10n.transferFxDeviation}';
+        }
+        if (outcome.overspent) {
+          saved = l10n.addSavedOverspent(
+            l10n.addTransfer,
+            money(value),
+            cellName(source, from),
+          );
+        }
+      } else {
+        ref.read(journalProvider.notifier).add(entry);
+      }
+      if (mounted) _close();
+      messenger.showSnackBar(SnackBar(content: Text(saved)));
     }
 
     Widget pick(_Open which, String id, String label, [Widget? leading]) =>
@@ -494,35 +374,224 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           onTap: () => setState(() => _open = _open == which ? null : which),
         );
 
-    Widget side(
-      String label,
-      Account a,
-      Place p,
-      (_Open, String) account,
-      (_Open, String) budget,
-    ) => SimpulCard(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            Text(
-              '$label · ${formatMoney(cellOf(accounts, p), a.currency, l10n.localeName)}',
-              style: muted,
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                pick(account.$1, account.$2, a.label, accountSwatch(view, a)),
-                if (a.budgeted) pick(budget.$1, budget.$2, budgetName(a, p)),
-              ],
-            ),
-          ],
+    /// One side of the move, on its own card: where, how much, what is there.
+    Widget side({
+      required String label,
+      required IconData icon,
+      required Color fill,
+      required Color ink,
+      required double top,
+      required double bottom,
+      required Account account,
+      required Place place,
+      required (_Open, String) pickAccount,
+      required (_Open, String) pickBudget,
+      required int? minor,
+      required String amountId,
+      required bool typing,
+      required VoidCallback onAmount,
+    }) {
+      final soft = ink.withValues(alpha: 0.72);
+      String shown(int m) => formatMoney(m, account.currency, l10n.localeName);
+      return NotchedCard(
+        color: fill,
+        top: top,
+        bottom: bottom,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 22, 16, 26),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.bodyMedium!.copyWith(color: soft),
+                    ),
+                  ),
+                  ExcludeSemantics(child: Icon(icon, size: 20, color: soft)),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: CustomPaint(
+                  size: const Size.fromHeight(0),
+                  painter: DashedPainter(ink.withValues(alpha: 0.28), width: 1),
+                ),
+              ),
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: pick(
+                        pickAccount.$1,
+                        pickAccount.$2,
+                        account.label,
+                        accountSwatch(view, account),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '${l10n.transferBalance}\n${shown(cellOf(accounts, place))}',
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall!.copyWith(color: soft),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                spacing: 12,
+                children: [
+                  if (account.budgeted)
+                    Expanded(
+                      flex: 4,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: pick(
+                          pickBudget.$1,
+                          pickBudget.$2,
+                          budgetName(account, place),
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    flex: 5,
+                    child: Semantics(
+                      container: true,
+                      identifier: amountId,
+                      button: true,
+                      selected: typing,
+                      liveRegion: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: onAmount,
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          alignment: Alignment.centerRight,
+                          // The amount the keypad types into.
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: typing ? ink : Colors.transparent,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              shown(minor ?? 0),
+                              style: theme.textTheme.headlineMedium!.copyWith(
+                                color: ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
+      );
+    }
+
+    void type({required bool received}) => setState(() {
+      _typingIn = received;
+      _reviewing = false;
+      _open = null;
+    });
+
+    /// What was the target becomes the source, with the amount it got.
+    void swap() => setState(() {
+      if (fx) {
+        _keys = amountIn == null || amountIn == 0
+            ? ''
+            : target.currency == 'USD'
+            ? plainMoney(amountIn, target.currency)
+            : '$amountIn';
+      }
+      _inKeys = null;
+      _typingIn = false;
+      _open = null;
+      _from = to;
+      _to = from;
+    });
+
+    Widget line(String label, String value, {bool strong = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: strong ? theme.textTheme.titleMedium : muted,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: strong
+                  ? theme.textTheme.titleMedium
+                  : theme.textTheme.bodyLarge,
+            ),
+          ),
+        ],
       ),
     );
+
+    /// In place of the keypad: what the move does, then the swipe.
+    Widget summary() {
+      // A side changed since can make the move impossible: no figures then.
+      final after = error == null
+          ? accountsOf(applyEntry(view, entry))
+          : accounts;
+      String left(Account a, Place p) => l10n.transferAfter(
+        formatMoney(cellOf(after, p), a.currency, l10n.localeName),
+      );
+      return Column(
+        key: const ValueKey('summary'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          line(
+            source.budgeted
+                ? '${source.label} · ${budgetName(source, from)}'
+                : source.label,
+            left(source, from),
+          ),
+          line(
+            target.budgeted
+                ? '${target.label} · ${budgetName(target, to)}'
+                : target.label,
+            left(target, to),
+          ),
+          if (fx && amountIn != null)
+            line(l10n.transferFxReceive, moneyIn(amountIn)),
+          const Divider(height: 17),
+          line(l10n.transferTotal, money(amount ?? 0), strong: true),
+          Text(l10n.transferNotSpent, style: muted),
+          ?failureText((from, to, amount, fx ? amountIn : null)),
+          const SizedBox(height: 16),
+          SwipeToConfirm(
+            id: SemanticsIds.transferConfirmButton,
+            label: sending ? l10n.reviewSaving : l10n.transferSwipe,
+            busy: sending,
+            onConfirm: amount == null || error != null ? null : send,
+          ),
+        ],
+      );
+    }
 
     // Each side: its place, how to set it, and the title of its choices.
     final isFrom = _open == _Open.fromAccount || _open == _Open.fromBudget;
@@ -544,7 +613,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           kind: EntryKind.transfer,
           onKind: sending ? null : widget.onKind,
         ),
-        confirmId: SemanticsIds.transferReviewButton,
+        confirmId: _reviewing ? null : SemanticsIds.transferReviewButton,
         confirmLabel: l10n.transferReview,
         onConfirm: amount == null || error != null
             ? null
@@ -554,45 +623,82 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               }),
       ),
       children: [
-        side(
-          l10n.transferFrom,
-          source,
-          from,
-          (_Open.fromAccount, SemanticsIds.transferFromAccountButton),
-          (_Open.fromBudget, SemanticsIds.transferFromBudgetButton),
-        ),
-        const SizedBox(height: 8),
-        side(
-          l10n.transferTo,
-          target,
-          to,
-          (_Open.toAccount, SemanticsIds.transferToAccountButton),
-          (_Open.toBudget, SemanticsIds.transferToBudgetButton),
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                side(
+                  label: l10n.transferFrom,
+                  icon: Icons.file_upload_outlined,
+                  fill: Palet.amethyst100,
+                  ink: Palet.tinta,
+                  top: 10,
+                  bottom: 0,
+                  account: source,
+                  place: from,
+                  pickAccount: (
+                    _Open.fromAccount,
+                    SemanticsIds.transferFromAccountButton,
+                  ),
+                  pickBudget: (
+                    _Open.fromBudget,
+                    SemanticsIds.transferFromBudgetButton,
+                  ),
+                  minor: amount,
+                  amountId: fx
+                      ? SemanticsIds.transferAmountOutButton
+                      : SemanticsIds.addAmountText,
+                  typing: !_reviewing && !(fx && _typingIn),
+                  onAmount: () => type(received: false),
+                ),
+                side(
+                  label: l10n.transferTo,
+                  icon: Icons.file_download_outlined,
+                  fill: Palet.amethyst900,
+                  ink: Palet.putih,
+                  top: 0,
+                  bottom: 10,
+                  account: target,
+                  place: to,
+                  pickAccount: (
+                    _Open.toAccount,
+                    SemanticsIds.transferToAccountButton,
+                  ),
+                  pickBudget: (
+                    _Open.toBudget,
+                    SemanticsIds.transferToBudgetButton,
+                  ),
+                  minor: fx ? amountIn : amount,
+                  amountId: SemanticsIds.transferAmountInButton,
+                  typing: !_reviewing && fx && _typingIn,
+                  onAmount: () => type(received: fx),
+                ),
+              ],
+            ),
+            Semantics(
+              container: true,
+              identifier: SemanticsIds.transferSwapButton,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  backgroundColor: theme.colorScheme.surface,
+                  foregroundColor: theme.colorScheme.onSurface,
+                  minimumSize: const Size(120, 44),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: sending ? null : swap,
+                icon: const Icon(Icons.swap_vert, size: 20),
+                label: Text(l10n.transferSwap),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
-        if (fx) ...[
-          amountLine(
-            SemanticsIds.transferAmountOutButton,
-            l10n.transferFxSend,
-            amount,
-            money,
-            !_typingIn,
-            () => setState(() => _typingIn = false),
-          ),
-          const SizedBox(height: 8),
-          amountLine(
-            SemanticsIds.transferAmountInButton,
-            l10n.transferFxReceive,
-            amountIn,
-            moneyIn,
-            _typingIn,
-            () => setState(() => _typingIn = true),
-          ),
-        ] else
-          amountText(),
-        if (RegExp('[+−×÷]').hasMatch(activeKeys))
+        if (!_reviewing && RegExp('[+−×÷]').hasMatch(activeKeys))
           Text(activeKeys, textAlign: TextAlign.center),
-        if (fx) ...rateLines(editable: true),
+        if (fx) ...rateLines(editable: !_reviewing),
         if (warning != null)
           Semantics(
             identifier: SemanticsIds.addWarningText,
@@ -626,6 +732,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               onPick: (b) => choose(placeOf(sideAccount, b.budget)),
               onClose: close,
             ),
+            null when _reviewing => summary(),
             null => Keypad(
               onKey: (k) => setState(() {
                 if (fx && _typingIn) {

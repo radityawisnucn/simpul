@@ -21,6 +21,17 @@ Future<void> type(WidgetTester tester, String keys) async {
   }
 }
 
+/// Drags the knob of the swipe tagged [id] to its end.
+Future<void> swipeId(WidgetTester tester, String id) async {
+  await tester.ensureVisible(byId(id));
+  await tester.pumpAndSettle();
+  await tester.dragFrom(
+    tester.getTopLeft(byId(id)) + const Offset(30, 30),
+    const Offset(600, 0),
+  );
+  await tester.pumpAndSettle();
+}
+
 /// Whether the choice tagged [id] is marked as the selected one.
 bool isSelected(WidgetTester tester, String id) =>
     tester

@@ -36,7 +36,7 @@ void main() {
     expect(container.read(journalProvider), isEmpty);
     expect(find.text('Rp 310.000 sesudah'), findsOneWidget);
     expect(find.text('Rp 2.140.000 sesudah'), findsOneWidget);
-    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
 
     final view = container.read(moneyViewProvider);
     expect(view.totalMinor, 9662500);
@@ -62,11 +62,74 @@ void main() {
     await tapId(tester, SemanticsIds.transferToBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.Makan');
     await tapId(tester, SemanticsIds.transferReviewButton);
-    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
 
     final pocket = container.read(moneyViewProvider).wallets[0].pockets.first;
     expect(pocket.freeFundsMinor, 360000);
     expect(pocket.balanceMinor, 1250000);
     expect(pocket.budgets.first.remainingMinor, 670000);
+  });
+
+  testWidgets('half a swipe or a tap sends nothing', (tester) async {
+    final container = await _transfer(tester);
+    await type(tester, '100 000');
+    await tapId(tester, SemanticsIds.transferReviewButton);
+    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await tester.dragFrom(
+      tester.getTopLeft(byId(SemanticsIds.transferConfirmButton)) +
+          const Offset(30, 30),
+      const Offset(150, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(container.read(journalProvider), isEmpty);
+    expect(byId(SemanticsIds.transferConfirmButton), findsOneWidget);
+  });
+
+  testWidgets('a screen reader confirms without the drag', (tester) async {
+    final container = await _transfer(tester);
+    await type(tester, '100 000');
+    await tapId(tester, SemanticsIds.transferReviewButton);
+    tester.semantics.tap(find.semantics.byLabel('Geser untuk transfer'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(journalProvider), hasLength(1));
+  });
+
+  testWidgets('swap turns the move around', (tester) async {
+    final container = await _transfer(tester);
+    await tapId(tester, SemanticsIds.transferToAccountButton);
+    await tapId(tester, '${SemanticsIds.addAccountOption}.s2');
+    await type(tester, '100 000');
+    await tapId(tester, SemanticsIds.transferSwapButton);
+    await tapId(tester, SemanticsIds.transferReviewButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
+
+    final view = container.read(moneyViewProvider);
+    expect(view.wallets[1].balanceMinor, 2250000);
+  });
+
+  testWidgets('tapping the amount brings the keypad back', (tester) async {
+    await _transfer(tester);
+    await type(tester, '100 000');
+    await tapId(tester, SemanticsIds.transferReviewButton);
+    expect(byId('${SemanticsIds.addKeyItem}.1'), findsNothing);
+    await tapId(tester, SemanticsIds.addAmountText);
+
+    expect(byId('${SemanticsIds.addKeyItem}.1'), findsOneWidget);
+    expect(byId(SemanticsIds.transferConfirmButton), findsNothing);
+  });
+
+  testWidgets('fits a small phone with large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _transfer(tester);
+    await type(tester, '100 000');
+    await tapId(tester, SemanticsIds.transferReviewButton);
+
+    expect(tester.takeException(), isNull);
   });
 }

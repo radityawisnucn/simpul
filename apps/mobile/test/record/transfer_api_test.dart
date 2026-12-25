@@ -20,7 +20,7 @@ void main() {
     await type(tester, '100 000');
     await tapId(tester, SemanticsIds.transferReviewButton);
     expect(money.calls, isEmpty);
-    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
 
     expect(money.calls.single.method, 'transferAccounts');
     // Dana Bebas on the target is named, so the server does not pick (BR-14).
@@ -42,7 +42,7 @@ void main() {
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
     await type(tester, '10 000');
     await tapId(tester, SemanticsIds.transferReviewButton);
-    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
 
     expect(money.calls.single.args['fromBudgetId'], 'e1');
     expect(money.calls.single.args['toBudgetId'], 'e1');
@@ -57,7 +57,7 @@ void main() {
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
     await type(tester, '20 000');
     await tapId(tester, SemanticsIds.transferReviewButton);
-    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
 
     expect(money.calls.single.method, 'transferBudgets');
     expect(money.calls.single.args, {
@@ -76,7 +76,7 @@ void main() {
     await tapId(tester, '${SemanticsIds.addAccountOption}.t1');
     await type(tester, '1 000');
     await tapId(tester, SemanticsIds.transferReviewButton);
-    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
 
     expect(money.calls.single.args['toAccountId'], 't1');
     expect(money.calls.single.args['toBudgetId'], isNull);
@@ -94,12 +94,15 @@ void main() {
       ('CURRENCY_MISMATCH', 'Beda mata uang belum bisa dipindahkan.'),
     ]) {
       money.journalError = problemError(400, code);
-      await tapId(tester, SemanticsIds.transferConfirmButton);
+      await swipeId(tester, SemanticsIds.transferConfirmButton);
       expect(errorText(tester), text, reason: code);
     }
     expect(money.calls, hasLength(2));
     expect(money.calls[1].key, money.calls[0].key);
-    expect(canPress(tester, SemanticsIds.transferConfirmButton), isTrue);
+    // The knob is back at the start, ready for another try.
+    money.journalError = null;
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
+    expect(money.calls, hasLength(3));
   });
 
   testWidgets('sample mode posts nothing to the API', (tester) async {
@@ -110,7 +113,7 @@ void main() {
     await _open(tester);
     await type(tester, '1 000');
     await tapId(tester, SemanticsIds.transferReviewButton);
-    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
 
     expect(money.calls, isEmpty);
     expect(container.read(journalProvider), hasLength(1));

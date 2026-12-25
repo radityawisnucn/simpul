@@ -121,10 +121,10 @@ void main() {
     await type(tester, '325 000');
     await tapId(tester, SemanticsIds.transferReviewButton);
 
-    expect(find.text('Kamu terima US\$20,00'), findsOneWidget);
+    expect(find.text('US\$20,00'), findsNWidgets(2));
     expect(find.text('US\$270,00 sesudah'), findsOneWidget);
     expect(container.read(journalProvider), isEmpty);
-    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
 
     final view = container.read(moneyViewProvider);
     expect(view.wallets.last.balanceMinor, 27000);
