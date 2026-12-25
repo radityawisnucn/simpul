@@ -39,3 +39,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0032](0032-streak-overview-and-one-question-setup.md) | Recording streak, Overview page, one-question setup | D-100 |
 | [0033](0033-amethyst-as-accent-and-swipe-to-transfer.md) | Amethyst as accent, swipe to transfer | D-102, D-103 |
 | [0034](0034-setup-before-an-account-and-a-lighter-web-start.md) | Setup before an account, lighter web start | D-104 to D-106 |
+| [0035](0035-metal-cards-and-a-voice-sheet-that-shows-the-words.md) | Metal cards, a voice sheet that shows the words | D-107 |
