@@ -28,6 +28,7 @@ type Account struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	CardDesign      *string
 }
 
 type AccountEnvelopeBalance struct {

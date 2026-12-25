@@ -2276,6 +2276,7 @@ components:
         - isBudgeted
         - balance
         - color
+        - cardDesign
         - sortOrder
         - isArchived
         - version
@@ -2305,6 +2306,11 @@ components:
           $ref: "#/components/schemas/Money"
         color:
           type: string
+        cardDesign:
+          type: string
+          nullable: true
+          maxLength: 60
+          description: Name of the card art the user picked for a Wallet; null shows the default of its institution. Always null on a Pocket.
         sortOrder:
           type: integer
           format: int32
@@ -2616,6 +2622,10 @@ components:
           type: string
         institutionName:
           type: string
+        cardDesign:
+          type: string
+          maxLength: 60
+          description: Lowercase words joined by hyphens; an empty string goes back to the default. 400 NOT_ALLOWED on a Pocket.
         sortOrder:
           type: integer
           format: int32

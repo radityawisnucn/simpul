@@ -30,6 +30,7 @@ UPDATE accounts SET
   color = COALESCE(sqlc.narg('color'), color),
   sort_order = COALESCE(sqlc.narg('sort_order'), sort_order),
   is_budgeted = COALESCE(sqlc.narg('is_budgeted'), is_budgeted),
+  card_design = CASE WHEN @set_card_design::boolean THEN sqlc.narg('card_design') ELSE card_design END,
   institution_code = CASE WHEN @set_institution::boolean THEN sqlc.narg('institution_code') ELSE institution_code END,
   institution_name = CASE WHEN @set_institution::boolean THEN @institution_name::text ELSE institution_name END,
   version = version + 1,

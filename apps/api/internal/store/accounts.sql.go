@@ -59,7 +59,7 @@ func (q *Queries) CountActiveAccounts(ctx context.Context, userID uuid.UUID) (in
 }
 
 const getAccount = `-- name: GetAccount :one
-SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at FROM accounts WHERE user_id = $1 AND id = $2
+SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design FROM accounts WHERE user_id = $1 AND id = $2
 `
 
 type GetAccountParams struct {
@@ -87,6 +87,7 @@ func (q *Queries) GetAccount(ctx context.Context, arg GetAccountParams) (Account
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CardDesign,
 	)
 	return i, err
 }
@@ -94,7 +95,7 @@ func (q *Queries) GetAccount(ctx context.Context, arg GetAccountParams) (Account
 const insertAccount = `-- name: InsertAccount :one
 INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at
+RETURNING id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design
 `
 
 type InsertAccountParams struct {
@@ -139,12 +140,13 @@ func (q *Queries) InsertAccount(ctx context.Context, arg InsertAccountParams) (A
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CardDesign,
 	)
 	return i, err
 }
 
 const listAccountTree = `-- name: ListAccountTree :many
-SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at FROM accounts
+SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design FROM accounts
 WHERE user_id = $1 AND (id = $2 OR parent_account_id = $2)
 ORDER BY sort_order, created_at, id
 `
@@ -180,6 +182,7 @@ func (q *Queries) ListAccountTree(ctx context.Context, arg ListAccountTreeParams
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CardDesign,
 		); err != nil {
 			return nil, err
 		}
@@ -192,7 +195,7 @@ func (q *Queries) ListAccountTree(ctx context.Context, arg ListAccountTreeParams
 }
 
 const listAccounts = `-- name: ListAccounts :many
-SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at FROM accounts
+SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design FROM accounts
 WHERE user_id = $1 AND ($2::boolean OR NOT is_archived)
 ORDER BY sort_order, created_at, id
 `
@@ -228,6 +231,7 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]A
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CardDesign,
 		); err != nil {
 			return nil, err
 		}
@@ -240,7 +244,7 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]A
 }
 
 const lockAccountTree = `-- name: LockAccountTree :many
-SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at FROM accounts
+SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design FROM accounts
 WHERE user_id = $1 AND (id = $2 OR parent_account_id = $2)
 ORDER BY id
 FOR UPDATE
@@ -278,6 +282,7 @@ func (q *Queries) LockAccountTree(ctx context.Context, arg LockAccountTreeParams
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CardDesign,
 		); err != nil {
 			return nil, err
 		}
@@ -320,12 +325,13 @@ UPDATE accounts SET
   color = COALESCE($2, color),
   sort_order = COALESCE($3, sort_order),
   is_budgeted = COALESCE($4, is_budgeted),
-  institution_code = CASE WHEN $5::boolean THEN $6 ELSE institution_code END,
-  institution_name = CASE WHEN $5::boolean THEN $7::text ELSE institution_name END,
+  card_design = CASE WHEN $5::boolean THEN $6 ELSE card_design END,
+  institution_code = CASE WHEN $7::boolean THEN $8 ELSE institution_code END,
+  institution_name = CASE WHEN $7::boolean THEN $9::text ELSE institution_name END,
   version = version + 1,
   updated_at = now()
-WHERE id = $8 AND user_id = $9 AND version = $10
-RETURNING id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at
+WHERE id = $10 AND user_id = $11 AND version = $12
+RETURNING id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design
 `
 
 type UpdateAccountParams struct {
@@ -333,6 +339,8 @@ type UpdateAccountParams struct {
 	Color           *string
 	SortOrder       *int32
 	IsBudgeted      *bool
+	SetCardDesign   bool
+	CardDesign      *string
 	SetInstitution  bool
 	InstitutionCode *string
 	InstitutionName string
@@ -348,6 +356,8 @@ func (q *Queries) UpdateAccount(ctx context.Context, arg UpdateAccountParams) (A
 		arg.Color,
 		arg.SortOrder,
 		arg.IsBudgeted,
+		arg.SetCardDesign,
+		arg.CardDesign,
 		arg.SetInstitution,
 		arg.InstitutionCode,
 		arg.InstitutionName,
@@ -373,6 +383,7 @@ func (q *Queries) UpdateAccount(ctx context.Context, arg UpdateAccountParams) (A
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CardDesign,
 	)
 	return i, err
 }

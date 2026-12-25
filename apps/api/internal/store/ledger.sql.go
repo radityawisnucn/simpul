@@ -620,7 +620,7 @@ func (q *Queries) ListPostingsByJournals(ctx context.Context, arg ListPostingsBy
 
 const lockAccountsByID = `-- name: LockAccountsByID :many
 
-SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at FROM accounts
+SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design FROM accounts
 WHERE user_id = $1 AND id = ANY($2::uuid[])
 ORDER BY id
 FOR UPDATE
@@ -659,6 +659,7 @@ func (q *Queries) LockAccountsByID(ctx context.Context, arg LockAccountsByIDPara
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CardDesign,
 		); err != nil {
 			return nil, err
 		}

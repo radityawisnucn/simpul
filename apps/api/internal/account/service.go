@@ -28,7 +28,10 @@ const (
 	maxNameLen            = 40
 	maxInstitutionNameLen = 60
 	maxInstitutionCodeLen = 40
+	maxCardDesignLen      = 60
 )
+
+var cardDesignRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 var colorRe = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
@@ -47,6 +50,7 @@ type Account struct {
 	IsBudgeted      bool
 	Balance         Money
 	Color           string
+	CardDesign      *string // nil shows the institution's default art (ADR-0029)
 	SortOrder       int32
 	IsArchived      bool
 	Version         int64
@@ -97,7 +101,7 @@ func toAccount(row store.Account) Account {
 		InstitutionCode: row.InstitutionCode, InstitutionName: row.InstitutionName,
 		Currency: row.Currency, IsBudgeted: row.IsBudgeted,
 		Balance: Money{AmountMinor: row.BalanceMinor, Currency: row.Currency},
-		Color:   row.Color, SortOrder: row.SortOrder, IsArchived: row.IsArchived,
+		Color:   row.Color, CardDesign: row.CardDesign, SortOrder: row.SortOrder, IsArchived: row.IsArchived,
 		Version: row.Version, CreatedAt: row.CreatedAt,
 	}
 }
