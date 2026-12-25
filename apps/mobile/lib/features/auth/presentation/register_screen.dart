@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/bullet_line.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
+import '../../../core/design/simpul_theme.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/google_auth.dart';
@@ -82,13 +84,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     return SimpulPage(
       title: l10n.registerTitle,
-      subtitle: l10n.registerSubtitle,
       backId: SemanticsIds.registerBackButton,
-      onBack: () => context.go('/welcome'),
+      backIcon: Icons.close,
+      onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
       actions: [
         Semantics(
           identifier: SemanticsIds.registerSubmitButton,
           child: FilledButton(
+            style: introTheme(Theme.of(context)).filledButtonTheme.style,
             onPressed: state.isLoading ? null : () => _submit(l10n),
             child: Text(l10n.register),
           ),
@@ -97,12 +100,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         Semantics(
           identifier: SemanticsIds.registerToLoginButton,
           child: TextButton(
-            onPressed: () => context.go('/login'),
+            onPressed: () => context.pushReplacement('/login'),
             child: Text(l10n.registerToLogin),
           ),
         ),
       ],
       children: [
+        for (final line in [
+          l10n.registerKept,
+          l10n.registerDevices,
+          l10n.registerNoBank,
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: BulletLine(line),
+          ),
+        const SizedBox(height: 8),
         AutofillGroup(
           child: Column(
             spacing: 10,

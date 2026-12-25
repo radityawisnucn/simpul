@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
+import '../../../core/design/simpul_theme.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/google_auth.dart';
@@ -81,11 +82,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       title: l10n.login,
       subtitle: l10n.loginSubtitle,
       backId: SemanticsIds.loginBackButton,
-      onBack: () => context.go('/welcome'),
+      backIcon: Icons.close,
+      onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
       actions: [
         Semantics(
           identifier: SemanticsIds.loginSubmitButton,
           child: FilledButton(
+            style: introTheme(Theme.of(context)).filledButtonTheme.style,
             onPressed: state.isLoading ? null : () => _submit(l10n),
             child: Text(l10n.login),
           ),
@@ -94,7 +97,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Semantics(
           identifier: SemanticsIds.loginToRegisterButton,
           child: TextButton(
-            onPressed: () => context.go('/register'),
+            onPressed: () => context.pushReplacement('/register'),
             child: Text(l10n.loginToRegister),
           ),
         ),

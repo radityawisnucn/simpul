@@ -147,9 +147,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(
+        // Over Welcome, like the demo's notice (ADR-0032).
         path: '/login',
-        builder: (context, state) => LoginScreen(
-          passwordReset: state.uri.queryParameters['reset'] == 'done',
+        pageBuilder: (context, state) => _sheet(
+          state,
+          LoginScreen(
+            passwordReset: state.uri.queryParameters['reset'] == 'done',
+          ),
+          under: '/welcome',
         ),
       ),
       GoRoute(
@@ -158,7 +163,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/register',
-        builder: (context, state) => const RegisterScreen(),
+        pageBuilder: (context, state) =>
+            _sheet(state, const RegisterScreen(), under: '/welcome'),
       ),
       GoRoute(
         path: '/setup/start',

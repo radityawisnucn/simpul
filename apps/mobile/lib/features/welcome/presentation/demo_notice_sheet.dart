@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/bullet_line.dart';
+import '../../../core/design/simpul_theme.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
@@ -12,6 +14,7 @@ Future<bool> showDemoNoticeSheet(BuildContext context) async {
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
+    backgroundColor: theme.scaffoldBackgroundColor,
     builder: (context) => SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
@@ -31,17 +34,11 @@ Future<bool> showDemoNoticeSheet(BuildContext context) async {
               l10n.demoSheetDeleted,
               l10n.demoSheetPermanent,
             ])
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [
-                  const Icon(Icons.circle, size: 6),
-                  Expanded(child: Text(line, style: theme.textTheme.bodyLarge)),
-                ],
-              ),
+              BulletLine(line),
             Semantics(
               identifier: SemanticsIds.welcomeDemoContinueButton,
               child: FilledButton(
+                style: introTheme(theme).filledButtonTheme.style,
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(l10n.demoSheetStart),
               ),
