@@ -9,6 +9,13 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
+  String get pickCardTitle => 'Pilih kartu aktif';
+
+  @override
+  String get pickCardHint =>
+      'Pilih satu wallet, atau lihat total aset dari semua wallet.';
+
+  @override
   String get appTitle => 'Simpul';
 
   @override
@@ -579,13 +586,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get switchCard => 'Ganti';
 
   @override
-  String get pickCardTitle => 'Pilih kartu aktif';
-
-  @override
-  String get pickCardHint =>
-      'Pilih satu wallet, atau lihat total aset dari semua wallet.';
-
-  @override
   String combinedWallets(int count) {
     return 'Gabungan $count wallet';
   }
@@ -1066,7 +1066,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Transaksi ini sudah dibatalkan atau tidak bisa dibatalkan.';
 
   @override
-  String get walletFormInstitution => 'Bank atau jenis Wallet';
+  String get walletFormInstitution => 'Bank atau dompet';
 
   @override
   String get walletRename => 'Ubah nama';
@@ -2216,7 +2216,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get targetWallet => 'Simpan di';
 
   @override
-  String get targetFirst => 'Sisihkan sekarang';
+  String get targetFirst => 'Jumlah';
 
   @override
   String get targetSave => 'Simpan target';
@@ -2687,4 +2687,37 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get overviewSpendingNone => 'Belum ada pengeluaran bulan ini.';
+
+  @override
+  String get walletFormPick => 'Pilih';
+
+  @override
+  String get currencyIdr => 'Rupiah (Rp)';
+
+  @override
+  String get currencyUsd => 'Dolar AS (US\$)';
+
+  @override
+  String get goalsView => 'Tampilan target';
+
+  @override
+  String get goalsViewStack => 'Tumpuk';
+
+  @override
+  String get goalsViewRing => 'Ring';
+
+  @override
+  String get goalsViewWheel => 'Roda';
+
+  @override
+  String get goalsPick => 'Pilih target atau buat yang baru.';
+
+  @override
+  String get goalEdit => 'Ubah';
+
+  @override
+  String get targetSetAside => 'Sisihkan sekarang (opsional)';
+
+  @override
+  String get targetDateSave => 'Pakai tanggal ini';
 }

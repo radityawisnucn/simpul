@@ -104,6 +104,17 @@ abstract final class SemanticsIds {
   // Items end in .<wallet id>.
   static const walletNetButton = 'wallet.net.button';
   // Items end in .<asset class>.
+  static const walletFormInstitutionButton = 'walletForm.institution.button';
+  static const walletFormCurrencyButton = 'walletForm.currency.button';
+  static const walletFormCurrencyItem = 'walletForm.currency.item';
+  static const goalsViewButton = 'goals.view.button';
+  static const goalsViewItem = 'goals.view.item';
+  static const goalsWheel = 'goals.wheel.list';
+  static const goalsRing = 'goals.ring.list';
+  static const budgetEditButton = 'budgetDetail.edit.button';
+  static const targetAccountButton = 'target.account.button';
+  static const targetDateSaveButton = 'target.dateSave.button';
+  static const targetDateCloseButton = 'target.dateClose.button';
   static const walletClassItem = 'wallet.assetClass.item';
   static const walletDesignButton = 'walletDetail.design.button';
   static const cardEditCloseButton = 'cardEdit.close.button';

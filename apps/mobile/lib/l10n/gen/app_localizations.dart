@@ -98,6 +98,18 @@ abstract class AppLocalizations {
     Locale('id'),
   ];
 
+  /// No description provided for @pickCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the active card'**
+  String get pickCardTitle;
+
+  /// No description provided for @pickCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one wallet, or see the total assets of all wallets.'**
+  String get pickCardHint;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
@@ -1118,18 +1130,6 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get switchCard;
 
-  /// No description provided for @pickCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the active card'**
-  String get pickCardTitle;
-
-  /// No description provided for @pickCardHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick one wallet, or see the total assets of all wallets.'**
-  String get pickCardHint;
-
   /// No description provided for @combinedWallets.
   ///
   /// In en, this message translates to:
@@ -1961,7 +1961,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletFormInstitution.
   ///
   /// In en, this message translates to:
-  /// **'Bank or kind of Wallet'**
+  /// **'Bank or e-wallet'**
   String get walletFormInstitution;
 
   /// No description provided for @walletRename.
@@ -3965,7 +3965,7 @@ abstract class AppLocalizations {
   /// No description provided for @targetFirst.
   ///
   /// In en, this message translates to:
-  /// **'Set aside now'**
+  /// **'Amount'**
   String get targetFirst;
 
   /// No description provided for @targetSave.
@@ -4765,6 +4765,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No spending this month yet.'**
   String get overviewSpendingNone;
+
+  /// No description provided for @walletFormPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get walletFormPick;
+
+  /// No description provided for @currencyIdr.
+  ///
+  /// In en, this message translates to:
+  /// **'Rupiah (Rp)'**
+  String get currencyIdr;
+
+  /// No description provided for @currencyUsd.
+  ///
+  /// In en, this message translates to:
+  /// **'US dollar (\$)'**
+  String get currencyUsd;
+
+  /// No description provided for @goalsView.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals view'**
+  String get goalsView;
+
+  /// No description provided for @goalsViewStack.
+  ///
+  /// In en, this message translates to:
+  /// **'Stack'**
+  String get goalsViewStack;
+
+  /// No description provided for @goalsViewRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get goalsViewRing;
+
+  /// No description provided for @goalsViewWheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel'**
+  String get goalsViewWheel;
+
+  /// No description provided for @goalsPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a goal or make a new one.'**
+  String get goalsPick;
+
+  /// No description provided for @goalEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get goalEdit;
+
+  /// No description provided for @targetSetAside.
+  ///
+  /// In en, this message translates to:
+  /// **'Set aside now (optional)'**
+  String get targetSetAside;
+
+  /// No description provided for @targetDateSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this date'**
+  String get targetDateSave;
 }
 
 class _AppLocalizationsDelegate

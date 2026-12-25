@@ -9,6 +9,13 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get pickCardTitle => 'Choose the active card';
+
+  @override
+  String get pickCardHint =>
+      'Pick one wallet, or see the total assets of all wallets.';
+
+  @override
   String get appTitle => 'Simpul';
 
   @override
@@ -615,13 +622,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get switchCard => 'Change';
 
   @override
-  String get pickCardTitle => 'Choose the active card';
-
-  @override
-  String get pickCardHint =>
-      'Pick one wallet, or see the total assets of all wallets.';
-
-  @override
   String combinedWallets(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1110,7 +1110,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This transaction is already voided or cannot be voided.';
 
   @override
-  String get walletFormInstitution => 'Bank or kind of Wallet';
+  String get walletFormInstitution => 'Bank or e-wallet';
 
   @override
   String get walletRename => 'Rename';
@@ -2283,7 +2283,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetWallet => 'Keep it in';
 
   @override
-  String get targetFirst => 'Set aside now';
+  String get targetFirst => 'Amount';
 
   @override
   String get targetSave => 'Save target';
@@ -2767,4 +2767,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get overviewSpendingNone => 'No spending this month yet.';
+
+  @override
+  String get walletFormPick => 'Choose';
+
+  @override
+  String get currencyIdr => 'Rupiah (Rp)';
+
+  @override
+  String get currencyUsd => 'US dollar (\$)';
+
+  @override
+  String get goalsView => 'Goals view';
+
+  @override
+  String get goalsViewStack => 'Stack';
+
+  @override
+  String get goalsViewRing => 'Ring';
+
+  @override
+  String get goalsViewWheel => 'Wheel';
+
+  @override
+  String get goalsPick => 'Pick a goal or make a new one.';
+
+  @override
+  String get goalEdit => 'Edit';
+
+  @override
+  String get targetSetAside => 'Set aside now (optional)';
+
+  @override
+  String get targetDateSave => 'Use this date';
 }
