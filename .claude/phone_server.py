@@ -4,8 +4,11 @@ One address answers both http:// and https://, since a browser may insist on
 either, and passes /api/ on to the API on this Mac, so there is one origin and
 one certificate to accept. Usage: phone_server.py PORT BUILD_DIR API_PORT
 """
+import functools
+import gzip
 import http.client
 import http.server
+import io
 import pathlib
 import socket
 import ssl
@@ -44,6 +47,11 @@ def tls():
     return ctx
 
 
+@functools.lru_cache(maxsize=16)
+def zipped(path, mtime):
+    return gzip.compress(pathlib.Path(path).read_bytes(), 6)
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 30
@@ -74,6 +82,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         self.api() if self.path.startswith("/api/") else super().do_GET()
+
+    def send_head(self):
+        """Compressed like the real host: the app is 12 MB plain, a third of it zipped."""
+        path = self.translate_path(self.path)
+        if not path.endswith((".js", ".wasm", ".ttf", ".otf")) or not pathlib.Path(path).is_file() \
+                or "gzip" not in self.headers.get("Accept-Encoding", ""):
+            return super().send_head()
+        mtime = pathlib.Path(path).stat().st_mtime
+        tag = f'"{mtime}"'
+        fresh = self.headers.get("If-None-Match") == tag
+        body = b"" if fresh else zipped(path, mtime)
+        self.send_response(304 if fresh else 200)
+        self.send_header("ETag", tag)
+        if not fresh:
+            self.send_header("Content-Type", self.guess_type(path))
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        return io.BytesIO(body)
 
     def end_headers(self):
         if not self.path.startswith("/api/"):
