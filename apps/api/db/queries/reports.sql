@@ -69,9 +69,9 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::tex
 GROUP BY 1;
 
 -- BR-50: the local days the user entered something, oldest first. created_at, not occurred_at: a backdated entry counts
--- on the day it was made.
+-- on the day it was made. An edit is not a new entry (amends_id).
 -- name: ListRecordedDays :many
 SELECT DISTINCT (created_at AT TIME ZONE sqlc.arg('timezone')::text)::date AS day
 FROM journal_entries
-WHERE user_id = sqlc.arg('user_id') AND source <> 'SYSTEM' AND type NOT IN ('OPENING_BALANCE', 'ALLOCATION', 'REVERSAL')
+WHERE user_id = sqlc.arg('user_id') AND source <> 'SYSTEM' AND amends_id IS NULL AND type NOT IN ('OPENING_BALANCE', 'ALLOCATION', 'REVERSAL')
 ORDER BY 1;

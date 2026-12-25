@@ -2204,7 +2204,7 @@ paths:
       operationId: getReportStreak
       summary: Days in a row with something recorded
       description: |
-        BR-50. A day counts when the user recorded at least one journal on it: the local date it was entered, not `occurredAt`, so a backdated entry counts today. Opening balances, allocations, voids and journals the system writes do not count; a later void takes nothing away. `days` lists the counting days from `from` to `to`, both included, at most 366 days apart (400 VALIDATION_FAILED: `to` BEFORE_FROM or RANGE_TOO_LONG); the other figures cover the whole history.
+        BR-50. A day counts when the user recorded at least one journal on it: the local date it was entered, not `occurredAt`, so a backdated entry counts today. Opening balances, allocations, voids, edits of an earlier journal and journals the system writes do not count; a later edit or void takes nothing away. `days` lists the counting days from `from` to `to`, both included, at most 366 days apart (400 VALIDATION_FAILED: `to` BEFORE_FROM or RANGE_TOO_LONG); the other figures cover the whole history.
       security:
         - bearerAuth: []
       x-requires-onboarded: true

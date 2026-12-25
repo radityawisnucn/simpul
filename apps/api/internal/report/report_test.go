@@ -691,7 +691,16 @@ func TestStreakCountsTheDayOfEntry(t *testing.T) {
 	ctx := context.Background()
 	w.enteredAt(t, w.income(t, w.account, 500_000, "2026-11-01T09:00:00+07:00"), "2026-12-02T09:00:00+07:00")
 	// 23:30 and 00:30 in Jakarta are one UTC day and two local ones.
-	w.enteredAt(t, w.spend(t, w.account, uuid.Nil, 1_000, "2026-11-02T09:00:00+07:00"), "2026-12-04T23:30:00+07:00")
+	edited := w.spend(t, w.account, uuid.Nil, 1_000, "2026-11-02T09:00:00+07:00")
+	w.enteredAt(t, edited, "2026-12-04T23:30:00+07:00")
+	// An edit is not a new entry: the day it was made stays empty, the day of the original counts.
+	amended, err := w.ledger.Amend(ctx, w.uid, idempotency.Key{}, edited, ledger.AmendInput{
+		AccountID: &w.account, AmountMinor: 2_000, OccurredAt: at(t, "2026-11-02T09:00:00+07:00"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.enteredAt(t, amended.Journal.ID, "2026-12-08T09:00:00+07:00")
 	voided := w.spend(t, w.account, uuid.Nil, 1_000, "2026-11-02T09:00:00+07:00")
 	w.enteredAt(t, voided, "2026-12-05T00:30:00+07:00")
 	void, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, voided)

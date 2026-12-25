@@ -295,7 +295,7 @@ class ReportsApi {
   }
 
   /// Days in a row with something recorded
-  /// BR-50. A day counts when the user recorded at least one journal on it: the local date it was entered, not &#x60;occurredAt&#x60;, so a backdated entry counts today. Opening balances, allocations, voids and journals the system writes do not count; a later void takes nothing away. &#x60;days&#x60; lists the counting days from &#x60;from&#x60; to &#x60;to&#x60;, both included, at most 366 days apart (400 VALIDATION_FAILED: &#x60;to&#x60; BEFORE_FROM or RANGE_TOO_LONG); the other figures cover the whole history. 
+  /// BR-50. A day counts when the user recorded at least one journal on it: the local date it was entered, not &#x60;occurredAt&#x60;, so a backdated entry counts today. Opening balances, allocations, voids, edits of an earlier journal and journals the system writes do not count; a later edit or void takes nothing away. &#x60;days&#x60; lists the counting days from &#x60;from&#x60; to &#x60;to&#x60;, both included, at most 366 days apart (400 VALIDATION_FAILED: &#x60;to&#x60; BEFORE_FROM or RANGE_TOO_LONG); the other figures cover the whole history. 
   ///
   /// Parameters:
   /// * [from] 

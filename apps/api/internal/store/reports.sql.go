@@ -178,7 +178,7 @@ func (q *Queries) ListNetWorthAccounts(ctx context.Context, userID uuid.UUID) ([
 const listRecordedDays = `-- name: ListRecordedDays :many
 SELECT DISTINCT (created_at AT TIME ZONE $1::text)::date AS day
 FROM journal_entries
-WHERE user_id = $2 AND source <> 'SYSTEM' AND type NOT IN ('OPENING_BALANCE', 'ALLOCATION', 'REVERSAL')
+WHERE user_id = $2 AND source <> 'SYSTEM' AND amends_id IS NULL AND type NOT IN ('OPENING_BALANCE', 'ALLOCATION', 'REVERSAL')
 ORDER BY 1
 `
 
@@ -188,7 +188,7 @@ type ListRecordedDaysParams struct {
 }
 
 // BR-50: the local days the user entered something, oldest first. created_at, not occurred_at: a backdated entry counts
-// on the day it was made.
+// on the day it was made. An edit is not a new entry (amends_id).
 func (q *Queries) ListRecordedDays(ctx context.Context, arg ListRecordedDaysParams) ([]pgtype.Date, error) {
 	rows, err := q.db.Query(ctx, listRecordedDays, arg.Timezone, arg.UserID)
 	if err != nil {
