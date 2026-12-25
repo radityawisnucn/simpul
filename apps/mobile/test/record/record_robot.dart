@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 
@@ -18,4 +19,22 @@ Future<void> type(WidgetTester tester, String keys) async {
       await tapId(tester, '${SemanticsIds.addKeyItem}.$key');
     }
   }
+}
+
+/// Whether the choice tagged [id] is marked as the selected one.
+bool isSelected(WidgetTester tester, String id) =>
+    tester
+        .widgetList<Semantics>(find.byType(Semantics))
+        .firstWhere((s) => s.properties.identifier == id)
+        .properties
+        .selected ??
+    false;
+
+/// Opens quick add and sends [line], which fills the entry sheet.
+Future<void> quickAdd(WidgetTester tester, String line) async {
+  await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuQuickItem);
+  await enter(tester, SemanticsIds.addQuickInput, line);
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+  await tester.pumpAndSettle();
 }

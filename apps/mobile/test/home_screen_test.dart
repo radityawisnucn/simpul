@@ -10,6 +10,8 @@ import 'support/pump_app.dart';
 Future<void> _openSettings(WidgetTester tester) async {
   await tester.tap(byId(SemanticsIds.homeAvatarButton));
   await tester.pumpAndSettle();
+  await tester.tap(byId(SemanticsIds.spaceMoreButton));
+  await tester.pumpAndSettle();
   await tester.tap(byId(SemanticsIds.moreSettingsButton));
   await tester.pumpAndSettle();
 }

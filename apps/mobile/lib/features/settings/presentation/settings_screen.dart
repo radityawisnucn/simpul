@@ -26,7 +26,8 @@ class SettingsScreen extends ConsumerWidget {
     final me = ref.watch(sessionControllerProvider).value;
     final chosen = ref.watch(localeControllerProvider).value;
     // Demo users cannot change a password or delete (BR-42, 403).
-    final ownsAccount = me != null && !me.isDemo;
+    // The password and the account belong to the main Space (ADR-0030).
+    final ownsAccount = me != null && !me.isDemo && me.spaceName == null;
 
     Widget section(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),

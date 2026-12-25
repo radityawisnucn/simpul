@@ -16,6 +16,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../wealth/domain/asset.dart' show WealthSummary;
 import '../../wealth/presentation/net_worth.dart';
+import '../../spaces/presentation/space_sheet.dart';
 import 'active_card.dart';
 import 'home_blocks.dart';
 
@@ -67,6 +68,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     view: view,
                     converted: ref.watch(convertedTotalProvider),
                     name: me?.displayName ?? '',
+                    space: me?.spaceName,
                     card: ActiveCard(
                       view: view,
                       selected: _card,
@@ -139,6 +141,7 @@ class _Hero extends StatelessWidget {
     required this.view,
     required this.converted,
     required this.name,
+    required this.space,
     required this.card,
     required this.onSwitch,
   });
@@ -148,6 +151,9 @@ class _Hero extends StatelessWidget {
   /// The total in the currency picked on the toggle, when that is not the base.
   final WealthSummary? converted;
   final String name;
+
+  /// The Space on screen; null in the main one.
+  final String? space;
   final Widget card;
   final VoidCallback onSwitch;
 
@@ -196,8 +202,8 @@ class _Hero extends StatelessWidget {
                       Semantics(
                         identifier: SemanticsIds.homeAvatarButton,
                         child: IconButton(
-                          tooltip: l10n.navMore,
-                          onPressed: () => context.push('/more'),
+                          tooltip: l10n.spacesTitle,
+                          onPressed: () => showSpaceSheet(context),
                           style: IconButton.styleFrom(
                             backgroundColor: ink,
                             fixedSize: const Size.square(44),
@@ -218,6 +224,16 @@ class _Hero extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (space != null)
+                        Flexible(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Semantics(
+                              identifier: SemanticsIds.homeSpaceText,
+                              child: HomeChip(space!),
+                            ),
+                          ),
+                        ),
                       if (view.sample)
                         Flexible(
                           child: Align(
