@@ -1,0 +1,23 @@
+# ADR-0028: Targets are the fourth tab, Wallet shows all assets, and entry opens as sheets
+
+Date: 2026-12-25. Status: Accepted (owner asked for each point in chat on 2026-12-25). Supersedes the fourth tab and the full-screen Add of ADR-0019 and ADR-0022; the bar's shape, colours and centred Add stay. Relates to FR-ACC-11, FR-AST-01 to 04, FR-REC-*, FR-TRX-*, BR-49.
+
+## Context
+Wallet and Wealth both answered "what do I own" and repeated the same total. Targets were mixed into the Budget list, though people look at them for another reason. Recording money left the current screen for a full page and opened a second sheet for each choice.
+
+## Decision
+1. Tabs: Home, Wallet, Add, Activity, Target (`/goals`). Bills had the fourth place for part of the day; the owner gave it to Targets, so Bills is a page opened from Home, Overview and More. `/budgets` lists the other Budgets only. `/wealth` redirects to `/wallet`, `/wealth/assets` to `/wallet/assets`.
+2. Wallet shows one total (Wallets plus assets; debts are listed below it as a minus and are not in the total), the Wallet cards with only their balance, then one coloured card per asset class. Breakdown and net worth live on the assets page. The IDR/USD toggle stays by the total, and a rate is only named there when it is stale.
+3. Bills has two views of the same month: a stack of cards, and a calendar whose selected day lists its bills. Future due dates are projected on the client from the cycle (BR-37).
+4. Add opens a small menu above the button: quick add, manual add, add asset, voice. Each opens a bottom sheet over the current tab. The routes stay, so links and tests keep working. Wallet, Pocket, Budget and category are picked inside the sheet; the picker takes the place of the keypad.
+5. Activity: filters live in one menu, active ones show as removable chips, and a donut shows the month's spending per category from `GET /reports/categories` (BR-49). This brings back the category half of FR-RPT-03, cut by D-66.
+6. Targets are drawn as full-width colour bands, one open at a time. Tapping a closed one opens it with a spring; dragging the coin picks an amount and the button under it saves, so a slip of the thumb records nothing.
+7. Amethyst is a fill, not a text colour: links, text buttons and operators use the normal text colour.
+
+## Consequences
+- One place for assets. Net worth is one tap further away.
+- Screens used as a route and as a sheet share one shell (`SimpulPage`), so their Semantics ids are unchanged.
+
+## Alternatives
+- Keep Wealth and add Targets as a sixth place: the bar is drawn for five.
+- A separate sheet per choice, as before: three stacked surfaces for one expense.

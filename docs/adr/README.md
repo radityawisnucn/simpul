@@ -32,3 +32,8 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0025](0025-offline-card-cache-storage.md) | Where the offline copy of member cards lives (Proposed) | D-45, D-84 |
 | [0027](0027-pwa-caching-and-update-prompt.md) | PWA caching and the new-version prompt without Flutter's service worker | NFR-PERF-03 |
 | [0026](0026-share-plus-for-csv-export.md) | share_plus to hand the CSV export to the user | D-94 |
+| [0028](0028-goals-tab-wallet-holds-wealth-and-entry-sheets.md) | Targets tab, Wallet shows all assets, entry as sheets | D-96 |
+| [0029](0029-card-design-per-wallet.md) | The user picks the card design of a Wallet | D-97 |
+| [0030](0030-spaces-as-owned-users.md) | A Space is a users row owned by the login | D-98 |
+| [0031](0031-voice-entry-with-the-platform-recogniser.md) | Voice entry with the platform's recogniser | D-99 |
+| [0032](0032-streak-overview-and-one-question-setup.md) | Recording streak, Overview page, one-question setup | D-100 |
