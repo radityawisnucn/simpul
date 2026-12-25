@@ -36,6 +36,7 @@ void main() {
 
     await tapId(tester, SemanticsIds.walletAddButton);
     expect(canPress(tester, SemanticsIds.walletFormSaveButton), isFalse);
+    await tapId(tester, SemanticsIds.walletFormInstitutionButton);
     await tapId(tester, '${SemanticsIds.walletInstitutionItem}.bca');
     expect(canPress(tester, SemanticsIds.walletFormSaveButton), isFalse);
     await _fill(tester, SemanticsIds.walletFormNameInput, 'Utama');
@@ -59,6 +60,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navWalletTab);
     await tapId(tester, SemanticsIds.walletAddButton);
+    await tapId(tester, SemanticsIds.walletFormInstitutionButton);
     await tapId(tester, '${SemanticsIds.walletInstitutionItem}.cash');
     await _fill(tester, SemanticsIds.walletFormNameInput, 'Dompet');
     await tapId(tester, SemanticsIds.walletFormSaveButton);
@@ -67,11 +69,37 @@ void main() {
     expect(money.calls.single.args['type'], 'CASH');
   });
 
+  testWidgets('the balance names its currency and groups the thousands', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    await tapId(tester, SemanticsIds.navWalletTab);
+    await tapId(tester, SemanticsIds.walletAddButton);
+    await tapId(tester, SemanticsIds.walletFormInstitutionButton);
+    await tapId(tester, '${SemanticsIds.walletInstitutionItem}.bca');
+    await _fill(tester, SemanticsIds.walletFormNameInput, 'Tabungan USD');
+    await _fill(tester, SemanticsIds.walletFormBalanceInput, '1250');
+    expect(find.text('1.250'), findsOneWidget);
+    expect(find.text('Rp'), findsOneWidget);
+
+    await tapId(tester, SemanticsIds.walletFormCurrencyButton);
+    await tapId(tester, '${SemanticsIds.walletFormCurrencyItem}.USD');
+    expect(find.text(r'US$'), findsOneWidget);
+    await tapId(tester, SemanticsIds.walletFormSaveButton);
+
+    final args = money.calls.single.args;
+    expect(args['currency'], 'USD');
+    expect(args['openingMinor'], 125000);
+    // Budgets take the base currency only (BR-11).
+    expect(args['budgeted'], isFalse);
+  });
+
   testWidgets('the Wallet limit says so and the form stays', (tester) async {
     final (money, _) = await signedIn(tester);
     money.journalError = problemError(409, 'LIMIT_REACHED');
     await tapId(tester, SemanticsIds.navWalletTab);
     await tapId(tester, SemanticsIds.walletAddButton);
+    await tapId(tester, SemanticsIds.walletFormInstitutionButton);
     await tapId(tester, '${SemanticsIds.walletInstitutionItem}.bca');
     await _fill(tester, SemanticsIds.walletFormNameInput, 'Utama');
     await tapId(tester, SemanticsIds.walletFormSaveButton);

@@ -317,7 +317,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
       GoRoute(
         path: '/wallets/new',
-        builder: (context, state) => const WalletFormScreen(),
+        pageBuilder: (context, state) =>
+            _sheet(state, const WalletFormScreen(), under: '/wallet'),
       ),
       GoRoute(
         path: '/journal/:id',
