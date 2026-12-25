@@ -343,7 +343,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/targets/new',
-        builder: (context, state) => const TargetFormScreen(),
+        pageBuilder: (context, state) =>
+            _sheet(state, const TargetFormScreen(), under: '/goals'),
       ),
       GoRoute(
         path: '/overview',

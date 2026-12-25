@@ -34,8 +34,17 @@ Future<void> _fill(
   await enter(tester, SemanticsIds.targetNameInput, 'Liburan');
   await enter(tester, SemanticsIds.targetAmountInput, '8000000');
   await tapId(tester, SemanticsIds.targetDateButton);
-  await tester.tap(find.text('OKE'));
+  // The calendar opens in the sheet, on tomorrow.
+  expect(find.byType(Dialog), findsNothing);
+  await tester.tap(
+    find.descendant(
+      of: find.byType(CalendarDatePicker),
+      matching: find.text('${DateTime.now().add(const Duration(days: 1)).day}'),
+    ),
+  );
   await tester.pumpAndSettle();
+  expect(find.byType(CalendarDatePicker), findsNothing);
+  await tapId(tester, SemanticsIds.targetAccountButton);
   await tapId(tester, '${SemanticsIds.targetAccountItem}.$account');
   await enter(tester, SemanticsIds.targetFirstInput, first);
   await tester.pumpAndSettle();
@@ -75,6 +84,20 @@ void main() {
       'accountId': 'a1',
       'lines': const [BudgetShare(budgetId: 'e-new', amountMinor: 150000)],
     });
+    expect(byId(SemanticsIds.targetSaveButton), findsNothing);
+  });
+
+  testWidgets('nothing set aside makes the goal and moves no money', (
+    tester,
+  ) async {
+    final (money, container) = await signedIn(tester);
+    await _open(tester, container);
+    await _fill(tester, first: '');
+    await tapId(tester, SemanticsIds.targetSaveButton);
+
+    expect(money.created, hasLength(1));
+    expect(money.calls, isEmpty);
+    expect(money.loads, 2, reason: 'the new goal shows');
     expect(byId(SemanticsIds.targetSaveButton), findsNothing);
   });
 
@@ -181,23 +204,24 @@ void main() {
     expect(goal.remainingMinor, 150000);
   });
 
-  testWidgets('no budgeted Wallet shows a message instead of the form', (
-    tester,
-  ) async {
-    final money = FakeMoneyRepository(
-      serverView.copyWith(wallets: [serverView.wallets.last]),
-    );
-    await pumpApp(
-      tester,
-      FakeAuthRepository()..restored = fakeSession(),
-      money: money,
-    );
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(MaterialApp)),
-    );
-    await _open(tester, container);
+  testWidgets(
+    'without a budgeted Wallet a goal is made with nothing set aside',
+    (tester) async {
+      final money = FakeMoneyRepository(
+        serverView.copyWith(wallets: [serverView.wallets.last]),
+      );
+      await pumpApp(
+        tester,
+        FakeAuthRepository()..restored = fakeSession(),
+        money: money,
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      await _open(tester, container);
 
-    expect(byId(SemanticsIds.targetEmptyText), findsOneWidget);
-    expect(byId(SemanticsIds.targetNameInput), findsNothing);
-  });
+      expect(byId(SemanticsIds.targetNameInput), findsOneWidget);
+      expect(byId(SemanticsIds.targetFirstInput), findsNothing);
+    },
+  );
 }

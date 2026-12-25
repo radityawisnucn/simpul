@@ -3,7 +3,8 @@ import '../../setup/domain/setup_draft.dart' show maxNameLength;
 
 enum TargetError { name, nameTaken, target, date, account, amount, over }
 
-/// "Target baru": a savings Budget and the first money set aside for it.
+/// "Target baru": a savings Budget and, when the user wants, the first money
+/// set aside for it.
 class TargetForm {
   const TargetForm({
     required this.name,
@@ -47,9 +48,10 @@ class TargetForm {
       if (target == null || target <= 0 || target > maxAmountMinor)
         TargetError.target,
       if (date == null || !date.isAfter(today)) TargetError.date,
-      if (accountKey == null) TargetError.account,
-      if (amount == null || amount <= 0)
+      if (amount == null || amount < 0)
         TargetError.amount
+      else if (amount > 0 && accountKey == null)
+        TargetError.account
       else if (amount > freeFundsMinor)
         TargetError.over,
     };
