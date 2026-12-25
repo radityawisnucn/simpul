@@ -207,6 +207,7 @@ Class | Method | HTTP request | Description
  - [OnboardingComplete](doc/OnboardingComplete.md)
  - [OnboardingEnvelope](doc/OnboardingEnvelope.md)
  - [OnboardingProfile](doc/OnboardingProfile.md)
+ - [OnboardingRecurringItem](doc/OnboardingRecurringItem.md)
  - [OnboardingRef](doc/OnboardingRef.md)
  - [OnboardingResult](doc/OnboardingResult.md)
  - [OverspentCell](doc/OverspentCell.md)

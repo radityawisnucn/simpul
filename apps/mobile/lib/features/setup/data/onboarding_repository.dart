@@ -126,7 +126,20 @@ OnboardingComplete buildCompleteRequest(
                 ..amountMinor = entry.value,
             ),
       ])
-      ..recurringItems.replace(const []),
+      // One item per Pocket line: the same bill on two Pockets is paid twice.
+      ..recurringItems.addAll([
+        for (final group in byName.values)
+          for (final b in group)
+            if (b.kind == BudgetKind.bill && b.dueDay != null)
+              OnboardingRecurringItem(
+                (r) => r
+                  ..name = b.name
+                  ..accountRef = b.leafId
+                  ..envelopeRef = group.first.id
+                  ..amountMinor = b.amountMinor
+                  ..dueDay = b.dueDay,
+              ),
+      ]),
   );
 }
 

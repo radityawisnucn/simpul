@@ -85,6 +85,7 @@ import 'package:simpul_api/src/model/onboarding_allocation.dart';
 import 'package:simpul_api/src/model/onboarding_complete.dart';
 import 'package:simpul_api/src/model/onboarding_envelope.dart';
 import 'package:simpul_api/src/model/onboarding_profile.dart';
+import 'package:simpul_api/src/model/onboarding_recurring_item.dart';
 import 'package:simpul_api/src/model/onboarding_ref.dart';
 import 'package:simpul_api/src/model/onboarding_result.dart';
 import 'package:simpul_api/src/model/overspent_cell.dart';
@@ -193,6 +194,7 @@ part 'serializers.g.dart';
   OnboardingComplete,
   OnboardingEnvelope,
   OnboardingProfile,
+  OnboardingRecurringItem,
   OnboardingRef,
   OnboardingResult,
   OverspentCell,
@@ -283,6 +285,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Money)]),
         () => ListBuilder<Money>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(OnboardingRecurringItem)]),
+        () => ListBuilder<OnboardingRecurringItem>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OverspentCell)]),

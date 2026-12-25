@@ -121,6 +121,10 @@ type calendar struct {
 }
 
 func (s *Service) calendarOf(ctx context.Context, q *store.Queries, userID uuid.UUID) (calendar, error) {
+	return calendarAt(ctx, q, userID, s.clock())
+}
+
+func calendarAt(ctx context.Context, q *store.Queries, userID uuid.UUID, now time.Time) (calendar, error) {
 	u, err := q.GetUserByID(ctx, userID)
 	if err != nil {
 		return calendar{}, fmt.Errorf("get user: %w", err)
@@ -129,7 +133,7 @@ func (s *Service) calendarOf(ctx context.Context, q *store.Queries, userID uuid.
 	if err != nil {
 		return calendar{}, fmt.Errorf("load timezone: %w", err)
 	}
-	return calendar{currency: u.BaseCurrency, today: budget.LocalDate(s.clock(), loc), demo: u.IsDemo}, nil
+	return calendar{currency: u.BaseCurrency, today: budget.LocalDate(now, loc), demo: u.IsDemo}, nil
 }
 
 func toItem(r store.RecurringItem, cal calendar) Item {
@@ -311,46 +315,81 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 		if err != nil {
 			return err
 		}
-		st := state{kind: in.Kind, name: in.Name, amount: in.AmountMinor, cycle: in.Cycle, anchor: in.AnchorDate, note: in.Note, hasEnvelope: in.EnvelopeID != nil}
-		if err := st.validate(cal.today, true); err != nil {
-			return err
-		}
-		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
-			return fmt.Errorf("lock user: %w", err)
-		}
-		limit := int64(LimitUser)
-		if cal.demo {
-			limit = LimitDemo
-		}
-		n, err := q.CountRecurringItems(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("count items: %w", err)
-		}
-		if n >= limit {
-			return ErrLimitReached
-		}
-		acct, err := checkTargets(ctx, q, userID, in.AccountID, in.EnvelopeID)
-		if err != nil {
-			return err
-		}
-		if err := category.Check(ctx, q, in.CategoryID, st.kind, "categoryId"); err != nil {
-			return err
-		}
-		row, err := q.InsertRecurringItem(ctx, store.InsertRecurringItemParams{
-			UserID: userID, Kind: st.kind, Name: st.name, AmountMinor: st.amount, Currency: acct.Currency, AccountID: acct.ID,
-			EnvelopeID: in.EnvelopeID, CategoryID: in.CategoryID, Cycle: string(st.cycle), AnchorDate: date(st.anchor),
-			NextDueDate: date(st.anchor), Note: st.note,
-		})
-		if err != nil {
-			return fmt.Errorf("insert item: %w", err)
-		}
-		out = toItem(row, cal)
-		return nil
+		out, err = create(ctx, q, userID, cal, in, in.AnchorDate)
+		return err
 	})
 	if err != nil {
 		return Item{}, fmt.Errorf("recurring: create: %w", err)
 	}
 	return out, nil
+}
+
+// CheckMonthlyBill lists what is wrong with a setup Bill's name, amount and due day (FR-ONB-07).
+func CheckMonthlyBill(name string, amount int64, dueDay int) []auth.FieldError {
+	// Any anchor passes: the real one is derived from dueDay.
+	st := state{kind: "EXPENSE", name: name, amount: amount, cycle: Monthly, anchor: time.Unix(0, 0)}
+	var fields []auth.FieldError
+	var ve *auth.ValidationError
+	if errors.As(st.validate(time.Time{}, false), &ve) {
+		fields = ve.Fields
+	}
+	if dueDay < 1 || dueDay > 31 {
+		fields = append(fields, auth.FieldError{Field: "dueDay", Code: "INVALID"})
+	}
+	return fields
+}
+
+// CreateMonthlyBillTx adds an expense due every dueDay of the month, next on the first such day from today.
+func CreateMonthlyBillTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput, dueDay int, now time.Time) error {
+	cal, err := calendarAt(ctx, q, userID, now)
+	if err != nil {
+		return err
+	}
+	// The anchor is the latest month that has dueDay, so a short month now does not move the day for good.
+	anchor := time.Date(cal.today.Year(), cal.today.Month(), dueDay, 0, 0, 0, 0, time.UTC)
+	for back := 1; anchor.Day() != dueDay; back++ {
+		anchor = time.Date(cal.today.Year(), cal.today.Month()-time.Month(back), dueDay, 0, 0, 0, 0, time.UTC)
+	}
+	in.Kind, in.Cycle, in.AnchorDate = "EXPENSE", Monthly, anchor
+	_, err = create(ctx, q, userID, cal, in, FirstOnOrAfter(anchor, Monthly, cal.today))
+	return err
+}
+
+func create(ctx context.Context, q *store.Queries, userID uuid.UUID, cal calendar, in CreateInput, nextDue time.Time) (Item, error) {
+	st := state{kind: in.Kind, name: in.Name, amount: in.AmountMinor, cycle: in.Cycle, anchor: in.AnchorDate, note: in.Note, hasEnvelope: in.EnvelopeID != nil}
+	if err := st.validate(cal.today, true); err != nil {
+		return Item{}, err
+	}
+	if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
+		return Item{}, fmt.Errorf("lock user: %w", err)
+	}
+	limit := int64(LimitUser)
+	if cal.demo {
+		limit = LimitDemo
+	}
+	n, err := q.CountRecurringItems(ctx, userID)
+	if err != nil {
+		return Item{}, fmt.Errorf("count items: %w", err)
+	}
+	if n >= limit {
+		return Item{}, ErrLimitReached
+	}
+	acct, err := checkTargets(ctx, q, userID, in.AccountID, in.EnvelopeID)
+	if err != nil {
+		return Item{}, err
+	}
+	if err := category.Check(ctx, q, in.CategoryID, st.kind, "categoryId"); err != nil {
+		return Item{}, err
+	}
+	row, err := q.InsertRecurringItem(ctx, store.InsertRecurringItemParams{
+		UserID: userID, Kind: st.kind, Name: st.name, AmountMinor: st.amount, Currency: acct.Currency, AccountID: acct.ID,
+		EnvelopeID: in.EnvelopeID, CategoryID: in.CategoryID, Cycle: string(st.cycle), AnchorDate: date(st.anchor),
+		NextDueDate: date(nextDue), Note: st.note,
+	})
+	if err != nil {
+		return Item{}, fmt.Errorf("insert item: %w", err)
+	}
+	return toItem(row, cal), nil
 }
 
 // Update edits, pauses or resumes an item. Resuming, or a new anchor or cycle, moves the due date to the first

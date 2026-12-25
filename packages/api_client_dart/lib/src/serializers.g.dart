@@ -97,6 +97,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(OnboardingProfile.serializer)
       ..add(OnboardingProfileIncomeFrequencyEnum.serializer)
       ..add(OnboardingProfileLocaleEnum.serializer)
+      ..add(OnboardingRecurringItem.serializer)
       ..add(OnboardingRef.serializer)
       ..add(OnboardingResult.serializer)
       ..add(OverspentCell.serializer)
@@ -229,8 +230,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(JsonObject)]),
           () => ListBuilder<JsonObject>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(JsonObject)]),
-          () => ListBuilder<JsonObject>())
+          const FullType(
+              BuiltList, const [const FullType(OnboardingRecurringItem)]),
+          () => ListBuilder<OnboardingRecurringItem>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(OnboardingRef)]),
           () => ListBuilder<OnboardingRef>())

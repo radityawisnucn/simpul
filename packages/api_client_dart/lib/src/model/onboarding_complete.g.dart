@@ -18,7 +18,7 @@ class _$OnboardingComplete extends OnboardingComplete {
   @override
   final BuiltList<JsonObject>? assets;
   @override
-  final BuiltList<JsonObject>? recurringItems;
+  final BuiltList<OnboardingRecurringItem>? recurringItems;
 
   factory _$OnboardingComplete(
           [void Function(OnboardingCompleteBuilder)? updates]) =>
@@ -111,10 +111,10 @@ class OnboardingCompleteBuilder
       _$this._assets ??= ListBuilder<JsonObject>();
   set assets(ListBuilder<JsonObject>? assets) => _$this._assets = assets;
 
-  ListBuilder<JsonObject>? _recurringItems;
-  ListBuilder<JsonObject> get recurringItems =>
-      _$this._recurringItems ??= ListBuilder<JsonObject>();
-  set recurringItems(ListBuilder<JsonObject>? recurringItems) =>
+  ListBuilder<OnboardingRecurringItem>? _recurringItems;
+  ListBuilder<OnboardingRecurringItem> get recurringItems =>
+      _$this._recurringItems ??= ListBuilder<OnboardingRecurringItem>();
+  set recurringItems(ListBuilder<OnboardingRecurringItem>? recurringItems) =>
       _$this._recurringItems = recurringItems;
 
   OnboardingCompleteBuilder() {

@@ -98,6 +98,7 @@ lib/src/model/onboarding_allocation.dart
 lib/src/model/onboarding_complete.dart
 lib/src/model/onboarding_envelope.dart
 lib/src/model/onboarding_profile.dart
+lib/src/model/onboarding_recurring_item.dart
 lib/src/model/onboarding_ref.dart
 lib/src/model/onboarding_result.dart
 lib/src/model/overspent_cell.dart

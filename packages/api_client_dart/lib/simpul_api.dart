@@ -98,6 +98,7 @@ export 'package:simpul_api/src/model/onboarding_allocation.dart';
 export 'package:simpul_api/src/model/onboarding_complete.dart';
 export 'package:simpul_api/src/model/onboarding_envelope.dart';
 export 'package:simpul_api/src/model/onboarding_profile.dart';
+export 'package:simpul_api/src/model/onboarding_recurring_item.dart';
 export 'package:simpul_api/src/model/onboarding_ref.dart';
 export 'package:simpul_api/src/model/onboarding_result.dart';
 export 'package:simpul_api/src/model/overspent_cell.dart';

@@ -2418,9 +2418,26 @@ components:
             type: object
         recurringItems:
           type: array
-          description: Must be empty for now.
+          description: The Bills with a due day; each becomes a monthly expense item (BR-41).
           items:
-            type: object
+            $ref: "#/components/schemas/OnboardingRecurringItem"
+    OnboardingRecurringItem:
+      type: object
+      required: [name, accountRef, envelopeRef, amountMinor, dueDay]
+      properties:
+        name:
+          type: string
+        accountRef:
+          type: string
+          description: A budgeted Pocket, or a budgeted Wallet without Pockets.
+        envelopeRef:
+          type: string
+        amountMinor:
+          type: integer
+          format: int64
+        dueDay:
+          type: integer
+          description: 1 to 31; a shorter month clamps to its last day.
     OnboardingProfile:
       type: object
       required: [locale, baseCurrency, incomeFrequency]
