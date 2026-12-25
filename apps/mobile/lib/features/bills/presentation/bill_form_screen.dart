@@ -15,6 +15,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/amount_field.dart';
 import '../domain/bill.dart';
 import 'bills_controller.dart';
 
@@ -37,7 +38,11 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   late final _amount = TextEditingController(
     text: _bill == null
         ? null
-        : plainMoney(_bill!.amountMinor, _bill!.currency),
+        : amountText(
+            _bill!.amountMinor,
+            _bill!.currency,
+            AppLocalizations.of(context).localeName,
+          ),
   );
   late var _kind = _bill?.kind ?? BillKind.expense;
   late var _cycle = _bill?.cycle ?? BillCycle.monthly;
@@ -277,10 +282,10 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             ),
             Semantics(
               identifier: SemanticsIds.billFormAmountInput,
-              child: SimpulField(
+              child: MoneyField(
                 label: l10n.billsAmount,
                 controller: _amount,
-                keyboardType: TextInputType.number,
+                currency: currency,
                 onChanged: (_) => setState(() => _error = null),
               ),
             ),
@@ -291,6 +296,12 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 selected: account == null ? '' : _keyOf(account),
                 onSelected: (key) => setState(() {
                   _account = key;
+                  _amount.text = retyped(
+                    _amount.text,
+                    currency,
+                    accounts.firstWhere((a) => _keyOf(a) == key).currency,
+                    l10n.localeName,
+                  );
                   _budget = null;
                 }),
                 options: [

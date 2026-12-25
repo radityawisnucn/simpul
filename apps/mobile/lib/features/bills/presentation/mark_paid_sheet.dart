@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/design/simpul_field.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/amount_field.dart';
 import '../domain/bill.dart';
 
 /// S58: confirm the amount and the date. Resolves to both, or null when the
@@ -42,7 +42,11 @@ class _MarkPaidSheet extends StatefulWidget {
 
 class _MarkPaidSheetState extends State<_MarkPaidSheet> {
   late final _amount = TextEditingController(
-    text: plainMoney(widget.bill.amountMinor, widget.currency),
+    text: amountText(
+      widget.bill.amountMinor,
+      widget.currency,
+      AppLocalizations.of(context).localeName,
+    ),
   );
   late var _date = widget.today;
   var _invalid = false;
@@ -111,10 +115,10 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
           Text(widget.bill.name, textAlign: TextAlign.center, style: muted),
           Semantics(
             identifier: SemanticsIds.billsPayAmountInput,
-            child: SimpulField(
+            child: MoneyField(
               label: l10n.billsAmount,
               controller: _amount,
-              keyboardType: TextInputType.number,
+              currency: widget.currency,
               error: _invalid ? l10n.billsAmountInvalid : null,
               onChanged: (_) => setState(() => _invalid = false),
             ),

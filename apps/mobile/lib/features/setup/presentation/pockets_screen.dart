@@ -8,6 +8,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import 'amount_field.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
 import 'wallet_card.dart';

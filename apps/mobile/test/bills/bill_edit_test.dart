@@ -107,7 +107,7 @@ void main() {
 
     expect(find.text('Ubah tagihan'), findsOneWidget);
     expect(_fieldText(tester, SemanticsIds.billFormNameInput), 'Listrik');
-    expect(_fieldText(tester, SemanticsIds.billFormAmountInput), '320000');
+    expect(_fieldText(tester, SemanticsIds.billFormAmountInput), '320.000');
     expect(
       byId('${SemanticsIds.billFormBudgetItem}.e1'),
       findsOneWidget,

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
+import '../../../core/design/grouped_digits.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/confirm_dialog.dart';
@@ -14,6 +15,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/amount_field.dart';
 import '../domain/asset.dart';
 import '../domain/decimal.dart';
 import 'wealth_controller.dart';
@@ -63,6 +65,12 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     super.dispose();
   }
 
+  String get _localeName => AppLocalizations.of(context).localeName;
+
+  /// A price as typed, up to four decimals, or null.
+  String? _price(TextEditingController c) =>
+      parseDecimal(ungroup(c.text, _localeName), maxFraction: 4);
+
   bool get _editing => widget.assetId != null;
 
   void _leave() =>
@@ -74,8 +82,10 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     _name.text = a.name;
     _symbol.text = a.symbol ?? '';
     _quantity.text = parseDecimal(a.shownQuantity) ?? a.shownQuantity;
-    _buy.text = editablePrice(a.avgBuyPrice);
-    _now.text = editablePrice(a.currentPrice);
+    String typed(String? p) =>
+        p == null ? '' : groupPlain(price(p), _localeName);
+    _buy.text = typed(a.avgBuyPrice);
+    _now.text = typed(a.currentPrice);
     _interest.text = price(a.interestRatePct);
     _note.text = a.note ?? '';
     _maturity = _seedMaturity = a.maturityDate;
@@ -194,8 +204,8 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
         : klass == AssetClass.stock
         ? shiftDecimal(quantityLots, lotShift)
         : quantityLots;
-    final buy = parsePrice(_buy.text, currency);
-    final now = parsePrice(_now.text, currency);
+    final buy = _price(_buy);
+    final now = _price(_now);
     final exp = exponentOf(currency);
     bool fits(String? price) =>
         quantity == null || price == null || valueFits(quantity, price, exp);
@@ -257,6 +267,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       String label, {
       String? error,
       TextInputType? keyboard,
+      bool price = false,
       TextCapitalization capitalization = TextCapitalization.none,
     }) => Semantics(
       identifier: id,
@@ -265,6 +276,16 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
         controller: _controllerFor(key),
         error: error,
         keyboardType: keyboard,
+        prefix: price ? moneySymbol(currency, locale).trim() : null,
+        formatters: [
+          if (price)
+            GroupedDigits(
+              locale,
+              decimals: 4,
+              maxWhole: 999999999999999,
+              readPasted: (text) => parsePrice(text, currency),
+            ),
+        ],
         textCapitalization: capitalization,
         onChanged: (_) => setState(() => _touched.add(key)),
       ),
@@ -451,6 +472,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                 server: 'avgBuyPrice',
               ),
               keyboard: decimal,
+              price: true,
             ),
             field(
               SemanticsIds.wealthFormNowPriceInput,
@@ -463,6 +485,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                 server: 'currentPrice',
               ),
               keyboard: decimal,
+              price: true,
             ),
             if (amount) ...[
               _MaturityRow(

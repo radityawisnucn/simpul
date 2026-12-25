@@ -13,6 +13,7 @@ import '../../auth/presentation/auth_messages.dart';
 import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/amount_field.dart';
 import '../../setup/domain/setup_draft.dart' show maxNameLength;
 
 /// "Budget baru": a spending Budget with an optional limit (FR-ENV-02). Money
@@ -175,10 +176,12 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
             if (_period != 'NONE')
               Semantics(
                 identifier: SemanticsIds.budgetFormLimitInput,
-                child: SimpulField(
+                child: MoneyField(
                   label: l10n.budgetLimit,
                   controller: _limit,
-                  keyboardType: TextInputType.number,
+                  currency: ref.watch(
+                    moneyViewProvider.select((v) => v.currency),
+                  ),
                   onChanged: (_) => edited(),
                 ),
               ),

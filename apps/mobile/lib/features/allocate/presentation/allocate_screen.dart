@@ -13,7 +13,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
-import '../../setup/presentation/wallet_sheets.dart' show amountText;
+import '../../setup/presentation/amount_field.dart';
 import '../domain/allocation.dart';
 import '../domain/allocation_form.dart';
 
@@ -382,7 +382,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
                       ),
                     ),
                     SizedBox(
-                      width: 132,
+                      width: 156,
                       child: MergeSemantics(
                         child: Semantics(
                           identifier:
@@ -393,8 +393,17 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
                             keyboardType: TextInputType.number,
                             textAlign: TextAlign.end,
                             style: theme.textTheme.titleMedium,
-                            decoration: const InputDecoration(
+                            inputFormatters: [
+                              moneyDigits(account.currency, l10n.localeName),
+                            ],
+                            decoration: InputDecoration(
                               hintText: '0',
+                              prefixText: moneySymbol(
+                                account.currency,
+                                l10n.localeName,
+                              ),
+                              floatingLabelBehavior:
+                                  FloatingLabelBehavior.always,
                               isDense: true,
                             ),
                             onChanged: (text) {

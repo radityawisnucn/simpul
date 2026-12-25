@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/simpul_page.dart';
@@ -11,6 +10,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import 'amount_field.dart';
 import 'setup_controller.dart';
 import 'wallet_card.dart';
 
@@ -280,10 +280,6 @@ class _InstitutionTile extends StatelessWidget {
   }
 }
 
-/// [minor] as it is typed, without the symbol.
-String amountText(int minor, String currency, String locale) =>
-    formatMoney(minor, currency, locale).replaceFirst(RegExp(r'^\D+'), '');
-
 /// An input that assistive technology reads as one labelled field.
 class SetupInput extends StatelessWidget {
   const SetupInput({
@@ -323,99 +319,6 @@ class SetupInput extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Money input: grouped digits, or free decimals for USD.
-class AmountField extends StatelessWidget {
-  const AmountField({
-    super.key,
-    required this.controller,
-    required this.currency,
-    required this.onChanged,
-    this.error,
-    this.style,
-  });
-
-  final TextEditingController controller;
-  final String currency;
-  final ValueChanged<String> onChanged;
-  final String? error;
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = AppLocalizations.of(context).localeName;
-    final usd = currency == 'USD';
-    return TextField(
-      controller: controller,
-      keyboardType: TextInputType.numberWithOptions(decimal: usd),
-      inputFormatters: [
-        usd
-            ? FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))
-            : GroupedDigits(locale),
-      ],
-      style: style,
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        hintText: '0',
-        // Keeps the prefix visible while the field is empty.
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        // The symbol of the app's money format (BR-44).
-        prefixText: formatMoney(
-          0,
-          currency,
-          locale,
-        ).replaceFirst(RegExp(r'\d.*'), ''),
-        errorText: error,
-        errorMaxLines: 3,
-      ),
-    );
-  }
-}
-
-/// Digits grouped as typed (`3.250.000`), for currencies without cents.
-class GroupedDigits extends TextInputFormatter {
-  GroupedDigits(this.locale);
-
-  final String locale;
-
-  static final _nonDigit = RegExp(r'\D');
-  static final _cents = RegExp(r'[.,]\d{1,2}$');
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final pasted = newValue.text.length - oldValue.text.length > 1;
-    final typed = pasted
-        ? newValue.text.replaceFirst(_cents, '')
-        : newValue.text;
-    final digits = typed.replaceAll(_nonDigit, '');
-    if (digits.isEmpty) return TextEditingValue.empty;
-    final number = digits.length > 15 ? null : int.parse(digits);
-    // Refused here, so a stored amount is never out of range.
-    if (number == null || number > maxAmountMinor) return oldValue;
-    final text = NumberFormat.decimalPattern(
-      locale.startsWith('id') ? 'id' : 'en',
-    ).format(number);
-    // The cursor stays after the same number of digits.
-    var left = newValue.selection.end < 0 || typed != newValue.text
-        ? digits.length
-        : newValue.text
-              .substring(0, newValue.selection.end)
-              .replaceAll(_nonDigit, '')
-              .length;
-    var offset = 0;
-    while (offset < text.length && left > 0) {
-      if (!_nonDigit.hasMatch(text[offset])) left--;
-      offset++;
-    }
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: offset),
     );
   }
 }
@@ -467,13 +370,12 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
   }
 
   void _setCurrency(String currency) {
-    // Whole units only: keeping the cents would multiply the amount by 100.
-    if (_currency == 'USD' && currency != 'USD') {
-      final whole = _balance.text.replaceFirst(RegExp(r'[.,]\d{0,2}$'), '');
-      _balance.value = GroupedDigits(
-        AppLocalizations.of(context).localeName,
-      ).formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: whole));
-    }
+    _balance.text = retyped(
+      _balance.text,
+      _currency,
+      currency,
+      AppLocalizations.of(context).localeName,
+    );
     setState(() {
       _currency = currency;
       _balanceError = null;
