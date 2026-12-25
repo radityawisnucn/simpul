@@ -7,8 +7,10 @@ import 'core/platform_capabilities.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // The PWA needs the semantics tree on from the start for Playwright (spec 12.6).
-  if (PlatformCapabilities.current().isWeb) {
+  // A screen reader turns the tree on by itself; Playwright opens the PWA with
+  // `?semantics` (spec 12.6). Always on, every scroll frame rewrote the DOM.
+  if (PlatformCapabilities.current().isWeb &&
+      Uri.base.queryParameters.containsKey('semantics')) {
     SemanticsBinding.instance.ensureSemantics();
   }
   runApp(const ProviderScope(child: SimpulApp()));

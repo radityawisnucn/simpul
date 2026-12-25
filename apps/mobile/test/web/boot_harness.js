@@ -8,6 +8,11 @@ const vm = require('vm');
 const language = process.argv[2] || 'id-ID';
 const listeners = {};
 const intervals = [];
+const timers = [];
+const cleared = [];
+let alarm = null;
+let wasm = null;
+const preloads = [];
 const body = [];
 let reloads = 0;
 let version = '{"version":"0.1.0","build_number":"1"}';
@@ -30,25 +35,40 @@ function element(tag) {
 const boot = element('div');
 const sandbox = {
   window: {
+    matchMedia: () => ({ matches: false }),
     addEventListener(type, fn) { listeners['window:' + type] = fn; },
   },
   document: {
     get hidden() { return hidden; },
     getElementById(id) { return id === 'boot' ? boot : null; },
     createElement: element,
+    head: { appendChild(c) { preloads.push(c.href); } },
     body: { appendChild(c) { body.push(c); return c; } },
     addEventListener(type, fn) { listeners['document:' + type] = fn; },
   },
-  navigator: { language },
+  navigator: { language, vendor: 'Apple Computer, Inc.' },
   location: { reload() { reloads++; } },
+  setTimeout(fn, ms) {
+    timers.push(ms);
+    // Neither the load alarm nor Flutter itself goes off here.
+    if (ms === 45000) alarm = fn;
+    else if (ms !== 1250) fn();
+    return ms;
+  },
+  clearTimeout(id) { cleared.push(id); },
   setInterval(fn, ms) { intervals.push(ms); },
   fetch(url, opts) {
+    if (url.endsWith('.wasm')) {
+      wasm = url;
+      return Promise.resolve({ arrayBuffer: () => null });
+    }
     fetches.push({ url, cache: opts && opts.cache });
     return Promise.resolve({ ok: true, text: () => Promise.resolve(version) });
   },
 };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../web/boot.js'), 'utf8'), sandbox);
+listeners['window:load']();
 
 const tick = () => new Promise((r) => setImmediate(r));
 const flat = (el) => [el, ...el.children.flatMap(flat)];
@@ -58,6 +78,20 @@ const flat = (el) => [el, ...el.children.flatMap(flat)];
   await tick();
   out.fetchedAtLoad = fetches.length;
   out.fetchOptions = fetches[0];
+
+  if (process.argv[3] === 'no-engine') {
+    listeners['window:error']({ target: { src: 'https://accounts.google.com/gsi/client' } });
+    out.barAfterOther = body.length;
+    listeners['window:error']({ target: { src: 'http://x/main.dart.js' } });
+    alarm();
+    out.bars = body.length;
+    out.text = flat(body[0]).map((n) => n.text).filter(Boolean);
+    // It came after all.
+    listeners['window:flutter-first-frame']();
+    out.barRemoved = !!body[0].removed;
+    console.log(JSON.stringify(out));
+    return;
+  }
 
   if (hiddenAtLoad) {
     // Opened in a background tab, then a deploy, then the user looks.
@@ -105,6 +139,11 @@ const flat = (el) => [el, ...el.children.flatMap(flat)];
   // The old cover removal still works.
   listeners['window:flutter-first-frame']();
   out.bootRemoved = !!boot.removed;
+  out.bootWait = timers.find((ms) => ms > 0 && ms <= 1700 && ms !== 1250 && ms !== 340);
+  out.startWaits = timers.includes(1250);
+  out.alarmCleared = cleared.includes(45000);
+  out.wasm = wasm;
+  out.preloads = preloads;
   out.intervals = intervals;
   console.log(JSON.stringify(out));
 })();

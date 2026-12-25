@@ -41,7 +41,7 @@ Touch targets ≥ 44 pt; Dynamic Type up to 200% with no clipped amounts (amount
 
 ### 12.6 Semantics identifiers (testability)
 
-Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)`. Convention: `<screen>.<element>.<kind>`, lower camel inside segments, for example `addTxn.amount.display`, `addTxn.save.button`, `accountPicker.item.bca-tahapan`, `home.netWorth.text`. Kinds: button, input, text, item, toggle, tab, sheet. The list lives in `apps/mobile/lib/core/semantics_ids.dart` as constants and is reused by Playwright and Maestro. The PWA enables the semantics tree on start (`SemanticsBinding.instance.ensureSemantics()`).
+Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)`. Convention: `<screen>.<element>.<kind>`, lower camel inside segments, for example `addTxn.amount.display`, `addTxn.save.button`, `accountPicker.item.bca-tahapan`, `home.netWorth.text`. Kinds: button, input, text, item, toggle, tab, sheet. The list lives in `apps/mobile/lib/core/semantics_ids.dart` as constants and is reused by Playwright and Maestro. The PWA builds the semantics tree when a screen reader asks for it, or when the address has `?semantics` (`http://localhost:5050/?semantics`), which Playwright uses (ADR-0034).
 
 ### 12.7 Platform capability matrix
 
