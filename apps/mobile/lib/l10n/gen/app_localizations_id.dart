@@ -2747,6 +2747,18 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get streakLit => 'Apimu menyala!';
+
+  @override
+  String get streakLevelUp => 'Apimu naik tingkat!';
+
+  @override
+  String get streakStir => 'Kobarkan apinya';
+
+  @override
+  String get settingsSound => 'Suara';
+
+  @override
   String streakDayDone(Object day) {
     return '$day, tercatat';
   }

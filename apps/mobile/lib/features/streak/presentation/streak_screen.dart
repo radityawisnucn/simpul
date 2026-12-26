@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,13 +9,16 @@ import 'package:intl/intl.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/quiet_tap.dart';
 import '../../../core/semantics_ids.dart';
+import '../../../core/sound.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../report/presentation/trend_card.dart' show Month;
 import '../domain/streak.dart';
 import 'flame.dart';
 import 'streak_art.dart';
 import 'streak_provider.dart';
+import 'streak_seen.dart';
 
 /// Days in a row with something recorded (ADR-0032): the count, this week,
 /// and a calendar of every recorded day.
@@ -24,15 +29,103 @@ class StreakScreen extends ConsumerStatefulWidget {
   ConsumerState<StreakScreen> createState() => _StreakScreenState();
 }
 
+enum _Step { waiting, lit, done }
+
 class _StreakScreenState extends ConsumerState<StreakScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _clock = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2800),
   );
+  late final _heat = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  late final _fire = FireClock(vsync: this);
+  late final _rise = AnimationController(vsync: this);
   final _scroll = ScrollController();
-  final _now = currentMonth();
-  late Month _month = _now;
+
+  /// What the flame shows: the level celebrated last until it goes up.
+  StreakLevel? _was;
+  StreakLevel? _now;
+  var _step = _Step.waiting;
+
+  /// The pulls and the burst that were felt.
+  var _felt = 0;
+  var _wentUp = false;
+  final _month0 = currentMonth();
+  late Month _month = _month0;
+
+  bool get _still => MediaQuery.disableAnimationsOf(context);
+
+  @override
+  void initState() {
+    super.initState();
+    _rise.addListener(_feel);
+  }
+
+  /// Lights the knot once it is tied and the streak is known, and takes it up
+  /// a level when one waits (ADR-0058).
+  void _advance() {
+    final streak = ref.read(streakProvider(_month0)).value;
+    final seen = ref.read(streakSeenProvider);
+    if (streak == null || seen == null) return;
+    final level = StreakLevel.of(streak.current);
+    if (_step == _Step.waiting && _clock.value >= 0.44) {
+      final waits = levelWaits(seen, level);
+      _step = waits ? _Step.lit : _Step.done;
+      setState(() {
+        _now = level;
+        _was = waits ? seen.level : level;
+      });
+      if (!waits) ref.read(streakSeenProvider.notifier).set(level);
+      if (_was != null) {
+        _still ? _heat.value = 1 : _heat.forward();
+        _stir();
+      }
+    }
+    if (_step == _Step.lit && _clock.value >= 0.8) {
+      _step = _Step.done;
+      ref.read(streakSeenProvider.notifier).set(level);
+      // Each level sounds a little higher, and moves as much faster.
+      final rate = const [1.0, 1.122, 1.26, 1.335][level!.index];
+      if (ref.read(soundOnProvider)) {
+        ref.read(soundPlayerProvider).play(Sounds.streakUp, rate: rate);
+      }
+      if (_still) {
+        HapticFeedback.heavyImpact();
+        _rise.value = 1;
+        setState(() => _wentUp = true);
+      } else {
+        _rise
+          ..duration = Duration(milliseconds: 1600 ~/ rate)
+          ..forward();
+      }
+    }
+  }
+
+  void _feel() {
+    const at = [0.0, StreakFire.burst / 3, StreakFire.burst * 2 / 3];
+    if (_still) return;
+    if (_felt < at.length && _rise.value >= at[_felt]) {
+      _felt++;
+      HapticFeedback.selectionClick();
+    } else if (_felt == at.length && _rise.value >= StreakFire.burst) {
+      _felt++;
+      HapticFeedback.heavyImpact();
+      _stir();
+      setState(() => _wentUp = true);
+    }
+  }
+
+  void _poke() {
+    HapticFeedback.lightImpact();
+    _stir();
+  }
+
+  void _stir() {
+    if (!_still) _fire.stir();
+  }
 
   @override
   void didChangeDependencies() {
@@ -40,14 +133,23 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
     if (_clock.isAnimating || _clock.isCompleted) return;
     if (MediaQuery.disableAnimationsOf(context)) {
       _clock.value = 1;
+      // Not while the tree is being built.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _advance();
+      });
     } else {
-      _clock.forward();
+      _clock
+        ..addListener(_advance)
+        ..forward();
     }
   }
 
   @override
   void dispose() {
     _clock.dispose();
+    _heat.dispose();
+    _fire.dispose();
+    _rise.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -58,8 +160,18 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final dark = theme.brightness == Brightness.dark;
-    final async = ref.watch(streakProvider(_now));
+    final async = ref.watch(streakProvider(_month0));
     final streak = async.value;
+    // Either can come after the opening has played.
+    void later(Object? _, Object? _) {
+      if (!_clock.isAnimating) _advance();
+    }
+
+    ref
+      ..listen<Object?>(streakProvider(_month0), later)
+      ..listen<Object?>(streakSeenProvider, later)
+      // Known by the time the flame goes up.
+      ..watch(soundOnProvider);
     final from = dark ? Palet.amethyst900 : Palet.amethyst800;
     final to = dark ? Palet.amethyst950 : Palet.amethyst900;
 
@@ -82,7 +194,19 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: CustomPaint(
-          painter: StreakArt(_clock, from: from, to: to, scroll: _scroll),
+          painter: StreakArt(
+            _clock,
+            from: from,
+            to: to,
+            scroll: _scroll,
+            burning: StreakFire(
+              heat: _heat,
+              fire: _fire,
+              rise: _rise,
+              was: _was,
+              now: _now,
+            ),
+          ),
           child: SafeArea(
             bottom: false,
             child: Center(
@@ -138,6 +262,36 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                                     MediaQuery.paddingOf(
                                       context,
                                     ).top.clamp(0, 80),
+                                child: _now == null
+                                    ? null
+                                    : Center(
+                                        child: Semantics(
+                                          identifier:
+                                              SemanticsIds.streakFlameButton,
+                                          button: true,
+                                          label: l10n.streakStir,
+                                          onTap: _poke,
+                                          child: QuietTap(
+                                            onTap: _poke,
+                                            builder: (context, focused) =>
+                                                Container(
+                                                  width: 150,
+                                                  decoration: focused
+                                                      ? BoxDecoration(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                24,
+                                                              ),
+                                                          border: Border.all(
+                                                            color: Palet.putih,
+                                                            width: 2,
+                                                          ),
+                                                        )
+                                                      : null,
+                                                ),
+                                          ),
+                                        ),
+                                      ),
                               ),
                               if (streak != null)
                                 ..._count(l10n, text, streak, reveal)
@@ -145,7 +299,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                                 Loading(
                                   ink: Palet.putih,
                                   onRetry: () =>
-                                      ref.invalidate(streakProvider(_now)),
+                                      ref.invalidate(streakProvider(_month0)),
                                   child: const Padding(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: 16,
@@ -163,7 +317,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                               else
                                 _Failed(
                                   onRetry: () =>
-                                      ref.invalidate(streakProvider(_now)),
+                                      ref.invalidate(streakProvider(_month0)),
                                 ),
                               const SizedBox(height: 24),
                             ],
@@ -174,7 +328,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                               _Panel(
                                 streak: streak,
                                 month: _month,
-                                latest: _now,
+                                latest: _month0,
                                 onMonth: (m) => setState(() => _month = m),
                               ),
                             ),
@@ -232,14 +386,22 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
         0.48,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Text(
-            streak.recordedToday
-                ? l10n.streakDone
-                : streak.current > 0
-                ? l10n.streakKeep
-                : l10n.streakStart,
-            textAlign: TextAlign.center,
-            style: text.bodyLarge!.copyWith(color: Warna.onHeroSub),
+          child: Semantics(
+            identifier: _wentUp ? SemanticsIds.streakLevelText : null,
+            liveRegion: _wentUp,
+            child: Text(
+              _wentUp
+                  ? (_now == StreakLevel.spark
+                        ? l10n.streakLit
+                        : l10n.streakLevelUp)
+                  : streak.recordedToday
+                  ? l10n.streakDone
+                  : streak.current > 0
+                  ? l10n.streakKeep
+                  : l10n.streakStart,
+              textAlign: TextAlign.center,
+              style: text.bodyLarge!.copyWith(color: Warna.onHeroSub),
+            ),
           ),
         ),
       ),
@@ -248,7 +410,13 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
         0.52,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _Week(streak: streak, clock: _clock),
+          child: _Week(
+            streak: streak,
+            clock: _clock,
+            fire: _fire,
+            // The way to the next one starts over with the burst.
+            level: _wentUp ? null : _was,
+          ),
         ),
       ),
       if (!streak.recordedToday) ...[
@@ -311,10 +479,19 @@ class _Failed extends StatelessWidget {
 
 /// Monday to Sunday; each recorded day pops its flame in turn.
 class _Week extends StatelessWidget {
-  const _Week({required this.streak, required this.clock});
+  const _Week({
+    required this.streak,
+    required this.clock,
+    required this.fire,
+    required this.level,
+  });
 
   final Streak streak;
   final Animation<double> clock;
+  final FireClock fire;
+
+  /// The one that is still shown before it goes up; null is that of today.
+  final StreakLevel? level;
 
   @override
   Widget build(BuildContext context) {
@@ -352,6 +529,7 @@ class _Week extends StatelessWidget {
                         date: d,
                         label: l10n.localeName,
                         level: StreakLevel.of(streak.runAt(d)),
+                        fire: fire,
                         before: i > 0 && streak.days.contains(days[i - 1]),
                         after: i < 6 && streak.days.contains(days[i + 1]),
                         today: d == today,
@@ -366,7 +544,7 @@ class _Week extends StatelessWidget {
                 ],
               ),
             ),
-            if (StreakLevel.of(streak.current) case final level?
+            if (level ?? StreakLevel.of(streak.current) case final level?
                 when level.next != null)
               _Next(level: level, days: streak.current),
           ],
@@ -387,6 +565,8 @@ class _Next extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final next = level.next!;
+    // Zero for a moment, until the flame goes up.
+    final left = math.max<int>(0, next.from - days);
     Widget flame(StreakLevel l) => Container(
       width: 28,
       height: 28,
@@ -400,7 +580,7 @@ class _Next extends StatelessWidget {
     return Semantics(
       identifier: SemanticsIds.streakNextText,
       container: true,
-      label: l10n.streakNextLabel(next.from - days),
+      label: l10n.streakNextLabel(left),
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -411,16 +591,32 @@ class _Next extends StatelessWidget {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: (days - level.from) / (next.from - level.from),
-                  minHeight: 6,
-                  color: Palet.putih,
-                  backgroundColor: Palet.putih.withValues(alpha: 0.2),
+                child: TweenAnimationBuilder(
+                  key: ValueKey(level),
+                  tween: Tween<double>(
+                    begin: 0,
+                    end: math.min(
+                      1,
+                      (days - level.from) / (next.from - level.from),
+                    ),
+                  ),
+                  duration: Duration(
+                    milliseconds: MediaQuery.disableAnimationsOf(context)
+                        ? 0
+                        : 900,
+                  ),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    value: value,
+                    minHeight: 6,
+                    color: Palet.putih,
+                    backgroundColor: Palet.putih.withValues(alpha: 0.2),
+                  ),
                 ),
               ),
             ),
             Text(
-              l10n.streakNext(next.from - days),
+              l10n.streakNext(left),
               style: Theme.of(
                 context,
               ).textTheme.labelMedium!.copyWith(color: Palet.putih),
@@ -438,6 +634,7 @@ class _WeekDay extends StatelessWidget {
     required this.date,
     required this.label,
     required this.level,
+    required this.fire,
     required this.before,
     required this.after,
     required this.today,
@@ -449,6 +646,7 @@ class _WeekDay extends StatelessWidget {
 
   /// The flame of the day; null when nothing was recorded on it.
   final StreakLevel? level;
+  final FireClock fire;
   final bool before;
   final bool after;
   final bool today;
@@ -525,8 +723,9 @@ class _WeekDay extends StatelessWidget {
                       ),
                       child: Flame(
                         level: level,
-                        size: 24,
+                        size: 26,
                         on: Brightness.light,
+                        fire: fire,
                       ),
                     ),
                   ),

@@ -7,6 +7,7 @@ import '../../../app/locale_controller.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
+import '../../../core/sound.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/file_sharer.dart';
 import '../../auth/presentation/auth_messages.dart';
@@ -63,6 +64,17 @@ class SettingsScreen extends ConsumerWidget {
                 title: Text(l10n.amountsHide, style: theme.textTheme.bodyLarge),
                 value: ref.watch(hideMoneyProvider),
                 onChanged: (_) => ref.read(hideMoneyProvider.notifier).toggle(),
+              ),
+            ),
+            Semantics(
+              identifier: SemanticsIds.settingsSoundSwitch,
+              child: SwitchListTile(
+                title: Text(
+                  l10n.settingsSound,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                value: ref.watch(soundOnProvider),
+                onChanged: (_) => ref.read(soundOnProvider.notifier).toggle(),
               ),
             ),
             NavRow(

@@ -2844,6 +2844,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get streakLit => 'Your flame is lit!';
+
+  @override
+  String get streakLevelUp => 'Your flame has grown!';
+
+  @override
+  String get streakStir => 'Stir the flame';
+
+  @override
+  String get settingsSound => 'Sounds';
+
+  @override
   String streakDayDone(Object day) {
     return '$day, recorded';
   }

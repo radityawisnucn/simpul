@@ -4820,6 +4820,30 @@ abstract class AppLocalizations {
   /// **'{days, plural, =1{1 day to the next flame} other{{days} days to the next flame}}'**
   String streakNextLabel(int days);
 
+  /// No description provided for @streakLit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your flame is lit!'**
+  String get streakLit;
+
+  /// No description provided for @streakLevelUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your flame has grown!'**
+  String get streakLevelUp;
+
+  /// No description provided for @streakStir.
+  ///
+  /// In en, this message translates to:
+  /// **'Stir the flame'**
+  String get streakStir;
+
+  /// No description provided for @settingsSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds'**
+  String get settingsSound;
+
   /// No description provided for @streakDayDone.
   ///
   /// In en, this message translates to:
