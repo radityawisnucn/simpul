@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'notched_card.dart';
+import 'smooth_change.dart';
 
 /// A summary that opens (ADR-0042): a card with a tab at its bottom edge that
 /// fills the cut in the top of the next one, so a column of them locks
@@ -177,6 +178,8 @@ class JoinedGroup extends StatelessWidget {
                                       alignment: Alignment.centerRight,
                                       child: AmountText(
                                         amount!,
+                                        smooth: true,
+                                        alignment: Alignment.centerRight,
                                         style: text.headlineMedium!.copyWith(
                                           color: ink,
                                         ),
@@ -266,17 +269,27 @@ class _Pill extends StatelessWidget {
 /// An amount whose currency sign is smaller than the figure and steps back
 /// behind it.
 class AmountText extends StatelessWidget {
-  const AmountText(this.amount, {super.key, required this.style});
+  const AmountText(
+    this.amount, {
+    super.key,
+    required this.style,
+    this.smooth = false,
+    this.alignment = AlignmentDirectional.centerStart,
+  });
 
   final String amount;
   final TextStyle style;
+
+  /// Changes with a [SmoothChange]; [alignment] is where it stands on its line.
+  final bool smooth;
+  final AlignmentGeometry alignment;
 
   @override
   Widget build(BuildContext context) {
     final at = amount.indexOf(RegExp(r'[\d•]'));
     // A minus is part of the figure, not of the sign.
     final from = at > 0 && RegExp('[-−]').hasMatch(amount[0]) ? 1 : 0;
-    return Text.rich(
+    final text = Text.rich(
       TextSpan(
         children: [
           if (from > 0) TextSpan(text: amount.substring(0, from)),
@@ -293,5 +306,8 @@ class AmountText extends StatelessWidget {
       ),
       style: style,
     );
+    return smooth
+        ? SmoothChange(amount, alignment: alignment, child: text)
+        : text;
   }
 }

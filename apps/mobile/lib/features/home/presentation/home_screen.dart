@@ -127,6 +127,10 @@ class _HeroState extends ConsumerState<_Hero> {
   /// The rate was asked for with a tap on the total (ADR-0050).
   var _rate = false;
 
+  /// The total moves into a button and out of it as the currency changes, and
+  /// has to be the same widget to change smoothly.
+  final _total = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     final _Hero(:view, :converted, :name, :space, :card) = widget;
@@ -152,6 +156,7 @@ class _HeroState extends ConsumerState<_Hero> {
             : null);
     final asks = converted?.fx != null;
     final total = FitLine(
+      key: _total,
       style: big,
       alignment: Alignment.center,
       child: AmountText(
@@ -161,6 +166,8 @@ class _HeroState extends ConsumerState<_Hero> {
           l10n.localeName,
         ),
         style: big,
+        smooth: true,
+        alignment: Alignment.center,
       ),
     );
 

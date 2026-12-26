@@ -6,6 +6,7 @@ import '../../../core/design/fit_line.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
+import '../../../core/design/smooth_change.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../activity/presentation/spending_chart.dart' show flowProvider;
@@ -242,7 +243,10 @@ class _Flow extends StatelessWidget {
         Text(label, style: muted),
         FitLine(
           style: theme.textTheme.titleLarge!,
-          child: Text(amount, style: theme.textTheme.titleLarge),
+          child: SmoothChange(
+            amount,
+            child: Text(amount, style: theme.textTheme.titleLarge),
+          ),
         ),
         if (all != null) ...[
           Wrap(

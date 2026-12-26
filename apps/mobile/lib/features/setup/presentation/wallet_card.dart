@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/knot_art.dart';
+import '../../../core/design/smooth_change.dart';
 import '../../../core/design/svg_path.dart';
 import '../../../core/design/tokens.dart';
 import '../domain/institutions.dart';
@@ -344,11 +345,15 @@ class BalancePill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(
+        child: SmoothChange(
           text,
-          style: Theme.of(context).textTheme.titleMedium!.copyWith(
-            color: Palet.putih,
-            fontFeatures: const [FontFeature.tabularFigures()],
+          alignment: Alignment.centerRight,
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+              color: Palet.putih,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ),
@@ -398,6 +403,8 @@ class WalletStack extends StatelessWidget {
       children: [
         for (final (i, card) in cards.indexed)
           _button(
+            // Another card in this place does not change smoothly into it.
+            ValueKey((i, card.id)),
             card,
             i == cards.length - 1
                 ? _face(card, null)
@@ -425,7 +432,8 @@ class WalletStack extends StatelessWidget {
     mark: card.mark,
   );
 
-  Widget _button(StackedWallet card, Widget face) => Semantics(
+  Widget _button(Key key, StackedWallet card, Widget face) => Semantics(
+    key: key,
     identifier: card.id,
     button: true,
     label: [

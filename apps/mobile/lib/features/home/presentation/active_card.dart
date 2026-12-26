@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/select_field.dart';
+import '../../../core/design/smooth_change.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -175,7 +176,12 @@ class WalletRow extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 120),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(amount, style: theme.textTheme.titleMedium),
+            // The whole of the Wallets follows the switch.
+            child: SmoothChange(
+              amount,
+              alignment: Alignment.centerRight,
+              child: Text(amount, style: theme.textTheme.titleMedium),
+            ),
           ),
         ),
         ?trailing,

@@ -42,13 +42,19 @@ final memberViewProvider = NotifierProvider<MemberView, bool>(MemberView.new);
 /// S90: one total, then the money in Wallets and each asset class as joined
 /// cards, one open at a time (ADR-0036, ADR-0039). The title picks what
 /// shows, member cards too (ADR-0044).
-class WalletScreen extends ConsumerWidget {
+class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key});
 
   static const kinds = 'wallet';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends ConsumerState<WalletScreen> with KeepsSummary {
+  @override
+  Widget build(BuildContext context) {
+    const kinds = WalletScreen.kinds;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -59,8 +65,7 @@ class WalletScreen extends ConsumerWidget {
     final view = ref.watch(moneyViewProvider);
     final wallets = view.wallets;
     final server = ref.watch(serverUserProvider) != null;
-    final shown = ref.watch(shownCurrencyProvider);
-    final summary = ref.watch(wealthSummaryProvider(shown));
+    final summary = watchSummary();
     final s = summary.value;
     final assets =
         ref.watch(assetsProvider(ref.watch(sessionUserProvider))).value ??
@@ -154,6 +159,7 @@ class WalletScreen extends ConsumerWidget {
                         style: theme.textTheme.headlineLarge!,
                         child: AmountText(
                           total,
+                          smooth: true,
                           style: theme.textTheme.headlineLarge!.copyWith(
                             color: colors.onSurface,
                           ),

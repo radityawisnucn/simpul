@@ -192,3 +192,24 @@ final wealthSummaryProvider = FutureProvider.autoDispose
       }
       return ref.watch(wealthRepositoryProvider).summary(currency);
     }, retry: (_, _) => null);
+
+/// The summary in the currency of the toggle, for a widget that stays on
+/// screen. While another currency loads the last one stays, so no figure or
+/// card goes away for a moment (ADR-0056).
+mixin KeepsSummary<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  WealthSummary? _last;
+  String? _user;
+
+  AsyncValue<WealthSummary> watchSummary() {
+    // Never the figures of another user or Space.
+    final user = ref.watch(sessionUserProvider);
+    if (user != _user) _last = null;
+    _user = user;
+    final now = ref.watch(
+      wealthSummaryProvider(ref.watch(shownCurrencyProvider)),
+    );
+    if (now.hasValue || !now.isLoading) _last = now.value;
+    final last = _last;
+    return now.hasValue || last == null ? now : AsyncData(last);
+  }
+}

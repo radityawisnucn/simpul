@@ -415,21 +415,41 @@ void main() {
     });
   }
 
-  testWidgets('the Wallet total shows progress while the conversion loads', (
+  testWidgets('the total of Home changes smoothly, both ways', (tester) async {
+    await _pump(tester);
+    for (final (to, from) in [('usd', 'Rp 5.600.000'), ('idr', r'US$344,62')]) {
+      await tester.tap(byId('${SemanticsIds.homeCurrencyItem}.$to'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(textIn(SemanticsIds.homeTotalText, from), findsOne);
+      await tester.pumpAndSettle();
+      expect(textIn(SemanticsIds.homeTotalText, from), findsNothing);
+    }
+  });
+
+  testWidgets('the Wallet keeps its figures until the conversion is here', (
     tester,
   ) async {
     final repo = await _pump(tester, wallet: true);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    final card = tester.getRect(byId(SemanticsIds.walletAddButton));
 
     repo.gate = Completer<void>();
     await tester.tap(byId('${SemanticsIds.walletCurrencyItem}.usd'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsOne);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(tester.getRect(byId(SemanticsIds.walletAddButton)), card);
 
     repo.gate!.complete();
-    await tester.pumpAndSettle();
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Both, on their way out and in.
+    expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsOne);
     expect(textIn(SemanticsIds.walletTotalText, r'US$464,00'), findsOne);
+    expect(tester.getRect(byId(SemanticsIds.walletAddButton)), card);
+    await tester.pumpAndSettle();
+    expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsNothing);
   });
 
   testWidgets('FX_UNAVAILABLE leaves the Wallet total in the base currency', (

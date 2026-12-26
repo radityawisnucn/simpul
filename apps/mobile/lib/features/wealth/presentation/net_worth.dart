@@ -224,10 +224,7 @@ class NetWorthCard extends ConsumerStatefulWidget {
   ConsumerState<NetWorthCard> createState() => _NetWorthCardState();
 }
 
-class _NetWorthCardState extends ConsumerState<NetWorthCard> {
-  /// Stays while the other currency loads, so the card keeps its height.
-  WealthSummary? _last;
-
+class _NetWorthCardState extends ConsumerState<NetWorthCard> with KeepsSummary {
   @override
   Widget build(BuildContext context) {
     const kinds = NetWorthCard.kinds;
@@ -237,11 +234,8 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard> {
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final summary = ref.watch(
-      wealthSummaryProvider(ref.watch(shownCurrencyProvider)),
-    );
-    if (summary.value != null || !summary.isLoading) _last = summary.value;
-    final s = _last;
+    final summary = watchSummary();
+    final s = summary.value;
     final view = ref.watch(moneyViewProvider);
     final assets =
         ref.watch(assetsProvider(ref.watch(sessionUserProvider))).value ??
@@ -286,6 +280,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard> {
                   child: FitLine(
                     style: theme.textTheme.headlineSmall!,
                     child: AmountText(
+                      smooth: true,
                       formatMoney(
                         netWithout(s.netMinor, totals, hidden),
                         s.currency,

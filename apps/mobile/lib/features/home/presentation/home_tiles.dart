@@ -411,6 +411,7 @@ class _Tile extends StatelessWidget {
                     style: theme.textTheme.titleLarge!,
                     child: AmountText(
                       amount ?? '…',
+                      smooth: true,
                       style: theme.textTheme.titleLarge!.copyWith(
                         color: colors.onSurface,
                       ),
@@ -589,15 +590,19 @@ class _GoalsTile extends ConsumerWidget {
   }
 }
 
-class _InvestmentsTile extends ConsumerWidget {
+class _InvestmentsTile extends ConsumerStatefulWidget {
   const _InvestmentsTile();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_InvestmentsTile> createState() => _InvestmentsTileState();
+}
+
+class _InvestmentsTileState extends ConsumerState<_InvestmentsTile>
+    with KeepsSummary {
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final summary = ref.watch(
-      wealthSummaryProvider(ref.watch(shownCurrencyProvider)),
-    );
+    final summary = watchSummary();
     final s = summary.value;
     final held =
         ref

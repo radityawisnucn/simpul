@@ -18,11 +18,12 @@ Bill _bill(
   BillCycle cycle = BillCycle.monthly,
   int? anchor,
   bool active = true,
+  int amount = 100000,
 }) => Bill(
   id: name,
   name: name,
   kind: BillKind.expense,
-  amountMinor: 100000,
+  amountMinor: amount,
   cycle: cycle,
   nextDue: due,
   anchorDay: anchor,
@@ -309,6 +310,27 @@ void main() {
     expect(find.byType(WalletStack), findsOneWidget);
     await tapId(tester, row('Listrik'));
     expect(byId(SemanticsIds.billsPayAction), findsOneWidget);
+  });
+
+  testWidgets('another pick swaps the cards at once', (tester) async {
+    await open(tester, [
+      _bill('Kos', DateTime(2026, 12, 1)),
+      _bill('Internet', DateTime(2026, 12, 5), amount: 395000),
+    ]);
+    await tapId(tester, SemanticsIds.billsViewButton);
+    await tapId(tester, day('2026-12-01'));
+    await tester.ensureVisible(byId(day('2026-12-05')));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(day('2026-12-05')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(
+      find.descendant(
+        of: find.byType(WalletStack),
+        matching: find.text('Rp 100.000'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('a bill paid this month stays on the day it was paid', (

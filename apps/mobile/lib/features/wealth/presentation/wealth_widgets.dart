@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/fit_line.dart';
 import '../../../core/design/row_card.dart';
+import '../../../core/design/smooth_change.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../setup/domain/money.dart';
 import '../domain/asset.dart';
@@ -64,7 +66,7 @@ class WealthHero extends StatelessWidget {
   final String label;
   final String value;
   final String valueId;
-  final List<WealthLine> lines;
+  final List<Widget> lines;
 
   @override
   Widget build(BuildContext context) {
@@ -83,10 +85,12 @@ class WealthHero extends StatelessWidget {
             ),
             Semantics(
               identifier: valueId,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(value, style: theme.textTheme.headlineLarge),
+              child: FitLine(
+                style: theme.textTheme.headlineLarge!,
+                child: SmoothChange(
+                  value,
+                  child: Text(value, style: theme.textTheme.headlineLarge),
+                ),
               ),
             ),
             const Divider(height: 24),
@@ -129,7 +133,11 @@ class WealthLine extends StatelessWidget {
           ),
           Semantics(
             identifier: id,
-            child: Text(value, style: theme.textTheme.titleMedium),
+            child: SmoothChange(
+              value,
+              alignment: Alignment.centerRight,
+              child: Text(value, style: theme.textTheme.titleMedium),
+            ),
           ),
         ],
       ),
@@ -219,7 +227,11 @@ class AssetRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(value, style: theme.textTheme.titleMedium),
+                      SmoothChange(
+                        value,
+                        alignment: Alignment.centerRight,
+                        child: Text(value, style: theme.textTheme.titleMedium),
+                      ),
                       if (side != null)
                         Text(
                           side,
