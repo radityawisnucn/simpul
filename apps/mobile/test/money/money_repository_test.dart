@@ -502,7 +502,7 @@ void main() {
       name: 'Liburan',
       targetMinor: 8000000,
       targetDate: DateTime(2027, 6, 30),
-      parts: const [(name: 'Tiket', amountMinor: 3000000)],
+      parts: const [(name: 'Tiket', amountMinor: 3000000, paid: false)],
     );
 
     expect(id, 'e9');

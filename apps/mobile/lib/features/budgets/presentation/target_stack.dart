@@ -10,6 +10,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../domain/goal_parts.dart';
 import 'target_saver.dart';
 
 /// The savings goals as bands of colour: one is open, a tap on another opens
@@ -164,7 +165,7 @@ class _Band extends ConsumerWidget {
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
-                                      money(t.remainingMinor),
+                                      money(t.coveredMinor),
                                       style: text.titleMedium!.copyWith(
                                         color: ink,
                                       ),
@@ -220,7 +221,7 @@ class _Band extends ConsumerWidget {
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       RollingText(
-                                        money(t.remainingMinor + adding),
+                                        money(t.coveredMinor + adding),
                                         style: text.displaySmall!.copyWith(
                                           color: ink,
                                           fontWeight: FontWeight.w700,

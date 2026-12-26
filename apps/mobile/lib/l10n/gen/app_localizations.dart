@@ -4904,6 +4904,48 @@ abstract class AppLocalizations {
   /// **'Remove part'**
   String get goalPartRemove;
 
+  /// No description provided for @goalPartPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paid'**
+  String get goalPartPaid;
+
+  /// No description provided for @goalPartPaidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} paid'**
+  String goalPartPaidAmount(String amount);
+
+  /// No description provided for @goalPartReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} saved'**
+  String goalPartReady(String amount);
+
+  /// No description provided for @goalPartMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name} as paid'**
+  String goalPartMark(String name);
+
+  /// No description provided for @goalPartUnmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name} as not paid'**
+  String goalPartUnmark(String name);
+
+  /// No description provided for @goalPartPaidSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is paid. If the money came from this goal, record the expense too.'**
+  String goalPartPaidSaved(String name);
+
+  /// No description provided for @goalPartRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get goalPartRecord;
+
   /// No description provided for @goalShare.
   ///
   /// In en, this message translates to:

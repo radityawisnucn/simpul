@@ -42,8 +42,8 @@ MoneyView _view({List<GoalPart>? parts}) {
       parts:
           parts ??
           const [
-            (name: 'Tiket', amountMinor: 1500000),
-            (name: 'Penginapan', amountMinor: 3000000),
+            (name: 'Tiket', amountMinor: 1500000, paid: false),
+            (name: 'Penginapan', amountMinor: 3000000, paid: false),
           ],
     ),
     const BudgetView(
@@ -96,10 +96,8 @@ void main() {
     expect(find.textContaining('tersimpan'), findsNothing);
     expect(byId(SemanticsIds.goalsTickets), findsOneWidget);
     expect(find.text('2 rincian'), findsOneWidget);
-    expect(textIn(_part(0), 'Rp 1.500.000'), findsOneWidget);
+    expect(textIn(_part(0), 'Rp 1.500.000 terkumpul'), findsOneWidget);
     expect(find.text('Rp 500.000 dari 3.000.000'), findsOneWidget);
-    expect(textIn(_part(0), '100%'), findsOneWidget);
-    expect(textIn(_part(1), '16%'), findsOneWidget);
     expect(find.text('Belum dibagi'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -138,11 +136,69 @@ void main() {
     final args = money.calls.single.args;
     expect(args['targetMinor'], 8500000);
     expect(args['parts'], const [
-      (name: 'Tiket', amountMinor: 1500000),
-      (name: 'Penginapan', amountMinor: 3000000),
-      (name: 'Jajan', amountMinor: 4000000),
+      (name: 'Tiket', amountMinor: 1500000, paid: false),
+      (name: 'Penginapan', amountMinor: 3000000, paid: false),
+      (name: 'Jajan', amountMinor: 4000000, paid: false),
     ]);
     expect(byId(SemanticsIds.goalPartsSaveButton), findsNothing);
+  });
+
+  testWidgets('a paid part is covered and frees the savings for the rest', (
+    tester,
+  ) async {
+    await signedIn(
+      tester,
+      view: _view(
+        parts: const [
+          (name: 'Tiket', amountMinor: 1500000, paid: true),
+          (name: 'Penginapan', amountMinor: 3000000, paid: false),
+        ],
+      ),
+    );
+    await tapId(tester, SemanticsIds.navGoalsTab);
+    expect(find.text('Rp 1.500.000 sudah dibayar'), findsOneWidget);
+    expect(find.text('Rp 2.000.000 dari 3.000.000'), findsOneWidget);
+    // 2.000.000 saved and 1.500.000 paid, of 8.000.000.
+    expect(find.text('43%'), findsOneWidget);
+  });
+
+  testWidgets('marking a part as paid offers the expense, filled in', (
+    tester,
+  ) async {
+    final view = _view();
+    final (money, _) = await signedIn(
+      tester,
+      view: view.copyWith(
+        wallets: [
+          const WalletView(
+            id: 'a0',
+            institutionCode: 'bca',
+            institutionName: 'BCA',
+            name: 'Gaji',
+            currency: 'IDR',
+            budgeted: true,
+            balanceMinor: 900000,
+            freeFundsMinor: 900000,
+          ),
+          ...view.wallets,
+        ],
+      ),
+    );
+    await tapId(tester, SemanticsIds.navGoalsTab);
+    await tapId(tester, '${SemanticsIds.goalPartPaidButton}.0');
+
+    expect(money.calls.single.args['parts'], const [
+      (name: 'Tiket', amountMinor: 1500000, paid: true),
+      (name: 'Penginapan', amountMinor: 3000000, paid: false),
+    ]);
+    await tester.tap(find.text('Catat'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1.500.000'), findsWidgets);
+    expect(find.textContaining('Jago · Utama'), findsWidgets);
+    expect(find.text('Liburan Bali'), findsWidgets);
+    expect(find.textContaining('Tiket ·'), findsNothing);
+    expect(byId(SemanticsIds.addSaveButton), findsOneWidget);
+    expect(money.calls, hasLength(1), reason: 'the user saves the expense');
   });
 
   testWidgets('removing every part keeps the target', (tester) async {
@@ -248,8 +304,8 @@ void main() {
       expect(made['targetMinor'], 10000000);
       expect(made['targetDate'], DateTime(2030, 6, 30));
       expect(made['parts'], const [
-        (name: 'Tiket', amountMinor: 6000000),
-        (name: 'Hotel', amountMinor: 4000000),
+        (name: 'Tiket', amountMinor: 6000000, paid: false),
+        (name: 'Hotel', amountMinor: 4000000, paid: false),
       ]);
     });
 

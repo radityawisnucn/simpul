@@ -925,6 +925,7 @@ Iterable<api.GoalPart> _parts(List<GoalPart> parts) => [
     api.GoalPart(
       (b) => b
         ..name = p.name
-        ..amountMinor = p.amountMinor,
+        ..amountMinor = p.amountMinor
+        ..paid = p.paid ? true : null,
     ),
 ];

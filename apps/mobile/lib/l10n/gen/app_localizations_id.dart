@@ -2791,6 +2791,37 @@ class AppLocalizationsId extends AppLocalizations {
   String get goalPartRemove => 'Hapus rincian';
 
   @override
+  String get goalPartPaid => 'Sudah dibayar';
+
+  @override
+  String goalPartPaidAmount(String amount) {
+    return '$amount sudah dibayar';
+  }
+
+  @override
+  String goalPartReady(String amount) {
+    return '$amount terkumpul';
+  }
+
+  @override
+  String goalPartMark(String name) {
+    return 'Tandai $name sudah dibayar';
+  }
+
+  @override
+  String goalPartUnmark(String name) {
+    return '$name belum dibayar';
+  }
+
+  @override
+  String goalPartPaidSaved(String name) {
+    return '$name dibayar. Kalau uangnya dari target ini, catat juga pengeluarannya.';
+  }
+
+  @override
+  String get goalPartRecord => 'Catat';
+
+  @override
   String get goalShare => 'Bagikan';
 
   @override

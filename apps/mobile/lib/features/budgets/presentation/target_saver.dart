@@ -17,6 +17,7 @@ import '../../record/presentation/accounts.dart';
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../domain/slide_amount.dart';
+import '../domain/goal_parts.dart';
 import '../domain/target_progress.dart';
 
 const _icons = {
@@ -50,12 +51,12 @@ String targetNote(
   int adding,
   String currency,
 ) => [
-  if (targetReached(t.remainingMinor, t.limitMinor))
+  if (targetReached(t.coveredMinor, t.limitMinor))
     l10n.targetReached
   else if (t.limitMinor > 0)
     l10n.targetToGo(
       formatMoney(
-        t.limitMinor - t.remainingMinor - adding,
+        t.limitMinor - t.coveredMinor - adding,
         currency,
         l10n.localeName,
       ),
@@ -176,7 +177,7 @@ class _TargetSaverState extends ConsumerState<TargetSaver> with JournalAttempt {
         ? ink.withValues(alpha: 0.82)
         : theme.colorScheme.onSurfaceVariant;
     final from = _source();
-    final left = t.limitMinor - t.remainingMinor;
+    final left = t.limitMinor - t.coveredMinor;
     final room = math.min(left, from?.freeFundsMinor ?? 0);
     final adding = slideAmount(room, _stop);
     final request = (from?.pocket ?? from?.walletId, t.key, adding);

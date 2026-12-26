@@ -119,6 +119,7 @@ abstract final class SemanticsIds {
   static const goalShareSendButton = 'goalShare.send.button';
   // The part items and inputs end in .<index>.
   static const goalPartItem = 'goals.part.item';
+  static const goalPartPaidButton = 'goals.partPaid.button';
   static const goalPartsEditButton = 'goals.partsEdit.button';
   static const goalPartsCloseButton = 'goalParts.close.button';
   static const goalPartsSaveButton = 'goalParts.save.button';

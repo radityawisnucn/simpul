@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../money_view/envelopes.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/setup_draft.dart' show maxNameLength;
 
@@ -15,15 +16,25 @@ bool partsComplete(List<GoalPart> parts) => parts.every(
       p.name.isNotEmpty && p.name.length <= maxNameLength && p.amountMinor > 0,
 );
 
-/// What each part has once [savedMinor] fills them from the first (BR-53).
+/// What each part has: a paid one all of it, the others what [savedMinor]
+/// leaves when it fills them from the first (BR-53).
 List<int> fillParts(int savedMinor, List<GoalPart> parts) {
   var left = math.max(0, savedMinor);
   return [
     for (final p in parts)
       () {
+        if (p.paid) return p.amountMinor;
         final has = math.min(left, p.amountMinor);
         left -= has;
         return has;
       }(),
   ];
+}
+
+/// How far a goal is (BR-53): what is saved, and the parts that are paid.
+int coverOf(int savedMinor, List<GoalPart> parts) =>
+    savedMinor + partsTotal([...parts.where((p) => p.paid)]);
+
+extension GoalCover on Envelope {
+  int get coveredMinor => coverOf(remainingMinor, parts);
 }

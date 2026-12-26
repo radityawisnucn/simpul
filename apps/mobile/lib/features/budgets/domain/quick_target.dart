@@ -247,7 +247,8 @@ QuickTarget parseQuickTarget(
   final rest = _name(name);
   if (found.isEmpty) return result(goal ?? rest, null, const []);
   var parts = [
-    for (final f in found) (name: _name(f.name), amountMinor: f.minor),
+    for (final f in found)
+      (name: _name(f.name), amountMinor: f.minor, paid: false),
   ];
   int? target;
   if (goal != null) {
@@ -266,6 +267,7 @@ QuickTarget parseQuickTarget(
       parts[0] = (
         name: _name(first.sublist(at)),
         amountMinor: parts.first.amountMinor,
+        paid: false,
       );
     } else {
       goal = parts.first.name;
@@ -277,6 +279,6 @@ QuickTarget parseQuickTarget(
   }
   return result(goal, target, [
     ...parts,
-    if (rest.isNotEmpty) (name: rest, amountMinor: 0),
+    if (rest.isNotEmpty) (name: rest, amountMinor: 0, paid: false),
   ]);
 }

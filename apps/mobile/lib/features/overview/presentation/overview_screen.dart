@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../budgets/domain/goal_parts.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -170,7 +171,7 @@ class OverviewScreen extends ConsumerWidget {
         }(),
       if (goals.isNotEmpty)
         () {
-          final saved = goals.fold(0, (sum, g) => sum + g.remainingMinor);
+          final saved = goals.fold(0, (sum, g) => sum + g.coveredMinor);
           final all = goals.fold(0, (sum, g) => sum + g.limitMinor);
           return OverviewTile(
             id: SemanticsIds.overviewGoalsTile,
@@ -185,7 +186,7 @@ class OverviewScreen extends ConsumerWidget {
               for (final g in goals.take(3))
                 FlowBar(
                   label: g.name,
-                  part: g.limitMinor > 0 ? g.remainingMinor / g.limitMinor : 0,
+                  part: g.limitMinor > 0 ? g.coveredMinor / g.limitMinor : 0,
                   color: hues[0],
                 ),
             ],

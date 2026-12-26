@@ -169,7 +169,8 @@ BudgetView _budget(
         ? null
         : DateTime(e.targetDate!.year, e.targetDate!.month, e.targetDate!.day),
     parts: [
-      for (final p in e.targetParts) (name: p.name, amountMinor: p.amountMinor),
+      for (final p in e.targetParts)
+        (name: p.name, amountMinor: p.amountMinor, paid: p.paid ?? false),
     ],
     requiredPerPeriodMinor: e.requiredPerPeriodMinor,
     kind: e.kind,

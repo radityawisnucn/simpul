@@ -9,7 +9,8 @@ import '../wealth/domain/asset.dart' show FxStamp;
 import 'activity_record.dart';
 
 /// One line of a goal's plan; it holds no money of its own (BR-53).
-typedef GoalPart = ({String name, int amountMinor});
+/// [paid] is covered in full, whatever is saved.
+typedef GoalPart = ({String name, int amountMinor, bool paid});
 
 class BudgetView {
   const BudgetView({

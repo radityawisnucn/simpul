@@ -11,7 +11,7 @@ import '../domain/goal_parts.dart';
 
 /// One row while it is typed.
 class PartDraft {
-  PartDraft([String name = '', String amount = ''])
+  PartDraft([String name = '', String amount = '', this.paid = false])
     : name = TextEditingController(text: name),
       amount = TextEditingController(text: amount);
 
@@ -19,10 +19,14 @@ class PartDraft {
   factory PartDraft.of(GoalPart p, String currency, String locale) => PartDraft(
     p.name,
     p.amountMinor == 0 ? '' : amountText(p.amountMinor, currency, locale),
+    p.paid,
   );
 
   final TextEditingController name;
   final TextEditingController amount;
+
+  /// Kept as it was: it is changed in the list, not here.
+  final bool paid;
 
   void dispose() {
     name.dispose();
@@ -38,6 +42,7 @@ List<GoalPart> partsOf(List<PartDraft> rows, String currency) => [
       (
         name: r.name.text.trim(),
         amountMinor: parseMoney(r.amount.text, currency) ?? 0,
+        paid: r.paid,
       ),
 ];
 

@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/design/ring_icon.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/envelopes.dart';
+import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/amount_field.dart' show amountText;
 import '../domain/goal_parts.dart';
-import '../domain/target_progress.dart';
 import 'goal_ticket.dart' show partIcon;
 import 'parts_sheet.dart';
 import 'share_goal_sheet.dart';
 
 /// What a goal is for, part by part, each with what the savings cover of it
 /// (BR-53), and the ways to change the parts and to share the goal.
-class GoalPartsList extends StatelessWidget {
+class GoalPartsList extends ConsumerStatefulWidget {
   const GoalPartsList({
     super.key,
     required this.target,
@@ -33,10 +36,60 @@ class GoalPartsList extends StatelessWidget {
   final int adding;
 
   @override
+  ConsumerState<GoalPartsList> createState() => _GoalPartsListState();
+}
+
+class _GoalPartsListState extends ConsumerState<GoalPartsList>
+    with JournalAttempt<GoalPartsList> {
+  Object? _request;
+
+  /// Marks part [i] as paid, or takes the mark off. It moves no money, so the
+  /// expense is offered, filled in (ADR-0041).
+  Future<void> _togglePaid(int i) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final t = widget.target;
+    final part = t.parts[i];
+    final parts = [
+      for (final (at, p) in t.parts.indexed)
+        at == i ? (name: p.name, amountMinor: p.amountMinor, paid: !p.paid) : p,
+    ];
+    final request = _request = (t.key, parts.join('|'));
+    final done = await post(
+      request,
+      null,
+      (repo, _, _) => repo.updateBudget(t.key, parts: parts),
+    );
+    if (done == null || part.paid) return;
+    final amount = plainMoney(part.amountMinor, widget.currency);
+    // The expense starts on the account that holds most of the goal.
+    final held = t.cells.fold(
+      null as ({String label, int remainingMinor})?,
+      (most, c) => c.remainingMinor > (most?.remainingMinor ?? 0) ? c : most,
+    );
+    // Its dot would end up in the note.
+    final account = held?.label.replaceAll(' · ', ' ') ?? '';
+    final line = '${part.name} $amount ${t.name} $account';
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.goalPartPaidSaved(part.name)),
+        duration: const Duration(seconds: 8),
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.goalPartRecord,
+          onPressed: () => router.push('/add', extra: line),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final t = target;
+    final GoalPartsList(target: t, :color, :currency, :editable, :adding) =
+        widget;
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
     final saved = t.remainingMinor + adding;
     final open = t.limitMinor - partsTotal(t.parts);
@@ -81,10 +134,12 @@ class GoalPartsList extends StatelessWidget {
           children: [
             for (final (i, has) in fillParts(saved, t.parts).indexed)
               _Part(
-                id: '${SemanticsIds.goalPartItem}.$i',
+                index: i,
                 name: t.parts[i].name,
-                detail: has == t.parts[i].amountMinor
-                    ? money(has)
+                detail: t.parts[i].paid
+                    ? l10n.goalPartPaidAmount(money(has))
+                    : has == t.parts[i].amountMinor
+                    ? l10n.goalPartReady(money(has))
                     : l10n.goalPartSaved(
                         money(has),
                         amountText(
@@ -93,7 +148,10 @@ class GoalPartsList extends StatelessWidget {
                           l10n.localeName,
                         ),
                       ),
-                percent: targetProgressPercent(has, t.parts[i].amountMinor),
+                share: has / t.parts[i].amountMinor,
+                paid: t.parts[i].paid,
+                onPaid: !editable || sending ? null : () => _togglePaid(i),
+                checks: editable,
               ),
             if (t.parts.isEmpty)
               Padding(
@@ -115,6 +173,7 @@ class GoalPartsList extends StatelessWidget {
               ),
           ],
         ),
+        ?(_request == null ? null : failureText(_request!)),
       ],
     );
   }
@@ -122,78 +181,81 @@ class GoalPartsList extends StatelessWidget {
 
 class _Part extends StatelessWidget {
   const _Part({
-    required this.id,
+    required this.index,
     required this.name,
     required this.detail,
-    required this.percent,
+    required this.share,
+    required this.paid,
+    required this.onPaid,
+    required this.checks,
   });
 
-  final String id;
+  final int index;
   final String name;
   final String detail;
-  final int percent;
+
+  /// How much of it is covered, 0 to 1.
+  final double share;
+  final bool paid;
+  final VoidCallback? onPaid;
+
+  /// Shows the mark at the end of the row.
+  final bool checks;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final full = percent == 100;
-    return MergeSemantics(
-      child: Semantics(
-        identifier: id,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            spacing: 12,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(partIcon(name), size: 22, color: colors.onSurface),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: MergeSemantics(
+              child: Semantics(
+                identifier: '${SemanticsIds.goalPartItem}.$index',
+                child: Row(
+                  spacing: 12,
                   children: [
-                    Text(name, style: theme.textTheme.titleMedium),
-                    Text(
-                      detail,
-                      style: theme.textTheme.bodySmall!.copyWith(
-                        color: colors.onSurfaceVariant,
+                    RingIcon(partIcon(name), value: share),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name, style: theme.textTheme.titleMedium),
+                          Text(
+                            detail,
+                            style: theme.textTheme.bodySmall!.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  shape: const StadiumBorder(),
-                  color: full
-                      ? colors.primaryContainer
-                      : colors.secondaryContainer,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  child: Text(
-                    '$percent%',
-                    style: theme.textTheme.titleSmall!.copyWith(
-                      color: full
-                          ? colors.onPrimaryContainer
-                          : colors.onSurface,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          if (checks)
+            Semantics(
+              identifier: '${SemanticsIds.goalPartPaidButton}.$index',
+              checked: paid,
+              child: IconButton(
+                icon: Icon(
+                  paid ? Icons.check_circle : Icons.circle_outlined,
+                  size: 26,
+                ),
+                color: paid ? colors.primary : colors.outline,
+                tooltip: paid
+                    ? l10n.goalPartUnmark(name)
+                    : l10n.goalPartMark(name),
+                onPressed: onPaid,
+              ),
+            ),
+        ],
       ),
     );
   }

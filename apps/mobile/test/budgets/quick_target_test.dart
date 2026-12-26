@@ -24,10 +24,10 @@ void main() {
     );
     expect(q.name, 'Liburan ke Bali');
     expect(q.parts, const [
-      (name: 'Tiket berangkat', amountMinor: 1500000),
-      (name: 'Tiket pulang', amountMinor: 1500000),
-      (name: 'Penginapan', amountMinor: 3000000),
-      (name: 'Jajan', amountMinor: 500000),
+      (name: 'Tiket berangkat', amountMinor: 1500000, paid: false),
+      (name: 'Tiket pulang', amountMinor: 1500000, paid: false),
+      (name: 'Penginapan', amountMinor: 3000000, paid: false),
+      (name: 'Jajan', amountMinor: 500000, paid: false),
     ]);
     expect(q.targetMinor, 6500000);
     expect(q.date, DateTime(2027, 6, 26));
@@ -46,8 +46,8 @@ void main() {
     expect(q.name, 'Renovasi');
     expect(q.targetMinor, 10000000);
     expect(q.parts, const [
-      (name: 'Cat', amountMinor: 2000000),
-      (name: 'Keramik', amountMinor: 5000000),
+      (name: 'Cat', amountMinor: 2000000, paid: false),
+      (name: 'Keramik', amountMinor: 5000000, paid: false),
     ]);
   });
 
@@ -91,7 +91,7 @@ void main() {
 
   test('a part without an amount stays, to be filled in', () {
     final q = _read('Bali: tiket 2 juta, hotel');
-    expect(q.parts.last, (name: 'Hotel', amountMinor: 0));
+    expect(q.parts.last, (name: 'Hotel', amountMinor: 0, paid: false));
   });
 
   test('nothing to read', () {
@@ -103,14 +103,22 @@ void main() {
 
   test('savings fill the parts in order', () {
     const parts = <GoalPart>[
-      (name: 'a', amountMinor: 100),
-      (name: 'b', amountMinor: 200),
-      (name: 'c', amountMinor: 50),
+      (name: 'a', amountMinor: 100, paid: false),
+      (name: 'b', amountMinor: 200, paid: false),
+      (name: 'c', amountMinor: 50, paid: false),
     ];
     expect(fillParts(0, parts), [0, 0, 0]);
     expect(fillParts(-5, parts), [0, 0, 0]);
     expect(fillParts(150, parts), [100, 50, 0]);
     expect(fillParts(999, parts), [100, 200, 50]);
     expect(partsTotal(parts), 350);
+
+    // A paid part takes nothing from the savings.
+    const paid = <GoalPart>[
+      (name: 'a', amountMinor: 100, paid: true),
+      (name: 'b', amountMinor: 200, paid: false),
+    ];
+    expect(fillParts(150, paid), [100, 150]);
+    expect(coverOf(150, paid), 250);
   });
 }

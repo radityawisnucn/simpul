@@ -71,7 +71,8 @@ class GoalTicket extends StatelessWidget {
     const ink = Palet.putih;
     final soft = ink.withValues(alpha: 0.82);
     final saved = t.remainingMinor + adding;
-    final percent = targetProgressPercent(saved, t.limitMinor);
+    final covered = t.coveredMinor + adding;
+    final percent = targetProgressPercent(covered, t.limitMinor);
     final stub = stubHeight(context);
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
 
@@ -143,7 +144,7 @@ class GoalTicket extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: RollingText(
-                          money(saved),
+                          money(covered),
                           style: text.headlineSmall!.copyWith(
                             color: ink,
                             fontWeight: FontWeight.w700,
@@ -168,7 +169,9 @@ class GoalTicket extends StatelessWidget {
                             spacing: 10,
                             children: [
                               Icon(
-                                partIcon(t.parts[i].name),
+                                t.parts[i].paid
+                                    ? Icons.check_circle
+                                    : partIcon(t.parts[i].name),
                                 size: 18,
                                 color: ink,
                               ),

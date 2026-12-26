@@ -7,6 +7,7 @@ import '../../../core/design/row_card.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../budgets/domain/goal_parts.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
 import 'home_groups.dart';
@@ -226,7 +227,7 @@ class BudgetRow extends StatelessWidget {
     final over = !budget.target && left < 0;
     // A goal fills with what is saved, a limit with what is used.
     final done = budget.target
-        ? left
+        ? coverOf(left, budget.parts)
         : budget.unfunded
         ? 0
         : limit - left;

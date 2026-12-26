@@ -12,6 +12,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../domain/goal_parts.dart';
 import '../domain/target_progress.dart';
 import 'target_saver.dart';
 
@@ -211,15 +212,12 @@ class _TargetWheelState extends ConsumerState<TargetWheel> {
       onFill: false,
       builder: (context, adding, controls) => page(
         _Figure(
-          amount: money(t.remainingMinor + adding),
+          amount: money(t.coveredMinor + adding),
           note: [
             if (t.limitMinor > 0) l10n.targetOf(money(t.limitMinor)),
             targetNote(l10n, t, adding, currency),
           ].join('\n'),
-          percent: targetProgressPercent(
-            t.remainingMinor + adding,
-            t.limitMinor,
-          ),
+          percent: targetProgressPercent(t.coveredMinor + adding, t.limitMinor),
           color: stackFill(front),
         ),
         controls,

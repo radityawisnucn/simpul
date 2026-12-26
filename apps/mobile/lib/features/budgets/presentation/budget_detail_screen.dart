@@ -301,10 +301,10 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       ),
     );
 
-    final reached = e != null && targetReached(e.remainingMinor, e.limitMinor);
+    final reached = e != null && targetReached(e.coveredMinor, e.limitMinor);
     final percent = e == null
         ? 0
-        : targetProgressPercent(e.remainingMinor, e.limitMinor);
+        : targetProgressPercent(e.coveredMinor, e.limitMinor);
 
     return SimpulPage(
       compact: true,
@@ -413,6 +413,11 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                       label: l10n.budgetSaved,
                       value: money(e.remainingMinor),
                     ),
+                    if (e.coveredMinor > e.remainingMinor)
+                      NavRow(
+                        label: l10n.goalPartPaid,
+                        value: money(e.coveredMinor - e.remainingMinor),
+                      ),
                     NavRow(label: l10n.budgetGoal, value: money(e.limitMinor)),
                     if (e.targetDate != null)
                       NavRow(

@@ -2877,6 +2877,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalPartRemove => 'Remove part';
 
   @override
+  String get goalPartPaid => 'Already paid';
+
+  @override
+  String goalPartPaidAmount(String amount) {
+    return '$amount paid';
+  }
+
+  @override
+  String goalPartReady(String amount) {
+    return '$amount saved';
+  }
+
+  @override
+  String goalPartMark(String name) {
+    return 'Mark $name as paid';
+  }
+
+  @override
+  String goalPartUnmark(String name) {
+    return 'Mark $name as not paid';
+  }
+
+  @override
+  String goalPartPaidSaved(String name) {
+    return '$name is paid. If the money came from this goal, record the expense too.';
+  }
+
+  @override
+  String get goalPartRecord => 'Record';
+
+  @override
   String get goalShare => 'Share';
 
   @override
