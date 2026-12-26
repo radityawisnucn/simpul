@@ -43,3 +43,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0036](0036-wallet-groups-one-open-at-a-time.md) | Wallet groups, one open at a time | D-108 |
 | [0037](0037-welcome-ends-on-the-logo-and-budgets-take-an-icon.md) | Welcome ends on the logo, a Budget takes an icon | D-109 |
 | [0038](0038-the-demo-is-a-lived-in-account.md) | The demo is a lived-in account | D-110 |
+| [0039](0039-wallet-and-home-as-joined-cards.md) | Joined cards, details as sheets, asset swaps | D-111 |

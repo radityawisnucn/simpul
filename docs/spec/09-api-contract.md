@@ -79,6 +79,7 @@
 | POST /assets | create | onboarded | no |
 | PATCH /assets/{id} | update | onboarded | no |
 | POST /assets/{id}/archive | archive | onboarded | no |
+| POST /assets/swap | move units of one asset into another (BR-51) | onboarded | versions |
 | GET /wealth/summary?displayCurrency= | totals, allocation, PnL | onboarded | no |
 | GET /recurring-items | list with monthly total | onboarded | no |
 | POST /recurring-items | create | onboarded | no |

@@ -125,6 +125,7 @@
 | FR-RPT-05 | GET /reports/categories: spending per category (BR-49), shown as a donut on Activity. | S | B A P |
 | FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). | S | B A P |
 | FR-RPT-07 | Overview page: one screen of tiles from the existing reports, each opening its page (ADR-0032). | S | A P |
+| FR-RPT-08 | Home's spending and income follow a span of days picked from shortcuts or a calendar, at most a year, and the currency picked on the toggle (ADR-0039). | S | A P |
 
 **FX (exchange rates)**
 
@@ -140,11 +141,13 @@
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
 | FR-WLT-01 | Create, update, archive assets: class STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT; name; optional symbol; quantity; average buy price (optional); current unit price; quote currency IDR or USD; deposit maturity date and interest rate (info only); note. | M | B A P |
-| FR-WLT-02 | Stocks are entered in lots and stored in shares (1 lot = 100 shares). | M | A P |
+| FR-WLT-02 | IDX stocks (IDR) are entered in lots and stored in shares (1 lot = 100 shares); a stock in USD is counted in shares. | M | A P |
 | FR-WLT-03 | Wealth overview: total investments, debts, net worth, unrealized PnL per asset and total, in the display currency. | M | B A P |
 | FR-WLT-04 | Asset list grouped by class. | M | A P |
 | FR-WLT-05 | DEBT class subtracts from net worth. | C | B A P |
 | FR-WLT-06 | All prices are entered by hand; the asset shows "price updated <date>". | M | B A P |
+| FR-WLT-07 | Swap units of one holding for another (BR-51) from the asset, its class or Wallet; the sheet works like a transfer and proposes what arrives at today's prices (ADR-0039). | S | B A P |
+| FR-WLT-08 | Wallet and Home's net worth can leave kinds out (bank, e-wallet, cash, each asset class); the choice is kept on the device (ADR-0039). | S | A P |
 
 **REC (bills and recurring)**
 

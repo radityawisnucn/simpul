@@ -225,6 +225,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-RPT-05 | GET /reports/categories: spending per category (BR-49), shown as a donut on Activity. | S | B A P |
 | FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). | S | B A P |
 | FR-RPT-07 | Overview page: one screen of tiles from the existing reports, each opening its page (ADR-0032). | S | A P |
+| FR-RPT-08 | Home's spending and income follow a span of days picked from shortcuts or a calendar, at most a year, and the currency picked on the toggle (ADR-0039). | S | A P |
 
 **FX (exchange rates)**
 
@@ -240,11 +241,13 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
 | FR-WLT-01 | Create, update, archive assets: class STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT; name; optional symbol; quantity; average buy price (optional); current unit price; quote currency IDR or USD; deposit maturity date and interest rate (info only); note. | M | B A P |
-| FR-WLT-02 | Stocks are entered in lots and stored in shares (1 lot = 100 shares). | M | A P |
+| FR-WLT-02 | IDX stocks (IDR) are entered in lots and stored in shares (1 lot = 100 shares); a stock in USD is counted in shares. | M | A P |
 | FR-WLT-03 | Wealth overview: total investments, debts, net worth, unrealized PnL per asset and total, in the display currency. | M | B A P |
 | FR-WLT-04 | Asset list grouped by class. | M | A P |
 | FR-WLT-05 | DEBT class subtracts from net worth. | C | B A P |
 | FR-WLT-06 | All prices are entered by hand; the asset shows "price updated <date>". | M | B A P |
+| FR-WLT-07 | Swap units of one holding for another (BR-51) from the asset, its class or Wallet; the sheet works like a transfer and proposes what arrives at today's prices (ADR-0039). | S | B A P |
+| FR-WLT-08 | Wallet and Home's net worth can leave kinds out (bank, e-wallet, cash, each asset class); the choice is kept on the device (ADR-0039). | S | A P |
 
 **REC (bills and recurring)**
 
@@ -2005,6 +2008,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | POST /assets | create | onboarded | no |
 | PATCH /assets/{id} | update | onboarded | no |
 | POST /assets/{id}/archive | archive | onboarded | no |
+| POST /assets/swap | move units of one asset into another (BR-51) | onboarded | versions |
 | GET /wealth/summary?displayCurrency= | totals, allocation, PnL | onboarded | no |
 | GET /recurring-items | list with monthly total | onboarded | no |
 | POST /recurring-items | create | onboarded | no |
@@ -2424,6 +2428,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-48 | (ADR-0020, D-69) Pockets: one level (a Pocket's parent has no parent); the parent must be active and belong to the user; when it holds money (balance or any non-zero cell) the new Pocket takes all of it over in one ACCOUNT_TRANSFER journal, so a Wallet with active Pockets always holds nothing itself (INV-9); archived Pockets do not count, so a Wallet whose Pockets are all archived takes postings again and its next new Pocket takes its money over the same way; a Pocket takes `type`, institution, `currency` and `is_budgeted` from its Wallet. A Wallet's balance is the sum of its active Pockets when it has any. Archiving a Wallet archives its Pockets in the same transaction and needs every balance to be zero (BR-12). Wallet names are unique per user and institution, Pocket names per Wallet, among active accounts. The limit check (BR-41) runs under a `FOR NO KEY UPDATE` lock on the user row so two concurrent creates cannot pass the limit together; a plain `FOR UPDATE` would deadlock with foreign key checks of a transaction that holds account locks. |
 | BR-49 | (ADR-0028) Spending per category over local dates `from` to `to`, both included: EXPENSE journals netted with their reversals under the category the original has now, converted as in BR-35, largest first. A category with nothing left is not listed; journals without a category form one row. |
 | BR-50 | (ADR-0032) Recording streak. A day counts when the user entered at least one journal on it, by the local date of `created_at`; OPENING_BALANCE, ALLOCATION, REVERSAL, source SYSTEM and edits (`amends_id` set) do not count, and a later edit or void takes nothing away from the day of the original. Current = the run of consecutive days ending today, or yesterday while today is still empty; otherwise 0. Longest and total cover the whole history. |
+| BR-51 | (ADR-0039) Asset swap: in one transaction the source loses `fromQuantity` and the target gains `toQuantity`, both above 0. The target's average price becomes (held × average + arrived × current price) / total, half to even at 4 decimals; without an average it stays without. The source keeps its average; at zero left it is archived. Not for DEPOSIT and DEBT. No journal is written. |
 
 ---
 
@@ -2943,6 +2948,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-108 | Owner, 2026-12-25: Wallet groups its cards; an open group loses its pocket and shows its cards in a row, apart from the groups below, with a filter and an order. Implementer, on the owner's request for advice: banks, e-wallets and cash share one group. | owner, implementer | ADR-0036, ADR-0028 |
 | D-109 | Owner, 2026-12-26: Welcome's actions and words sit lower with a larger drawing, its knot ends as the logo alone, its cards are real bank cards, "Try without an account" is not purple, two-way choices are one switch, the two-week payday is picked in the card, and a Budget's icon can be picked. Implementer: the 24 icons, and the colour follows the icon. | owner, implementer | ADR-0037, ADR-0034 |
 | D-110 | Owner, 2026-12-26: the demo is as complete as possible, with history. Implementer, ledger review pending: five months of journals that depend on the date alone, bills, all asset classes and member cards; `EnteredAt` dates the entry of a sample journal, so the streak has a history. Replaces items 4 and 6 of D-93. | owner, implementer | ADR-0038, FR-ONB-14 |
+| D-111 | Owner, 2026-12-26, with two pictures: joined dark cards with a cut-out for the chevron on Wallet and for Home's Budgets and bills; Wallet's title filters; the currency switch replaces the add button and adding is a dashed card; details open as sheets, one asset class at a time with a ring; asset swaps; net worth can leave kinds out; the period can be picked; Budgets follow the active card, have rings and always a limit. Implementer, review pending: swaps never touch a Wallet, a swap counts as bought at the current price, and Home converts at one reference rate. | owner, implementer | ADR-0039, BR-51 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
