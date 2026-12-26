@@ -138,6 +138,11 @@ void main() {
     expect(listed(), ['Kos', 'Internet']);
     expect(isSelected(tester, day('2026-12-03')), isTrue);
     expect(textIn(SemanticsIds.billsDayText, 'Rp 200.000'), findsOneWidget);
+    // The cross ends where the rows do.
+    expect(
+      tester.getRect(byId(SemanticsIds.billsDayClearButton)).right,
+      tester.getRect(byId(row('Kos'))).right,
+    );
 
     await drag(tester, '2026-12-11', '2026-12-08');
     expect(listed(), ['Listrik']);

@@ -287,12 +287,13 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                 ),
                 if (sum != null)
                   // Shrinks beside the date in large text.
-                  Flexible(
+                  Expanded(
                     child: Semantics(
                       container: true,
                       identifier: SemanticsIds.billsDayText,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: Text(sum, style: theme.textTheme.titleMedium),
                       ),
                     ),
