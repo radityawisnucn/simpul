@@ -260,7 +260,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | --- | --- | --- | --- |
 | FR-REC-01 | Create, update, pause, resume, delete recurring items: kind EXPENSE or INCOME, name, amount, account (currency follows the account), envelope (EXPENSE on budgeted accounts), category, cycle WEEKLY, BIWEEKLY, MONTHLY, QUARTERLY, YEARLY, anchor date, note. | M | B A P |
 | FR-REC-02 | List with next due date, countdown, monthly-equivalent total in base currency (active EXPENSE items only; items in another currency are listed but left out of the total until exchange rates exist, D-86). | M | B A P |
-| FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. | M | B A P |
+| FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. When the amount differs from the item's, a switch (off) also makes it the item's amount from the next due date on (D-122). | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
 | FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a day opens its bills, detail and form are sheets; found from Home, the + menu, Overview and More (ADR-0043, ADR-0046). | S | A P |
@@ -2977,6 +2977,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-119 | Owner, 2026-12-26: member cards are a plain stack, not tickets like the goals; grouping by category is optional and a group is only text. Implementer, migration review pending: six fixed categories, `OTHER` for the cards there are. | owner, implementer | ADR-0045 |
 | D-120 | Owner, 2026-12-26: Bills as a calendar like the reference given (marks, "+2", a floating list), the month or the year on the switch, cards or a list below, and sheets for detail and adding; Overview higher on the page, with reports in sheets; the avatar drops a menu down; Wallet groups grey in every state, without a press flash; one dark purple. Implementer: the thread goes; dark mode keeps amethyst/400 as its one purple for contrast. | owner, implementer | ADR-0046, D-117 |
 | D-121 | Owner, 2026-12-26: build a way to hide amounts. Implementer: one switch on Home and in Settings, kept on the device; four dots whatever the length; what is being typed stays readable. | owner, implementer | ADR-0047 |
+| D-122 | Owner, 2026-12-26: offer to update a bill whose amount changed. Implementer: a switch in the sheet that marks it paid, shown only when the amounts differ and off by default, since one odd month is not a new price; the payment is sent first and stands when the update fails. App only. | owner, implementer | FR-REC-03 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

@@ -100,6 +100,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-119 | Owner, 2026-12-26: member cards are a plain stack, not tickets like the goals; grouping by category is optional and a group is only text. Implementer, migration review pending: six fixed categories, `OTHER` for the cards there are. | owner, implementer | ADR-0045 |
 | D-120 | Owner, 2026-12-26: Bills as a calendar like the reference given (marks, "+2", a floating list), the month or the year on the switch, cards or a list below, and sheets for detail and adding; Overview higher on the page, with reports in sheets; the avatar drops a menu down; Wallet groups grey in every state, without a press flash; one dark purple. Implementer: the thread goes; dark mode keeps amethyst/400 as its one purple for contrast. | owner, implementer | ADR-0046, D-117 |
 | D-121 | Owner, 2026-12-26: build a way to hide amounts. Implementer: one switch on Home and in Settings, kept on the device; four dots whatever the length; what is being typed stays readable. | owner, implementer | ADR-0047 |
+| D-122 | Owner, 2026-12-26: offer to update a bill whose amount changed. Implementer: a switch in the sheet that marks it paid, shown only when the amounts differ and off by default, since one odd month is not a new price; the payment is sent first and stands when the update fails. App only. | owner, implementer | FR-REC-03 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
