@@ -69,11 +69,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   void _close() => context.canPop() ? context.pop() : context.go('/bills');
 
   /// Every Budget the server takes, not only the ones the account holds money
-  /// of (BR-03). Only an expense is taken from one (FR-REC-01).
+  /// of (BR-03).
   List<BudgetView> _budgetsFor(MoneyView view, Account? account) =>
-      account == null || _kind == BillKind.income
-      ? const []
-      : budgetsOn(view, account);
+      account == null ? const [] : budgetsOn(view, account);
 
   Future<void> _save(
     AppLocalizations l10n,
@@ -97,7 +95,11 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       return;
     }
     final budgets = _budgetsFor(ref.read(moneyViewProvider), account);
-    final budgetId = budgets.any((b) => b.key == _budget) ? _budget : null;
+    // Only an expense is taken from a Budget (FR-REC-01).
+    final budgetId =
+        _kind == BillKind.expense && budgets.any((b) => b.key == _budget)
+        ? _budget
+        : null;
     setState(() {
       _sending = true;
       _error = null;
@@ -345,6 +347,72 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                   ),
               ],
             ),
+            if (budgets.isNotEmpty || (account?.budgeted ?? false)) ...[
+              _Label(l10n.billsBudget),
+              // An income has none; its place stays, or the rows below would
+              // jump (ADR-0053).
+              Stack(
+                children: [
+                  Visibility(
+                    visible: _kind == BillKind.expense,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: ChoiceRow<String?>(
+                      idPrefix: SemanticsIds.billFormBudgetItem,
+                      selected: _budget,
+                      onSelected: (b) => setState(() => _budget = b),
+                      options: [
+                        // An empty Budget cannot be sent, so a set one stays set.
+                        if (bill?.budgetId == null)
+                          (null, 'none', l10n.billsNoChoice),
+                        for (final b in shownBudgets) (b.key, b.key, b.name),
+                      ],
+                      more: [
+                        if (budgets.length > few)
+                          Semantics(
+                            identifier: SemanticsIds.billFormAllBudgetsButton,
+                            expanded: _allBudgets,
+                            child: TextButton.icon(
+                              iconAlignment: IconAlignment.end,
+                              icon: Icon(
+                                _allBudgets
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                                size: 18,
+                              ),
+                              style: TextButton.styleFrom(
+                                textStyle: theme.textTheme.labelMedium,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _allBudgets = !_allBudgets),
+                              label: Text(l10n.addCategoryAll),
+                            ),
+                          ),
+                        // The sample keeps no empty Budget, as on the Budget list.
+                        if (ref.watch(serverUserProvider) != null)
+                          DashedPill(
+                            id: SemanticsIds.billFormAddBudgetButton,
+                            label: l10n.billsBudget,
+                            onPressed: () {
+                              _before = {for (final b in budgets) b.key};
+                              context.push('/envelopes/new');
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (_kind == BillKind.income && account != null)
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Text(
+                        l10n.addIntoFree(account.label),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                ],
+              ),
+            ],
             DayRow(
               id: SemanticsIds.billFormStartButton,
               dayPrefix: SemanticsIds.billFormDayItem,
@@ -355,53 +423,6 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
               last: DateTime(today.year + 5, today.month, today.day),
               onPick: (day) => setState(() => _start = day),
             ),
-            // Last: an income has none, and nothing above it may move.
-            if (budgets.isNotEmpty ||
-                (_kind == BillKind.expense &&
-                    (account?.budgeted ?? false))) ...[
-              _Label(l10n.billsBudget),
-              ChoiceRow<String?>(
-                idPrefix: SemanticsIds.billFormBudgetItem,
-                selected: _budget,
-                onSelected: (b) => setState(() => _budget = b),
-                options: [
-                  // An empty Budget cannot be sent, so a set one stays set.
-                  if (bill?.budgetId == null)
-                    (null, 'none', l10n.billsNoChoice),
-                  for (final b in shownBudgets) (b.key, b.key, b.name),
-                ],
-                more: [
-                  if (budgets.length > few)
-                    Semantics(
-                      identifier: SemanticsIds.billFormAllBudgetsButton,
-                      expanded: _allBudgets,
-                      child: TextButton.icon(
-                        iconAlignment: IconAlignment.end,
-                        icon: Icon(
-                          _allBudgets ? Icons.expand_less : Icons.expand_more,
-                          size: 18,
-                        ),
-                        style: TextButton.styleFrom(
-                          textStyle: theme.textTheme.labelMedium,
-                        ),
-                        onPressed: () =>
-                            setState(() => _allBudgets = !_allBudgets),
-                        label: Text(l10n.addCategoryAll),
-                      ),
-                    ),
-                  // The sample keeps no empty Budget, as on the Budget list.
-                  if (ref.watch(serverUserProvider) != null)
-                    DashedPill(
-                      id: SemanticsIds.billFormAddBudgetButton,
-                      label: l10n.billsBudget,
-                      onPressed: () {
-                        _before = {for (final b in budgets) b.key};
-                        context.push('/envelopes/new');
-                      },
-                    ),
-                ],
-              ),
-            ],
           ],
         ),
       ],

@@ -161,13 +161,15 @@ void main() {
 
     await _tap(tester, '${SemanticsIds.billFormKindItem}.income');
     expect(
-      find.byWidgetPredicate(
-        (w) =>
-            w is Semantics &&
-            (w.properties.identifier ?? '').startsWith(
-              SemanticsIds.billFormBudgetItem,
-            ),
-      ),
+      find
+          .byWidgetPredicate(
+            (w) =>
+                w is Semantics &&
+                (w.properties.identifier ?? '').startsWith(
+                  SemanticsIds.billFormBudgetItem,
+                ),
+          )
+          .hitTestable(),
       findsNothing,
     );
   });

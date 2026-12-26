@@ -110,7 +110,8 @@ void main() {
 
     await _pickWallet(tester, 'a1');
     await _tap(tester, '${SemanticsIds.billFormKindItem}.income');
-    expect(byId(_budget('e1')), findsNothing, reason: 'income');
+    // Its place is kept, empty.
+    expect(byId(_budget('e1')).hitTestable(), findsNothing, reason: 'income');
   });
 
   testWidgets('the amount follows the currency of the account', (tester) async {
@@ -202,6 +203,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await _form(tester, FakeBillsRepository());
+    await _pickWallet(tester, 'a1');
     double top(String id) => tester.getTopLeft(byId(id)).dy;
     final before = (
       top(SemanticsIds.billFormBackButton),
@@ -290,24 +292,75 @@ void main() {
     expect(repo.created!.anchorDate, DateTime(2026, 12, 20));
   });
 
-  testWidgets('a calendar closed again leaves Save on the screen', (
+  for (final path in ['/bills/new', '/bills/b1/edit']) {
+    testWidgets('$path fills the screen and only its fields move', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _form(
+        tester,
+        FakeBillsRepository(
+          bills: [
+            Bill(
+              id: 'b1',
+              name: 'Kos',
+              kind: BillKind.expense,
+              amountMinor: 1750000,
+              cycle: BillCycle.monthly,
+              nextDue: DateTime(2027),
+              accountId: 'a1',
+              budgetId: 'e1',
+            ),
+          ],
+        ),
+        view: many(),
+      );
+      await _tap(tester, SemanticsIds.billFormBackButton);
+      await openPath(tester, path);
+      final around = [
+        SemanticsIds.billFormBackButton,
+        SemanticsIds.billFormSaveButton,
+      ];
+      List<Rect> rects() => [
+        tester.getRect(find.byType(BottomSheet)),
+        for (final id in around) tester.getRect(byId(id)),
+      ];
+      final before = rects();
+      expect(before.first, const Rect.fromLTRB(0, 0, 390, 844));
+
+      await _tap(tester, SemanticsIds.billFormStartButton);
+      expect(rects(), before);
+      // The whole calendar is in sight without scrolling to it.
+      expect(
+        tester
+            .getRect(byId('${SemanticsIds.billFormDayItem}.next'))
+            .overlaps(const Rect.fromLTRB(0, 60, 390, 700)),
+        isTrue,
+      );
+      await _tap(tester, SemanticsIds.billFormStartButton);
+      expect(rects(), before);
+    });
+  }
+
+  testWidgets('the Budget is above the due date', (tester) async {
+    await _form(tester, FakeBillsRepository());
+    await _pickWallet(tester, 'a1');
+    expect(
+      tester.getTopLeft(byId(_budget('e1'))).dy,
+      lessThan(tester.getTopLeft(byId(SemanticsIds.billFormStartButton)).dy),
+    );
+  });
+
+  testWidgets('an income says where the money goes instead of a Budget', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await _form(tester, FakeBillsRepository(), view: many());
-    await _tap(tester, SemanticsIds.billFormStartButton);
-    final sheet = tester.getRect(find.byType(BottomSheet));
-    await _tap(tester, SemanticsIds.billFormStartButton);
-    expect(tester.getRect(find.byType(BottomSheet)), sheet);
-    // Back at the top of the form.
-    await Scrollable.ensureVisible(
-      tester.element(byId(SemanticsIds.billFormBackButton)),
-    );
-    await tester.pumpAndSettle();
-    final save = tester.getRect(byId(SemanticsIds.billFormSaveButton));
-    expect(sheet.bottom - save.bottom, inInclusiveRange(0, 24));
+    await _form(tester, FakeBillsRepository());
+    await _pickWallet(tester, 'a1');
+    expect(find.textContaining('Masuk ke Dana Bebas'), findsNothing);
+    await _tap(tester, '${SemanticsIds.billFormKindItem}.income');
+    expect(find.textContaining('Masuk ke Dana Bebas'), findsOneWidget);
   });
 
   testWidgets('what a row drops down is told by an arrow at its end', (

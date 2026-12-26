@@ -7,22 +7,29 @@ import 'simpul_page.dart';
 /// Marks what is drawn inside a bottom sheet, so [SimpulPage] leaves out its
 /// own Scaffold and is as tall as its content.
 class InSheet extends InheritedWidget {
-  const InSheet({super.key, required super.child});
+  const InSheet({super.key, this.full = false, required super.child});
 
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<InSheet>() != null;
+  /// As tall as the screen, whatever is in it (ADR-0053).
+  final bool full;
+
+  static InSheet? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<InSheet>();
 
   @override
-  bool updateShouldNotify(InSheet old) => false;
+  bool updateShouldNotify(InSheet old) => full != old.full;
 }
 
 ModalBottomSheetRoute<T> _route<T>(
   BuildContext context,
   WidgetBuilder builder, {
   RouteSettings? settings,
+  bool full = false,
 }) => ModalBottomSheetRoute<T>(
   settings: settings,
-  builder: (context) => InSheet(child: builder(context)),
+  builder: (context) => InSheet(
+    full: full,
+    child: full ? SizedBox.expand(child: builder(context)) : builder(context),
+  ),
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
@@ -47,10 +54,14 @@ class SheetPage<T> extends Page<T> {
     required this.location,
     required this.child,
     this.under = '/home',
+    this.full = false,
   });
 
   final String location;
   final Widget child;
+
+  /// See [InSheet.full].
+  final bool full;
 
   /// What lies under the sheet when it is opened by its address.
   final String under;
@@ -60,6 +71,7 @@ class SheetPage<T> extends Page<T> {
     context,
     (_) => _Rooted(location: location, under: under, child: child),
     settings: this,
+    full: full,
   );
 }
 

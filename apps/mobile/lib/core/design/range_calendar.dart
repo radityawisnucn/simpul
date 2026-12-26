@@ -260,6 +260,8 @@ class DayRow extends StatefulWidget {
 }
 
 class _DayRowState extends State<DayRow> {
+  static const _time = Duration(milliseconds: 220);
+
   var _open = false;
 
   @override
@@ -267,7 +269,17 @@ class _DayRowState extends State<DayRow> {
     final locale = AppLocalizations.of(context).localeName;
     return SimpulCard(
       child: AnimatedSize(
-        duration: const Duration(milliseconds: 220),
+        duration: _time,
+        // Only now is it known how far the calendar reaches.
+        onEnd: () {
+          if (!_open) return;
+          Scrollable.ensureVisible(
+            context,
+            duration: _time,
+            curve: Curves.easeOutCubic,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          );
+        },
         curve: Curves.easeOutCubic,
         alignment: Alignment.topCenter,
         child: Column(

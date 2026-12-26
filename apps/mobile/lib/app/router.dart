@@ -74,10 +74,12 @@ SheetPage<void> _sheet(
   GoRouterState state,
   Widget child, {
   String under = '/home',
+  bool full = false,
 }) => SheetPage(
   key: state.pageKey,
   location: state.uri.toString(),
   under: under,
+  full: full,
   child: child,
 );
 
@@ -416,7 +418,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/bills/new',
         pageBuilder: (context, state) =>
-            _sheet(state, const BillFormScreen(), under: '/bills'),
+            _sheet(state, const BillFormScreen(), under: '/bills', full: true),
       ),
       GoRoute(
         path: '/bills/:id/edit',
@@ -424,6 +426,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           BillFormScreen(id: state.pathParameters['id']),
           under: '/bills',
+          full: true,
         ),
       ),
       GoRoute(
