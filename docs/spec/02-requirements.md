@@ -163,7 +163,7 @@
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
-| FR-REC-06 | Bills are one page about one month: what is left, a thread and a calendar of the due days, and a list that follows the day picked; found from Home, the + menu, Overview and More (ADR-0043). | S | A P |
+| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a day opens its bills, detail and form are sheets; found from Home, the + menu, Overview and More (ADR-0043, ADR-0046). | S | A P |
 
 **CRD (member cards)**
 

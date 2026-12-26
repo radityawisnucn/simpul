@@ -50,3 +50,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0043](0043-spending-behind-a-category-and-bills-as-a-month.md) | The spending behind a category, bills as one month | D-116, D-117 |
 | [0044](0044-one-way-to-add-one-filter-row-member-tickets.md) | One way to add, one filter row, member cards as tickets | D-118 |
 | [0045](0045-member-cards-as-a-stack-with-optional-groups.md) | Member cards as a stack, groups if wanted | D-119 |
+| [0046](0046-bills-calendar-report-sheets-space-menu-one-purple.md) | Bills as a calendar of marks, report sheets, a Space menu, one purple | D-120 |

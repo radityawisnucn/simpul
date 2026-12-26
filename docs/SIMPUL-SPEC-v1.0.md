@@ -263,7 +263,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
-| FR-REC-06 | Bills are one page about one month: what is left, a thread and a calendar of the due days, and a list that follows the day picked; found from Home, the + menu, Overview and More (ADR-0043). | S | A P |
+| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a day opens its bills, detail and form are sheets; found from Home, the + menu, Overview and More (ADR-0043, ADR-0046). | S | A P |
 
 **CRD (member cards)**
 
@@ -642,7 +642,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
 | SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
-| SCR-M27 | Bills & recurring | one month: what is left, a thread and a calendar of the due days, and the list of the month or the picked day (ADR-0043) |
+| SCR-M27 | Bills & recurring | a month or a year: what is left, a calendar with a mark per bill, and a list or cards (ADR-0046) |
 | SCR-M28 | Add / edit recurring | kind, name, amount, account, envelope, category, cycle, anchor date |
 | SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day, one filter menu |
 | SCR-M30 | Cards wallet | stacked cards, favorites first |
@@ -670,7 +670,7 @@ The money screens read the server for an onboarded user, including a demo user w
 | `/transfer` | move money between Budgets or Wallets, review, confirm | reached from `/add` |
 | `/budgets`, `/budgets/:name` | every Budget, then one | from Home, "Lihat semua" |
 | `/more` | More, from the Home avatar | |
-| `/bills` | Bills of one month | from Home, Overview and More |
+| `/bills` | Bills of a month or a year; `/bills/new` and `/bills/:id/edit` are sheets | from Home, Overview and More |
 | `/cards` | member cards | from More |
 | `/settings` | Settings: log out, delete account | demo users cannot delete (BR-42) |
 | `/settings/password` | change or set a password | demo users are redirected to `/settings` |
@@ -2974,6 +2974,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-117 | Owner, 2026-12-26, with a link to a design on X: recurring bills must be easier to find and show on which day of which month they return. Implementer: one page with a thread, a calendar and a list of the month instead of two views; no brand logos, usage or offers; found from Home at once and from the + menu; what is left counts every due date in the month. | owner, implementer | ADR-0043, D-90, D-96 |
 | D-118 | Owner, 2026-12-26, after trying ADR-0042: one "Add" on Wallet with the sheets of setup; member cards apart from the money, drawn like the goals; one row of filters on Activity, a chart that follows the type, and a search instead of the chart when wanted; a transaction is a full page; Home tiles can be ordered. Implementer: member cards open from the title menu, income has a chart by category and transfers one by destination. | owner, implementer | ADR-0044, BR-49 |
 | D-119 | Owner, 2026-12-26: member cards are a plain stack, not tickets like the goals; grouping by category is optional and a group is only text. Implementer, migration review pending: six fixed categories, `OTHER` for the cards there are. | owner, implementer | ADR-0045 |
+| D-120 | Owner, 2026-12-26: Bills as a calendar like the reference given (marks, "+2", a floating list), the month or the year on the switch, cards or a list below, and sheets for detail and adding; Overview higher on the page, with reports in sheets; the avatar drops a menu down; Wallet groups grey in every state, without a press flash; one dark purple. Implementer: the thread goes; dark mode keeps amethyst/400 as its one purple for contrast. | owner, implementer | ADR-0046, D-117 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
