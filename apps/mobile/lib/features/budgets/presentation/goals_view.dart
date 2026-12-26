@@ -8,8 +8,8 @@ import '../../../l10n/gen/app_localizations.dart';
 
 /// How the Target tab lays the goals out.
 enum GoalsView {
+  ticket(Icons.confirmation_number_outlined),
   stack(Icons.view_agenda_outlined),
-  ring(Icons.view_carousel_outlined),
   wheel(Icons.format_list_numbered_rtl);
 
   const GoalsView(this.icon);
@@ -17,7 +17,8 @@ enum GoalsView {
   final IconData icon;
 }
 
-const _key = 'goals_view';
+/// A new name since the tickets came (ADR-0041): everyone starts on them once.
+const _key = 'goals_layout';
 
 /// The view picked on this device.
 class GoalsViewController extends AsyncNotifier<GoalsView> {
@@ -29,7 +30,7 @@ class GoalsViewController extends AsyncNotifier<GoalsView> {
     } on Object {
       // Unreadable storage: the first view.
     }
-    return GoalsView.values.asNameMap()[name] ?? GoalsView.stack;
+    return GoalsView.values.asNameMap()[name] ?? GoalsView.ticket;
   }
 
   Future<void> pick(GoalsView view) async {
@@ -59,8 +60,8 @@ class GoalsViewPill extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     String name(GoalsView v) => switch (v) {
+      GoalsView.ticket => l10n.goalsViewTicket,
       GoalsView.stack => l10n.goalsViewStack,
-      GoalsView.ring => l10n.goalsViewRing,
       GoalsView.wheel => l10n.goalsViewWheel,
     };
     return Semantics(

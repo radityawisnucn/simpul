@@ -20,8 +20,11 @@ import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
 import '../../setup/presentation/amount_field.dart';
+import '../domain/goal_parts.dart';
 import '../domain/target_progress.dart';
+import '../../../core/design/color_stack.dart';
 import 'budget_choice_dialog.dart';
+import 'goal_parts_list.dart';
 import 'target_date_picker.dart';
 
 /// S42 and S43: one Budget, where its money is and what moved it. A server
@@ -109,7 +112,8 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       saveId: SemanticsIds.budgetDialogSaveButton,
       currency: currency,
       initialMinor: e.limitMinor,
-      valid: (minor) => minor > 0,
+      // The parts always fit in the target (BR-53).
+      valid: (minor) => minor > 0 && minor >= partsTotal(e.parts),
     );
     if (minor == null) return;
     await _run(
@@ -440,6 +444,20 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                   ],
                 ],
               ),
+              if (e.target) ...[
+                const SizedBox(height: 12),
+                GoalPartsList(
+                  target: e,
+                  color: stackFill(
+                    envelopesOf(view)
+                        .where((e) => e.target)
+                        .toList()
+                        .indexWhere((t) => t.key == e.key),
+                  ),
+                  currency: view.currency,
+                  editable: serverMode,
+                ),
+              ],
               section(l10n.budgetInWallets),
               RowCard(
                 children: [

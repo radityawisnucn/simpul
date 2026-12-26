@@ -20,12 +20,17 @@ import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart' show freeFundsServerName;
 import '../../setup/presentation/amount_field.dart';
+import '../domain/goal_parts.dart';
+import '../domain/quick_target.dart';
 import '../domain/target_form.dart';
+import 'parts_editor.dart';
+import 'quick_target_field.dart';
 import 'target_date_picker.dart';
 
 String _keyOf(Account a) => a.pocket ?? a.walletId;
 
-/// "Target baru", in a sheet: a savings Budget with its target and date. A
+/// "Target baru", in a sheet: a savings Budget with its target and date, by
+/// hand or from one line typed or said (ADR-0041). A
 /// first amount from the Free Funds of one Wallet is optional (ADR-0018,
 /// FR-ENV-02).
 class TargetFormScreen extends ConsumerStatefulWidget {
@@ -41,6 +46,10 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
   final _target = TextEditingController();
   final _first = TextEditingController();
   DateTime? _date;
+  final _parts = <PartDraft>[];
+
+  /// The target follows the parts until the user types one.
+  var _follows = true;
 
   /// The calendar is open in the sheet.
   var _picking = false;
@@ -56,8 +65,54 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
     _name.dispose();
     _target.dispose();
     _first.dispose();
+    for (final r in _parts) {
+      r.dispose();
+    }
     super.dispose();
   }
+
+  /// Fills in what [line] settled and leaves the rest as it is.
+  void _fill(String line, String currency, DateTime today) {
+    final l10n = AppLocalizations.of(context);
+    final read = parseQuickTarget(
+      line,
+      today: today,
+      exponent: currency == 'USD' ? 2 : 0,
+    );
+    final old = [..._parts];
+    setState(() {
+      _errors = {};
+      if (read.name.isNotEmpty) _name.text = read.name;
+      if (read.targetMinor case final minor?) {
+        _target.text = amountText(minor, currency, l10n.localeName);
+        _follows = minor == partsTotal(read.parts);
+        _parts
+          ..clear()
+          ..addAll([
+            for (final p in read.parts)
+              PartDraft.of(p, currency, l10n.localeName),
+          ]);
+      }
+      if (read.date case final date?) {
+        _date = date;
+        _picking = false;
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final r in old) {
+        if (!_parts.contains(r)) r.dispose();
+      }
+    });
+  }
+
+  void _partsChanged(String currency) => setState(() {
+    _errors = {};
+    if (!_follows) return;
+    final sum = partsTotal(partsOf(_parts, currency));
+    _target.text = sum == 0
+        ? ''
+        : amountText(sum, currency, AppLocalizations.of(context).localeName);
+  });
 
   void _close() => context.canPop() ? context.pop() : context.go('/goals');
 
@@ -76,6 +131,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
       targetDate: _date,
       accountKey: account == null ? null : _keyOf(account),
       amountMinor: parseMoney(_first.text, currency),
+      parts: partsOf(_parts, currency),
     );
     final errors = form.validate(
       today: today,
@@ -101,6 +157,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
                 name: name,
                 targetMinor: target,
                 targetDate: date,
+                parts: form.parts,
               );
         _created = (budget: form.budget, id: id);
         if (amount == 0) return const JournalOutcome(overspent: false);
@@ -135,6 +192,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
                 limitMinor: target,
                 target: true,
                 targetDate: date,
+                parts: form.parts,
               ),
             ),
           );
@@ -194,6 +252,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
       targetDate: _date,
       accountKey: account == null ? null : _keyOf(account),
       amountMinor: parseMoney(_first.text, currency),
+      parts: partsOf(_parts, currency),
     );
     final message = _errors.isEmpty
         ? null
@@ -201,6 +260,8 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
             TargetError.name => l10n.targetErrorName,
             TargetError.nameTaken => l10n.budgetNameTaken,
             TargetError.target => l10n.targetErrorTarget(money(maxAmountMinor)),
+            TargetError.parts => l10n.goalPartsIncomplete,
+            TargetError.partsOver => l10n.goalPartsOver,
             TargetError.date => l10n.targetErrorDate,
             TargetError.account => l10n.targetNoAccount,
             TargetError.amount => l10n.targetErrorAmount,
@@ -216,6 +277,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
           children: [
+            QuickTargetField(onLine: (line) => _fill(line, currency, today)),
             Semantics(
               identifier: SemanticsIds.targetNameInput,
               child: SimpulField(
@@ -231,7 +293,10 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
                 label: l10n.targetAmount,
                 controller: _target,
                 currency: currency,
-                onChanged: (_) => edited(),
+                onChanged: (text) {
+                  _follows = text.isEmpty;
+                  edited();
+                },
               ),
             ),
             RowCard(
@@ -264,6 +329,12 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
                       }),
                     )
                   : const SizedBox(width: double.infinity),
+            ),
+            _Label(l10n.goalPartsTitle),
+            PartsEditor(
+              rows: _parts,
+              currency: currency,
+              onChanged: () => _partsChanged(currency),
             ),
             if (account != null) ...[
               _Label(l10n.targetSetAside),

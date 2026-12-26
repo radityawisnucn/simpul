@@ -2586,11 +2586,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetsTitle => 'Goals';
 
   @override
-  String targetsSummary(Object amount, Object count) {
-    return '$count goals · $amount saved';
-  }
-
-  @override
   String targetToGo(Object amount) {
     return '$amount to go';
   }
@@ -2805,10 +2800,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalsViewStack => 'Stack';
 
   @override
-  String get goalsViewRing => 'Ring';
+  String get goalsViewWheel => 'Wheel';
 
   @override
-  String get goalsViewWheel => 'Wheel';
+  String get goalsViewTicket => 'Tickets';
+
+  @override
+  String get goalsPrevious => 'Previous goal';
+
+  @override
+  String get goalsNext => 'Next goal';
+
+  @override
+  String goalsPosition(int at, int count) {
+    return '$at of $count';
+  }
+
+  @override
+  String goalParts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parts',
+      one: '1 part',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalPartsTitle => 'Parts';
+
+  @override
+  String get goalPartsEmpty =>
+      'Split this goal into what it pays for, such as tickets, lodging and food.';
+
+  @override
+  String get goalPartsOpen => 'Not split yet';
+
+  @override
+  String get goalPartsAdd => 'Split this goal';
+
+  @override
+  String get goalPartsEdit => 'Edit parts';
+
+  @override
+  String get goalPartsSave => 'Save parts';
+
+  @override
+  String goalPartsLeft(String left, String total) {
+    return '$left of $total is not split yet. Savings fill the top part first.';
+  }
+
+  @override
+  String goalPartsRaise(String total) {
+    return 'The target goes up to $total.';
+  }
+
+  @override
+  String get goalPartsIncomplete => 'Every part needs a name and an amount.';
+
+  @override
+  String get goalPartsOver => 'The parts add up to more than the target.';
+
+  @override
+  String goalPartSaved(String saved, String amount) {
+    return '$saved of $amount';
+  }
+
+  @override
+  String get goalPartName => 'What for';
+
+  @override
+  String get goalPartAdd => 'Add a part';
+
+  @override
+  String get goalPartRemove => 'Remove part';
+
+  @override
+  String get goalShare => 'Share';
+
+  @override
+  String get goalShareTitle => 'Share goal';
+
+  @override
+  String get goalShareAmounts => 'Show amounts';
+
+  @override
+  String get goalShareSend => 'Share picture';
+
+  @override
+  String get targetNewHint => 'Type it, say it, or fill it in.';
+
+  @override
+  String get targetQuickHint => 'Bali trip: flights 200, hotel 300, June';
 
   @override
   String get goalsPick => 'Pick a goal or make a new one.';

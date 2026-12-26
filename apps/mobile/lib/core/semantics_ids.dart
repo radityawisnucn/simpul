@@ -110,7 +110,24 @@ abstract final class SemanticsIds {
   static const goalsViewButton = 'goals.view.button';
   static const goalsViewItem = 'goals.view.item';
   static const goalsWheel = 'goals.wheel.list';
-  static const goalsRing = 'goals.ring.list';
+  static const goalsTickets = 'goals.tickets.list';
+  static const goalsPreviousButton = 'goals.previous.button';
+  static const goalsNextButton = 'goals.next.button';
+  static const goalShareButton = 'goals.share.button';
+  static const goalShareCloseButton = 'goalShare.close.button';
+  static const goalShareAmountsSwitch = 'goalShare.amounts.switch';
+  static const goalShareSendButton = 'goalShare.send.button';
+  // The part items and inputs end in .<index>.
+  static const goalPartItem = 'goals.part.item';
+  static const goalPartsEditButton = 'goals.partsEdit.button';
+  static const goalPartsCloseButton = 'goalParts.close.button';
+  static const goalPartsSaveButton = 'goalParts.save.button';
+  static const goalPartsNoteText = 'goalParts.note.text';
+  static const goalPartsErrorText = 'goalParts.error.text';
+  static const goalPartNameInput = 'goalParts.name.input';
+  static const goalPartAmountInput = 'goalParts.amount.input';
+  static const goalPartRemoveButton = 'goalParts.remove.button';
+  static const goalPartAddButton = 'goalParts.add.button';
   static const budgetEditButton = 'budgetDetail.edit.button';
   static const targetAccountButton = 'target.account.button';
   static const targetDateSaveButton = 'target.dateSave.button';
@@ -400,6 +417,10 @@ abstract final class SemanticsIds {
   static const budgetFormErrorText = 'budgetForm.error.text';
   static const budgetsNewTargetButton = 'budgets.newTarget.button';
   static const targetBackButton = 'target.back.button';
+  static const targetQuickInput = 'target.quick.input';
+  static const targetQuickMicButton = 'target.quickMic.button';
+  static const targetQuickFillButton = 'target.quickFill.button';
+  static const targetQuickNoteText = 'target.quickNote.text';
   static const targetNameInput = 'target.name.input';
   static const targetAmountInput = 'target.amount.input';
   static const targetDateButton = 'target.date.button';
@@ -433,7 +454,6 @@ abstract final class SemanticsIds {
   static const activitySpentText = 'activity.spent.text';
   static const activityIncomeText = 'activity.income.text';
   static const activityChartRetryButton = 'activity.chartRetry.button';
-  static const targetsSummaryText = 'targets.summary.text';
   static const targetSlider = 'targets.save.slider';
   static const targetAddButton = 'targets.save.button';
   static const targetDetailButton = 'targets.detail.button';

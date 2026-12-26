@@ -2519,11 +2519,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get targetsTitle => 'Target';
 
   @override
-  String targetsSummary(Object amount, Object count) {
-    return '$count target · $amount tersimpan';
-  }
-
-  @override
   String targetToGo(Object amount) {
     return '$amount lagi';
   }
@@ -2725,10 +2720,94 @@ class AppLocalizationsId extends AppLocalizations {
   String get goalsViewStack => 'Tumpuk';
 
   @override
-  String get goalsViewRing => 'Ring';
+  String get goalsViewWheel => 'Roda';
 
   @override
-  String get goalsViewWheel => 'Roda';
+  String get goalsViewTicket => 'Tiket';
+
+  @override
+  String get goalsPrevious => 'Target sebelumnya';
+
+  @override
+  String get goalsNext => 'Target berikutnya';
+
+  @override
+  String goalsPosition(int at, int count) {
+    return '$at dari $count';
+  }
+
+  @override
+  String goalParts(int count) {
+    return '$count rincian';
+  }
+
+  @override
+  String get goalPartsTitle => 'Rincian';
+
+  @override
+  String get goalPartsEmpty =>
+      'Bagi target ini jadi beberapa keperluan, misalnya tiket, penginapan, dan jajan.';
+
+  @override
+  String get goalPartsOpen => 'Belum dibagi';
+
+  @override
+  String get goalPartsAdd => 'Bagi target ini';
+
+  @override
+  String get goalPartsEdit => 'Ubah rincian';
+
+  @override
+  String get goalPartsSave => 'Simpan rincian';
+
+  @override
+  String goalPartsLeft(String left, String total) {
+    return '$left dari $total belum dibagi. Tabungan mengisi dari yang paling atas.';
+  }
+
+  @override
+  String goalPartsRaise(String total) {
+    return 'Jumlah target naik jadi $total.';
+  }
+
+  @override
+  String get goalPartsIncomplete => 'Setiap rincian butuh nama dan jumlah.';
+
+  @override
+  String get goalPartsOver => 'Rincian lebih besar dari jumlah target.';
+
+  @override
+  String goalPartSaved(String saved, String amount) {
+    return '$saved dari $amount';
+  }
+
+  @override
+  String get goalPartName => 'Untuk apa';
+
+  @override
+  String get goalPartAdd => 'Tambah rincian';
+
+  @override
+  String get goalPartRemove => 'Hapus rincian';
+
+  @override
+  String get goalShare => 'Bagikan';
+
+  @override
+  String get goalShareTitle => 'Bagikan target';
+
+  @override
+  String get goalShareAmounts => 'Tampilkan nominal';
+
+  @override
+  String get goalShareSend => 'Bagikan gambar';
+
+  @override
+  String get targetNewHint => 'Ketik, ucapkan, atau isi sendiri.';
+
+  @override
+  String get targetQuickHint =>
+      'Liburan Bali: tiket 2 juta, hotel 3 juta, Juni';
 
   @override
   String get goalsPick => 'Pilih target atau buat yang baru.';

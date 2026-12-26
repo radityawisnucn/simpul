@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/design/color_stack.dart';
 import '../../../core/design/rolling_text.dart';
-import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/envelopes.dart';
@@ -25,8 +24,8 @@ double orbitOffset(int i, double at, int count) {
 
 /// Turns [count] items past a front place by dragging along [axis], and stops
 /// with one of them in front.
-class _Turn extends StatefulWidget {
-  const _Turn({
+class OrbitTurn extends StatefulWidget {
+  const OrbitTurn({
     super.key,
     required this.count,
     required this.axis,
@@ -46,10 +45,11 @@ class _Turn extends StatefulWidget {
   final Widget Function(BuildContext, double at, ValueChanged<int> go) builder;
 
   @override
-  State<_Turn> createState() => _TurnState();
+  State<OrbitTurn> createState() => OrbitTurnState();
 }
 
-class _TurnState extends State<_Turn> with SingleTickerProviderStateMixin {
+class OrbitTurnState extends State<OrbitTurn>
+    with SingleTickerProviderStateMixin {
   late final _at = AnimationController.unbounded(
     vsync: this,
     value: widget.front.toDouble(),
@@ -85,7 +85,8 @@ class _TurnState extends State<_Turn> with SingleTickerProviderStateMixin {
     }
   }
 
-  void _go(int i) {
+  /// Turns to item [i], the short way round.
+  void go(int i) {
     final at = _at.value.roundToDouble();
     _settle(at + orbitOffset(i, at, widget.count));
   }
@@ -119,294 +120,13 @@ class _TurnState extends State<_Turn> with SingleTickerProviderStateMixin {
       onVerticalDragCancel: across ? null : cancel,
       child: AnimatedBuilder(
         animation: _at,
-        builder: (context, _) => widget.builder(context, _at.value, _go),
+        builder: (context, _) => widget.builder(context, _at.value, go),
       ),
     );
   }
 }
 
 void _new(BuildContext context) => context.push('/targets/new');
-
-/// The goals as cards standing in a ring: the front one can be saved into,
-/// the others come forward with a drag or a tap (ADR-0028).
-class TargetRing extends ConsumerStatefulWidget {
-  const TargetRing({super.key, required this.targets});
-
-  final List<Envelope> targets;
-
-  @override
-  ConsumerState<TargetRing> createState() => _TargetRingState();
-}
-
-class _TargetRingState extends ConsumerState<TargetRing> {
-  var _front = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final currency = ref.watch(moneyViewProvider.select((v) => v.currency));
-    final targets = widget.targets;
-    // The last place is for a new goal.
-    final count = targets.length + 1;
-    // Large text needs a taller card.
-    final height = 372 + 150 * (MediaQuery.textScalerOf(context).scale(1) - 1);
-    const depth = 76.0;
-
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      identifier: SemanticsIds.goalsRing,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final width = math.min(box.maxWidth * 0.68, 280.0);
-          return _Turn(
-            count: count,
-            axis: Axis.horizontal,
-            step: width * 0.75,
-            front: _front,
-            onFront: (i) => setState(() => _front = i),
-            builder: (context, at, go) {
-              final order = [for (var i = 0; i < count; i++) i]
-                ..sort(
-                  (a, b) => orbitOffset(
-                    b,
-                    at,
-                    count,
-                  ).abs().compareTo(orbitOffset(a, at, count).abs()),
-                );
-              return SizedBox(
-                // All of it takes a tap, not only the front card's width.
-                width: box.maxWidth,
-                height: height + depth,
-                child: Stack(
-                  alignment: Alignment.bottomCenter,
-                  clipBehavior: Clip.none,
-                  children: [
-                    for (final i in order)
-                      _placed(
-                        i,
-                        orbitOffset(i, at, count) / count * 2 * math.pi,
-                        box.maxWidth,
-                        depth,
-                        SizedBox(
-                          width: width,
-                          height: height,
-                          child: i == targets.length
-                              ? _NewCard(
-                                  onTap: () =>
-                                      i == _front ? _new(context) : go(i),
-                                )
-                              : _RingCard(
-                                  target: targets[i],
-                                  color: stackFill(i),
-                                  currency: currency,
-                                  front: i == _front,
-                                  onTap: () => i == _front
-                                      ? context.go(
-                                          '/goals/${Uri.encodeComponent(targets[i].key)}',
-                                        )
-                                      : go(i),
-                                  l10n: l10n,
-                                ),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  /// [angle] 0 is the front. The back is higher up, smaller and turned away.
-  Widget _placed(
-    int i,
-    double angle,
-    double width,
-    double depth,
-    Widget child,
-  ) {
-    final near = (math.cos(angle) + 1) / 2;
-    return KeyedSubtree(
-      key: ValueKey(i == widget.targets.length ? 'new' : widget.targets[i].key),
-      child: Transform.translate(
-        offset: Offset(math.sin(angle) * width * 0.36, -depth * (1 - near)),
-        child: Transform.rotate(
-          angle: math.sin(angle) * 0.09,
-          child: Transform.scale(
-            scale: 0.8 + 0.2 * near,
-            alignment: Alignment.topCenter,
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RingCard extends StatelessWidget {
-  const _RingCard({
-    required this.target,
-    required this.color,
-    required this.currency,
-    required this.front,
-    required this.onTap,
-    required this.l10n,
-  });
-
-  final Envelope target;
-  final Color color;
-  final String currency;
-  final bool front;
-  final VoidCallback onTap;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final t = target;
-    const ink = Palet.putih;
-    final soft = ink.withValues(alpha: 0.82);
-    String money(int minor) => formatMoney(minor, currency, l10n.localeName);
-
-    return TargetSaver(
-      target: t,
-      color: color,
-      compact: true,
-      builder: (context, adding, controls) => Material(
-        color: color,
-        elevation: 3,
-        shadowColor: Colors.black38,
-        borderRadius: BorderRadius.circular(26),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: MergeSemantics(
-                child: Semantics(
-                  identifier: '${SemanticsIds.budgetsItem}.${t.key}',
-                  button: true,
-                  selected: front,
-                  child: InkWell(
-                    onTap: onTap,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            t.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleLarge!.copyWith(color: ink),
-                          ),
-                          Text(
-                            targetNote(l10n, t, adding, currency),
-                            style: text.bodySmall!.copyWith(color: soft),
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: FittedBox(
-                                child: TargetBadge(t.name, size: 116),
-                              ),
-                            ),
-                          ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: RollingText(
-                              money(t.remainingMinor + adding),
-                              style: text.headlineMedium!.copyWith(
-                                color: ink,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          if (t.limitMinor > 0)
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                l10n.targetOf(money(t.limitMinor)),
-                                style: text.bodySmall!.copyWith(color: soft),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // Drawn on every card, but only the front one can be saved into:
-            // on the others a tap here brings the card forward.
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTap: front ? null : onTap,
-              child: IgnorePointer(
-                ignoring: !front,
-                child: ExcludeFocus(
-                  excluding: !front,
-                  child: ExcludeSemantics(
-                    excluding: !front,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-                      child: controls,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NewCard extends StatelessWidget {
-  const _NewCard({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Semantics(
-      container: true,
-      identifier: SemanticsIds.budgetsNewTargetButton,
-      button: true,
-      child: Material(
-        color: colors.secondaryContainer,
-        borderRadius: BorderRadius.circular(26),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 12,
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: colors.onSurface,
-                foregroundColor: colors.surface,
-                child: const Icon(Icons.add, size: 26),
-              ),
-              Text(
-                AppLocalizations.of(context).budgetsNewTarget,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// The goals as a list that turns: the one in the middle shows its figure and
 /// its hundred dots above, and can be saved into below (ADR-0028).
@@ -523,7 +243,7 @@ class _TargetWheelState extends ConsumerState<TargetWheel> {
         ? l10n.budgetsNewTarget
         : widget.targets[i % count].name;
 
-    return _Turn(
+    return OrbitTurn(
       key: _list,
       count: count,
       axis: Axis.vertical,

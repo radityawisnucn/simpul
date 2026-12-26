@@ -74,7 +74,6 @@ class TargetSaver extends ConsumerStatefulWidget {
     required this.color,
     required this.builder,
     this.onFill = true,
-    this.compact = false,
   });
 
   final Envelope target;
@@ -82,9 +81,6 @@ class TargetSaver extends ConsumerStatefulWidget {
 
   /// The controls lie on a card of [color] itself, not on the page.
   final bool onFill;
-
-  /// Narrow: the save button takes the place of the details link.
-  final bool compact;
   final Widget Function(BuildContext context, int adding, Widget controls)
   builder;
 
@@ -256,26 +252,21 @@ class _TargetSaverState extends ConsumerState<TargetSaver> with JournalAttempt {
             ),
           ),
         const SizedBox(height: 8),
-        if (widget.compact)
-          swap(SizedBox(width: double.infinity, child: save ?? details))
-        else
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: swap(
-                  save ??
-                      Text(
-                        left > 0 && room > 0
-                            ? l10n.targetFrom(from!.label)
-                            : '',
-                        style: text.bodySmall!.copyWith(color: soft),
-                      ),
-                ),
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: swap(
+                save ??
+                    Text(
+                      left > 0 && room > 0 ? l10n.targetFrom(from!.label) : '',
+                      style: text.bodySmall!.copyWith(color: soft),
+                    ),
               ),
-              details,
-            ],
-          ),
+            ),
+            details,
+          ],
+        ),
       ],
     );
     return widget.builder(context, adding, controls);

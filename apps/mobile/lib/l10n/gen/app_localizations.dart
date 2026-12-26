@@ -4472,12 +4472,6 @@ abstract class AppLocalizations {
   /// **'Goals'**
   String get targetsTitle;
 
-  /// No description provided for @targetsSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} goals · {amount} saved'**
-  String targetsSummary(Object amount, Object count);
-
   /// No description provided for @targetToGo.
   ///
   /// In en, this message translates to:
@@ -4790,17 +4784,161 @@ abstract class AppLocalizations {
   /// **'Stack'**
   String get goalsViewStack;
 
-  /// No description provided for @goalsViewRing.
-  ///
-  /// In en, this message translates to:
-  /// **'Ring'**
-  String get goalsViewRing;
-
   /// No description provided for @goalsViewWheel.
   ///
   /// In en, this message translates to:
   /// **'Wheel'**
   String get goalsViewWheel;
+
+  /// No description provided for @goalsViewTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets'**
+  String get goalsViewTicket;
+
+  /// No description provided for @goalsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous goal'**
+  String get goalsPrevious;
+
+  /// No description provided for @goalsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next goal'**
+  String get goalsNext;
+
+  /// No description provided for @goalsPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{at} of {count}'**
+  String goalsPosition(int at, int count);
+
+  /// No description provided for @goalParts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 part} other{{count} parts}}'**
+  String goalParts(int count);
+
+  /// No description provided for @goalPartsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parts'**
+  String get goalPartsTitle;
+
+  /// No description provided for @goalPartsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Split this goal into what it pays for, such as tickets, lodging and food.'**
+  String get goalPartsEmpty;
+
+  /// No description provided for @goalPartsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not split yet'**
+  String get goalPartsOpen;
+
+  /// No description provided for @goalPartsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Split this goal'**
+  String get goalPartsAdd;
+
+  /// No description provided for @goalPartsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit parts'**
+  String get goalPartsEdit;
+
+  /// No description provided for @goalPartsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save parts'**
+  String get goalPartsSave;
+
+  /// No description provided for @goalPartsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {total} is not split yet. Savings fill the top part first.'**
+  String goalPartsLeft(String left, String total);
+
+  /// No description provided for @goalPartsRaise.
+  ///
+  /// In en, this message translates to:
+  /// **'The target goes up to {total}.'**
+  String goalPartsRaise(String total);
+
+  /// No description provided for @goalPartsIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Every part needs a name and an amount.'**
+  String get goalPartsIncomplete;
+
+  /// No description provided for @goalPartsOver.
+  ///
+  /// In en, this message translates to:
+  /// **'The parts add up to more than the target.'**
+  String get goalPartsOver;
+
+  /// No description provided for @goalPartSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{saved} of {amount}'**
+  String goalPartSaved(String saved, String amount);
+
+  /// No description provided for @goalPartName.
+  ///
+  /// In en, this message translates to:
+  /// **'What for'**
+  String get goalPartName;
+
+  /// No description provided for @goalPartAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a part'**
+  String get goalPartAdd;
+
+  /// No description provided for @goalPartRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove part'**
+  String get goalPartRemove;
+
+  /// No description provided for @goalShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get goalShare;
+
+  /// No description provided for @goalShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share goal'**
+  String get goalShareTitle;
+
+  /// No description provided for @goalShareAmounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show amounts'**
+  String get goalShareAmounts;
+
+  /// No description provided for @goalShareSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Share picture'**
+  String get goalShareSend;
+
+  /// No description provided for @targetNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type it, say it, or fill it in.'**
+  String get targetNewHint;
+
+  /// No description provided for @targetQuickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bali trip: flights 200, hotel 300, June'**
+  String get targetQuickHint;
 
   /// No description provided for @goalsPick.
   ///
