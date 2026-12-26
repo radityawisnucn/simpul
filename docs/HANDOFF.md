@@ -18,7 +18,7 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 
 ## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
 
-Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0049, D-96 s.d. D-124. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
+Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0050, D-96 s.d. D-125. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
 
 Review baris demi baris yang menunggu owner:
 
@@ -42,6 +42,7 @@ Review baris demi baris yang menunggu owner:
 - D-122: saat menandai dibayar dengan nominal berbeda, ada saklar untuk memperbarui nominal tagihan (`mark_paid_sheet.dart`).
 - ADR-0048: pencarian Aktivitas juga membaca institusi, Wallet, Pocket, Budget dan kategori (`ListJournals` di `ledger.sql`, parameter `qCategories`). Tanpa migrasi, tetapi API harus dinyalakan ulang supaya berlaku.
 - ADR-0049: skala huruf baru (28/24/20/18/15/14/12), aplikasi jadi kolom 430 px di jendela yang lebih lebar, navbar tidak ikut membesar, mata di samping total, Dana Bebas pindah ke Ringkasan, dan filter periode di Aktivitas (`flowProvider`, `categoryReportProvider` kini per rentang hari, `report/domain/span.dart`). Text style `Simpul/...` di FigCraft masih ukuran lama.
+- ADR-0050: detail dan ubah transaksi jadi satu sheet (`journal_detail_screen.dart`; `journal_edit_screen.dart` dihapus, `/journal/:id/edit` dialihkan), terkunci dulu lalu dibuka satu tombol; batalkan di bawah tanpa dialog. Catatan dan kategori saja: `updateJournal` (PATCH); selain itu amend yang membawa keduanya. Sakelar IDR/USD di baris atas Home tanpa efek tekan (`core/design/quiet_tap.dart`), nominal berubah tanpa menggeser kartu (`fit_line.dart`), kurs muncul saat total diketuk di USD. Tombol Ringkasan pindah ke kartu Kekayaan bersih. Kalender di dalam form: `DayRow` di `range_calendar.dart`; sheet tetap tinggi: `KeepHeightScroll`. Dialog tanggal tersisa di form aset; dialog konfirmasi hapus tersisa di tagihan, Budget, Wallet, aset dan kartu.
 - Selisih spec dan kode: draft offline (FR-TXN-13) belum ada di aplikasi.
 - FigCraft: halaman "15 Yang berubah (26 Des)" di `simpul-perbandingan.figcraft` (gitignored) menaruh layar lama di samping S118 s.d. S132, layar aplikasi per 26 Desember (hanya mode terang). Layar lama di halaman 1 tidak diubah.
 - ADR-0044: satu tombol Tambah di Wallet, kartu member lewat menu judul (`features/cards/presentation/member_cards.dart`; tumpukan biasa, bisa dikelompokkan per kategori: ADR-0045, migrasi 00017 menunggu review), satu baris filter dan pencarian di Activity, chart pemasukan dan transfer, detail transaksi satu halaman penuh. ADR-0043 poin 3 s.d. 6 (halaman Tagihan) dan pembaruan FigCraft belum dikerjakan.

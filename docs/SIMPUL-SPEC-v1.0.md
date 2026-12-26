@@ -178,7 +178,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-TXN-02 | Record EXPENSE: account, amount above 0, optional envelope (default Free Funds), category (default from envelope), occurredAt, note. Rejected with 409 INSUFFICIENT_FUNDS if the account balance would go below zero. A cell may go negative (overspent); the response carries a warning flag. | M | B A P |
 | FR-TXN-03 | occurredAt between now minus 5 years and now plus 5 minutes. Backdating is allowed. | M | B |
 | FR-TXN-04 | List journals with filters (account, envelope, category, type, date range, text in the note, Wallet, Pocket, Budget or category (ADR-0048)) and cursor pagination (default 20, max 100), newest first (order in BR-45). | M | B A P |
-| FR-TXN-05 | Edit note and category only (in place). | S | B A P |
+| FR-TXN-05 | Edit note and category only (in place). In the app the transaction is one sheet that unlocks in place; note and category alone are this edit, anything else is FR-TXN-07 (ADR-0050). | S | B A P |
 | FR-TXN-06 | Reverse a whole journal: creates a REVERSAL journal that mirrors every posting, sets reversed_at on the original. Once only; a reversal cannot be reversed; OPENING_BALANCE cannot be reversed; rejected if any account would go below zero. | M | B A P |
 | FR-TXN-07 | Amend ("Ubah"): reverse plus create a corrected journal in one database transaction. History shows the pair folded as "changed from X". | M | B A P |
 | FR-TXN-08 | Journal detail shows all postings, category, note, reversal links. | M | A P |
@@ -238,8 +238,8 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | --- | --- | --- | --- |
 | FR-FX-01 | A background job updates USD to IDR from Frankfurter (ECB reference rates) automatically every day at 00:30 Asia/Jakarta (after the ECB publication), retrying hourly up to 6 times when the call fails. It stores one row per rate date with source. Days without an ECB publication (weekends, ECB holidays) keep the last rate. On first start it backfills 5 years of daily history from the Frankfurter time-series endpoint so backdated journals can be converted (BR-35). | M | B |
 | FR-FX-02 | GET /fx/latest returns the latest rate, rate date, source, fetched at. | M | B A P |
-| FR-FX-03 | When the latest rate is older than 4 days, responses carry stale = true and the UI shows "rate as of <date>". | M | B A P |
-| FR-FX-04 | Wealth has an IDR/USD display toggle stored per device. Display only; ledger amounts never change. | M | A P |
+| FR-FX-03 | When the latest rate is older than 4 days, responses carry stale = true and the UI shows "rate as of <date>". On Home this shows without a tap; a current rate is told only by a tap on the total while the other currency is on (ADR-0050). | M | B A P |
+| FR-FX-04 | Home, Wallet and assets have one IDR/USD display toggle stored per device; switching it moves nothing on Home (ADR-0050). Display only; ledger amounts never change. | M | A P |
 
 **WLT (wealth)**
 
@@ -264,7 +264,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. When the amount differs from the item's, a switch (off) also makes it the item's amount from the next due date on (D-122). | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
-| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a day opens its bills, detail and form are sheets; found from Home, the + menu, Overview and More (ADR-0043, ADR-0046). | S | A P |
+| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a day opens its bills, detail and form are sheets; found from Home, the + menu, Overview and More; the form offers every Budget and can add one (ADR-0043, ADR-0046, ADR-0050). | S | A P |
 
 **CRD (member cards)**
 
@@ -629,7 +629,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
 | SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
 | SCR-M11 | Setup 7 Done | what was set up, line by line, then Home and the tour |
-| SCR-M12 | Home | avatar (drops the Space menu down), streak and Overview buttons, the total with the eye that hides amounts, envelope strip with progress, due bills, recent transactions |
+| SCR-M12 | Home | avatar (drops the Space menu down), streak, the IDR/USD switch, the total with the eye that hides amounts (a tap on it in USD tells the rate), net worth with the Overview button, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |
@@ -639,7 +639,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M19 | Add transaction | Income or Expense segment, calculator keypad, account and envelope chips (last used), "+" chips for category, date, note; quick text line |
 | SCR-M20 | Transfer | Between envelopes or Between accounts, FX fields, review bottom sheet |
 | SCR-M21 | Result | success or failure, new balances, warnings |
-| SCR-M22 | Transaction detail | postings, Edit, Void, note and category edit |
+| SCR-M22 | Transaction detail | one sheet: amount, note, category, Wallet, Budget, date; one button unlocks them in place and saves; Void at the bottom, asked in the sheet (ADR-0050) |
 | SCR-M23 | Allocate income | account, Free Funds available, rows per envelope, Repeat last, Fill shortfalls |
 | SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
@@ -2506,6 +2506,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 - **Amethyst is a fill, not a text colour** (ADR-0028): links, text buttons and figures use the normal text colour. Before Home, from Welcome to the last setup step, the main button is a dark pill (ADR-0032).
 - **Not a bank:** no official bank logos; institutions shown as colored monograms with initials; a visible notice on Welcome and Settings.
 - **Phone frame on wide screens:** above 430 px width the app renders centered as a 430 px column (ADR-0049) on a neutral background.
+- **Choices open in place** (ADR-0050): a list, a calendar or a question appears in the page or sheet it belongs to, not in a dialog. A sheet never gets shorter while it is open, and its main button stays on the screen.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
 
 ### 12.2 Key screen specifications
@@ -2981,6 +2982,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-122 | Owner, 2026-12-26: offer to update a bill whose amount changed. Implementer: a switch in the sheet that marks it paid, shown only when the amounts differ and off by default, since one odd month is not a new price; the payment is sent first and stands when the update fails. App only. | owner, implementer | FR-REC-03 |
 | D-123 | Owner, 2026-12-26: search must also find transactions without a note. Implementer: `q` also matches institution, Wallet, Pocket and Budget, and the app sends the codes of matching category names. | owner, implementer | ADR-0048 |
 | D-124 | Owner, 2026-12-26, partly from a UI/UX reviewer: text, tab bar and the IDR/USD switch smaller; the eye beside the total on Home and Wallet; no Dana Bebas line and no Allocate on Home; no three cards on Activity but a filter by period; sheets that do not jump. Implementer: the scale, the 430 px column, a Dana Bebas tile on Overview, spending and income as one switch. | owner, implementer | ADR-0049 |
+| D-125 | Owner, 2026-12-26: no dialogs, a transaction read and changed in one sheet with one button that locks it, voiding within reach of a thumb; the IDR/USD switch in the top row of Home, without ink, moving nothing; the rate only on a tap on the total in USD; Home tiles picked by icon and switch; a bill form without walls of pills, with every Budget and a calendar in the page. Implementer: Overview on the net worth card, a tick that saves and locks, a total of 36, a dashed "+ Budget". | owner, implementer | ADR-0050 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

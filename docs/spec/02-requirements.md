@@ -78,7 +78,7 @@
 | FR-TXN-02 | Record EXPENSE: account, amount above 0, optional envelope (default Free Funds), category (default from envelope), occurredAt, note. Rejected with 409 INSUFFICIENT_FUNDS if the account balance would go below zero. A cell may go negative (overspent); the response carries a warning flag. | M | B A P |
 | FR-TXN-03 | occurredAt between now minus 5 years and now plus 5 minutes. Backdating is allowed. | M | B |
 | FR-TXN-04 | List journals with filters (account, envelope, category, type, date range, text in the note, Wallet, Pocket, Budget or category (ADR-0048)) and cursor pagination (default 20, max 100), newest first (order in BR-45). | M | B A P |
-| FR-TXN-05 | Edit note and category only (in place). | S | B A P |
+| FR-TXN-05 | Edit note and category only (in place). In the app the transaction is one sheet that unlocks in place; note and category alone are this edit, anything else is FR-TXN-07 (ADR-0050). | S | B A P |
 | FR-TXN-06 | Reverse a whole journal: creates a REVERSAL journal that mirrors every posting, sets reversed_at on the original. Once only; a reversal cannot be reversed; OPENING_BALANCE cannot be reversed; rejected if any account would go below zero. | M | B A P |
 | FR-TXN-07 | Amend ("Ubah"): reverse plus create a corrected journal in one database transaction. History shows the pair folded as "changed from X". | M | B A P |
 | FR-TXN-08 | Journal detail shows all postings, category, note, reversal links. | M | A P |
@@ -138,8 +138,8 @@
 | --- | --- | --- | --- |
 | FR-FX-01 | A background job updates USD to IDR from Frankfurter (ECB reference rates) automatically every day at 00:30 Asia/Jakarta (after the ECB publication), retrying hourly up to 6 times when the call fails. It stores one row per rate date with source. Days without an ECB publication (weekends, ECB holidays) keep the last rate. On first start it backfills 5 years of daily history from the Frankfurter time-series endpoint so backdated journals can be converted (BR-35). | M | B |
 | FR-FX-02 | GET /fx/latest returns the latest rate, rate date, source, fetched at. | M | B A P |
-| FR-FX-03 | When the latest rate is older than 4 days, responses carry stale = true and the UI shows "rate as of <date>". | M | B A P |
-| FR-FX-04 | Wealth has an IDR/USD display toggle stored per device. Display only; ledger amounts never change. | M | A P |
+| FR-FX-03 | When the latest rate is older than 4 days, responses carry stale = true and the UI shows "rate as of <date>". On Home this shows without a tap; a current rate is told only by a tap on the total while the other currency is on (ADR-0050). | M | B A P |
+| FR-FX-04 | Home, Wallet and assets have one IDR/USD display toggle stored per device; switching it moves nothing on Home (ADR-0050). Display only; ledger amounts never change. | M | A P |
 
 **WLT (wealth)**
 
@@ -164,7 +164,7 @@
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. When the amount differs from the item's, a switch (off) also makes it the item's amount from the next due date on (D-122). | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
-| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a day opens its bills, detail and form are sheets; found from Home, the + menu, Overview and More (ADR-0043, ADR-0046). | S | A P |
+| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a day opens its bills, detail and form are sheets; found from Home, the + menu, Overview and More; the form offers every Budget and can add one (ADR-0043, ADR-0046, ADR-0050). | S | A P |
 
 **CRD (member cards)**
 

@@ -149,7 +149,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
 | SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
 | SCR-M11 | Setup 7 Done | what was set up, line by line, then Home and the tour |
-| SCR-M12 | Home | avatar (drops the Space menu down), streak and Overview buttons, the total with the eye that hides amounts, envelope strip with progress, due bills, recent transactions |
+| SCR-M12 | Home | avatar (drops the Space menu down), streak, the IDR/USD switch, the total with the eye that hides amounts (a tap on it in USD tells the rate), net worth with the Overview button, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |
@@ -159,7 +159,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M19 | Add transaction | Income or Expense segment, calculator keypad, account and envelope chips (last used), "+" chips for category, date, note; quick text line |
 | SCR-M20 | Transfer | Between envelopes or Between accounts, FX fields, review bottom sheet |
 | SCR-M21 | Result | success or failure, new balances, warnings |
-| SCR-M22 | Transaction detail | postings, Edit, Void, note and category edit |
+| SCR-M22 | Transaction detail | one sheet: amount, note, category, Wallet, Budget, date; one button unlocks them in place and saves; Void at the bottom, asked in the sheet (ADR-0050) |
 | SCR-M23 | Allocate income | account, Free Funds available, rows per envelope, Repeat last, Fill shortfalls |
 | SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
