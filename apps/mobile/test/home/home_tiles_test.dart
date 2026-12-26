@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
-import 'package:simpul/features/cards/presentation/barcode_painter.dart';
 import 'package:simpul/features/report/domain/category_report.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/wealth/domain/money_kind.dart';
@@ -122,7 +121,7 @@ void main() {
     expect(x('bills'), lessThan(x('budgets')));
   });
 
-  testWidgets('member cards have their own view with the code in front', (
+  testWidgets('member cards have their own view, apart from the money', (
     tester,
   ) async {
     await pumpApp(
@@ -136,7 +135,7 @@ void main() {
     expect(byId(card), findsNothing);
     await tapId(tester, SemanticsIds.walletKindsButton);
     await tapId(tester, '${SemanticsIds.walletKindsButton}.other');
-    expect(find.byType(BarcodeView), findsOneWidget);
+    expect(byId(card), findsOneWidget);
     expect(byId(SemanticsIds.walletTotalText), findsNothing);
     expect(byId(SemanticsIds.walletAddButton), findsNothing);
 
@@ -149,6 +148,48 @@ void main() {
     await tapId(tester, '${SemanticsIds.walletKindsButton}.all');
     expect(byId(card), findsNothing);
     expect(byId(SemanticsIds.walletTotalText), findsOneWidget);
+  });
+
+  testWidgets('member cards are one stack, or grouped by category on request', (
+    tester,
+  ) async {
+    MemberCard card(String id, CardCategory category) => MemberCard(
+      id: id,
+      name: id,
+      number: '123$id',
+      format: CodeFormat.qr,
+      color: const Color(0xFF0A0B12),
+      category: category,
+    );
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      money: FakeMoneyRepository(serverView),
+      cards: FakeCardsRepository([
+        card('gym', CardCategory.sport),
+        card('toko', CardCategory.shopping),
+        card('buku', CardCategory.shopping),
+      ]),
+    );
+    await tapId(tester, SemanticsIds.navWalletTab);
+    await tapId(tester, SemanticsIds.walletKindsButton);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.other');
+    double y(String id) =>
+        tester.getTopLeft(byId('${SemanticsIds.walletMemberItem}.$id')).dy;
+    expect(find.text('Belanja'), findsNothing);
+    expect(y('gym'), lessThan(y('toko')));
+
+    await tapId(tester, SemanticsIds.walletMemberGroupButton);
+    await tapId(tester, '${SemanticsIds.walletMemberGroupItem}.category');
+    expect(find.text('Belanja'), findsOneWidget);
+    expect(find.text('Olahraga & kesehatan'), findsOneWidget);
+    expect(find.text('Hiburan'), findsNothing, reason: 'no card for it');
+    // Shopping comes before sport.
+    expect(y('buku'), lessThan(y('gym')));
+
+    await tapId(tester, SemanticsIds.walletMemberGroupButton);
+    await tapId(tester, '${SemanticsIds.walletMemberGroupItem}.stack');
+    expect(find.text('Belanja'), findsNothing);
   });
 
   testWidgets('the chart follows the Wallet and the type', (tester) async {

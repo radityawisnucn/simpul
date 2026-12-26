@@ -131,11 +131,11 @@ abstract final class SemanticsIds {
   static const targetDateCloseButton = 'target.dateClose.button';
   // Ends in .<card id>.
   static const walletMemberItem = 'wallet.member.item';
-  static const walletMemberPreviousButton = 'wallet.memberPrevious.button';
-  static const walletMemberNextButton = 'wallet.memberNext.button';
   // Ends in .wallet, .asset or .member.
   static const walletAddItem = 'wallet.add.item';
   static const walletAddCloseButton = 'wallet.addClose.button';
+  static const walletMemberGroupButton = 'wallet.memberGroup.button';
+  static const walletMemberGroupItem = 'wallet.memberGroup.item';
   static const walletMemberAddButton = 'wallet.memberAdd.button';
   static const walletMoneyGroupButton = 'wallet.moneyGroup.button';
   static const walletFilterItem = 'wallet.filter.item';
@@ -595,6 +595,8 @@ abstract final class SemanticsIds {
   static const cardFormColorItem = 'cardForm.color.item';
   static const cardFormNameInput = 'cardForm.name.input';
   static const cardFormNumberInput = 'cardForm.number.input';
+  static const cardFormCategoryButton = 'cardForm.category.button';
+  static const cardFormCategoryItem = 'cardForm.category.item';
   static const cardFormNoteInput = 'cardForm.note.input';
   static const cardFormFormatItem = 'cardForm.format.item';
   static const cardFormErrorText = 'cardForm.error.text';

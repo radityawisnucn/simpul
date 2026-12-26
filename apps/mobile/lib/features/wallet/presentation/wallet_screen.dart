@@ -20,7 +20,7 @@ import '../../wealth/presentation/kind_menu.dart';
 import '../../wealth/presentation/net_worth.dart';
 import '../../wealth/presentation/wealth_controller.dart';
 import '../../wealth/presentation/wealth_widgets.dart';
-import '../../cards/presentation/member_deck.dart';
+import '../../cards/presentation/member_cards.dart';
 import 'add_sheet.dart';
 import 'card_group.dart';
 
@@ -134,7 +134,7 @@ class WalletScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         if (members)
-          const MemberDeck()
+          const MemberCards()
         else ...[
           if (!empty) ...[
             Text(

@@ -243,11 +243,13 @@ void main() {
             number: '555',
             format: CodeFormat.code128,
             color: const Color(0xFF475569),
+            category: CardCategory.sport,
             note: '',
           );
 
       final a = s.container.read(cardsProvider).requireValue.cards.first;
       expect((a.id, a.name, a.number, a.note), ('a', 'Renamed', '555', null));
+      expect(a.category, CardCategory.sport);
     });
 
     test('toggleFavorite sends the flag and sorts favourites first', () async {

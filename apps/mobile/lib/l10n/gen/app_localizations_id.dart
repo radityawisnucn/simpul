@@ -2965,13 +2965,37 @@ class AppLocalizationsId extends AppLocalizations {
   String get walletAddAsset => 'Investasi atau utang';
 
   @override
+  String get cardsCategory => 'Kategori';
+
+  @override
+  String get cardsCategoryShopping => 'Belanja';
+
+  @override
+  String get cardsCategoryFood => 'Makan & minum';
+
+  @override
+  String get cardsCategorySport => 'Olahraga & kesehatan';
+
+  @override
+  String get cardsCategoryFun => 'Hiburan';
+
+  @override
+  String get cardsCategoryTravel => 'Perjalanan';
+
+  @override
+  String get cardsCategoryOther => 'Lainnya';
+
+  @override
+  String get memberGrouping => 'Susunan kartu';
+
+  @override
+  String get memberOneStack => 'Satu tumpukan';
+
+  @override
+  String get memberByCategory => 'Per kategori';
+
+  @override
   String get memberMenuDetail => 'Kartu toko, gym, dan lainnya';
-
-  @override
-  String get memberPrevious => 'Kartu sebelumnya';
-
-  @override
-  String get memberNext => 'Kartu berikutnya';
 
   @override
   String get walletGroupMoney => 'Kas';

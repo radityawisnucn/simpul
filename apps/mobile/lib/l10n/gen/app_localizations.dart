@@ -5198,23 +5198,71 @@ abstract class AppLocalizations {
   /// **'Investment or debt'**
   String get walletAddAsset;
 
+  /// No description provided for @cardsCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get cardsCategory;
+
+  /// No description provided for @cardsCategoryShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get cardsCategoryShopping;
+
+  /// No description provided for @cardsCategoryFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food & drinks'**
+  String get cardsCategoryFood;
+
+  /// No description provided for @cardsCategorySport.
+  ///
+  /// In en, this message translates to:
+  /// **'Sport & health'**
+  String get cardsCategorySport;
+
+  /// No description provided for @cardsCategoryFun.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get cardsCategoryFun;
+
+  /// No description provided for @cardsCategoryTravel.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get cardsCategoryTravel;
+
+  /// No description provided for @cardsCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get cardsCategoryOther;
+
+  /// No description provided for @memberGrouping.
+  ///
+  /// In en, this message translates to:
+  /// **'Card layout'**
+  String get memberGrouping;
+
+  /// No description provided for @memberOneStack.
+  ///
+  /// In en, this message translates to:
+  /// **'One stack'**
+  String get memberOneStack;
+
+  /// No description provided for @memberByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get memberByCategory;
+
   /// No description provided for @memberMenuDetail.
   ///
   /// In en, this message translates to:
   /// **'Shops, the gym and others'**
   String get memberMenuDetail;
-
-  /// No description provided for @memberPrevious.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous card'**
-  String get memberPrevious;
-
-  /// No description provided for @memberNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next card'**
-  String get memberNext;
 
   /// No description provided for @walletGroupMoney.
   ///

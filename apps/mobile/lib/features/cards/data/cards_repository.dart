@@ -18,6 +18,7 @@ abstract interface class CardsRepository {
     required String number,
     required CodeFormat format,
     required Color color,
+    CardCategory category = CardCategory.other,
     String? note,
   });
 
@@ -28,6 +29,7 @@ abstract interface class CardsRepository {
     String? number,
     CodeFormat? format,
     Color? color,
+    CardCategory? category,
     String? note,
     bool? favorite,
     int? sortOrder,
@@ -42,6 +44,9 @@ api.MemberCardFormat _wireFormat(CodeFormat f) => switch (f) {
   CodeFormat.ean13 => api.MemberCardFormat.EAN13,
   CodeFormat.code39 => api.MemberCardFormat.CODE39,
 };
+
+api.MemberCardCategory _wireCategory(CardCategory c) =>
+    api.MemberCardCategory.valueOf(c.name.toUpperCase());
 
 class ApiCardsRepository implements CardsRepository {
   ApiCardsRepository(this._api);
@@ -63,6 +68,7 @@ class ApiCardsRepository implements CardsRepository {
     required String number,
     required CodeFormat format,
     required Color color,
+    CardCategory category = CardCategory.other,
     String? note,
   }) async {
     final trimmedNote = note?.trim();
@@ -73,6 +79,7 @@ class ApiCardsRepository implements CardsRepository {
           ..cardNumber = number.trim()
           ..codeFormat = _wireFormat(format)
           ..color = hexOf(color)
+          ..category = _wireCategory(category)
           ..note = trimmedNote == null || trimmedNote.isEmpty
               ? null
               : trimmedNote,
@@ -88,6 +95,7 @@ class ApiCardsRepository implements CardsRepository {
     String? number,
     CodeFormat? format,
     Color? color,
+    CardCategory? category,
     String? note,
     bool? favorite,
     int? sortOrder,
@@ -100,6 +108,7 @@ class ApiCardsRepository implements CardsRepository {
           ..cardNumber = number?.trim()
           ..codeFormat = format == null ? null : _wireFormat(format)
           ..color = color == null ? null : hexOf(color)
+          ..category = category == null ? null : _wireCategory(category)
           ..note = note?.trim()
           ..isFavorite = favorite
           ..sortOrder = sortOrder,
@@ -148,6 +157,7 @@ class InMemoryCardsRepository implements CardsRepository {
     required String number,
     required CodeFormat format,
     required Color color,
+    CardCategory category = CardCategory.other,
     String? note,
   }) async {
     if (_cards.length >= limit) throw _problem(409, 'LIMIT_REACHED');
@@ -159,6 +169,7 @@ class InMemoryCardsRepository implements CardsRepository {
       number: number.trim(),
       format: format,
       color: color,
+      category: category,
       sortOrder:
           _cards.fold(-1, (m, c) => c.sortOrder > m ? c.sortOrder : m) + 1,
     );
@@ -173,6 +184,7 @@ class InMemoryCardsRepository implements CardsRepository {
     String? number,
     CodeFormat? format,
     Color? color,
+    CardCategory? category,
     String? note,
     bool? favorite,
     int? sortOrder,
@@ -188,6 +200,7 @@ class InMemoryCardsRepository implements CardsRepository {
       number: number?.trim() ?? c.number,
       format: format ?? c.format,
       color: color ?? c.color,
+      category: category ?? c.category,
       favorite: favorite ?? c.favorite,
       sortOrder: sortOrder ?? c.sortOrder,
     );
@@ -204,6 +217,7 @@ const sampleCards = [
   MemberCard(
     id: 's1',
     name: 'Alfamart',
+    category: CardCategory.shopping,
     note: 'Member',
     number: '880122764821',
     format: CodeFormat.code128,
@@ -214,6 +228,7 @@ const sampleCards = [
   MemberCard(
     id: 's2',
     name: 'Indomaret',
+    category: CardCategory.shopping,
     note: 'Poinku',
     number: '290110041093',
     format: CodeFormat.code128,
@@ -224,6 +239,7 @@ const sampleCards = [
   MemberCard(
     id: 's3',
     name: 'Toko Buku',
+    category: CardCategory.shopping,
     note: 'Anggota',
     number: '5001842017750',
     format: CodeFormat.code128,
@@ -233,6 +249,7 @@ const sampleCards = [
   MemberCard(
     id: 's4',
     name: 'Gym',
+    category: CardCategory.sport,
     note: 'Bulanan',
     number: 'GYM-0264',
     format: CodeFormat.code39,
@@ -242,6 +259,7 @@ const sampleCards = [
   MemberCard(
     id: 's5',
     name: 'Kopi Tetangga',
+    category: CardCategory.food,
     note: 'Kartu stempel',
     number: '730041003318',
     format: CodeFormat.code128,

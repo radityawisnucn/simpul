@@ -3056,13 +3056,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletAddAsset => 'Investment or debt';
 
   @override
+  String get cardsCategory => 'Category';
+
+  @override
+  String get cardsCategoryShopping => 'Shopping';
+
+  @override
+  String get cardsCategoryFood => 'Food & drinks';
+
+  @override
+  String get cardsCategorySport => 'Sport & health';
+
+  @override
+  String get cardsCategoryFun => 'Entertainment';
+
+  @override
+  String get cardsCategoryTravel => 'Travel';
+
+  @override
+  String get cardsCategoryOther => 'Other';
+
+  @override
+  String get memberGrouping => 'Card layout';
+
+  @override
+  String get memberOneStack => 'One stack';
+
+  @override
+  String get memberByCategory => 'By category';
+
+  @override
   String get memberMenuDetail => 'Shops, the gym and others';
-
-  @override
-  String get memberPrevious => 'Previous card';
-
-  @override
-  String get memberNext => 'Next card';
 
   @override
   String get walletGroupMoney => 'Cash';
