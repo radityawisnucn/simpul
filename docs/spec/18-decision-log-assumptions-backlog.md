@@ -111,6 +111,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-130 | Owner, 2026-12-26: the streak shows fire instead of ticks, small and blue at first, then light purple, then dark purple. Implementer: levels from day 1, 7, 30 and 100, each day of the week with the flame it had, a bar to the next one, and the same flame on Home; the one exception to "one purple". | owner, implementer | ADR-0055 |
 | D-131 | Owner, 2026-12-26: figures that change with the IDR/USD switch must not jump, but move smoothly. Implementer: the old amount leaves upwards and the new one comes from below in 320 ms, no counting; Wallet and Assets keep the last figures until the new ones are here; at once with reduced motion and when hiding. | owner, implementer | ADR-0056 |
 | D-132 | Owner, 2026-12-26: skeletons with a shimmer wherever something loads, 5 to 7 seconds at most, then "try again". Implementer: `Loading` and `Bone` written here, 7 seconds, reads only, a reload over data stays quiet, still with reduced motion; the bills list no longer retries silently. | owner, implementer | ADR-0057 |
+| D-133 | Owner, 2026-12-26: the streak flame must carry Simpul's identity, made from the logo and animated, with micro-interactions and a sound for going up a level. Implementer: the thread of the knot drawn out into three tongues, played once per level on the streak page, a flicker that comes to rest, a touch that stirs it, a plucked sound made in the repo and a switch for it in Settings. | owner, implementer | ADR-0058 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

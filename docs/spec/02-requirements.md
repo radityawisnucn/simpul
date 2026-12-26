@@ -124,7 +124,7 @@
 | FR-RPT-03 | ~~Spending by envelope and by category reports~~ Cut from v1.0 (D-66); the category half is back as FR-RPT-05. | - | - |
 | FR-RPT-04 | ~~Calendar report~~ Cut from v1.0 (D-66). | - | - |
 | FR-RPT-05 | GET /reports/categories: spending per category (BR-49), shown as a donut on Activity. | S | B A P |
-| FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). A recorded day of the week is a flame whose size and colour follow the run: from day 1, 7, 30 and 100, with the way to the next one (ADR-0055). | S | B A P |
+| FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). A recorded day of the week is a flame whose size and colour follow the run: from day 1, 7, 30 and 100, with the way to the next one (ADR-0055). The flame is Simpul's knot on fire; reaching a level is played once with movement, vibration and sound (ADR-0058). | S | B A P |
 | FR-RPT-07 | Overview page: one screen of tiles from the existing reports, each opening its page (ADR-0032). | S | A P |
 | FR-RPT-08 | Home's spending and income follow a span of days picked from shortcuts or a calendar, at most a year, and the currency picked on the toggle (ADR-0039). | S | A P |
 | FR-RPT-09 | Categories and cashflow for one account with its Pockets; Activity draws the chart of the account picked (ADR-0042). | S | B A P |
@@ -199,6 +199,7 @@
 | FR-SYS-06 | Daily reconciliation job and POST /admin/reconcile (ADMIN) run INV-1 and INV-2 checks; any drift is logged at error level (one record per broken invariant, with the ids). The endpoint answers 200 with `ok` and `violations`, also when there is drift. | M | B |
 | FR-SYS-07 | Deterministic seed for tests. | M | B |
 | FR-SYS-08 | Export the user's journals and postings as CSV (UTF-8). Text cells starting with = + - @ or a tab are escaped against spreadsheet formula injection. | S | B A P |
+| FR-SYS-09 | A switch in Settings turns the app's own sounds off. On by default, kept on the device; a phone on silent stays silent (ADR-0058). | S | A P |
 
 ### 2.2 Non-functional requirements
 

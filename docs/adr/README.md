@@ -62,3 +62,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0055](0055-a-flame-that-grows-with-the-streak.md) | A flame that grows with the streak | D-130 |
 | [0056](0056-amounts-change-smoothly.md) | Amounts change smoothly | D-131 |
 | [0057](0057-skeletons-and-a-way-out-after-seven-seconds.md) | Skeletons while loading, and a way out after seven seconds | D-132 |
+| [0058](0058-the-streak-flame-is-the-knot-on-fire.md) | The streak flame is the knot on fire | D-133 |

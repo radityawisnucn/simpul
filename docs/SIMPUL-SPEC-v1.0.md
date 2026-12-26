@@ -224,7 +224,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-RPT-03 | ~~Spending by envelope and by category reports~~ Cut from v1.0 (D-66); the category half is back as FR-RPT-05. | - | - |
 | FR-RPT-04 | ~~Calendar report~~ Cut from v1.0 (D-66). | - | - |
 | FR-RPT-05 | GET /reports/categories: spending per category (BR-49), shown as a donut on Activity. | S | B A P |
-| FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). A recorded day of the week is a flame whose size and colour follow the run: from day 1, 7, 30 and 100, with the way to the next one (ADR-0055). | S | B A P |
+| FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). A recorded day of the week is a flame whose size and colour follow the run: from day 1, 7, 30 and 100, with the way to the next one (ADR-0055). The flame is Simpul's knot on fire; reaching a level is played once with movement, vibration and sound (ADR-0058). | S | B A P |
 | FR-RPT-07 | Overview page: one screen of tiles from the existing reports, each opening its page (ADR-0032). | S | A P |
 | FR-RPT-08 | Home's spending and income follow a span of days picked from shortcuts or a calendar, at most a year, and the currency picked on the toggle (ADR-0039). | S | A P |
 | FR-RPT-09 | Categories and cashflow for one account with its Pockets; Activity draws the chart of the account picked (ADR-0042). | S | B A P |
@@ -299,6 +299,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-SYS-06 | Daily reconciliation job and POST /admin/reconcile (ADMIN) run INV-1 and INV-2 checks; any drift is logged at error level (one record per broken invariant, with the ids). The endpoint answers 200 with `ok` and `violations`, also when there is drift. | M | B |
 | FR-SYS-07 | Deterministic seed for tests. | M | B |
 | FR-SYS-08 | Export the user's journals and postings as CSV (UTF-8). Text cells starting with = + - @ or a tab are escaped against spreadsheet formula injection. | S | B A P |
+| FR-SYS-09 | A switch in Settings turns the app's own sounds off. On by default, kept on the device; a phone on silent stays silent (ADR-0058). | S | A P |
 
 ### 2.2 Non-functional requirements
 
@@ -651,10 +652,10 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M31 | Card detail | large code, brightness behaviour |
 | SCR-M32 | Add / edit card | number, format, color, live preview |
 | SCR-M33 | More | opened from the Home avatar: Accounts, Bills, Cards, Settings (with CSV export) |
-| SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
+| SCR-M34 | Settings | profile, language, sounds, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
 | SCR-M37 | Targets (tab) | colour bands, one open at a time, slide to save |
-| SCR-M38 | Streak | knot animation, count, the week in flames and the way to the next one, month calendar |
+| SCR-M38 | Streak | the knot that catches fire, a level going up once, count, the week in flames and the way to the next one, month calendar |
 | SCR-M39 | Overview | tiles, each opening its page |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
 
@@ -2993,6 +2994,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-130 | Owner, 2026-12-26: the streak shows fire instead of ticks, small and blue at first, then light purple, then dark purple. Implementer: levels from day 1, 7, 30 and 100, each day of the week with the flame it had, a bar to the next one, and the same flame on Home; the one exception to "one purple". | owner, implementer | ADR-0055 |
 | D-131 | Owner, 2026-12-26: figures that change with the IDR/USD switch must not jump, but move smoothly. Implementer: the old amount leaves upwards and the new one comes from below in 320 ms, no counting; Wallet and Assets keep the last figures until the new ones are here; at once with reduced motion and when hiding. | owner, implementer | ADR-0056 |
 | D-132 | Owner, 2026-12-26: skeletons with a shimmer wherever something loads, 5 to 7 seconds at most, then "try again". Implementer: `Loading` and `Bone` written here, 7 seconds, reads only, a reload over data stays quiet, still with reduced motion; the bills list no longer retries silently. | owner, implementer | ADR-0057 |
+| D-133 | Owner, 2026-12-26: the streak flame must carry Simpul's identity, made from the logo and animated, with micro-interactions and a sound for going up a level. Implementer: the thread of the knot drawn out into three tongues, played once per level on the streak page, a flicker that comes to rest, a touch that stirs it, a plucked sound made in the repo and a switch for it in Settings. | owner, implementer | ADR-0058 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
