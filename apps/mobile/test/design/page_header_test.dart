@@ -48,6 +48,24 @@ void main() {
     expect(tester.getTopLeft(find.text('isi')).dy, lessThan(back.bottom + 24));
   });
 
+  testWidgets('a page that closes with a cross is still a page', (
+    tester,
+  ) async {
+    await _show(
+      tester,
+      SimpulPage(
+        title: 'Baru',
+        backIcon: Icons.close,
+        backId: 'back',
+        onBack: () {},
+        children: const [],
+      ),
+    );
+    // Beside the cross and at 20, not small in the middle.
+    final title = tester.widget<Text>(find.text('Baru'));
+    expect((title.textAlign, title.style!.fontSize), (null, 20));
+  });
+
   for (final centered in [false, true]) {
     testWidgets('a long title in large text keeps the actions on the screen, '
         'centred: $centered', (tester) async {

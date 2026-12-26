@@ -277,30 +277,33 @@ class _HeroState extends ConsumerState<_Hero> {
                       // As wide as the eye, so the figure stays in the middle.
                       const SizedBox(width: 44),
                       Expanded(
-                        child: Semantics(
-                          // The web engine drops the identifier of a node that
-                          // turns into a button: another key, another node.
-                          key: ValueKey(asks),
-                          identifier: SemanticsIds.homeTotalText,
-                          button: asks,
-                          hint: asks ? l10n.homeRateHint : null,
-                          child: asks
-                              ? QuietTap(
-                                  onTap: () => setState(() => _rate = !_rate),
-                                  builder: (context, focused) => DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: focused
-                                          ? Border.all(
-                                              color: colors.primary,
-                                              width: 2,
-                                            )
-                                          : null,
+                        // Only the figure is the button, not the room beside it.
+                        child: Center(
+                          child: Semantics(
+                            // The web engine drops the identifier of a node that
+                            // turns into a button: another key, another node.
+                            key: ValueKey(asks),
+                            identifier: SemanticsIds.homeTotalText,
+                            button: asks,
+                            hint: asks ? l10n.homeRateHint : null,
+                            child: asks
+                                ? QuietTap(
+                                    onTap: () => setState(() => _rate = !_rate),
+                                    builder: (context, focused) => DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: focused
+                                            ? Border.all(
+                                                color: colors.primary,
+                                                width: 2,
+                                              )
+                                            : null,
+                                      ),
+                                      child: total,
                                     ),
-                                    child: total,
-                                  ),
-                                )
-                              : total,
+                                  )
+                                : total,
+                          ),
                         ),
                       ),
                       const HideMoneyButton(id: SemanticsIds.homeHideButton),

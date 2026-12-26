@@ -51,7 +51,8 @@ class SimpulPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.textTheme;
-    final sheetTitle = backIcon == Icons.close;
+    final sheet = InSheet.of(context);
+    final sheetTitle = sheet != null && backIcon == Icons.close;
     final middle = centered || sheetTitle;
     final header = title == null && onBack == null && trailing == null
         ? null
@@ -68,7 +69,7 @@ class SimpulPage extends StatelessWidget {
                       identifier: backId,
                       child: IconButton.filled(
                         icon: Icon(backIcon),
-                        tooltip: sheetTitle
+                        tooltip: backIcon == Icons.close
                             ? AppLocalizations.of(context).close
                             : AppLocalizations.of(context).back,
                         style: IconButton.styleFrom(
@@ -142,7 +143,6 @@ class SimpulPage extends StatelessWidget {
         children: actions,
       ),
     );
-    final sheet = InSheet.of(context);
     if (sheet != null && sheet.full) {
       return Padding(
         padding: EdgeInsets.only(

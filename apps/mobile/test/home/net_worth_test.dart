@@ -416,6 +416,22 @@ void main() {
     });
   }
 
+  testWidgets('beside the total nothing asks for the rate', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester);
+    await tester.tap(byId('${SemanticsIds.homeCurrencyItem}.usd'));
+    await tester.pumpAndSettle();
+    final figure = tester.getRect(
+      textIn(SemanticsIds.homeTotalText, r'US$344,62'),
+    );
+    expect(
+      tester.getRect(byId(SemanticsIds.homeTotalText)).width,
+      closeTo(figure.width, 2),
+    );
+  });
+
   testWidgets('the total of Home changes smoothly, both ways', (tester) async {
     await _pump(tester);
     for (final (to, from) in [('usd', 'Rp 5.600.000'), ('idr', r'US$344,62')]) {
