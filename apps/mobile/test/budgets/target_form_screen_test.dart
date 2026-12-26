@@ -36,12 +36,14 @@ Future<void> _fill(
   await tapId(tester, SemanticsIds.targetDateButton);
   // The calendar opens in the sheet, on tomorrow.
   expect(find.byType(Dialog), findsNothing);
-  await tester.tap(
-    find.descendant(
-      of: find.byType(CalendarDatePicker),
-      matching: find.text('${DateTime.now().add(const Duration(days: 1)).day}'),
-    ),
+  final tomorrow = find.descendant(
+    of: find.byType(CalendarDatePicker),
+    matching: find.text('${DateTime.now().add(const Duration(days: 1)).day}'),
   );
+  // Late in the month it is in a row below the test's short screen.
+  await tester.ensureVisible(tomorrow);
+  await tester.pumpAndSettle();
+  await tester.tap(tomorrow);
   await tester.pumpAndSettle();
   expect(find.byType(CalendarDatePicker), findsNothing);
   await tapId(tester, SemanticsIds.targetAccountButton);

@@ -5,6 +5,8 @@ import 'package:simpul/core/semantics_ids.dart';
 import '../support/pump_app.dart';
 
 Future<void> tapId(WidgetTester tester, String id) async {
+  // A field just typed in scrolls itself into view first.
+  await tester.pumpAndSettle();
   await tester.ensureVisible(byId(id));
   await tester.pumpAndSettle();
   await tester.tap(byId(id));
