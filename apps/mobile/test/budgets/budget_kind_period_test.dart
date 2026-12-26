@@ -168,14 +168,14 @@ void main() {
     expect(_sent(money), {'id': 'e1', 'period': 'WEEKLY'});
   });
 
-  testWidgets('no period removes the limit', (tester) async {
-    final money = await _show(tester, 'e1', [_needs]);
+  testWidgets('a Budget keeps a period: "none" is not offered', (tester) async {
+    await _show(tester, 'e1', [_needs]);
 
     await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetPeriodButton);
-    await tapId(tester, '${SemanticsIds.budgetPeriodOption}.NONE');
 
-    expect(_sent(money), {'id': 'e1', 'period': 'NONE'});
+    expect(byId('${SemanticsIds.budgetPeriodOption}.WEEKLY'), findsOneWidget);
+    expect(byId('${SemanticsIds.budgetPeriodOption}.NONE'), findsNothing);
   });
 
   testWidgets('a period for a Budget with no limit asks for the limit', (

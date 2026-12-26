@@ -98,7 +98,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
     await _run(('icon', icon), (repo) => repo.updateBudget(e.key, icon: icon));
   }
 
-  /// A limit, or for a savings goal its target; zero removes a limit.
+  /// A limit, or for a savings goal its target.
   Future<void> _amount(Envelope e) async {
     final l10n = AppLocalizations.of(context);
     final currency = ref.read(moneyViewProvider).currency;
@@ -109,7 +109,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       saveId: SemanticsIds.budgetDialogSaveButton,
       currency: currency,
       initialMinor: e.limitMinor,
-      valid: (minor) => !e.target || minor > 0,
+      valid: (minor) => minor > 0,
     );
     if (minor == null) return;
     await _run(
@@ -202,7 +202,6 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       title: l10n.budgetPeriodTitle,
       hint: l10n.budgetPeriodHint,
       options: [
-        ('NONE', 'NONE', l10n.budgetPeriodNone),
         ('DAILY', 'DAILY', l10n.freqDaily),
         ('WEEKLY', 'WEEKLY', l10n.freqWeekly),
         ('MONTHLY', 'MONTHLY', l10n.freqMonthly),
@@ -212,7 +211,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
     );
     if (period == null || period == e.period || !mounted) return;
     int? limit;
-    if (period != 'NONE' && e.period == 'NONE') {
+    if (e.period == 'NONE') {
       limit = await askMoney(
         context,
         title: l10n.budgetEditLimitTitle,

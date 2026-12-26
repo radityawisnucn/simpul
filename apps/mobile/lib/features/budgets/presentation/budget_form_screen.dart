@@ -17,8 +17,8 @@ import '../../setup/domain/money.dart';
 import '../../setup/presentation/amount_field.dart';
 import '../../setup/domain/setup_draft.dart' show maxNameLength;
 
-/// "Budget baru": a spending Budget with an optional limit (FR-ENV-02). Money
-/// goes in later, through Alokasikan.
+/// "Budget baru": a spending Budget with its limit (FR-ENV-02, ADR-0039).
+/// Money goes in later, through Alokasikan, which the message offers.
 class BudgetFormScreen extends ConsumerStatefulWidget {
   const BudgetFormScreen({super.key});
 
@@ -30,7 +30,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   final _name = TextEditingController();
   final _limit = TextEditingController();
   var _kind = 'NEEDS';
-  var _period = 'NONE';
+  var _period = 'MONTHLY';
   String? _icon;
   String? _error;
   var _sending = false;
@@ -50,15 +50,13 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final name = _name.text.trim();
-    final limit = _period == 'NONE'
-        ? null
-        : parseMoney(_limit.text, ref.read(moneyViewProvider).currency);
+    final limit = parseMoney(_limit.text, ref.read(moneyViewProvider).currency);
     final invalid = name.isEmpty || name.runes.length > maxNameLength
         ? l10n.budgetFormErrorName
-        : _period != 'NONE' &&
-              (limit == null || limit <= 0 || limit > maxAmountMinor)
+        : limit == null || limit <= 0 || limit > maxAmountMinor
         ? l10n.budgetFormErrorLimit
         : null;
     if (invalid != null) {
@@ -72,7 +70,15 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
     final request = (name, _kind, _period, limit, _icon);
     void done() {
       if (mounted) _close();
-      messenger.showSnackBar(SnackBar(content: Text(l10n.budgetCreated(name))));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.budgetCreated(name)),
+          action: SnackBarAction(
+            label: l10n.budgetFill,
+            onPressed: () => router.push('/allocate'),
+          ),
+        ),
+      );
     }
 
     try {
@@ -166,6 +172,17 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                 ('WANTS', 'WANTS', l10n.reportRatioWants),
               ],
             ),
+            Semantics(
+              identifier: SemanticsIds.budgetFormLimitInput,
+              child: MoneyField(
+                label: l10n.budgetLimit,
+                controller: _limit,
+                currency: ref.watch(
+                  moneyViewProvider.select((v) => v.currency),
+                ),
+                onChanged: (_) => edited(),
+              ),
+            ),
             Text(l10n.budgetPeriodTitle, style: theme.textTheme.bodySmall),
             ChoiceRow<String>(
               idPrefix: SemanticsIds.budgetFormPeriodItem,
@@ -175,24 +192,11 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                 _error = null;
               }),
               options: [
-                ('NONE', 'NONE', l10n.budgetPeriodNone),
                 ('DAILY', 'DAILY', l10n.freqDaily),
                 ('WEEKLY', 'WEEKLY', l10n.freqWeekly),
                 ('MONTHLY', 'MONTHLY', l10n.freqMonthly),
               ],
             ),
-            if (_period != 'NONE')
-              Semantics(
-                identifier: SemanticsIds.budgetFormLimitInput,
-                child: MoneyField(
-                  label: l10n.budgetLimit,
-                  controller: _limit,
-                  currency: ref.watch(
-                    moneyViewProvider.select((v) => v.currency),
-                  ),
-                  onChanged: (_) => edited(),
-                ),
-              ),
           ],
         ),
       ],
