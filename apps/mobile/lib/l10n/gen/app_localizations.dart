@@ -4880,6 +4880,12 @@ abstract class AppLocalizations {
   /// **'Open the overview'**
   String get homeOverview;
 
+  /// No description provided for @homeRateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see the rate'**
+  String get homeRateHint;
+
   /// No description provided for @setupIncomeHint.
   ///
   /// In en, this message translates to:

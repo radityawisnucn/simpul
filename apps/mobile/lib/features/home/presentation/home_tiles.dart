@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/locale_controller.dart' show localeStorageProvider;
 import '../../../core/design/check_card.dart';
+import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/ring_icon.dart';
@@ -396,8 +397,8 @@ class _Tile extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   const Spacer(),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
+                  FitLine(
+                    style: theme.textTheme.titleLarge!,
                     child: AmountText(
                       amount ?? '…',
                       style: theme.textTheme.titleLarge!.copyWith(
@@ -406,12 +407,18 @@ class _Tile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    note,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall!.copyWith(
-                      color: alert ? colors.error : colors.onSurfaceVariant,
+                  // Room for both lines, so a longer amount in it moves nothing.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: MediaQuery.textScalerOf(context).scale(32),
+                    ),
+                    child: Text(
+                      note,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        color: alert ? colors.error : colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],

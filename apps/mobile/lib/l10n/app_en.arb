@@ -907,6 +907,7 @@
   "streakCount": "{count, plural, =1{1 day} other{{count} days}}",
   "@streakCount": {"placeholders": {"count": {"type": "int"}}},
   "homeOverview": "Open the overview",
+  "homeRateHint": "Tap to see the rate",
   "setupIncomeHint": "Budgets run from payday to payday.",
   "walletsFind": "Find another one",
   "overviewSpendingNone": "No spending this month yet.",

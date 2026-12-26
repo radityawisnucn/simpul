@@ -72,12 +72,11 @@ Future<void> _pump(WidgetTester tester, MoneyView view, {String? tab}) async {
 }
 
 void main() {
-  for (final (name, tab, total, rate, stale, note) in [
+  for (final (name, tab, total, stale, note) in [
     (
       'Home',
       null,
       SemanticsIds.homeTotalText,
-      SemanticsIds.homeRateText,
       SemanticsIds.homeRateStaleText,
       SemanticsIds.homeTotalNoteText,
     ),
@@ -85,24 +84,18 @@ void main() {
       'the Wallet tab',
       SemanticsIds.navWalletTab,
       SemanticsIds.walletTotalText,
-      null,
       SemanticsIds.walletRateStaleText,
       SemanticsIds.walletTotalNoteText,
     ),
   ]) {
     group(name, () {
-      testWidgets('shows the converted total with the rate behind it', (
+      testWidgets('shows the converted total without telling the rate', (
         tester,
       ) async {
         await _pump(tester, _view(fx: _stamp(), converted: 5062500), tab: tab);
 
         expect(textIn(total, 'Rp 5.062.500'), findsOneWidget);
-        if (rate != null) {
-          expect(
-            textIn(rate, 'Kurs acuan 7 Des: 1 USD = Rp 16.250'),
-            findsOneWidget,
-          );
-        }
+        expect(find.textContaining('Kurs acuan'), findsNothing);
         expect(byId(stale), findsNothing);
         expect(byId(note), findsNothing);
       });
@@ -127,13 +120,11 @@ void main() {
 
         expect(textIn(total, 'Rp 1.000.000'), findsOneWidget);
         expect(byId(note), findsOneWidget);
-        if (rate != null) expect(byId(rate), findsNothing);
       });
 
       testWidgets('one currency shows no rate and no note', (tester) async {
         await _pump(tester, _view(wallets: const [_idr]), tab: tab);
 
-        if (rate != null) expect(byId(rate), findsNothing);
         expect(byId(note), findsNothing);
       });
     });

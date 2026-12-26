@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/api_error.dart';
+import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
-import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/asset.dart';
@@ -74,11 +76,11 @@ class DisplayCurrencyToggle extends ConsumerWidget {
                   identifier: '$idPrefix.${code.toLowerCase()}',
                   button: true,
                   selected: code == shown,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                  child: QuietTap(
                     onTap: () =>
                         ref.read(displayCurrencyProvider.notifier).pick(code),
-                    child: Container(
+                    builder: (context, focused) => Container(
+                      key: focused ? const ValueKey('currency.focus') : null,
                       height: 28,
                       margin: const EdgeInsets.symmetric(
                         horizontal: 2,
@@ -89,12 +91,15 @@ class DisplayCurrencyToggle extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: code == shown ? colors.surface : null,
                         borderRadius: BorderRadius.circular(14),
+                        border: focused
+                            ? Border.all(color: colors.primary, width: 2)
+                            : null,
                       ),
                       child: Text(
                         code,
                         textScaler: MediaQuery.textScalerOf(
                           context,
-                        ).clamp(maxScaleFactor: 1.4),
+                        ).clamp(maxScaleFactor: 1.2),
                         style: theme.textTheme.labelMedium!.copyWith(
                           color: code == shown
                               ? colors.onSurface
@@ -173,43 +178,59 @@ class SummaryProblem extends ConsumerWidget {
   }
 }
 
-/// Under the Home total: the toggle asks for a currency whose figure failed,
-/// so the total above is still the base one.
-class BaseCurrencyHint extends ConsumerWidget {
-  const BaseCurrencyHint({super.key, required this.style});
+/// The toggle asks for a currency whose figure failed, so the Home total is
+/// still the base one.
+final totalInBaseProvider = Provider<bool>((ref) {
+  if (ref.watch(serverUserProvider) == null) return false;
+  final shown = ref.watch(shownCurrencyProvider);
+  if (shown == ref.watch(moneyViewProvider.select((v) => v.currency))) {
+    return false;
+  }
+  final summary = ref.watch(wealthSummaryProvider(shown));
+  return summary.value == null && summary.hasError;
+});
 
-  final TextStyle style;
+/// The way to Overview: on the net worth card, or in the top row of Home for a
+/// demo that has no such card.
+class OverviewButton extends StatelessWidget {
+  const OverviewButton({super.key, required this.background});
+
+  final Color background;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(serverUserProvider) == null) return const SizedBox.shrink();
-    final base = ref.watch(moneyViewProvider.select((v) => v.currency));
-    final shown = ref.watch(shownCurrencyProvider);
-    final summary = ref.watch(wealthSummaryProvider(shown));
-    if (shown == base || summary.value != null || !summary.hasError) {
-      return const SizedBox.shrink();
-    }
-    return Semantics(
-      identifier: SemanticsIds.homeTotalHintText,
-      liveRegion: true,
-      child: Text(
-        AppLocalizations.of(context).totalShownIn(base),
-        textAlign: TextAlign.center,
-        style: style,
+  Widget build(BuildContext context) => Semantics(
+    identifier: SemanticsIds.homeOverviewButton,
+    child: IconButton(
+      tooltip: AppLocalizations.of(context).homeOverview,
+      onPressed: () => context.push('/overview'),
+      style: IconButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        backgroundColor: background,
+        fixedSize: const Size.square(44),
       ),
-    );
-  }
+      icon: const Icon(Icons.dashboard_outlined, size: 20),
+    ),
+  );
 }
 
-/// Home: net worth in the shown currency, the rate behind it and the toggle.
-/// The title drops down what counts in it (ADR-0039). Server users only.
-class NetWorthCard extends ConsumerWidget {
+/// Home: net worth in the shown currency and the way to Overview. The title
+/// drops down what counts in it (ADR-0039). Server users only.
+class NetWorthCard extends ConsumerStatefulWidget {
   const NetWorthCard({super.key});
 
   static const kinds = 'net';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NetWorthCard> createState() => _NetWorthCardState();
+}
+
+class _NetWorthCardState extends ConsumerState<NetWorthCard> {
+  /// Stays while the other currency loads, so the card keeps its height.
+  WealthSummary? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    const kinds = NetWorthCard.kinds;
     if (ref.watch(serverUserProvider) == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -219,7 +240,8 @@ class NetWorthCard extends ConsumerWidget {
     final summary = ref.watch(
       wealthSummaryProvider(ref.watch(shownCurrencyProvider)),
     );
-    final s = summary.value;
+    if (summary.value != null || !summary.isLoading) _last = summary.value;
+    final s = _last;
     final view = ref.watch(moneyViewProvider);
     final assets =
         ref.watch(assetsProvider(ref.watch(sessionUserProvider))).value ??
@@ -252,8 +274,8 @@ class NetWorthCard extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const DisplayCurrencyToggle(
-                  idPrefix: SemanticsIds.homeCurrencyItem,
+                OverviewButton(
+                  background: theme.colorScheme.secondaryContainer,
                 ),
               ],
             ),
@@ -261,8 +283,8 @@ class NetWorthCard extends ConsumerWidget {
               if (totals != null)
                 Semantics(
                   identifier: SemanticsIds.homeNetWorthText,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
+                  child: FitLine(
+                    style: theme.textTheme.headlineSmall!,
                     child: AmountText(
                       formatMoney(
                         netWithout(s.netMinor, totals, hidden),
@@ -275,15 +297,6 @@ class NetWorthCard extends ConsumerWidget {
                 ),
               if (kindsNote(l10n, hidden, held) case final note?)
                 Text(note, style: muted),
-              // The hero says the rate when it can; this is for what it cannot.
-              if (s.fx case final fx? when ref.watch(totalFxProvider) == null)
-                RateCaption(
-                  fx: fx,
-                  rateId: SemanticsIds.homeNetWorthRateText,
-                  staleId: SemanticsIds.homeNetWorthRateStaleText,
-                  style: muted,
-                  align: TextAlign.start,
-                ),
             ] else if (summary.isLoading)
               Center(
                 child: Semantics(

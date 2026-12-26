@@ -2786,6 +2786,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeOverview => 'Buka ringkasan';
 
   @override
+  String get homeRateHint => 'Ketuk untuk melihat kurs';
+
+  @override
   String get setupIncomeHint => 'Budget dihitung dari gajian ke gajian.';
 
   @override

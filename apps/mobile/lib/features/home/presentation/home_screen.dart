@@ -2,21 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/hide_money.dart';
+import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
-import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../streak/presentation/streak_chip.dart';
-import '../../wealth/domain/asset.dart' show WealthSummary;
+import '../../wealth/domain/asset.dart' show FxStamp, WealthSummary;
 import '../../wealth/presentation/net_worth.dart';
+import '../../wealth/presentation/wealth_controller.dart';
+import '../../wealth/presentation/wealth_widgets.dart' show rateText;
 import '../../spaces/presentation/space_menu.dart';
 import 'active_card.dart';
 import 'home_blocks.dart';
@@ -96,7 +100,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _Hero extends ConsumerWidget {
+class _Hero extends ConsumerStatefulWidget {
   const _Hero({
     required this.view,
     required this.converted,
@@ -116,7 +120,18 @@ class _Hero extends ConsumerWidget {
   final Widget card;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Hero> createState() => _HeroState();
+}
+
+class _HeroState extends ConsumerState<_Hero> {
+  /// The rate was asked for with a tap on the total (ADR-0050).
+  var _rate = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final _Hero(:view, :converted, :name, :space, :card) = widget;
+    ref.listen(shownCurrencyProvider, (_, _) => setState(() => _rate = false));
+    final server = ref.watch(serverUserProvider) != null;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final text = theme.textTheme;
@@ -127,6 +142,27 @@ class _Hero extends ConsumerWidget {
     final money = ref.watch(homeMoneyProvider).format(l10n.localeName);
     final free = view.freeFundsMinor;
     final small = text.bodySmall!.copyWith(color: sub);
+    // The one figure above the type scale (ADR-0050).
+    final big = text.headlineLarge!.copyWith(fontSize: 36, height: 44 / 36);
+    final fx =
+        converted?.fx ??
+        view.fx ??
+        (server
+            ? ref.watch(wealthSummaryProvider(view.currency)).value?.fx
+            : null);
+    final asks = converted?.fx != null;
+    final total = FitLine(
+      style: big,
+      alignment: Alignment.center,
+      child: AmountText(
+        formatMoney(
+          converted?.accountsMinor ?? view.totalMinor,
+          converted?.currency ?? view.currency,
+          l10n.localeName,
+        ),
+        style: big,
+      ),
+    );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -157,7 +193,7 @@ class _Hero extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
-                    spacing: 10,
+                    spacing: 8,
                     children: [
                       Semantics(
                         identifier: SemanticsIds.homeAvatarButton,
@@ -179,25 +215,33 @@ class _Hero extends ConsumerWidget {
                           ),
                         ),
                       ),
+                      // One of the two: the switch needs the room.
                       Expanded(
-                        child: Semantics(
-                          identifier: SemanticsIds.homeGreetingText,
-                          child: Text(
-                            l10n.homeGreeting(name),
-                            style: text.titleMedium!.copyWith(color: ink),
-                          ),
-                        ),
+                        child: space == null
+                            ? Semantics(
+                                identifier: SemanticsIds.homeGreetingText,
+                                // Not a stump of a word on the smallest phones.
+                                child: LayoutBuilder(
+                                  builder: (context, box) => box.maxWidth < 48
+                                      ? const SizedBox.shrink()
+                                      : Text(
+                                          l10n.homeGreeting(name),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: text.titleMedium!.copyWith(
+                                            color: ink,
+                                          ),
+                                        ),
+                                ),
+                              )
+                            : Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Semantics(
+                                  identifier: SemanticsIds.homeSpaceText,
+                                  child: HomeChip(space),
+                                ),
+                              ),
                       ),
-                      if (space != null)
-                        Flexible(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: Semantics(
-                              identifier: SemanticsIds.homeSpaceText,
-                              child: HomeChip(space!),
-                            ),
-                          ),
-                        ),
                       if (view.sample)
                         Flexible(
                           child: Align(
@@ -206,19 +250,12 @@ class _Hero extends ConsumerWidget {
                           ),
                         ),
                       const StreakChip(),
-                      Semantics(
-                        identifier: SemanticsIds.homeOverviewButton,
-                        child: IconButton(
-                          tooltip: l10n.homeOverview,
-                          onPressed: () => context.push('/overview'),
-                          style: IconButton.styleFrom(
-                            foregroundColor: ink,
-                            backgroundColor: colors.surface,
-                            fixedSize: const Size.square(44),
-                          ),
-                          icon: const Icon(Icons.dashboard_outlined, size: 20),
-                        ),
-                      ),
+                      if (server)
+                        const DisplayCurrencyToggle(
+                          idPrefix: SemanticsIds.homeCurrencyItem,
+                        )
+                      else
+                        OverviewButton(background: colors.surface),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -235,37 +272,42 @@ class _Hero extends ConsumerWidget {
                       Flexible(
                         child: Semantics(
                           identifier: SemanticsIds.homeTotalText,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: AmountText(
-                              converted == null
-                                  ? formatMoney(
-                                      view.totalMinor,
-                                      view.currency,
-                                      l10n.localeName,
-                                    )
-                                  : formatMoney(
-                                      converted!.accountsMinor,
-                                      converted!.currency,
-                                      l10n.localeName,
+                          button: asks,
+                          hint: asks ? l10n.homeRateHint : null,
+                          child: asks
+                              ? QuietTap(
+                                  onTap: () => setState(() => _rate = !_rate),
+                                  builder: (context, focused) => DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: focused
+                                          ? Border.all(
+                                              color: colors.primary,
+                                              width: 2,
+                                            )
+                                          : null,
                                     ),
-                              style: text.headlineLarge!.copyWith(color: ink),
-                            ),
-                          ),
+                                    child: total,
+                                  ),
+                                )
+                              : total,
                         ),
                       ),
                       const HideMoneyButton(id: SemanticsIds.homeHideButton),
                     ],
                   ),
-                  if ((converted == null ? view.fx : converted!.fx)
-                      case final fx?)
-                    RateCaption(
+                  // Its room is always there: no card moves when it fills.
+                  FitLine(
+                    style: small,
+                    alignment: Alignment.center,
+                    child: _TotalLine(
                       fx: fx,
-                      rateId: SemanticsIds.homeRateText,
-                      staleId: SemanticsIds.homeRateStaleText,
+                      rate: _rate && asks,
+                      inBase: ref.watch(totalInBaseProvider),
+                      base: view.currency,
                       style: small,
                     ),
-                  BaseCurrencyHint(style: small),
+                  ),
                   if (converted == null && view.totalLeavesOutForeign)
                     Semantics(
                       identifier: SemanticsIds.homeTotalNoteText,
@@ -278,7 +320,7 @@ class _Hero extends ConsumerWidget {
                   // Only what needs doing: the rest is on Overview.
                   if (free < 0)
                     Center(child: HomeChip(l10n.freeFundsShort(money(-free)))),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   card,
                 ],
               ),
@@ -286,6 +328,57 @@ class _Hero extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The line under the total: that it could not be converted, else the rate if
+/// asked for, else that the rate is old (FR-FX-03). Mostly empty.
+class _TotalLine extends StatelessWidget {
+  const _TotalLine({
+    required this.fx,
+    required this.rate,
+    required this.inBase,
+    required this.base,
+    required this.style,
+  });
+
+  final FxStamp? fx;
+  final bool rate;
+  final bool inBase;
+  final String base;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final stale = fx?.stale ?? false;
+    final date = fx == null
+        ? ''
+        : DateFormat.MMMd(l10n.localeName).format(fx!.rateDate);
+    final (id, text) = inBase
+        ? (SemanticsIds.homeTotalHintText, l10n.totalShownIn(base))
+        : rate
+        ? (
+            SemanticsIds.homeRateText,
+            l10n.fxReference(date, rateText(fx!.rate, l10n.localeName)),
+          )
+        : stale
+        ? (SemanticsIds.homeRateStaleText, l10n.fxStale(date))
+        : (null, '');
+    if (id == null) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        if (stale && !inBase)
+          Icon(Icons.warning_amber_rounded, size: 16, color: style.color),
+        Semantics(
+          identifier: id,
+          liveRegion: true,
+          child: Text(text, style: style),
+        ),
+      ],
     );
   }
 }

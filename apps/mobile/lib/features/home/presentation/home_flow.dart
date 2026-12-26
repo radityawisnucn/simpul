@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/fit_line.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
@@ -239,8 +240,8 @@ class _Flow extends StatelessWidget {
       spacing: 4,
       children: [
         Text(label, style: muted),
-        FittedBox(
-          fit: BoxFit.scaleDown,
+        FitLine(
+          style: theme.textTheme.titleLarge!,
           child: Text(amount, style: theme.textTheme.titleLarge),
         ),
         if (all != null) ...[

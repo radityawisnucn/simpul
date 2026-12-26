@@ -2872,6 +2872,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeOverview => 'Open the overview';
 
   @override
+  String get homeRateHint => 'Tap to see the rate';
+
+  @override
   String get setupIncomeHint => 'Budgets run from payday to payday.';
 
   @override

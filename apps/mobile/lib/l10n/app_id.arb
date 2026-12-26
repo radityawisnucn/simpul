@@ -840,6 +840,7 @@
   "streakCount": "{count} hari",
   "@streakCount": {"placeholders": {"count": {"type": "int"}}},
   "homeOverview": "Buka ringkasan",
+  "homeRateHint": "Ketuk untuk melihat kurs",
   "setupIncomeHint": "Budget dihitung dari gajian ke gajian.",
   "walletsFind": "Cari yang lain",
   "overviewSpendingNone": "Belum ada pengeluaran bulan ini.",
