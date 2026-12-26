@@ -157,8 +157,8 @@ func (q *Queries) GetLastAllocation(ctx context.Context, arg GetLastAllocationPa
 }
 
 const insertJournal = `-- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate, source)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric, COALESCE($10::text, 'MANUAL'))
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate, source, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric, COALESCE($10::text, 'MANUAL'), COALESCE($11::timestamptz, now()))
 RETURNING id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at, category_id, recurring_item_id
 `
 
@@ -173,8 +173,10 @@ type InsertJournalParams struct {
 	RecurringItemID *uuid.UUID
 	FxRate          *string
 	Source          *string
+	CreatedAt       *time.Time
 }
 
+// created_at is now() for everyone but the demo's sample data (ADR-0038).
 func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (JournalEntry, error) {
 	row := q.db.QueryRow(ctx, insertJournal,
 		arg.UserID,
@@ -187,6 +189,7 @@ func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (J
 		arg.RecurringItemID,
 		arg.FxRate,
 		arg.Source,
+		arg.CreatedAt,
 	)
 	var i JournalEntry
 	err := row.Scan(

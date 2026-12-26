@@ -63,6 +63,7 @@ type EntryInput struct {
 	CategoryID  *uuid.UUID // INCOME or EXPENSE category (BR-10); an expense on a Budget defaults to the Budget's
 
 	RecurringItemID *uuid.UUID // set by recurring settle only (FR-REC-03)
+	EnteredAt       *time.Time // set by the demo's sample data only (ADR-0038); nil is now
 }
 
 type Posting struct {
@@ -151,7 +152,7 @@ func (s *Service) EntryTx(ctx context.Context, q *store.Queries, userID uuid.UUI
 		return Result{}, err
 	}
 	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{
-		UserID: userID, Type: typ, OccurredAt: in.OccurredAt, Note: in.Note, CategoryID: cat, RecurringItemID: in.RecurringItemID,
+		UserID: userID, Type: typ, OccurredAt: in.OccurredAt, Note: in.Note, CategoryID: cat, RecurringItemID: in.RecurringItemID, CreatedAt: in.EnteredAt,
 	})
 	if err != nil {
 		return Result{}, err

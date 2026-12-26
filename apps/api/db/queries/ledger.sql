@@ -14,9 +14,10 @@ SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id =
 -- name: GetFreeFundsID :one
 SELECT id FROM envelopes WHERE user_id = $1 AND is_system;
 
+-- created_at is now() for everyone but the demo's sample data (ADR-0038).
 -- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate, source)
-VALUES (@user_id, @type, @occurred_at, @note, @reversal_of, @amends_id, @category_id, @recurring_item_id, sqlc.narg(fx_rate)::text::numeric, COALESCE(sqlc.narg(source)::text, 'MANUAL'))
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate, source, created_at)
+VALUES (@user_id, @type, @occurred_at, @note, @reversal_of, @amends_id, @category_id, @recurring_item_id, sqlc.narg(fx_rate)::text::numeric, COALESCE(sqlc.narg(source)::text, 'MANUAL'), COALESCE(sqlc.narg(created_at)::timestamptz, now()))
 RETURNING *;
 
 -- name: InsertPosting :one
