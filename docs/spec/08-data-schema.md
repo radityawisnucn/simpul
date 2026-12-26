@@ -309,6 +309,7 @@ CREATE TABLE member_cards (
   code_format       text NOT NULL DEFAULT 'QR' CHECK (code_format IN ('QR','CODE128','EAN13','CODE39')),
   color             char(7) NOT NULL DEFAULT '#14160F' CHECK (color ~ '^#[0-9A-Fa-f]{6}$'),
   note              varchar(140),
+  category          text NOT NULL DEFAULT 'OTHER' CHECK (category IN ('SHOPPING','FOOD','SPORT','FUN','TRAVEL','OTHER')),  -- 00017, ADR-0045
   is_favorite       boolean NOT NULL DEFAULT false,
   sort_order        int NOT NULL DEFAULT 0,
   deleted_at        timestamptz,

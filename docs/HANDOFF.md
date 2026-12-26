@@ -18,7 +18,7 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 
 ## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
 
-Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0044, D-96 s.d. D-118. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
+Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0045, D-96 s.d. D-119. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
 
 Review baris demi baris yang menunggu owner:
 
@@ -36,7 +36,7 @@ Review baris demi baris yang menunggu owner:
 - ADR-0040: jual aset ke Wallet lewat `POST /assets/{id}/sell`. Menunggu review baris demi baris: migrasi 00015 (tipe jurnal `ASSET_SALE`), `internal/wealth/sell.go` (urutan kunci: idempotency, user demo, akun, baris aset), `EntryTx` dan `reversible` di `internal/ledger`. Beli aset dari Wallet belum ada.
 - ADR-0041: target dibagi jadi rincian (`envelopes.target_parts`, migrasi 00016, menunggu review owner), tampilan tiket, bagikan sebagai gambar, dan tambah target dari satu kalimat atau suara (`lib/features/budgets/domain/quick_target.dart`). Rincian bisa ditandai sudah dibayar (D-114): dihitung selesai dan mengurangi kebutuhan per periode (`fillRequired`, menunggu review owner).
 - ADR-0042: Home memakai kartu kotak yang bisa dipilih (`features/home/presentation/home_tiles.dart`), kartu Wallet saling mengunci, filter ringkas, kartu member di Wallet, dan chart per akun (`accountId` di `/reports/categories` dan `/reports/cashflow`).
-- ADR-0044: satu tombol Tambah di Wallet, kartu member lewat menu judul (`features/cards/presentation/member_deck.dart`), satu baris filter dan pencarian di Activity, chart pemasukan dan transfer, detail transaksi satu halaman penuh. ADR-0043 poin 3 s.d. 6 (halaman Tagihan) dan pembaruan FigCraft belum dikerjakan.
+- ADR-0044: satu tombol Tambah di Wallet, kartu member lewat menu judul (`features/cards/presentation/member_cards.dart`; tumpukan biasa, bisa dikelompokkan per kategori: ADR-0045, migrasi 00017 menunggu review), satu baris filter dan pencarian di Activity, chart pemasukan dan transfer, detail transaksi satu halaman penuh. ADR-0043 poin 3 s.d. 6 (halaman Tagihan) dan pembaruan FigCraft belum dikerjakan.
 - Belum ada: ubah nama atau hapus Space, transfer antar Space, mata uang selain IDR dan USD (butuh sumber kurs dan ADR).
 
 Coba di iPhone (PWA, Wi-Fi yang sama dengan Mac): `flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=/api/v1 -o build/web-hp`, lalu nyalakan `api-hp` (127.0.0.1:8090) dan `web-hp` (5070) dari `.claude/launch.json`. `.claude/phone_server.py` menjawab HTTP dan HTTPS di port yang sama dan meneruskan `/api/` ke API, dan mengompres JS serta WASM; sertifikat HTTPS-nya buatan sendiri, jadi browser memberi peringatan sekali. Hanya untuk development. Jangan pakai port 5060: browser memblokirnya.

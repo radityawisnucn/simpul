@@ -175,6 +175,7 @@
 | FR-CRD-04 | Card detail shows a large code; Android raises screen brightness to maximum and restores it on leave; PWA shows a hint to raise brightness. | S | A P |
 | FR-CRD-05 | Favorite flag and manual sort; favorites first. | S | B A P |
 | FR-CRD-06 | Card number encrypted at rest (AES-256-GCM, key from environment); last 4 stored for lists; plaintext returned only to the owner. | M | B |
+| FR-CRD-08 | A card has a category; the cards on Wallet are one stack or grouped by it (ADR-0045). | S | B A P |
 | FR-CRD-07 | Member cards are a group on Wallet and open as a sheet (ADR-0042). | S | A P |
 
 **SEC (app security)**

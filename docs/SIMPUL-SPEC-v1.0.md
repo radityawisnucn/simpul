@@ -275,6 +275,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-CRD-04 | Card detail shows a large code; Android raises screen brightness to maximum and restores it on leave; PWA shows a hint to raise brightness. | S | A P |
 | FR-CRD-05 | Favorite flag and manual sort; favorites first. | S | B A P |
 | FR-CRD-06 | Card number encrypted at rest (AES-256-GCM, key from environment); last 4 stored for lists; plaintext returned only to the owner. | M | B |
+| FR-CRD-08 | A card has a category; the cards on Wallet are one stack or grouped by it (ADR-0045). | S | B A P |
 | FR-CRD-07 | Member cards are a group on Wallet and open as a sheet (ADR-0042). | S | A P |
 
 **SEC (app security)**
@@ -1842,6 +1843,7 @@ CREATE TABLE member_cards (
   code_format       text NOT NULL DEFAULT 'QR' CHECK (code_format IN ('QR','CODE128','EAN13','CODE39')),
   color             char(7) NOT NULL DEFAULT '#14160F' CHECK (color ~ '^#[0-9A-Fa-f]{6}$'),
   note              varchar(140),
+  category          text NOT NULL DEFAULT 'OTHER' CHECK (category IN ('SHOPPING','FOOD','SPORT','FUN','TRAVEL','OTHER')),  -- 00017, ADR-0045
   is_favorite       boolean NOT NULL DEFAULT false,
   sort_order        int NOT NULL DEFAULT 0,
   deleted_at        timestamptz,
@@ -2971,6 +2973,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-116 | Owner, 2026-12-26: a category of the chart can be tapped and shows its transactions, with the Wallet each came from, "No category" and "Other" too. Implementer: a sheet; `GET /journals?spentOn=` with category codes and `none`; "Other" lists its categories first. | owner, implementer | ADR-0043, BR-49 |
 | D-117 | Owner, 2026-12-26, with a link to a design on X: recurring bills must be easier to find and show on which day of which month they return. Implementer: one page with a thread, a calendar and a list of the month instead of two views; no brand logos, usage or offers; found from Home at once, from Activity and from the + menu; what is left counts every due date in the month. | owner, implementer | ADR-0043, D-90, D-96 |
 | D-118 | Owner, 2026-12-26, after trying ADR-0042: one "Add" on Wallet with the sheets of setup; member cards apart from the money, drawn like the goals; one row of filters on Activity, a chart that follows the type, and a search instead of the chart when wanted; a transaction is a full page; Home tiles can be ordered. Implementer: member cards open from the title menu, income has a chart by category and transfers one by destination. | owner, implementer | ADR-0044, BR-49 |
+| D-119 | Owner, 2026-12-26: member cards are a plain stack, not tickets like the goals; grouping by category is optional and a group is only text. Implementer, migration review pending: six fixed categories, `OTHER` for the cards there are. | owner, implementer | ADR-0045 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
