@@ -90,7 +90,10 @@ class OverviewScreen extends ConsumerWidget {
           );
     final days = daily?.value;
     final loads = [?daily, ?report, ?flowLoad];
-    final failed = loads.any((l) => l.hasError && !l.hasValue);
+    final failed = loads.any(
+      // Asked again, it still holds the last error.
+      (l) => l.hasError && !l.hasValue && !l.isLoading,
+    );
     final loading = loads.any((l) => l.isLoading && !l.hasValue);
     void again() {
       ref.invalidate(dailySpendingProvider(month));

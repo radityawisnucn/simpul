@@ -262,8 +262,12 @@ class FakeMoneyRepository implements MoneyRepository {
   );
   Object? dailyError;
 
+  /// Holds the daily spending back, as a slow network would.
+  Completer<void>? dailyGate;
+
   @override
   Future<DailySpending> dailySpending(int year, int month) async {
+    await dailyGate?.future;
     if (dailyError case final e?) throw e;
     return daily;
   }

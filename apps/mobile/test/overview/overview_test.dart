@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/overview/domain/daily_spending.dart';
@@ -101,7 +104,14 @@ void main() {
     money
       ..dailyError = null
       ..categoryError = null;
-    await tapId(tester, SemanticsIds.overviewRetryButton);
+    final gate = money.dailyGate = Completer<void>();
+    await tester.ensureVisible(byId(SemanticsIds.overviewRetryButton));
+    await tester.tap(byId(SemanticsIds.overviewRetryButton));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(Loading), findsOneWidget);
+    expect(byId(SemanticsIds.overviewErrorText), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
     expect(byId(SemanticsIds.overviewErrorText), findsNothing);
     expect(byId(SemanticsIds.overviewTrendTile), findsOneWidget);
   });
