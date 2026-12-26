@@ -14,6 +14,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
@@ -77,11 +78,18 @@ type Result struct {
 }
 
 type Service struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	cards *card.Service // nil leaves the member cards out of the sample
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool}
+}
+
+// WithCards lets the sample data hold member cards, whose numbers only the card service can seal.
+func (s *Service) WithCards(c *card.Service) *Service {
+	s.cards = c
+	return s
 }
 
 // Complete sets the profile, creates the accounts and Budgets, allocates and marks the user onboarded,

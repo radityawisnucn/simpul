@@ -111,7 +111,8 @@ func run() error {
 	accounts := account.NewService(pool)
 	deps.Accounts = accounts
 	deps.Auth = authSvc
-	deps.Cards = card.NewService(pool, cardCipher)
+	cards := card.NewService(pool, cardCipher)
+	deps.Cards = cards
 	deps.Catalog = catalog.Source{}
 	deps.Categories = category.NewService(pool)
 	deps.Demo = demoSvc
@@ -119,7 +120,7 @@ func run() error {
 	deps.Export = export.NewService(pool, time.Now)
 	deps.Fx = fxSvc
 	deps.Journals = ledgerSvc
-	deps.Onboarding = onboarding.NewService(pool)
+	deps.Onboarding = onboarding.NewService(pool).WithCards(cards)
 	deps.Reconciler = ledgerSvc
 	deps.Recurring = recurring.NewService(pool, ledgerSvc, time.Now)
 	deps.Reports = report.NewService(pool, time.Now)

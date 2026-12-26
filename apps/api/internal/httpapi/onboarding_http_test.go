@@ -460,7 +460,7 @@ func TestSampleHTTP_DemoUser(t *testing.T) {
 	}
 	first := w.Body.String()
 	b := decode(t, w)
-	if b["isOnboarded"] != true || len(b["accounts"].([]any)) != 5 || len(b["envelopes"].([]any)) != 6 {
+	if b["isOnboarded"] != true || len(b["accounts"].([]any)) != 6 || len(b["envelopes"].([]any)) != 11 {
 		t.Fatalf("result = %v", b)
 	}
 	if w = u.callWithKey(e, key, http.MethodPost, "/onboarding/sample", ""); w.Code != http.StatusCreated || w.Body.String() != first {
