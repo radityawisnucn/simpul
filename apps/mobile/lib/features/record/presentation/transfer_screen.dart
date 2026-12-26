@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/notched_card.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/design/swipe_to_confirm.dart';
-import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../fx/domain/fx_math.dart';
@@ -374,14 +372,9 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           onTap: () => setState(() => _open = _open == which ? null : which),
         );
 
-    /// One side of the move, on its own card: where, how much, what is there.
+    /// One side of the move: where, how much, what is there.
     Widget side({
-      required String label,
-      required IconData icon,
-      required Color fill,
-      required Color ink,
-      required double top,
-      required double bottom,
+      required bool from,
       required Account account,
       required Place place,
       required (_Open, String) pickAccount,
@@ -391,117 +384,24 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       required bool typing,
       required VoidCallback onAmount,
     }) {
-      final soft = ink.withValues(alpha: 0.72);
       String shown(int m) => formatMoney(m, account.currency, l10n.localeName);
-      return NotchedCard(
-        color: fill,
-        top: top,
-        bottom: bottom,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 22, 16, 26),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: theme.textTheme.bodyMedium!.copyWith(color: soft),
-                    ),
-                  ),
-                  ExcludeSemantics(child: Icon(icon, size: 20, color: soft)),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: CustomPaint(
-                  size: const Size.fromHeight(0),
-                  painter: DashedPainter(ink.withValues(alpha: 0.28), width: 1),
-                ),
-              ),
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: pick(
-                        pickAccount.$1,
-                        pickAccount.$2,
-                        account.label,
-                        accountSwatch(view, account),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      '${l10n.transferBalance}\n${shown(cellOf(accounts, place))}',
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.bodySmall!.copyWith(color: soft),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                spacing: 12,
-                children: [
-                  if (account.budgeted)
-                    Expanded(
-                      flex: 4,
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: pick(
-                          pickBudget.$1,
-                          pickBudget.$2,
-                          budgetName(account, place),
-                        ),
-                      ),
-                    ),
-                  Expanded(
-                    flex: 5,
-                    child: Semantics(
-                      container: true,
-                      identifier: amountId,
-                      button: true,
-                      selected: typing,
-                      liveRegion: true,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: onAmount,
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 44),
-                          alignment: Alignment.centerRight,
-                          // The amount the keypad types into.
-                          decoration: BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                color: typing ? ink : Colors.transparent,
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              shown(minor ?? 0),
-                              style: theme.textTheme.headlineMedium!.copyWith(
-                                color: ink,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+      return MoveSide(
+        from: from,
+        label: from ? l10n.transferFrom : l10n.transferTo,
+        place: pick(
+          pickAccount.$1,
+          pickAccount.$2,
+          account.label,
+          accountSwatch(view, account),
         ),
+        held: '${l10n.transferBalance}\n${shown(cellOf(accounts, place))}',
+        part: account.budgeted
+            ? pick(pickBudget.$1, pickBudget.$2, budgetName(account, place))
+            : null,
+        amount: shown(minor ?? 0),
+        amountId: amountId,
+        typing: typing,
+        onAmount: onAmount,
       );
     }
 
@@ -623,75 +523,42 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               }),
       ),
       children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                side(
-                  label: l10n.transferFrom,
-                  icon: Icons.file_upload_outlined,
-                  fill: Palet.amethyst100,
-                  ink: Palet.tinta,
-                  top: 10,
-                  bottom: 0,
-                  account: source,
-                  place: from,
-                  pickAccount: (
-                    _Open.fromAccount,
-                    SemanticsIds.transferFromAccountButton,
-                  ),
-                  pickBudget: (
-                    _Open.fromBudget,
-                    SemanticsIds.transferFromBudgetButton,
-                  ),
-                  minor: amount,
-                  amountId: fx
-                      ? SemanticsIds.transferAmountOutButton
-                      : SemanticsIds.addAmountText,
-                  typing: !_reviewing && !(fx && _typingIn),
-                  onAmount: () => type(received: false),
-                ),
-                side(
-                  label: l10n.transferTo,
-                  icon: Icons.file_download_outlined,
-                  fill: Palet.amethyst900,
-                  ink: Palet.putih,
-                  top: 0,
-                  bottom: 10,
-                  account: target,
-                  place: to,
-                  pickAccount: (
-                    _Open.toAccount,
-                    SemanticsIds.transferToAccountButton,
-                  ),
-                  pickBudget: (
-                    _Open.toBudget,
-                    SemanticsIds.transferToBudgetButton,
-                  ),
-                  minor: fx ? amountIn : amount,
-                  amountId: SemanticsIds.transferAmountInButton,
-                  typing: !_reviewing && fx && _typingIn,
-                  onAmount: () => type(received: fx),
-                ),
-              ],
-            ),
-            Semantics(
-              container: true,
-              identifier: SemanticsIds.transferSwapButton,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  backgroundColor: theme.colorScheme.surface,
-                  foregroundColor: theme.colorScheme.onSurface,
-                  minimumSize: const Size(120, 44),
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: sending ? null : swap,
-                icon: const Icon(Icons.swap_vert, size: 20),
-                label: Text(l10n.transferSwap),
+        MovePair(
+          turnId: SemanticsIds.transferSwapButton,
+          onTurn: sending ? null : swap,
+          sides: [
+            side(
+              from: true,
+              account: source,
+              place: from,
+              pickAccount: (
+                _Open.fromAccount,
+                SemanticsIds.transferFromAccountButton,
               ),
+              pickBudget: (
+                _Open.fromBudget,
+                SemanticsIds.transferFromBudgetButton,
+              ),
+              minor: amount,
+              amountId: fx
+                  ? SemanticsIds.transferAmountOutButton
+                  : SemanticsIds.addAmountText,
+              typing: !_reviewing && !(fx && _typingIn),
+              onAmount: () => type(received: false),
+            ),
+            side(
+              from: false,
+              account: target,
+              place: to,
+              pickAccount: (
+                _Open.toAccount,
+                SemanticsIds.transferToAccountButton,
+              ),
+              pickBudget: (_Open.toBudget, SemanticsIds.transferToBudgetButton),
+              minor: fx ? amountIn : amount,
+              amountId: SemanticsIds.transferAmountInButton,
+              typing: !_reviewing && fx && _typingIn,
+              onAmount: () => type(received: fx),
             ),
           ],
         ),

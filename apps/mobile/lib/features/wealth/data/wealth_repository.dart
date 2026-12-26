@@ -5,6 +5,9 @@ import '../../../core/api_client.dart';
 import '../domain/asset.dart';
 import 'wealth_mapper.dart';
 
+/// Both assets after a swap; [from] is null when it was used up and archived.
+typedef AssetSwapped = ({Asset? from, Asset to});
+
 /// The wealth screens depend on this only. Failures are the generated
 /// client's `DioException`; read them with `problemCode` and `fieldErrors`:
 /// `VERSION_CONFLICT`, `ARCHIVED`, `LIMIT_REACHED`, `FX_UNAVAILABLE`.
@@ -18,6 +21,15 @@ abstract interface class WealthRepository {
   Future<Asset> update(String id, int version, AssetPatch patch);
 
   Future<void> archive(String id);
+
+  /// Takes [out] units from one asset and adds [arrives] to the other, both as
+  /// the user saw them; a stale one is a 409. Quantities are shares for a stock.
+  Future<AssetSwapped> swap(
+    Asset from,
+    Asset to, {
+    required String out,
+    required String arrives,
+  });
 
   /// Every figure in [displayCurrency] ('IDR' or 'USD').
   Future<WealthSummary> summary(String displayCurrency);
@@ -83,6 +95,30 @@ class ApiWealthRepository implements WealthRepository {
   @override
   Future<void> archive(String id) async {
     await _wealth.archiveAsset(id: id);
+  }
+
+  @override
+  Future<AssetSwapped> swap(
+    Asset from,
+    Asset to, {
+    required String out,
+    required String arrives,
+  }) async {
+    final r = (await _wealth.swapAssets(
+      assetSwap: api.AssetSwap(
+        (b) => b
+          ..fromId = from.id
+          ..fromVersion = from.version
+          ..fromQuantity = out
+          ..toId = to.id
+          ..toVersion = to.version
+          ..toQuantity = arrives,
+      ),
+    )).data!;
+    return (
+      from: r.from.isArchived ? null : assetOf(r.from),
+      to: assetOf(r.to),
+    );
   }
 
   @override

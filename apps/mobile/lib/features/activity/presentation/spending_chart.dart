@@ -57,6 +57,14 @@ class SpendingChart extends ConsumerWidget {
     String money(int minor, String currency) =>
         formatMoney(minor, currency, l10n.localeName);
 
+    Widget ring(List<Slice> slices, String currency) => RingCard(
+      title: l10n.activitySpentIn(DateFormat.MMMM(l10n.localeName).format(now)),
+      slices: slices,
+      currency: currency,
+      sliceId: SemanticsIds.activitySliceItem,
+      empty: l10n.activityNoSpending,
+    );
+
     // The sample never calls the server (D-75): it knows Budgets, not
     // categories.
     if (ref.watch(serverUserProvider) == null) {
@@ -67,7 +75,7 @@ class SpendingChart extends ConsumerWidget {
       ];
       return Column(
         children: [
-          _Card(slices: slicesOf(parts), currency: view.currency, month: now),
+          ring(slicesOf(parts), view.currency),
           const SizedBox(height: 12),
           _Stats(
             spent: money(view.spentMinor, view.currency),
@@ -108,8 +116,8 @@ class SpendingChart extends ConsumerWidget {
     }
     return Column(
       children: [
-        _Card(
-          slices: slicesOf([
+        ring(
+          slicesOf([
             for (final i in r.items)
               (
                 label: i.code == null
@@ -118,8 +126,7 @@ class SpendingChart extends ConsumerWidget {
                 minor: i.spentMinor,
               ),
           ]),
-          currency: r.currency,
-          month: now,
+          r.currency,
         ),
         ForeignNote(
           excluded: r.foreignExcluded,
@@ -140,26 +147,35 @@ class SpendingChart extends ConsumerWidget {
 }
 
 /// The ring and its legend. Tapping a part shows it in the middle.
-class _Card extends StatefulWidget {
-  const _Card({
+class RingCard extends StatefulWidget {
+  const RingCard({
+    super.key,
+    required this.title,
     required this.slices,
     required this.currency,
-    required this.month,
+    required this.sliceId,
+    required this.empty,
   });
 
+  final String title;
   final List<Slice> slices;
   final String currency;
-  final DateTime month;
+
+  /// Prefix of the parts' identifiers.
+  final String sliceId;
+
+  /// Said when there is no part.
+  final String empty;
 
   @override
-  State<_Card> createState() => _CardState();
+  State<RingCard> createState() => _RingCardState();
 }
 
-class _CardState extends State<_Card> {
+class _RingCardState extends State<RingCard> {
   int? _picked;
 
   @override
-  void didUpdateWidget(_Card old) {
+  void didUpdateWidget(RingCard old) {
     super.didUpdateWidget(old);
     if (old.slices.length != widget.slices.length) _picked = null;
   }
@@ -200,16 +216,11 @@ class _CardState extends State<_Card> {
           children: [
             Semantics(
               header: true,
-              child: Text(
-                l10n.activitySpentIn(
-                  DateFormat.MMMM(l10n.localeName).format(widget.month),
-                ),
-                style: theme.textTheme.titleMedium,
-              ),
+              child: Text(widget.title, style: theme.textTheme.titleMedium),
             ),
             const SizedBox(height: 16),
             if (slices.isEmpty)
-              Text(l10n.activityNoSpending, style: muted)
+              Text(widget.empty, style: muted)
             else ...[
               Center(
                 child: ExcludeSemantics(
@@ -274,7 +285,7 @@ class _CardState extends State<_Card> {
               const SizedBox(height: 16),
               for (final (i, s) in slices.indexed)
                 Semantics(
-                  identifier: '${SemanticsIds.activitySliceItem}.$i',
+                  identifier: '${widget.sliceId}.$i',
                   button: true,
                   selected: i == _picked,
                   label: l10n.activitySlice(
@@ -315,11 +326,14 @@ class _CardState extends State<_Card> {
                           Text(percent(s.minor), style: muted),
                           Expanded(
                             flex: 4,
-                            child: Text(
-                              money(s.minor),
-                              textAlign: TextAlign.end,
-                              style: theme.textTheme.bodyMedium!.copyWith(
-                                fontWeight: FontWeight.w600,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Text(
+                                money(s.minor),
+                                style: theme.textTheme.bodyMedium!.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),

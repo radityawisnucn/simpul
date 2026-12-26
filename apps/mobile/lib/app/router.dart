@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:simpul_api/simpul_api.dart';
+import 'package:simpul_api/simpul_api.dart' show Me;
 
 import '../core/design/sheet.dart';
 import '../core/platform_capabilities.dart';
@@ -51,8 +51,12 @@ import '../features/wallet/presentation/pocket_detail_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
 import '../features/wallet/presentation/wallet_form_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
+import '../features/wealth/domain/asset.dart' show AssetClass;
+import '../features/wealth/presentation/asset_detail_sheet.dart';
 import '../features/wealth/presentation/asset_form_screen.dart';
+import '../features/wealth/presentation/asset_swap_sheet.dart';
 import '../features/wealth/presentation/assets_screen.dart';
+import '../features/wealth/presentation/class_sheet.dart';
 import '../features/welcome/presentation/splash_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
 import 'auth_redirect.dart';
@@ -78,6 +82,9 @@ SheetPage<void> _sheet(
   under: under,
   child: child,
 );
+
+/// The groups of Wallet that have a sheet of their own.
+final _groups = {'money', for (final c in AssetClass.values) c.name};
 
 /// Sends a setup deep link or reload to a step the draft can support.
 String? _setupGate(String location, SetupDraft draft) {
@@ -241,31 +248,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/wallet',
                 builder: (context, state) => const WalletScreen(),
                 routes: [
-                  // Before ':id', or "assets" would be read as a Wallet.
                   GoRoute(
                     path: 'assets',
                     builder: (context, state) => const AssetsScreen(),
-                  ),
-                  GoRoute(
-                    path: ':id',
-                    redirect: (context, state) =>
-                        ref
-                            .read(moneyViewProvider)
-                            .wallets
-                            .any((w) => w.id == state.pathParameters['id'])
-                        ? null
-                        : '/wallet',
-                    builder: (context, state) =>
-                        WalletDetailScreen(id: state.pathParameters['id']!),
-                    routes: [
-                      GoRoute(
-                        path: 'pocket/:pid',
-                        builder: (context, state) => PocketDetailScreen(
-                          walletId: state.pathParameters['id']!,
-                          id: state.pathParameters['pid']!,
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -321,11 +306,66 @@ final routerProvider = Provider<GoRouter>((ref) {
             _sheet(state, const AssetFormScreen(), under: '/wallet/assets'),
       ),
       GoRoute(
+        path: '/wallet/assets/swap',
+        pageBuilder: (context, state) => _sheet(
+          state,
+          AssetSwapSheet(fromId: state.uri.queryParameters['from']),
+          under: '/wallet',
+        ),
+      ),
+      GoRoute(
+        path: '/wallet/assets/:id',
+        pageBuilder: (context, state) => _sheet(
+          state,
+          AssetDetailSheet(id: state.pathParameters['id']!),
+          under: '/wallet',
+        ),
+      ),
+      GoRoute(
+        path: '/wallet/class/:klass',
+        redirect: (context, state) =>
+            _groups.contains(state.pathParameters['klass']) ? null : '/wallet',
+        pageBuilder: (context, state) => _sheet(
+          state,
+          ClassSheet(
+            klass: AssetClass.values.asNameMap()[state.pathParameters['klass']],
+          ),
+          under: '/wallet',
+        ),
+      ),
+      GoRoute(
         path: '/wallet/assets/:id/edit',
         pageBuilder: (context, state) => _sheet(
           state,
           AssetFormScreen(assetId: state.pathParameters['id']),
           under: '/wallet/assets',
+        ),
+      ),
+      // After the fixed paths above, or "assets" would be read as a Wallet.
+      GoRoute(
+        path: '/wallet/:id',
+        redirect: (context, state) =>
+            ref
+                .read(moneyViewProvider)
+                .wallets
+                .any((w) => w.id == state.pathParameters['id'])
+            ? null
+            : '/wallet',
+        pageBuilder: (context, state) => _sheet(
+          state,
+          WalletDetailScreen(id: state.pathParameters['id']!),
+          under: '/wallet',
+        ),
+      ),
+      GoRoute(
+        path: '/wallet/:id/pocket/:pid',
+        pageBuilder: (context, state) => _sheet(
+          state,
+          PocketDetailScreen(
+            walletId: state.pathParameters['id']!,
+            id: state.pathParameters['pid']!,
+          ),
+          under: '/wallet',
         ),
       ),
       // Links from before the Wealth tab was folded into Wallet.

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/notched_card.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'accounts.dart';
@@ -273,4 +275,195 @@ class PadSwitcher extends StatelessWidget {
       child: child,
     ),
   );
+}
+
+/// One side of a move on its own card (ADR-0033): where, what is there and
+/// how much. The source is pale, the target dark.
+class MoveSide extends StatelessWidget {
+  const MoveSide({
+    super.key,
+    required this.from,
+    required this.label,
+    required this.place,
+    required this.held,
+    required this.amount,
+    required this.amountId,
+    required this.typing,
+    required this.onAmount,
+    this.part,
+  });
+
+  final bool from;
+  final String label;
+
+  /// Picks the account or asset, and [part] what of it.
+  final Widget place;
+  final Widget? part;
+  final String held;
+  final String amount;
+  final String amountId;
+
+  /// The keypad types into this amount.
+  final bool typing;
+  final VoidCallback onAmount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ink = from ? Palet.tinta : Palet.putih;
+    final soft = ink.withValues(alpha: 0.72);
+    return NotchedCard(
+      color: from ? Palet.amethyst100 : Palet.amethyst900,
+      top: from ? 10 : 0,
+      bottom: from ? 0 : 10,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 22, 16, 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyMedium!.copyWith(color: soft),
+                  ),
+                ),
+                ExcludeSemantics(
+                  child: Icon(
+                    from
+                        ? Icons.file_upload_outlined
+                        : Icons.file_download_outlined,
+                    size: 20,
+                    color: soft,
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: CustomPaint(
+                size: const Size.fromHeight(0),
+                painter: DashedPainter(ink.withValues(alpha: 0.28), width: 1),
+              ),
+            ),
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: place,
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    held,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodySmall!.copyWith(color: soft),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              spacing: 12,
+              children: [
+                if (part != null)
+                  Expanded(
+                    flex: 4,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: part,
+                    ),
+                  ),
+                Expanded(
+                  flex: 5,
+                  child: Semantics(
+                    container: true,
+                    identifier: amountId,
+                    button: true,
+                    selected: typing,
+                    liveRegion: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: onAmount,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        alignment: Alignment.centerRight,
+                        // The amount the keypad types into.
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: typing ? ink : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            amount,
+                            style: theme.textTheme.headlineMedium!.copyWith(
+                              color: ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Both [sides] of a move, with the button that turns it around between them.
+class MovePair extends StatelessWidget {
+  const MovePair({
+    super.key,
+    required this.sides,
+    required this.turnId,
+    required this.onTurn,
+  });
+
+  final List<Widget> sides;
+  final String turnId;
+  final VoidCallback? onTurn;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: sides,
+        ),
+        Semantics(
+          container: true,
+          identifier: turnId,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              backgroundColor: colors.surface,
+              foregroundColor: colors.onSurface,
+              minimumSize: const Size(120, 44),
+              shape: const StadiumBorder(),
+            ),
+            onPressed: onTurn,
+            icon: const Icon(Icons.swap_vert, size: 20),
+            label: Text(AppLocalizations.of(context).transferSwap),
+          ),
+        ),
+      ],
+    );
+  }
 }

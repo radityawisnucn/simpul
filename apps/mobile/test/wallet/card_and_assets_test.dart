@@ -60,6 +60,7 @@ void main() {
     );
     await tapId(tester, SemanticsIds.navWalletTab);
     await tapId(tester, '${SemanticsIds.walletCardItem}.a1');
+    await tapId(tester, SemanticsIds.walletMenuButton);
     await tapId(tester, SemanticsIds.walletDesignButton);
 
     expect(canPress(tester, SemanticsIds.cardEditSaveButton), isFalse);
@@ -78,6 +79,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navWalletTab);
     await tapId(tester, '${SemanticsIds.walletCardItem}.a1');
+    await tapId(tester, SemanticsIds.walletMenuButton);
     await tapId(tester, SemanticsIds.walletDesignButton);
     await tapId(tester, '${SemanticsIds.cardEditColorItem}.0F766E');
     await tapId(tester, SemanticsIds.cardEditSaveButton);
@@ -96,7 +98,7 @@ void main() {
     expect(byId(wallet), findsOneWidget);
     expect(textIn(_stock, 'Rp 4.000.000'), findsOneWidget);
     // Of Wallets and assets together; a debt has no share.
-    expect(textIn(_stock, '40,0% · BBCA, TLKM'), findsOneWidget);
+    expect(textIn(_stock, '2 aset'), findsOneWidget);
     const debt = '${SemanticsIds.walletClassItem}.debt';
     expect(textIn(debt, '-Rp 2.000.000'), findsOneWidget);
     expect(byId('${SemanticsIds.walletClassItem}.gold'), findsNothing);
@@ -113,8 +115,20 @@ void main() {
     expect(byId('$_item.BBCA'), findsNothing);
 
     await tapId(tester, _stock);
+    // Its own details, not those of every asset.
     await tapId(tester, '${SemanticsIds.walletClassOpenButton}.stock');
-    expect(byId(_stock), findsNothing);
+    expect(
+      find.descendant(
+        of: byId('${SemanticsIds.classSliceItem}.0'),
+        matching: find.text('75,0%'),
+      ),
+      findsOneWidget,
+    );
+    await tapId(tester, '${SemanticsIds.classRowItem}.BBCA');
+    expect(byId(SemanticsIds.assetValueText), findsOneWidget);
+    await tapId(tester, SemanticsIds.assetBackButton);
+    await tapId(tester, SemanticsIds.classBackButton);
+    expect(byId(_stock), findsOneWidget);
   });
 
   testWidgets('more than six cards wait behind a button', (tester) async {
@@ -174,11 +188,16 @@ void main() {
     await tapId(tester, '${SemanticsIds.walletSortItem}.name');
     expect(shown(), ['w3', 'w2', 'w1']);
 
-    await tapId(tester, '${SemanticsIds.walletFilterItem}.ewallet');
-    expect(shown(), ['w2']);
+    // The title drops down what shows.
+    await tapId(tester, SemanticsIds.walletKindsButton);
     // Nothing to pay with in cash: no such choice.
-    expect(byId('${SemanticsIds.walletFilterItem}.cash'), findsNothing);
-    await tapId(tester, '${SemanticsIds.walletFilterItem}.all');
+    expect(byId('${SemanticsIds.walletKindsButton}.cash'), findsNothing);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.bank');
+    expect(shown(), ['w2']);
+    // The last kind that shows cannot go too.
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.ewallet');
+    expect(shown(), ['w2']);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.all');
     expect(shown(), hasLength(3));
   });
 }

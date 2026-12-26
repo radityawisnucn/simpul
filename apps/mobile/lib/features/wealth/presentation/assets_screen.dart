@@ -173,8 +173,7 @@ class AssetsScreen extends ConsumerWidget {
                         asset: a,
                         value: rowMoney(a),
                         id: '${SemanticsIds.wealthAssetsRowItem}.${a.id}',
-                        onTap: () =>
-                            context.push('/wallet/assets/${a.id}/edit'),
+                        onTap: () => context.push('/wallet/assets/${a.id}'),
                       ),
                   ],
                 ),

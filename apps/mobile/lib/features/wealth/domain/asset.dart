@@ -9,9 +9,13 @@ import 'decimal.dart';
 /// net worth (FR-WLT-05).
 enum AssetClass { stock, crypto, fund, gold, deposit, debt }
 
-/// A stock is typed and shown in lots; the API counts shares (FR-WLT-02).
+/// An IDX stock is typed and shown in lots; the API counts shares
+/// (FR-WLT-02). A stock in dollars trades by the share and has none.
 /// 1 lot = 100 shares, which is a shift of the decimal point by this many.
 const lotShift = 2;
+
+bool inLots(AssetClass klass, String currency) =>
+    klass == AssetClass.stock && currency == 'IDR';
 
 /// Decimal digits of the minor unit: USD has cents, the rest has none.
 int exponentOf(String currency) => currency == 'USD' ? 2 : 0;
@@ -72,9 +76,9 @@ class Asset {
   bool get hasUnitPrice =>
       klass != AssetClass.deposit && klass != AssetClass.debt;
 
-  /// Lots for a stock, the quantity as it is for the rest.
+  /// Lots for an IDX stock, the quantity as it is for the rest.
   String get shownQuantity =>
-      klass == AssetClass.stock ? shiftDecimal(quantity, -lotShift) : quantity;
+      inLots(klass, currency) ? shiftDecimal(quantity, -lotShift) : quantity;
 }
 
 /// What the create form sends. A null [quantity] is left out, which is 1 for a

@@ -176,6 +176,30 @@ class SampleWealthRepository implements WealthRepository {
     _assets.removeWhere((a) => a.id == id);
   }
 
+  /// The average price of the target stays: the sample has no weighted one.
+  @override
+  Future<AssetSwapped> swap(
+    Asset from,
+    Asset to, {
+    required String out,
+    required String arrives,
+  }) async {
+    final left = subtractDecimal(from.quantity, out);
+    final to2 = await update(
+      to.id,
+      to.version,
+      AssetPatch(quantity: addDecimal(to.quantity, arrives)),
+    );
+    if (left == '0') {
+      await archive(from.id);
+      return (from: null, to: to2);
+    }
+    return (
+      from: await update(from.id, from.version, AssetPatch(quantity: left)),
+      to: to2,
+    );
+  }
+
   @override
   Future<WealthSummary> summary(String displayCurrency) async {
     int to(int minor, String from) =>

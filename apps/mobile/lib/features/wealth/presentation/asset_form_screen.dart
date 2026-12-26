@@ -114,7 +114,8 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     if (picked != null) setState(() => _maturity = picked);
   }
 
-  Future<void> _run(Future<void> Function() call) async {
+  /// [done] leaves the form; back to where it was opened from by default.
+  Future<void> _run(Future<void> Function() call, {VoidCallback? done}) async {
     if (_sending) return;
     setState(() {
       _sending = true;
@@ -122,7 +123,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     });
     try {
       await call();
-      if (mounted) _leave();
+      if (mounted) (done ?? _leave)();
     } catch (e) {
       // Whatever failed, the button comes back; nothing is logged.
       if (mounted) setState(() => _failure = e);
@@ -146,6 +147,8 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       () => ref
           .read(assetsProvider(ref.read(sessionUserProvider)).notifier)
           .archive(asset),
+      // The detail under the form has nothing left to show.
+      done: () => context.go('/wallet'),
     );
   }
 
@@ -197,11 +200,11 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
         ? '1'
         : parseDecimal(
             _quantity.text,
-            maxInteger: klass == AssetClass.stock ? 14 : 16,
+            maxInteger: inLots(klass, currency) ? 14 : 16,
           );
     final quantity = quantityLots == null || quantityLots == '0'
         ? null
-        : klass == AssetClass.stock
+        : inLots(klass, currency)
         ? shiftDecimal(quantityLots, lotShift)
         : quantityLots;
     final buy = _price(_buy);
@@ -292,7 +295,8 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     );
 
     final quantityLabel = switch (klass) {
-      AssetClass.stock => l10n.wealthFieldLots,
+      AssetClass.stock =>
+        inLots(klass, currency) ? l10n.wealthFieldLots : l10n.wealthFieldShares,
       AssetClass.fund => l10n.wealthFieldUnits,
       AssetClass.gold => l10n.wealthFieldGrams,
       AssetClass.crypto => l10n.wealthFieldCoins,
@@ -450,7 +454,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                 ),
                 keyboard: decimal,
               ),
-              if (klass == AssetClass.stock)
+              if (inLots(klass, currency))
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(

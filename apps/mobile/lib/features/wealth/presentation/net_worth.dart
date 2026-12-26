@@ -5,10 +5,13 @@ import '../../../core/api_error.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/asset.dart';
+import '../domain/money_kind.dart';
+import 'kind_menu.dart';
 import 'wealth_controller.dart';
 
 /// The Wallets' total in the currency picked on the toggle, as the server
@@ -182,9 +185,11 @@ class BaseCurrencyHint extends ConsumerWidget {
 }
 
 /// Home: net worth in the shown currency, the rate behind it and the toggle.
-/// Server users only.
+/// The title drops down what counts in it (ADR-0039). Server users only.
 class NetWorthCard extends ConsumerWidget {
   const NetWorthCard({super.key});
+
+  static const kinds = 'net';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -198,37 +203,66 @@ class NetWorthCard extends ConsumerWidget {
       wealthSummaryProvider(ref.watch(shownCurrencyProvider)),
     );
     final s = summary.value;
+    final view = ref.watch(moneyViewProvider);
+    final assets =
+        ref.watch(assetsProvider(ref.watch(sessionUserProvider))).value ??
+        const <Asset>[];
+    final held = heldKinds(view.wallets, assets);
+    final hidden = ref.watch(hiddenKindsProvider(kinds)).intersection(held);
+    final totals = s == null || hidden.isEmpty
+        ? const <MoneyKind, int>{}
+        : kindTotals(view.wallets, assets, s, (s.fx ?? view.fx)?.rate);
 
     return SimpulCard(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
+          spacing: 6,
           children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: 8,
+            Row(
               spacing: 8,
               children: [
-                Text(l10n.wealthNet, style: theme.textTheme.titleMedium),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: KindMenu(
+                      id: SemanticsIds.homeNetKindsButton,
+                      screen: kinds,
+                      title: l10n.wealthNet,
+                      style: theme.textTheme.titleMedium!,
+                      held: held,
+                    ),
+                  ),
+                ),
                 const DisplayCurrencyToggle(
                   idPrefix: SemanticsIds.homeCurrencyItem,
                 ),
               ],
             ),
             if (s != null) ...[
-              Semantics(
-                identifier: SemanticsIds.homeNetWorthText,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    formatMoney(s.netMinor, s.currency, l10n.localeName),
-                    style: theme.textTheme.headlineSmall,
+              if (totals != null)
+                Semantics(
+                  identifier: SemanticsIds.homeNetWorthText,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      formatMoney(
+                        netWithout(s.netMinor, totals, hidden),
+                        s.currency,
+                        l10n.localeName,
+                      ),
+                      style: theme.textTheme.headlineSmall,
+                    ),
                   ),
                 ),
-              ),
+              if (hidden.isNotEmpty)
+                Text(
+                  l10n.kindsWithout(
+                    hidden.map((k) => kindLabel(l10n, k)).join(', '),
+                  ),
+                  style: muted,
+                ),
               // The hero says the rate when it can; this is for what it cannot.
               if (s.fx case final fx? when ref.watch(totalFxProvider) == null)
                 RateCaption(

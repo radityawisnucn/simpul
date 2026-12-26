@@ -26,6 +26,7 @@ Future<FakeMoneyRepository> _detail(
   final (money, _) = await signedIn(tester);
   await tapId(tester, SemanticsIds.navWalletTab);
   await tapId(tester, '${SemanticsIds.walletCardItem}.$id');
+  await tapId(tester, SemanticsIds.walletMenuButton);
   return money;
 }
 
@@ -182,6 +183,7 @@ void main() {
     await tapId(tester, SemanticsIds.walletArchiveCancelButton);
     expect(money.calls, isEmpty);
 
+    await tapId(tester, SemanticsIds.walletMenuButton);
     await tapId(tester, SemanticsIds.walletArchiveButton);
     await tapId(tester, SemanticsIds.walletArchiveConfirmButton);
 

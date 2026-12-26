@@ -3,11 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/row_card.dart';
+import '../../../core/design/select_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../activity/presentation/account_history.dart';
+import '../../activity/presentation/session_transactions.dart';
 import '../../home/presentation/home_blocks.dart';
+import '../../money/data/money_mapper.dart' show activityOf;
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/journal_attempt.dart';
@@ -18,8 +23,9 @@ import '../../setup/presentation/wallet_card.dart';
 import 'account_manage.dart';
 import 'card_edit_sheet.dart';
 
-/// S91: one Wallet, its Pockets and their Budgets. A server user can also
-/// add a Pocket, rename it, set its balance to the real one, or archive it.
+/// S91: one Wallet, its Pockets, their Budgets and its last journals, as a
+/// sheet over the tab (ADR-0039). A server user can also add a Pocket, rename
+/// it, set its balance to the real one, or archive it, from the menu.
 class WalletDetailScreen extends ConsumerStatefulWidget {
   const WalletDetailScreen({super.key, required this.id});
 
@@ -31,6 +37,9 @@ class WalletDetailScreen extends ConsumerStatefulWidget {
 
 class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
     with JournalAttempt<WalletDetailScreen>, AccountManage<WalletDetailScreen> {
+  /// Journals shown before "See all".
+  static const _recent = 5;
+
   Future<void> _pocket() async {
     final l10n = AppLocalizations.of(context);
     final name = await askText(
@@ -74,6 +83,71 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
     );
   }
 
+  Widget _menu(AppLocalizations l10n, WalletView w) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      identifier: SemanticsIds.walletMenuButton,
+      child: PopupMenuButton<VoidCallback>(
+        enabled: !sending,
+        tooltip: l10n.walletMenu,
+        position: PopupMenuPosition.under,
+        color: colors.surface,
+        shape: menuShape,
+        icon: const Icon(Icons.more_horiz),
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(44),
+          backgroundColor: colors.surface,
+          foregroundColor: colors.onSurface,
+        ),
+        onSelected: (act) => act(),
+        itemBuilder: (context) => [
+          for (final (id, label, act, danger) in [
+            (SemanticsIds.walletPocketButton, l10n.pocketAdd, _pocket, false),
+            (
+              SemanticsIds.walletDesignButton,
+              l10n.walletDesign,
+              () => _design(w),
+              false,
+            ),
+            (
+              SemanticsIds.walletRenameButton,
+              l10n.walletRename,
+              () => rename(w.id, w.name, l10n.walletRenameTitle),
+              false,
+            ),
+            // A Wallet with Pockets holds nothing itself (INV-9).
+            if (w.pockets.isEmpty)
+              (
+                SemanticsIds.walletAdjustButton,
+                l10n.walletAdjust,
+                () => adjust(w.id, w.balanceMinor, w.currency),
+                false,
+              ),
+            (
+              SemanticsIds.walletArchiveButton,
+              l10n.walletArchive,
+              () => archive(
+                w.id,
+                title: l10n.walletArchiveTitle,
+                body: l10n.walletArchiveBody,
+                leaveTo: '/wallet',
+              ),
+              true,
+            ),
+          ])
+            PopupMenuItem(
+              value: act,
+              child: MenuRow(
+                id: id,
+                label: label,
+                color: danger ? colors.error : null,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -83,124 +157,141 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
     // The data can change under the route, e.g. on logout.
     if (w == null) return const SizedBox.shrink();
     String money(int minor) => formatMoney(minor, w.currency, l10n.localeName);
-
-    Widget header(String name, String amount, [String? detail]) => IconRow(
-      icon: Icons.account_balance_wallet_outlined,
-      color: tileColor(context, 0),
-      amount: amount,
-      children: [
-        Text(name, style: theme.textTheme.titleMedium),
-        if (detail != null)
-          Text(
-            detail,
-            style: theme.textTheme.bodySmall!.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-      ],
+    final muted = theme.textTheme.bodySmall!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
     );
+    final free = w.pockets.isEmpty
+        ? w.freeFundsMinor
+        : w.pockets.fold(0, (sum, p) => sum + p.freeFundsMinor);
+
+    Widget pocket(PocketView p) {
+      final row = IconRow(
+        icon: Icons.savings_outlined,
+        amount: money(p.balanceMinor),
+        children: [
+          Text(l10n.reviewPocket(p.name), style: theme.textTheme.titleMedium),
+          // Tracking Wallets have no Dana Bebas.
+          if (w.budgeted)
+            Text(l10n.freeFundsAmount(money(p.freeFundsMinor)), style: muted),
+        ],
+      );
+      final id = p.id;
+      if (!serverMode || id == null) return row;
+      return Semantics(
+        identifier: '${SemanticsIds.walletPocketItem}.$id',
+        button: true,
+        child: InkWell(
+          onTap: () => context.push('/wallet/${w.id}/pocket/$id'),
+          child: row,
+        ),
+      );
+    }
 
     // A Wallet without Pockets has only Dana Bebas and its own Budgets.
     final cards = [
-      if (w.pockets.isEmpty && w.budgeted)
-        [
-          header(l10n.freeFunds, money(w.freeFundsMinor)),
-          for (final b in w.budgets) BudgetRow(b, money),
-        ],
+      if (w.pockets.isEmpty && w.budgets.isNotEmpty)
+        [for (final b in w.budgets) BudgetRow(b, money)],
       for (final p in w.pockets)
-        [
-          Builder(
-            builder: (context) {
-              final row = header(
-                l10n.reviewPocket(p.name),
-                money(p.balanceMinor),
-                // Tracking Wallets have no Dana Bebas.
-                w.budgeted
-                    ? l10n.freeFundsAmount(money(p.freeFundsMinor))
-                    : null,
-              );
-              final id = p.id;
-              if (!serverMode || id == null) return row;
-              return Semantics(
-                identifier: '${SemanticsIds.walletPocketItem}.$id',
-                button: true,
-                child: InkWell(
-                  onTap: () => context.go('/wallet/${w.id}/pocket/$id'),
-                  child: row,
-                ),
-              );
-            },
-          ),
-          for (final b in p.budgets) BudgetRow(b, money),
-        ],
+        [pocket(p), for (final b in p.budgets) BudgetRow(b, money)],
     ];
+    final history = serverMode
+        ? ref.watch(accountHistoryProvider(w.id)).value?.items
+        : null;
+    final recent = history == null
+        ? const <TransactionView>[]
+        : sessionTransactions(
+            activityOf(history.take(_recent).toList(), view),
+            l10n,
+          );
+
+    Widget title(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: theme.textTheme.titleMedium),
+      ),
+    );
 
     return SimpulPage(
       compact: true,
       title: '${w.institutionName} · ${w.name}',
       backId: SemanticsIds.walletDetailBackButton,
-      onBack: () => context.go('/wallet'),
-      trailing: serverMode
-          ? Semantics(
-              identifier: SemanticsIds.walletDesignButton,
-              child: IconButton.filled(
-                icon: const Icon(Icons.palette_outlined),
-                tooltip: l10n.walletDesign,
-                style: IconButton.styleFrom(
-                  fixedSize: const Size.square(44),
-                  backgroundColor: theme.colorScheme.surface,
-                  foregroundColor: theme.colorScheme.onSurface,
-                ),
-                onPressed: sending ? null : () => _design(w),
-              ),
-            )
-          : null,
+      onBack: () => context.canPop() ? context.pop() : context.go('/wallet'),
+      trailing: serverMode ? _menu(l10n, w) : null,
       children: [
-        WalletCard(
-          skin: institutionFor(w.institutionCode),
-          title: w.institutionName,
-          balance: money(w.balanceMinor),
-          design: w.design,
-          color: w.color,
+        ExcludeSemantics(
+          child: WalletCard(
+            skin: institutionFor(w.institutionCode),
+            title: w.institutionName,
+            design: w.design,
+            color: w.color,
+          ),
         ),
-        if (serverMode) ...[
-          const SizedBox(height: 12),
-          Column(
+        const SizedBox(height: 12),
+        SimpulCard(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
             children: [
-              action(SemanticsIds.walletPocketButton, l10n.pocketAdd, _pocket),
-              action(
-                SemanticsIds.walletRenameButton,
-                l10n.walletRename,
-                () => rename(w.id, w.name, l10n.walletRenameTitle),
-              ),
-              // A Wallet with Pockets holds nothing itself (INV-9).
-              if (w.pockets.isEmpty)
-                action(
-                  SemanticsIds.walletAdjustButton,
-                  l10n.walletAdjust,
-                  () => adjust(w.id, w.balanceMinor, w.currency),
-                ),
-              action(
-                SemanticsIds.walletArchiveButton,
-                l10n.walletArchive,
-                () => archive(
-                  w.id,
-                  title: l10n.walletArchiveTitle,
-                  body: l10n.walletArchiveBody,
-                  leaveTo: '/wallet',
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(l10n.transferBalance, style: muted),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: AmountText(
+                        money(w.balanceMinor),
+                        style: theme.textTheme.headlineLarge!.copyWith(
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              if (request case final r?) ?failureText(r),
+              if (w.budgeted) ...[
+                NavRow(label: l10n.freeFunds, value: money(free)),
+                NavRow(
+                  label: l10n.walletInBudgets,
+                  value: money(w.balanceMinor - free),
+                ),
+              ],
             ],
           ),
-        ],
+        ),
+        if (request case final r?) ?failureText(r),
+        const SizedBox(height: 12),
+        Semantics(
+          container: true,
+          identifier: SemanticsIds.walletTransferButton,
+          child: OutlinedButton.icon(
+            onPressed: () => context.push('/transfer'),
+            icon: const Icon(Icons.swap_horiz, size: 20),
+            label: Text(l10n.addTransfer),
+          ),
+        ),
         for (final rows in cards)
           Padding(
-            padding: const EdgeInsets.only(top: 16),
+            padding: const EdgeInsets.only(top: 12),
             child: RowCard(children: rows),
           ),
+        if (recent.isNotEmpty) ...[
+          Row(
+            children: [
+              Expanded(child: title(l10n.walletRecent)),
+              Semantics(
+                identifier: SemanticsIds.walletHistoryButton,
+                child: TextButton(
+                  onPressed: () => context.go('/activity'),
+                  child: Text(l10n.seeAll),
+                ),
+              ),
+            ],
+          ),
+          TransactionCard(recent),
+        ],
       ],
     );
   }

@@ -117,8 +117,9 @@ void main() {
       expect(textIn(_row('gold'), 'Emas'), findsOneWidget);
       expect(textIn(_row('gold'), '5 gram, harga 1 Des'), findsOneWidget);
       expect(textIn(_row('gold'), 'Rp 7.250.000'), findsOneWidget);
-      // A demo on sample data never calls the server.
-      expect(repo.lists, 0);
+      // Home asked once, before this test switched to the sample data; a demo
+      // on sample data never calls the server.
+      expect(repo.lists, 1);
       expect(repo.summariesAsked, isEmpty);
     });
 
@@ -138,7 +139,7 @@ void main() {
       expect(textIn(SemanticsIds.wealthNetText, 'Rp 25.902.500'), findsOne);
     });
 
-    testWidgets('All opens the list, a row opens its edit page', (
+    testWidgets('All opens the list, a row its details, then the form', (
       tester,
     ) async {
       await _wealth(tester, sample: true);
@@ -168,9 +169,12 @@ void main() {
       );
 
       await _tap(tester, _row('stock'));
-      expect(_text('Ubah aset'), findsOneWidget);
+      expect(byId(SemanticsIds.assetValueText), findsOneWidget);
       expect(find.text('Bank Central Asia'), findsOneWidget);
+      await _tap(tester, SemanticsIds.assetEditButton);
+      expect(byId(SemanticsIds.wealthFormSaveButton), findsOneWidget);
       await _tap(tester, SemanticsIds.wealthFormBackButton);
+      await _tap(tester, SemanticsIds.assetBackButton);
       await _tap(tester, SemanticsIds.wealthAssetsAddButton);
       expect(_text('Aset baru'), findsOneWidget);
       await _tap(tester, SemanticsIds.wealthFormBackButton);
@@ -190,8 +194,12 @@ void main() {
       expect(textIn(_row('gold'), 'Rp 7.500.000'), findsOneWidget);
 
       await _tap(tester, _row('gold'));
+      await _tap(tester, SemanticsIds.assetEditButton);
       await _tap(tester, SemanticsIds.wealthFormArchiveButton);
       await _tap(tester, SemanticsIds.wealthFormArchiveConfirmButton);
+      // The form and the detail under it are both gone.
+      expect(byId(SemanticsIds.assetValueText), findsNothing);
+      await _tap(tester, SemanticsIds.walletNetButton);
       expect(byId(_row('gold')), findsNothing);
       expect(
         textIn(SemanticsIds.wealthInvestmentsText, 'Rp 8.990.000'),
@@ -560,9 +568,9 @@ void main() {
       await enter(tester, SemanticsIds.wealthFormNowPriceInput, '190,25');
       await tester.pumpAndSettle();
 
-      // 200 shares x 190.25.
+      // 2 shares x 190.25: only the IDX trades in lots.
       expect(
-        textIn(SemanticsIds.wealthFormValueText, r'US$38.050,00'),
+        textIn(SemanticsIds.wealthFormValueText, r'US$380,50'),
         findsOneWidget,
       );
       await _tap(tester, SemanticsIds.wealthFormSaveButton);

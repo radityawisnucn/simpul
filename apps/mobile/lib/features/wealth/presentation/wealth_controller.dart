@@ -95,6 +95,25 @@ class AssetsController extends AsyncNotifier<List<Asset>> {
     return saved;
   });
 
+  Future<AssetSwapped> swap(
+    Asset from,
+    Asset to, {
+    required String out,
+    required String arrives,
+  }) => _guard(() async {
+    final done = await _repo.swap(from, to, out: out, arrives: arrives);
+    _set([
+      for (final a in state.value ?? const <Asset>[])
+        if (a.id == done.to.id)
+          done.to
+        else if (a.id != from.id)
+          a
+        else
+          ?done.from,
+    ]);
+    return done;
+  });
+
   Future<void> archive(Asset asset) => _guard(() async {
     await _repo.archive(asset.id);
     _set([
