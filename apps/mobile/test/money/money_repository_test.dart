@@ -858,21 +858,27 @@ void main() {
     expect(body.containsKey('accountId'), isFalse);
   });
 
-  test('updateNote sends an empty note to clear it', () async {
-    final (repo, adapter) = _repo(
-      (r) async => FakeReply(
-        200,
-        journalDetailJson('j1', 'EXPENSE', [postingJson('a1', 'e1', -100)]),
-      ),
-    );
+  test(
+    'updateJournal sends an empty note to clear it, and the category',
+    () async {
+      final (repo, adapter) = _repo(
+        (r) async => FakeReply(
+          200,
+          journalDetailJson('j1', 'EXPENSE', [postingJson('a1', 'e1', -100)]),
+        ),
+      );
 
-    await repo.updateNote('j1', '');
+      await repo.updateJournal('j1', note: '');
+      await repo.updateJournal('j1', note: 'Kopi', categoryId: 'c1');
 
-    final sent = adapter.requests.single;
-    expect(sent.method, 'PATCH');
-    expect(sent.path, '/journals/j1');
-    expect((sent.data as Map)['note'], '');
-  });
+      final sent = adapter.requests.first;
+      expect(sent.method, 'PATCH');
+      expect(sent.path, '/journals/j1');
+      expect((sent.data as Map)['note'], '');
+      expect((sent.data as Map).containsKey('categoryId'), isFalse);
+      expect((adapter.requests.last.data as Map)['categoryId'], 'c1');
+    },
+  );
 
   test('createWallet posts a Wallet with its opening balance', () async {
     final (repo, adapter) = _repo(

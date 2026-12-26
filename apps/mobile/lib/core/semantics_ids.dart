@@ -291,15 +291,15 @@ abstract final class SemanticsIds {
 
   static const journalBackButton = 'journal.back.button';
   static const journalEditButton = 'journal.edit.button';
-  static const journalNoteButton = 'journal.note.button';
   static const journalVoidButton = 'journal.void.button';
   static const journalVoidConfirmButton = 'journal.voidConfirm.button';
   static const journalVoidCancelButton = 'journal.voidCancel.button';
   static const journalRetryButton = 'journal.retry.button';
   static const journalNoteInput = 'journal.note.input';
-  static const journalDialogSaveButton = 'journal.dialogSave.button';
-  static const journalEditBackButton = 'journalEdit.back.button';
   static const journalEditSaveButton = 'journalEdit.save.button';
+  static const journalEditCategoryButton = 'journalEdit.category.button';
+  // Items end in .yyyy-MM-dd, .prev or .next.
+  static const journalEditDayItem = 'journalEdit.day.item';
   static const journalEditDateButton = 'journalEdit.date.button';
   static const journalEditAmountText = 'journalEdit.amount.text';
   static const journalEditFromAccountButton = 'journalEdit.fromAccount.button';

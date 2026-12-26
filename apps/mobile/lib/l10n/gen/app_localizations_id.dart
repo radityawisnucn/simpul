@@ -1070,7 +1070,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Saldo kembali seperti sebelum transaksi. Transaksinya tetap ada di riwayat, ditandai dibatalkan.';
 
   @override
-  String get journalVoidConfirm => 'Batalkan';
+  String get journalVoidConfirm => 'Ya, batalkan';
+
+  @override
+  String get journalVoidKeep => 'Jangan';
 
   @override
   String get journalErrorNotAllowed =>

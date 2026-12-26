@@ -1114,7 +1114,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Balances go back to how they were before it. The transaction stays in the history, marked as voided.';
 
   @override
-  String get journalVoidConfirm => 'Void';
+  String get journalVoidConfirm => 'Yes, void it';
+
+  @override
+  String get journalVoidKeep => 'Keep it';
 
   @override
   String get journalErrorNotAllowed =>

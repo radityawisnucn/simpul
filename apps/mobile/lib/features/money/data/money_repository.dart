@@ -115,7 +115,8 @@ abstract interface class MoneyRepository {
   /// type takes: [accountId] (and [budgetId] for an expense) for an income or
   /// expense, [accountId] with [fromBudgetId] and [toBudgetId] for a Budget
   /// transfer, the from/to pairs for a Wallet transfer. A null budget id is
-  /// left out, which the server reads as Free Funds.
+  /// left out, which the server reads as Free Funds; a null [categoryId]
+  /// keeps the category.
   Future<JournalOutcome> amendJournal({
     required String id,
     String? accountId,
@@ -127,11 +128,16 @@ abstract interface class MoneyRepository {
     required int amountMinor,
     required DateTime occurredAt,
     String? note,
+    String? categoryId,
     required String idempotencyKey,
   });
 
-  /// An empty [note] clears it.
-  Future<JournalDetail> updateNote(String id, String note);
+  /// An empty [note] clears it; a null [categoryId] leaves the category.
+  Future<JournalDetail> updateJournal(
+    String id, {
+    required String note,
+    String? categoryId,
+  });
 
   /// Inflow and outflow of the calendar month [month] of [year] (1 to 12).
   Future<MonthReport> monthReport(int year, int month);
@@ -468,6 +474,7 @@ class ApiMoneyRepository implements MoneyRepository {
     required int amountMinor,
     required DateTime occurredAt,
     String? note,
+    String? categoryId,
     required String idempotencyKey,
   }) async {
     final r = await _api.getJournalsApi().amendJournal(
@@ -483,7 +490,8 @@ class ApiMoneyRepository implements MoneyRepository {
           ..toEnvelopeId = toBudgetId
           ..amountMinor = amountMinor
           ..occurredAt = occurredAt.toUtc()
-          ..note = note,
+          ..note = note
+          ..categoryId = categoryId,
       ),
     );
     return JournalOutcome(
@@ -494,11 +502,18 @@ class ApiMoneyRepository implements MoneyRepository {
   }
 
   @override
-  Future<JournalDetail> updateNote(String id, String note) async =>
-      (await _api.getJournalsApi().updateJournal(
-        id: id,
-        journalUpdate: JournalUpdate((b) => b..note = note),
-      )).data!;
+  Future<JournalDetail> updateJournal(
+    String id, {
+    required String note,
+    String? categoryId,
+  }) async => (await _api.getJournalsApi().updateJournal(
+    id: id,
+    journalUpdate: JournalUpdate(
+      (b) => b
+        ..note = note
+        ..categoryId = categoryId,
+    ),
+  )).data!;
 
   @override
   Future<MonthReport> monthReport(int year, int month) =>

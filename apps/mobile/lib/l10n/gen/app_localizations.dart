@@ -1925,8 +1925,14 @@ abstract class AppLocalizations {
   /// No description provided for @journalVoidConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Void'**
+  /// **'Yes, void it'**
   String get journalVoidConfirm;
+
+  /// No description provided for @journalVoidKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get journalVoidKeep;
 
   /// No description provided for @journalErrorNotAllowed.
   ///

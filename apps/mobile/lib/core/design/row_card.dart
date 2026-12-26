@@ -90,7 +90,11 @@ class NavRow extends StatelessWidget {
         ),
       ),
     );
-    if (onTap == null) return MergeSemantics(child: row);
+    if (onTap == null) {
+      return MergeSemantics(
+        child: Semantics(identifier: id, child: row),
+      );
+    }
     return MergeSemantics(
       child: Semantics(
         identifier: id,

@@ -27,7 +27,6 @@ import '../features/home/presentation/home_screen.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../features/allocate/presentation/allocate_screen.dart';
 import '../features/activity/presentation/journal_detail_screen.dart';
-import '../features/activity/presentation/journal_edit_screen.dart';
 import '../features/report/presentation/report_screen.dart';
 import '../features/overview/presentation/overview_screen.dart';
 import '../features/record/presentation/entry_parts.dart';
@@ -379,15 +378,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
       GoRoute(
         path: '/journal/:id',
-        builder: (context, state) =>
-            JournalDetailScreen(id: state.pathParameters['id']!),
-        routes: [
-          GoRoute(
-            path: 'edit',
-            builder: (context, state) =>
-                JournalEditScreen(id: state.pathParameters['id']!),
-          ),
-        ],
+        pageBuilder: (context, state) => _sheet(
+          state,
+          JournalDetailScreen(id: state.pathParameters['id']!),
+          under: '/activity',
+        ),
+      ),
+      // The form of before ADR-0050; the sheet unlocks in place.
+      GoRoute(
+        path: '/journal/:id/edit',
+        redirect: (context, state) => '/journal/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/report',

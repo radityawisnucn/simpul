@@ -179,6 +179,8 @@ class SheetHeader extends StatelessWidget {
     this.confirmLabel,
     this.onConfirm,
     this.busy = false,
+    this.confirmIcon = Icons.check,
+    this.confirmQuiet = false,
   });
 
   final String closeId;
@@ -192,6 +194,10 @@ class SheetHeader extends StatelessWidget {
   /// Null while the sheet cannot be saved.
   final VoidCallback? onConfirm;
   final bool busy;
+
+  /// Another step than saving, such as unlocking, is not drawn as the main one.
+  final IconData confirmIcon;
+  final bool confirmQuiet;
 
   @override
   Widget build(BuildContext context) {
@@ -226,12 +232,16 @@ class SheetHeader extends StatelessWidget {
                         color: colors.onSurface,
                       ),
                     )
-                  : const Icon(Icons.check),
+                  : Icon(confirmIcon),
               tooltip: confirmLabel,
               style: IconButton.styleFrom(
                 fixedSize: const Size.square(44),
-                backgroundColor: colors.onSurface,
-                foregroundColor: colors.surface,
+                backgroundColor: confirmQuiet
+                    ? colors.surface
+                    : colors.onSurface,
+                foregroundColor: confirmQuiet
+                    ? colors.onSurface
+                    : colors.surface,
                 disabledBackgroundColor: colors.surface,
                 disabledForegroundColor: colors.onSurfaceVariant,
               ),

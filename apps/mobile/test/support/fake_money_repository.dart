@@ -135,7 +135,7 @@ class FakeMoneyRepository implements MoneyRepository {
   /// What [journal] answers by id; it throws [detailError] when set.
   final journals = <String, JournalDetail>{};
   Object? detailError;
-  final notes = <(String, String)>[];
+  final updates = <({String id, String note, String? categoryId})>[];
 
   @override
   Future<JournalDetail> journal(String id) async {
@@ -159,6 +159,7 @@ class FakeMoneyRepository implements MoneyRepository {
     required int amountMinor,
     required DateTime occurredAt,
     String? note,
+    String? categoryId,
     required String idempotencyKey,
   }) => _record('amend', idempotencyKey, occurredAt, {
     'id': id,
@@ -170,13 +171,22 @@ class FakeMoneyRepository implements MoneyRepository {
     'toBudgetId': toBudgetId,
     'amountMinor': amountMinor,
     'note': note,
+    'categoryId': ?categoryId,
   });
 
   @override
-  Future<JournalDetail> updateNote(String id, String note) async {
+  Future<JournalDetail> updateJournal(
+    String id, {
+    required String note,
+    String? categoryId,
+  }) async {
     if (journalError case final e?) throw e;
-    notes.add((id, note));
-    return journals[id]!;
+    updates.add((id: id, note: note, categoryId: categoryId));
+    return journals[id] = journals[id]!.rebuild(
+      (b) => b
+        ..note = note
+        ..categoryId = categoryId ?? b.categoryId,
+    );
   }
 
   /// What [monthReport] answers by (year, month); a month without one is
