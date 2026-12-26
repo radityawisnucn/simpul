@@ -131,6 +131,7 @@ class WalletsScreen extends ConsumerWidget {
                       detail: null,
                       design: wallet.design,
                       color: null,
+                      mark: null,
                       onTap: () => showWalletSheet(
                         context,
                         institution: institutionFor(wallet.institutionCode),

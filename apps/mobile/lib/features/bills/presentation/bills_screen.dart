@@ -11,6 +11,7 @@ import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/keep_height.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view_provider.dart';
@@ -21,6 +22,7 @@ import '../../setup/domain/setup_draft.dart' show WalletType;
 import '../../setup/presentation/wallet_card.dart';
 import '../domain/bill.dart';
 import 'bill_calendar.dart';
+import 'bill_icon.dart';
 import 'bill_mark.dart';
 import 'bill_sheets.dart';
 import 'bills_controller.dart';
@@ -73,8 +75,10 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
     String money(int minor, [String? of]) =>
         formatMoney(minor, of ?? currency, locale);
     // A bill keeps its colour in every place.
-    Color colorOf(Bill b) =>
-        stackFill(state.bills.indexWhere((x) => x.id == b.id));
+    Color colorOf(Bill b) => billColor(
+      b.name,
+      stackFill(state.bills.indexWhere((x) => x.id == b.id)),
+    );
 
     /// One bill of the list, drawn as a row or as a card.
     ({Widget row, StackedWallet card}) entry(
@@ -113,6 +117,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
           detail: note ?? cycleLabel(l10n, b),
           design: null,
           color: null,
+          mark: BillGlyph(name: b.name, size: 22, color: Palet.putih),
           onTap: open,
         ),
       );

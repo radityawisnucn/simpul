@@ -486,6 +486,7 @@ class _GroupsState extends ConsumerState<_Groups> {
               detail: null,
               design: w.design,
               color: w.color,
+              mark: null,
               onTap: () => context.push('/wallet/${w.id}'),
             ),
         ],
@@ -577,6 +578,7 @@ class _GroupsState extends ConsumerState<_Groups> {
               detail: null,
               design: null,
               color: null,
+              mark: null,
               onTap: () =>
                   context.push('/wallet/assets/${Uri.encodeComponent(a.id)}'),
             ),

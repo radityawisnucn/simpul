@@ -275,7 +275,7 @@ class _BillCalendarState extends State<BillCalendar> {
                         BillMark(
                           name: on.first.bill.name,
                           color: widget.colorOf(on.first.bill),
-                          size: 24,
+                          size: 22,
                           faded: on.first.paid,
                         ),
                         if (on.length > 1)
@@ -314,8 +314,8 @@ class _More extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      width: 20,
-      height: 20,
+      width: 18,
+      height: 18,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,

@@ -13,6 +13,7 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../activity/presentation/spending_chart.dart';
 import '../../bills/domain/bill.dart';
+import '../../bills/presentation/bill_mark.dart';
 import '../../bills/presentation/bills_controller.dart';
 import '../../home/presentation/home_tiles.dart' show showBudgetsSheet;
 import '../../money/data/money_repository.dart';
@@ -240,7 +241,15 @@ class OverviewScreen extends ConsumerWidget {
                 note: l10n.overviewBillsLeft,
               ),
               const SizedBox(height: 10),
-              Text(next.name, style: theme.textTheme.titleSmall),
+              Row(
+                spacing: 8,
+                children: [
+                  BillMark(name: next.name, color: hues[2], size: 24),
+                  Flexible(
+                    child: Text(next.name, style: theme.textTheme.titleSmall),
+                  ),
+                ],
+              ),
               Text(
                 '${DateFormat.MMMd(locale).format(next.nextDue)} · '
                 '${money(next.amountMinor, next.currency)}',
