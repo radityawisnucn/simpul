@@ -164,7 +164,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
 | SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
-| SCR-M27 | Bills & recurring | a month or a year: what is left, a calendar with a mark per bill, and a list or cards (ADR-0046) |
+| SCR-M27 | Bills & recurring | a month or a year: what is left, a calendar with a mark per bill, and a list or cards of the month or of the days picked (ADR-0046, ADR-0051) |
 | SCR-M28 | Add / edit recurring | kind, name, amount, account, envelope, category, cycle, anchor date |
 | SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day, one filter menu |
 | SCR-M30 | Cards wallet | stacked cards, favorites first |

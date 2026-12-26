@@ -264,7 +264,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. When the amount differs from the item's, a switch (off) also makes it the item's amount from the next due date on (D-122). | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
-| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a day opens its bills, detail and form are sheets; found from Home, the + menu, Overview and More; the form offers every Budget and can add one (ADR-0043, ADR-0046, ADR-0050). | S | A P |
+| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a tap on a day or a drag over days shows only what falls on them, and only a row or card opens the detail; a paid bill says when it was paid; detail and form are sheets; found from Home, the + menu, Overview and More; the form offers every Budget and can add one (ADR-0043, ADR-0046, ADR-0050, ADR-0051). | S | A P |
 
 **CRD (member cards)**
 
@@ -644,7 +644,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
 | SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
-| SCR-M27 | Bills & recurring | a month or a year: what is left, a calendar with a mark per bill, and a list or cards (ADR-0046) |
+| SCR-M27 | Bills & recurring | a month or a year: what is left, a calendar with a mark per bill, and a list or cards of the month or of the days picked (ADR-0046, ADR-0051) |
 | SCR-M28 | Add / edit recurring | kind, name, amount, account, envelope, category, cycle, anchor date |
 | SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day, one filter menu |
 | SCR-M30 | Cards wallet | stacked cards, favorites first |
@@ -2983,6 +2983,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-123 | Owner, 2026-12-26: search must also find transactions without a note. Implementer: `q` also matches institution, Wallet, Pocket and Budget, and the app sends the codes of matching category names. | owner, implementer | ADR-0048 |
 | D-124 | Owner, 2026-12-26, partly from a UI/UX reviewer: text, tab bar and the IDR/USD switch smaller; the eye beside the total on Home and Wallet; no Dana Bebas line and no Allocate on Home; no three cards on Activity but a filter by period; sheets that do not jump. Implementer: the scale, the 430 px column, a Dana Bebas tile on Overview, spending and income as one switch. | owner, implementer | ADR-0049 |
 | D-125 | Owner, 2026-12-26: no dialogs, a transaction read and changed in one sheet with one button that locks it, voiding within reach of a thumb; the IDR/USD switch in the top row of Home, without ink, moving nothing; the rate only on a tap on the total in USD; Home tiles picked by icon and switch; a bill form without walls of pills, with every Budget and a calendar in the page. Implementer: Overview on the net worth card, a tick that saves and locks, a total of 36, a dashed "+ Budget". | owner, implementer | ADR-0050 |
+| D-126 | Owner, 2026-12-26: a tap on a day of the bills calendar shows only what falls on it, a drag over days shows a span, and only a tap on a row or card opens the detail; a bill nobody marked must not carry a tick. Implementer: the same day or a cross shows all again, holding first allows a drag across weeks, a second day ends the span for a screen reader, "Paid <date>" in words. | owner, implementer | ADR-0051 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
