@@ -42,3 +42,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0035](0035-metal-cards-and-a-voice-sheet-that-shows-the-words.md) | Metal cards, a voice sheet that shows the words | D-107 |
 | [0036](0036-wallet-groups-one-open-at-a-time.md) | Wallet groups, one open at a time | D-108 |
 | [0037](0037-welcome-ends-on-the-logo-and-budgets-take-an-icon.md) | Welcome ends on the logo, a Budget takes an icon | D-109 |
+| [0038](0038-the-demo-is-a-lived-in-account.md) | The demo is a lived-in account | D-110 |
