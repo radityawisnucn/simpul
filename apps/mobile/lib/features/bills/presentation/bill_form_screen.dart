@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
-import '../../../core/design/row_card.dart';
+import '../../../core/design/range_calendar.dart';
+import '../../../core/design/select_field.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -53,6 +53,11 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   DateTime? _start;
   String? _error;
   var _sending = false;
+  var _allBudgets = false;
+
+  /// The Budgets there were when one was being added; the one that is not
+  /// among them is picked once it is here.
+  Set<String>? _before;
 
   @override
   void dispose() {
@@ -63,15 +68,12 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
 
   void _close() => context.canPop() ? context.pop() : context.go('/bills');
 
-  Future<void> _pickStart(DateTime today) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _start ?? today,
-      firstDate: DateTime(today.year - 1),
-      lastDate: DateTime(today.year + 5),
-    );
-    if (picked != null) setState(() => _start = picked);
-  }
+  /// Every Budget the server takes, not only the ones the account holds money
+  /// of (BR-03). Only an expense is taken from one (FR-REC-01).
+  List<BudgetView> _budgetsFor(MoneyView view, Account? account) =>
+      account == null || _kind == BillKind.income
+      ? const []
+      : budgetsOn(view, account);
 
   Future<void> _save(
     AppLocalizations l10n,
@@ -94,9 +96,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       setState(() => _error = error);
       return;
     }
-    final budgets = _kind == BillKind.expense && (account?.budgeted ?? false)
-        ? account!.budgets
-        : const [];
+    final budgets = _budgetsFor(ref.read(moneyViewProvider), account);
     final budgetId = budgets.any((b) => b.key == _budget) ? _budget : null;
     setState(() {
       _sending = true;
@@ -174,11 +174,21 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     // The amount is in the currency of the account it moves in.
     final currency = account?.currency ?? bill?.currency ?? view.currency;
     final shown = parseMoney(_amount.text, currency) ?? 0;
-    // Only an expense is taken from a Budget (FR-REC-01).
-    final budgets =
-        account == null || _kind == BillKind.income || !account.budgeted
-        ? const <BudgetView>[]
-        : account.budgets;
+    final budgets = _budgetsFor(view, account);
+    if (_before case final before?) {
+      final made = budgets.where((b) => !before.contains(b.key)).firstOrNull;
+      if (made != null) {
+        _budget = made.key;
+        _before = null;
+      }
+    }
+    const few = 5;
+    final shownBudgets = _allBudgets || budgets.length <= few
+        ? budgets
+        : [
+            ...budgets.where((b) => b.key == _budget),
+            ...budgets.where((b) => b.key != _budget),
+          ].take(few);
 
     final cycles = [
       (BillCycle.weekly, 'weekly', l10n.billsCycleWeekly),
@@ -292,10 +302,10 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
               ),
             ),
             if (!editing && accounts.isNotEmpty) ...[
-              _Label(l10n.billsWallet),
-              ChoiceRow<String>(
-                idPrefix: SemanticsIds.billFormWalletItem,
-                selected: account == null ? '' : _keyOf(account),
+              SelectField<String>(
+                id: SemanticsIds.billFormWalletButton,
+                label: l10n.billsWallet,
+                selected: account == null ? null : _keyOf(account),
                 onSelected: (key) => setState(() {
                   _account = key;
                   _amount.text = retyped(
@@ -307,36 +317,48 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                   _budget = null;
                 }),
                 options: [
-                  for (final a in accounts) (_keyOf(a), _keyOf(a), a.label),
+                  for (final a in accounts)
+                    (
+                      value: _keyOf(a),
+                      id: '${SemanticsIds.billFormWalletItem}.${_keyOf(a)}',
+                      label: a.label,
+                      leading: SizedBox(
+                        width: 32,
+                        child: accountSwatch(view, a),
+                      ),
+                    ),
                 ],
               ),
             ],
-            _Label(l10n.billsCycle),
-            ChoiceRow<BillCycle>(
-              idPrefix: SemanticsIds.billFormCycleItem,
+            SelectField<BillCycle>(
+              id: SemanticsIds.billFormCycleButton,
+              label: l10n.billsCycle,
               selected: _cycle,
               onSelected: (c) => setState(() => _cycle = c),
-              options: cycles,
-            ),
-            RowCard(
-              children: [
-                NavRow(
-                  id: SemanticsIds.billFormStartButton,
-                  label: editing ? l10n.billsDue : l10n.billsStart,
-                  value: DateFormat.yMMMMd(l10n.localeName).format(start),
-                  onTap: () => _pickStart(today),
-                ),
+              options: [
+                for (final (value, id, label) in cycles)
+                  (
+                    value: value,
+                    id: '${SemanticsIds.billFormCycleItem}.$id',
+                    label: label,
+                    leading: null,
+                  ),
               ],
             ),
-            Text(
-              l10n.billsChargedOn(start.day),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall!.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            DayRow(
+              id: SemanticsIds.billFormStartButton,
+              dayPrefix: SemanticsIds.billFormDayItem,
+              label: editing ? l10n.billsDue : l10n.billsStart,
+              day: start,
+              // The server takes a year back.
+              first: DateTime(today.year - 1, today.month, today.day),
+              last: DateTime(today.year + 5, today.month, today.day),
+              onPick: (day) => setState(() => _start = day),
             ),
             // Last: an income has none, and nothing above it may move.
-            if (budgets.isNotEmpty) ...[
+            if (budgets.isNotEmpty ||
+                (_kind == BillKind.expense &&
+                    (account?.budgeted ?? false))) ...[
               _Label(l10n.billsBudget),
               ChoiceRow<String?>(
                 idPrefix: SemanticsIds.billFormBudgetItem,
@@ -346,7 +368,37 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                   // An empty Budget cannot be sent, so a set one stays set.
                   if (bill?.budgetId == null)
                     (null, 'none', l10n.billsNoChoice),
-                  for (final b in budgets) (b.key, b.key, b.name),
+                  for (final b in shownBudgets) (b.key, b.key, b.name),
+                ],
+                more: [
+                  if (budgets.length > few)
+                    Semantics(
+                      identifier: SemanticsIds.billFormAllBudgetsButton,
+                      expanded: _allBudgets,
+                      child: TextButton.icon(
+                        iconAlignment: IconAlignment.end,
+                        icon: Icon(
+                          _allBudgets ? Icons.expand_less : Icons.expand_more,
+                          size: 18,
+                        ),
+                        style: TextButton.styleFrom(
+                          textStyle: theme.textTheme.labelMedium,
+                        ),
+                        onPressed: () =>
+                            setState(() => _allBudgets = !_allBudgets),
+                        label: Text(l10n.addCategoryAll),
+                      ),
+                    ),
+                  // The sample keeps no empty Budget, as on the Budget list.
+                  if (ref.watch(serverUserProvider) != null)
+                    DashedPill(
+                      id: SemanticsIds.billFormAddBudgetButton,
+                      label: l10n.billsBudget,
+                      onPressed: () {
+                        _before = {for (final b in budgets) b.key};
+                        context.push('/envelopes/new');
+                      },
+                    ),
                 ],
               ),
             ],

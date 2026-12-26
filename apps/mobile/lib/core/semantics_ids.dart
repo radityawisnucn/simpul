@@ -510,11 +510,19 @@ abstract final class SemanticsIds {
   static const billsPayAmountInput = 'bills.payAmount.input';
   static const billsPayUpdateSwitch = 'bills.payUpdate.switch';
   static const billsPayDateButton = 'bills.payDate.button';
+  // Items end in .yyyy-MM-dd, .prev or .next.
+  static const billsPayDayItem = 'bills.payDay.item';
   static const billsPaySaveButton = 'bills.paySave.button';
   static const billFormBackButton = 'billForm.back.button';
   static const billFormNameInput = 'billForm.name.input';
   static const billFormAmountInput = 'billForm.amount.input';
   static const billFormStartButton = 'billForm.start.button';
+  // Items end in .yyyy-MM-dd, .prev or .next.
+  static const billFormDayItem = 'billForm.day.item';
+  static const billFormCycleButton = 'billForm.cycle.button';
+  static const billFormWalletButton = 'billForm.wallet.button';
+  static const billFormAllBudgetsButton = 'billForm.allBudgets.button';
+  static const billFormAddBudgetButton = 'billForm.addBudget.button';
   static const billFormSaveButton = 'billForm.save.button';
   static const billFormErrorText = 'billForm.error.text';
   // Items end in .expense or .income.

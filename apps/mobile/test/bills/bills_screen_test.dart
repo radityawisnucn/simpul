@@ -145,6 +145,7 @@ void main() {
   testWidgets('only an expense can name a Budget', (tester) async {
     await _bills(tester, sample: false);
     await _tap(tester, SemanticsIds.billsAddButton);
+    await _tap(tester, SemanticsIds.billFormWalletButton);
     await _tap(tester, '${SemanticsIds.billFormWalletItem}.Harian');
 
     expect(

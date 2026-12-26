@@ -519,8 +519,6 @@
   "billsCycleYearly": "Yearly",
   "billsStart": "Starts",
   "billsSaveBill": "Save bill",
-  "billsChargedOn": "Due on day {day} of the month.",
-  "@billsChargedOn": {"placeholders": {"day": {"type": "int"}}},
   "billsAmountInvalid": "Enter an amount above zero.",
   "billsNameRequired": "Enter a name for the bill.",
   "wealthNet": "Net worth",

@@ -396,7 +396,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Not under /budgets, where the segment is a Budget's key.
       GoRoute(
         path: '/envelopes/new',
-        builder: (context, state) => const BudgetFormScreen(),
+        pageBuilder: (context, state) =>
+            _sheet(state, const BudgetFormScreen(), under: '/budgets'),
       ),
       GoRoute(
         path: '/targets/new',

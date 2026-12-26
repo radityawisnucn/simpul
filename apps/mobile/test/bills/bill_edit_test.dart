@@ -122,6 +122,7 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill()]);
     await _edit(tester, repo);
     await enter(tester, SemanticsIds.billFormAmountInput, '350000');
+    await _tap(tester, SemanticsIds.billFormCycleButton);
     await _tap(tester, _cycle('yearly'));
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
@@ -207,21 +208,7 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill()]);
     await _edit(tester, repo);
     await _tap(tester, SemanticsIds.billFormStartButton);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(DatePickerDialog),
-        matching: find.text('20'),
-      ),
-    );
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(DatePickerDialog),
-            matching: find.byType(TextButton),
-          )
-          .last,
-    );
-    await tester.pumpAndSettle();
+    await _tap(tester, '${SemanticsIds.billFormDayItem}.2026-12-20');
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
     expect(repo.edited!.anchorDate, DateTime(2026, 12, 20));
@@ -237,6 +224,21 @@ void main() {
 
     expect(repo.calls.single.method, 'settle');
     expect(find.text('Bagikan pemasukan'), findsOneWidget);
+  });
+
+  testWidgets('the day of a payment is picked in the sheet', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill()]);
+    await _list(tester, repo);
+    await _tap(tester, '${SemanticsIds.billsItem}.listrik');
+    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsPayDateButton);
+    expect(find.byType(DatePickerDialog), findsNothing);
+    await _tap(tester, '${SemanticsIds.billsPayDayItem}.2026-12-05');
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    final at = repo.calls.single;
+    expect(at.method, 'settle');
+    expect(DateUtils.dateOnly(at.at!.toLocal()), DateTime(2026, 12, 5));
   });
 
   testWidgets('paying an expense does not open Allocate', (tester) async {

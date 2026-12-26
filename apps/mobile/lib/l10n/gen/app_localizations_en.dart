@@ -1618,11 +1618,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsSaveBill => 'Save bill';
 
   @override
-  String billsChargedOn(int day) {
-    return 'Due on day $day of the month.';
-  }
-
-  @override
   String get billsAmountInvalid => 'Enter an amount above zero.';
 
   @override

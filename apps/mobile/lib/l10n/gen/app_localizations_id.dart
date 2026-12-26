@@ -1573,11 +1573,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsSaveBill => 'Simpan tagihan';
 
   @override
-  String billsChargedOn(int day) {
-    return 'Ditagih tiap tanggal $day.';
-  }
-
-  @override
   String get billsAmountInvalid => 'Isi nominal lebih dari nol.';
 
   @override

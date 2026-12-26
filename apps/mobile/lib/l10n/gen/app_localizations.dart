@@ -2828,12 +2828,6 @@ abstract class AppLocalizations {
   /// **'Save bill'**
   String get billsSaveBill;
 
-  /// No description provided for @billsChargedOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Due on day {day} of the month.'**
-  String billsChargedOn(int day);
-
   /// No description provided for @billsAmountInvalid.
   ///
   /// In en, this message translates to:

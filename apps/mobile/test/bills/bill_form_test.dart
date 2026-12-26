@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
@@ -46,6 +47,12 @@ Future<void> _form(
 String _wallet(String key) => '${SemanticsIds.billFormWalletItem}.$key';
 String _budget(String key) => '${SemanticsIds.billFormBudgetItem}.$key';
 
+/// The Wallet row drops its choices down.
+Future<void> _pickWallet(WidgetTester tester, String key) async {
+  await _tap(tester, SemanticsIds.billFormWalletButton);
+  await _tap(tester, _wallet(key));
+}
+
 Future<void> _fillIn(WidgetTester tester) async {
   await enter(tester, SemanticsIds.billFormNameInput, 'Listrik');
   await enter(tester, SemanticsIds.billFormAmountInput, '320000');
@@ -56,6 +63,7 @@ void main() {
     tester,
   ) async {
     await _form(tester, FakeBillsRepository());
+    await _tap(tester, SemanticsIds.billFormWalletButton);
 
     expect(byId(_wallet('a1')), findsOneWidget);
     expect(byId(_wallet('p1')), findsOneWidget);
@@ -70,7 +78,7 @@ void main() {
     final repo = FakeBillsRepository();
     await _form(tester, repo);
     await _fillIn(tester);
-    await _tap(tester, _wallet('a1'));
+    await _pickWallet(tester, 'a1');
     await _tap(tester, _budget('e1'));
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
@@ -94,13 +102,13 @@ void main() {
     tester,
   ) async {
     await _form(tester, FakeBillsRepository());
-    await _tap(tester, _wallet('a1'));
+    await _pickWallet(tester, 'a1');
     expect(byId(_budget('e1')), findsOneWidget);
 
-    await _tap(tester, _wallet('t1'));
+    await _pickWallet(tester, 't1');
     expect(byId(_budget('e1')), findsNothing, reason: 'a tracking account');
 
-    await _tap(tester, _wallet('a1'));
+    await _pickWallet(tester, 'a1');
     await _tap(tester, '${SemanticsIds.billFormKindItem}.income');
     expect(byId(_budget('e1')), findsNothing, reason: 'income');
   });
@@ -122,7 +130,7 @@ void main() {
       repo,
       view: serverView.copyWith(wallets: [...serverView.wallets, usd]),
     );
-    await _tap(tester, _wallet('usd1'));
+    await _pickWallet(tester, 'usd1');
     await enter(tester, SemanticsIds.billFormNameInput, 'Netflix');
     await enter(tester, SemanticsIds.billFormAmountInput, '3.5');
     await _tap(tester, SemanticsIds.billFormSaveButton);
@@ -208,4 +216,101 @@ void main() {
       top(SemanticsIds.billFormStartButton),
     ), before);
   });
+
+  /// Eight Budgets, of which the account holds only "e1".
+  MoneyView many([List<String> more = const []]) => serverView.copyWith(
+    budgets: [
+      ...serverView.budgets,
+      for (final name in ['b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', ...more])
+        BudgetView(id: name, name: name, remainingMinor: 0, limitMinor: 100),
+    ],
+  );
+
+  testWidgets('every Budget is offered, a few first', (tester) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo, view: many());
+    await _fillIn(tester);
+    await _pickWallet(tester, 'a1');
+    expect(byId(_budget('b8')), findsNothing);
+
+    await _tap(tester, SemanticsIds.billFormAllBudgetsButton);
+    await _tap(tester, _budget('b8'));
+    // Folded again, the one picked stays in sight.
+    await _tap(tester, SemanticsIds.billFormAllBudgetsButton);
+    expect(byId(_budget('b8')), findsOneWidget);
+    expect(byId(_budget('b7')), findsNothing);
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+    expect(repo.created!.budgetId, 'b8');
+  });
+
+  testWidgets('a Budget added from the form is picked in it', (tester) async {
+    final repo = FakeBillsRepository();
+    final shown = NotifierProvider<_Shown, MoneyView>(() => _Shown(many()));
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      bills: repo,
+      overrides: [
+        moneyViewProvider.overrideWith((ref) => ref.watch(shown)),
+        billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
+      ],
+    );
+    await openPath(tester, '/bills');
+    await _tap(tester, SemanticsIds.billsAddButton);
+    await _fillIn(tester);
+    await _pickWallet(tester, 'a1');
+    await _tap(tester, SemanticsIds.billFormAddBudgetButton);
+    await enter(tester, SemanticsIds.budgetFormNameInput, 'baru');
+    await enter(tester, SemanticsIds.budgetFormLimitInput, '100000');
+    await _tap(tester, SemanticsIds.budgetFormSaveButton);
+    // What the reload after it brings.
+    ProviderScope.containerOf(
+      tester.element(byId(SemanticsIds.billFormNameInput)),
+    ).read(shown.notifier).set(many(['baru']));
+    await tester.pumpAndSettle();
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+    expect(repo.created!.name, 'Listrik');
+    expect(repo.created!.budgetId, 'baru');
+  });
+
+  testWidgets('the cycle is one row and the due day a calendar in the sheet', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo);
+    await _fillIn(tester);
+    expect(find.textContaining('Ditagih tiap'), findsNothing);
+    expect(byId('${SemanticsIds.billFormCycleItem}.weekly'), findsNothing);
+    await _tap(tester, SemanticsIds.billFormCycleButton);
+    await _tap(tester, '${SemanticsIds.billFormCycleItem}.weekly');
+    await _tap(tester, SemanticsIds.billFormStartButton);
+    await _tap(tester, '${SemanticsIds.billFormDayItem}.2026-12-20');
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+    expect(repo.created!.cycle, BillCycle.weekly);
+    expect(repo.created!.anchorDate, DateTime(2026, 12, 20));
+  });
+
+  testWidgets('the form fits a small phone with large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await _form(tester, FakeBillsRepository(), view: many());
+    await _pickWallet(tester, 'a1');
+    await _tap(tester, SemanticsIds.billFormAllBudgetsButton);
+    await _tap(tester, SemanticsIds.billFormStartButton);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _Shown extends Notifier<MoneyView> {
+  _Shown(this._first);
+
+  final MoneyView _first;
+
+  @override
+  MoneyView build() => _first;
+
+  void set(MoneyView view) => state = view;
 }

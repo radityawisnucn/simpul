@@ -465,7 +465,6 @@
   "billsCycleYearly": "Tahunan",
   "billsStart": "Mulai",
   "billsSaveBill": "Simpan tagihan",
-  "billsChargedOn": "Ditagih tiap tanggal {day}.",
   "billsAmountInvalid": "Isi nominal lebih dari nol.",
   "billsNameRequired": "Isi nama tagihan.",
   "wealthNet": "Kekayaan bersih",

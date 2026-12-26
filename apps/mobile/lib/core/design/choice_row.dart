@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'notched_card.dart';
+
 /// Pill choices that wrap; one is selected. Items are `<idPrefix>.<id>`.
 class ChoiceRow<T> extends StatelessWidget {
   const ChoiceRow({
@@ -8,6 +10,7 @@ class ChoiceRow<T> extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     required this.idPrefix,
+    this.more = const [],
   });
 
   /// Value, identifier suffix and label.
@@ -15,6 +18,9 @@ class ChoiceRow<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onSelected;
   final String idPrefix;
+
+  /// What follows the choices, such as a way to the rest of them.
+  final List<Widget> more;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +51,49 @@ class ChoiceRow<T> extends StatelessWidget {
               child: Text(label),
             ),
           ),
+        ...more,
       ],
+    );
+  }
+}
+
+/// A dashed pill in line with the choices: adds one to them.
+class DashedPill extends StatelessWidget {
+  const DashedPill({
+    super.key,
+    required this.id,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String id;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      identifier: id,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(44, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: const StadiumBorder(),
+          textStyle: theme.textTheme.labelMedium,
+          tapTargetSize: MaterialTapTargetSize.padded,
+          backgroundBuilder: (context, states, child) => CustomPaint(
+            foregroundPainter: DashedPainter(
+              theme.colorScheme.outline,
+              width: 1,
+            ),
+            child: child,
+          ),
+        ),
+        onPressed: onPressed,
+        icon: const Icon(Icons.add, size: 16),
+        label: Text(label),
+      ),
     );
   }
 }
