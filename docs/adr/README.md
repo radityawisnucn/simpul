@@ -60,3 +60,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0053](0053-the-bill-form-fills-the-screen.md) | The bill form fills the screen from the start | D-128 |
 | [0054](0054-titles-beside-the-back-button.md) | Titles beside the back button, rounded boxes, an eye that stays put | D-129 |
 | [0055](0055-a-flame-that-grows-with-the-streak.md) | A flame that grows with the streak | D-130 |
+| [0056](0056-amounts-change-smoothly.md) | Amounts change smoothly | D-131 |

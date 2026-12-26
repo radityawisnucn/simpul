@@ -109,6 +109,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-128 | Owner, 2026-12-26: adding and changing a bill opens at full height at once, with the Budget above the due date. Implementer: close and Save stay put, only the fields scroll; an income keeps the place of the Budget and says there where the money goes. | owner, implementer | ADR-0053 |
 | D-129 | Owner, 2026-12-26: a title stands beside the back button with the actions on the same row, no empty space above; the boxes of "Pick your own" rounded and in the accent; the eye on Wallet at the far right so it never moves. Implementer: one header at 20 everywhere, sheets with a cross keep a small centred title, setup asks on that row too, and the eye of Home gets the same place. | owner, implementer | ADR-0054 |
 | D-130 | Owner, 2026-12-26: the streak shows fire instead of ticks, small and blue at first, then light purple, then dark purple. Implementer: levels from day 1, 7, 30 and 100, each day of the week with the flame it had, a bar to the next one, and the same flame on Home; the one exception to "one purple". | owner, implementer | ADR-0055 |
+| D-131 | Owner, 2026-12-26: figures that change with the IDR/USD switch must not jump, but move smoothly. Implementer: the old amount leaves upwards and the new one comes from below in 320 ms, no counting; Wallet and Assets keep the last figures until the new ones are here; at once with reduced motion and when hiding. | owner, implementer | ADR-0056 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
