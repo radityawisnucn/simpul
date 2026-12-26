@@ -93,6 +93,7 @@ export 'package:simpul_api/src/model/login_request.dart';
 export 'package:simpul_api/src/model/me.dart';
 export 'package:simpul_api/src/model/me_update.dart';
 export 'package:simpul_api/src/model/member_card.dart';
+export 'package:simpul_api/src/model/member_card_category.dart';
 export 'package:simpul_api/src/model/member_card_create.dart';
 export 'package:simpul_api/src/model/member_card_format.dart';
 export 'package:simpul_api/src/model/member_card_list.dart';

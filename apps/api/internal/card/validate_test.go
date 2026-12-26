@@ -10,7 +10,7 @@ import (
 )
 
 func fields(format, number string) card.Fields {
-	return card.Fields{Name: "Alfamart", Number: number, Format: format, Color: card.DefaultColor}
+	return card.Fields{Name: "Alfamart", Number: number, Format: format, Color: card.DefaultColor, Category: card.DefaultCategory}
 }
 
 // code is "" when the fields are valid, else the single "field:code" expected.
@@ -59,7 +59,7 @@ func TestValidate_BR40(t *testing.T) {
 }
 
 func TestValidate_Trims(t *testing.T) {
-	f := card.Fields{Name: "  Kopi  ", Number: " 1234 ", Format: "QR", Color: "#0050A0", Note: ptr("  x  ")}
+	f := card.Fields{Name: "  Kopi  ", Number: " 1234 ", Format: "QR", Color: "#0050A0", Category: "FOOD", Note: ptr("  x  ")}
 	if err := f.Validate(); err != nil {
 		t.Fatal(err)
 	}

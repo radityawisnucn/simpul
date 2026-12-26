@@ -18,9 +18,17 @@ type CardService interface {
 func toCardDTO(c card.Card) MemberCard {
 	return MemberCard{
 		Id: c.ID, Name: c.Name, CardNumber: c.Number, CardNumberLast4: c.Last4,
-		CodeFormat: MemberCardFormat(c.Format), Color: c.Color, Note: c.Note,
+		CodeFormat: MemberCardFormat(c.Format), Color: c.Color, Category: MemberCardCategory(c.Category), Note: c.Note,
 		IsFavorite: c.IsFavorite, SortOrder: c.SortOrder, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
+}
+
+func categoryOf(c *MemberCardCategory) *string {
+	if c == nil {
+		return nil
+	}
+	s := string(*c)
+	return &s
 }
 
 func formatOf(f *MemberCardFormat) *string {
@@ -46,7 +54,7 @@ func (s *server) ListCards(ctx context.Context, _ ListCardsRequestObject) (ListC
 func (s *server) CreateCard(ctx context.Context, req CreateCardRequestObject) (CreateCardResponseObject, error) {
 	b := req.Body
 	c, err := s.deps.Cards.Create(ctx, userIDFrom(ctx), card.CreateInput{
-		Name: b.Name, Number: b.CardNumber, Format: formatOf(b.CodeFormat), Color: b.Color, Note: b.Note,
+		Name: b.Name, Number: b.CardNumber, Format: formatOf(b.CodeFormat), Color: b.Color, Category: categoryOf(b.Category), Note: b.Note,
 	})
 	if err != nil {
 		return nil, err
@@ -57,7 +65,7 @@ func (s *server) CreateCard(ctx context.Context, req CreateCardRequestObject) (C
 func (s *server) UpdateCard(ctx context.Context, req UpdateCardRequestObject) (UpdateCardResponseObject, error) {
 	b := req.Body
 	c, err := s.deps.Cards.Update(ctx, userIDFrom(ctx), req.Id, card.UpdateInput{
-		Name: b.Name, Number: b.CardNumber, Format: formatOf(b.CodeFormat), Color: b.Color, Note: b.Note,
+		Name: b.Name, Number: b.CardNumber, Format: formatOf(b.CodeFormat), Color: b.Color, Category: categoryOf(b.Category), Note: b.Note,
 		IsFavorite: b.IsFavorite, SortOrder: b.SortOrder,
 	})
 	if err != nil {

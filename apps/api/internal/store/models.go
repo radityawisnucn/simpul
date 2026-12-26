@@ -147,6 +147,7 @@ type MemberCard struct {
 	DeletedAt       *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	Category        string
 }
 
 type PasswordResetOtp struct {

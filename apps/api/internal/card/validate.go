@@ -16,8 +16,9 @@ const (
 	FormatEAN13   = "EAN13"
 	FormatCode39  = "CODE39"
 
-	DefaultFormat = FormatQR
-	DefaultColor  = "#14160F"
+	DefaultFormat   = FormatQR
+	DefaultColor    = "#14160F"
+	DefaultCategory = "OTHER"
 
 	maxNameLen   = 60
 	maxNumberLen = 64
@@ -35,6 +36,7 @@ var (
 // Fields is the editable state of a card, checked as a whole on create and update.
 type Fields struct {
 	Name, Number, Format, Color string
+	Category                    string
 	Note                        *string
 }
 
@@ -72,6 +74,12 @@ func (f *Fields) Validate() error {
 
 	if !colorRe.MatchString(f.Color) {
 		bad("color", "INVALID")
+	}
+
+	switch f.Category {
+	case "SHOPPING", "FOOD", "SPORT", "FUN", "TRAVEL", DefaultCategory:
+	default:
+		bad("category", "INVALID")
 	}
 
 	if f.Note != nil {

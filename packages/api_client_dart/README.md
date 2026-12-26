@@ -209,6 +209,7 @@ Class | Method | HTTP request | Description
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)
  - [MemberCard](doc/MemberCard.md)
+ - [MemberCardCategory](doc/MemberCardCategory.md)
  - [MemberCardCreate](doc/MemberCardCreate.md)
  - [MemberCardFormat](doc/MemberCardFormat.md)
  - [MemberCardList](doc/MemberCardList.md)

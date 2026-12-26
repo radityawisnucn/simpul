@@ -3612,9 +3612,13 @@ components:
     MemberCardFormat:
       type: string
       enum: [QR, CODE128, EAN13, CODE39]
+    MemberCardCategory:
+      type: string
+      description: What a card is for; OTHER when not given.
+      enum: [SHOPPING, FOOD, SPORT, FUN, TRAVEL, OTHER]
     MemberCard:
       type: object
-      required: [id, name, cardNumber, cardNumberLast4, codeFormat, color, note, isFavorite, sortOrder, createdAt, updatedAt]
+      required: [id, name, cardNumber, cardNumberLast4, codeFormat, color, category, note, isFavorite, sortOrder, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -3632,6 +3636,8 @@ components:
           description: The last four characters (the whole number when shorter), for masked display.
         codeFormat:
           $ref: "#/components/schemas/MemberCardFormat"
+        category:
+          $ref: "#/components/schemas/MemberCardCategory"
         color:
           type: string
           description: "#RRGGBB"
@@ -3672,6 +3678,8 @@ components:
             A-Z, 0-9, space and - . $ / + %; QR and CODE128 take printable ASCII (BR-40).
         codeFormat:
           $ref: "#/components/schemas/MemberCardFormat"
+        category:
+          $ref: "#/components/schemas/MemberCardCategory"
         color:
           type: string
           description: "#RRGGBB; #14160F when absent."
@@ -3687,6 +3695,8 @@ components:
           type: string
         codeFormat:
           $ref: "#/components/schemas/MemberCardFormat"
+        category:
+          $ref: "#/components/schemas/MemberCardCategory"
         color:
           type: string
         note:

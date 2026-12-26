@@ -25,6 +25,7 @@ type Card struct {
 	ID                   uuid.UUID
 	Name, Number, Last4  string
 	Format, Color        string
+	Category             string
 	Note                 *string
 	IsFavorite           bool
 	SortOrder            int32
@@ -35,12 +36,14 @@ type CreateInput struct {
 	Name, Number string
 	Format       *string // QR when nil
 	Color        *string // DefaultColor when nil
+	Category     *string // DefaultCategory when nil
 	Note         *string
 }
 
 // UpdateInput patches the fields that are set; an empty Note clears it.
 type UpdateInput struct {
 	Name, Number, Format, Color, Note *string
+	Category                          *string
 	IsFavorite                        *bool
 	SortOrder                         *int32
 }
@@ -69,7 +72,7 @@ func (s *Service) toCard(row store.MemberCard) (Card, error) {
 	}
 	return Card{
 		ID: row.ID, Name: row.Name, Number: number, Last4: row.CardNumberLast4,
-		Format: row.CodeFormat, Color: row.Color, Note: row.Note,
+		Format: row.CodeFormat, Color: row.Color, Category: row.Category, Note: row.Note,
 		IsFavorite: row.IsFavorite, SortOrder: row.SortOrder, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}, nil
 }
@@ -105,13 +108,14 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 
 // CreateTx is Create inside the caller's transaction, e.g. the demo's sample data.
 func (s *Service) CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput) (Card, error) {
-	f := Fields{Name: in.Name, Number: in.Number, Format: DefaultFormat, Color: DefaultColor, Note: in.Note}
+	f := Fields{Name: in.Name, Number: in.Number, Format: DefaultFormat, Color: DefaultColor, Category: DefaultCategory, Note: in.Note}
 	if in.Format != nil {
 		f.Format = *in.Format
 	}
 	if in.Color != nil {
 		f.Color = *in.Color
 	}
+	set(&f.Category, in.Category)
 	if err := f.Validate(); err != nil {
 		return Card{}, err
 	}
@@ -141,7 +145,7 @@ func (s *Service) CreateTx(ctx context.Context, q *store.Queries, userID uuid.UU
 	}
 	row, err := q.InsertCard(ctx, store.InsertCardParams{
 		ID: id, UserID: userID, Name: f.Name, CardNumberEnc: enc, CardNumberLast4: last4(f.Number),
-		CodeFormat: f.Format, Color: f.Color, Note: f.Note,
+		CodeFormat: f.Format, Color: f.Color, Category: f.Category, Note: f.Note,
 	})
 	if err != nil {
 		return Card{}, fmt.Errorf("card: create: %w", err)
@@ -164,11 +168,12 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 		if err != nil {
 			return err
 		}
-		f := Fields{Name: cur.Name, Number: cur.Number, Format: cur.Format, Color: cur.Color, Note: cur.Note}
+		f := Fields{Name: cur.Name, Number: cur.Number, Format: cur.Format, Color: cur.Color, Category: cur.Category, Note: cur.Note}
 		set(&f.Name, in.Name)
 		set(&f.Number, in.Number)
 		set(&f.Format, in.Format)
 		set(&f.Color, in.Color)
+		set(&f.Category, in.Category)
 		if in.Note != nil {
 			f.Note = in.Note
 		}
@@ -191,7 +196,7 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 		}
 		row, err = q.UpdateCard(ctx, store.UpdateCardParams{
 			Name: f.Name, CardNumberEnc: enc, CardNumberLast4: l4, CodeFormat: f.Format, Color: f.Color,
-			Note: f.Note, IsFavorite: fav, SortOrder: order, UserID: userID, ID: id,
+			Category: f.Category, Note: f.Note, IsFavorite: fav, SortOrder: order, UserID: userID, ID: id,
 		})
 		if err != nil {
 			return err

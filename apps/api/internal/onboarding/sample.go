@@ -210,15 +210,15 @@ func sampleAssets(now time.Time) []wealth.CreateInput {
 }
 
 func sampleCards() []card.CreateInput {
-	c := func(name, note, format, number, color string) card.CreateInput {
-		return card.CreateInput{Name: name, Note: &note, Format: &format, Number: number, Color: &color}
+	c := func(name, note, category, format, number, color string) card.CreateInput {
+		return card.CreateInput{Name: name, Note: &note, Category: &category, Format: &format, Number: number, Color: &color}
 	}
 	return []card.CreateInput{ // the cards of mockup S60; the numbers are made up
-		c("Alfamart", "Member", card.FormatEAN13, "8990000000013", "#4A20D8"),
-		c("Indomaret", "Poinku", card.FormatCode128, "880122761093", "#7A3E9D"),
-		c("Toko Buku", "Anggota", card.FormatCode39, "BUKU-7750", "#6550AC"),
-		c("Gym", "Bulanan", card.FormatCode128, "GYM-CONTOH-0264", "#475569"),
-		c("Kopi Tetangga", "Kartu stempel", card.FormatQR, "KT-2209-3318", "#0A0B12"),
+		c("Alfamart", "Member", "SHOPPING", card.FormatEAN13, "8990000000013", "#4A20D8"),
+		c("Indomaret", "Poinku", "SHOPPING", card.FormatCode128, "880122761093", "#7A3E9D"),
+		c("Toko Buku", "Anggota", "SHOPPING", card.FormatCode39, "BUKU-7750", "#6550AC"),
+		c("Gym", "Bulanan", "SPORT", card.FormatCode128, "GYM-CONTOH-0264", "#475569"),
+		c("Kopi Tetangga", "Kartu stempel", "FOOD", card.FormatQR, "KT-2209-3318", "#0A0B12"),
 	}
 }
 

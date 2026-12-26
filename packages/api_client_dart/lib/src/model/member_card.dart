@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:simpul_api/src/model/member_card_category.dart';
 import 'package:simpul_api/src/model/member_card_format.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -17,6 +18,7 @@ part 'member_card.g.dart';
 /// * [cardNumber] - Plaintext, owner only. Never logged.
 /// * [cardNumberLast4] - The last four characters (the whole number when shorter), for masked display.
 /// * [codeFormat] 
+/// * [category] 
 /// * [color] - #RRGGBB
 /// * [note] 
 /// * [isFavorite] 
@@ -42,6 +44,10 @@ abstract class MemberCard implements Built<MemberCard, MemberCardBuilder> {
   @BuiltValueField(wireName: r'codeFormat')
   MemberCardFormat get codeFormat;
   // enum codeFormatEnum {  QR,  CODE128,  EAN13,  CODE39,  };
+
+  @BuiltValueField(wireName: r'category')
+  MemberCardCategory get category;
+  // enum categoryEnum {  SHOPPING,  FOOD,  SPORT,  FUN,  TRAVEL,  OTHER,  };
 
   /// #RRGGBB
   @BuiltValueField(wireName: r'color')
@@ -109,6 +115,11 @@ class _$MemberCardSerializer implements PrimitiveSerializer<MemberCard> {
     yield serializers.serialize(
       object.codeFormat,
       specifiedType: const FullType(MemberCardFormat),
+    );
+    yield r'category';
+    yield serializers.serialize(
+      object.category,
+      specifiedType: const FullType(MemberCardCategory),
     );
     yield r'color';
     yield serializers.serialize(
@@ -197,6 +208,13 @@ class _$MemberCardSerializer implements PrimitiveSerializer<MemberCard> {
             specifiedType: const FullType(MemberCardFormat),
           ) as MemberCardFormat;
           result.codeFormat = valueDes;
+          break;
+        case r'category':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(MemberCardCategory),
+          ) as MemberCardCategory;
+          result.category = valueDes;
           break;
         case r'color':
           final valueDes = serializers.deserialize(

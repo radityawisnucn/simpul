@@ -93,6 +93,7 @@ lib/src/model/login_request.dart
 lib/src/model/me.dart
 lib/src/model/me_update.dart
 lib/src/model/member_card.dart
+lib/src/model/member_card_category.dart
 lib/src/model/member_card_create.dart
 lib/src/model/member_card_format.dart
 lib/src/model/member_card_list.dart

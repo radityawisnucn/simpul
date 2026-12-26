@@ -80,6 +80,7 @@ import 'package:simpul_api/src/model/login_request.dart';
 import 'package:simpul_api/src/model/me.dart';
 import 'package:simpul_api/src/model/me_update.dart';
 import 'package:simpul_api/src/model/member_card.dart';
+import 'package:simpul_api/src/model/member_card_category.dart';
 import 'package:simpul_api/src/model/member_card_create.dart';
 import 'package:simpul_api/src/model/member_card_format.dart';
 import 'package:simpul_api/src/model/member_card_list.dart';
@@ -201,6 +202,7 @@ part 'serializers.g.dart';
   Me,
   MeUpdate,
   MemberCard,
+  MemberCardCategory,
   MemberCardCreate,
   MemberCardFormat,
   MemberCardList,
