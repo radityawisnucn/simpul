@@ -11,6 +11,7 @@ import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
+import '../../record/presentation/entry_parts.dart' show WalletField;
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/amount_field.dart';
@@ -87,14 +88,8 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
     });
   }
 
-  Future<void> _pickAccount(MoneyView view, AppLocalizations l10n) async {
-    final picked = await pickAccount(
-      context,
-      view,
-      l10n.allocateTitle,
-      budgetedOnly: true,
-    );
-    if (!mounted || picked == null || _keyOf(picked) == _picked) return;
+  void _pick(Account picked, Account now) {
+    if (_keyOf(picked) == _keyOf(now)) return;
     for (final c in _controllers.values) {
       c.clear();
     }
@@ -292,18 +287,26 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
 
     return page(
       [
-        Center(
-          child: Semantics(
-            container: true,
-            identifier: SemanticsIds.allocateAccountButton,
-            child: OutlinedButton.icon(
-              onPressed: () => _pickAccount(view, l10n),
-              icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-              label: Text(
-                '${account.label} · '
-                '${formatMoney(account.freeFundsMinor, account.currency, l10n.localeName)}',
+        WalletField(
+          id: SemanticsIds.allocateAccountButton,
+          label: l10n.navWallet,
+          view: view,
+          selected: account,
+          options: accountOptions(l10n, view, budgetedOnly: true),
+          onSelected: (a) => _pick(a, account),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l10n.freeFundsAmount(
+              formatMoney(
+                account.freeFundsMinor,
+                account.currency,
+                l10n.localeName,
               ),
             ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
           ),
         ),
         if (account.freeFundsMinor == 0)

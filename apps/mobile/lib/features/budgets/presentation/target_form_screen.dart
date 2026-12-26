@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/row_card.dart';
-import '../../../core/design/select_field.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -16,6 +15,7 @@ import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
+import '../../record/presentation/entry_parts.dart' show WalletField;
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart' show freeFundsServerName;
@@ -348,23 +348,24 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
                   onChanged: (_) => edited(),
                 ),
               ),
-              SelectField<String>(
+              WalletField(
                 id: SemanticsIds.targetAccountButton,
                 label: l10n.targetWallet,
-                selected: _keyOf(account),
-                onSelected: (key) => setState(() {
-                  _account = key;
+                view: view,
+                selected: account,
+                options: [
+                  for (final o in accountOptions(
+                    l10n,
+                    view,
+                    idOf: (a) =>
+                        '${SemanticsIds.targetAccountItem}.${_keyOf(a)}',
+                  ))
+                    if (accounts.any((a) => _keyOf(a) == _keyOf(o.result))) o,
+                ],
+                onSelected: (a) => setState(() {
+                  _account = _keyOf(a);
                   _errors = {};
                 }),
-                options: [
-                  for (final a in accounts)
-                    (
-                      value: _keyOf(a),
-                      id: '${SemanticsIds.targetAccountItem}.${_keyOf(a)}',
-                      label: a.label,
-                      leading: null,
-                    ),
-                ],
               ),
               Text(
                 '${l10n.freeFundsIn(account.label)}: '

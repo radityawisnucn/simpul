@@ -703,6 +703,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
                 label: categoryName(l10n, c.code),
                 value: null,
                 leading: null,
+                group: null,
                 result: c.id,
               ),
           ],

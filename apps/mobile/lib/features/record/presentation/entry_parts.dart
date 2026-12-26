@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/notched_card.dart';
+import '../../../core/design/select_field.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../money_view/money_view.dart';
 import 'accounts.dart';
 
 /// What the entry sheet records.
@@ -149,110 +151,231 @@ class PickPill extends StatelessWidget {
   }
 }
 
-/// The choices of one [PickPill], drawn where the keypad was.
+/// The choices of what was tapped, in the page itself and never over it
+/// (ADR-0059).
 class PickPanel<T> extends StatelessWidget {
   const PickPanel({
     super.key,
-    required this.title,
+    this.title,
     required this.options,
     required this.selected,
     required this.onPick,
-    required this.onClose,
+    this.onClose,
   });
 
-  final String title;
+  /// Null right under what opened it, which also closes it.
+  final String? title;
   final List<PickOption<T>> options;
   final bool Function(T) selected;
   final ValueChanged<T> onPick;
-  final VoidCallback onClose;
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final grouped = {for (final o in options) o.group}.length > 1;
     return Material(
-      color: colors.surface,
+      color: theme.colorScheme.surface,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(title, style: theme.textTheme.titleMedium),
-                  ),
-                ),
-                Semantics(
-                  identifier: SemanticsIds.addPickCloseButton,
-                  child: IconButton(
-                    icon: const Icon(Icons.close, size: 20),
-                    tooltip: AppLocalizations.of(context).pickClose,
-                    onPressed: onClose,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 280),
-            child: SingleChildScrollView(
-              child: Column(
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+              child: Row(
                 children: [
-                  for (final o in options)
-                    MergeSemantics(
-                      child: Semantics(
-                        identifier: o.id,
-                        button: true,
-                        selected: selected(o.result),
-                        child: InkWell(
-                          onTap: () => onPick(o.result),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 52),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                              child: Row(
-                                spacing: 12,
-                                children: [
-                                  ?o.leading,
-                                  Expanded(
-                                    child: Text(
-                                      o.label,
-                                      style: theme.textTheme.bodyLarge,
-                                    ),
-                                  ),
-                                  if (o.value != null)
-                                    Text(
-                                      o.value!,
-                                      style: theme.textTheme.bodyMedium!
-                                          .copyWith(
-                                            color: colors.onSurfaceVariant,
-                                          ),
-                                    ),
-                                  if (selected(o.result))
-                                    Icon(
-                                      Icons.check,
-                                      size: 20,
-                                      color: colors.onSurface,
-                                    ),
-                                ],
-                              ),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(title!, style: theme.textTheme.titleMedium),
+                    ),
+                  ),
+                  Semantics(
+                    identifier: SemanticsIds.addPickCloseButton,
+                    child: IconButton(
+                      icon: const Icon(Icons.close, size: 20),
+                      tooltip: AppLocalizations.of(context).pickClose,
+                      onPressed: onClose,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ConstrainedBox(
+            // Ends in the middle of a row, so it shows that there is more.
+            constraints: const BoxConstraints(maxHeight: 330),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, o) in options.indexed) ...[
+                    if (grouped &&
+                        o.group != null &&
+                        (i == 0 || options[i - 1].group != o.group))
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            o.group!,
+                            style: theme.textTheme.labelMedium!.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
                       ),
+                    _row(theme, o),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(ThemeData theme, PickOption<T> o) {
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final on = selected(o.result);
+    final value = o.value == null
+        ? null
+        : Text(
+            o.value!,
+            style: theme.textTheme.bodyMedium!.copyWith(color: muted),
+          );
+    return MergeSemantics(
+      child: Semantics(
+        identifier: o.id,
+        button: true,
+        selected: on,
+        child: InkWell(
+          onTap: () => onPick(o.result),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                spacing: 12,
+                children: [
+                  ?o.leading,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          o.label,
+                          style: o.leading == null
+                              ? theme.textTheme.bodyLarge
+                              : theme.textTheme.titleMedium,
+                        ),
+                        if (o.leading != null) ?value,
+                      ],
+                    ),
+                  ),
+                  if (o.leading == null) ?value,
+                  if (on)
+                    Icon(
+                      Icons.check,
+                      size: 20,
+                      color: theme.colorScheme.onSurface,
                     ),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A row of a form with the Wallet picked; its choices open under it.
+class WalletField extends StatefulWidget {
+  const WalletField({
+    super.key,
+    required this.id,
+    required this.label,
+    required this.view,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String id;
+  final String label;
+  final MoneyView view;
+  final List<PickOption<Account>> options;
+  final Account? selected;
+  final ValueChanged<Account> onSelected;
+
+  @override
+  State<WalletField> createState() => _WalletFieldState();
+}
+
+class _WalletFieldState extends State<WalletField> {
+  static const _time = Duration(milliseconds: 220);
+
+  var _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = widget.selected;
+    return AnimatedSize(
+      duration: _time,
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      // Only now is it known how far the choices reach.
+      onEnd: () {
+        if (!_open) return;
+        Scrollable.ensureVisible(
+          context,
+          duration: _time,
+          curve: Curves.easeOutCubic,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: [
+          Semantics(
+            identifier: widget.id,
+            button: true,
+            expanded: _open,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                setState(() => _open = !_open);
+              },
+              child: SelectRow(
+                label: widget.label,
+                value: now?.label,
+                leading: now == null
+                    ? null
+                    : SizedBox(
+                        width: 32,
+                        child: accountSwatch(widget.view, now),
+                      ),
+                open: _open,
+              ),
+            ),
+          ),
+          if (_open)
+            PickPanel<Account>(
+              options: widget.options,
+              selected: (a) =>
+                  a.walletId == now?.walletId && a.pocket == now?.pocket,
+              onPick: (a) {
+                setState(() => _open = false);
+                widget.onSelected(a);
+              },
+            ),
         ],
       ),
     );

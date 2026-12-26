@@ -433,16 +433,21 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
                       result: a.id,
                       value: quantityLabel(l10n, a),
                       leading: null,
+                      group: selling && !isFrom
+                          ? l10n.wealthRowInvestments
+                          : null,
                     ),
                 if (!isFrom)
-                  for (final a in accounts)
-                    (
-                      id: '${SemanticsIds.swapToItem}.${_idOf(a)}',
-                      label: a.label,
-                      result: _idOf(a),
-                      value: money(a.balanceMinor, a.currency),
-                      leading: accountSwatch(view, a),
-                    ),
+                  for (final o in accountOptions(l10n, view))
+                    if (accounts.any((a) => _idOf(a) == _idOf(o.result)))
+                      (
+                        id: '${SemanticsIds.swapToItem}.${_idOf(o.result)}',
+                        label: o.label,
+                        result: _idOf(o.result),
+                        value: o.value,
+                        leading: o.leading,
+                        group: o.group,
+                      ),
               ],
               selected: (id) =>
                   id ==

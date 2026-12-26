@@ -14,6 +14,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
+import '../../record/presentation/entry_parts.dart' show WalletField;
 import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/amount_field.dart';
@@ -317,32 +318,27 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
               ),
             ),
             if (!editing && accounts.isNotEmpty) ...[
-              SelectField<String>(
+              WalletField(
                 id: SemanticsIds.billFormWalletButton,
                 label: l10n.billsWallet,
-                selected: account == null ? null : _keyOf(account),
-                onSelected: (key) => setState(() {
-                  _account = key;
+                view: view,
+                selected: account,
+                options: accountOptions(
+                  l10n,
+                  view,
+                  idOf: (a) =>
+                      '${SemanticsIds.billFormWalletItem}.${_keyOf(a)}',
+                ),
+                onSelected: (a) => setState(() {
+                  _account = _keyOf(a);
                   _amount.text = retyped(
                     _amount.text,
                     currency,
-                    accounts.firstWhere((a) => _keyOf(a) == key).currency,
+                    a.currency,
                     l10n.localeName,
                   );
                   _budget = null;
                 }),
-                options: [
-                  for (final a in accounts)
-                    (
-                      value: _keyOf(a),
-                      id: '${SemanticsIds.billFormWalletItem}.${_keyOf(a)}',
-                      label: a.label,
-                      leading: SizedBox(
-                        width: 32,
-                        child: accountSwatch(view, a),
-                      ),
-                    ),
-                ],
               ),
             ],
             SelectField<BillCycle>(

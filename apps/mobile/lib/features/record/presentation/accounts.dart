@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/wallet_card.dart';
+import '../../wealth/domain/money_kind.dart';
+import '../../wealth/presentation/kind_menu.dart' show kindLabel;
 
 /// Where money can be posted: a Pocket, or a Wallet without Pockets.
 typedef Account = ({
@@ -72,31 +73,46 @@ List<BudgetView> budgetsOn(MoneyView view, Account account) => [
           ),
 ];
 
-/// One row of a picker.
+/// One choice of a [PickPanel].
 typedef PickOption<T> = ({
   String id,
   String label,
+
+  /// Under the label beside a [leading], else at the end of the row.
   String? value,
   Widget? leading,
+
+  /// Choices of one group stand together; null has none.
+  String? group,
   T result,
 });
 
+/// Where money can be posted, by kind of Wallet as on the Wallet tab
+/// (ADR-0059). [idOf] names a choice.
 List<PickOption<Account>> accountOptions(
   AppLocalizations l10n,
   MoneyView view, {
   bool budgetedOnly = false,
+  String Function(Account)? idOf,
 }) => [
-  for (final a in accountsOf(view))
-    if (!budgetedOnly || a.budgeted)
-      (
-        id:
-            '${SemanticsIds.addAccountOption}.${a.walletId}'
-            '${a.pocket == null ? '' : '.${a.pocket}'}',
-        label: a.label,
-        value: formatMoney(a.balanceMinor, a.currency, l10n.localeName),
-        leading: accountSwatch(view, a),
-        result: a,
-      ),
+  for (final kind in MoneyKind.values.where((k) => k.isWallet))
+    for (final a in accountsOf(view))
+      if ((!budgetedOnly || a.budgeted) &&
+          kind ==
+              kindOfWallet(view.wallets.firstWhere((w) => w.id == a.walletId)))
+        (
+          id:
+              idOf?.call(a) ??
+              '${SemanticsIds.addAccountOption}.${a.walletId}'
+                  '${a.pocket == null ? '' : '.${a.pocket}'}',
+          label: a.label,
+          value:
+              '${l10n.transferBalance} '
+              '${formatMoney(a.balanceMinor, a.currency, l10n.localeName)}',
+          leading: accountSwatch(view, a),
+          group: kindLabel(l10n, kind),
+          result: a,
+        ),
 ];
 
 /// The card of the Wallet [a] sits in, in small.
@@ -123,6 +139,7 @@ List<PickOption<({String? budget})>> budgetOptions(
       label: l10n.freeFunds,
       value: money(account.freeFundsMinor),
       leading: null,
+      group: null,
       result: (budget: null),
     ),
     for (final b in budgets ?? account.budgets)
@@ -131,74 +148,8 @@ List<PickOption<({String? budget})>> budgetOptions(
         label: b.name,
         value: money(b.remainingMinor),
         leading: null,
+        group: null,
         result: (budget: b.key),
       ),
   ];
 }
-
-/// Resolves to the picked account, or null.
-Future<Account?> pickAccount(
-  BuildContext context,
-  MoneyView view,
-  String title, {
-  bool budgetedOnly = false,
-}) => _sheet(
-  context,
-  title,
-  accountOptions(
-    AppLocalizations.of(context),
-    view,
-    budgetedOnly: budgetedOnly,
-  ),
-);
-
-/// Resolves to (budget key, or null for Dana Bebas), or null when dismissed.
-Future<({String? budget})?> pickBudget(BuildContext context, Account account) {
-  final l10n = AppLocalizations.of(context);
-  return _sheet(
-    context,
-    l10n.addPickBudget(account.label),
-    budgetOptions(l10n, account),
-  );
-}
-
-Future<T?> _sheet<T>(
-  BuildContext context,
-  String title,
-  List<PickOption<T>> options,
-) => showModalBottomSheet<T>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-  builder: (context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-        ),
-        RowCard(
-          children: [
-            for (final o in options)
-              NavRow(
-                id: o.id,
-                label: o.label,
-                value: o.value,
-                onTap: () => Navigator.pop(context, o.result),
-              ),
-          ],
-        ),
-      ],
-    ),
-  ),
-);

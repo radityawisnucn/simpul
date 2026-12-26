@@ -479,6 +479,40 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
               ),
           ],
         ),
+        // Under what opened it; the keypad below makes room (ADR-0059).
+        PadSwitcher(
+          child: switch (_open) {
+            _Open.account => Padding(
+              key: const ValueKey(_Open.account),
+              padding: const EdgeInsets.only(top: 12),
+              child: PickPanel(
+                options: accountOptions(l10n, view),
+                selected: (a) =>
+                    a.walletId == account.walletId &&
+                    a.pocket == account.pocket,
+                onPick: (a) => picked((
+                  walletId: a.walletId,
+                  pocket: a.pocket,
+                  budget: null,
+                )),
+              ),
+            ),
+            _Open.budget => Padding(
+              key: const ValueKey(_Open.budget),
+              padding: const EdgeInsets.only(top: 12),
+              child: PickPanel(
+                options: budgetOptions(l10n, account, budgets: budgets),
+                selected: (b) => b.budget == budget?.key,
+                onPick: (b) => picked((
+                  walletId: account.walletId,
+                  pocket: account.pocket,
+                  budget: b.budget,
+                )),
+              ),
+            ),
+            null => const SizedBox(width: double.infinity),
+          },
+        ),
         if (options.isNotEmpty) ...[
           const SizedBox(height: 12),
           AnimatedSize(
@@ -525,36 +559,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         const SizedBox(height: 12),
         const TourHint(),
         PadSwitcher(
-          child: switch (_open) {
-            _Open.account => PickPanel(
-              key: const ValueKey(_Open.account),
-              title: l10n.navWallet,
-              options: accountOptions(l10n, view),
-              selected: (a) =>
-                  a.walletId == account.walletId && a.pocket == account.pocket,
-              onPick: (a) => picked((
-                walletId: a.walletId,
-                pocket: a.pocket,
-                budget: null,
-              )),
-              onClose: () => setState(() => _open = null),
-            ),
-            _Open.budget => PickPanel(
-              key: const ValueKey(_Open.budget),
-              title: l10n.addPickBudget(account.label),
-              options: budgetOptions(l10n, account, budgets: budgets),
-              selected: (b) => b.budget == budget?.key,
-              onPick: (b) => picked((
-                walletId: account.walletId,
-                pocket: account.pocket,
-                budget: b.budget,
-              )),
-              onClose: () => setState(() => _open = null),
-            ),
-            null => Keypad(
-              onKey: (k) => setState(() => _keys = pressKey(_keys, k)),
-            ),
-          },
+          child: _open != null
+              ? const SizedBox(width: double.infinity)
+              : Keypad(
+                  onKey: (k) => setState(() => _keys = pressKey(_keys, k)),
+                ),
         ),
       ],
     );
