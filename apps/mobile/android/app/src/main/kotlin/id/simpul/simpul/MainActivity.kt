@@ -3,14 +3,24 @@ package id.simpul.simpul
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.SoundPool
 import android.speech.RecognizerIntent
 import android.view.WindowManager
+import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.IOException
 
 class MainActivity : FlutterActivity() {
     private var speechResult: MethodChannel.Result? = null
+
+    // Loaded sounds by asset, and the rate each waits to be played at while it loads.
+    private val sounds = mutableMapOf<String, Int>()
+    private val waiting = mutableMapOf<Int, Float>()
+    private val ready = mutableSetOf<Int>()
+    private var soundPool: SoundPool? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -38,6 +48,54 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Short sounds of the app's own (ADR-0058).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "id.simpul.simpul/sound")
+            .setMethodCallHandler { call, result ->
+                val asset = call.argument<String>("asset")
+                when (call.method) {
+                    "prepare" -> asset?.let(::sound)
+                    "play" -> asset?.let(::sound)?.let { play(it, call.argument<Double>("rate")?.toFloat() ?: 1f) }
+                    else -> return@setMethodCallHandler result.notImplemented()
+                }
+                result.success(null)
+            }
+    }
+
+    // As a system sound, so a phone on silent or vibrate stays silent.
+    private fun pool() = soundPool ?: SoundPool.Builder()
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build(),
+        )
+        .build()
+        .also {
+            it.setOnLoadCompleteListener { pool, id, status ->
+                val rate = waiting.remove(id)
+                if (status == 0) {
+                    ready += id
+                    if (rate != null) pool.play(id, 1f, 1f, 1, 0, rate)
+                }
+            }
+            soundPool = it
+        }
+
+    private fun sound(asset: String): Int? = sounds[asset] ?: try {
+        val key = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(asset)
+        assets.openFd(key).use { pool().load(it, 1) }.also { sounds[asset] = it }
+    } catch (e: IOException) {
+        null
+    }
+
+    private fun play(id: Int, rate: Float) {
+        if (id in ready) pool().play(id, 1f, 1f, 1, 0, rate) else waiting[id] = rate
+    }
+
+    override fun onDestroy() {
+        soundPool?.release()
+        soundPool = null
+        super.onDestroy()
     }
 
     private fun speechIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
