@@ -18,7 +18,7 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 
 ## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
 
-Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0046, D-96 s.d. D-120. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
+Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0047, D-96 s.d. D-121. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
 
 Review baris demi baris yang menunggu owner:
 
@@ -38,6 +38,7 @@ Review baris demi baris yang menunggu owner:
 - ADR-0042: Home memakai kartu kotak yang bisa dipilih (`features/home/presentation/home_tiles.dart`), kartu Wallet saling mengunci, filter ringkas, kartu member di Wallet, dan chart per akun (`accountId` di `/reports/categories` dan `/reports/cashflow`).
 - ADR-0043: halaman Tagihan satu bulan (`features/bills/presentation/{bills_screen,bill_thread,bill_calendar}.dart`; hitungan di `billsOfMonth`), kartu Tagihan di Home langsung membukanya, menu + bisa menambah tagihan, dan kategori di chart membuka transaksinya.
 - ADR-0046: halaman Tagihan kini kalender dengan tanda per tagihan dan "+2" (`bill_calendar.dart`, `bill_mark.dart`, `bill_sheets.dart`), sakelar bulan atau tahun, daftar atau kartu; detail, form, dan `/report` jadi sheet. Avatar di Home menurunkan menu Space (`space_menu.dart`), grup Wallet satu warna, dan satu ungu per tema (token diekspor ulang dari FigCraft). S121 dan S130 s.d. S132 di FigCraft masih tampilan sebelum ADR ini.
+- ADR-0047: sembunyikan nominal (`lib/app/hide_money.dart`, mata di samping total Home dan baris di Pengaturan). Nominal yang dimiliki dicetak lewat `formatMoney`, yang sedang diketik lewat `exactMoney`.
 - Selisih spec dan kode: draft offline (FR-TXN-13) belum ada di aplikasi.
 - FigCraft: halaman "15 Yang berubah (26 Des)" di `simpul-perbandingan.figcraft` (gitignored) menaruh layar lama di samping S118 s.d. S132, layar aplikasi per 26 Desember (hanya mode terang). Layar lama di halaman 1 tidak diubah.
 - ADR-0044: satu tombol Tambah di Wallet, kartu member lewat menu judul (`features/cards/presentation/member_cards.dart`; tumpukan biasa, bisa dikelompokkan per kategori: ADR-0045, migrasi 00017 menunggu review), satu baris filter dan pencarian di Activity, chart pemasukan dan transfer, detail transaksi satu halaman penuh. ADR-0043 poin 3 s.d. 6 (halaman Tagihan) dan pembaruan FigCraft belum dikerjakan.
