@@ -321,8 +321,10 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 12,
                   children: [
+                    // Keys, or one figure would take the other's identifier.
                     if (_ahead == 0)
                       Expanded(
+                        key: const ValueKey('paid'),
                         child: _Foot(
                           label: l10n.billsPaid,
                           value: money(paid),
@@ -330,6 +332,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                         ),
                       ),
                     Expanded(
+                      key: const ValueKey('monthly'),
                       child: _Foot(
                         label: l10n.billsMonthly,
                         value: money(state.monthlyTotalMinor),
