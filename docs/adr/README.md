@@ -56,3 +56,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0049](0049-phone-scale-clean-home-activity-by-period.md) | A phone's type scale, a clean Home, Activity by period | D-124 |
 | [0050](0050-one-transaction-sheet-quiet-currency-switch-calmer-bill-form.md) | One sheet for a transaction, a quiet currency switch, a calmer bill form | D-125 |
 | [0051](0051-a-day-or-days-filter-the-bills.md) | Days picked on the calendar filter the bills; paid is said in words | D-126 |
+| [0052](0052-an-icon-for-every-bill.md) | An icon for every bill, brand marks included | D-127 |

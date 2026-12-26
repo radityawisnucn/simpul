@@ -264,7 +264,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. When the amount differs from the item's, a switch (off) also makes it the item's amount from the next due date on (D-122). | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
-| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a tap on a day or a drag over days shows only what falls on them, and only a row or card opens the detail; a paid bill says when it was paid; detail and form are sheets; found from Home, the + menu, Overview and More; the form offers every Budget and can add one (ADR-0043, ADR-0046, ADR-0050, ADR-0051). | S | A P |
+| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a tap on a day or a drag over days shows only what falls on them, and only a row or card opens the detail; a paid bill says when it was paid; each bill has the mark of its service, an icon for the thing, or its letter (ADR-0052); detail and form are sheets; found from Home, the + menu, Overview and More; the form offers every Budget and can add one (ADR-0043, ADR-0046, ADR-0050, ADR-0051). | S | A P |
 
 **CRD (member cards)**
 
@@ -2504,7 +2504,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 - **iOS-first:** follow Apple Human Interface Guidelines even on Android: large-title navigation bars, grouped inset lists, bottom sheets for entry, swipe-back, haptics on success and error (Android equivalents). Font: Plus Jakarta Sans bundled with the app (Flutter web cannot use San Francisco on iPhone PWAs, so a bundled font keeps Android and iOS identical); decided in TKT-00 step 1, see `docs/design/SPEC.md`.
 - **Calm money UI:** one primary number per card, generous spacing, color only to reinforce meaning (green inflow, red overspent, amber warnings), never as the only signal.
 - **Amethyst is a fill, not a text colour** (ADR-0028): links, text buttons and figures use the normal text colour. Before Home, from Welcome to the last setup step, the main button is a dark pill (ADR-0032).
-- **Not a bank:** no official bank logos; institutions shown as colored monograms with initials; a visible notice on Welcome and Settings.
+- **Not a bank:** no official bank logos; institutions shown as colored monograms with initials (a bill may carry the mark of the service it is for, ADR-0052); a visible notice on Welcome and Settings.
 - **Phone frame on wide screens:** above 430 px width the app renders centered as a 430 px column (ADR-0049) on a neutral background.
 - **Choices open in place** (ADR-0050): a list, a calendar or a question appears in the page or sheet it belongs to, not in a dialog. A sheet never gets shorter while it is open, and its main button stays on the screen.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
@@ -2850,7 +2850,7 @@ wealth, bills, member cards. Go API + Flutter (Android APK, PWA). Spec: docs/spe
 - Every interactive widget has Semantics(identifier: SemanticsIds.x) using screen.element.kind.
 - No hard-coded UI strings; add keys to app_id.arb and app_en.arb.
 - UI terms equal code terms: account = Wallet (a child account = Pocket), envelope = Budget, Free Funds = Dana Bebas (ADR-0020).
-- Bank card art only as listed in `SOURCES.md` (ADR-0021); no other bank logos.
+- Bank card art only as listed in `SOURCES.md` (ADR-0021); no other bank logos. Marks of services on bills only as listed in `brand_marks.dart` (ADR-0052).
 
 ## Workflow
 - Branch tkt-XX-name, Conventional Commits, PR template with TKT/FR/TC ids.
@@ -2984,6 +2984,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-124 | Owner, 2026-12-26, partly from a UI/UX reviewer: text, tab bar and the IDR/USD switch smaller; the eye beside the total on Home and Wallet; no Dana Bebas line and no Allocate on Home; no three cards on Activity but a filter by period; sheets that do not jump. Implementer: the scale, the 430 px column, a Dana Bebas tile on Overview, spending and income as one switch. | owner, implementer | ADR-0049 |
 | D-125 | Owner, 2026-12-26: no dialogs, a transaction read and changed in one sheet with one button that locks it, voiding within reach of a thumb; the IDR/USD switch in the top row of Home, without ink, moving nothing; the rate only on a tap on the total in USD; Home tiles picked by icon and switch; a bill form without walls of pills, with every Budget and a calendar in the page. Implementer: Overview on the net worth card, a tick that saves and locks, a total of 36, a dashed "+ Budget". | owner, implementer | ADR-0050 |
 | D-126 | Owner, 2026-12-26: a tap on a day of the bills calendar shows only what falls on it, a drag over days shows a span, and only a tap on a row or card opens the detail; a bill nobody marked must not carry a tick. Implementer: the same day or a cross shows all again, holding first allows a drag across weeks, a second day ends the span for a screen reader, "Paid <date>" in words. | owner, implementer | ADR-0051 |
+| D-127 | Owner, 2026-12-26: a bill shows its own icon, Netflix as Netflix and Spotify as Spotify. Implementer: guessed from whole words of the name; 22 marks from Simple Icons 16.41.0 (CC0) as path data in the app, an icon for ordinary bills, the letter last; no mark for a bank or e-wallet. | owner, implementer | ADR-0052 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
