@@ -45,4 +45,5 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0038](0038-the-demo-is-a-lived-in-account.md) | The demo is a lived-in account | D-110 |
 | [0039](0039-wallet-and-home-as-joined-cards.md) | Joined cards, details as sheets, asset swaps | D-111 |
 | [0040](0040-selling-an-asset-into-a-wallet.md) | Selling an asset into a Wallet | D-112 |
-| [0041](0041-goal-parts-tickets-and-quick-add.md) | A goal in parts, tickets, quick add by voice | D-113 |
+| [0041](0041-goal-parts-tickets-and-quick-add.md) | A goal in parts, tickets, quick add by voice | D-113, D-114 |
+| [0042](0042-home-tiles-interlocking-wallet-and-a-chart-per-account.md) | Home tiles, interlocking Wallet, a chart per account | D-115 |

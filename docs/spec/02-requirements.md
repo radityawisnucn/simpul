@@ -127,6 +127,8 @@
 | FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). | S | B A P |
 | FR-RPT-07 | Overview page: one screen of tiles from the existing reports, each opening its page (ADR-0032). | S | A P |
 | FR-RPT-08 | Home's spending and income follow a span of days picked from shortcuts or a calendar, at most a year, and the currency picked on the toggle (ADR-0039). | S | A P |
+| FR-RPT-09 | Categories and cashflow for one account with its Pockets; Activity draws the chart of the account picked (ADR-0042). | S | B A P |
+| FR-RPT-10 | Home tiles: up to four, picked by the user and kept on the device; the transactions below follow the period picked (ADR-0042). | S | A P |
 
 **FX (exchange rates)**
 
@@ -171,6 +173,7 @@
 | FR-CRD-04 | Card detail shows a large code; Android raises screen brightness to maximum and restores it on leave; PWA shows a hint to raise brightness. | S | A P |
 | FR-CRD-05 | Favorite flag and manual sort; favorites first. | S | B A P |
 | FR-CRD-06 | Card number encrypted at rest (AES-256-GCM, key from environment); last 4 stored for lists; plaintext returned only to the owner. | M | B |
+| FR-CRD-07 | Member cards are a group on Wallet and open as a sheet (ADR-0042). | S | A P |
 
 **SEC (app security)**
 
