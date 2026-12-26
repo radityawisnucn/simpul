@@ -22,7 +22,7 @@ class LocaleController extends AsyncNotifier<Locale?> {
     String? code;
     try {
       code = await ref.read(localeStorageProvider).read(key: _key);
-    } on Exception {
+    } on Object {
       // Unreadable storage: follow the device instead of failing the app.
     }
     // An old or corrupt value falls back to the device language.
@@ -39,8 +39,9 @@ class LocaleController extends AsyncNotifier<Locale?> {
       } else {
         await storage.write(key: _key, value: locale.languageCode);
       }
-    } on Exception {
-      // Storage can fail (keystore, web); the choice still holds for this session.
+    } on Object {
+      // Storage can fail, on plain http:// with an Error; the choice still holds
+      // for this session.
     }
     state = AsyncData(locale);
   }

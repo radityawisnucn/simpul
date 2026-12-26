@@ -26,7 +26,7 @@ class GoalsViewController extends AsyncNotifier<GoalsView> {
     String? name;
     try {
       name = await ref.read(localeStorageProvider).read(key: _key);
-    } on Exception {
+    } on Object {
       // Unreadable storage: the first view.
     }
     return GoalsView.values.asNameMap()[name] ?? GoalsView.stack;
@@ -36,7 +36,7 @@ class GoalsViewController extends AsyncNotifier<GoalsView> {
     state = AsyncData(view);
     try {
       await ref.read(localeStorageProvider).write(key: _key, value: view.name);
-    } on Exception {
+    } on Object {
       // The pick still holds for this session.
     }
   }
