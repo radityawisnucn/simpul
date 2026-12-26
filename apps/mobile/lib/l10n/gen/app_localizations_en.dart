@@ -2587,7 +2587,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activitySearchOpen => 'Search transactions';
 
   @override
-  String get activitySearchHint => 'Search in notes';
+  String get activitySearchHint => 'Note, Wallet, Budget, category';
 
   @override
   String activityEarnedIn(String month) {

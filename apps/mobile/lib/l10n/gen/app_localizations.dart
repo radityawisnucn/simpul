@@ -4469,7 +4469,7 @@ abstract class AppLocalizations {
   /// No description provided for @activitySearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search in notes'**
+  /// **'Note, Wallet, Budget, category'**
   String get activitySearchHint;
 
   /// No description provided for @activityEarnedIn.

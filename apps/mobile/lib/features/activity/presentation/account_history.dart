@@ -11,8 +11,15 @@ typedef HistoryState = ({
 });
 
 /// Which journals: of one Wallet with its Pockets, of one server type, with
-/// [search] in the note. Null and '' leave a filter out.
-typedef HistoryQuery = ({String? account, String? type, String search});
+/// [search] in the note or the place, or under one of the categories [named]:
+/// codes with commas between them, since a list is no key. Null and '' leave a
+/// filter out.
+typedef HistoryQuery = ({
+  String? account,
+  String? type,
+  String search,
+  String named,
+});
 
 /// The journals a query finds, newest first, a page at a time.
 class AccountHistory extends AsyncNotifier<HistoryState> {
@@ -54,6 +61,7 @@ Future<HistoryPage> _ask(
   cursor: cursor,
   type: q.type,
   search: q.search.isEmpty ? null : q.search,
+  searchCategories: q.named.isEmpty ? null : q.named.split(','),
 );
 
 /// Every journal of a month, page after page.
@@ -130,6 +138,7 @@ class ActivityMore extends Notifier<HistoryState> {
       account: null,
       type: null,
       search: '',
+      named: '',
     ), state);
     if (base != _base) return;
     state = next;

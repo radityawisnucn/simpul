@@ -197,7 +197,12 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
     final history = serverMode
         ? ref
               .watch(
-                accountHistoryProvider((account: w.id, type: null, search: '')),
+                accountHistoryProvider((
+                  account: w.id,
+                  type: null,
+                  search: '',
+                  named: '',
+                )),
               )
               .value
               ?.items

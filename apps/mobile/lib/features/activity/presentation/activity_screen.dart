@@ -14,6 +14,7 @@ import '../../home/presentation/active_card.dart' show WalletRow;
 import '../../money/data/money_mapper.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
+import '../../record/presentation/categories.dart';
 import 'account_history.dart';
 import 'day_groups.dart';
 import 'session_transactions.dart';
@@ -63,6 +64,24 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     });
   }
 
+  /// The categories whose name holds [text]: the server knows only codes
+  /// (ADR-0048).
+  List<String> _codesNamed(String text, AppLocalizations l10n) {
+    final user = ref.watch(serverUserProvider);
+    if (user == null) return const [];
+    // Read as the field opens, so the first search already has them.
+    final all = ref.watch(categoriesProvider(user)).value ?? const [];
+    if (text.isEmpty) return const [];
+    return [
+      for (final c in all)
+        if (categoryName(
+          l10n,
+          c.code,
+        ).toLowerCase().contains(text.toLowerCase()))
+          c.code,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -79,6 +98,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         _ => null,
       },
       search: _search,
+      named: _searching ? _codesNamed(_search, l10n).join(',') : '',
     );
     // Without a filter the newest page is already here.
     final asks =

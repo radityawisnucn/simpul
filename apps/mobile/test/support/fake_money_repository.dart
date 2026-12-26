@@ -313,6 +313,9 @@ class FakeMoneyRepository implements MoneyRepository {
   final spanAsked = <(DateTime, DateTime)>[];
   Object? spanError;
 
+  /// The category codes sent with a search.
+  final searchCategoriesAsked = <String>[];
+
   /// The account and categories asked for with `spentOn`.
   final spentOnAsked = <(String?, String)>[];
 
@@ -327,9 +330,13 @@ class FakeMoneyRepository implements MoneyRepository {
     List<String>? earnedOn,
     String? type,
     String? search,
+    List<String>? searchCategories,
   }) async {
     historyAsked.add((accountId, cursor));
     filtersAsked.add((type, search));
+    if (searchCategories != null) {
+      searchCategoriesAsked.add(searchCategories.join(','));
+    }
     if (earnedOn != null) earnedOnAsked.add(earnedOn.join(','));
     if (spentOn != null) spentOnAsked.add((accountId, spentOn.join(',')));
     if (from != null && to != null) {

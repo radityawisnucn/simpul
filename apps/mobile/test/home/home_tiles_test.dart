@@ -252,6 +252,33 @@ void main() {
     expect(find.byType(SpendingChart), findsOneWidget);
   });
 
+  testWidgets('a search sends the categories whose name it is part of', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(
+      tester,
+      catalog: const [
+        (id: 'c1', code: 'transport', income: false),
+        (id: 'c2', code: 'food_drinks', income: false),
+        (id: 'c3', code: 'salary', income: true),
+      ],
+    );
+    await tapId(tester, SemanticsIds.navActivityTab);
+    await tapId(tester, SemanticsIds.activityChartButton);
+    Future<void> search(String text) async {
+      await enter(tester, SemanticsIds.activitySearchInput, text);
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    }
+
+    // "Makan & minum" and nothing else.
+    await search('MINUM');
+    expect(money.searchCategoriesAsked, ['food_drinks']);
+    // No category is called that: only the text goes.
+    await search('jago');
+    expect(money.searchCategoriesAsked, ['food_drinks']);
+    expect(money.filtersAsked.last, (null, 'jago'));
+  });
+
   testWidgets('large text on a small phone does not overflow', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;

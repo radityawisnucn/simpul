@@ -2520,7 +2520,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get activitySearchOpen => 'Cari transaksi';
 
   @override
-  String get activitySearchHint => 'Cari di catatan';
+  String get activitySearchHint => 'Catatan, Wallet, Budget, kategori';
 
   @override
   String activityEarnedIn(String month) {

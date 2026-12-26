@@ -764,7 +764,7 @@
   "activityNoMatch": "Tidak ada yang cocok dengan filter ini.",
   "activityWalletPick": "Pilih wallet",
   "activitySearchOpen": "Cari transaksi",
-  "activitySearchHint": "Cari di catatan",
+  "activitySearchHint": "Catatan, Wallet, Budget, kategori",
   "activityEarnedIn": "Pemasukan {month}",
   "@activityEarnedIn": {"placeholders": {"month": {"type": "String"}}},
   "activityMovedIn": "Transfer {month}, ke mana",

@@ -164,7 +164,8 @@ abstract interface class MoneyRepository {
   /// The history of a Wallet (with its Pockets) or Pocket, from [cursor];
   /// a null [accountId] is every Wallet, without balances. [spentOn] keeps
   /// the spending under those category codes, 'none' for without one (BR-49),
-  /// [earnedOn] the income. [search] is text in the note.
+  /// [earnedOn] the income. [search] is text in the note or the
+  /// place, or a journal under one of [searchCategories].
   Future<HistoryPage> accountHistory(
     String? accountId, {
     String? cursor,
@@ -175,6 +176,7 @@ abstract interface class MoneyRepository {
     List<String>? earnedOn,
     String? type,
     String? search,
+    List<String>? searchCategories,
   });
 
   /// Moves Free Funds of [accountId] into the Budgets of [lines] (BR-04).
@@ -642,6 +644,7 @@ class ApiMoneyRepository implements MoneyRepository {
     List<String>? earnedOn,
     String? type,
     String? search,
+    List<String>? searchCategories,
   }) async {
     final page = (await _api.getJournalsApi().listJournals(
       accountId: accountId,
@@ -653,6 +656,7 @@ class ApiMoneyRepository implements MoneyRepository {
       earnedOn: earnedOn?.join(','),
       type: type,
       q: search,
+      qCategories: searchCategories?.join(','),
     )).data!;
     return (items: page.items.toList(), nextCursor: page.nextCursor);
   }

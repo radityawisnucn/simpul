@@ -830,7 +830,7 @@
   "activityNoMatch": "Nothing matches this filter.",
   "activityWalletPick": "Pick a wallet",
   "activitySearchOpen": "Search transactions",
-  "activitySearchHint": "Search in notes",
+  "activitySearchHint": "Note, Wallet, Budget, category",
   "activityEarnedIn": "Income in {month}",
   "@activityEarnedIn": {"placeholders": {"month": {"type": "String"}}},
   "activityMovedIn": "Transfers in {month}, by destination",
