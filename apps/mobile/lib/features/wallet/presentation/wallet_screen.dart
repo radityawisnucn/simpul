@@ -475,6 +475,7 @@ class _GroupsState extends ConsumerState<_Groups> {
               title: w.institutionName,
               name: w.name,
               balance: formatMoney(w.balanceMinor, w.currency, locale),
+              detail: null,
               design: w.design,
               color: w.color,
               onTap: () => context.push('/wallet/${w.id}'),
@@ -565,6 +566,7 @@ class _GroupsState extends ConsumerState<_Groups> {
               title: a.symbol ?? a.name,
               name: a.name,
               balance: values[a.id] == null ? '' : money(values[a.id]!),
+              detail: null,
               design: null,
               color: null,
               onTap: () =>

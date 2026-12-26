@@ -124,7 +124,8 @@ void main() {
       reason: 'paused is not late',
     );
     await _tap(tester, _row('gym'));
-    expect(find.text('Tandai dibayar'), findsNothing);
+    expect(byId(SemanticsIds.billsResumeAction), findsOneWidget);
+    expect(byId(SemanticsIds.billsPayAction), findsNothing);
   });
 
   testWidgets('mark paid settles through the repository once', (tester) async {
@@ -132,6 +133,7 @@ void main() {
     await _open(tester, repo);
 
     await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     final call = repo.calls.single;
@@ -149,6 +151,7 @@ void main() {
     repo.settleError = problemError(409, 'RECURRING_PAUSED');
 
     await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(
@@ -180,6 +183,7 @@ void main() {
 
     expect(find.text('US\$3,50'), findsOneWidget);
     await _tap(tester, _row('netflix'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(repo.calls.single.amountMinor, 350);
@@ -191,27 +195,18 @@ void main() {
     repo.settleError = Exception('timeout');
 
     await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
     repo.settleError = null;
     // The message lies over the row until it goes.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(repo.calls, hasLength(2));
     expect(repo.calls[1].key, repo.calls[0].key);
     expect(repo.calls[1].at, repo.calls[0].at);
-  });
-
-  testWidgets('a day with only income shows no sum of zero', (tester) async {
-    final repo = FakeBillsRepository(
-      bills: [_bill('gaji', 0, kind: BillKind.income)],
-    );
-    await _open(tester, repo);
-    await _tap(tester, '${SemanticsIds.billsDayItem}.2026-12-08');
-
-    expect(byId(SemanticsIds.billsDayText), findsOneWidget);
-    expect(textIn(SemanticsIds.billsDayText, 'Rp 0'), findsNothing);
   });
 }

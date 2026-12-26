@@ -165,13 +165,24 @@ typedef BillMonth = ({
   List<MonthBill> paused,
 });
 
-/// The bills of [month], soonest first. The month of [today] also takes what
-/// is overdue, what comes after it and what is paused; another month has only
-/// what falls due in it.
-BillMonth billsOfMonth(List<Bill> bills, DateTime month, DateTime today) {
-  final first = DateTime(month.year, month.month);
-  final end = DateTime(month.year, month.month + 1);
-  final current = first == DateTime(today.year, today.month);
+BillMonth billsOfMonth(List<Bill> bills, DateTime month, DateTime today) =>
+    billsIn(
+      bills,
+      DateTime(month.year, month.month),
+      DateTime(month.year, month.month + 1),
+      today,
+    );
+
+/// The bills from [first] up to [end], soonest first. The time [today] is in
+/// also takes what is overdue, what comes after it and what is paused; another
+/// has only what falls due in it.
+BillMonth billsIn(
+  List<Bill> bills,
+  DateTime first,
+  DateTime end,
+  DateTime today,
+) {
+  final current = !today.isBefore(first) && today.isBefore(end);
   final BillMonth out = (toPay: [], later: [], income: [], paused: []);
   for (final b in bills) {
     if (!b.active) {

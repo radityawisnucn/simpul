@@ -245,6 +245,7 @@ abstract final class SemanticsIds {
   static const overviewCategoryTile = 'overview.category.button';
   static const overviewFlowTile = 'overview.flow.button';
   static const overviewGoalsTile = 'overview.goals.button';
+  static const overviewCategoryCloseButton = 'overview.categoryClose.button';
   static const overviewBillsTile = 'overview.bills.button';
   static const overviewNetTile = 'overview.netWorth.button';
   static const overviewStreakTile = 'overview.streak.button';
@@ -447,7 +448,6 @@ abstract final class SemanticsIds {
   static const spaceErrorText = 'spaces.error.text';
   static const spaceRetryButton = 'spaces.retry.button';
   static const spaceMoreButton = 'spaces.more.button';
-  static const spaceCloseButton = 'spaces.close.button';
   static const homeSpaceText = 'home.space.text';
   static const activityFilterButton = 'activity.filter.button';
   static const activityChartButton = 'activity.chart.button';
@@ -476,7 +476,15 @@ abstract final class SemanticsIds {
   // Items end in .<yyyy-mm-dd>.
   static const billsDayItem = 'bills.day.item';
   static const billsDayText = 'bills.day.text';
-  static const billsDayCloseButton = 'bills.dayClose.button';
+  // Ends in .<bill id>.
+  static const billsDayBillItem = 'bills.dayBill.item';
+  // Ends in .month or .year.
+  static const billsPeriodItem = 'bills.period.item';
+  // Ends in .<yyyy-mm>.
+  static const billsMonthItem = 'bills.month.item';
+  static const billsViewButton = 'bills.view.button';
+  static const billsDetailCloseButton = 'bills.detailClose.button';
+  static const billsPayAction = 'bills.pay.item';
   // Ends in .<bill id>.
   static const billsPaidItem = 'bills.paid.item';
   static const billsAddButton = 'bills.add.button';
@@ -486,8 +494,6 @@ abstract final class SemanticsIds {
   static const billsLoadErrorText = 'bills.loadError.text';
   static const billsRetryButton = 'bills.retry.button';
   static const billsMonthlyText = 'bills.monthly.text';
-  // Ends in .<bill id>.
-  static const billsMoreButton = 'bills.more.button';
   static const billsEditAction = 'bills.edit.item';
   static const billsPauseAction = 'bills.pause.item';
   static const billsResumeAction = 'bills.resume.item';

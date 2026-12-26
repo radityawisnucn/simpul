@@ -23,9 +23,9 @@ void main() {
       ],
     );
 
-    expect(state.paidInMonth(DateTime(2026, 12, 8)), 75);
-    expect(state.paidInMonth(DateTime(2027, 1, 2)), 0);
+    expect(state.paidIn(DateTime(2026, 12), DateTime(2027)), 75);
+    expect(state.paidIn(DateTime(2027), DateTime(2028)), 0);
     // The list still shows the one in dollars.
-    expect(state.paymentsIn(DateTime(2026, 12)), hasLength(3));
+    expect(state.paymentsIn(DateTime(2026, 12), DateTime(2027)), hasLength(3));
   });
 }

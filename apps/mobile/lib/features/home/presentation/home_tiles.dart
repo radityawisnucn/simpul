@@ -16,11 +16,12 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../bills/domain/bill.dart';
 import '../../bills/presentation/bills_controller.dart';
-import '../../bills/presentation/bills_screen.dart' show dueLabel;
+import '../../bills/presentation/bill_sheets.dart' show dueLabel;
 import '../../budgets/domain/goal_parts.dart';
 import '../../cards/presentation/cards_controller.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view.dart';
+import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../wallet/presentation/wallet_screen.dart' show memberViewProvider;
 import '../../wealth/domain/asset.dart';
@@ -423,41 +424,48 @@ class _Tile extends StatelessWidget {
   }
 }
 
-/// The list behind a tile, with a way to its page.
-Future<void> _showList(
-  BuildContext context, {
-  required String closeId,
-  required String allId,
-  required String title,
-  required String path,
-  required Widget Function(BuildContext, WidgetRef) list,
-}) {
+/// What each spending Budget still holds, on [card] or on every Wallet, with a
+/// way to all of them.
+Future<void> showBudgetsSheet(BuildContext context, WalletView? card) {
   final router = GoRouter.of(context);
-  return showSimpulSheet<void>(
-    context,
-    (context) => SheetBody(
+  return showSimpulSheet<void>(context, (context) {
+    final l10n = AppLocalizations.of(context);
+    return SheetBody(
       header: SheetHeader(
-        closeId: closeId,
+        closeId: SemanticsIds.homeBudgetsCloseButton,
         onClose: () => Navigator.pop(context),
-        middle: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        middle: Text(
+          l10n.budgetsByCategory,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
       ),
       children: [
-        Consumer(builder: (context, ref, _) => list(context, ref)),
+        Consumer(
+          builder: (context, ref, _) {
+            final money = ref.watch(homeMoneyProvider).format(l10n.localeName);
+            return RowCard(
+              children: [
+                for (final b in budgetsOn(ref.watch(moneyViewProvider), card))
+                  BudgetRow(b, money),
+              ],
+            );
+          },
+        ),
         const SizedBox(height: 8),
         Semantics(
           container: true,
-          identifier: allId,
+          identifier: SemanticsIds.homeAllBudgetsButton,
           child: TextButton(
             onPressed: () {
               Navigator.pop(context);
-              router.push(path);
+              router.push('/budgets');
             },
-            child: Text(AppLocalizations.of(context).seeAll),
+            child: Text(l10n.seeAll),
           ),
         ),
       ],
-    ),
-  );
+    );
+  });
 }
 
 class _BudgetsTile extends ConsumerWidget {
@@ -496,16 +504,7 @@ class _BudgetsTile extends ConsumerWidget {
           : l10n.homeBudgetsUsedOn(l10n.percent(percent), place),
       onTap: rows.isEmpty
           ? () => context.push('/budgets')
-          : () => _showList(
-              context,
-              closeId: SemanticsIds.homeBudgetsCloseButton,
-              allId: SemanticsIds.homeAllBudgetsButton,
-              title: l10n.budgetsByCategory,
-              path: '/budgets',
-              list: (context, ref) => RowCard(
-                children: [for (final b in rows) BudgetRow(b, money)],
-              ),
-            ),
+          : () => showBudgetsSheet(context, card),
     );
   }
 }

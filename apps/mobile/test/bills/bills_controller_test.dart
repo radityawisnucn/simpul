@@ -74,7 +74,7 @@ void main() {
     final state = await container.read(_mine.future);
 
     expect(state.bills.map((b) => b.id), contains('internet'));
-    expect(state.paidInMonth(DateTime.now()), 150000);
+    expect(state.paid.single.amountMinor, 150000);
     expect(repo.lists, 0);
   });
 
@@ -220,7 +220,7 @@ void main() {
 
       final state = container.read(_mine).value!;
       expect(state.bills.single.nextDue, DateTime(2027, 1, 20));
-      expect(state.paidInMonth(_on), 100000);
+      expect(state.paid.single.amountMinor, 100000);
     });
 
     test('a created item is kept', () async {

@@ -41,14 +41,14 @@ class BillsState {
     currency: currency,
   );
 
-  /// What was paid in the calendar month of [day].
-  List<Payment> paymentsIn(DateTime day) => [
+  /// What was paid from [first] up to [end], the last one first.
+  List<Payment> paymentsIn(DateTime first, DateTime end) => [
     for (final p in paid)
-      if (DateUtils.isSameMonth(p.on, day)) p,
-  ];
+      if (!p.on.isBefore(first) && p.on.isBefore(end)) p,
+  ]..sort((a, b) => b.on.compareTo(a.on));
 
   /// The sum of it in the base currency.
-  int paidInMonth(DateTime day) => paymentsIn(day)
+  int paidIn(DateTime first, DateTime end) => paymentsIn(first, end)
       .where((p) => p.bill.currency == currency)
       .fold(0, (sum, p) => sum + p.amountMinor);
 }

@@ -72,8 +72,16 @@ void main() {
     await tapId(tester, SemanticsIds.overviewStreakTile);
     expect(byId(SemanticsIds.streakCountText), findsOneWidget);
     await tapId(tester, SemanticsIds.streakBackButton);
+    // Reports open over the page and leave the user on it.
     await tapId(tester, SemanticsIds.overviewFlowTile);
     expect(byId(SemanticsIds.reportBackButton), findsOneWidget);
+    await tapId(tester, SemanticsIds.reportBackButton);
+    await tapId(tester, SemanticsIds.overviewCategoryTile);
+    expect(byId('${SemanticsIds.activitySliceItem}.0'), findsOneWidget);
+    await tapId(tester, SemanticsIds.overviewCategoryCloseButton);
+    await tapId(tester, SemanticsIds.overviewLeftTile);
+    await tapId(tester, SemanticsIds.homeBudgetsCloseButton);
+    expect(byId(SemanticsIds.overviewLeftTile), findsOneWidget);
   });
 
   testWidgets('a figure that fails to load says so and can be tried again', (

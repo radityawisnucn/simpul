@@ -2,10 +2,10 @@ import 'package:flutter/material.dart' show IconButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
-import 'package:simpul/features/bills/presentation/bill_thread.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
+import 'package:simpul/features/setup/presentation/wallet_card.dart';
 
 import '../record/record_robot.dart';
 import '../support/fake_auth_repository.dart';
@@ -73,23 +73,31 @@ void main() {
   String day(String date) => '${SemanticsIds.billsDayItem}.$date';
   String row(String id) => '${SemanticsIds.billsItem}.$id';
 
-  testWidgets('a day turns the figure and the list, and a second tap back', (
+  testWidgets('a day with one bill opens it, a day without does nothing', (
     tester,
   ) async {
+    await open(tester, [_bill('Listrik', DateTime(2026, 12, 9))]);
+
+    await tapId(tester, day('2026-12-10'));
+    expect(byId(SemanticsIds.billsPayAction), findsNothing);
+    await tapId(tester, day('2026-12-09'));
+    expect(byId(SemanticsIds.billsPayAction), findsOneWidget);
+    expect(find.text('Tiap tanggal 9'), findsWidgets);
+  });
+
+  testWidgets('bills on one day pile up and a tap lists them', (tester) async {
     await open(tester, [
       _bill('Listrik', DateTime(2026, 12, 9)),
-      _bill('Internet', DateTime(2026, 12, 20)),
+      _bill('Internet', DateTime(2026, 12, 9)),
+      _bill('Musik', DateTime(2026, 12, 9)),
     ]);
-    expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 200.000'), findsOneWidget);
+    expect(textIn(day('2026-12-09'), '+2'), findsOneWidget);
 
-    await tapId(tester, day('2026-12-20'));
-    expect(byId(row('Internet')), findsOneWidget);
-    expect(byId(row('Listrik')), findsNothing);
-    expect(textIn(SemanticsIds.billsDayText, 'Rp 100.000'), findsOneWidget);
-
-    await tapId(tester, day('2026-12-20'));
-    expect(byId(row('Listrik')), findsOneWidget);
-    expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 200.000'), findsOneWidget);
+    await tapId(tester, day('2026-12-09'));
+    expect(textIn(SemanticsIds.billsDayText, 'Rp 300.000'), findsOneWidget);
+    await tapId(tester, '${SemanticsIds.billsDayBillItem}.Internet');
+    expect(byId(SemanticsIds.billsDayText), findsNothing);
+    expect(byId(SemanticsIds.billsPayAction), findsOneWidget);
   });
 
   testWidgets('the month ahead has its own figure; the past is not offered', (
@@ -111,39 +119,52 @@ void main() {
     expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 400.000'), findsOneWidget);
     expect(find.text('Tiap Senin'), findsOneWidget);
     expect(find.text('4 × Rp 100.000'), findsOneWidget);
-    // Only the next due date can be settled, and that one is in December.
-    await tapId(tester, row('Sampah'));
-    expect(byId(SemanticsIds.billsPaySaveButton), findsNothing);
     expect(previous().onPressed, isNotNull);
   });
 
-  testWidgets('dragging along the thread stops at the days with a bill', (
+  testWidgets('the year shows its months, and one of them opens', (
     tester,
   ) async {
-    await open(tester, [
-      _bill('Listrik', DateTime(2026, 12, 9)),
-      _bill('Internet', DateTime(2026, 12, 20)),
-    ]);
-    final box = tester.getRect(find.byType(BillThread));
-    await tester.dragFrom(
-      box.centerLeft + const Offset(4, 0),
-      Offset(box.width - 8, 0),
+    await open(tester, [_bill('Internet', DateTime(2026, 12, 20))]);
+    expect(
+      textIn('${SemanticsIds.billsPeriodItem}.month', 'Desember'),
+      findsOneWidget,
     );
-    await tester.pumpAndSettle();
+    await tapId(tester, '${SemanticsIds.billsPeriodItem}.year');
+    await tapId(tester, SemanticsIds.billsMonthNextButton);
+    expect(
+      textIn(SemanticsIds.billsUnpaidText, 'Rp 1.200.000'),
+      findsOneWidget,
+    );
 
-    expect(byId(row('Internet')), findsOneWidget);
-    expect(byId(row('Listrik')), findsNothing);
+    await tapId(tester, '${SemanticsIds.billsMonthItem}.2027-03');
+    expect(
+      textIn('${SemanticsIds.billsPeriodItem}.month', 'Maret'),
+      findsOneWidget,
+    );
+    expect(byId(day('2027-03-20')), findsOneWidget);
   });
 
-  testWidgets('a bill paid this month is found on the day it was paid', (
+  testWidgets('the list can be a stack of cards', (tester) async {
+    await open(tester, [_bill('Listrik', DateTime(2026, 12, 9))]);
+    expect(find.byType(WalletStack), findsNothing);
+    await tapId(tester, SemanticsIds.billsViewButton);
+
+    expect(find.byType(WalletStack), findsOneWidget);
+    await tapId(tester, row('Listrik'));
+    expect(byId(SemanticsIds.billsPayAction), findsOneWidget);
+  });
+
+  testWidgets('a bill paid this month stays on the day it was paid', (
     tester,
   ) async {
     await open(tester, [_bill('Listrik', DateTime(2026, 12, 9))]);
     await tapId(tester, row('Listrik'));
+    await tapId(tester, SemanticsIds.billsPayAction);
     await tapId(tester, SemanticsIds.billsPaySaveButton);
 
-    await tapId(tester, day('2026-12-08'));
     expect(byId('${SemanticsIds.billsPaidItem}.Listrik'), findsOneWidget);
-    expect(textIn(SemanticsIds.billsDayText, 'Rp 100.000'), findsOneWidget);
+    await tapId(tester, day('2026-12-08'));
+    expect(byId(SemanticsIds.billsEditAction), findsOneWidget);
   });
 }

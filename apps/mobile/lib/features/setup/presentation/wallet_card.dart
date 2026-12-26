@@ -32,6 +32,7 @@ class WalletCard extends ConsumerWidget {
     this.design,
     this.color,
     this.peek,
+    this.detail,
   });
 
   final Institution skin;
@@ -46,6 +47,9 @@ class WalletCard extends ConsumerWidget {
 
   /// Height of the strip that shows when another card lies on this one.
   final double? peek;
+
+  /// A small line under the title of a plain card.
+  final String? detail;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,13 +77,28 @@ class WalletCard extends ConsumerWidget {
             balance == null ? 16 : 140,
             0,
           ),
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium!.copyWith(color: ink),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium!.copyWith(color: ink),
+              ),
+              if (detail case final d?)
+                Text(
+                  d,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall!.copyWith(color: ink),
+                ),
+            ],
           ),
         ),
       ),
@@ -327,6 +346,9 @@ typedef StackedWallet = ({
   /// Read out, not drawn.
   String name,
   String balance,
+
+  /// Under the title; null leaves it out.
+  String? detail,
   String? design,
   String? color,
   VoidCallback onTap,
@@ -344,7 +366,11 @@ class WalletStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The pill and the name grow with the text.
-    final strip = MediaQuery.textScalerOf(context).scale(24) + 32;
+    final scaler = MediaQuery.textScalerOf(context);
+    final strip =
+        scaler.scale(24) +
+        32 +
+        (cards.any((c) => c.detail != null) ? scaler.scale(16) - 6 : 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -373,6 +399,7 @@ class WalletStack extends StatelessWidget {
     design: card.design,
     color: card.color,
     peek: peek,
+    detail: card.detail,
   );
 
   Widget _button(StackedWallet card, Widget face) => Semantics(
@@ -382,6 +409,7 @@ class WalletStack extends StatelessWidget {
       card.title,
       if (card.name != card.title) card.name,
       if (card.balance.isNotEmpty) card.balance,
+      ?card.detail,
     ].join(', '),
     container: true,
     onTap: card.onTap,

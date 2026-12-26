@@ -4,14 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart' show Space;
 
 import '../../../core/api_error.dart';
-import '../../../core/design/row_card.dart';
-import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/session_controller.dart';
 
-/// Asked again each time the sheet opens.
+/// Asked again each time the menu opens.
 final spacesProvider = FutureProvider.autoDispose<List<Space>>((ref) {
   ref.watch(sessionControllerProvider.select((s) => s.value?.id));
   return ref.watch(authRepositoryProvider).spaces();
@@ -20,21 +18,88 @@ final spacesProvider = FutureProvider.autoDispose<List<Space>>((ref) {
 /// As many as the server allows, the main one included.
 const maxSpaces = 5;
 
-/// Switch, add, and the way to More (ADR-0030). [more] is left out during
-/// setup, where More cannot be reached.
-Future<void> showSpaceSheet(BuildContext context, {bool more = true}) =>
-    showSimpulSheet<void>(context, (_) => _SpaceSheet(more: more));
+/// Drops down from the button of [context]: who is signed in and in which
+/// Space, the others, a new one, and the way to More (ADR-0030, ADR-0046).
+/// [more] is left out during setup, where More cannot be reached.
+Future<void> showSpaceMenu(BuildContext context, {bool more = true}) {
+  final box = context.findRenderObject()! as RenderBox;
+  final from = box.localToGlobal(Offset.zero) & box.size;
+  // A button low on the screen has its menu above it.
+  final up = from.center.dy > MediaQuery.sizeOf(context).height / 2;
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black26,
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (context, animation, _) => CustomSingleChildLayout(
+      delegate: _Under(
+        from,
+        up: up,
+        keyboard: MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          alignment: up ? Alignment.bottomLeft : Alignment.topLeft,
+          scale: animation.drive(
+            Tween(
+              begin: 0.85,
+              end: 1.0,
+            ).chain(CurveTween(curve: Curves.easeOutCubic)),
+          ),
+          child: Material(
+            color: Theme.of(context).colorScheme.surface,
+            elevation: 12,
+            shadowColor: Colors.black38,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: _SpaceMenu(more: more),
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
-class _SpaceSheet extends ConsumerStatefulWidget {
-  const _SpaceSheet({required this.more});
+/// Places the menu against the button and keeps it on the screen.
+class _Under extends SingleChildLayoutDelegate {
+  const _Under(this.from, {required this.up, required this.keyboard});
+
+  final Rect from;
+  final bool up;
+  final double keyboard;
+
+  static const _gap = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints box) => BoxConstraints(
+    maxWidth: box.maxWidth - 32 < 290 ? box.maxWidth - 32 : 290,
+    maxHeight:
+        (up ? from.top : box.maxHeight - keyboard - from.bottom) - 2 * _gap,
+  );
+
+  @override
+  Offset getPositionForChild(Size size, Size child) => Offset(
+    from.left.clamp(16, size.width - child.width - 16),
+    up ? from.top - _gap - child.height : from.bottom + _gap,
+  );
+
+  @override
+  bool shouldRelayout(_Under old) =>
+      old.from != from || old.up != up || old.keyboard != keyboard;
+}
+
+class _SpaceMenu extends ConsumerStatefulWidget {
+  const _SpaceMenu({required this.more});
 
   final bool more;
 
   @override
-  ConsumerState<_SpaceSheet> createState() => _SpaceSheetState();
+  ConsumerState<_SpaceMenu> createState() => _SpaceMenuState();
 }
 
-class _SpaceSheetState extends ConsumerState<_SpaceSheet> {
+class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
   final _name = TextEditingController();
   var _adding = false;
   String? _error;
@@ -58,7 +123,7 @@ class _SpaceSheetState extends ConsumerState<_SpaceSheet> {
       setState(() => _error = AppLocalizations.of(context).spaceNameRequired);
       return;
     }
-    // Read now: the sheet can be closed while the Space is being made.
+    // Read now: the menu can be closed while the Space is being made.
     final session = ref.read(sessionControllerProvider.notifier);
     await _run('', () async {
       final made = await ref.read(authRepositoryProvider).createSpace(name);
@@ -125,7 +190,7 @@ class _SpaceSheetState extends ConsumerState<_SpaceSheet> {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               spacing: 12,
               children: [
@@ -163,127 +228,125 @@ class _SpaceSheetState extends ConsumerState<_SpaceSheet> {
       child: CircularProgressIndicator(strokeWidth: 2),
     );
 
-    return SheetBody(
-      header: SheetHeader(
-        closeId: SemanticsIds.spaceCloseButton,
-        onClose: () => Navigator.pop(context),
-        middle: Text(l10n.spacesTitle, style: theme.textTheme.titleMedium),
+    Widget letter(String of, {bool filled = false}) => badge(
+      Text(
+        of.characters.take(1).toString().toUpperCase(),
+        textScaler: TextScaler.noScaling,
+        style: theme.textTheme.titleMedium!.copyWith(
+          color: filled ? colors.onPrimary : colors.onSurface,
+        ),
       ),
-      children: [
-        if (list == null && spaces.isLoading)
-          const Center(child: CircularProgressIndicator())
-        else if (list == null) ...[
-          Text(l10n.spaceLoadFailed, textAlign: TextAlign.center),
-          Semantics(
-            identifier: SemanticsIds.spaceRetryButton,
-            child: TextButton(
-              onPressed: () => ref.invalidate(spacesProvider),
-              child: Text(l10n.moneyRetry),
-            ),
+      filled: filled,
+    );
+
+    final space = me?.spaceName ?? l10n.spaceMain;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row(
+            id: '${SemanticsIds.spaceItem}.${me?.id}',
+            leading: letter(me?.displayName ?? space, filled: true),
+            title: me?.displayName ?? space,
+            detail: me?.displayName == null ? null : space,
+            selected: true,
+            trailing: const Icon(Icons.check, size: 20),
+            onTap: () => Navigator.pop(context),
           ),
-        ] else
-          RowCard(
-            children: [
-              for (final s in list)
+          if (list == null && spaces.isLoading)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: spinner),
+            )
+          else if (list == null) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(l10n.spaceLoadFailed, style: muted),
+            ),
+            Semantics(
+              identifier: SemanticsIds.spaceRetryButton,
+              child: TextButton(
+                onPressed: () => ref.invalidate(spacesProvider),
+                child: Text(l10n.moneyRetry),
+              ),
+            ),
+          ] else ...[
+            for (final s in list)
+              if (s.id != me?.id)
                 row(
                   id: '${SemanticsIds.spaceItem}.${s.id}',
-                  leading: badge(
-                    Text(
-                      (s.name ?? me?.displayName ?? l10n.spaceMain).characters
-                          .take(1)
-                          .toString()
-                          .toUpperCase(),
-                      textScaler: TextScaler.noScaling,
-                      style: theme.textTheme.titleMedium!.copyWith(
-                        color: s.id == me?.id
-                            ? colors.onPrimary
-                            : colors.onSurface,
-                      ),
-                    ),
-                    filled: s.id == me?.id,
-                  ),
+                  leading: letter(s.name ?? l10n.spaceMain),
                   title: s.name ?? l10n.spaceMain,
                   detail: s.isOnboarded ? null : l10n.spaceSetup,
-                  selected: s.id == me?.id,
-                  trailing: _busy == s.id
-                      ? spinner
-                      : s.id == me?.id
-                      ? const Icon(Icons.check, size: 20)
-                      : null,
-                  onTap: _busy != null
-                      ? null
-                      : s.id == me?.id
-                      ? () => Navigator.pop(context)
-                      : () => _switch(s.id),
+                  trailing: _busy == s.id ? spinner : null,
+                  onTap: _busy != null ? null : () => _switch(s.id),
                 ),
-              if (!_adding && list.length < maxSpaces && !(me?.isDemo ?? true))
-                row(
-                  id: SemanticsIds.spaceNewButton,
-                  leading: badge(const Icon(Icons.add, size: 20)),
-                  title: l10n.spaceNew,
-                  detail: l10n.spaceHint,
-                  onTap: () => setState(() => _adding = true),
-                ),
-            ],
-          ),
-        if (_adding) ...[
-          const SizedBox(height: 12),
-          Semantics(
-            identifier: SemanticsIds.spaceNameInput,
-            child: TextField(
-              controller: _name,
-              autofocus: true,
-              maxLength: 40,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _create(),
-              decoration: InputDecoration(
-                labelText: l10n.spaceName,
-                hintText: l10n.spaceNameHint,
-                counterText: '',
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Semantics(
-            identifier: SemanticsIds.spaceCreateButton,
-            child: FilledButton(
-              onPressed: _busy != null ? null : _create,
-              child: _busy == '' ? spinner : Text(l10n.spaceCreate),
-            ),
-          ),
-        ],
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Semantics(
-            identifier: SemanticsIds.spaceErrorText,
-            liveRegion: true,
-            child: Text(
-              _error!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colors.error),
-            ),
-          ),
-        ],
-        if (widget.more) ...[
-          const SizedBox(height: 12),
-          RowCard(
-            children: [
+            if (!_adding && list.length < maxSpaces && !(me?.isDemo ?? true))
               row(
-                id: SemanticsIds.spaceMoreButton,
-                leading: badge(const Icon(Icons.more_horiz, size: 20)),
-                title: l10n.spaceMore,
-                detail: l10n.spaceMoreHint,
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () {
-                  final router = GoRouter.of(context);
-                  Navigator.pop(context);
-                  router.push('/more');
-                },
+                id: SemanticsIds.spaceNewButton,
+                leading: badge(const Icon(Icons.add, size: 20)),
+                title: l10n.spaceNew,
+                onTap: () => setState(() => _adding = true),
               ),
-            ],
-          ),
+          ],
+          if (_adding)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  Semantics(
+                    identifier: SemanticsIds.spaceNameInput,
+                    child: TextField(
+                      controller: _name,
+                      autofocus: true,
+                      maxLength: 40,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _create(),
+                      decoration: InputDecoration(
+                        labelText: l10n.spaceName,
+                        hintText: l10n.spaceNameHint,
+                        counterText: '',
+                      ),
+                    ),
+                  ),
+                  Semantics(
+                    identifier: SemanticsIds.spaceCreateButton,
+                    child: FilledButton(
+                      onPressed: _busy != null ? null : _create,
+                      child: _busy == '' ? spinner : Text(l10n.spaceCreate),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Semantics(
+                identifier: SemanticsIds.spaceErrorText,
+                liveRegion: true,
+                child: Text(_error!, style: TextStyle(color: colors.error)),
+              ),
+            ),
+          if (widget.more) ...[
+            const Divider(height: 17, indent: 16, endIndent: 16),
+            row(
+              id: SemanticsIds.spaceMoreButton,
+              leading: badge(const Icon(Icons.more_horiz, size: 20)),
+              title: l10n.spaceMore,
+              onTap: () {
+                final router = GoRouter.of(context);
+                Navigator.pop(context);
+                router.push('/more');
+              },
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

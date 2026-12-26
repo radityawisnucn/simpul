@@ -391,7 +391,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/report',
-        builder: (context, state) => const ReportScreen(),
+        pageBuilder: (context, state) => _sheet(state, const ReportScreen()),
       ),
       // Not under /budgets, where the segment is a Budget's key.
       GoRoute(
@@ -414,12 +414,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/bills', builder: (context, state) => const BillsScreen()),
       GoRoute(
         path: '/bills/new',
-        builder: (context, state) => const BillFormScreen(),
+        pageBuilder: (context, state) =>
+            _sheet(state, const BillFormScreen(), under: '/bills'),
       ),
       GoRoute(
         path: '/bills/:id/edit',
-        builder: (context, state) =>
-            BillFormScreen(id: state.pathParameters['id']),
+        pageBuilder: (context, state) => _sheet(
+          state,
+          BillFormScreen(id: state.pathParameters['id']),
+          under: '/bills',
+        ),
       ),
       GoRoute(
         path: '/cards',

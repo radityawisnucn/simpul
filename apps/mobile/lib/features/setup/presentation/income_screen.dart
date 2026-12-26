@@ -7,7 +7,7 @@ import '../../../core/design/pair_switch.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
-import '../../spaces/presentation/space_sheet.dart';
+import '../../spaces/presentation/space_menu.dart';
 import '../domain/setup_draft.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
@@ -54,9 +54,11 @@ class IncomeScreen extends ConsumerWidget {
         if (inSpace)
           Semantics(
             identifier: SemanticsIds.setupSpaceButton,
-            child: TextButton(
-              onPressed: () => showSpaceSheet(context, more: false),
-              child: Text(l10n.spacesTitle),
+            child: Builder(
+              builder: (button) => TextButton(
+                onPressed: () => showSpaceMenu(button, more: false),
+                child: Text(l10n.spacesTitle),
+              ),
             ),
           ),
         // Without it a signed-in user cannot leave setup.

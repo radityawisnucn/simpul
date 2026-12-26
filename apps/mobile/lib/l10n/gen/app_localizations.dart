@@ -2474,6 +2474,42 @@ abstract class AppLocalizations {
   /// **'Unpaid this month'**
   String get billsUnpaid;
 
+  /// No description provided for @billsUnpaidYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to pay this year'**
+  String get billsUnpaidYear;
+
+  /// No description provided for @billsLastPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Last paid'**
+  String get billsLastPaid;
+
+  /// No description provided for @billsPrevYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get billsPrevYear;
+
+  /// No description provided for @billsNextYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get billsNextYear;
+
+  /// No description provided for @billsAsCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as cards'**
+  String get billsAsCards;
+
+  /// No description provided for @billsAsList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a list'**
+  String get billsAsList;
+
   /// No description provided for @billsToPay.
   ///
   /// In en, this message translates to:
@@ -2485,12 +2521,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Coming due'**
   String get billsComing;
-
-  /// No description provided for @billsDayClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Back to the whole month'**
-  String get billsDayClose;
 
   /// No description provided for @billsEveryWeek.
   ///
@@ -3722,12 +3752,6 @@ abstract class AppLocalizations {
   /// **'Add a Wallet first, then create a bill.'**
   String get billsNeedAccount;
 
-  /// No description provided for @billsMore.
-  ///
-  /// In en, this message translates to:
-  /// **'More about this bill'**
-  String get billsMore;
-
   /// No description provided for @billsPause.
   ///
   /// In en, this message translates to:
@@ -4280,12 +4304,6 @@ abstract class AppLocalizations {
   /// **'Next month'**
   String get billsNextMonth;
 
-  /// No description provided for @billsDayNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing is due on this day.'**
-  String get billsDayNone;
-
   /// No description provided for @billsDayCount.
   ///
   /// In en, this message translates to:
@@ -4328,23 +4346,11 @@ abstract class AppLocalizations {
   /// **'Create Space'**
   String get spaceCreate;
 
-  /// No description provided for @spaceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Each Space has its own Wallets, Budgets and entries.'**
-  String get spaceHint;
-
   /// No description provided for @spaceMore.
   ///
   /// In en, this message translates to:
   /// **'More'**
   String get spaceMore;
-
-  /// No description provided for @spaceMoreHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Report, member cards, settings'**
-  String get spaceMoreHint;
 
   /// No description provided for @spaceLoadFailed.
   ///

@@ -101,6 +101,22 @@ void main() {
       expect(month.toPay.single.on, DateTime(2026, 12, 10));
     });
 
+    test('a year counts a monthly bill in every month of it', () {
+      final year = billsIn(
+        [
+          _bill('m', DateTime(2026, 12, 9)),
+          _bill('y', DateTime(2027, 6, 1), cycle: BillCycle.yearly),
+        ],
+        DateTime(2027),
+        DateTime(2028),
+        today,
+      );
+      expect(
+        [for (final d in year.toPay) (d.bill.id, d.on.month, d.times)],
+        [('m', 1, 12), ('y', 6, 1)],
+      );
+    });
+
     test('another month has only what falls due in it', () {
       final month = billsOfMonth(
         [

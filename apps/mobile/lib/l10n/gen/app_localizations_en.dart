@@ -1421,13 +1421,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsUnpaid => 'Unpaid this month';
 
   @override
+  String get billsUnpaidYear => 'Left to pay this year';
+
+  @override
+  String get billsLastPaid => 'Last paid';
+
+  @override
+  String get billsPrevYear => 'Previous year';
+
+  @override
+  String get billsNextYear => 'Next year';
+
+  @override
+  String get billsAsCards => 'Show as cards';
+
+  @override
+  String get billsAsList => 'Show as a list';
+
+  @override
   String get billsToPay => 'To pay';
 
   @override
   String get billsComing => 'Coming due';
-
-  @override
-  String get billsDayClose => 'Back to the whole month';
 
   @override
   String billsEveryWeek(Object day) {
@@ -2153,9 +2168,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsNeedAccount => 'Add a Wallet first, then create a bill.';
 
   @override
-  String get billsMore => 'More about this bill';
-
-  @override
   String get billsPause => 'Pause';
 
   @override
@@ -2487,9 +2499,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsNextMonth => 'Next month';
 
   @override
-  String get billsDayNone => 'Nothing is due on this day.';
-
-  @override
   String billsDayCount(String date, int count) {
     return '$date, $count bills';
   }
@@ -2513,14 +2522,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceCreate => 'Create Space';
 
   @override
-  String get spaceHint =>
-      'Each Space has its own Wallets, Budgets and entries.';
-
-  @override
   String get spaceMore => 'More';
-
-  @override
-  String get spaceMoreHint => 'Report, member cards, settings';
 
   @override
   String get spaceLoadFailed =>

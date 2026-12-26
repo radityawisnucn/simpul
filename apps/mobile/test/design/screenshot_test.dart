@@ -254,6 +254,7 @@ void main() {
       await tap(t, SemanticsIds.spaceMoreButton);
       await tap(t, SemanticsIds.moreBillsButton);
       await tap(t, '${SemanticsIds.billsItem}.listrik');
+      await tap(t, SemanticsIds.billsPayAction);
     },
     's59_bill_form': (t) async {
       await home(t);

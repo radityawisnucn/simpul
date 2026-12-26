@@ -56,7 +56,7 @@ Future<void> _list(WidgetTester tester, FakeBillsRepository repo) async {
 /// A server user on the edit form of the item.
 Future<void> _edit(WidgetTester tester, FakeBillsRepository repo) async {
   await _list(tester, repo);
-  await _tap(tester, '${SemanticsIds.billsMoreButton}.listrik');
+  await _tap(tester, '${SemanticsIds.billsItem}.listrik');
   await _tap(tester, SemanticsIds.billsEditAction);
 }
 
@@ -87,6 +87,7 @@ Future<ProviderContainer> _deepLink(
 Future<void> _receive(WidgetTester tester, FakeBillsRepository repo) async {
   await _list(tester, repo);
   await _tap(tester, '${SemanticsIds.billsItem}.listrik');
+  await _tap(tester, SemanticsIds.billsPayAction);
   await _tap(tester, SemanticsIds.billsPaySaveButton);
 }
 
@@ -277,7 +278,8 @@ void main() {
       find.byWidgetPredicate(
         (w) => w is CircularProgressIndicator && w.value == null,
       ),
-      findsOneWidget,
+      // The form's, and Bills' own under the sheet.
+      findsWidgets,
     );
     expect(find.textContaining('sudah berubah atau dihapus'), findsNothing);
 

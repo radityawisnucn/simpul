@@ -16,7 +16,7 @@ import '../../setup/domain/money.dart';
 import '../../streak/presentation/streak_chip.dart';
 import '../../wealth/domain/asset.dart' show WealthSummary;
 import '../../wealth/presentation/net_worth.dart';
-import '../../spaces/presentation/space_sheet.dart';
+import '../../spaces/presentation/space_menu.dart';
 import 'active_card.dart';
 import 'home_blocks.dart';
 import 'home_flow.dart';
@@ -161,18 +161,20 @@ class _Hero extends ConsumerWidget {
                     children: [
                       Semantics(
                         identifier: SemanticsIds.homeAvatarButton,
-                        child: IconButton(
-                          tooltip: l10n.spacesTitle,
-                          onPressed: () => showSpaceSheet(context),
-                          style: IconButton.styleFrom(
-                            backgroundColor: colors.primary,
-                            fixedSize: const Size.square(44),
-                          ),
-                          icon: Text(
-                            name.characters.take(1).toString().toUpperCase(),
-                            textScaler: TextScaler.noScaling,
-                            style: text.titleMedium!.copyWith(
-                              color: colors.onPrimary,
+                        child: Builder(
+                          builder: (button) => IconButton(
+                            tooltip: l10n.spacesTitle,
+                            onPressed: () => showSpaceMenu(button),
+                            style: IconButton.styleFrom(
+                              backgroundColor: colors.primary,
+                              fixedSize: const Size.square(44),
+                            ),
+                            icon: Text(
+                              name.characters.take(1).toString().toUpperCase(),
+                              textScaler: TextScaler.noScaling,
+                              style: text.titleMedium!.copyWith(
+                                color: colors.onPrimary,
+                              ),
                             ),
                           ),
                         ),

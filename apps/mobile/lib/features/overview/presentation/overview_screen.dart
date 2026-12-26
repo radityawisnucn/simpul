@@ -7,12 +7,14 @@ import 'package:intl/intl.dart';
 
 import '../../budgets/domain/goal_parts.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../activity/presentation/spending_chart.dart';
 import '../../bills/domain/bill.dart';
 import '../../bills/presentation/bills_controller.dart';
+import '../../home/presentation/home_tiles.dart' show showBudgetsSheet;
 import '../../money/data/money_repository.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
@@ -39,8 +41,8 @@ final dailySpendingProvider = FutureProvider.autoDispose
       return ref.watch(moneyRepositoryProvider).dailySpending(m.$1, m.$2);
     }, retry: (_, _) => null);
 
-/// One tile per question about this month; each opens the page that answers
-/// it in full (ADR-0032). A tile whose figure is not there yet is left out.
+/// One tile per question about this month; a report opens in a sheet, the rest
+/// go to their page (ADR-0032, ADR-0046). A tile whose figure is not there yet is left out.
 class OverviewScreen extends ConsumerWidget {
   const OverviewScreen({super.key});
 
@@ -112,7 +114,7 @@ class OverviewScreen extends ConsumerWidget {
             id: SemanticsIds.overviewCategoryTile,
             title: l10n.overviewCategory,
             tint: hues[1],
-            onTap: () => context.go('/activity'),
+            onTap: () => _showSpending(context),
             children: [
               TileFigure(
                 money(slices.first.minor, report?.value?.currency),
@@ -263,8 +265,8 @@ class OverviewScreen extends ConsumerWidget {
     final columns = MediaQuery.textScalerOf(context).scale(14) > 19 ? 1 : 2;
 
     return SimpulPage(
-      title: l10n.overviewTitle,
-      subtitle: DateFormat.yMMMM(locale).format(now),
+      compact: true,
+      title: '${l10n.overviewTitle} · ${DateFormat.MMMM(locale).format(now)}',
       backId: SemanticsIds.overviewBackButton,
       onBack: () => context.canPop() ? context.pop() : context.go('/home'),
       children: [
@@ -387,6 +389,35 @@ class OverviewScreen extends ConsumerWidget {
   }
 }
 
+/// The month by category, each opening its transactions.
+Future<void> _showSpending(BuildContext context) {
+  final router = GoRouter.of(context);
+  return showSimpulSheet<void>(context, tall: true, (context) {
+    final l10n = AppLocalizations.of(context);
+    return SheetBody(
+      header: SheetHeader(
+        closeId: SemanticsIds.overviewCategoryCloseButton,
+        onClose: () => Navigator.pop(context),
+        middle: Text(
+          l10n.overviewCategory,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      ),
+      children: [
+        const SpendingChart(),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () {
+            Navigator.pop(context);
+            router.go('/activity');
+          },
+          child: Text(l10n.seeAll),
+        ),
+      ],
+    );
+  });
+}
+
 /// What the Budgets still hold; the part already spent runs behind the text.
 class _LeftTile extends StatelessWidget {
   const _LeftTile({
@@ -426,7 +457,9 @@ class _LeftTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => context.go('/budgets'),
+            onTap: hasBudgets
+                ? () => showBudgetsSheet(context, null)
+                : () => context.push('/budgets'),
             child: FilledPart(
               part: hasBudgets && all > 0 ? spent / all : 0,
               child: (ink) => SizedBox(

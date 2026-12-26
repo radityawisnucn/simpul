@@ -40,7 +40,7 @@ Future<void> _open(WidgetTester tester, FakeBillsRepository repo) async {
   await openPath(tester, '/bills');
 }
 
-String _more(String id) => '${SemanticsIds.billsMoreButton}.$id';
+String _more(String id) => '${SemanticsIds.billsItem}.$id';
 
 void main() {
   testWidgets('the row menu pauses an item and it moves to Paused', (

@@ -1376,13 +1376,28 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsUnpaid => 'Belum dibayar bulan ini';
 
   @override
+  String get billsUnpaidYear => 'Belum dibayar tahun ini';
+
+  @override
+  String get billsLastPaid => 'Terakhir dibayar';
+
+  @override
+  String get billsPrevYear => 'Tahun sebelumnya';
+
+  @override
+  String get billsNextYear => 'Tahun berikutnya';
+
+  @override
+  String get billsAsCards => 'Lihat sebagai kartu';
+
+  @override
+  String get billsAsList => 'Lihat sebagai daftar';
+
+  @override
   String get billsToPay => 'Belum dibayar';
 
   @override
   String get billsComing => 'Akan jatuh tempo';
-
-  @override
-  String get billsDayClose => 'Kembali ke sebulan penuh';
 
   @override
   String billsEveryWeek(Object day) {
@@ -2092,9 +2107,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsNeedAccount => 'Tambah Wallet dulu, lalu buat tagihan.';
 
   @override
-  String get billsMore => 'Lainnya untuk tagihan ini';
-
-  @override
   String get billsPause => 'Jeda';
 
   @override
@@ -2420,9 +2432,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsNextMonth => 'Bulan berikutnya';
 
   @override
-  String get billsDayNone => 'Tidak ada tagihan di tanggal ini.';
-
-  @override
   String billsDayCount(String date, int count) {
     return '$date, $count tagihan';
   }
@@ -2446,14 +2455,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get spaceCreate => 'Buat Space';
 
   @override
-  String get spaceHint =>
-      'Tiap Space punya Wallet, Budget, dan catatan sendiri.';
-
-  @override
   String get spaceMore => 'Lainnya';
-
-  @override
-  String get spaceMoreHint => 'Laporan, kartu member, pengaturan';
 
   @override
   String get spaceLoadFailed =>

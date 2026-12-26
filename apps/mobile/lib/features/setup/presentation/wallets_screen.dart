@@ -128,6 +128,7 @@ class WalletsScreen extends ConsumerWidget {
                       title: wallet.institutionName,
                       name: wallet.name,
                       balance: money(wallet.balanceMinor, wallet.currency),
+                      detail: null,
                       design: wallet.design,
                       color: null,
                       onTap: () => showWalletSheet(
