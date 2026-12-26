@@ -2697,7 +2697,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Belum ada target. Beri nama, tentukan jumlahnya, lalu sisihkan sedikit demi sedikit.';
 
   @override
-  String get streakTitle => 'Hari beruntun';
+  String get streakTitle => 'Streak';
 
   @override
   String streakUnit(int count) {
@@ -2715,13 +2715,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get streakDone => 'Hari ini sudah tercatat. Sampai besok.';
-
-  @override
-  String get streakKeep =>
-      'Catat satu transaksi hari ini supaya tidak terputus.';
-
-  @override
   String get streakStart => 'Catat satu transaksi untuk memulai.';
 
   @override
@@ -2731,20 +2724,45 @@ class AppLocalizationsId extends AppLocalizations {
   String get streakFailed => 'Hari beruntun belum bisa dimuat.';
 
   @override
-  String get streakTotal => 'hari tercatat';
-
-  @override
-  String get streakLongest => 'terpanjang';
-
-  @override
-  String streakNext(int days) {
-    return '$days hari lagi';
+  String streakBest(int days) {
+    return 'Terpanjang: $days hari';
   }
 
   @override
-  String streakNextLabel(int days) {
-    return 'Api berikutnya $days hari lagi';
+  String get streakWeek => 'Minggu ini';
+
+  @override
+  String streakOfMonth(int done, int days) {
+    return '$done dari $days hari';
   }
+
+  @override
+  String get streakLogged => 'Tercatat';
+
+  @override
+  String get streakToday => 'Hari ini';
+
+  @override
+  String get streakMilestones => 'Pencapaian';
+
+  @override
+  String streakTo(int days, int goal) {
+    return '$days hari menuju $goal';
+  }
+
+  @override
+  String get streakDayWord => 'hari';
+
+  @override
+  String streakReached(int days) {
+    return '$days hari, tercapai';
+  }
+
+  @override
+  String get streakMore => 'Buka penuh';
+
+  @override
+  String get streakLess => 'Kecilkan';
 
   @override
   String get streakLit => 'Apimu menyala!';

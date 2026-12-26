@@ -4766,18 +4766,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 day in a row} other{{count} days in a row}}'**
   String streakDays(int count);
 
-  /// No description provided for @streakDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Today is recorded. See you tomorrow.'**
-  String get streakDone;
-
-  /// No description provided for @streakKeep.
-  ///
-  /// In en, this message translates to:
-  /// **'Record one transaction today to keep it going.'**
-  String get streakKeep;
-
   /// No description provided for @streakStart.
   ///
   /// In en, this message translates to:
@@ -4796,29 +4784,71 @@ abstract class AppLocalizations {
   /// **'Your streak could not be loaded.'**
   String get streakFailed;
 
-  /// No description provided for @streakTotal.
+  /// No description provided for @streakBest.
   ///
   /// In en, this message translates to:
-  /// **'days recorded'**
-  String get streakTotal;
+  /// **'{days, plural, =1{Best: 1 day} other{Best: {days} days}}'**
+  String streakBest(int days);
 
-  /// No description provided for @streakLongest.
+  /// No description provided for @streakWeek.
   ///
   /// In en, this message translates to:
-  /// **'longest'**
-  String get streakLongest;
+  /// **'This week'**
+  String get streakWeek;
 
-  /// No description provided for @streakNext.
+  /// No description provided for @streakOfMonth.
   ///
   /// In en, this message translates to:
-  /// **'{days, plural, =1{1 day to go} other{{days} days to go}}'**
-  String streakNext(int days);
+  /// **'{days, plural, =1{{done} of 1 day} other{{done} of {days} days}}'**
+  String streakOfMonth(int done, int days);
 
-  /// No description provided for @streakNextLabel.
+  /// No description provided for @streakLogged.
   ///
   /// In en, this message translates to:
-  /// **'{days, plural, =1{1 day to the next flame} other{{days} days to the next flame}}'**
-  String streakNextLabel(int days);
+  /// **'Recorded'**
+  String get streakLogged;
+
+  /// No description provided for @streakToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get streakToday;
+
+  /// No description provided for @streakMilestones.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones'**
+  String get streakMilestones;
+
+  /// No description provided for @streakTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day to {goal}} other{{days} days to {goal}}}'**
+  String streakTo(int days, int goal);
+
+  /// No description provided for @streakDayWord.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get streakDayWord;
+
+  /// No description provided for @streakReached.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days, reached'**
+  String streakReached(int days);
+
+  /// No description provided for @streakMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Open fully'**
+  String get streakMore;
+
+  /// No description provided for @streakLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Make smaller'**
+  String get streakLess;
 
   /// No description provided for @streakLit.
   ///

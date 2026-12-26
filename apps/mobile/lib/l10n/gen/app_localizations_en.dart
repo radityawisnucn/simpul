@@ -2801,12 +2801,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get streakDone => 'Today is recorded. See you tomorrow.';
-
-  @override
-  String get streakKeep => 'Record one transaction today to keep it going.';
-
-  @override
   String get streakStart => 'Record one transaction to start.';
 
   @override
@@ -2816,32 +2810,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get streakFailed => 'Your streak could not be loaded.';
 
   @override
-  String get streakTotal => 'days recorded';
-
-  @override
-  String get streakLongest => 'longest';
-
-  @override
-  String streakNext(int days) {
+  String streakBest(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days days to go',
-      one: '1 day to go',
+      other: 'Best: $days days',
+      one: 'Best: 1 day',
     );
     return '$_temp0';
   }
 
   @override
-  String streakNextLabel(int days) {
+  String get streakWeek => 'This week';
+
+  @override
+  String streakOfMonth(int done, int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days days to the next flame',
-      one: '1 day to the next flame',
+      other: '$done of $days days',
+      one: '$done of 1 day',
     );
     return '$_temp0';
   }
+
+  @override
+  String get streakLogged => 'Recorded';
+
+  @override
+  String get streakToday => 'Today';
+
+  @override
+  String get streakMilestones => 'Milestones';
+
+  @override
+  String streakTo(int days, int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days to $goal',
+      one: '1 day to $goal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get streakDayWord => 'days';
+
+  @override
+  String streakReached(int days) {
+    return '$days days, reached';
+  }
+
+  @override
+  String get streakMore => 'Open fully';
+
+  @override
+  String get streakLess => 'Make smaller';
 
   @override
   String get streakLit => 'Your flame is lit!';

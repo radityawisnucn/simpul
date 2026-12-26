@@ -259,12 +259,14 @@ abstract final class SemanticsIds {
   static const streakLevelText = 'streak.level.text';
   static const streakWeekCard = 'streak.week.item';
   static const streakNextText = 'streak.next.text';
-  static const streakBackButton = 'streak.back.button';
+  static const streakCloseButton = 'streak.close.button';
+  static const streakPullButton = 'streak.pull.button';
+  static const streakMonthText = 'streak.month.text';
+  static const streakMilestoneItem = 'streak.milestone.item';
   static const streakCountText = 'streak.count.text';
   static const streakRecordButton = 'streak.record.button';
   static const streakErrorText = 'streak.error.text';
   static const streakRetryButton = 'streak.retry.button';
-  static const streakTotalText = 'streak.total.text';
   static const streakLongestText = 'streak.longest.text';
   static const streakPrevButton = 'streak.prev.button';
   static const streakNextButton = 'streak.next.button';

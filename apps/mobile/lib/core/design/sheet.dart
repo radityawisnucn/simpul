@@ -24,6 +24,7 @@ ModalBottomSheetRoute<T> _route<T>(
   WidgetBuilder builder, {
   RouteSettings? settings,
   bool full = false,
+  bool handle = true,
 }) => ModalBottomSheetRoute<T>(
   settings: settings,
   builder: (context) => InSheet(
@@ -32,7 +33,7 @@ ModalBottomSheetRoute<T> _route<T>(
   ),
   isScrollControlled: true,
   useSafeArea: true,
-  showDragHandle: true,
+  showDragHandle: handle,
   backgroundColor: Theme.of(context).scaffoldBackgroundColor,
   constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
   barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
@@ -55,6 +56,7 @@ class SheetPage<T> extends Page<T> {
     required this.child,
     this.under = '/home',
     this.full = false,
+    this.handle = true,
   });
 
   final String location;
@@ -62,6 +64,9 @@ class SheetPage<T> extends Page<T> {
 
   /// See [InSheet.full].
   final bool full;
+
+  /// False for a sheet that draws its own, to be pulled up by it.
+  final bool handle;
 
   /// What lies under the sheet when it is opened by its address.
   final String under;
@@ -72,6 +77,7 @@ class SheetPage<T> extends Page<T> {
     (_) => _Rooted(location: location, under: under, child: child),
     settings: this,
     full: full,
+    handle: handle,
   );
 }
 

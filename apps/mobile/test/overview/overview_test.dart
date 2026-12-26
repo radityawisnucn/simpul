@@ -74,7 +74,7 @@ void main() {
 
     await tapId(tester, SemanticsIds.overviewStreakTile);
     expect(byId(SemanticsIds.streakCountText), findsOneWidget);
-    await tapId(tester, SemanticsIds.streakBackButton);
+    await tapId(tester, SemanticsIds.streakCloseButton);
     // Reports open over the page and leave the user on it.
     await tapId(tester, SemanticsIds.overviewFlowTile);
     expect(byId(SemanticsIds.reportBackButton), findsOneWidget);
