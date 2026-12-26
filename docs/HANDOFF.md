@@ -16,6 +16,24 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 | TKT-20 Wealth (backend) | Selesai (PR #30, dibawa ke `main` lewat PR dari `tkt-19-fx`): tabel `assets` (migrasi 00010), `internal/wealth` (nilai BR-30 dengan `math/big`, PnL dan PnL % satu desimal, batas 100 aset dan 50 untuk demo), `GET/POST /assets`, `PATCH /assets/{id}`, `POST /assets/{id}/archive`, `GET /wealth/summary` (net worth BR-32, alokasi, PnL, blok `fx` dengan `rate`, `rateDate`, `rateFetchedAt`, `stale`; 503 `FX_UNAVAILABLE` bila perlu kurs). Keputusan: D-80 (menunggu review owner; nomor bisa bentrok dengan cabang lain). Belum: layar Wealth di mobile masih data in-memori (sambungkan ke endpoint ini, lot = lembar / 100 hanya di UI, toggle IDR/USD, label "kurs per tanggal"), net worth di Home. |
 | TKT-20 Wealth (mobile) | Selesai (PR #35, dibawa ke `main` lewat PR dari `tkt-20-wealth`). Layar S50, S55, S56 membaca dan menulis lewat `WealthRepository` (klien Dart), rencana: `docs/superpowers/plans/2026-12-18-tkt-20-wealth-mobile.md`. Ada: daftar, buat, ubah dan arsip (konfirmasi) aset dan utang, ringkasan dari `GET /wealth/summary`, lot = lembar / 100 hanya di UI, toggle IDR/USD ke server, label "Kurs <tanggal>" dan peringatan kurs lama, `FX_UNAVAILABLE` yang bisa dipulihkan, `LIMIT_REACHED`, `VERSION_CONFLICT`. Demo dengan data contoh memakai repository dalam memori (tanpa panggilan server, D-75). Default sisi klien (menunggu review owner): harga IDR diketik rupiah penuh dengan titik sebagai pemisah ribuan hanya bila tiga digit mengikutinya, USD sampai empat desimal; harga beli opsional; kelas dan mata uang tidak bisa diubah di halaman ubah; tidak ada `Idempotency-Key` pada aset (D-80 butir 5), jadi simpan yang timeout lalu diulang bisa menggandakan. Belum: net worth di Home (belum ada slotnya), diagram alokasi (ringkasan sudah membawa `allocation`, mockup belum punya), `POST /onboarding/complete` tetap menolak `assets`, batas 50 aset demo di repository contoh. |
 
+## Masukan owner putaran 26 Desember: tumpukan PR di atas PR #74
+
+Tujuh PR kecil, masing-masing dengan PR sebelumnya sebagai base. Merge dari atas ke bawah. Tanpa migrasi, tanpa perubahan kontrak, tanpa paket baru. Rencana: `docs/superpowers/plans/2026-12-26-tkt-52-feedback-round.md`.
+
+| # | Branch | ADR | Isi |
+| --- | --- | --- | --- |
+| 1 | `tkt-52-bills-day-select` | 0051 (D-126) | Ketuk tanggal atau geser beberapa tanggal menyaring daftar tagihan; "Dibayar 5 Des" menggantikan centang |
+| 2 | `tkt-52-bill-icons` | 0052 (D-127) | Ikon tagihan dari namanya: 22 merek (`brand_marks.dart`), ikon benda, lalu huruf. Tambah layanan: satu baris di `bill_icon.dart`; path SVG diubah dengan `scripts/svg-to-mlcz.py` |
+| 3 | `tkt-52-bill-form-full-height` | 0053 (D-128) | Form tagihan setinggi layar (`SheetPage.full`), Budget di atas jatuh tempo |
+| 4 | `tkt-52-page-headers` | 0054 (D-129) | Judul di samping tombol kembali, kotak centang membulat, mata di ujung kanan |
+| 5 | `tkt-52-streak-flame` | 0055 (D-130) | Api streak: hari ke-1, 7, 30, 100 (`StreakLevel`, `flame.dart`) |
+| 6 | `tkt-52-rolling-amounts` | 0056 (D-131) | Nominal berganti halus (`SmoothChange`), angka lama bertahan sampai yang baru datang (`KeepsSummary`) |
+| 7 | `tkt-52-skeletons` | 0057 (D-132) | Skeleton (`Loading`, `Bone`), "Coba lagi" setelah 7 detik |
+
+Untuk tampilan baru: muat pertama memakai `Loading`, bukan spinner; nominal yang mengikuti sakelar IDR/USD memakai `AmountText(smooth: true)` atau `SmoothChange`.
+
+Menunggu owner: risiko merek dagang ikon layanan (ADR-0052). Belum dicoba di HP sungguhan: geser tanggal, animasi, dan pembaca layar.
+
 ## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
 
 Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0050, D-96 s.d. D-125. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
