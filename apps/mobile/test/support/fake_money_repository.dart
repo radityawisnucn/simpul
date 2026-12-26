@@ -54,6 +54,7 @@ class FakeMoneyRepository implements MoneyRepository {
     String? kind,
     String? period,
     DateTime? targetDate,
+    List<GoalPart>? parts,
     String? icon,
   }) => _record('updateBudget', '', DateTime.now(), {
     'id': id,
@@ -64,6 +65,7 @@ class FakeMoneyRepository implements MoneyRepository {
     'period': period,
     'targetDate': targetDate,
     'icon': ?icon,
+    'parts': ?parts,
   });
 
   @override
@@ -360,11 +362,13 @@ class FakeMoneyRepository implements MoneyRepository {
     required String name,
     required int targetMinor,
     required DateTime targetDate,
+    List<GoalPart> parts = const [],
   }) async {
     created.add({
       'name': name,
       'targetMinor': targetMinor,
       'targetDate': targetDate,
+      'parts': parts,
     });
     if (createError case final e?) throw e;
     return createdId;

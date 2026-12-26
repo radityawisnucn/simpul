@@ -502,6 +502,7 @@ void main() {
       name: 'Liburan',
       targetMinor: 8000000,
       targetDate: DateTime(2027, 6, 30),
+      parts: const [(name: 'Tiket', amountMinor: 3000000)],
     );
 
     expect(id, 'e9');
@@ -513,6 +514,9 @@ void main() {
     expect(body['kind'], 'SAVINGS');
     expect(body['targetMinor'], 8000000);
     expect(body['targetDate'], '2027-06-30');
+    expect(body['targetParts'], [
+      {'name': 'Tiket', 'amountMinor': 3000000},
+    ]);
     expect(body.containsKey('budgetLimitMinor'), isFalse);
   });
 
@@ -1078,6 +1082,17 @@ void main() {
     expect(adapter.requests.last.data, {
       'version': 3,
       'targetDate': '2027-03-09',
+    });
+  });
+
+  test('updateBudget sends an empty list to remove the parts', () async {
+    final (repo, adapter) = budgetRepo();
+
+    await repo.updateBudget('e1', parts: const []);
+
+    expect(adapter.requests.last.data, {
+      'version': 3,
+      'targetParts': <Object>[],
     });
   });
 

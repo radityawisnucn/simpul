@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:simpul_api/simpul_api.dart';
+import 'package:simpul_api/simpul_api.dart' hide GoalPart;
+import 'package:simpul_api/simpul_api.dart' as api show GoalPart;
 
 import '../../../core/api_client.dart';
 import '../../allocate/domain/allocation.dart';
@@ -58,6 +59,7 @@ abstract interface class MoneyRepository {
     String? kind,
     String? period,
     DateTime? targetDate,
+    List<GoalPart>? parts,
     String? icon,
   });
 
@@ -197,6 +199,7 @@ abstract interface class MoneyRepository {
     required String name,
     required int targetMinor,
     required DateTime targetDate,
+    List<GoalPart> parts = const [],
   });
 
   /// A null [budgetId] takes from Free Funds; a null [categoryId] takes the
@@ -266,6 +269,7 @@ class ApiMoneyRepository implements MoneyRepository {
     String? kind,
     String? period,
     DateTime? targetDate,
+    List<GoalPart>? parts,
     String? icon,
   }) async {
     final envelopes = _api.getEnvelopesApi();
@@ -290,6 +294,7 @@ class ApiMoneyRepository implements MoneyRepository {
         }
         if (targetMinor != null) b.targetMinor = targetMinor;
         if (targetDate != null) b.targetDate = targetDate.toDate();
+        if (parts != null) b.targetParts.replace(_parts(parts));
       }),
     );
     return const JournalOutcome(overspent: false);
@@ -716,15 +721,17 @@ class ApiMoneyRepository implements MoneyRepository {
     required String name,
     required int targetMinor,
     required DateTime targetDate,
+    List<GoalPart> parts = const [],
   }) async {
     final response = await _api.getEnvelopesApi().createEnvelope(
-      envelopeCreate: EnvelopeCreate(
-        (b) => b
+      envelopeCreate: EnvelopeCreate((b) {
+        b
           ..name = name
           ..kind = EnvelopeKind.SAVINGS
           ..targetMinor = targetMinor
-          ..targetDate = targetDate.toDate(),
-      ),
+          ..targetDate = targetDate.toDate();
+        if (parts.isNotEmpty) b.targetParts.replace(_parts(parts));
+      }),
     );
     return response.data!.id;
   }
@@ -912,3 +919,12 @@ class ApiMoneyRepository implements MoneyRepository {
 final moneyRepositoryProvider = Provider<MoneyRepository>(
   (ref) => ApiMoneyRepository(ref.watch(simpulApiProvider)),
 );
+
+Iterable<api.GoalPart> _parts(List<GoalPart> parts) => [
+  for (final p in parts)
+    api.GoalPart(
+      (b) => b
+        ..name = p.name
+        ..amountMinor = p.amountMinor,
+    ),
+];

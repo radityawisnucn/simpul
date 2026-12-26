@@ -125,6 +125,7 @@ List<BudgetView> _perBudget(List<BudgetView> cells) {
             limitMinor: seen.limitMinor + c.limitMinor,
             target: c.target,
             targetDate: c.targetDate,
+            parts: c.parts,
             requiredPerPeriodMinor: c.requiredPerPeriodMinor,
             kind: c.kind,
             period: c.period,
@@ -167,6 +168,9 @@ BudgetView _budget(
     targetDate: e.targetDate == null
         ? null
         : DateTime(e.targetDate!.year, e.targetDate!.month, e.targetDate!.day),
+    parts: [
+      for (final p in e.targetParts) (name: p.name, amountMinor: p.amountMinor),
+    ],
     requiredPerPeriodMinor: e.requiredPerPeriodMinor,
     kind: e.kind,
     period: e.budgetPeriod.name,

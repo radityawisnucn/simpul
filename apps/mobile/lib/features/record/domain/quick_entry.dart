@@ -32,11 +32,11 @@ class QuickEntry {
 }
 
 final _edges = RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
-String _norm(String w) => w.toLowerCase().replaceAll(_edges, '');
+String normWord(String w) => w.toLowerCase().replaceAll(_edges, '');
 
 List<String> _tokens(String s) => [
   for (final w in s.trim().split(RegExp(r'\s+')))
-    if (_norm(w).isNotEmpty) _norm(w),
+    if (normWord(w).isNotEmpty) normWord(w),
 ];
 
 /// The candidate with the most of its names (whole words) in [words],
@@ -127,6 +127,24 @@ bool _spaced(List<String> words) =>
     !words.contains('') &&
     words.where((w) => w.startsWith(RegExp(r'\d'))).length == 1;
 
+/// The largest amount that starts at word [i], and how many words it takes.
+/// Speech puts a space inside an amount: "25 ribu", "Rp 25.000".
+({int minor, int length})? amountAt(
+  List<String> words,
+  List<bool> used,
+  int i,
+  int exponent,
+) {
+  ({int minor, int length})? best;
+  for (final n in [1, 2, 3]) {
+    if (i + n > words.length || used.sublist(i, i + n).contains(true)) break;
+    final a = _amount(words.sublist(i, i + n).join(), exponent);
+    if (a == null || n > 1 && !_spaced(words.sublist(i, i + n))) continue;
+    if (best == null || a >= best.minor) best = (minor: a, length: n);
+  }
+  return best;
+}
+
 const _days = [
   QuickCandidate(['hari ini', 'today']),
   QuickCandidate(['kemarin', 'yesterday']),
@@ -149,7 +167,7 @@ QuickEntry parseQuickEntry(
     for (final w in first.split(RegExp(r'\s+')))
       if (w.isNotEmpty) w,
   ];
-  final words = [for (final w in raw) _norm(w)];
+  final words = [for (final w in raw) normWord(w)];
   final used = List.filled(raw.length, false);
 
   final days = dates ? _pick(words, used, _days) : null;
@@ -164,14 +182,12 @@ QuickEntry parseQuickEntry(
   var from = 0;
   var to = 0;
   for (var i = 0; i < words.length; i++) {
-    // Speech puts a space inside an amount: "25 ribu", "Rp 25.000".
-    for (final n in [1, 2, 3]) {
-      if (i + n > words.length || used.sublist(i, i + n).contains(true)) break;
-      final a = _amount(words.sublist(i, i + n).join(), exponent);
-      if (a == null || n > 1 && !_spaced(words.sublist(i, i + n))) continue;
-      if (amount == null || a > amount || a == amount && n > to - from) {
-        (amount, from, to) = (a, i, i + n);
-      }
+    final a = amountAt(words, used, i, exponent);
+    if (a == null) continue;
+    if (amount == null ||
+        a.minor > amount ||
+        a.minor == amount && a.length > to - from) {
+      (amount, from, to) = (a.minor, i, i + a.length);
     }
   }
   used.fillRange(from, to, true);

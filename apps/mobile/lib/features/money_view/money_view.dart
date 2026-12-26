@@ -8,6 +8,9 @@ import '../setup/domain/setup_draft.dart';
 import '../wealth/domain/asset.dart' show FxStamp;
 import 'activity_record.dart';
 
+/// One line of a goal's plan; it holds no money of its own (BR-53).
+typedef GoalPart = ({String name, int amountMinor});
+
 class BudgetView {
   const BudgetView({
     required this.name,
@@ -16,6 +19,7 @@ class BudgetView {
     this.unfunded = false,
     this.target = false,
     this.targetDate,
+    this.parts = const [],
     this.requiredPerPeriodMinor,
     this.id,
     this.kind,
@@ -38,6 +42,9 @@ class BudgetView {
 
   /// Calendar date a goal is due; null without one.
   final DateTime? targetDate;
+
+  /// The plan of a goal, in the order savings fill it.
+  final List<GoalPart> parts;
 
   /// To set aside each income period to reach the goal (BR-29), from the
   /// server; null without a date.
@@ -68,6 +75,7 @@ class BudgetView {
     limitMinor: limitMinor,
     target: target,
     targetDate: targetDate,
+    parts: parts,
     requiredPerPeriodMinor: requiredPerPeriodMinor,
     kind: kind,
     period: period,
