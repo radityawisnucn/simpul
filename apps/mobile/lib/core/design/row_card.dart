@@ -43,12 +43,17 @@ class NavRow extends StatelessWidget {
     this.value,
     this.id,
     this.onTap,
+    this.open,
   });
 
   final String label;
   final String? value;
   final String? id;
   final VoidCallback? onTap;
+
+  /// Whether what the row opens under itself is open; null when it leads
+  /// elsewhere.
+  final bool? open;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +78,11 @@ class NavRow extends StatelessWidget {
             ),
             if (onTap != null)
               Icon(
-                Icons.chevron_right,
+                switch (open) {
+                  null => Icons.chevron_right,
+                  true => Icons.expand_less,
+                  false => Icons.expand_more,
+                },
                 size: 20,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -86,6 +95,7 @@ class NavRow extends StatelessWidget {
       child: Semantics(
         identifier: id,
         button: true,
+        expanded: open,
         child: InkWell(onTap: onTap, child: row),
       ),
     );

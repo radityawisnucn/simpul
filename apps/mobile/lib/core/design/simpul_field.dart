@@ -38,7 +38,7 @@ class SimpulField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
-  /// Always shown before the value, e.g. a currency symbol.
+  /// Always shown right before the value, e.g. a currency symbol.
   final String? prefix;
   final List<TextInputFormatter>? formatters;
 
@@ -48,6 +48,13 @@ class SimpulField extends StatefulWidget {
 
 class _SimpulFieldState extends State<SimpulField> {
   var _shown = false;
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,49 +64,74 @@ class _SimpulFieldState extends State<SimpulField> {
     );
     // The screen width, not the field's: enough to cap the label.
     final width = math.min(MediaQuery.sizeOf(context).width, 430.0);
-    // A prefix is not part of the field's semantics: merge the label in.
+    final prefix = widget.prefix;
+    final decoration = InputDecoration(
+      // The label may wrap, but never takes more than 40% of the row.
+      prefixIcon: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: width * 0.4),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 12, 14),
+          child: ExcludeSemantics(child: Text(widget.label, style: muted)),
+        ),
+      ),
+      prefixIconConstraints: const BoxConstraints(minHeight: 52),
+      hintText: prefix == null ? widget.hint : null,
+      hintStyle: muted,
+      errorText: widget.error,
+      errorMaxLines: 3,
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(0, 14, 16, 14),
+      // Room for the eye button, which sits outside the merged field.
+      suffixIcon: widget.password ? const SizedBox.square(dimension: 48) : null,
+    );
+    final input = TextField(
+      controller: widget.controller,
+      focusNode: _focus,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      keyboardType: widget.keyboardType,
+      inputFormatters: widget.formatters,
+      autofillHints: widget.autofillHints,
+      textCapitalization: widget.textCapitalization,
+      obscureText: widget.password && !_shown,
+      textAlign: TextAlign.end,
+      style: theme.textTheme.titleMedium,
+      decoration: prefix == null
+          ? decoration
+          : InputDecoration.collapsed(
+              hintText: widget.hint,
+              hintStyle: muted,
+            ).copyWith(filled: false),
+    );
     final field = MergeSemantics(
       child: Semantics(
         label: widget.label,
-        child: TextField(
-          controller: widget.controller,
-          onChanged: widget.onChanged,
-          onSubmitted: widget.onSubmitted,
-          keyboardType: widget.keyboardType,
-          inputFormatters: widget.formatters,
-          autofillHints: widget.autofillHints,
-          textCapitalization: widget.textCapitalization,
-          obscureText: widget.password && !_shown,
-          textAlign: TextAlign.end,
-          style: theme.textTheme.titleMedium,
-          decoration: InputDecoration(
-            // The label may wrap, but never takes more than 40% of the row.
-            prefixIcon: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: width * 0.4),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 12, 14),
-                child: ExcludeSemantics(
-                  child: Text(widget.label, style: muted),
+        // The input is as wide as its text, so the prefix stands beside the
+        // value; the box around it is drawn, and tapped, as the field.
+        child: prefix == null
+            ? input
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: _focus.requestFocus,
+                child: ListenableBuilder(
+                  listenable: _focus,
+                  builder: (context, child) => InputDecorator(
+                    isFocused: _focus.hasFocus,
+                    decoration: decoration,
+                    child: child,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    spacing: 4,
+                    children: [
+                      ExcludeSemantics(
+                        child: Text(prefix, style: theme.textTheme.titleMedium),
+                      ),
+                      Flexible(child: IntrinsicWidth(child: input)),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            prefixIconConstraints: const BoxConstraints(minHeight: 52),
-            prefixText: widget.prefix,
-            // Keeps the prefix visible while the field is empty.
-            floatingLabelBehavior: widget.prefix == null
-                ? null
-                : FloatingLabelBehavior.always,
-            hintText: widget.hint,
-            hintStyle: muted,
-            errorText: widget.error,
-            errorMaxLines: 3,
-            contentPadding: const EdgeInsetsDirectional.fromSTEB(0, 14, 16, 14),
-            // Room for the eye button, which sits outside the merged field.
-            suffixIcon: widget.password
-                ? const SizedBox.square(dimension: 48)
-                : null,
-          ),
-        ),
       ),
     );
     if (!widget.password) return field;

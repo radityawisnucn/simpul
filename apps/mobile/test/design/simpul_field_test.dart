@@ -62,4 +62,34 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a prefix stands right before the value, wherever it ends', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: '5');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _host(
+        SimpulField(label: 'Nominal', controller: controller, prefix: 'Rp'),
+      ),
+    );
+    double gap() =>
+        tester.getTopLeft(find.byType(EditableText)).dx -
+        tester.getTopRight(find.text('Rp')).dx;
+    double end() => tester.getTopRight(find.byType(EditableText)).dx;
+    final (first, right) = (gap(), end());
+    expect(first, inInclusiveRange(2, 8));
+
+    await tester.enterText(find.byType(TextField), '1.250.000');
+    await tester.pump();
+    expect(gap(), first);
+    expect(end(), right);
+
+    // The whole row types into it, not only the digits.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.tap(find.text('Nominal'));
+    await tester.pump();
+    expect(_textField(tester).focusNode!.hasFocus, isTrue);
+  });
 }

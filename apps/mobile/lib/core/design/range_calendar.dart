@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import 'row_card.dart';
 
 /// A month to pick a span of days from: the first tap starts it, the second
 /// ends it, in either order. Nothing after [last] can be picked.
@@ -13,6 +14,8 @@ class RangeCalendar extends StatefulWidget {
     required this.end,
     required this.last,
     required this.onChanged,
+    this.first,
+    this.steady = false,
   });
 
   /// Days are `<idPrefix>.yyyy-MM-dd`, the arrows `.prev` and `.next`.
@@ -22,6 +25,12 @@ class RangeCalendar extends StatefulWidget {
   /// Null while only the first day is picked.
   final DateTime? end;
   final DateTime last;
+
+  /// Null: any day back.
+  final DateTime? first;
+
+  /// Always as tall as the longest month.
+  final bool steady;
   final void Function(DateTime start, DateTime? end) onChanged;
 
   @override
@@ -56,7 +65,8 @@ class _RangeCalendarState extends State<RangeCalendar> {
     final locale = l10n.localeName;
     final from = DateTime(_month.year, _month.month, 2 - _month.weekday);
     final days = DateTime(_month.year, _month.month + 1, 0).day;
-    final weeks = (_month.weekday - 1 + days + 6) ~/ 7;
+    final weeks = widget.steady ? 6 : (_month.weekday - 1 + days + 6) ~/ 7;
+    final first = widget.first;
 
     Widget arrow(String id, IconData icon, String tip, int by) {
       final to = DateTime(_month.year, _month.month + by);
@@ -65,7 +75,9 @@ class _RangeCalendarState extends State<RangeCalendar> {
         child: IconButton(
           icon: Icon(icon),
           tooltip: tip,
-          onPressed: to.isAfter(widget.last)
+          onPressed:
+              to.isAfter(widget.last) ||
+                  (by < 0 && first != null && !_month.isAfter(first))
               ? null
               : () => setState(() => _month = to),
         ),
@@ -132,7 +144,9 @@ class _RangeCalendarState extends State<RangeCalendar> {
     final first = day == start, last = day == end;
     final inside = !day.isBefore(start) && !day.isAfter(end);
     final edge = first || last;
-    final off = day.isAfter(widget.last);
+    final off =
+        day.isAfter(widget.last) ||
+        (widget.first != null && day.isBefore(widget.first!));
     // The band runs through the row and is round where the span or week ends.
     Radius round(bool at) => Radius.circular(at ? height / 2 : 0);
     return Semantics(
@@ -178,6 +192,109 @@ class _RangeCalendarState extends State<RangeCalendar> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The same month to pick one day from.
+class DayCalendar extends StatelessWidget {
+  const DayCalendar({
+    super.key,
+    required this.idPrefix,
+    required this.day,
+    required this.first,
+    required this.last,
+    required this.onPick,
+  });
+
+  final String idPrefix;
+  final DateTime day;
+  final DateTime first;
+  final DateTime last;
+  final ValueChanged<DateTime> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = DateUtils.dateOnly(day);
+    return RangeCalendar(
+      idPrefix: idPrefix,
+      // A finished span of one day: every tap starts over.
+      start: at,
+      end: at,
+      first: first,
+      last: last,
+      steady: true,
+      onChanged: (day, _) => onPick(day),
+    );
+  }
+}
+
+/// A form row with a day that opens its calendar right under it, not in a
+/// dialog (ADR-0050).
+class DayRow extends StatefulWidget {
+  const DayRow({
+    super.key,
+    required this.id,
+    required this.dayPrefix,
+    required this.label,
+    required this.day,
+    required this.first,
+    required this.last,
+    required this.onPick,
+  });
+
+  final String id;
+
+  /// See [RangeCalendar.idPrefix].
+  final String dayPrefix;
+  final String label;
+  final DateTime day;
+  final DateTime first;
+  final DateTime last;
+  final ValueChanged<DateTime> onPick;
+
+  @override
+  State<DayRow> createState() => _DayRowState();
+}
+
+class _DayRowState extends State<DayRow> {
+  var _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = AppLocalizations.of(context).localeName;
+    return SimpulCard(
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NavRow(
+              id: widget.id,
+              label: widget.label,
+              value: DateFormat.yMMMMd(locale).format(widget.day),
+              open: _open,
+              onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                setState(() => _open = !_open);
+              },
+            ),
+            if (_open)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                child: DayCalendar(
+                  idPrefix: widget.dayPrefix,
+                  day: widget.day,
+                  first: widget.first,
+                  last: widget.last,
+                  onPick: widget.onPick,
+                ),
+              ),
+          ],
         ),
       ),
     );
