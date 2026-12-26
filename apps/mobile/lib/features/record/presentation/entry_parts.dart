@@ -313,7 +313,7 @@ class MoveSide extends StatelessWidget {
     final ink = from ? Palet.tinta : Palet.putih;
     final soft = ink.withValues(alpha: 0.72);
     return NotchedCard(
-      color: from ? Palet.amethyst100 : Palet.amethyst900,
+      color: from ? Palet.batu200 : Palet.amethyst900,
       top: from ? 10 : 0,
       bottom: from ? 0 : 10,
       child: Padding(

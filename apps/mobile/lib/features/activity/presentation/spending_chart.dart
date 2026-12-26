@@ -8,6 +8,7 @@ import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money/data/money_repository.dart';
@@ -83,13 +84,13 @@ enum FlowKind { all, expense, income, transfer }
 /// Four hues checked for colour blindness and contrast on the card surface;
 /// the rest together is grey. Every part also has its name beside it.
 const _light = [
-  Color(0xFF5B32E0),
+  Warna.primary,
   Color(0xFF0E9ACB),
   Color(0xFFB0307A),
   Color(0xFF10A37F),
 ];
 const _dark = [
-  Color(0xFF8265EE),
+  WarnaDark.primary,
   Color(0xFF1E9CC4),
   Color(0xFFC94F94),
   Color(0xFF2FA36B),

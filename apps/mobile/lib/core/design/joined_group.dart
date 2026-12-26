@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'notched_card.dart';
-import 'tokens.dart';
 
-/// A summary that opens (ADR-0042): a dark card with a tab at its bottom edge
-/// that fills the cut in the top of the next one, so a column of them locks
-/// together. The chevron sits in the tab. Open, the dark colour goes and
-/// [child] lies under it.
+/// A summary that opens (ADR-0042): a card with a tab at its bottom edge that
+/// fills the cut in the top of the next one, so a column of them locks
+/// together. The chevron sits in the tab. Open, [child] lies under it. The card
+/// looks the same open or closed (ADR-0046).
 class JoinedGroup extends StatelessWidget {
   const JoinedGroup({
     super.key,
@@ -61,12 +60,7 @@ class JoinedGroup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TweenAnimationBuilder(
-          tween: Tween(end: open ? 1.0 : 0.0),
-          duration: time,
-          curve: Curves.easeOutCubic,
-          builder: (context, v, _) => _card(context, v, time),
-        ),
+        _card(context, time),
         AnimatedSize(
           duration: time,
           curve: Curves.easeOutCubic,
@@ -83,23 +77,17 @@ class JoinedGroup extends StatelessWidget {
     );
   }
 
-  /// [v] is 0 closed, 1 open.
-  Widget _card(BuildContext context, double v, Duration time) {
+  Widget _card(BuildContext context, Duration time) {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final colors = theme.colorScheme;
-    final fill = Color.lerp(Palet.amethyst900, colors.surface, v)!;
-    final ink = Color.lerp(Palet.putih, colors.onSurface, v)!;
-    final soft = Color.lerp(
-      Palet.putih.withValues(alpha: 0.72),
-      colors.onSurfaceVariant,
-      v,
-    )!;
+    final ink = colors.onSurface;
+    final soft = colors.onSurfaceVariant;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: _gap),
       child: CustomPaint(
-        painter: _GroupShape(fill, first ? 0 : cut),
+        painter: _GroupShape(colors.surface, first ? 0 : cut),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -112,6 +100,11 @@ class JoinedGroup extends StatelessWidget {
                   type: MaterialType.transparency,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(28),
+                    // Ink would light up the box and not the tab below it, as
+                    // if the two were apart. Keyboard focus still shows.
+                    splashFactory: NoSplash.splashFactory,
+                    highlightColor: Colors.transparent,
+                    hoverColor: Colors.transparent,
                     onTap: onToggle,
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(16, first ? 18 : 22, 18, 14),
@@ -124,8 +117,12 @@ class JoinedGroup extends StatelessWidget {
                             children: [
                               CircleAvatar(
                                 radius: 15,
-                                backgroundColor: Palet.amethyst200,
-                                child: Icon(icon, size: 17, color: Palet.tinta),
+                                backgroundColor: colors.primary,
+                                child: Icon(
+                                  icon,
+                                  size: 17,
+                                  color: colors.onPrimary,
+                                ),
                               ),
                               Expanded(
                                 child: Text(
@@ -250,9 +247,9 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const ShapeDecoration(
-      color: Palet.amethyst200,
-      shape: StadiumBorder(),
+    decoration: ShapeDecoration(
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      shape: const StadiumBorder(),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
@@ -260,9 +257,7 @@ class _Pill extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: Theme.of(
-          context,
-        ).textTheme.labelMedium!.copyWith(color: Palet.tinta),
+        style: Theme.of(context).textTheme.labelMedium,
       ),
     ),
   );
