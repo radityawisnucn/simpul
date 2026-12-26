@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import 'keep_height.dart';
 import 'sheet.dart';
 import 'simpul_theme.dart';
 
@@ -156,7 +157,7 @@ class SimpulPage extends StatelessWidget {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: SingleChildScrollView(child: content),
+        child: SingleChildScrollView(child: KeepHeight(child: content)),
       );
     }
     return Scaffold(

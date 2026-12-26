@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/phone_frame.dart';
+import 'package:simpul/core/semantics_ids.dart';
+
+import '../support/fake_auth_repository.dart';
+import '../support/pump_app.dart';
 
 Future<void> _pump(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
@@ -21,7 +25,7 @@ Future<void> _pump(WidgetTester tester, Size size) async {
 }
 
 void main() {
-  // Spec 12.1: above 600 px the app is a 430 px column on a neutral background.
+  // Spec 12.1: above 430 px the app is a 430 px column on a neutral background.
   testWidgets('a wide screen gets a centred 430 px column', (tester) async {
     await _pump(tester, const Size(1280, 800));
 
@@ -46,13 +50,30 @@ void main() {
     );
   });
 
-  testWidgets('600 px is still a phone, 601 px is not', (tester) async {
-    await _pump(tester, const Size(600, 800));
-    expect(find.text('seen 600'), findsOneWidget);
+  testWidgets('one pixel over the column is no longer a phone', (tester) async {
+    await _pump(tester, const Size(430, 800));
+    expect(
+      find.descendant(
+        of: find.byType(PhoneFrame),
+        matching: find.byType(ColoredBox),
+      ),
+      findsNothing,
+    );
 
-    await _pump(tester, const Size(601, 800));
+    await _pump(tester, const Size(431, 800));
     await tester.pump();
     expect(find.text('seen 430'), findsOneWidget);
+  });
+
+  testWidgets('the tab bar keeps its size in a wide window', (tester) async {
+    tester.view.physicalSize = const Size(560, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
+
+    final home = tester.getCenter(byId(SemanticsIds.navHomeTab));
+    final goals = tester.getCenter(byId(SemanticsIds.navGoalsTab));
+    expect(goals.dx - home.dx, closeTo(268, 1));
   });
 
   testWidgets('an unreported home indicator gets room, a reported one or an '

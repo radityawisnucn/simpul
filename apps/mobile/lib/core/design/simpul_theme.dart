@@ -30,7 +30,8 @@ ThemeData simpulTheme(Brightness brightness) {
     inversePrimary: dark ? Palet.tinta : Palet.putih,
   );
 
-  // Sizes and line heights sit on a 4 px grid (ADR-0020 addendum).
+  // Line heights sit on a 4 px grid; the sizes are those of a phone list, not
+  // of a page to read (ADR-0049).
   TextStyle style(double size, double line, FontWeight weight) => TextStyle(
     fontFamily: 'PlusJakartaSans',
     fontSize: size,
@@ -39,16 +40,16 @@ ThemeData simpulTheme(Brightness brightness) {
     color: colors.onSurface,
   );
   final text = TextTheme(
-    headlineLarge: style(32, 40, FontWeight.w700),
-    headlineMedium: style(28, 36, FontWeight.w700),
-    headlineSmall: style(24, 32, FontWeight.w700),
-    titleLarge: style(20, 28, FontWeight.w700),
-    titleMedium: style(16, 24, FontWeight.w600),
-    titleSmall: style(16, 24, FontWeight.w600),
-    bodyLarge: style(16, 24, FontWeight.w400),
-    bodyMedium: style(16, 24, FontWeight.w400),
+    headlineLarge: style(28, 36, FontWeight.w700),
+    headlineMedium: style(24, 32, FontWeight.w700),
+    headlineSmall: style(20, 28, FontWeight.w700),
+    titleLarge: style(18, 24, FontWeight.w700),
+    titleMedium: style(15, 20, FontWeight.w600),
+    titleSmall: style(14, 20, FontWeight.w600),
+    bodyLarge: style(15, 20, FontWeight.w400),
+    bodyMedium: style(14, 20, FontWeight.w400),
     bodySmall: style(12, 16, FontWeight.w400),
-    labelLarge: style(16, 24, FontWeight.w600),
+    labelLarge: style(15, 20, FontWeight.w600),
     labelMedium: style(12, 16, FontWeight.w600),
     labelSmall: style(12, 16, FontWeight.w500),
   );

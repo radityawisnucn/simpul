@@ -35,7 +35,8 @@ class SimpulNavBar extends StatelessWidget {
     final icon = dark ? WarnaDark.navIcon : Warna.navIcon;
     final active = dark ? WarnaDark.navActive : Warna.navActive;
     return FittedBox(
-      fit: BoxFit.fitWidth,
+      // Its own size, or smaller on a narrow phone: never blown up.
+      fit: BoxFit.scaleDown,
       child: SizedBox.fromSize(
         size: size,
         child: CustomPaint(
