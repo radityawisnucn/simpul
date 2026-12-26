@@ -3369,6 +3369,7 @@ components:
         - budgetLimitMinor
         - targetMinor
         - targetDate
+        - targetParts
         - defaultCategoryId
         - sortOrder
         - isArchived
@@ -3411,6 +3412,11 @@ components:
           type: string
           format: date
           nullable: true
+        targetParts:
+          type: array
+          description: The plan of a goal, in order (BR-53); empty without one.
+          items:
+            $ref: "#/components/schemas/GoalPart"
         defaultCategoryId:
           type: string
           format: uuid
@@ -3471,6 +3477,15 @@ components:
             $ref: "#/components/schemas/Envelope"
         total:
           $ref: "#/components/schemas/Money"
+    GoalPart:
+      type: object
+      required: [name, amountMinor]
+      properties:
+        name:
+          type: string
+        amountMinor:
+          type: integer
+          format: int64
     EnvelopeCreate:
       type: object
       required: [name, kind]
@@ -3494,6 +3509,11 @@ components:
         targetDate:
           type: string
           format: date
+        targetParts:
+          type: array
+          description: Needs targetMinor; up to 20, together at most targetMinor (BR-53).
+          items:
+            $ref: "#/components/schemas/GoalPart"
         defaultCategoryId:
           type: string
           format: uuid
@@ -3529,6 +3549,11 @@ components:
         targetDate:
           type: string
           format: date
+        targetParts:
+          type: array
+          description: Replaces every part; an empty list removes them (BR-53).
+          items:
+            $ref: "#/components/schemas/GoalPart"
         sortOrder:
           type: integer
           format: int32

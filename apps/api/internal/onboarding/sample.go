@@ -136,12 +136,16 @@ type sampleGoal struct {
 	ref, name       string
 	target, monthly int64
 	months          int // until it is due
+	parts           []envelope.GoalPart
 }
 
 var sampleGoals = []sampleGoal{
-	{"darurat", "Dana Darurat", 12_000_000, 700_000, 12},
-	{"bali", "Liburan Bali", 8_000_000, 900_000, 4},
-	{"laptop", "Laptop baru", 14_000_000, 500_000, 9},
+	{"darurat", "Dana Darurat", 12_000_000, 700_000, 12, nil},
+	{"bali", "Liburan Bali", 8_000_000, 900_000, 4, []envelope.GoalPart{
+		{Name: "Tiket berangkat", AmountMinor: 1_400_000}, {Name: "Tiket pulang", AmountMinor: 1_400_000},
+		{Name: "Penginapan", AmountMinor: 3_000_000}, {Name: "Jajan", AmountMinor: 1_500_000},
+	}},
+	{"laptop", "Laptop baru", 14_000_000, 500_000, 9, nil},
 }
 
 // sampleInput is the setup: Jago with two Pockets, BCA, GoPay and cash, all still empty. Names are Indonesian
@@ -175,7 +179,7 @@ func sampleInput(u store.User, cats map[string]uuid.UUID, now time.Time) Input {
 	}
 	for _, g := range sampleGoals {
 		in.Envelopes = append(in.Envelopes, EnvelopeInput{ClientRef: g.ref, Envelope: envelope.CreateInput{
-			Name: g.name, Kind: "SAVINGS", TargetMinor: ptr(g.target), TargetDate: ptr(time.Date(now.Year(), now.Month()+time.Month(g.months), 1, 0, 0, 0, 0, time.UTC)),
+			Name: g.name, Kind: "SAVINGS", TargetMinor: ptr(g.target), TargetParts: g.parts, TargetDate: ptr(time.Date(now.Year(), now.Month()+time.Month(g.months), 1, 0, 0, 0, 0, time.UTC)),
 		}})
 	}
 	return in

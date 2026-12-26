@@ -4,8 +4,8 @@ SELECT count(*) FROM envelopes WHERE user_id = $1 AND NOT is_system AND NOT is_a
 
 -- clock_timestamp(): rows made in one transaction (onboarding) keep their order.
 -- name: InsertEnvelope :one
-INSERT INTO envelopes (user_id, name, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, default_category_id, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp())
+INSERT INTO envelopes (user_id, name, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, default_category_id, target_parts, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, clock_timestamp())
 RETURNING *;
 
 -- name: ListEnvelopes :many
@@ -26,7 +26,7 @@ UPDATE envelopes SET
   name = @name, kind = @kind, icon = @icon, color = @color,
   budget_period = @budget_period, budget_limit_minor = @budget_limit_minor,
   target_minor = @target_minor, target_date = @target_date, sort_order = @sort_order,
-  default_category_id = @default_category_id,
+  default_category_id = @default_category_id, target_parts = @target_parts,
   version = version + 1, updated_at = now()
 WHERE id = @id AND user_id = @user_id
 RETURNING *;

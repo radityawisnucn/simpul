@@ -4,6 +4,7 @@ package envelope
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -31,6 +32,7 @@ const (
 
 	maxNameLen = 40
 	maxIconLen = 40
+	maxParts   = 20
 	// The same ceiling as opening balances (FR-ONB-13).
 	maxAmountMinor = 999_999_999_999
 )
@@ -47,6 +49,7 @@ type Envelope struct {
 	LimitMinor        *int64
 	TargetMinor       *int64
 	TargetDate        *time.Time
+	TargetParts       []GoalPart
 	DefaultCategoryID *uuid.UUID // an EXPENSE category (BR-10)
 	SortOrder         int32
 	IsArchived        bool
@@ -61,6 +64,12 @@ type Envelope struct {
 	SpentMinor             int64         // expenses in Window (BR-24)
 	RemainingMinor         *int64        // nil without a limit (BR-25)
 	RequiredPerPeriodMinor *int64        // nil without a target date (BR-29)
+}
+
+// GoalPart is one line of a goal's plan (BR-53): a name and an amount, no money of its own.
+type GoalPart struct {
+	Name        string `json:"name"`
+	AmountMinor int64  `json:"amountMinor"`
 }
 
 type Cell struct {
@@ -80,6 +89,7 @@ type CreateInput struct {
 	LimitMinor  *int64
 	TargetMinor *int64
 	TargetDate  *time.Time
+	TargetParts []GoalPart
 
 	DefaultCategoryID *uuid.UUID // an EXPENSE category (BR-10)
 }
@@ -102,7 +112,9 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, includeArchived bo
 	}
 	out := List{Items: make([]Envelope, len(rows))}
 	for i, r := range rows {
-		out.Items[i] = toEnvelope(r)
+		if out.Items[i], err = toEnvelope(r); err != nil {
+			return List{}, fmt.Errorf("envelope: list: %w", err)
+		}
 	}
 	cal, err := s.fill(ctx, q, userID, out.Items, false)
 	if err != nil {
@@ -125,7 +137,11 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (Envelope, erro
 	if err != nil {
 		return Envelope{}, fmt.Errorf("envelope: get: %w", err)
 	}
-	out := []Envelope{toEnvelope(row)}
+	e, err := toEnvelope(row)
+	if err != nil {
+		return Envelope{}, fmt.Errorf("envelope: get: %w", err)
+	}
+	out := []Envelope{e}
 	if _, err := s.fill(ctx, q, userID, out, true); err != nil {
 		return Envelope{}, fmt.Errorf("envelope: get: %w", err)
 	}
@@ -288,6 +304,7 @@ func ValidateCreate(in CreateInput) (CreateInput, error) {
 	state := fields{
 		Name: in.Name, Kind: &in.Kind, Icon: DefaultIcon, Color: DefaultColor, Period: in.Period,
 		LimitMinor: in.LimitMinor, TargetMinor: in.TargetMinor, TargetDate: in.TargetDate,
+		TargetParts: in.TargetParts,
 	}
 	if in.Icon != nil {
 		state.Icon = *in.Icon
@@ -302,6 +319,7 @@ func ValidateCreate(in CreateInput) (CreateInput, error) {
 		return in, err
 	}
 	in.Name, in.Icon, in.Color, in.Period = state.Name, &state.Icon, &state.Color, state.Period
+	in.TargetParts = state.TargetParts
 	return in, nil
 }
 
@@ -327,10 +345,15 @@ func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in Create
 	if n >= limit {
 		return Envelope{}, ErrLimitReached
 	}
+	parts, err := encodeParts(in.TargetParts)
+	if err != nil {
+		return Envelope{}, err
+	}
 	row, err := q.InsertEnvelope(ctx, store.InsertEnvelopeParams{
 		UserID: userID, Name: in.Name, Kind: &in.Kind, Icon: *in.Icon, Color: *in.Color,
 		BudgetPeriod: in.Period, BudgetLimitMinor: in.LimitMinor,
 		TargetMinor: in.TargetMinor, TargetDate: toDate(in.TargetDate), DefaultCategoryID: in.DefaultCategoryID,
+		TargetParts: parts,
 	})
 	if isNameTaken(err) {
 		return Envelope{}, ErrNameTaken
@@ -338,7 +361,7 @@ func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in Create
 	if err != nil {
 		return Envelope{}, err
 	}
-	return toEnvelope(row), nil
+	return toEnvelope(row)
 }
 
 // fields is the editable state of an envelope, checked as a whole on create and update.
@@ -350,6 +373,7 @@ type fields struct {
 	LimitMinor  *int64
 	TargetMinor *int64
 	TargetDate  *time.Time
+	TargetParts []GoalPart
 }
 
 // validate trims the name and icon and rejects a state the schema would not take.
@@ -410,9 +434,58 @@ func (f *fields) validate() error {
 	if f.TargetDate != nil && f.TargetMinor == nil {
 		bad("targetDate", "NOT_ALLOWED")
 	}
+	f.validateParts(bad)
 
 	if len(errs) > 0 {
 		return &auth.ValidationError{Fields: errs}
 	}
 	return nil
+}
+
+// validateParts checks the plan of a goal (BR-53) and trims its names.
+func (f *fields) validateParts(bad func(field, code string)) {
+	if len(f.TargetParts) == 0 {
+		return
+	}
+	if f.TargetMinor == nil {
+		bad("targetParts", "NOT_ALLOWED")
+		return
+	}
+	if len(f.TargetParts) > maxParts {
+		bad("targetParts", "TOO_LONG")
+		return
+	}
+	parts := make([]GoalPart, len(f.TargetParts))
+	var total int64
+	for i, p := range f.TargetParts {
+		at := fmt.Sprintf("targetParts[%d]", i)
+		p.Name = strings.TrimSpace(p.Name)
+		switch n := utf8.RuneCountInString(p.Name); {
+		case n == 0:
+			bad(at+".name", "REQUIRED")
+		case n > maxNameLen:
+			bad(at+".name", "TOO_LONG")
+		}
+		if p.AmountMinor <= 0 || p.AmountMinor > maxAmountMinor {
+			bad(at+".amountMinor", "INVALID")
+		} else {
+			total += p.AmountMinor // at most 20 capped amounts: no overflow
+		}
+		parts[i] = p
+	}
+	if total > *f.TargetMinor {
+		bad("targetParts", "INVALID")
+	}
+	f.TargetParts = parts
+}
+
+func encodeParts(parts []GoalPart) ([]byte, error) {
+	if len(parts) == 0 {
+		return []byte("[]"), nil
+	}
+	b, err := json.Marshal(parts)
+	if err != nil {
+		return nil, fmt.Errorf("encode goal parts: %w", err)
+	}
+	return b, nil
 }

@@ -45,7 +45,7 @@ func TestEnvelopesHTTP_CreateGetUpdateArchive(t *testing.T) {
 		t.Fatalf("new user: %v", first)
 	}
 
-	body := `{"name":"Liburan","kind":"SAVINGS","targetMinor":8000000,"targetDate":"2027-12-01"}`
+	body := `{"name":"Liburan","kind":"SAVINGS","targetMinor":8000000,"targetDate":"2027-12-01","targetParts":[{"name":"Tiket","amountMinor":3000000}]}`
 	w := u.call(e, http.MethodPost, "/envelopes", body)
 	if w.Code != http.StatusCreated {
 		t.Fatalf("create: %d %s", w.Code, w.Body)
@@ -65,8 +65,12 @@ func TestEnvelopesHTTP_CreateGetUpdateArchive(t *testing.T) {
 	}
 
 	w = u.call(e, http.MethodPatch, "/envelopes/"+id, `{"version":0,"name":"Bali"}`)
-	if w.Code != http.StatusOK || decode(t, w)["name"] != "Bali" {
+	b = decode(t, w)
+	if w.Code != http.StatusOK || b["name"] != "Bali" {
 		t.Fatalf("patch: %d %s", w.Code, w.Body)
+	}
+	if parts := b["targetParts"].([]any); len(parts) != 1 || parts[0].(map[string]any)["amountMinor"] != 3000000.0 {
+		t.Fatalf("a patch without parts keeps them: %v", b["targetParts"])
 	}
 	wantCode(t, e, u, http.MethodPatch, "/envelopes/"+id, `{"version":0}`, http.StatusConflict, "VERSION_CONFLICT")
 	p := wantCode(t, e, u, http.MethodPatch, "/envelopes/"+id, `{"name":"x"}`, http.StatusBadRequest, "VALIDATION_FAILED")

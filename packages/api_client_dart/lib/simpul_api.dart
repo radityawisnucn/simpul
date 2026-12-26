@@ -74,6 +74,7 @@ export 'package:simpul_api/src/model/field_error.dart';
 export 'package:simpul_api/src/model/fx_latest.dart';
 export 'package:simpul_api/src/model/fx_ref.dart';
 export 'package:simpul_api/src/model/fx_transfer_create.dart';
+export 'package:simpul_api/src/model/goal_part.dart';
 export 'package:simpul_api/src/model/google_request.dart';
 export 'package:simpul_api/src/model/health_status.dart';
 export 'package:simpul_api/src/model/income_create.dart';

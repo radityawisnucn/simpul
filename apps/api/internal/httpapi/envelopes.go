@@ -28,7 +28,10 @@ func toEnvelopeDTO(e envelope.Envelope) Envelope {
 		DefaultCategoryId: e.DefaultCategoryID, SortOrder: e.SortOrder, IsArchived: e.IsArchived, Version: int(e.Version), CreatedAt: e.CreatedAt,
 		Total: toMoney(e.Total), Overspent: e.Overspent,
 		Window: toWindow(e), SpentMinor: e.SpentMinor, RemainingMinor: e.RemainingMinor,
-		RequiredPerPeriodMinor: e.RequiredPerPeriodMinor,
+		RequiredPerPeriodMinor: e.RequiredPerPeriodMinor, TargetParts: make([]GoalPart, len(e.TargetParts)),
+	}
+	for i, p := range e.TargetParts {
+		out.TargetParts[i] = GoalPart{Name: p.Name, AmountMinor: p.AmountMinor}
 	}
 	if e.TargetDate != nil {
 		out.TargetDate = &openapi_types.Date{Time: *e.TargetDate}
@@ -49,6 +52,17 @@ func toWindow(e envelope.Envelope) BudgetWindow {
 		Start:  openapi_types.Date{Time: e.Window.Start},
 		End:    openapi_types.Date{Time: e.Window.End},
 	}
+}
+
+func partsOf(in *[]GoalPart) *[]envelope.GoalPart {
+	if in == nil {
+		return nil
+	}
+	out := make([]envelope.GoalPart, len(*in))
+	for i, p := range *in {
+		out[i] = envelope.GoalPart{Name: p.Name, AmountMinor: p.AmountMinor}
+	}
+	return &out
 }
 
 func dateOf(d *openapi_types.Date) *time.Time {
@@ -78,6 +92,9 @@ func (s *server) CreateEnvelope(ctx context.Context, req CreateEnvelopeRequestOb
 		LimitMinor: b.BudgetLimitMinor, TargetMinor: b.TargetMinor, TargetDate: dateOf(b.TargetDate),
 		DefaultCategoryID: b.DefaultCategoryId,
 	}
+	if parts := partsOf(b.TargetParts); parts != nil {
+		in.TargetParts = *parts
+	}
 	if b.BudgetPeriod != nil {
 		in.Period = string(*b.BudgetPeriod)
 	}
@@ -104,7 +121,7 @@ func (s *server) UpdateEnvelope(ctx context.Context, req UpdateEnvelopeRequestOb
 	in := envelope.UpdateInput{
 		Version: *b.Version, Name: b.Name, Icon: b.Icon, Color: b.Color,
 		LimitMinor: b.BudgetLimitMinor, TargetMinor: b.TargetMinor, TargetDate: dateOf(b.TargetDate),
-		SortOrder: b.SortOrder,
+		TargetParts: partsOf(b.TargetParts), SortOrder: b.SortOrder,
 	}
 	var fe *auth.FieldError
 	if in.DefaultCategoryID, in.SetDefaultCategory, fe = rawUUID(b.DefaultCategoryId, "defaultCategoryId"); fe != nil {

@@ -59,6 +59,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(FxLatestQuoteEnum.serializer)
       ..add(FxRef.serializer)
       ..add(FxTransferCreate.serializer)
+      ..add(GoalPart.serializer)
       ..add(GoogleRequest.serializer)
       ..add(HealthStatus.serializer)
       ..add(HealthStatusStatusEnum.serializer)
@@ -206,11 +207,20 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Envelope)]),
           () => ListBuilder<Envelope>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(EnvelopeCell)]),
-          () => ListBuilder<EnvelopeCell>())
-      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
           () => ListBuilder<FieldError>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(GoalPart)]),
+          () => ListBuilder<GoalPart>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(GoalPart)]),
+          () => ListBuilder<GoalPart>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(GoalPart)]),
+          () => ListBuilder<GoalPart>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(EnvelopeCell)]),
+          () => ListBuilder<EnvelopeCell>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(JournalListItem)]),
           () => ListBuilder<JournalListItem>())

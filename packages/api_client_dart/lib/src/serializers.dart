@@ -61,6 +61,7 @@ import 'package:simpul_api/src/model/field_error.dart';
 import 'package:simpul_api/src/model/fx_latest.dart';
 import 'package:simpul_api/src/model/fx_ref.dart';
 import 'package:simpul_api/src/model/fx_transfer_create.dart';
+import 'package:simpul_api/src/model/goal_part.dart';
 import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/health_status.dart';
 import 'package:simpul_api/src/model/income_create.dart';
@@ -181,6 +182,7 @@ part 'serializers.g.dart';
   FxLatest,
   FxRef,
   FxTransferCreate,
+  GoalPart,
   GoogleRequest,
   HealthStatus,
   IncomeCreate,
@@ -391,6 +393,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Space)]),
         () => ListBuilder<Space>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(GoalPart)]),
+        () => ListBuilder<GoalPart>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AccountBalance)]),

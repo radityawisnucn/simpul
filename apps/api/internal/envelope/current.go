@@ -35,7 +35,9 @@ func (s *Service) Current(ctx context.Context, userID uuid.UUID) (Current, error
 	}
 	es := make([]Envelope, len(rows))
 	for i, r := range rows {
-		es[i] = toEnvelope(r)
+		if es[i], err = toEnvelope(r); err != nil {
+			return Current{}, fmt.Errorf("envelope: current: %w", err)
+		}
 	}
 	cal, err := s.fill(ctx, q, userID, es, true)
 	if err != nil {

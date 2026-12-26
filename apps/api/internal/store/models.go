@@ -96,6 +96,7 @@ type Envelope struct {
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	DefaultCategoryID *uuid.UUID
+	TargetParts       []byte
 }
 
 type FxRate struct {

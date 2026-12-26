@@ -28,6 +28,8 @@ class _$Envelope extends Envelope {
   @override
   final Date? targetDate;
   @override
+  final BuiltList<GoalPart> targetParts;
+  @override
   final String? defaultCategoryId;
   @override
   final int sortOrder;
@@ -66,6 +68,7 @@ class _$Envelope extends Envelope {
       this.budgetLimitMinor,
       this.targetMinor,
       this.targetDate,
+      required this.targetParts,
       this.defaultCategoryId,
       required this.sortOrder,
       required this.isArchived,
@@ -100,6 +103,7 @@ class _$Envelope extends Envelope {
         budgetLimitMinor == other.budgetLimitMinor &&
         targetMinor == other.targetMinor &&
         targetDate == other.targetDate &&
+        targetParts == other.targetParts &&
         defaultCategoryId == other.defaultCategoryId &&
         sortOrder == other.sortOrder &&
         isArchived == other.isArchived &&
@@ -127,6 +131,7 @@ class _$Envelope extends Envelope {
     _$hash = $jc(_$hash, budgetLimitMinor.hashCode);
     _$hash = $jc(_$hash, targetMinor.hashCode);
     _$hash = $jc(_$hash, targetDate.hashCode);
+    _$hash = $jc(_$hash, targetParts.hashCode);
     _$hash = $jc(_$hash, defaultCategoryId.hashCode);
     _$hash = $jc(_$hash, sortOrder.hashCode);
     _$hash = $jc(_$hash, isArchived.hashCode);
@@ -156,6 +161,7 @@ class _$Envelope extends Envelope {
           ..add('budgetLimitMinor', budgetLimitMinor)
           ..add('targetMinor', targetMinor)
           ..add('targetDate', targetDate)
+          ..add('targetParts', targetParts)
           ..add('defaultCategoryId', defaultCategoryId)
           ..add('sortOrder', sortOrder)
           ..add('isArchived', isArchived)
@@ -216,6 +222,12 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
   Date? _targetDate;
   Date? get targetDate => _$this._targetDate;
   set targetDate(Date? targetDate) => _$this._targetDate = targetDate;
+
+  ListBuilder<GoalPart>? _targetParts;
+  ListBuilder<GoalPart> get targetParts =>
+      _$this._targetParts ??= ListBuilder<GoalPart>();
+  set targetParts(ListBuilder<GoalPart>? targetParts) =>
+      _$this._targetParts = targetParts;
 
   String? _defaultCategoryId;
   String? get defaultCategoryId => _$this._defaultCategoryId;
@@ -286,6 +298,7 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
       _budgetLimitMinor = $v.budgetLimitMinor;
       _targetMinor = $v.targetMinor;
       _targetDate = $v.targetDate;
+      _targetParts = $v.targetParts.toBuilder();
       _defaultCategoryId = $v.defaultCategoryId;
       _sortOrder = $v.sortOrder;
       _isArchived = $v.isArchived;
@@ -336,6 +349,7 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
             budgetLimitMinor: budgetLimitMinor,
             targetMinor: targetMinor,
             targetDate: targetDate,
+            targetParts: targetParts.build(),
             defaultCategoryId: defaultCategoryId,
             sortOrder: BuiltValueNullFieldError.checkNotNull(
                 sortOrder, r'Envelope', 'sortOrder'),
@@ -358,6 +372,9 @@ class EnvelopeBuilder implements Builder<Envelope, EnvelopeBuilder> {
     } catch (_) {
       late String _$failedField;
       try {
+        _$failedField = 'targetParts';
+        targetParts.build();
+
         _$failedField = 'total';
         total.build();
 

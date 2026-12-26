@@ -4,7 +4,9 @@
 
 // ignore_for_file: unused_element
 import 'package:simpul_api/src/model/envelope_kind.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
+import 'package:simpul_api/src/model/goal_part.dart';
 import 'package:simpul_api/src/model/date.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -23,6 +25,7 @@ part 'envelope_update.g.dart';
 /// * [budgetLimitMinor] 
 /// * [targetMinor] 
 /// * [targetDate] 
+/// * [targetParts] - Replaces every part; an empty list removes them (BR-53).
 /// * [sortOrder] 
 /// * [defaultCategoryId] - An EXPENSE category; null removes it, absent keeps it. Not on Free Funds (409 SYSTEM_ENVELOPE).
 @BuiltValue()
@@ -55,6 +58,10 @@ abstract class EnvelopeUpdate implements Built<EnvelopeUpdate, EnvelopeUpdateBui
 
   @BuiltValueField(wireName: r'targetDate')
   Date? get targetDate;
+
+  /// Replaces every part; an empty list removes them (BR-53).
+  @BuiltValueField(wireName: r'targetParts')
+  BuiltList<GoalPart>? get targetParts;
 
   @BuiltValueField(wireName: r'sortOrder')
   int? get sortOrder;
@@ -145,6 +152,13 @@ class _$EnvelopeUpdateSerializer implements PrimitiveSerializer<EnvelopeUpdate> 
       yield serializers.serialize(
         object.targetDate,
         specifiedType: const FullType(Date),
+      );
+    }
+    if (object.targetParts != null) {
+      yield r'targetParts';
+      yield serializers.serialize(
+        object.targetParts,
+        specifiedType: const FullType(BuiltList, [FullType(GoalPart)]),
       );
     }
     if (object.sortOrder != null) {
@@ -254,6 +268,14 @@ class _$EnvelopeUpdateSerializer implements PrimitiveSerializer<EnvelopeUpdate> 
           ) as Date?;
           if (valueDes == null) continue;
           result.targetDate = valueDes;
+          break;
+        case r'targetParts':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(GoalPart)]),
+          ) as BuiltList<GoalPart>?;
+          if (valueDes == null) continue;
+          result.targetParts.replace(valueDes);
           break;
         case r'sortOrder':
           final valueDes = serializers.deserialize(

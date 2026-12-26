@@ -190,6 +190,7 @@ Class | Method | HTTP request | Description
  - [FxLatest](doc/FxLatest.md)
  - [FxRef](doc/FxRef.md)
  - [FxTransferCreate](doc/FxTransferCreate.md)
+ - [GoalPart](doc/GoalPart.md)
  - [GoogleRequest](doc/GoogleRequest.md)
  - [HealthStatus](doc/HealthStatus.md)
  - [IncomeCreate](doc/IncomeCreate.md)
