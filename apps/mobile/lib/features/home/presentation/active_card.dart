@@ -17,20 +17,18 @@ const totalCard = 'total';
 const manageWallets = 'manage';
 
 /// The picked Wallet, else the first; null stands for total assets.
-WalletView? _walletOf(MoneyView view, String? selected) => selected == totalCard
+WalletView? walletOf(MoneyView view, String? selected) => selected == totalCard
     ? null
     : view.wallets.where((w) => w.id == selected).firstOrNull ??
           view.wallets.firstOrNull;
 
-/// The active card. A tap drops the other Wallets down under it; [menu] lets
-/// another control open the same list.
+/// The active card. A tap drops the other Wallets down under it.
 class ActiveCard extends StatelessWidget {
   const ActiveCard({
     super.key,
     required this.view,
     required this.selected,
     required this.onPick,
-    required this.menu,
     this.converted,
   });
 
@@ -42,14 +40,13 @@ class ActiveCard extends StatelessWidget {
 
   /// Gets a Wallet id, [totalCard] or [manageWallets].
   final ValueChanged<String> onPick;
-  final GlobalKey<PopupMenuButtonState<String>> menu;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final current = _walletOf(view, selected)?.id ?? totalCard;
+    final current = walletOf(view, selected)?.id ?? totalCard;
 
     PopupMenuItem<String> option(String id, WalletView? wallet) =>
         PopupMenuItem(
@@ -80,7 +77,6 @@ class ActiveCard extends StatelessWidget {
           color: colors.surface,
           borderRadius: BorderRadius.circular(18),
           child: PopupMenuButton<String>(
-            key: menu,
             tooltip: l10n.switchCard,
             initialValue: current,
             position: PopupMenuPosition.under,
@@ -110,8 +106,9 @@ class ActiveCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               child: _CardRow(
                 view: view,
-                wallet: _walletOf(view, selected),
+                wallet: walletOf(view, selected),
                 converted: converted,
+                trailing: const Icon(Icons.expand_more),
               ),
             ),
           ),

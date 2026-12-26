@@ -189,6 +189,22 @@ class FakeMoneyRepository implements MoneyRepository {
         const MonthReport(currency: 'IDR', inflowMinor: 0, outflowMinor: 0);
   }
 
+  /// What [flow] answers. It throws [flowError] when set.
+  MonthReport span = const MonthReport(
+    currency: 'IDR',
+    inflowMinor: 0,
+    outflowMinor: 0,
+  );
+  Object? flowError;
+  final flowAsked = <(DateTime, DateTime)>[];
+
+  @override
+  Future<MonthReport> flow(DateTime from, DateTime to) async {
+    flowAsked.add((from, to));
+    if (flowError case final e?) throw e;
+    return span;
+  }
+
   /// What [categoryReport] answers. It throws [categoryError] when set.
   CategoryReport categorySpending = const CategoryReport(
     currency: 'IDR',

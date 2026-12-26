@@ -24,15 +24,23 @@ Bill _bill(
   active: active,
 );
 
-Future<void> _home(WidgetTester tester, List<Bill> bills) => pumpApp(
-  tester,
-  FakeAuthRepository()..restored = fakeSession(),
-  bills: FakeBillsRepository(bills: bills),
-  overrides: [
-    moneyViewProvider.overrideWithValue(sampleMoneyView),
-    billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
-  ],
-);
+Future<void> _home(WidgetTester tester, List<Bill> bills) async {
+  await pumpApp(
+    tester,
+    FakeAuthRepository()..restored = fakeSession(),
+    bills: FakeBillsRepository(bills: bills),
+    overrides: [
+      moneyViewProvider.overrideWithValue(sampleMoneyView),
+      billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
+    ],
+  );
+  final group = byId(SemanticsIds.homeBillsGroupButton);
+  if (group.evaluate().isEmpty) return;
+  await tester.ensureVisible(group);
+  await tester.pumpAndSettle();
+  await tester.tap(group);
+  await tester.pumpAndSettle();
+}
 
 String _item(String id) => '${SemanticsIds.homeBillsItem}.$id';
 
@@ -54,7 +62,11 @@ void main() {
     expect(byId(_item('a')), findsOneWidget);
     expect(byId(_item('g')), findsOneWidget);
     expect(byId(_item('b')), findsOneWidget);
-    expect(byId(_item('c')), findsNothing, reason: 'three at most');
+    expect(byId(_item('c')), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.homeBillsGroupButton, '4 tagihan'),
+      findsOneWidget,
+    );
     expect(byId(_item('d')), findsNothing, reason: 'eight days away');
     expect(byId(_item('gaji')), findsNothing, reason: 'income');
     expect(byId(_item('gym')), findsNothing, reason: 'paused');

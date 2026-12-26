@@ -127,7 +127,14 @@ void main() {
 
     expect(find.text('62%'), findsOneWidget);
     expect(find.text('85%'), findsOneWidget);
+    // Closed, the Budgets are one sum; open, one row each.
+    expect(find.text('tersisa dari Rp 1.800.000'), findsNothing);
+    await _tap(tester, SemanticsIds.homeBudgetsGroupButton);
     expect(find.text('tersisa dari Rp 1.800.000'), findsOneWidget);
+    // Hiburan is on the other card.
+    expect(find.text('Lewat limit Rp 85.000'), findsNothing);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
+    await _tap(tester, _card('total'));
     expect(find.text('Lewat limit Rp 85.000'), findsOneWidget);
     expect(find.text('+Rp 7.500.000'), findsOneWidget);
     expect(find.text('-Rp 25.000'), findsOneWidget);
@@ -150,14 +157,14 @@ void main() {
     expect(find.textContaining('per hari'), findsNothing);
   });
 
-  testWidgets('Ganti and the card both pick the active card', (tester) async {
+  testWidgets('the card picks the active card', (tester) async {
     await _home(tester, sampleMoneyView);
     expect(
       textIn(SemanticsIds.homeActiveCardButton, 'Jago · Utama'),
       findsOneWidget,
     );
 
-    await _tap(tester, SemanticsIds.homeSwitchCardButton);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
     await _tap(tester, _card('s2'));
     expect(
       textIn(SemanticsIds.homeActiveCardButton, 'BCA · Gaji'),
@@ -182,7 +189,7 @@ void main() {
 
   testWidgets('the sheet leads to the Wallet tab', (tester) async {
     await _home(tester, sampleMoneyView);
-    await _tap(tester, SemanticsIds.homeSwitchCardButton);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
     await _tap(tester, SemanticsIds.homeManageWalletsButton);
 
     expect(find.text('Pilih kartu aktif'), findsNothing);
@@ -206,7 +213,7 @@ void main() {
       const Offset(0, 3000),
     );
     await tester.pumpAndSettle();
-    await _tap(tester, SemanticsIds.homeSwitchCardButton);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
     expect(tester.takeException(), isNull);
   });
 
@@ -214,7 +221,7 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await _home(tester, sampleMoneyView);
-    await _tap(tester, SemanticsIds.homeSwitchCardButton);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
 
     expect(tester.takeException(), isNull);
   });

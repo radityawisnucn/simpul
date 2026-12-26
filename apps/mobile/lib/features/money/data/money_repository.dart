@@ -133,6 +133,9 @@ abstract interface class MoneyRepository {
   /// Inflow and outflow of the calendar month [month] of [year] (1 to 12).
   Future<MonthReport> monthReport(int year, int month);
 
+  /// Inflow and outflow from [from] to [to], both days included.
+  Future<MonthReport> flow(DateTime from, DateTime to);
+
   /// Spending of a calendar month by category (BR-49).
   Future<CategoryReport> categoryReport(int year, int month);
 
@@ -464,19 +467,21 @@ class ApiMoneyRepository implements MoneyRepository {
       )).data!;
 
   @override
-  Future<MonthReport> monthReport(int year, int month) async {
-    final r = (await _api.getReportsApi().getReportCashflow(
-      from: Date(year, month, 1),
+  Future<MonthReport> monthReport(int year, int month) =>
       // Day 0 of the next month is the last day of this one.
-      to: Date(year, month, DateTime(year, month + 1, 0).day),
+      flow(DateTime(year, month), DateTime(year, month + 1, 0));
+
+  @override
+  Future<MonthReport> flow(DateTime from, DateTime to) async {
+    final r = (await _api.getReportsApi().getReportCashflow(
+      from: from.toDate(),
+      to: to.toDate(),
       granularity: 'month',
     )).data!;
-    // One bucket: the range is inside one month.
-    final point = r.series.single;
     return MonthReport(
       currency: r.currency.name,
-      inflowMinor: point.inflowMinor,
-      outflowMinor: point.outflowMinor,
+      inflowMinor: r.series.fold(0, (sum, p) => sum + p.inflowMinor),
+      outflowMinor: r.series.fold(0, (sum, p) => sum + p.outflowMinor),
       foreignExcluded: r.foreignCurrencyExcluded,
       excludedCount: r.excludedJournalCount,
       approximated: r.approximated,

@@ -172,6 +172,7 @@ void main() {
     tester,
   ) async {
     await _signedIn(tester);
+    await _tap(tester, SemanticsIds.homeBudgetsGroupButton);
     await _tap(tester, SemanticsIds.homeAllBudgetsButton);
 
     expect(byId('${SemanticsIds.budgetsItem}.Makan'), findsNothing);
@@ -292,9 +293,11 @@ void main() {
 
   testWidgets('a Budget in two Pockets is one row on Home', (tester) async {
     await _signedIn(tester, _mapped());
+    await _tap(tester, SemanticsIds.homeBudgetsGroupButton);
 
     expect(find.text('Makan'), findsOneWidget);
-    expect(find.text('Rp 700.000'), findsOneWidget);
+    // The row, and the sum of all rows above it.
+    expect(find.text('Rp 700.000'), findsNWidgets(2));
     expect(find.text('tersisa dari Rp 1.000.000'), findsOneWidget);
     expect(find.text('tersisa dari Rp 0'), findsNothing);
   });

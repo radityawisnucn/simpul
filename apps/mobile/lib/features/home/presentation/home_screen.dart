@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
@@ -20,6 +19,8 @@ import '../../wealth/presentation/net_worth.dart';
 import '../../spaces/presentation/space_sheet.dart';
 import 'active_card.dart';
 import 'home_blocks.dart';
+import 'home_flow.dart';
+import 'home_money.dart';
 
 /// S19 to S21: balance, active card, this month, budgets and transactions.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -32,8 +33,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// A Wallet id or [totalCard]; null until the user picks one.
   String? _card;
-
-  final _menu = GlobalKey<PopupMenuButtonState<String>>();
 
   void _pickCard(String picked) => picked == manageWallets
       ? context.go('/wallet')
@@ -68,10 +67,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       view: view,
                       selected: _card,
                       converted: ref.watch(convertedTotalProvider),
-                      menu: _menu,
                       onPick: _pickCard,
                     ),
-                    onSwitch: () => _menu.currentState?.showButtonMenu(),
                   ),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -82,9 +79,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (view.periodStart != null && view.periodEnd != null)
-                          _PeriodLabel(view.periodStart!, view.periodEnd!),
+                        const HomeFlowCard(),
                         HomeBlocks(
+                          card: walletOf(view, _card),
                           view: view.copyWith(
                             transactions: transactionsOf(
                               ref,
@@ -105,41 +102,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Which days Spent and Money in cover: the income period, not the month.
-class _PeriodLabel extends StatelessWidget {
-  const _PeriodLabel(this.start, this.end);
-
-  final DateTime start;
-  final DateTime end;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final day = DateFormat.MMMd(l10n.localeName);
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-      child: Semantics(
-        identifier: SemanticsIds.homePeriodText,
-        child: Text(
-          l10n.homePeriod(day.format(start), day.format(end)),
-          style: theme.textTheme.bodySmall!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
+class _Hero extends ConsumerWidget {
   const _Hero({
     required this.view,
     required this.converted,
     required this.name,
     required this.space,
     required this.card,
-    required this.onSwitch,
   });
 
   final MoneyView view;
@@ -151,10 +120,9 @@ class _Hero extends StatelessWidget {
   /// The Space on screen; null in the main one.
   final String? space;
   final Widget card;
-  final VoidCallback onSwitch;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final text = theme.textTheme;
@@ -162,8 +130,7 @@ class _Hero extends StatelessWidget {
     final colors = theme.colorScheme;
     final ink = colors.onSurface;
     final sub = colors.onSurfaceVariant;
-    String money(int minor) =>
-        formatMoney(minor, view.currency, l10n.localeName);
+    final money = ref.watch(homeMoneyProvider).format(l10n.localeName);
     final free = view.freeFundsMinor;
     final perDay = view.safePerDayMinor;
     final small = text.bodySmall!.copyWith(color: sub);
@@ -271,7 +238,11 @@ class _Hero extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         converted == null
-                            ? money(view.totalMinor)
+                            ? formatMoney(
+                                view.totalMinor,
+                                view.currency,
+                                l10n.localeName,
+                              )
                             : formatMoney(
                                 converted!.accountsMinor,
                                 converted!.currency,
@@ -322,30 +293,7 @@ class _Hero extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        l10n.activeCard,
-                        style: text.labelMedium!.copyWith(color: sub),
-                      ),
-                      Semantics(
-                        identifier: SemanticsIds.homeSwitchCardButton,
-                        child: TextButton.icon(
-                          onPressed: onSwitch,
-                          style: TextButton.styleFrom(
-                            foregroundColor: ink,
-                            textStyle: text.labelMedium,
-                          ),
-                          iconAlignment: IconAlignment.end,
-                          icon: const Icon(Icons.expand_more),
-                          label: Text(l10n.switchCard),
-                        ),
-                      ),
-                    ],
-                  ),
+                  const SizedBox(height: 12),
                   card,
                 ],
               ),
