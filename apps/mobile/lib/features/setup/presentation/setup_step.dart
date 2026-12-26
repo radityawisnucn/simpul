@@ -186,12 +186,16 @@ class SetupDots extends StatelessWidget {
     required this.labels,
     required this.selected,
     required this.onSelected,
+    this.spoken,
   });
 
   final String idPrefix;
 
   /// The first one is 1.
   final List<String> labels;
+
+  /// What is read out instead of [labels].
+  final List<String>? spoken;
   final int selected;
   final ValueChanged<int> onSelected;
 
@@ -224,7 +228,10 @@ class SetupDots extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(4),
                 // Large text shrinks instead of being cut off.
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, semanticsLabel: spoken?[i]),
+                ),
               ),
             ),
           ),

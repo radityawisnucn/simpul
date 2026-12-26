@@ -160,7 +160,7 @@ void main() {
     await _pick(tester, 'bca');
     expect(_budgetSwitch(tester).value, isTrue);
 
-    await _tap(tester, '${SemanticsIds.setupWalletCurrencyItem}.USD');
+    await _tap(tester, SemanticsIds.setupWalletCurrencyButton);
     expect(_budgetSwitch(tester).value, isFalse);
     expect(_budgetSwitch(tester).onChanged, isNull);
     await enter(tester, SemanticsIds.setupWalletBalanceInput, '12,50');
@@ -178,7 +178,7 @@ void main() {
     await _open(tester);
     await _pick(tester, 'bybit');
     await enter(tester, SemanticsIds.setupWalletBalanceInput, '12,50');
-    await _tap(tester, '${SemanticsIds.setupWalletCurrencyItem}.IDR');
+    await _tap(tester, SemanticsIds.setupWalletCurrencyButton);
 
     expect(_text(tester, SemanticsIds.setupWalletBalanceInput), '12');
   });
@@ -275,7 +275,7 @@ void main() {
     expect(_draft(tester).wallets.single.pockets, hasLength(1));
 
     await _tap(tester, '${SemanticsIds.setupWalletCardItem}.w');
-    await _tap(tester, '${SemanticsIds.setupWalletCurrencyItem}.USD');
+    await _tap(tester, SemanticsIds.setupWalletCurrencyButton);
     await _save(tester);
     expect(_draft(tester).wallets.single.pockets, isEmpty);
   });

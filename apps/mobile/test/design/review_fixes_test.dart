@@ -112,7 +112,9 @@ void main() {
         locale: Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: Center(child: KnotArt())),
+        home: Scaffold(
+          body: Center(child: KnotArt(t: AlwaysStoppedAnimation(0.5))),
+        ),
       ),
     );
     final left = tester.getTopLeft(find.byType(KnotArt)).dx;

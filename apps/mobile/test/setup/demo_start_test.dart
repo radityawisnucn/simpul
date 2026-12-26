@@ -56,7 +56,7 @@ void main() {
       find.text('Akun demo dihapus otomatis setelah 24 jam.'),
       findsOneWidget,
     );
-    expect(byId(SemanticsIds.setupCurrencyItem), findsNothing);
+    expect(byId(SemanticsIds.setupCurrencyButton), findsNothing);
   });
 
   testWidgets('sample data is seeded on the server, then Home reads it', (

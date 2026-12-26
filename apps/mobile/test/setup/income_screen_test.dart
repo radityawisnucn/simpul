@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
@@ -36,7 +37,7 @@ void main() {
     expect(_draft(tester).monthDay, 25);
 
     await _tap(tester, '${SemanticsIds.setupDayItem}.28');
-    await _tap(tester, '${SemanticsIds.setupCurrencyItem}.USD');
+    await _tap(tester, SemanticsIds.setupCurrencyButton);
     expect(_draft(tester).monthDay, 28);
     expect(_draft(tester).currency, 'USD');
 
@@ -48,6 +49,30 @@ void main() {
     await _tap(tester, '${SemanticsIds.setupFrequencyItem}.daily');
     expect(byId('${SemanticsIds.setupWeekdayItem}.5'), findsNothing);
     expect(_draft(tester).frequency, Frequency.daily);
+  });
+
+  testWidgets('every two weeks shows the next 14 days, no picker', (
+    tester,
+  ) async {
+    await pumpApp(tester, _newUser());
+    await _tap(tester, '${SemanticsIds.setupFrequencyItem}.biweekly');
+    expect(byId('${SemanticsIds.setupDateItem}.14'), findsOneWidget);
+    expect(byId('${SemanticsIds.setupDateItem}.15'), findsNothing);
+
+    // Next waits for a date.
+    await _tap(tester, SemanticsIds.setupNextButton);
+    expect(byId(SemanticsIds.setupNextButton), findsOneWidget);
+    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+
+    await _tap(tester, '${SemanticsIds.setupDateItem}.3');
+    expect(find.byType(DatePickerDialog), findsNothing);
+    final now = DateTime.now();
+    expect(
+      _draft(tester).biweeklyDate,
+      DateTime(now.year, now.month, now.day + 2),
+    );
+    await _tap(tester, SemanticsIds.setupNextButton);
+    expect(find.text('Kapan kamu gajian?'), findsNothing);
   });
 
   testWidgets('next leaves step 1', (tester) async {

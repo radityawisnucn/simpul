@@ -16,7 +16,8 @@ void main() {
           theme: theme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const Center(child: KnotArt()),
+          // Tied and still hanging from its threads.
+          home: const Center(child: KnotArt(t: AlwaysStoppedAnimation(0.5))),
         ),
       );
       final colors = theme.colorScheme;
@@ -40,4 +41,24 @@ void main() {
       );
     });
   }
+
+  testWidgets('knot art ends on the logo alone', (tester) async {
+    final theme = simpulTheme(Brightness.light);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Center(child: KnotArt(t: AlwaysStoppedAnimation(1))),
+      ),
+    );
+
+    expect(find.byType(Text), findsNothing);
+    final art = find.descendant(
+      of: find.byType(KnotArt),
+      matching: find.byType(CustomPaint),
+    );
+    expect(art, paints..path(color: theme.colorScheme.primary, strokeWidth: 9));
+    expect(art, isNot(paints..circle()));
+  });
 }

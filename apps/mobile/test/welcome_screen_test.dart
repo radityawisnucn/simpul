@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/app/locale_controller.dart';
 import 'package:simpul/core/design/tokens.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
@@ -13,6 +16,31 @@ import 'support/pump_app.dart';
 class _Restoring extends FakeAuthRepository {
   @override
   Future<AuthSession?> restore() => Completer<AuthSession?>().future;
+}
+
+class _NoCrypto extends FlutterSecureStorage {
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => null;
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => throw UnsupportedError('no crypto');
 }
 
 void _screen(WidgetTester tester, Size size) {
@@ -70,12 +98,49 @@ void main() {
     expect(byId(SemanticsIds.welcomeStartButton), findsOneWidget);
   });
 
-  testWidgets('knot art labels the four threads and is silent', (tester) async {
-    await pumpApp(tester, FakeAuthRepository());
+  testWidgets('the four threads are named, then only the logo stays', (
+    tester,
+  ) async {
+    await pumpApp(tester, FakeAuthRepository(), locale: const Locale('en'));
+    // The drawing has played by now.
+    for (final label in ['Wallet', 'Pocket', 'Budget', 'Assets']) {
+      expect(find.text(label), findsNothing);
+    }
+  });
 
-    for (final label in ['Wallet', 'Pocket', 'Budget', 'Aset']) {
-      expect(find.text(label), findsOneWidget);
-      expect(find.bySemanticsLabel(label), findsNothing);
+  testWidgets('one tap on the language switch changes the language', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository(),
+      // What the browser does on plain http://: an Error, not an Exception.
+      overrides: [localeStorageProvider.overrideWithValue(_NoCrypto())],
+    );
+    await tester.tap(byId(SemanticsIds.welcomeLanguageButton));
+    await tester.pumpAndSettle();
+    expect(
+      ProviderScope.containerOf(
+        tester.element(byId(SemanticsIds.welcomeLanguageButton)),
+      ).read(localeControllerProvider).value,
+      const Locale('en'),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the actions end 24 px above the edge or the indicator', (
+    tester,
+  ) async {
+    for (final inset in [0.0, 34.0]) {
+      _screen(tester, const Size(390, 844));
+      tester.view.padding = FakeViewPadding(bottom: inset);
+      await pumpApp(tester, FakeAuthRepository());
+      final words = tester.getRect(
+        textIn(SemanticsIds.welcomeLoginButton, 'Masuk'),
+      );
+      final gap = 844 - words.bottom;
+      expect(gap, inInclusiveRange(20, 40), reason: 'inset $inset');
+      expect(gap, greaterThanOrEqualTo(inset));
     }
   });
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/choice_row.dart';
+import '../../../core/design/pair_switch.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -535,11 +536,15 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
         ),
         labelled(
           l10n.walletCurrency,
-          ChoiceRow(
-            idPrefix: SemanticsIds.setupWalletCurrencyItem,
-            options: const [('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')],
-            selected: _currency,
-            onSelected: _setCurrency,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PairSwitch(
+              id: SemanticsIds.setupWalletCurrencyButton,
+              label: l10n.walletCurrency,
+              options: const (('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')),
+              selected: _currency,
+              onChanged: _setCurrency,
+            ),
           ),
         ),
         Semantics(

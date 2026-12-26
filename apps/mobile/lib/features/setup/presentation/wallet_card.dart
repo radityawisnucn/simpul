@@ -31,7 +31,6 @@ class WalletCard extends ConsumerWidget {
     this.balance,
     this.design,
     this.color,
-    this.art = true,
     this.peek,
   });
 
@@ -45,16 +44,13 @@ class WalletCard extends ConsumerWidget {
   /// "#RRGGBB" of the plain card; null is the brand colour.
   final String? color;
 
-  /// False keeps the plain card whatever the build has.
-  final bool art;
-
   /// Height of the strip that shows when another card lies on this one.
   final double? peek;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final names = ref.watch(cardArtProvider).value ?? const <String>[];
-    final picked = art ? designFor(skin.code, design, names) : null;
+    final picked = designFor(skin.code, design, names);
     final custom = cardColor(color);
     final fill = custom ?? Color(skin.color);
     final ink = custom == null
@@ -65,15 +61,13 @@ class WalletCard extends ConsumerWidget {
       painter: _MetalCard(
         fill: fill,
         ink: ink,
-        // Ours, never a stand-in for the bank's logo in an illustration.
-        knot: art,
         chip: skin.type != WalletType.cash,
       ),
       child: Align(
         alignment: Alignment.topLeft,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-            art ? 44 : 16,
+            44,
             16,
             // Clear of the balance.
             balance == null ? 16 : 140,
@@ -143,16 +137,10 @@ class WalletCard extends ConsumerWidget {
 /// the name, a chip, and the knot again, large and faint, in the corner
 /// (ADR-0035).
 class _MetalCard extends CustomPainter {
-  const _MetalCard({
-    required this.fill,
-    required this.ink,
-    required this.knot,
-    required this.chip,
-  });
+  const _MetalCard({required this.fill, required this.ink, required this.chip});
 
   final Color fill;
   final Color ink;
-  final bool knot;
   final bool chip;
 
   void _knot(Canvas canvas, Offset middle, double width, Paint paint) {
@@ -199,25 +187,23 @@ class _MetalCard extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(card.width, y), brush);
     }
 
-    if (knot) {
-      _knot(
-        canvas,
-        Offset(card.width * 0.86, card.height * 0.8),
-        190 * u,
-        Paint()
-          ..strokeWidth = 11
-          ..color = ink.withValues(alpha: 0.13),
-      );
-      // Beside the name, whose size does not follow the card.
-      _knot(
-        canvas,
-        const Offset(28, 27),
-        21,
-        Paint()
-          ..strokeWidth = 10
-          ..color = ink,
-      );
-    }
+    _knot(
+      canvas,
+      Offset(card.width * 0.86, card.height * 0.8),
+      190 * u,
+      Paint()
+        ..strokeWidth = 11
+        ..color = ink.withValues(alpha: 0.13),
+    );
+    // Beside the name, whose size does not follow the card.
+    _knot(
+      canvas,
+      const Offset(28, 27),
+      21,
+      Paint()
+        ..strokeWidth = 10
+        ..color = ink,
+    );
 
     if (chip) {
       final plate = Rect.fromLTWH(18, card.height * 0.42, 40 * u, 30 * u);
@@ -301,10 +287,7 @@ class _MetalCard extends CustomPainter {
 
   @override
   bool shouldRepaint(_MetalCard old) =>
-      old.fill != fill ||
-      old.ink != ink ||
-      old.knot != knot ||
-      old.chip != chip;
+      old.fill != fill || old.ink != ink || old.chip != chip;
 }
 
 /// The balance on a card: a dark pill reads on every art and colour.
