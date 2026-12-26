@@ -164,7 +164,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
 | SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
-| SCR-M27 | Bills & recurring | stacked cards or a calendar, monthly total, countdown, paused section |
+| SCR-M27 | Bills & recurring | one month: what is left, a thread and a calendar of the due days, and the list of the month or the picked day (ADR-0043) |
 | SCR-M28 | Add / edit recurring | kind, name, amount, account, envelope, category, cycle, anchor date |
 | SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day, one filter menu |
 | SCR-M30 | Cards wallet | stacked cards, favorites first |
@@ -192,7 +192,7 @@ The money screens read the server for an onboarded user, including a demo user w
 | `/transfer` | move money between Budgets or Wallets, review, confirm | reached from `/add` |
 | `/budgets`, `/budgets/:name` | every Budget, then one | from Home, "Lihat semua" |
 | `/more` | More, from the Home avatar | |
-| `/bills` | Bills as cards or calendar | from Home, Overview and More |
+| `/bills` | Bills of one month | from Home, Overview and More |
 | `/cards` | member cards | from More |
 | `/settings` | Settings: log out, delete account | demo users cannot delete (BR-42) |
 | `/settings/password` | change or set a password | demo users are redirected to `/settings` |

@@ -12,11 +12,12 @@ The owner could not find recurring bills. They open from a tile on Home that fir
 2. **A part of the chart opens a sheet**, from the ring or the legend: the figure of the chart, then the transactions by day as on Activity, each with its Wallet, of the account the chart is on. "Other" first lists its categories, each opening its own sheet. The figure is the chart's own, read from the same report, so the two cannot differ. Rows on an archived account cannot be drawn; the sheet says how many there are.
 3. **Bills are one page about one month**, no longer two views. From the top: what is left to pay, a thread of the month with a knot on each due day (its height is the amount), the calendar with the due days filled, and the list. Picking a day, on the calendar or by dragging along the thread, turns the figure and the list into that day. Below: what comes later, regular income, what is paused.
 4. **A bill says when it returns** ("Tiap tanggal 5", "Tiap Senin") beside when it is due next. A bill paid this month stays listed as paid, on the day it was paid.
-5. **Where it is found**: the Home tile opens the page at once; Activity has a "coming up" row between the chart and the history (what is still to come beside what was); the + menu can add one. Overview and More keep theirs. The form is a sheet.
-6. What is left this month counts every due date in it, so a weekly bill counts four or five times, not once.
+5. **Where it is found**: the Home tile opens the page at once and the + menu can add a bill. Overview and More keep theirs. The form stays a page: ADR-0044 keeps sheets for a choice or a short list. A "coming up" row on Activity was planned and left out, because ADR-0044 cleared that screen to one row of filters, a chart and the history.
+6. What is left this month counts every due date in it and every one missed before it, as BR-46 does for safe to spend: a weekly bill counts four or five times, one two months late counts for each. The list has one row for it, with "4 ×" before the amount.
+7. A bill keeps its colour on the thread, in the calendar and in the list; paid is pale, late is the error colour. Months before the current one are not offered.
 
-## The reference and Worthful
-| | Reference (X) | Worthful | Simpul |
+## Compared
+| | Reference (X) | Another finance app | Simpul |
 | --- | --- | --- | --- |
 | Month | wave, calendar and list in one page | cards, calendar in a second view | one page |
 | Reading a day | drag the wave or tap a day, the figure follows | tap a day, a list below | the first |
