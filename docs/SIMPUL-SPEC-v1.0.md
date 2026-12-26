@@ -1679,7 +1679,7 @@ CREATE TABLE envelopes (
   budget_limit_minor   bigint CHECK (budget_limit_minor > 0),
   target_minor         bigint CHECK (target_minor > 0),
   target_date          date,
-  target_parts         jsonb NOT NULL DEFAULT '[]',  -- [{name, amountMinor}], a plan only: 00016, ADR-0041
+  target_parts         jsonb NOT NULL DEFAULT '[]',  -- [{name, amountMinor, paid}], a plan only: 00016, ADR-0041
   sort_order           int NOT NULL DEFAULT 0,
   is_archived          boolean NOT NULL DEFAULT false,
   version              bigint NOT NULL DEFAULT 0,
@@ -2084,10 +2084,10 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 // GET /accounts/{id} likewise adds "cells": [ { "envelopeId": "uuid", "balance": Money } ] to the account and each Pocket.
 // POST /envelopes   (201 Envelope). budgetPeriod other than NONE needs budgetLimitMinor; targetMinor only on SAVINGS.
 { "name": "Liburan", "kind": "SAVINGS", "targetMinor": 8000000, "targetDate": "2027-12-01",
-  "targetParts": [ { "name": "Tiket", "amountMinor": 3000000 } ] }
+  "targetParts": [ { "name": "Tiket", "amountMinor": 3000000, "paid": false } ] }
 // Errors: 400 VALIDATION_FAILED, 409 NAME_TAKEN, 409 LIMIT_REACHED (BR-41).
 // Limit and target are 1 to 999,999,999,999 minor units. Target progress is total / targetMinor, computed by the client.
-// targetParts (BR-53) needs a target: up to 20, together at most targetMinor. PATCH replaces them all; [] removes them.
+// targetParts (BR-53) needs a target: up to 20, together at most targetMinor. PATCH replaces them all; [] removes them. paid is optional and false by default.
 // PATCH /envelopes/{id}: version required (409 VERSION_CONFLICT). budgetPeriod NONE removes the limit; targetMinor
 // keeps the date and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
 // icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.
@@ -2404,7 +2404,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | --- | --- |
 | BR-27 | Currency exponents: IDR 0, USD 2 (a deliberate deviation from ISO 4217 for IDR; ADR-0005). |
 | BR-28 | Conversion of an amount: `to_minor = round_half_even(from_minor × 10^(e_to − e_from) × r)` where r is the USD→IDR reference rate for USD→IDR and 1/r for IDR→USD, computed with 20 significant digits before rounding. |
-| BR-29 | Required contribution for a SAVINGS envelope with target and target date: remaining = max(target − start_total, 0), where start_total is the envelope total (BR-26) at the start of the current income period: the current total minus the net of the postings in it whose local date (BR-20) is on or after the period start, so the figure does not move while the user saves or spends during the period; n = number of income periods from the current period start to the period containing the target date, both counted, at least 1; required = ceil(remaining / n). An account archived or toggled to tracking since the period start still counts: its postings stay in the net, because it had to be empty first and the money went to another account or out of the Budget (D-78). Null when no target date. |
+| BR-29 | Required contribution for a SAVINGS envelope with target and target date: remaining = max(target − start_total, 0), where start_total is the envelope total (BR-26) at the start of the current income period: the current total minus the net of the postings in it whose local date (BR-20) is on or after the period start, so the figure does not move while the user saves or spends during the period; n = number of income periods from the current period start to the period containing the target date, both counted, at least 1; required = ceil(remaining / n). An account archived or toggled to tracking since the period start still counts: its postings stay in the net, because it had to be empty first and the money went to another account or out of the Budget (D-78). Null when no target date. Paid parts (BR-53) count as reached: the target is lowered by their sum, and start_total by what was spent from the envelope this period, at most that sum, since money that paid for a part is not also saved. |
 | BR-30 | Asset value in its quote currency: `round_half_even(quantity × current_price × 10^e_quote)` minor. Cost = same with avg_buy_price. Unrealized PnL = value − cost; PnL % = PnL / cost with one decimal; both null without avg_buy_price. Stocks: quantity in shares; UI lots = shares / 100. Quantity and prices are exact decimals (never float64); value and cost above 999,999,999,999 minor units are refused; the PnL % is half-even at one decimal and omitted when cost is 0; a DEBT has no PnL (D-80). |
 | BR-31 | Projection ("expected left until payday") = sum of budgeted account balances + sum of expected INCOME occurrences of active recurring items on budgeted accounts with due date ≤ period end − sum of expected EXPENSE occurrences (overdue included) with due date ≤ period end. A weekly bill inside a monthly period counts every occurrence. An overdue INCOME is not counted, only an overdue EXPENSE is (D-86). |
 | BR-32 | Net worth (display currency X) = Σ convert(account balances) + Σ convert(value of non-debt assets) − Σ convert(value of DEBT assets). Each item is converted and rounded, then summed. Accounts are the active Wallets (a Wallet with Pockets counts its Pockets once, INV-9), the same figures as `grandTotal` of `GET /accounts`; the latest rate is used (not BR-35's per-date rate) and the answer names its date and fetch time; no rate is needed when every item is already in the display currency (D-80). |
@@ -2438,7 +2438,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-50 | (ADR-0032) Recording streak. A day counts when the user entered at least one journal on it, by the local date of `created_at`; OPENING_BALANCE, ALLOCATION, REVERSAL, source SYSTEM and edits (`amends_id` set) do not count, and a later edit or void takes nothing away from the day of the original. Current = the run of consecutive days ending today, or yesterday while today is still empty; otherwise 0. Longest and total cover the whole history. |
 | BR-51 | (ADR-0039) Asset swap: in one transaction the source loses `fromQuantity` and the target gains `toQuantity`, both above 0. The target's average price becomes (held × average + arrived × current price) / total, half to even at 4 decimals; without an average it stays without. The source keeps its average; at zero left it is archived. Not for DEPOSIT and DEBT. No journal is written. |
 | BR-52 | (ADR-0040) Asset sale: in one transaction the asset loses `quantity` (at zero left it is archived) and the account gains `amountMinor`, what was received in its own currency, as an ASSET_SALE journal with one positive posting on Free Funds or the tracking account. It is no flow (BR-35), and it can be neither reversed nor amended (409 `NOT_REVERSIBLE`). Not for DEPOSIT and DEBT. |
-| BR-53 | (ADR-0041) Goal parts: up to 20 per SAVINGS Budget with a target, each a name of 1 to 40 characters and an amount above 0, together at most `targetMinor`. They hold no money. The client fills them in order: part k has min(amount, max(0, saved - the amounts before it)). Removing the target or leaving SAVINGS removes them. |
+| BR-53 | (ADR-0041) Goal parts: up to 20 per SAVINGS Budget with a target, each a name of 1 to 40 characters and an amount above 0, together at most `targetMinor`. They hold no money. A part marked `paid` is covered in full. The client fills the others in order: part k has min(amount, max(0, saved - the unpaid amounts before it)). Progress of the goal = (saved + paid) / target. Removing the target or leaving SAVINGS removes them. |
 
 ---
 
@@ -2961,6 +2961,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-111 | Owner, 2026-12-26, with two pictures: joined dark cards with a cut-out for the chevron on Wallet and for Home's Budgets and bills; Wallet's title filters; the currency switch replaces the add button and adding is a dashed card; details open as sheets, one asset class at a time with a ring; asset swaps; net worth can leave kinds out; the period can be picked; Budgets follow the active card, have rings and always a limit. Implementer, review pending: swaps never touch a Wallet, a swap counts as bought at the current price, and Home converts at one reference rate. | owner, implementer | ADR-0039, BR-51 |
 | D-112 | Owner, 2026-12-26: an asset can be sold into a Wallet. Implementer, ledger and migration review pending: a journal type of its own (`ASSET_SALE`), no income, not voidable, the amount is what the user received; buying from a Wallet is not built. | owner, implementer | ADR-0040, BR-52 |
 | D-113 | Owner, 2026-12-26, with a picture: a goal can be split into parts, goals show as tickets, a goal can be shared, and a new one can be typed or said in one line; the summary line above the goals goes. Implementer, migration review pending: parts are a plan and hold no money, savings fill them in order, sharing is a picture with amounts off by default, tickets replace the ring view. | owner, implementer | ADR-0041, BR-53 |
+| D-114 | Owner, 2026-12-26: a goal part can be marked as paid. Implementer: a paid part is covered in full and lowers what is still to save (BR-29, BR-53); the mark moves no money, and the app offers to record the expense. | owner, implementer | ADR-0041, BR-29, BR-53 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

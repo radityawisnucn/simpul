@@ -151,7 +151,7 @@ CREATE TABLE envelopes (
   budget_limit_minor   bigint CHECK (budget_limit_minor > 0),
   target_minor         bigint CHECK (target_minor > 0),
   target_date          date,
-  target_parts         jsonb NOT NULL DEFAULT '[]',  -- [{name, amountMinor}], a plan only: 00016, ADR-0041
+  target_parts         jsonb NOT NULL DEFAULT '[]',  -- [{name, amountMinor, paid}], a plan only: 00016, ADR-0041
   sort_order           int NOT NULL DEFAULT 0,
   is_archived          boolean NOT NULL DEFAULT false,
   version              bigint NOT NULL DEFAULT 0,
