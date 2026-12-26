@@ -91,5 +91,7 @@ void main() {
     await tester.tap(find.text('Nominal'));
     await tester.pump();
     expect(_textField(tester).focusNode!.hasFocus, isTrue);
+    // One frame, around the row and not around the digits too.
+    expect(_textField(tester).decoration!.focusedBorder, InputBorder.none);
   });
 }

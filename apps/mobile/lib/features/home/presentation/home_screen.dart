@@ -271,6 +271,9 @@ class _HeroState extends ConsumerState<_Hero> {
                       const SizedBox(width: 44),
                       Flexible(
                         child: Semantics(
+                          // The web engine drops the identifier of a node that
+                          // turns into a button: another key, another node.
+                          key: ValueKey(asks),
                           identifier: SemanticsIds.homeTotalText,
                           button: asks,
                           hint: asks ? l10n.homeRateHint : null,

@@ -122,7 +122,7 @@ class SelectField<T> extends StatelessWidget {
             child: Row(
               spacing: 10,
               children: [
-                Flexible(
+                Expanded(
                   flex: 3,
                   child: Text(
                     label,

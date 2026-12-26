@@ -8,7 +8,6 @@ import 'package:simpul_api/simpul_api.dart'
 import '../../../core/design/budget_icons.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
-import '../../../core/design/keep_height.dart';
 import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/ring_icon.dart';
@@ -510,142 +509,124 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
             ? () => _unlock(j, seed)
             : save,
       ),
-      children: [
-        KeepHeight(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: RingIcon(switch (j.type) {
-                      _ when budget != null =>
-                        budgetIcons[budgetIconKey(budget.icon, budget.name)]!,
-                      JournalDetailTypeEnum.INCOME => Icons.south_west,
-                      JournalDetailTypeEnum.EXPENSE => Icons.north_east,
-                      _ => Icons.swap_horiz,
-                    }),
-                  ),
-                  const SizedBox(height: 8),
-                  Semantics(
-                    identifier: SemanticsIds.journalEditAmountText,
-                    liveRegion: draft != null,
-                    button: draft != null && whole,
-                    child: draft != null && whole
-                        ? QuietTap(
-                            onTap: () {
-                              FocusManager.instance.primaryFocus?.unfocus();
-                              setState(() => _pad = _Pad.keys);
-                            },
-                            builder: (context, focused) => DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border: focused
-                                    ? Border.all(
-                                        color: colors.primary,
-                                        width: 2,
-                                      )
-                                    : null,
-                              ),
-                              child: figure,
-                            ),
-                          )
-                        : figure,
-                  ),
-                  // The sum being typed or what is wrong with it; its room is
-                  // kept, so nothing under it moves.
-                  FitLine(
-                    style: small,
-                    alignment: Alignment.center,
-                    child: warning != null
-                        ? Semantics(
-                            identifier: SemanticsIds.addWarningText,
-                            liveRegion: true,
-                            child: Text(
-                              warning,
-                              style: small.copyWith(color: colors.error),
-                            ),
-                          )
-                        : Text(sum ? draft.keys : '', style: small),
-                  ),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Center(
-                      child: draft == null
-                          ? Text(
-                              j.note ?? l10n.journalNoNote,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyLarge!.copyWith(
-                                color: j.note == null
-                                    ? colors.onSurfaceVariant
-                                    : null,
-                              ),
-                            )
-                          : Semantics(
-                              identifier: SemanticsIds.journalNoteInput,
-                              label: l10n.journalNote,
-                              child: TextField(
-                                controller: _note,
-                                enabled: !sending,
-                                maxLength: 140,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodyLarge,
-                                // Bare text on the sheet, as when recording.
-                                decoration: InputDecoration(
-                                  filled: false,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  disabledBorder: InputBorder.none,
-                                  hintText: l10n.addNoteHint,
-                                  hintStyle: theme.textTheme.bodyLarge!
-                                      .copyWith(color: colors.onSurfaceVariant),
-                                  counterText: '',
-                                ),
-                              ),
-                            ),
+      bottom: !open
+          ? const SizedBox.shrink()
+          : PadSwitcher(
+              child: draft == null
+                  ? _VoidPart(
+                      key: const ValueKey('void'),
+                      asking: _asking,
+                      sending: sending,
+                      onAsk: (asking) => setState(() => _asking = asking),
+                      onVoid: () => _void(j),
+                    )
+                  : !whole && _pad == _Pad.keys
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      key: ValueKey(_pad),
+                      padding: const EdgeInsets.only(top: 12),
+                      child: _padFor(l10n, view, j, draft, categories),
                     ),
+            ),
+      children: [
+        Center(
+          child: RingIcon(switch (j.type) {
+            _ when budget != null =>
+              budgetIcons[budgetIconKey(budget.icon, budget.name)]!,
+            JournalDetailTypeEnum.INCOME => Icons.south_west,
+            JournalDetailTypeEnum.EXPENSE => Icons.north_east,
+            _ => Icons.swap_horiz,
+          }),
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          // As on Home: a node that turns into a button is a new one.
+          key: ValueKey(draft != null),
+          identifier: SemanticsIds.journalEditAmountText,
+          liveRegion: draft != null,
+          button: draft != null && whole,
+          child: draft != null && whole
+              ? QuietTap(
+                  onTap: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    setState(() => _pad = _Pad.keys);
+                  },
+                  builder: (context, focused) => DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: focused
+                          ? Border.all(color: colors.primary, width: 2)
+                          : null,
+                    ),
+                    child: figure,
                   ),
-                  if (j.reversedAt != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        j.amendedBy != null
-                            ? l10n.journalAmended
-                            : l10n.journalVoided,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium!.copyWith(
-                          color: colors.error,
+                )
+              : figure,
+        ),
+        // The sum being typed or what is wrong with it; its room is
+        // kept, so nothing under it moves.
+        FitLine(
+          style: small,
+          alignment: Alignment.center,
+          child: warning != null
+              ? Semantics(
+                  identifier: SemanticsIds.addWarningText,
+                  liveRegion: true,
+                  child: Text(
+                    warning,
+                    style: small.copyWith(color: colors.error),
+                  ),
+                )
+              : Text(sum ? draft.keys : '', style: small),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            child: draft == null
+                ? Text(
+                    j.note ?? l10n.journalNoNote,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge!.copyWith(
+                      color: j.note == null ? colors.onSurfaceVariant : null,
+                    ),
+                  )
+                : Semantics(
+                    identifier: SemanticsIds.journalNoteInput,
+                    label: l10n.journalNote,
+                    child: TextField(
+                      controller: _note,
+                      enabled: !sending,
+                      maxLength: 140,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge,
+                      // Bare text on the sheet, as when recording.
+                      decoration: InputDecoration(
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        hintText: l10n.addNoteHint,
+                        hintStyle: theme.textTheme.bodyLarge!.copyWith(
+                          color: colors.onSurfaceVariant,
                         ),
+                        counterText: '',
                       ),
                     ),
-                  RowCard(children: rows),
-                  if (_request case final r?) ?failureText(r),
-                ],
-              ),
-              if (open)
-                PadSwitcher(
-                  child: draft == null
-                      ? _VoidPart(
-                          key: const ValueKey('void'),
-                          asking: _asking,
-                          sending: sending,
-                          onAsk: (asking) => setState(() => _asking = asking),
-                          onVoid: () => _void(j),
-                        )
-                      : !whole && _pad == _Pad.keys
-                      ? const SizedBox.shrink()
-                      : Padding(
-                          key: ValueKey(_pad),
-                          padding: const EdgeInsets.only(top: 12),
-                          child: _padFor(l10n, view, j, draft, categories),
-                        ),
-                ),
-            ],
+                  ),
           ),
         ),
+        if (j.reversedAt != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              j.amendedBy != null ? l10n.journalAmended : l10n.journalVoided,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium!.copyWith(color: colors.error),
+            ),
+          ),
+        RowCard(children: rows),
+        if (_request case final r?) ?failureText(r),
       ],
     );
   }

@@ -290,6 +290,40 @@ void main() {
     expect(repo.created!.anchorDate, DateTime(2026, 12, 20));
   });
 
+  testWidgets('a calendar closed again leaves Save on the screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _form(tester, FakeBillsRepository(), view: many());
+    await _tap(tester, SemanticsIds.billFormStartButton);
+    final sheet = tester.getRect(find.byType(BottomSheet));
+    await _tap(tester, SemanticsIds.billFormStartButton);
+    expect(tester.getRect(find.byType(BottomSheet)), sheet);
+    // Back at the top of the form.
+    await Scrollable.ensureVisible(
+      tester.element(byId(SemanticsIds.billFormBackButton)),
+    );
+    await tester.pumpAndSettle();
+    final save = tester.getRect(byId(SemanticsIds.billFormSaveButton));
+    expect(sheet.bottom - save.bottom, inInclusiveRange(0, 24));
+  });
+
+  testWidgets('what a row drops down is told by an arrow at its end', (
+    tester,
+  ) async {
+    await _form(tester, FakeBillsRepository());
+    final row = tester.getRect(byId(SemanticsIds.billFormCycleButton));
+    final arrow = tester.getRect(
+      find.descendant(
+        of: byId(SemanticsIds.billFormCycleButton),
+        matching: find.byIcon(Icons.expand_more),
+      ),
+    );
+    expect(row.right - arrow.right, closeTo(12, 1));
+  });
+
   testWidgets('the form fits a small phone with large text', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;

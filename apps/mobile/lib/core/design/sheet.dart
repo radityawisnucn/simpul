@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'keep_height.dart';
 import 'simpul_page.dart';
 
 /// Marks what is drawn inside a bottom sheet, so [SimpulPage] leaves out its
@@ -98,10 +99,18 @@ class _RootedState extends State<_Rooted> {
 /// A fixed [header] over content that scrolls and keeps clear of the
 /// keyboard.
 class SheetBody extends StatelessWidget {
-  const SheetBody({super.key, required this.header, required this.children});
+  const SheetBody({
+    super.key,
+    required this.header,
+    required this.children,
+    this.bottom,
+  });
 
   final Widget header;
   final List<Widget> children;
+
+  /// Stays at the bottom of the sheet, which then never gets shorter.
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -118,14 +127,30 @@ class SheetBody extends StatelessWidget {
         header,
         const SizedBox(height: 16),
         Flexible(
-          child: SingleChildScrollView(
-            controller: _Pulled.of(context),
-            padding: const EdgeInsets.only(bottom: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
-            ),
-          ),
+          child: bottom == null
+              ? SingleChildScrollView(
+                  controller: _Pulled.of(context),
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
+                  ),
+                )
+              : KeepHeightScroll(
+                  controller: _Pulled.of(context),
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
+                      bottom!,
+                    ],
+                  ),
+                ),
         ),
       ],
     ),

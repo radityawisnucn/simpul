@@ -86,101 +86,99 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
     final income = widget.bill.kind == BillKind.income;
     final shown = parseMoney(_amount.text, widget.currency) ?? 0;
 
-    return SingleChildScrollView(
+    return KeepHeightScroll(
       padding: EdgeInsets.fromLTRB(
         16,
         0,
         16,
         16 + MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: KeepHeight(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                income ? l10n.billsMarkReceived : l10n.billsMarkPaid,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                exactMoney(shown, widget.currency, l10n.localeName),
-                style: theme.textTheme.headlineLarge,
-              ),
-            ),
-            Text(widget.bill.name, textAlign: TextAlign.center, style: muted),
-            Semantics(
-              identifier: SemanticsIds.billsPayAmountInput,
-              child: MoneyField(
-                label: l10n.billsAmount,
-                controller: _amount,
-                currency: widget.currency,
-                error: _invalid ? l10n.billsAmountInvalid : null,
-                onChanged: (_) => setState(() => _invalid = false),
-              ),
-            ),
-            if (shown > 0 && shown != widget.bill.amountMinor)
-              Semantics(
-                identifier: SemanticsIds.billsPayUpdateSwitch,
-                child: SwitchListTile(
-                  tileColor: theme.colorScheme.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  title: Text(l10n.billsUpdateAmount),
-                  subtitle: Text(
-                    l10n.billsUpdateFrom(
-                      exactMoney(
-                        widget.bill.amountMinor,
-                        widget.currency,
-                        l10n.localeName,
-                      ),
-                      exactMoney(shown, widget.currency, l10n.localeName),
-                    ),
-                    style: muted,
-                  ),
-                  value: _update,
-                  onChanged: (on) => setState(() => _update = on),
-                ),
-              ),
-            DayRow(
-              id: SemanticsIds.billsPayDateButton,
-              dayPrefix: SemanticsIds.billsPayDayItem,
-              label: l10n.billsDate,
-              day: _date,
-              first: DateTime(
-                widget.today.year - 1,
-                widget.today.month,
-                widget.today.day,
-              ),
-              last: widget.today,
-              onPick: (day) => setState(() => _date = day),
-            ),
-            Text(
-              l10n.billsNextDue(
-                DateFormat.yMMMMd(
-                  l10n.localeName,
-                ).format(widget.bill.nextAfter()),
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              income ? l10n.billsMarkReceived : l10n.billsMarkPaid,
               textAlign: TextAlign.center,
-              style: muted,
+              style: theme.textTheme.titleMedium,
             ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              exactMoney(shown, widget.currency, l10n.localeName),
+              style: theme.textTheme.headlineLarge,
+            ),
+          ),
+          Text(widget.bill.name, textAlign: TextAlign.center, style: muted),
+          Semantics(
+            identifier: SemanticsIds.billsPayAmountInput,
+            child: MoneyField(
+              label: l10n.billsAmount,
+              controller: _amount,
+              currency: widget.currency,
+              error: _invalid ? l10n.billsAmountInvalid : null,
+              onChanged: (_) => setState(() => _invalid = false),
+            ),
+          ),
+          if (shown > 0 && shown != widget.bill.amountMinor)
             Semantics(
-              identifier: SemanticsIds.billsPaySaveButton,
-              child: FilledButton(
-                onPressed: _save,
-                child: Text(
-                  income ? l10n.billsSaveReceipt : l10n.billsSavePayment,
+              identifier: SemanticsIds.billsPayUpdateSwitch,
+              child: SwitchListTile(
+                tileColor: theme.colorScheme.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
+                title: Text(l10n.billsUpdateAmount),
+                subtitle: Text(
+                  l10n.billsUpdateFrom(
+                    exactMoney(
+                      widget.bill.amountMinor,
+                      widget.currency,
+                      l10n.localeName,
+                    ),
+                    exactMoney(shown, widget.currency, l10n.localeName),
+                  ),
+                  style: muted,
+                ),
+                value: _update,
+                onChanged: (on) => setState(() => _update = on),
               ),
             ),
-          ],
-        ),
+          DayRow(
+            id: SemanticsIds.billsPayDateButton,
+            dayPrefix: SemanticsIds.billsPayDayItem,
+            label: l10n.billsDate,
+            day: _date,
+            first: DateTime(
+              widget.today.year - 1,
+              widget.today.month,
+              widget.today.day,
+            ),
+            last: widget.today,
+            onPick: (day) => setState(() => _date = day),
+          ),
+          Text(
+            l10n.billsNextDue(
+              DateFormat.yMMMMd(
+                l10n.localeName,
+              ).format(widget.bill.nextAfter()),
+            ),
+            textAlign: TextAlign.center,
+            style: muted,
+          ),
+          Semantics(
+            identifier: SemanticsIds.billsPaySaveButton,
+            child: FilledButton(
+              onPressed: _save,
+              child: Text(
+                income ? l10n.billsSaveReceipt : l10n.billsSavePayment,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

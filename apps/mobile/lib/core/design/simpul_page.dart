@@ -157,7 +157,7 @@ class SimpulPage extends StatelessWidget {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: SingleChildScrollView(child: KeepHeight(child: content)),
+        child: KeepHeightScroll(child: content),
       );
     }
     return Scaffold(

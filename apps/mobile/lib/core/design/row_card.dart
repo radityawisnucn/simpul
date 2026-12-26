@@ -70,7 +70,15 @@ class NavRow extends StatelessWidget {
                 alignment: WrapAlignment.spaceBetween,
                 spacing: 8,
                 children: [
-                  Text(label, style: theme.textTheme.bodyLarge),
+                  Text(
+                    label,
+                    style: theme.textTheme.bodyLarge!.copyWith(
+                      // A field among fields, like SimpulField.
+                      color: open == null
+                          ? null
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   if (value != null)
                     Text(value!, style: theme.textTheme.titleMedium),
                 ],
@@ -92,6 +100,9 @@ class NavRow extends StatelessWidget {
     );
     if (onTap == null) {
       return MergeSemantics(
+        // Another node than the button it can turn into: the web engine drops
+        // the identifier of one that changes its role.
+        key: const ValueKey('plain'),
         child: Semantics(identifier: id, child: row),
       );
     }

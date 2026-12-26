@@ -100,7 +100,11 @@ class _SimpulFieldState extends State<SimpulField> {
           : InputDecoration.collapsed(
               hintText: widget.hint,
               hintStyle: muted,
-            ).copyWith(filled: false),
+            ).copyWith(
+              filled: false,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+            ),
     );
     final field = MergeSemantics(
       child: Semantics(

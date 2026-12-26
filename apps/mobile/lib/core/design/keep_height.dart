@@ -30,3 +30,35 @@ class _KeepHeight extends RenderProxyBox {
     _tallest = math.max(_tallest, size.height);
   }
 }
+
+/// The scrolling content of a sheet that keeps its height. Shorter content is
+/// stretched to it, never past what fits on the screen, so what sits at the
+/// bottom stays there and in sight.
+class KeepHeightScroll extends StatelessWidget {
+  const KeepHeightScroll({
+    super.key,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+    this.controller,
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+  final ScrollController? controller;
+
+  @override
+  Widget build(BuildContext context) => KeepHeight(
+    child: LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        controller: controller,
+        padding: padding,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(0, box.minHeight - padding.vertical),
+          ),
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
