@@ -226,10 +226,13 @@ void main() {
     await signedIn(tester, wealth: _repo());
     await tapId(tester, SemanticsIds.navWalletTab);
     await tapId(tester, SemanticsIds.walletKindsButton);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.custom');
     await tapId(tester, '${SemanticsIds.walletKindsButton}.crypto');
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.close');
 
     expect(byId('${SemanticsIds.walletClassItem}.crypto'), findsNothing);
-    expect(find.text('Tanpa Kripto'), findsOneWidget);
+    // Crypto was all that is not cash.
+    expect(find.text('Kas saja'), findsOneWidget);
   });
 
   testWidgets('Home counts the days picked, and goes back to the period', (

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/locale_controller.dart' show localeStorageProvider;
+import '../../../core/design/check_card.dart';
 import '../../../core/design/select_field.dart' show menuShape;
+import '../../../core/design/sheet.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/money_kind.dart';
 
@@ -35,10 +37,6 @@ class HiddenKinds extends Notifier<Set<MoneyKind>> {
     }
   }
 
-  /// Leaves [k] out, or counts it again.
-  Future<void> toggle(MoneyKind k) =>
-      set(state.contains(k) ? ({...state}..remove(k)) : {...state, k});
-
   Future<void> set(Set<MoneyKind> hidden) async {
     _touched = true;
     state = hidden;
@@ -69,8 +67,25 @@ String kindLabel(AppLocalizations l10n, MoneyKind k) => switch (k) {
   MoneyKind.debt => l10n.wealthClassDebt,
 };
 
-/// A title that drops down what to count. It stays open while kinds are
-/// ticked, and the last one shown cannot be left out.
+/// What a filter shows, as a line under the figure; null for everything.
+String? kindsNote(
+  AppLocalizations l10n,
+  Set<MoneyKind> hidden,
+  Set<MoneyKind> held,
+) => switch (KindPreset.of(hidden, held)) {
+  KindPreset.all => null,
+  KindPreset.cash => l10n.kindsCashOnly,
+  KindPreset.investments => l10n.kindsInvestmentsOnly,
+  KindPreset.custom => l10n.kindsWithout(
+    [
+      for (final k in held)
+        if (hidden.contains(k)) kindLabel(l10n, k),
+    ].join(', '),
+  ),
+};
+
+/// A title that drops down what to count: everything, cash, investments, or a
+/// choice of one's own in a sheet (ADR-0042).
 class KindMenu extends ConsumerWidget {
   const KindMenu({
     super.key,
@@ -81,7 +96,8 @@ class KindMenu extends ConsumerWidget {
     required this.held,
   });
 
-  /// Semantics identifier; the entries are `<id>.<kind>`, `.all`, `.money`.
+  /// Semantics identifier; the entries are `<id>.<preset>`, the boxes in the
+  /// sheet `<id>.<kind>`.
   final String id;
   final String screen;
   final String title;
@@ -93,100 +109,147 @@ class KindMenu extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final hidden = ref.watch(hiddenKindsProvider(screen)).intersection(held);
-    final kinds = ref.read(hiddenKindsProvider(screen).notifier);
-    final others = {
-      for (final k in held)
-        if (!k.isWallet) k,
-    };
+    final now = KindPreset.of(ref.watch(hiddenKindsProvider(screen)), held);
+    // With one of the two there is nothing to choose between.
+    final both = held.any((k) => k.isWallet) && held.any((k) => k.isInvestment);
 
-    Widget entry(
-      String key,
-      String label,
-      bool on,
-      VoidCallback? tap, {
-      bool box = true,
-    }) => Semantics(
-      identifier: '$id.$key',
-      checked: on,
-      child: MenuItemButton(
-        closeOnActivate: !box,
-        onPressed: tap,
-        style: MenuItemButton.styleFrom(
-          minimumSize: const Size(220, 48),
-          foregroundColor: colors.onSurface,
-          textStyle: theme.textTheme.bodyLarge,
+    PopupMenuItem<KindPreset> entry(
+      KindPreset p,
+      String label, [
+      String? detail,
+    ]) => PopupMenuItem(
+      value: p,
+      height: 60,
+      child: Semantics(
+        identifier: '$id.${p.name}',
+        selected: p == now,
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: theme.textTheme.bodyLarge),
+                  if (detail != null)
+                    Text(
+                      detail,
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (p == now) const Icon(Icons.check, size: 20),
+          ],
         ),
-        trailingIcon: Icon(
-          box
-              ? (on ? Icons.check_box : Icons.check_box_outline_blank)
-              : (on ? Icons.check : null),
-          size: 20,
-          color: on && box ? colors.primary : colors.onSurfaceVariant,
-        ),
-        child: Text(label),
       ),
     );
 
-    return MenuAnchor(
-      style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(colors.surface),
-        shape: const WidgetStatePropertyAll(menuShape),
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(vertical: 6),
-        ),
-        maximumSize: const WidgetStatePropertyAll(Size(320, 460)),
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Flexible(child: Text(title, style: style)),
+          if (held.length > 1)
+            Icon(Icons.expand_more, color: colors.onSurfaceVariant),
+        ],
       ),
-      menuChildren: [
-        entry(
-          'all',
-          l10n.kindsAll,
-          hidden.isEmpty,
-          () => kinds.set(const {}),
-          box: false,
-        ),
-        if (others.isNotEmpty && others.length < held.length)
-          entry(
-            'money',
-            l10n.kindsMoneyOnly,
-            hidden.length == others.length && hidden.containsAll(others),
-            () => kinds.set(others),
-            box: false,
-          ),
-        const Divider(height: 9),
-        for (final k in held)
-          entry(
-            k.name,
-            kindLabel(l10n, k),
-            !hidden.contains(k),
-            hidden.contains(k) || hidden.length + 1 < held.length
-                ? () => kinds.toggle(k)
-                : null,
-          ),
-      ],
-      builder: (context, menu, _) => Semantics(
-        identifier: id,
-        expanded: menu.isOpen,
-        hint: l10n.kindsHint,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: held.length < 2
-              ? null
-              : () => menu.isOpen ? menu.close() : menu.open(),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 4,
-              children: [
-                Flexible(child: Text(title, style: style)),
-                if (held.length > 1)
-                  Icon(Icons.expand_more, color: colors.onSurfaceVariant),
-              ],
+    );
+    if (held.length < 2) return Semantics(identifier: id, child: label);
+    return Semantics(
+      identifier: id,
+      hint: l10n.kindsHint,
+      child: PopupMenuButton<KindPreset>(
+        tooltip: l10n.kindsHint,
+        position: PopupMenuPosition.under,
+        color: colors.surface,
+        shape: menuShape,
+        borderRadius: BorderRadius.circular(12),
+        constraints: const BoxConstraints(minWidth: 240, maxWidth: 300),
+        onSelected: (p) => p == KindPreset.custom
+            ? showSimpulSheet<void>(
+                context,
+                (_) => _KindsSheet(id: id, screen: screen, held: held),
+              )
+            : ref.read(hiddenKindsProvider(screen).notifier).set(p.hidden),
+        itemBuilder: (context) => [
+          entry(KindPreset.all, l10n.kindsAll),
+          if (both) ...[
+            entry(KindPreset.cash, l10n.kindsCash, l10n.kindsCashDetail),
+            entry(
+              KindPreset.investments,
+              l10n.kindsInvestments,
+              l10n.kindsInvestmentsDetail,
             ),
+          ],
+          entry(KindPreset.custom, l10n.kindsCustom, l10n.kindsCustomDetail),
+        ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: label,
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A box per kind. The last one shown cannot be left out.
+class _KindsSheet extends ConsumerWidget {
+  const _KindsSheet({
+    required this.id,
+    required this.screen,
+    required this.held,
+  });
+
+  final String id;
+  final String screen;
+  final Set<MoneyKind> held;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final hidden = ref.watch(hiddenKindsProvider(screen)).intersection(held);
+    return SheetBody(
+      header: SheetHeader(
+        closeId: '$id.close',
+        onClose: () => Navigator.pop(context),
+        middle: Text(
+          l10n.kindsHint,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      ),
+      children: [
+        CheckCard(
+          rows: [
+            for (final k in held)
+              (
+                id: '$id.${k.name}',
+                label: kindLabel(l10n, k),
+                on: !hidden.contains(k),
+                onTap: hidden.contains(k) || hidden.length + 1 < held.length
+                    ? () => ref
+                          .read(hiddenKindsProvider(screen).notifier)
+                          .set(
+                            // Only what is held: a preset hides more.
+                            hidden.contains(k)
+                                ? ({...hidden}..remove(k))
+                                : {...hidden, k},
+                          )
+                    : null,
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

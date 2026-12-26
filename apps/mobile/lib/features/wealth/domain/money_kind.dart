@@ -18,6 +18,35 @@ enum MoneyKind {
   debt;
 
   bool get isWallet => index <= cash.index;
+
+  /// An asset that is worth something; a debt is neither this nor a Wallet.
+  bool get isInvestment => !isWallet && this != debt;
+}
+
+/// What the filter offers before a box per kind (ADR-0042).
+enum KindPreset {
+  all,
+  cash,
+  investments,
+  custom;
+
+  /// The kinds it leaves out, held or not, so one bought later stays out too.
+  Set<MoneyKind> get hidden => {
+    for (final k in MoneyKind.values)
+      if (this == cash && !k.isWallet || this == investments && !k.isInvestment)
+        k,
+  };
+
+  /// Which one [hidden] is, for a user who holds [held].
+  static KindPreset of(Set<MoneyKind> hidden, Set<MoneyKind> held) {
+    final out = hidden.intersection(held);
+    if (out.isEmpty) return all;
+    for (final p in [cash, investments]) {
+      final wants = p.hidden.intersection(held);
+      if (wants.length == out.length && wants.containsAll(out)) return p;
+    }
+    return custom;
+  }
 }
 
 MoneyKind kindOfWallet(WalletView w) =>

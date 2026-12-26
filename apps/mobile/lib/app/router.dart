@@ -385,15 +385,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/journal/:id',
-        builder: (context, state) =>
-            JournalDetailScreen(id: state.pathParameters['id']!),
-        routes: [
-          GoRoute(
-            path: 'edit',
-            builder: (context, state) =>
-                JournalEditScreen(id: state.pathParameters['id']!),
-          ),
-        ],
+        pageBuilder: (context, state) => _sheet(
+          state,
+          JournalDetailScreen(id: state.pathParameters['id']!),
+          under: '/activity',
+        ),
+      ),
+      // Beside the journal, not in it: opened by its address it needs a page
+      // under it, and a sheet is none.
+      GoRoute(
+        path: '/journal/:id/edit',
+        pageBuilder: (context, state) => _sheet(
+          state,
+          JournalEditScreen(id: state.pathParameters['id']!),
+          under: '/activity',
+        ),
       ),
       GoRoute(
         path: '/report',
@@ -440,8 +446,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: ':id',
             redirect: (context, state) =>
                 _hasCard(ref, state) ? null : '/cards',
-            builder: (context, state) =>
-                CardDetailScreen(id: state.pathParameters['id']!),
+            pageBuilder: (context, state) => _sheet(
+              state,
+              CardDetailScreen(id: state.pathParameters['id']!),
+              under: '/cards',
+            ),
             routes: [
               GoRoute(
                 path: 'edit',

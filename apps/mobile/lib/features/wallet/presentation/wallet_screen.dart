@@ -20,6 +20,9 @@ import '../../wealth/presentation/kind_menu.dart';
 import '../../wealth/presentation/net_worth.dart';
 import '../../wealth/presentation/wealth_controller.dart';
 import '../../wealth/presentation/wealth_widgets.dart';
+import '../../cards/domain/member_card.dart';
+import '../../cards/presentation/card_face.dart';
+import '../../cards/presentation/cards_controller.dart';
 import 'card_group.dart';
 
 /// S90: one total, then the money in Wallets and each asset class as joined
@@ -143,13 +146,8 @@ class WalletScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          if (hidden.isNotEmpty)
-            Text(
-              l10n.kindsWithout(
-                hidden.map((k) => kindLabel(l10n, k)).join(', '),
-              ),
-              style: muted,
-            ),
+          if (kindsNote(l10n, hidden, held) case final note?)
+            Text(note, style: muted),
         ],
         if (summary.isLoading && s == null)
           Semantics(
@@ -188,7 +186,7 @@ class WalletScreen extends ConsumerWidget {
           totals: totals,
           summary: s,
         ),
-        if (server) ...[const SizedBox(height: 8), const _AddWallet()],
+        if (server) const _AddWallet(),
       ],
     );
   }
@@ -207,12 +205,17 @@ class _AddWallet extends StatelessWidget {
       identifier: SemanticsIds.walletAddButton,
       button: true,
       child: CustomPaint(
-        painter: DashedPainter(theme.colorScheme.outline, top: 9, radius: 28),
+        painter: DashedPainter(
+          theme.colorScheme.outline,
+          top: JoinedGroup.cut,
+          share: JoinedGroup.share,
+          radius: 28,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(28),
           onTap: () => context.push('/wallets/new'),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 26, 16, 20),
+            padding: const EdgeInsets.fromLTRB(16, 32, 16, 20),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: 8,
@@ -290,6 +293,7 @@ class _Groups extends ConsumerStatefulWidget {
 
 class _GroupsState extends ConsumerState<_Groups> {
   static const _money = 'money';
+  static const _member = 'member';
 
   /// The group the user opened or closed; null until they do.
   String? _picked;
@@ -320,6 +324,13 @@ class _GroupsState extends ConsumerState<_Groups> {
     final open =
         _picked ??
         (widget.wallets.isNotEmpty ? _money : groups.firstOrNull?.$1.name);
+    // Member cards hold no money: they go with the Wallets, not with a filter
+    // that shows investments alone.
+    final cards = widget.hidden.isEmpty || widget.wallets.isNotEmpty
+        ? ref.watch(cardsProvider)
+        : null;
+    final members = cards?.value?.cards ?? const <MemberCard>[];
+    final server = ref.watch(serverUserProvider) != null;
     void toggle(String key) => setState(() => _picked = open == key ? '' : key);
 
     return Column(
@@ -334,6 +345,16 @@ class _GroupsState extends ConsumerState<_Groups> {
             group,
             open == klass.name,
             () => toggle(klass.name),
+            first: widget.wallets.isEmpty && klass == groups.first.$1,
+          ),
+        if (cards != null && (members.isNotEmpty || server))
+          _members(
+            l10n,
+            members,
+            cards.hasError && !cards.hasValue,
+            open == _member,
+            () => toggle(_member),
+            first: widget.wallets.isEmpty && groups.isEmpty,
           ),
         if (assets.hasError && !assets.isLoading)
           WealthNotice(
@@ -411,6 +432,7 @@ class _GroupsState extends ConsumerState<_Groups> {
     final share = part == null ? null : shareOf(part, _all, locale);
 
     return JoinedGroup(
+      first: true,
       id: SemanticsIds.walletMoneyGroupButton,
       icon: Icons.account_balance_wallet_outlined,
       label: l10n.walletGroupMoney,
@@ -474,8 +496,9 @@ class _GroupsState extends ConsumerState<_Groups> {
     AssetClass klass,
     List<Asset> group,
     bool open,
-    VoidCallback onToggle,
-  ) {
+    VoidCallback onToggle, {
+    required bool first,
+  }) {
     final locale = l10n.localeName;
     final s = widget.summary;
     final debt = klass == AssetClass.debt;
@@ -497,6 +520,7 @@ class _GroupsState extends ConsumerState<_Groups> {
 
     return JoinedGroup(
       key: ValueKey(klass),
+      first: first,
       id: id,
       icon: classIcons[klass]!,
       label: assetClassLabel(l10n, klass),
@@ -557,4 +581,61 @@ class _GroupsState extends ConsumerState<_Groups> {
       ),
     );
   }
+
+  /// The cards of shops, gyms and the like (ADR-0042). No money in them, so
+  /// no figure.
+  Widget _members(
+    AppLocalizations l10n,
+    List<MemberCard> cards,
+    bool failed,
+    bool open,
+    VoidCallback onToggle, {
+    required bool first,
+  }) => JoinedGroup(
+    key: const ValueKey(_member),
+    first: first,
+    id: SemanticsIds.walletMemberGroupButton,
+    icon: Icons.card_membership,
+    label: l10n.moreCards,
+    corner: failed ? '' : l10n.walletGroupCards(cards.length),
+    note: failed
+        ? l10n.cardsLoadFailed
+        : cards.isEmpty
+        ? l10n.cardsEmptyBody
+        : cards.map((c) => c.name).join(', '),
+    amount: null,
+    open: open,
+    onToggle: onToggle,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (cards.isNotEmpty)
+          CardStack(
+            cards: [
+              for (final c in cards)
+                (
+                  id: '${SemanticsIds.walletMemberItem}.${c.id}',
+                  card: c,
+                  onTap: () => context.push('/cards/${c.id}'),
+                ),
+            ],
+          ),
+        _actions([
+          (
+            SemanticsIds.walletMemberAllButton,
+            Icons.view_agenda_outlined,
+            l10n.seeAll,
+            () => context.push('/cards'),
+          ),
+          (
+            SemanticsIds.walletMemberAddButton,
+            Icons.add,
+            l10n.walletGroupAdd,
+            () => context.push('/cards/new'),
+          ),
+        ]),
+      ],
+    ),
+  );
 }

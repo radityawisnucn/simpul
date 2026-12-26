@@ -3006,7 +3006,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceStop => 'Done speaking';
 
   @override
-  String get walletGroupMoney => 'Bank & e-wallet';
+  String get walletGroupMoney => 'Cash';
 
   @override
   String walletGroupCards(int count) {
@@ -3038,7 +3038,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindsAll => 'Everything';
 
   @override
-  String get kindsMoneyOnly => 'Money only, no assets';
+  String get kindsCash => 'Cash';
+
+  @override
+  String get kindsCashDetail => 'Bank, e-wallet, cash in hand';
+
+  @override
+  String get kindsCashOnly => 'Cash only';
+
+  @override
+  String get kindsInvestments => 'Investments';
+
+  @override
+  String get kindsInvestmentsDetail => 'Stocks, crypto, funds, gold, deposits';
+
+  @override
+  String get kindsInvestmentsOnly => 'Investments only';
+
+  @override
+  String get kindsCustom => 'Custom';
+
+  @override
+  String get kindsCustomDetail => 'Tick what should count';
+
+  @override
+  String get homeTileBudgets => 'Budget';
+
+  @override
+  String get homeTileCards => 'Member';
+
+  @override
+  String get homeTilesPick => 'Cards on Home';
+
+  @override
+  String homeTilesMost(int count) {
+    return 'Pick up to $count. Swipe sideways to see the rest.';
+  }
+
+  @override
+  String homeBudgetsUsedOn(String percent, String place) {
+    return '$percent used · $place';
+  }
+
+  @override
+  String homeBillsNone(int days) {
+    return 'None in the next $days days';
+  }
+
+  @override
+  String get homeGoalsNone => 'No goals yet';
+
+  @override
+  String get homeNoTransactionsThen => 'No transactions in this period.';
+
+  @override
+  String get homeTransactionsFailed =>
+      'The transactions of this period could not be loaded.';
+
+  @override
+  String get activityAccountPick => 'Pick an account';
+
+  @override
+  String get activityAccountPrevious => 'Previous account';
+
+  @override
+  String get activityAccountNext => 'Next account';
 
   @override
   String get kindsHint => 'Choose what counts';
@@ -3181,11 +3245,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get periodFailed => 'The figures of this period did not load.';
 
   @override
-  String homeBudgetsUsed(String limit) {
-    return 'used of $limit';
-  }
-
-  @override
   String get homeBudgetsNoneHere => 'No Budget on this card yet.';
 
   @override
@@ -3201,11 +3260,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeBillsTitle => 'Bills due';
-
-  @override
-  String homeBillsSpan(int days) {
-    return 'Next $days days';
-  }
 
   @override
   String get allCards => 'All cards';

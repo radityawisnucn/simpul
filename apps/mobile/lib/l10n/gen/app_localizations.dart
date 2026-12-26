@@ -5129,7 +5129,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletGroupMoney.
   ///
   /// In en, this message translates to:
-  /// **'Bank & e-wallet'**
+  /// **'Cash'**
   String get walletGroupMoney;
 
   /// No description provided for @walletGroupCards.
@@ -5174,11 +5174,125 @@ abstract class AppLocalizations {
   /// **'Everything'**
   String get kindsAll;
 
-  /// No description provided for @kindsMoneyOnly.
+  /// No description provided for @kindsCash.
   ///
   /// In en, this message translates to:
-  /// **'Money only, no assets'**
-  String get kindsMoneyOnly;
+  /// **'Cash'**
+  String get kindsCash;
+
+  /// No description provided for @kindsCashDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank, e-wallet, cash in hand'**
+  String get kindsCashDetail;
+
+  /// No description provided for @kindsCashOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash only'**
+  String get kindsCashOnly;
+
+  /// No description provided for @kindsInvestments.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get kindsInvestments;
+
+  /// No description provided for @kindsInvestmentsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocks, crypto, funds, gold, deposits'**
+  String get kindsInvestmentsDetail;
+
+  /// No description provided for @kindsInvestmentsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments only'**
+  String get kindsInvestmentsOnly;
+
+  /// No description provided for @kindsCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get kindsCustom;
+
+  /// No description provided for @kindsCustomDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick what should count'**
+  String get kindsCustomDetail;
+
+  /// No description provided for @homeTileBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get homeTileBudgets;
+
+  /// No description provided for @homeTileCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get homeTileCards;
+
+  /// No description provided for @homeTilesPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards on Home'**
+  String get homeTilesPick;
+
+  /// No description provided for @homeTilesMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to {count}. Swipe sideways to see the rest.'**
+  String homeTilesMost(int count);
+
+  /// No description provided for @homeBudgetsUsedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} used · {place}'**
+  String homeBudgetsUsedOn(String percent, String place);
+
+  /// No description provided for @homeBillsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None in the next {days} days'**
+  String homeBillsNone(int days);
+
+  /// No description provided for @homeGoalsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals yet'**
+  String get homeGoalsNone;
+
+  /// No description provided for @homeNoTransactionsThen.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions in this period.'**
+  String get homeNoTransactionsThen;
+
+  /// No description provided for @homeTransactionsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The transactions of this period could not be loaded.'**
+  String get homeTransactionsFailed;
+
+  /// No description provided for @activityAccountPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an account'**
+  String get activityAccountPick;
+
+  /// No description provided for @activityAccountPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous account'**
+  String get activityAccountPrevious;
+
+  /// No description provided for @activityAccountNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next account'**
+  String get activityAccountNext;
 
   /// No description provided for @kindsHint.
   ///
@@ -5420,12 +5534,6 @@ abstract class AppLocalizations {
   /// **'The figures of this period did not load.'**
   String get periodFailed;
 
-  /// No description provided for @homeBudgetsUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'used of {limit}'**
-  String homeBudgetsUsed(String limit);
-
   /// No description provided for @homeBudgetsNoneHere.
   ///
   /// In en, this message translates to:
@@ -5443,12 +5551,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bills due'**
   String get homeBillsTitle;
-
-  /// No description provided for @homeBillsSpan.
-  ///
-  /// In en, this message translates to:
-  /// **'Next {days} days'**
-  String homeBillsSpan(int days);
 
   /// No description provided for @allCards.
   ///

@@ -2,19 +2,22 @@ import 'package:flutter/material.dart';
 
 /// A rounded card whose top or bottom edge steps in or out in the middle, as
 /// where a pocket of a wallet is cut. [top] and [bottom] are how deep the step
-/// goes in; a negative [top] raises a tab instead.
+/// goes in; a negative [top] raises a tab instead, a negative [bottom] hangs one
+/// below the box. [share] is how much of the width the steps take, the bottom
+/// one [bottomShare] when given.
 Path notchedPath(
   Size size, {
   double radius = 28,
   double top = 0,
   double bottom = 0,
   double share = 0.36,
+  double? bottomShare,
 }) {
   final (w, h) = (size.width, size.height);
   final y0 = top < 0 ? -top : 0.0;
   final r = Radius.circular(radius);
   final half = w * share / 2;
-  final (cx, slope) = (w / 2, top.abs() + bottom.abs() + 8);
+  final cx = w / 2;
 
   /// From the straight edge at [x], over [slope], to [y].
   void step(Path p, double x, double fromY, double dx, double toY) =>
@@ -22,6 +25,7 @@ Path notchedPath(
 
   final p = Path()..moveTo(radius, y0);
   if (top != 0) {
+    final slope = top.abs() + 8;
     p.lineTo(cx - half - slope, y0);
     step(p, cx - half - slope, y0, slope, y0 + top);
     p.lineTo(cx + half, y0 + top);
@@ -33,6 +37,8 @@ Path notchedPath(
     ..lineTo(w, h - radius)
     ..arcToPoint(Offset(w - radius, h), radius: r);
   if (bottom != 0) {
+    final slope = bottom.abs() + 8;
+    final half = w * (bottomShare ?? share) / 2;
     p.lineTo(cx + half + slope, h);
     step(p, cx + half + slope, h, -slope, h - bottom);
     p.lineTo(cx - half, h - bottom);
@@ -101,6 +107,7 @@ class DashedPainter extends CustomPainter {
     this.radius = 18,
     this.width = 1.5,
     this.top = 0,
+    this.share = 0.2,
   });
 
   final Color color;
@@ -109,13 +116,14 @@ class DashedPainter extends CustomPainter {
 
   /// How deep the top edge steps in, as in [notchedPath].
   final double top;
+  final double share;
 
   @override
   void paint(Canvas canvas, Size size) {
     final path = size.height == 0
         ? (Path()..lineTo(size.width, 0))
         : top != 0
-        ? notchedPath(size, radius: radius, top: top, share: 0.2)
+        ? notchedPath(size, radius: radius, top: top, share: share)
         : (Path()..addRRect(
             RRect.fromRectAndRadius(
               (Offset.zero & size).deflate(1),
@@ -138,5 +146,6 @@ class DashedPainter extends CustomPainter {
       old.color != color ||
       old.radius != radius ||
       old.width != width ||
-      old.top != top;
+      old.top != top ||
+      old.share != share;
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api_error.dart';
+import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -246,23 +247,18 @@ class NetWorthCard extends ConsumerWidget {
                   identifier: SemanticsIds.homeNetWorthText,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
+                    child: AmountText(
                       formatMoney(
                         netWithout(s.netMinor, totals, hidden),
                         s.currency,
                         l10n.localeName,
                       ),
-                      style: theme.textTheme.headlineSmall,
+                      style: theme.textTheme.headlineSmall!,
                     ),
                   ),
                 ),
-              if (hidden.isNotEmpty)
-                Text(
-                  l10n.kindsWithout(
-                    hidden.map((k) => kindLabel(l10n, k)).join(', '),
-                  ),
-                  style: muted,
-                ),
+              if (kindsNote(l10n, hidden, held) case final note?)
+                Text(note, style: muted),
               // The hero says the rate when it can; this is for what it cannot.
               if (s.fx case final fx? when ref.watch(totalFxProvider) == null)
                 RateCaption(

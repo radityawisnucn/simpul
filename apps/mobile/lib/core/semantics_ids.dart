@@ -133,6 +133,11 @@ abstract final class SemanticsIds {
   static const targetAccountButton = 'target.account.button';
   static const targetDateSaveButton = 'target.dateSave.button';
   static const targetDateCloseButton = 'target.dateClose.button';
+  static const walletMemberGroupButton = 'wallet.memberGroup.button';
+  // Ends in .<card id>.
+  static const walletMemberItem = 'wallet.member.item';
+  static const walletMemberAllButton = 'wallet.memberAll.button';
+  static const walletMemberAddButton = 'wallet.memberAdd.button';
   static const walletMoneyGroupButton = 'wallet.moneyGroup.button';
   static const walletFilterItem = 'wallet.filter.item';
   static const walletSortButton = 'wallet.sort.button';
@@ -339,7 +344,13 @@ abstract final class SemanticsIds {
   static const addSaveButton = 'add.save.button';
 
   static const homeAllTransactionsButton = 'home.allTransactions.button';
-  static const homeBillsCard = 'home.billsDue.item';
+  // Ends in .<tile>.
+  static const homeTile = 'home.tile.button';
+  static const homeTilesAddButton = 'home.tilesAdd.button';
+  static const homeTilesCloseButton = 'home.tilesClose.button';
+  static const homeTilesItem = 'home.tilesPick.item';
+  static const homeTransactionsRetryButton = 'home.transactionsRetry.button';
+  static const homeNoTransactionsText = 'home.noTransactions.text';
   // Ends in .<bill id>.
   static const homeBillsItem = 'home.bills.item';
   static const homeBillsAllButton = 'home.billsAll.button';
@@ -449,7 +460,10 @@ abstract final class SemanticsIds {
   // Items end in .all, .expense, .income or .transfer.
   static const activityKindItem = 'activity.kind.item';
   static const activityKindChip = 'activity.kindFilter.chip';
-  static const activityAccountChip = 'activity.accountFilter.chip';
+  static const activityAccountButton = 'activity.account.button';
+  static const activityAccountCloseButton = 'activity.accountClose.button';
+  static const activityPreviousButton = 'activity.previous.button';
+  static const activityNextButton = 'activity.next.button';
   // Items end in .0 to .4.
   static const activitySliceItem = 'activity.slice.item';
   static const activitySpentText = 'activity.spent.text';
@@ -636,6 +650,6 @@ abstract final class SemanticsIds {
   static const homePeriodApplyButton = 'home.periodApply.button';
   static const homePeriodCloseButton = 'home.periodClose.button';
   static const homePeriodRetryButton = 'home.periodRetry.button';
-  static const homeBudgetsGroupButton = 'home.budgetsGroup.button';
-  static const homeBillsGroupButton = 'home.billsGroup.button';
+  static const homeBudgetsCloseButton = 'home.budgetsClose.button';
+  static const homeBillsCloseButton = 'home.billsClose.button';
 }

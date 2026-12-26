@@ -190,13 +190,16 @@ void main() {
 
     // The title drops down what shows.
     await tapId(tester, SemanticsIds.walletKindsButton);
-    // Nothing to pay with in cash: no such choice.
-    expect(byId('${SemanticsIds.walletKindsButton}.cash'), findsNothing);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.custom');
     await tapId(tester, '${SemanticsIds.walletKindsButton}.bank');
     expect(shown(), ['w2']);
     // The last kind that shows cannot go too.
     await tapId(tester, '${SemanticsIds.walletKindsButton}.ewallet');
     expect(shown(), ['w2']);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.close');
+    await tapId(tester, SemanticsIds.walletKindsButton);
+    // No investment held: nothing to tell cash from.
+    expect(byId('${SemanticsIds.walletKindsButton}.cash'), findsNothing);
     await tapId(tester, '${SemanticsIds.walletKindsButton}.all');
     expect(shown(), hasLength(3));
   });

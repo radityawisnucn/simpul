@@ -2921,7 +2921,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get voiceStop => 'Selesai bicara';
 
   @override
-  String get walletGroupMoney => 'Bank & e-wallet';
+  String get walletGroupMoney => 'Kas';
 
   @override
   String walletGroupCards(int count) {
@@ -2947,7 +2947,71 @@ class AppLocalizationsId extends AppLocalizations {
   String get kindsAll => 'Semua';
 
   @override
-  String get kindsMoneyOnly => 'Uang saja, tanpa aset';
+  String get kindsCash => 'Kas';
+
+  @override
+  String get kindsCashDetail => 'Bank, e-wallet, tunai';
+
+  @override
+  String get kindsCashOnly => 'Kas saja';
+
+  @override
+  String get kindsInvestments => 'Investasi';
+
+  @override
+  String get kindsInvestmentsDetail =>
+      'Saham, kripto, reksa dana, emas, deposito';
+
+  @override
+  String get kindsInvestmentsOnly => 'Investasi saja';
+
+  @override
+  String get kindsCustom => 'Pilih sendiri';
+
+  @override
+  String get kindsCustomDetail => 'Centang yang ingin dihitung';
+
+  @override
+  String get homeTileBudgets => 'Budget';
+
+  @override
+  String get homeTileCards => 'Member';
+
+  @override
+  String get homeTilesPick => 'Kartu di Home';
+
+  @override
+  String homeTilesMost(int count) {
+    return 'Pilih paling banyak $count. Geser ke samping untuk melihat sisanya.';
+  }
+
+  @override
+  String homeBudgetsUsedOn(String percent, String place) {
+    return '$percent terpakai · $place';
+  }
+
+  @override
+  String homeBillsNone(int days) {
+    return 'Tidak ada $days hari ke depan';
+  }
+
+  @override
+  String get homeGoalsNone => 'Belum ada target';
+
+  @override
+  String get homeNoTransactionsThen => 'Tidak ada transaksi di periode ini.';
+
+  @override
+  String get homeTransactionsFailed => 'Transaksi periode ini gagal dimuat.';
+
+  @override
+  String get activityAccountPick => 'Pilih akun';
+
+  @override
+  String get activityAccountPrevious => 'Akun sebelumnya';
+
+  @override
+  String get activityAccountNext => 'Akun berikutnya';
 
   @override
   String get kindsHint => 'Pilih yang dihitung';
@@ -3085,11 +3149,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get periodFailed => 'Angka periode ini gagal dimuat.';
 
   @override
-  String homeBudgetsUsed(String limit) {
-    return 'terpakai dari $limit';
-  }
-
-  @override
   String get homeBudgetsNoneHere => 'Belum ada Budget di kartu ini.';
 
   @override
@@ -3099,11 +3158,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get homeBillsTitle => 'Tagihan';
-
-  @override
-  String homeBillsSpan(int days) {
-    return '$days hari ke depan';
-  }
 
   @override
   String get allCards => 'Semua kartu';
