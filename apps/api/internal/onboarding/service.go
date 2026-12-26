@@ -354,7 +354,7 @@ func complete(ctx context.Context, q *store.Queries, userID uuid.UUID, p plan) (
 
 	for _, b := range p.in.Bills {
 		env := envIDs[b.EnvelopeRef]
-		if err := recurring.CreateMonthlyBillTx(ctx, q, userID, recurring.CreateInput{
+		if _, err := recurring.CreateMonthlyBillTx(ctx, q, userID, recurring.CreateInput{
 			Name: b.Name, AmountMinor: b.AmountMinor, AccountID: ids[b.AccountRef], EnvelopeID: &env,
 		}, b.DueDay, at); err != nil {
 			return Result{}, err

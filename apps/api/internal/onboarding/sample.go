@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/card"
@@ -59,13 +60,16 @@ func (s *Service) Sample(ctx context.Context, userID uuid.UUID, key idempotency.
 		if err != nil {
 			return Result{}, err
 		}
-		w := sampleWriter{q: q, userID: userID, cats: cats, accounts: refs(res.Accounts), envelopes: refs(res.Envelopes), ledger: ledger.NewService(nil, time.Now)}
+		w := sampleWriter{q: q, userID: userID, cats: cats, accounts: refs(res.Accounts), envelopes: refs(res.Envelopes), ledger: ledger.NewService(nil, time.Now), bills: map[string]*sampleBill{}}
+		if err := w.createBills(ctx, now); err != nil {
+			return Result{}, err
+		}
 		for _, e := range sampleEvents(now) {
 			if err := w.write(ctx, e); err != nil {
 				return Result{}, fmt.Errorf("sample %s %q: %w", e.kind, e.note, err)
 			}
 		}
-		if err := w.bills(ctx, now); err != nil {
+		if err := w.settleBills(ctx); err != nil {
 			return Result{}, err
 		}
 		for _, a := range sampleAssets(now) {
@@ -397,6 +401,12 @@ type sampleWriter struct {
 	userID                    uuid.UUID
 	accounts, envelopes, cats map[string]uuid.UUID
 	ledger                    *ledger.Service
+	bills                     map[string]*sampleBill // by name, which is the note of each payment
+}
+
+type sampleBill struct {
+	item     recurring.Item
+	lastPaid *time.Time
 }
 
 func (w sampleWriter) write(ctx context.Context, e sampleEvent) error {
@@ -435,13 +445,16 @@ func (w sampleWriter) write(ctx context.Context, e sampleEvent) error {
 		if e.envelope != "" {
 			in.EnvelopeID = ptr(w.envelopes[e.envelope])
 		}
+		if b := w.bills[e.note]; b != nil {
+			in.RecurringItemID, b.lastPaid = &b.item.ID, &e.at
+		}
 		_, err := w.ledger.EntryTx(ctx, w.q, w.userID, e.kind, in, nil)
 		return err
 	}
 }
 
-// bills are the fixed costs of the plan, each next due after the last one that was paid.
-func (w sampleWriter) bills(ctx context.Context, now time.Time) error {
+// createBills makes the fixed costs of the plan bills, each next due after the last one the plan pays.
+func (w sampleWriter) createBills(ctx context.Context, now time.Time) error {
 	for _, s := range sampleSpends {
 		if s.envelope != "tagihan" && s.envelope != "kos" {
 			continue
@@ -450,11 +463,28 @@ func (w sampleWriter) bills(ctx context.Context, now time.Time) error {
 		if now.Day() == s.day && !time.Date(now.Year(), now.Month(), s.day, s.hour, s.minute, 0, 0, now.Location()).After(now) {
 			from = now.AddDate(0, 0, 1)
 		}
-		if err := recurring.CreateMonthlyBillTx(ctx, w.q, w.userID, recurring.CreateInput{
+		item, err := recurring.CreateMonthlyBillTx(ctx, w.q, w.userID, recurring.CreateInput{
 			Name: s.notes[0], AmountMinor: s.amount, AccountID: w.accounts[s.account],
 			EnvelopeID: ptr(w.envelopes[s.envelope]), CategoryID: ptr(w.cats[s.category]),
-		}, s.day, from); err != nil {
+		}, s.day, from)
+		if err != nil {
 			return fmt.Errorf("sample bill %q: %w", s.notes[0], err)
+		}
+		w.bills[item.Name] = &sampleBill{item: item}
+	}
+	return nil
+}
+
+// settleBills notes when each bill was last paid, which is what "paid this month" reads.
+func (w sampleWriter) settleBills(ctx context.Context) error {
+	for name, b := range w.bills {
+		if b.lastPaid == nil {
+			continue
+		}
+		if _, err := w.q.AdvanceRecurringItem(ctx, store.AdvanceRecurringItemParams{
+			UserID: w.userID, ID: b.item.ID, NextDueDate: pgtype.Date{Time: b.item.NextDueDate, Valid: true}, LastSettledAt: b.lastPaid,
+		}); err != nil {
+			return fmt.Errorf("sample bill %q: settle: %w", name, err)
 		}
 	}
 	return nil

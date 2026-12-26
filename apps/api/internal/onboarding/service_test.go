@@ -247,6 +247,8 @@ func TestSample_SeedsThroughTheLedger(t *testing.T) {
 		"asset classes":            {`SELECT count(DISTINCT asset_class) FROM assets WHERE user_id = $1`, 6, 6},
 		"shares in dollars":        {`SELECT count(*) FROM assets WHERE user_id = $1 AND symbol = 'AAPL' AND quote_currency = 'USD'`, 1, 1},
 		"bills, none of them late": {`SELECT count(*) FROM recurring_items WHERE user_id = $1 AND next_due_date >= (now() AT TIME ZONE 'Asia/Jakarta')::date`, 5, 5},
+		"payments of bills":        {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND recurring_item_id IS NOT NULL`, 20, 25},
+		"bills paid before":        {`SELECT count(*) FROM recurring_items WHERE user_id = $1 AND last_settled_at <= now()`, 5, 5},
 		"cards":                    {`SELECT count(*) FROM member_cards WHERE user_id = $1`, 3, 3},
 	} {
 		if n := count(t, pool, c.query, uid); n < c.min || n > c.max {
