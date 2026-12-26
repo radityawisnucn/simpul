@@ -1592,6 +1592,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wealthClassDeposit => 'Deposit';
 
   @override
+  String get wealthUnitShare => 'shares';
+
+  @override
+  String get wealthFieldShares => 'Number of shares';
+
+  @override
   String get wealthUnitLot => 'lot';
 
   @override
@@ -2912,4 +2918,183 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletFilterNone => 'No cards of this kind.';
+
+  @override
+  String get kindsAll => 'Everything';
+
+  @override
+  String get kindsMoneyOnly => 'Money only, no assets';
+
+  @override
+  String get kindsHint => 'Choose what counts';
+
+  @override
+  String kindsWithout(String kinds) {
+    return 'Without $kinds';
+  }
+
+  @override
+  String get walletOfAssets => 'of total assets';
+
+  @override
+  String walletAssetsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count assets',
+      one: '$count asset',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get walletDetails => 'Details';
+
+  @override
+  String get assetSwap => 'Swap';
+
+  @override
+  String get assetSwapSwipe => 'Swipe to swap';
+
+  @override
+  String get assetSwapTitle => 'Swap assets';
+
+  @override
+  String get assetSwapFrom => 'From asset';
+
+  @override
+  String get assetSwapTo => 'To asset';
+
+  @override
+  String get assetSwapHeld => 'Held';
+
+  @override
+  String assetSwapShort(String name, String quantity) {
+    return 'Only $quantity of $name is held.';
+  }
+
+  @override
+  String get assetSwapNeedTwo =>
+      'You need two assets with units, such as stocks, crypto, funds or gold.';
+
+  @override
+  String get assetSwapNote =>
+      'What arrives counts as bought at today\'s price. No Wallet money moves.';
+
+  @override
+  String assetSwapGone(String name) {
+    return '$name is used up and archived.';
+  }
+
+  @override
+  String get assetSwapValue => 'Value';
+
+  @override
+  String assetSwapSaved(String from, String to) {
+    return 'Swapped $from for $to.';
+  }
+
+  @override
+  String get assetSwapUseMarket => 'Use today\'s prices';
+
+  @override
+  String get assetSwapNoRate => 'Type what arrives: no exchange rate yet.';
+
+  @override
+  String get assetQuantity => 'Quantity';
+
+  @override
+  String get assetPrice => 'Price now';
+
+  @override
+  String get assetAverage => 'Average buy price';
+
+  @override
+  String get assetCost => 'Cost';
+
+  @override
+  String get assetGain => 'Gain or loss';
+
+  @override
+  String get assetInterest => 'Interest a year';
+
+  @override
+  String get assetMaturity => 'Matures';
+
+  @override
+  String assetShare(String group) {
+    return 'Part of $group';
+  }
+
+  @override
+  String get assetEdit => 'Edit asset';
+
+  @override
+  String get assetNote => 'Note';
+
+  @override
+  String get walletMenu => 'Manage';
+
+  @override
+  String get walletInBudgets => 'In Budgets';
+
+  @override
+  String get walletRecent => 'Recent transactions';
+
+  @override
+  String get homePeriodPick => 'Set the period';
+
+  @override
+  String get periodCurrent => 'This period';
+
+  @override
+  String get periodWeek => 'Last 7 days';
+
+  @override
+  String get periodMonth => 'This month';
+
+  @override
+  String get periodLastMonth => 'Last month';
+
+  @override
+  String get periodApply => 'Apply';
+
+  @override
+  String get periodPickEnd => 'Pick the last day';
+
+  @override
+  String get periodFailed => 'The figures of this period did not load.';
+
+  @override
+  String homeBudgetsUsed(String limit) {
+    return 'used of $limit';
+  }
+
+  @override
+  String get homeBudgetsNoneHere => 'No Budget on this card yet.';
+
+  @override
+  String homeBillsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '$count bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeBillsTitle => 'Bills due';
+
+  @override
+  String homeBillsSpan(int days) {
+    return 'Next $days days';
+  }
+
+  @override
+  String get allCards => 'All cards';
+
+  @override
+  String get budgetFill => 'Fill it now';
 }

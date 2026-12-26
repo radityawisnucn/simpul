@@ -576,4 +576,44 @@ abstract final class SemanticsIds {
   static const tourMoreAssetsButton = 'tour.moreAssets.button';
   static const settingsTourButton = 'settings.tour.button';
   static const settingsExportButton = 'settings.export.button';
+
+  // Wallet, asset details and swaps (ADR-0039)
+  static const walletKindsButton = 'wallet.kinds.button';
+  static const walletMenuButton = 'walletDetail.menu.button';
+  static const walletTransferButton = 'walletDetail.transfer.button';
+  static const walletHistoryButton = 'walletDetail.history.button';
+  static const walletClassSwapButton = 'wallet.classSwap.button';
+  static const classBackButton = 'assetClass.back.button';
+  static const classSliceItem = 'assetClass.slice.item';
+  static const classRowItem = 'assetClass.row.item';
+  static const classSwapButton = 'assetClass.swap.button';
+  static const classAddButton = 'assetClass.add.button';
+  static const assetBackButton = 'assetDetail.back.button';
+  static const assetValueText = 'assetDetail.value.text';
+  static const assetEditButton = 'assetDetail.edit.button';
+  static const assetSwapButton = 'assetDetail.swap.button';
+  static const swapCloseButton = 'assetSwap.close.button';
+  static const swapFromButton = 'assetSwap.from.button';
+  static const swapToButton = 'assetSwap.to.button';
+  static const swapFromItem = 'assetSwap.from.item';
+  static const swapToItem = 'assetSwap.to.item';
+  static const swapOutButton = 'assetSwap.amountOut.button';
+  static const swapInButton = 'assetSwap.amountIn.button';
+  static const swapTurnButton = 'assetSwap.turn.button';
+  static const swapMarketButton = 'assetSwap.market.button';
+  static const swapReviewButton = 'assetSwap.review.button';
+  static const swapConfirmButton = 'assetSwap.confirm.button';
+  static const swapWarningText = 'assetSwap.warning.text';
+  static const swapKeyItem = 'assetSwap.key.item';
+
+  // Home (ADR-0039)
+  static const homeNetKindsButton = 'home.netKinds.button';
+  static const homePeriodButton = 'home.period.button';
+  static const homePeriodDay = 'home.periodDay';
+  static const homePeriodPresetItem = 'home.periodPreset.item';
+  static const homePeriodApplyButton = 'home.periodApply.button';
+  static const homePeriodCloseButton = 'home.periodClose.button';
+  static const homePeriodRetryButton = 'home.periodRetry.button';
+  static const homeBudgetsGroupButton = 'home.budgetsGroup.button';
+  static const homeBillsGroupButton = 'home.billsGroup.button';
 }

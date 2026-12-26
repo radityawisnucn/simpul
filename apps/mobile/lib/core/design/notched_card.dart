@@ -96,16 +96,26 @@ class NotchedCard extends StatelessWidget {
 /// A dashed outline with round corners, or one dashed line when it has no
 /// height.
 class DashedPainter extends CustomPainter {
-  const DashedPainter(this.color, {this.radius = 18, this.width = 1.5});
+  const DashedPainter(
+    this.color, {
+    this.radius = 18,
+    this.width = 1.5,
+    this.top = 0,
+  });
 
   final Color color;
   final double radius;
   final double width;
 
+  /// How deep the top edge steps in, as in [notchedPath].
+  final double top;
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = size.height == 0
         ? (Path()..lineTo(size.width, 0))
+        : top != 0
+        ? notchedPath(size, radius: radius, top: top, share: 0.2)
         : (Path()..addRRect(
             RRect.fromRectAndRadius(
               (Offset.zero & size).deflate(1),
@@ -125,5 +135,8 @@ class DashedPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DashedPainter old) =>
-      old.color != color || old.radius != radius || old.width != width;
+      old.color != color ||
+      old.radius != radius ||
+      old.width != width ||
+      old.top != top;
 }

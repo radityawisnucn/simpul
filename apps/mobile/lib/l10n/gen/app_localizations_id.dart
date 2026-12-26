@@ -1547,6 +1547,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get wealthClassDeposit => 'Deposito';
 
   @override
+  String get wealthUnitShare => 'lembar';
+
+  @override
+  String get wealthFieldShares => 'Jumlah lembar';
+
+  @override
   String get wealthUnitLot => 'lot';
 
   @override
@@ -2826,4 +2832,172 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get walletFilterNone => 'Tidak ada kartu jenis ini.';
+
+  @override
+  String get kindsAll => 'Semua';
+
+  @override
+  String get kindsMoneyOnly => 'Uang saja, tanpa aset';
+
+  @override
+  String get kindsHint => 'Pilih yang dihitung';
+
+  @override
+  String kindsWithout(String kinds) {
+    return 'Tanpa $kinds';
+  }
+
+  @override
+  String get walletOfAssets => 'dari total aset';
+
+  @override
+  String walletAssetsCount(int count) {
+    return '$count aset';
+  }
+
+  @override
+  String get walletDetails => 'Detail';
+
+  @override
+  String get assetSwap => 'Tukar';
+
+  @override
+  String get assetSwapSwipe => 'Geser untuk tukar';
+
+  @override
+  String get assetSwapTitle => 'Tukar aset';
+
+  @override
+  String get assetSwapFrom => 'Dari aset';
+
+  @override
+  String get assetSwapTo => 'Ke aset';
+
+  @override
+  String get assetSwapHeld => 'Dimiliki';
+
+  @override
+  String assetSwapShort(String name, String quantity) {
+    return '$name hanya ada $quantity.';
+  }
+
+  @override
+  String get assetSwapNeedTwo =>
+      'Butuh dua aset yang punya unit, misalnya saham, kripto, reksa dana, atau emas.';
+
+  @override
+  String get assetSwapNote =>
+      'Yang masuk dihitung dibeli di harga sekarang. Tidak memindahkan uang di Wallet.';
+
+  @override
+  String assetSwapGone(String name) {
+    return '$name habis dan diarsipkan.';
+  }
+
+  @override
+  String get assetSwapValue => 'Nilai';
+
+  @override
+  String assetSwapSaved(String from, String to) {
+    return '$from ditukar ke $to.';
+  }
+
+  @override
+  String get assetSwapUseMarket => 'Pakai harga sekarang';
+
+  @override
+  String get assetSwapNoRate =>
+      'Isi jumlah yang diterima: kurs belum tersedia.';
+
+  @override
+  String get assetQuantity => 'Jumlah';
+
+  @override
+  String get assetPrice => 'Harga sekarang';
+
+  @override
+  String get assetAverage => 'Harga beli rata-rata';
+
+  @override
+  String get assetCost => 'Modal';
+
+  @override
+  String get assetGain => 'Untung/rugi';
+
+  @override
+  String get assetInterest => 'Bunga per tahun';
+
+  @override
+  String get assetMaturity => 'Jatuh tempo';
+
+  @override
+  String assetShare(String group) {
+    return 'Porsi di $group';
+  }
+
+  @override
+  String get assetEdit => 'Ubah aset';
+
+  @override
+  String get assetNote => 'Catatan';
+
+  @override
+  String get walletMenu => 'Kelola';
+
+  @override
+  String get walletInBudgets => 'Di Budget';
+
+  @override
+  String get walletRecent => 'Transaksi terakhir';
+
+  @override
+  String get homePeriodPick => 'Atur periode';
+
+  @override
+  String get periodCurrent => 'Periode ini';
+
+  @override
+  String get periodWeek => '7 hari terakhir';
+
+  @override
+  String get periodMonth => 'Bulan ini';
+
+  @override
+  String get periodLastMonth => 'Bulan lalu';
+
+  @override
+  String get periodApply => 'Terapkan';
+
+  @override
+  String get periodPickEnd => 'Pilih tanggal akhir';
+
+  @override
+  String get periodFailed => 'Angka periode ini gagal dimuat.';
+
+  @override
+  String homeBudgetsUsed(String limit) {
+    return 'terpakai dari $limit';
+  }
+
+  @override
+  String get homeBudgetsNoneHere => 'Belum ada Budget di kartu ini.';
+
+  @override
+  String homeBillsCount(int count) {
+    return '$count tagihan';
+  }
+
+  @override
+  String get homeBillsTitle => 'Tagihan';
+
+  @override
+  String homeBillsSpan(int days) {
+    return '$days hari ke depan';
+  }
+
+  @override
+  String get allCards => 'Semua kartu';
+
+  @override
+  String get budgetFill => 'Isi sekarang';
 }
