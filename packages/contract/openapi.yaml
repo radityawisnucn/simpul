@@ -1153,6 +1153,13 @@ paths:
           schema:
             type: string
             format: date
+        - name: spentOn
+          in: query
+          required: false
+          description: Only spending under these categories as BR-49 counts it, a reversal under the category its original has now. Category codes with commas between them, or `none` for spending without one; an unknown code matches nothing.
+          schema:
+            type: string
+            maxLength: 1000
         - name: q
           in: query
           required: false

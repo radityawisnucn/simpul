@@ -29,12 +29,16 @@ const (
 var journalTypes = []string{"INCOME", "EXPENSE", "ENVELOPE_TRANSFER", "ALLOCATION", "ACCOUNT_TRANSFER",
 	"FX_TRANSFER", "ADJUSTMENT", "OPENING_BALANCE", "REVERSAL", "ASSET_SALE"}
 
+// NoCategory is spending without a category in HistoryFilter.SpentOn.
+const NoCategory = "none"
+
 // HistoryFilter narrows the journal list (FR-TXN-04); zero values do not filter.
 type HistoryFilter struct {
 	AccountID  *uuid.UUID // a Wallet covers its Pockets
 	EnvelopeID *uuid.UUID
 	Type       string
 	From, To   *time.Time // calendar days in the user's timezone, both inclusive
+	SpentOn    []string   // spending under these category codes, NoCategory for without one (BR-49)
 	Search     string     // contained in the note, any case
 	Limit      *int       // 1 to 100, 20 when nil
 	Cursor     string     // NextCursor of the previous page
@@ -120,7 +124,7 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, f HistoryFilter) (
 func historyParams(userID uuid.UUID, f HistoryFilter) (store.ListJournalsParams, int, error) {
 	var fields []auth.FieldError
 	bad := func(field string) { fields = append(fields, auth.FieldError{Field: field, Code: "INVALID"}) }
-	p := store.ListJournalsParams{UserID: userID, AccountID: f.AccountID, EnvelopeID: f.EnvelopeID}
+	p := store.ListJournalsParams{UserID: userID, AccountID: f.AccountID, EnvelopeID: f.EnvelopeID, SpentOn: f.SpentOn}
 
 	limit := defaultPageSize
 	if f.Limit != nil {

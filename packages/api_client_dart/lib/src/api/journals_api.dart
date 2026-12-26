@@ -445,6 +445,7 @@ class JournalsApi {
   /// * [type] - A journal type, as `Journal.type`; another value is 400 VALIDATION_FAILED.
   /// * [from] - First day of `occurredAt` in the user's timezone, inclusive.
   /// * [to] - Last day of `occurredAt` in the user's timezone, inclusive; not before `from`.
+  /// * [spentOn] - Only spending under these categories as BR-49 counts it, a reversal under the category its original has now. Category codes with commas between them, or `none` for spending without one; an unknown code matches nothing.
   /// * [q] - Text contained in the note, ignoring case.
   /// * [limit] 
   /// * [cursor] - `nextCursor` of the previous page; opaque.
@@ -464,6 +465,7 @@ class JournalsApi {
     String? type,
     Date? from,
     Date? to,
+    String? spentOn,
     String? q,
     int? limit = 20,
     String? cursor,
@@ -500,6 +502,7 @@ class JournalsApi {
       if (type != null) r'type': encodeQueryParameter(_serializers, type, const FullType(String)),
       if (from != null) r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       if (to != null) r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+      if (spentOn != null) r'spentOn': encodeQueryParameter(_serializers, spentOn, const FullType(String)),
       if (q != null) r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
       if (limit != null) r'limit': encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (cursor != null) r'cursor': encodeQueryParameter(_serializers, cursor, const FullType(String)),

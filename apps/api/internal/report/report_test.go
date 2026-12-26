@@ -1,9 +1,11 @@
 package report_test
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -783,5 +785,62 @@ func TestOneAccount(t *testing.T) {
 	}
 	if _, err := w.reports.Categories(ctx, w.uid, &stranger.account, from, to); !errors.Is(err, account.ErrNotFound) {
 		t.Errorf("a stranger's account: %v", err)
+	}
+}
+
+// ADR-0043: the journals listed for a category add up to its row in the report, for all accounts and for one.
+func TestHistorySpentOn_AddsUpToTheReport(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	other := w.wallet(t, "Lain", "IDR", true)
+	w.income(t, w.account, 900_000, "2026-12-01T09:00:00+07:00")
+	w.income(t, other, 900_000, "2026-12-01T09:00:00+07:00")
+	w.categorise(t, w.spend(t, w.account, uuid.Nil, 10_000, "2026-12-02T09:00:00+07:00"), "food_drinks")
+	w.categorise(t, w.spend(t, other, uuid.Nil, 5_000, "2026-12-03T09:00:00+07:00"), "food_drinks")
+	w.categorise(t, w.spend(t, w.account, uuid.Nil, 40_000, "2026-12-03T10:00:00+07:00"), "transport")
+	w.spend(t, w.account, uuid.Nil, 7_000, "2026-12-04T09:00:00+07:00")
+	w.move(t, w.budget(t, "Makan", "NEEDS"), 1_000, "2026-12-04T10:00:00+07:00") // no category, and no spending
+	voided := w.spend(t, w.account, uuid.Nil, 90_000, "2026-12-05T11:00:00+07:00")
+	w.categorise(t, voided, "transport")
+	if _, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, voided); err != nil {
+		t.Fatal(err)
+	}
+	w.categorise(t, voided, "food_drinks") // the reversal still says transport: it follows its original
+	w.categorise(t, w.spend(t, w.account, uuid.Nil, 3_000, "2026-11-30T09:00:00+07:00"), "food_drinks")
+
+	from, to := day(t, "2026-12-01"), day(t, "2026-12-31")
+	for name, tc := range map[string]struct {
+		account *uuid.UUID
+		on      []string
+		n       int
+	}{
+		"a category":             {nil, []string{"food_drinks"}, 4},
+		"a category, one Wallet": {&w.account, []string{"food_drinks"}, 3},
+		"none":                   {nil, []string{ledger.NoCategory}, 1},
+		"several":                {nil, []string{"transport", ledger.NoCategory}, 2},
+		"unknown":                {nil, []string{"nope"}, 0},
+	} {
+		page, err := w.ledger.List(ctx, w.uid, ledger.HistoryFilter{AccountID: tc.account, SpentOn: tc.on, From: &from, To: &to})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		var listed, reported int64
+		for _, it := range page.Items {
+			for _, p := range it.Postings {
+				listed -= p.AmountMinor
+			}
+		}
+		r, err := w.reports.Categories(ctx, w.uid, tc.account, from, to)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, it := range r.Items {
+			if slices.Contains(tc.on, cmp.Or(it.Category, ledger.NoCategory)) {
+				reported += it.SpentMinor
+			}
+		}
+		if len(page.Items) != tc.n || listed != reported {
+			t.Errorf("%s: %d journals of %d, the report says %d; want %d journals", name, len(page.Items), listed, reported, tc.n)
+		}
 	}
 }
