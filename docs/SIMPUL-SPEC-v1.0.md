@@ -2506,6 +2506,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 - **Amethyst is a fill, not a text colour** (ADR-0028): links, text buttons and figures use the normal text colour. Before Home, from Welcome to the last setup step, the main button is a dark pill (ADR-0032).
 - **Not a bank:** no official bank logos; institutions shown as colored monograms with initials (a bill may carry the mark of the service it is for, ADR-0052); a visible notice on Welcome and Settings.
 - **Phone frame on wide screens:** above 430 px width the app renders centered as a 430 px column (ADR-0049) on a neutral background.
+- **One page header** (ADR-0054): back, the title beside it, the actions at the right, on one row. A sheet with a cross keeps a small title in the middle.
 - **Choices open in place** (ADR-0050): a list, a calendar or a question appears in the page or sheet it belongs to, not in a dialog. A sheet never gets shorter while it is open, and its main button stays on the screen.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
 
@@ -2986,6 +2987,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-126 | Owner, 2026-12-26: a tap on a day of the bills calendar shows only what falls on it, a drag over days shows a span, and only a tap on a row or card opens the detail; a bill nobody marked must not carry a tick. Implementer: the same day or a cross shows all again, holding first allows a drag across weeks, a second day ends the span for a screen reader, "Paid <date>" in words. | owner, implementer | ADR-0051 |
 | D-127 | Owner, 2026-12-26: a bill shows its own icon, Netflix as Netflix and Spotify as Spotify. Implementer: guessed from whole words of the name; 22 marks from Simple Icons 16.41.0 (CC0) as path data in the app, an icon for ordinary bills, the letter last; no mark for a bank or e-wallet. | owner, implementer | ADR-0052 |
 | D-128 | Owner, 2026-12-26: adding and changing a bill opens at full height at once, with the Budget above the due date. Implementer: close and Save stay put, only the fields scroll; an income keeps the place of the Budget and says there where the money goes. | owner, implementer | ADR-0053 |
+| D-129 | Owner, 2026-12-26: a title stands beside the back button with the actions on the same row, no empty space above; the boxes of "Pick your own" rounded and in the accent; the eye on Wallet at the far right so it never moves. Implementer: one header at 20 everywhere, sheets with a cross keep a small centred title, setup asks on that row too, and the eye of Home gets the same place. | owner, implementer | ADR-0054 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
