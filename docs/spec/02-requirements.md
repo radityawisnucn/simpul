@@ -129,6 +129,7 @@
 | FR-RPT-08 | Home's spending and income follow a span of days picked from shortcuts or a calendar, at most a year, and the currency picked on the toggle (ADR-0039). | S | A P |
 | FR-RPT-09 | Categories and cashflow for one account with its Pockets; Activity draws the chart of the account picked (ADR-0042). | S | B A P |
 | FR-RPT-10 | Home tiles: up to four, picked by the user and kept on the device; the transactions below follow the period picked (ADR-0042). | S | A P |
+| FR-RPT-11 | A part of the spending chart opens its transactions by day, for the account the chart is on, with the figure of the chart; `GET /journals` takes `spentOn` (BR-49, ADR-0043). | S | B A P |
 
 **FX (exchange rates)**
 
@@ -162,6 +163,7 @@
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
+| FR-REC-06 | Bills are one page about one month: what is left, a thread and a calendar of the due days, and a list that follows the day picked; found from Home, Activity, the + menu, Overview and More (ADR-0043). | S | A P |
 
 **CRD (member cards)**
 
