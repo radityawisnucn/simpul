@@ -129,13 +129,16 @@ void main() {
     expect(find.text('85%'), findsOneWidget);
     // Closed, the Budgets are one sum; open, one row each.
     expect(find.text('tersisa dari Rp 1.800.000'), findsNothing);
-    await _tap(tester, SemanticsIds.homeBudgetsGroupButton);
+    await _tap(tester, '${SemanticsIds.homeTile}.budgets');
     expect(find.text('tersisa dari Rp 1.800.000'), findsOneWidget);
     // Hiburan is on the other card.
     expect(find.text('Lewat limit Rp 85.000'), findsNothing);
+    await _tap(tester, SemanticsIds.homeBudgetsCloseButton);
     await _tap(tester, SemanticsIds.homeActiveCardButton);
     await _tap(tester, _card('total'));
+    await _tap(tester, '${SemanticsIds.homeTile}.budgets');
     expect(find.text('Lewat limit Rp 85.000'), findsOneWidget);
+    await _tap(tester, SemanticsIds.homeBudgetsCloseButton);
     expect(find.text('+Rp 7.500.000'), findsOneWidget);
     expect(find.text('-Rp 25.000'), findsOneWidget);
     expect(find.text('Belum ada transaksi.'), findsNothing);

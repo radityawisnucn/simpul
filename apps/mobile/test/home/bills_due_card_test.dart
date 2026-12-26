@@ -34,7 +34,7 @@ Future<void> _home(WidgetTester tester, List<Bill> bills) async {
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  final group = byId(SemanticsIds.homeBillsGroupButton);
+  final group = byId('${SemanticsIds.homeTile}.bills');
   if (group.evaluate().isEmpty) return;
   await tester.ensureVisible(group);
   await tester.pumpAndSettle();
@@ -58,13 +58,13 @@ void main() {
       _bill('gym', 2, active: false),
     ]);
 
-    expect(byId(SemanticsIds.homeBillsCard), findsOneWidget);
     expect(byId(_item('a')), findsOneWidget);
     expect(byId(_item('g')), findsOneWidget);
     expect(byId(_item('b')), findsOneWidget);
     expect(byId(_item('c')), findsOneWidget);
+    // Four of 100.000.
     expect(
-      textIn(SemanticsIds.homeBillsGroupButton, '4 tagihan'),
+      textIn('${SemanticsIds.homeTile}.bills', 'Rp 400.000'),
       findsOneWidget,
     );
     expect(byId(_item('d')), findsNothing, reason: 'eight days away');
@@ -82,10 +82,13 @@ void main() {
     expect(byId(_item('c')), findsOneWidget);
   });
 
-  testWidgets('no card without a bill that is due', (tester) async {
+  testWidgets('without a bill that is due the tile says so and opens Bills', (
+    tester,
+  ) async {
     await _home(tester, [_bill('d', 8)]);
 
-    expect(byId(SemanticsIds.homeBillsCard), findsNothing);
+    expect(byId(SemanticsIds.homeBillsAllButton), findsNothing);
+    expect(byId(SemanticsIds.billsAddButton), findsOneWidget);
   });
 
   testWidgets('See all opens Bills', (tester) async {

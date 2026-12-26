@@ -45,7 +45,7 @@ void main() {
     ).read(sampleDataProvider.notifier).use();
     await tester.pumpAndSettle();
 
-    await tapId(tester, SemanticsIds.homeBudgetsGroupButton);
+    await tapId(tester, '${SemanticsIds.homeTile}.budgets');
     await tapId(tester, SemanticsIds.homeAllBudgetsButton);
     expect(
       textIn(SemanticsIds.budgetsTotalText, 'Rp 1.150.000'),
@@ -88,7 +88,7 @@ void main() {
         overrides: [moneyViewProvider.overrideWithValue(view)],
       );
       if (!goal.target) {
-        await tapId(tester, SemanticsIds.homeBudgetsGroupButton);
+        await tapId(tester, '${SemanticsIds.homeTile}.budgets');
       }
       await tapId(
         tester,

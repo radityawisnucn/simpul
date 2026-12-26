@@ -10,62 +10,6 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../budgets/domain/goal_parts.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
-import 'home_groups.dart';
-
-/// The joined cards and the transactions. [card] is the active Wallet, null
-/// for all of them.
-class HomeBlocks extends StatelessWidget {
-  const HomeBlocks({super.key, required this.view, required this.card});
-
-  final MoneyView view;
-  final WalletView? card;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 14),
-        HomeGroups(view: view, card: card),
-        if (view.transactions.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: _NoTransactions(),
-          )
-        else ...[
-          // Wraps: large text pushes the link to its own line.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.recentTransactions,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-              ),
-              Semantics(
-                identifier: SemanticsIds.homeAllTransactionsButton,
-                child: TextButton(
-                  onPressed: () => context.go('/activity'),
-                  child: Text(l10n.seeAll),
-                ),
-              ),
-            ],
-          ),
-          TransactionCard(view.transactions.take(3).toList()),
-        ],
-      ],
-    );
-  }
-}
 
 TextStyle _muted(BuildContext context) => Theme.of(context).textTheme.bodySmall!
     .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
@@ -252,43 +196,6 @@ class BudgetRow extends StatelessWidget {
             style: _muted(context),
           ),
       ],
-    );
-  }
-}
-
-/// S20: the first thing to do when nothing is recorded yet.
-class _NoTransactions extends StatelessWidget {
-  const _NoTransactions();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    return SimpulCard(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            Text(
-              l10n.noTransactions,
-              style: text.titleLarge!.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            Text(l10n.recordFirst, style: text.titleLarge),
-            Text(l10n.recordFirstHint, style: _muted(context)),
-            Semantics(
-              identifier: SemanticsIds.homeRecordButton,
-              child: FilledButton(
-                onPressed: () => context.push('/add'),
-                child: Text(l10n.navAdd),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

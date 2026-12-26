@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../activity/presentation/session_transactions.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/money_view.dart';
@@ -21,6 +21,8 @@ import 'active_card.dart';
 import 'home_blocks.dart';
 import 'home_flow.dart';
 import 'home_money.dart';
+import 'home_tiles.dart';
+import 'home_transactions.dart';
 
 /// S19 to S21: balance, active card, this month, budgets and transactions.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -74,22 +76,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: NetWorthCard(),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  const SizedBox(height: 12),
+                  HomeTiles(view: view, card: walletOf(view, _card)),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const HomeFlowCard(),
-                        HomeBlocks(
-                          card: walletOf(view, _card),
-                          view: view.copyWith(
-                            transactions: transactionsOf(
-                              ref,
-                              AppLocalizations.of(context),
-                            ),
-                          ),
-                        ),
-                      ],
+                      children: [HomeFlowCard(), HomeTransactions()],
                     ),
                   ),
                 ],
@@ -236,7 +229,7 @@ class _Hero extends ConsumerWidget {
                     identifier: SemanticsIds.homeTotalText,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(
+                      child: AmountText(
                         converted == null
                             ? formatMoney(
                                 view.totalMinor,

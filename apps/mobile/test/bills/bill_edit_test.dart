@@ -273,7 +273,12 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill()])..gate = Completer();
     await _deepLink(tester, repo);
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CircularProgressIndicator && w.value == null,
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('sudah berubah atau dihapus'), findsNothing);
 
     repo.gate!.complete();

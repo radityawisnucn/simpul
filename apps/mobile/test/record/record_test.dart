@@ -43,7 +43,7 @@ void main() {
     await tapId(tester, SemanticsIds.addSaveButton);
 
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 9.637.500'), findsOneWidget);
-    await tapId(tester, SemanticsIds.homeBudgetsGroupButton);
+    await tapId(tester, '${SemanticsIds.homeTile}.budgets');
     expect(find.text('Rp 595.000'), findsOneWidget);
     expect(find.text('Makan Rp 25.000 disimpan'), findsOneWidget);
   });
