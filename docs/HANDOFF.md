@@ -18,7 +18,7 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 
 ## Masukan owner putaran 26 Desember: tumpukan PR di atas PR #74
 
-Delapan PR kecil, masing-masing dengan PR sebelumnya sebagai base. Merge dari atas ke bawah. Tanpa migrasi, tanpa perubahan kontrak, tanpa paket baru. Rencana: `docs/superpowers/plans/2026-12-26-tkt-52-feedback-round.md`.
+Tumpukan PR kecil, masing-masing dengan PR sebelumnya sebagai base. Merge dari atas ke bawah. Tanpa migrasi, tanpa perubahan kontrak, tanpa paket baru. Rencana: `docs/superpowers/plans/2026-12-26-tkt-52-feedback-round.md`.
 
 | # | Branch | ADR | Isi |
 | --- | --- | --- | --- |
@@ -30,6 +30,7 @@ Delapan PR kecil, masing-masing dengan PR sebelumnya sebagai base. Merge dari at
 | 6 | `tkt-52-rolling-amounts` | 0056 (D-131) | Nominal berganti halus (`SmoothChange`), angka lama bertahan sampai yang baru datang (`KeepsSummary`) |
 | 7 | `tkt-52-skeletons` | 0057 (D-132) | Skeleton (`Loading`, `Bone`), "Coba lagi" setelah 7 detik |
 | 8 | `tkt-52-review-fixes` | - | Perbaikan dari review: angka user sebelumnya tidak ikut terbawa, coba lagi di Ringkasan menampilkan skeleton |
+| 9 | `tkt-52-knot-flame` | 0058 (D-133) | Api streak dari simpul logo (`knot_flame.dart`), naik level dengan getar dan suara (`core/sound.dart`, `scripts/make-streak-sound.py`), sakelar Suara di Pengaturan |
 
 Untuk tampilan baru: muat pertama memakai `Loading`, bukan spinner; nominal yang mengikuti sakelar IDR/USD memakai `AmountText(smooth: true)` atau `SmoothChange`.
 
