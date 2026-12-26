@@ -164,7 +164,7 @@
 | FR-REC-03 | Settle: "Mark as paid" (EXPENSE) or "Mark as received" (INCOME) creates the journal with an editable amount and date, then advances next due date by one cycle. Requires Idempotency-Key. "Mark as received" opens Allocate income. When the amount differs from the item's, a switch (off) also makes it the item's amount from the next due date on (D-122). | M | B A P |
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
-| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a tap on a day or a drag over days shows only what falls on them, and only a row or card opens the detail; a paid bill says when it was paid; each bill has the mark of its service, an icon for the thing, or its letter (ADR-0052); detail and form are sheets; found from Home, the + menu, Overview and More; the form offers every Budget and can add one (ADR-0043, ADR-0046, ADR-0050, ADR-0051). | S | A P |
+| FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a tap on a day or a drag over days shows only what falls on them, and only a row or card opens the detail; a paid bill says when it was paid; each bill has the mark of its service, an icon for the thing, or its letter (ADR-0052); detail and form are sheets; found from Home, the + menu, Overview and More; the form opens at full height with the due date last (ADR-0053), offers every Budget and can add one (ADR-0043, ADR-0046, ADR-0050, ADR-0051). | S | A P |
 
 **CRD (member cards)**
 
