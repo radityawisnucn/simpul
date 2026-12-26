@@ -202,6 +202,7 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
                   type: null,
                   search: '',
                   named: '',
+                  span: null,
                 )),
               )
               .value

@@ -211,7 +211,8 @@ class FakeMoneyRepository implements MoneyRepository {
     if (accountId != null) accountFlowAsked.add(accountId);
     flowAsked.add((from, to));
     if (flowError case final e?) throw e;
-    return span;
+    // A whole month answers as [monthReport] does.
+    return reports[(from.year, from.month)] ?? span;
   }
 
   final accountFlowAsked = <String>[];
@@ -232,11 +233,12 @@ class FakeMoneyRepository implements MoneyRepository {
 
   @override
   Future<CategoryReport> categoryReport(
-    int year,
-    int month, {
+    DateTime from,
+    DateTime to, {
     String? accountId,
     bool income = false,
   }) async {
+    categoriesAsked.add((from, to));
     if (categoryError case final e?) throw e;
     if (income) return categoryIncome;
     return accountSpending[accountId] ?? categorySpending;
@@ -311,6 +313,9 @@ class FakeMoneyRepository implements MoneyRepository {
   /// The journals of the days picked on Home, and which days were asked.
   List<JournalListItem> spanJournals = [];
   final spanAsked = <(DateTime, DateTime)>[];
+
+  /// The days a category report was asked for.
+  final categoriesAsked = <(DateTime, DateTime)>[];
   Object? spanError;
 
   /// The category codes sent with a search.

@@ -21,6 +21,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/categories.dart';
 import '../../report/domain/category_report.dart';
 import '../../report/domain/month_report.dart';
+import '../../report/domain/span.dart';
 import '../../report/presentation/foreign_note.dart';
 import '../../report/presentation/report_screen.dart' show monthReportProvider;
 import '../../report/presentation/trend_card.dart' show Month;
@@ -69,7 +70,13 @@ class OverviewScreen extends ConsumerWidget {
     // The sample never calls the server (D-75).
     final daily = server ? ref.watch(dailySpendingProvider(month)) : null;
     final report = server
-        ? ref.watch(categoryReportProvider((month, null, false)))
+        ? ref.watch(
+            categoryReportProvider((
+              monthSpan(month.$1, month.$2),
+              null,
+              false,
+            )),
+          )
         : null;
     final flowLoad = server ? ref.watch(monthReportProvider(month)) : null;
     final flow = server
@@ -105,7 +112,28 @@ class OverviewScreen extends ConsumerWidget {
         const <Bill>[];
     final streak = ref.watch(streakProvider(month)).value;
 
+    final free = view.freeFundsMinor;
     final tiles = [
+      // Without Budgets the tile on top already says it.
+      if (limits.isNotEmpty)
+        OverviewTile(
+          id: SemanticsIds.overviewFreeTile,
+          title: l10n.freeFunds,
+          tint: hues[0],
+          onTap: () =>
+              free > 0 ? context.push('/allocate') : context.go('/wallet'),
+          children: [
+            TileFigure(
+              money(free),
+              note: switch (view.safePerDayMinor) {
+                final int perDay when free >= 0 => l10n.overviewSafe(
+                  money(perDay),
+                ),
+                _ => null,
+              },
+            ),
+          ],
+        ),
       if (slices.isNotEmpty)
         () {
           final total = slices.fold(0, (sum, s) => sum + s.minor);
@@ -307,7 +335,11 @@ class OverviewScreen extends ConsumerWidget {
                   onPressed: () {
                     ref.invalidate(dailySpendingProvider(month));
                     ref.invalidate(
-                      categoryReportProvider((month, null, false)),
+                      categoryReportProvider((
+                        monthSpan(month.$1, month.$2),
+                        null,
+                        false,
+                      )),
                     );
                     ref.invalidate(monthReportProvider(month));
                   },
@@ -392,6 +424,7 @@ class OverviewScreen extends ConsumerWidget {
 /// The month by category, each opening its transactions.
 Future<void> _showSpending(BuildContext context) {
   final router = GoRouter.of(context);
+  var kind = FlowKind.all;
   return showSimpulSheet<void>(context, tall: true, (context) {
     final l10n = AppLocalizations.of(context);
     return SheetBody(
@@ -404,7 +437,13 @@ Future<void> _showSpending(BuildContext context) {
         ),
       ),
       children: [
-        const SpendingChart(),
+        StatefulBuilder(
+          builder: (context, setState) => SpendingChart(
+            key: ValueKey(kind),
+            kind: kind,
+            onKind: (k) => setState(() => kind = k),
+          ),
+        ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: () {

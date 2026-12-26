@@ -7,15 +7,12 @@ import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../activity/presentation/spending_chart.dart' show flowProvider;
 import '../../auth/presentation/session_controller.dart';
-import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
-import '../../report/domain/month_report.dart';
+import '../../report/domain/span.dart';
 import 'home_blocks.dart' show HomeChip;
 import 'home_money.dart';
-
-/// Both days included.
-typedef Span = (DateTime, DateTime);
 
 /// The days picked on Home; null follows the income period. It lasts while
 /// the app is open and belongs to one user.
@@ -31,30 +28,26 @@ class HomeSpan extends Notifier<Span?> {
 
 final homeSpanProvider = NotifierProvider<HomeSpan, Span?>(HomeSpan.new);
 
-final spanFlowProvider = FutureProvider.autoDispose.family<MonthReport, Span>((
-  ref,
-  span,
-) {
-  // Reloads with the money: a journal just recorded may fall in it.
-  final user = ref.watch(serverUserProvider);
-  if (user != null) {
-    ref.watch(serverMoneyProvider(user).select((m) => m.value));
-  }
-  return ref.watch(moneyRepositoryProvider).flow(span.$1, span.$2);
-}, retry: (_, _) => null);
+/// Asks for a span of days: shortcuts and a calendar. Gives a record because
+/// [period] itself is a null span; null when dismissed.
+Future<(Span?,)?> pickSpan(
+  BuildContext context, {
+  required Span period,
+  required Span current,
+}) => showSimpulSheet<(Span?,)>(
+  context,
+  (_) => _PeriodSheet(period: period, start: current.$1, end: current.$2),
+);
 
 /// Spent and money in, over the income period or the days picked.
 class HomeFlowCard extends ConsumerWidget {
   const HomeFlowCard({super.key});
 
   Future<void> _pick(BuildContext context, WidgetRef ref, Span current) async {
-    final picked = await showSimpulSheet<(Span?,)>(
+    final picked = await pickSpan(
       context,
-      (_) => _PeriodSheet(
-        period: _periodOf(ref),
-        start: current.$1,
-        end: current.$2,
-      ),
+      period: _periodOf(ref),
+      current: current,
     );
     if (picked != null) ref.read(homeSpanProvider.notifier).pick(picked.$1);
   }
@@ -75,7 +68,7 @@ class HomeFlowCard extends ConsumerWidget {
     final money = ref.watch(homeMoneyProvider).format(l10n.localeName);
     final dated = view.periodStart != null && view.periodEnd != null;
     final span = dated ? ref.watch(homeSpanProvider) : null;
-    final flow = span == null ? null : ref.watch(spanFlowProvider(span));
+    final flow = span == null ? null : ref.watch(flowProvider((span, null)));
     final report = flow?.value;
     final failed = flow != null && flow.hasError && !flow.isLoading;
     // While a span loads its figures are not known; the old ones would lie.
@@ -154,7 +147,7 @@ class HomeFlowCard extends ConsumerWidget {
                         identifier: SemanticsIds.homePeriodRetryButton,
                         child: TextButton(
                           onPressed: () =>
-                              ref.invalidate(spanFlowProvider(span!)),
+                              ref.invalidate(flowProvider((span!, null))),
                           child: Text(l10n.moneyRetry),
                         ),
                       ),

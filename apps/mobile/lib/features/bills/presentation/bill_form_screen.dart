@@ -311,20 +311,6 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 ],
               ),
             ],
-            if (budgets.isNotEmpty) ...[
-              _Label(l10n.billsBudget),
-              ChoiceRow<String?>(
-                idPrefix: SemanticsIds.billFormBudgetItem,
-                selected: _budget,
-                onSelected: (b) => setState(() => _budget = b),
-                options: [
-                  // An empty Budget cannot be sent, so a set one stays set.
-                  if (bill?.budgetId == null)
-                    (null, 'none', l10n.billsNoChoice),
-                  for (final b in budgets) (b.key, b.key, b.name),
-                ],
-              ),
-            ],
             _Label(l10n.billsCycle),
             ChoiceRow<BillCycle>(
               idPrefix: SemanticsIds.billFormCycleItem,
@@ -349,6 +335,21 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            // Last: an income has none, and nothing above it may move.
+            if (budgets.isNotEmpty) ...[
+              _Label(l10n.billsBudget),
+              ChoiceRow<String?>(
+                idPrefix: SemanticsIds.billFormBudgetItem,
+                selected: _budget,
+                onSelected: (b) => setState(() => _budget = b),
+                options: [
+                  // An empty Budget cannot be sent, so a set one stays set.
+                  if (bill?.budgetId == null)
+                    (null, 'none', l10n.billsNoChoice),
+                  for (final b in budgets) (b.key, b.key, b.name),
+                ],
+              ),
+            ],
           ],
         ),
       ],

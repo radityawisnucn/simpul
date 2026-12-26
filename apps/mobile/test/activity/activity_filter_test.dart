@@ -113,11 +113,11 @@ void main() {
     expect(find.text('Tanpa kategori'), findsOneWidget);
     expect(find.text('75,0%'), findsOneWidget);
     expect(
-      textIn(SemanticsIds.activitySpentText, 'Rp 400.000'),
+      textIn('${SemanticsIds.activityFlowItem}.expense', 'Rp 400.000'),
       findsOneWidget,
     );
     expect(
-      textIn(SemanticsIds.activityIncomeText, 'Rp 900.000'),
+      textIn('${SemanticsIds.activityFlowItem}.income', 'Rp 900.000'),
       findsOneWidget,
     );
 
@@ -129,7 +129,7 @@ void main() {
 
     // A tap on the ring itself shows that part in its middle, and no sheet.
     final ring = find.ancestor(
-      of: find.text('Total'),
+      of: find.textContaining('per hari'),
       matching: find.byType(CustomPaint),
     );
     await tester.tapAt(tester.getCenter(ring.first) + const Offset(92, 0));
@@ -155,6 +155,6 @@ void main() {
 
     money.categoryError = null;
     await tapId(tester, SemanticsIds.activityChartRetryButton);
-    expect(find.text('Belum ada pengeluaran bulan ini.'), findsOneWidget);
+    expect(find.text('Belum ada pengeluaran di periode ini.'), findsOneWidget);
   });
 }

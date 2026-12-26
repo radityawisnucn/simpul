@@ -126,7 +126,6 @@ class _Hero extends ConsumerWidget {
     final sub = colors.onSurfaceVariant;
     final money = ref.watch(homeMoneyProvider).format(l10n.localeName);
     final free = view.freeFundsMinor;
-    final perDay = view.safePerDayMinor;
     final small = text.bodySmall!.copyWith(color: sub);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -222,27 +221,41 @@ class _Hero extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Center(child: _HideButton(style: small)),
-                  Semantics(
-                    identifier: SemanticsIds.homeTotalText,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: AmountText(
-                        converted == null
-                            ? formatMoney(
-                                view.totalMinor,
-                                view.currency,
-                                l10n.localeName,
-                              )
-                            : formatMoney(
-                                converted!.accountsMinor,
-                                converted!.currency,
-                                l10n.localeName,
-                              ),
-                        style: text.headlineLarge!.copyWith(color: ink),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.totalBalance,
+                    textAlign: TextAlign.center,
+                    style: small,
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // As wide as the eye, so the figure stays in the middle.
+                      const SizedBox(width: 44),
+                      Flexible(
+                        child: Semantics(
+                          identifier: SemanticsIds.homeTotalText,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: AmountText(
+                              converted == null
+                                  ? formatMoney(
+                                      view.totalMinor,
+                                      view.currency,
+                                      l10n.localeName,
+                                    )
+                                  : formatMoney(
+                                      converted!.accountsMinor,
+                                      converted!.currency,
+                                      l10n.localeName,
+                                    ),
+                              style: text.headlineLarge!.copyWith(color: ink),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const HideMoneyButton(id: SemanticsIds.homeHideButton),
+                    ],
                   ),
                   if ((converted == null ? view.fx : converted!.fx)
                       case final fx?)
@@ -262,75 +275,13 @@ class _Hero extends ConsumerWidget {
                         style: small,
                       ),
                     ),
-                  const SizedBox(height: 4),
+                  // Only what needs doing: the rest is on Overview.
                   if (free < 0)
-                    Center(child: HomeChip(l10n.freeFundsShort(money(-free))))
-                  else
-                    Text(
-                      perDay == null
-                          ? l10n.freeFundsAmount(money(free))
-                          : l10n.homeFreeLine(money(free), money(perDay)),
-                      textAlign: TextAlign.center,
-                      style: small,
-                    ),
-                  if (free > 0)
-                    Center(
-                      child: Semantics(
-                        container: true,
-                        identifier: SemanticsIds.homeAllocateButton,
-                        child: TextButton(
-                          style: TextButton.styleFrom(foregroundColor: ink),
-                          onPressed: () => context.push('/allocate'),
-                          child: Text(l10n.allocateAction),
-                        ),
-                      ),
-                    ),
+                    Center(child: HomeChip(l10n.freeFundsShort(money(-free)))),
                   const SizedBox(height: 12),
                   card,
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Total balance" with an eye: hides every amount in the app (ADR-0047).
-class _HideButton extends ConsumerWidget {
-  const _HideButton({required this.style});
-
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final hidden = ref.watch(hideMoneyProvider);
-    return MergeSemantics(
-      child: Semantics(
-        identifier: SemanticsIds.homeHideButton,
-        button: true,
-        hint: hidden ? l10n.amountsShow : l10n.amountsHide,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: ref.read(hideMoneyProvider.notifier).toggle,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                Flexible(child: Text(l10n.totalBalance, style: style)),
-                Icon(
-                  hidden
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  size: 18,
-                  color: style.color,
-                ),
-              ],
             ),
           ),
         ),

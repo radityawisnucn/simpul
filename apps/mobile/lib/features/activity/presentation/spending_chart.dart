@@ -16,9 +16,8 @@ import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../report/domain/category_report.dart';
 import '../../report/domain/month_report.dart';
+import '../../report/domain/span.dart';
 import '../../report/presentation/foreign_note.dart';
-import '../../report/presentation/report_screen.dart' show monthReportProvider;
-import '../../report/presentation/trend_card.dart' show Month;
 import '../../setup/domain/money.dart';
 import '../../wealth/domain/asset.dart' show formatPercent;
 import '../../money/data/money_mapper.dart' show activityOf;
@@ -27,8 +26,8 @@ import 'category_sheet.dart';
 import 'day_groups.dart';
 import 'session_transactions.dart';
 
-/// A month of one account with its Pockets; null is every account.
-typedef MonthOf = (Month, String?);
+/// Some days of one account with its Pockets; null is every account.
+typedef SpanOf = (Span, String?);
 
 /// Watches what makes a report old: a journal just recorded.
 void watchMoney(Ref ref) {
@@ -38,42 +37,37 @@ void watchMoney(Ref ref) {
   }
 }
 
-/// As [MonthOf]; true is income instead of spending.
-typedef CategoriesOf = (Month, String?, bool);
+/// As [SpanOf]; true is income instead of spending.
+typedef CategoriesOf = (Span, String?, bool);
 
 final categoryReportProvider = FutureProvider.autoDispose
     .family<CategoryReport, CategoriesOf>((ref, of) {
       watchMoney(ref);
-      final ((year, month), account, income) = of;
+      final ((from, to), account, income) = of;
       return ref
           .watch(moneyRepositoryProvider)
-          .categoryReport(year, month, accountId: account, income: income);
+          .categoryReport(from, to, accountId: account, income: income);
     }, retry: (_, _) => null);
 
-/// In and out of one account in a month.
-final accountFlowProvider = FutureProvider.autoDispose
-    .family<MonthReport, MonthOf>((ref, of) {
-      watchMoney(ref);
-      final ((year, month), account) = of;
-      return ref
-          .watch(moneyRepositoryProvider)
-          .flow(
-            DateTime(year, month),
-            DateTime(year, month + 1, 0),
-            accountId: account,
-          );
-    }, retry: (_, _) => null);
+/// In and out over some days.
+final flowProvider = FutureProvider.autoDispose.family<MonthReport, SpanOf>((
+  ref,
+  of,
+) {
+  watchMoney(ref);
+  final ((from, to), account) = of;
+  return ref.watch(moneyRepositoryProvider).flow(from, to, accountId: account);
+}, retry: (_, _) => null);
 
-/// The journals of a month that moved money between two places, where it went
-/// and how much.
+/// The journals that moved money between two places, where it went and how
+/// much.
 final _movedProvider = FutureProvider.autoDispose
-    .family<List<JournalListItem>, MonthOf>((ref, of) {
+    .family<List<JournalListItem>, SpanOf>((ref, of) {
       watchMoney(ref);
-      final ((year, month), account) = of;
-      return journalsOfMonth(
+      final (span, account) = of;
+      return journalsIn(
         ref.watch(moneyRepositoryProvider),
-        year,
-        month,
+        span,
         account: account,
       );
     }, retry: (_, _) => null);
@@ -98,31 +92,55 @@ const _dark = [
 
 List<Color> chartHues(Brightness b) => b == Brightness.dark ? _dark : _light;
 
-/// This month as a ring: spending or income by category, or transfers by where
-/// they went, of one account or of all of them.
+/// Spending or income by category, or transfers by where they went, as a ring:
+/// of one account or all of them, over [span] or this month. Above it, what
+/// went out and what came in, which also pick what the ring shows (ADR-0049).
 class SpendingChart extends ConsumerWidget {
-  const SpendingChart({super.key, this.account, this.kind = FlowKind.all});
+  const SpendingChart({
+    super.key,
+    this.account,
+    this.kind = FlowKind.all,
+    required this.onKind,
+    this.span,
+    this.when,
+  });
 
   final String? account;
 
   /// [FlowKind.all] is told by its spending.
   final FlowKind kind;
+  final ValueChanged<FlowKind> onKind;
+
+  /// Null is this calendar month.
+  final Span? span;
+
+  /// [span] in words.
+  final String? when;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final view = ref.watch(moneyViewProvider);
     final now = DateTime.now();
-    final month = (now.year, now.month);
-    final name = DateFormat.MMMM(l10n.localeName).format(now);
+    final days = span ?? monthSpan(now.year, now.month);
+    final name = when ?? DateFormat.MMMM(l10n.localeName).format(now);
     final income = kind == FlowKind.income;
     String money(int minor, String currency) =>
         formatMoney(minor, currency, l10n.localeName);
+
+    /// Under the total: what a day cost on average.
+    String? average(int? spent, String currency) =>
+        spent == null || income || kind == FlowKind.transfer
+        ? null
+        : l10n.activityPerDay(
+            money(spent ~/ daysSoFar(days, DateUtils.dateOnly(now)), currency),
+          );
 
     Widget ring(
       List<Slice> slices,
       String currency, {
       Future<void> Function(Slice)? onOpen,
+      int? spent,
     }) => RingCard(
       title: switch (kind) {
         FlowKind.income => l10n.activityEarnedIn(name),
@@ -131,6 +149,7 @@ class SpendingChart extends ConsumerWidget {
       },
       slices: slices,
       currency: currency,
+      note: average(spent, currency),
       sliceId: SemanticsIds.activitySliceItem,
       empty: switch (kind) {
         FlowKind.income => l10n.activityNoIncome,
@@ -157,26 +176,28 @@ class SpendingChart extends ConsumerWidget {
       ];
       return Column(
         children: [
-          ring(slicesOf(parts), view.currency),
-          const SizedBox(height: 12),
-          _Stats(
+          _FlowSwitch(
             spent: money(view.spentMinor, view.currency),
             income: money(view.incomeMinor, view.currency),
-            average: money(view.spentMinor ~/ now.day, view.currency),
+            kind: kind,
+            onKind: onKind,
           ),
+          const SizedBox(height: 12),
+          ring(slicesOf(parts), view.currency, spent: view.spentMinor),
         ],
       );
     }
 
+    final flow = ref.watch(flowProvider((days, account))).value;
     final Widget chart;
     if (kind == FlowKind.transfer) {
-      final moved = ref.watch(_movedProvider((month, account)));
+      final moved = ref.watch(_movedProvider((days, account)));
       final items = moved.value;
       chart = items == null
           ? _waiting(
               l10n,
               moved,
-              () => ref.invalidate(_movedProvider((month, account))),
+              () => ref.invalidate(_movedProvider((days, account))),
             )
           : _transfers(
               context,
@@ -186,7 +207,7 @@ class SpendingChart extends ConsumerWidget {
               ring,
             );
     } else {
-      final key = (month, account, income);
+      final key = (days, account, income);
       final report = ref.watch(categoryReportProvider(key));
       final r = report.value;
       chart = r == null
@@ -195,22 +216,30 @@ class SpendingChart extends ConsumerWidget {
               report,
               () => ref.invalidate(categoryReportProvider(key)),
             )
-          : _categories(context, l10n, month, r, ring);
+          : _categories(
+              context,
+              l10n,
+              days,
+              when ?? DateFormat.yMMMM(l10n.localeName).format(now),
+              r,
+              (slices, currency, {onOpen}) => ring(
+                slices,
+                currency,
+                onOpen: onOpen,
+                spent: flow?.outflowMinor,
+              ),
+            );
     }
-    final flow = account == null
-        ? ref.watch(monthReportProvider(month)).value
-        : ref.watch(accountFlowProvider((month, account))).value;
     return Column(
       children: [
+        _FlowSwitch(
+          spent: flow == null ? '…' : money(flow.outflowMinor, flow.currency),
+          income: flow == null ? '…' : money(flow.inflowMinor, flow.currency),
+          kind: kind,
+          onKind: onKind,
+        ),
+        const SizedBox(height: 12),
         chart,
-        if (flow != null) ...[
-          const SizedBox(height: 12),
-          _Stats(
-            spent: money(flow.outflowMinor, flow.currency),
-            income: money(flow.inflowMinor, flow.currency),
-            average: money(flow.outflowMinor ~/ now.day, flow.currency),
-          ),
-        ],
       ],
     );
   }
@@ -247,7 +276,8 @@ class SpendingChart extends ConsumerWidget {
   Widget _categories(
     BuildContext context,
     AppLocalizations l10n,
-    Month month,
+    Span days,
+    String when,
     CategoryReport r,
     Widget Function(List<Slice>, String, {Future<void> Function(Slice)? onOpen})
     ring,
@@ -265,7 +295,8 @@ class SpendingChart extends ConsumerWidget {
           onOpen: (part) => showSimpulSheet<void>(
             context,
             (_) => CategorySheet(
-              month: month,
+              span: days,
+              when: when,
               account: account,
               income: kind == FlowKind.income,
               codes: [
@@ -416,6 +447,7 @@ class RingCard extends StatefulWidget {
     required this.currency,
     required this.sliceId,
     required this.empty,
+    this.note,
     this.onOpen,
   });
 
@@ -425,6 +457,9 @@ class RingCard extends StatefulWidget {
 
   /// Prefix of the parts' identifiers.
   final String sliceId;
+
+  /// Under the total in the middle; null says it is the total.
+  final String? note;
 
   /// Said when there is no part.
   final String empty;
@@ -537,7 +572,9 @@ class _RingCardState extends State<RingCard> {
                                 ),
                               ),
                               Text(
-                                picked == null ? l10n.billsTotal : name(picked),
+                                picked == null
+                                    ? widget.note ?? l10n.billsTotal
+                                    : name(picked),
                                 textAlign: TextAlign.center,
                                 maxLines: 2,
                                 textScaler: TextScaler.noScaling,
@@ -734,61 +771,79 @@ class _Ring extends CustomPainter {
       old.colors != colors;
 }
 
-class _Stats extends StatelessWidget {
-  const _Stats({
+/// What went out and what came in, side by side; a tap makes the chart and the
+/// list about that one, a second tap about both again.
+class _FlowSwitch extends StatelessWidget {
+  const _FlowSwitch({
     required this.spent,
     required this.income,
-    required this.average,
+    required this.kind,
+    required this.onKind,
   });
 
   final String spent;
   final String income;
-  final String average;
+  final FlowKind kind;
+  final ValueChanged<FlowKind> onKind;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    Widget tile(String label, String value, [String? id]) => Expanded(
-      child: SimpulCard(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.bodySmall!.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+    final colors = theme.colorScheme;
+    Widget half(FlowKind of, String label, String value) {
+      // The ring tells the spending when nothing is picked.
+      final on = kind == of || (kind == FlowKind.all && of == FlowKind.expense);
+      return Expanded(
+        child: MergeSemantics(
+          child: Semantics(
+            identifier: '${SemanticsIds.activityFlowItem}.${of.name}',
+            button: true,
+            selected: on,
+            child: Material(
+              color: on ? colors.secondaryContainer : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => onKind(kind == of ? FlowKind.all : of),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(value, style: theme.textTheme.titleMedium),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              Semantics(
-                identifier: id,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(value, style: theme.textTheme.labelMedium),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
-    );
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
-        children: [
-          tile(l10n.activityKindExpense, spent, SemanticsIds.activitySpentText),
-          tile(
-            l10n.activityIncomeTotal,
-            income,
-            SemanticsIds.activityIncomeText,
-          ),
-          tile(l10n.activityDailyAverage, average),
-        ],
+      );
+    }
+
+    return SimpulCard(
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          children: [
+            half(FlowKind.expense, l10n.activityKindExpense, spent),
+            half(FlowKind.income, l10n.activityIncomeTotal, income),
+          ],
+        ),
       ),
     );
   }

@@ -161,7 +161,6 @@ void main() {
 
     expect(money.loads, 1);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.250.000'), findsOneWidget);
-    expect(find.text('Dana Bebas Rp 400.000'), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navWalletTab);
     expect(byId('${SemanticsIds.walletCardItem}.a1'), findsOneWidget);

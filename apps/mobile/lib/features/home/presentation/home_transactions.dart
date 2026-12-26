@@ -11,6 +11,7 @@ import '../../money/data/money_mapper.dart' show activityOf;
 import '../../money/data/money_repository.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
+import '../../report/domain/span.dart';
 import 'home_blocks.dart';
 import 'home_flow.dart';
 

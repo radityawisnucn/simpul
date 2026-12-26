@@ -223,7 +223,45 @@ void main() {
 
     await tapId(tester, SemanticsIds.activityFilterButton);
     await tapId(tester, '${SemanticsIds.activityKindItem}.transfer');
-    expect(find.text('Belum ada transfer bulan ini.'), findsOneWidget);
+    expect(find.text('Belum ada transfer di periode ini.'), findsOneWidget);
+  });
+
+  testWidgets('a period narrows the chart and the list alike', (tester) async {
+    final (money, _) = await signedIn(tester);
+    await tapId(tester, SemanticsIds.navActivityTab);
+    final now = DateTime.now();
+    final month = (
+      DateTime(now.year, now.month),
+      DateTime(now.year, now.month + 1, 0),
+    );
+    expect(money.categoriesAsked.last, month);
+
+    await tapId(tester, SemanticsIds.activityPeriodButton);
+    await tapId(tester, '${SemanticsIds.activityPeriodItem}.week');
+    final week = (
+      DateTime(now.year, now.month, now.day - 6),
+      DateTime(now.year, now.month, now.day),
+    );
+    expect(money.categoriesAsked.last, week);
+    expect(money.flowAsked.last, week);
+    expect(money.spanAsked.last, week);
+    expect(find.text('Pengeluaran 7 hari terakhir'), findsOneWidget);
+
+    await tapId(tester, SemanticsIds.activityPeriodButton);
+    await tapId(tester, '${SemanticsIds.activityPeriodItem}.all');
+    expect(money.categoriesAsked.last, month);
+  });
+
+  testWidgets('what came in and went out picks what the chart is about', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    await tapId(tester, SemanticsIds.navActivityTab);
+    await tapId(tester, '${SemanticsIds.activityFlowItem}.income');
+    expect(money.filtersAsked.last, ('INCOME', null));
+    // A second tap is everything again.
+    await tapId(tester, '${SemanticsIds.activityFlowItem}.income');
+    expect(find.text('Semua jenis'), findsOneWidget);
   });
 
   testWidgets('a search takes the chart\'s place and asks once typing stops', (

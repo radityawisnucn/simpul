@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
 import '../../../core/design/joined_group.dart' show AmountText;
@@ -12,7 +11,7 @@ import '../../money/data/money_mapper.dart' show activityOf;
 import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/categories.dart';
-import '../../report/presentation/trend_card.dart' show Month;
+import '../../report/domain/span.dart';
 import '../../setup/domain/money.dart';
 import 'account_history.dart';
 import 'day_groups.dart';
@@ -26,29 +25,29 @@ const _none = 'none';
 String categoryLabel(AppLocalizations l10n, String? code) =>
     code == null ? l10n.activityNoCategory : categoryName(l10n, code);
 
-/// Every journal behind some categories of a month. The codes are one text,
+/// Every journal behind some categories. The codes are one text,
 /// commas between them: a list is no key.
 final _behindProvider = FutureProvider.autoDispose
     .family<List<JournalListItem>, (CategoriesOf, String)>((ref, of) {
       watchMoney(ref);
-      final (((year, month), account, income), codes) = of;
-      return journalsOfMonth(
+      final ((span, account, income), codes) = of;
+      return journalsIn(
         ref.watch(moneyRepositoryProvider),
-        year,
-        month,
+        span,
         account: account,
         spentOn: income ? null : codes.split(','),
         earnedOn: income ? codes.split(',') : null,
       );
     }, retry: (_, _) => null);
 
-/// The spending of a month under [codes], or the income, day by day (ADR-0043,
+/// The spending of [span] under [codes], or the income, day by day (ADR-0043,
 /// ADR-0044). The figure is
 /// read from the report the chart draws, so the two agree.
 class CategorySheet extends ConsumerWidget {
   const CategorySheet({
     super.key,
-    required this.month,
+    required this.span,
+    required this.when,
     required this.account,
     required this.codes,
     this.income = false,
@@ -56,7 +55,10 @@ class CategorySheet extends ConsumerWidget {
 
   final bool income;
 
-  final Month month;
+  final Span span;
+
+  /// The days in words: "December 2026", "Last 7 days".
+  final String when;
 
   /// A Wallet with its Pockets; null is all of them.
   final String? account;
@@ -74,7 +76,7 @@ class CategorySheet extends ConsumerWidget {
     );
     final view = ref.watch(moneyViewProvider);
     final report = ref
-        .watch(categoryReportProvider((month, account, income)))
+        .watch(categoryReportProvider((span, account, income)))
         .value;
     final parts = [
       for (final i
@@ -85,7 +87,7 @@ class CategorySheet extends ConsumerWidget {
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
 
     final key = (
-      (month, account, income),
+      (span, account, income),
       codes.map((c) => c ?? _none).join(','),
     );
     final async = ref.watch(_behindProvider(key));
@@ -123,9 +125,7 @@ class CategorySheet extends ConsumerWidget {
         ),
         Text(
           l10n.categorySheetNote(
-            DateFormat.yMMMM(
-              l10n.localeName,
-            ).format(DateTime(month.$1, month.$2)),
+            when,
             wallet == null
                 ? l10n.activityWalletAll
                 : '${wallet.institutionName} · ${wallet.name}',
@@ -145,7 +145,8 @@ class CategorySheet extends ConsumerWidget {
                   onTap: () => showSimpulSheet<void>(
                     context,
                     (_) => CategorySheet(
-                      month: month,
+                      span: span,
+                      when: when,
                       account: account,
                       codes: [i.code],
                       income: income,

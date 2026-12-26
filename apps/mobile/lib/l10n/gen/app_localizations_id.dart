@@ -593,11 +593,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get totalBalance => 'Total saldo';
 
   @override
-  String homeFreeLine(String free, String perDay) {
-    return 'Dana Bebas $free · aman $perDay per hari';
-  }
-
-  @override
   String freeFundsShort(String amount) {
     return 'Dana Bebas kurang $amount';
   }
@@ -1389,6 +1384,34 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get billsUpdateFailed =>
       'Pembayaran tersimpan, tapi nominal tagihan belum berubah.';
+
+  @override
+  String overviewSafe(Object amount) {
+    return 'Aman $amount per hari';
+  }
+
+  @override
+  String get activityPeriod => 'Periode';
+
+  @override
+  String get activityPeriodAll => 'Semua riwayat';
+
+  @override
+  String get periodTwoWeeks => '14 hari terakhir';
+
+  @override
+  String get periodThirtyDays => '30 hari terakhir';
+
+  @override
+  String get periodQuarter => '3 bulan terakhir';
+
+  @override
+  String get periodCustom => 'Pilih tanggal';
+
+  @override
+  String activityPerDay(Object amount) {
+    return '$amount per hari';
+  }
 
   @override
   String get billsUnpaid => 'Belum dibayar bulan ini';
@@ -2533,10 +2556,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get activityNoIncome => 'Belum ada pemasukan bulan ini.';
+  String get activityNoIncome => 'Belum ada pemasukan di periode ini.';
 
   @override
-  String get activityNoTransfers => 'Belum ada transfer bulan ini.';
+  String get activityNoTransfers => 'Belum ada transfer di periode ini.';
 
   @override
   String get activityChart => 'Grafik bulan ini';
@@ -2545,9 +2568,6 @@ class AppLocalizationsId extends AppLocalizations {
   String activitySpentIn(Object month) {
     return 'Pengeluaran $month';
   }
-
-  @override
-  String get activityDailyAverage => 'Rata-rata harian';
 
   @override
   String get activityIncomeTotal => 'Pemasukan';
@@ -2562,7 +2582,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get activityNoCategory => 'Tanpa kategori';
 
   @override
-  String get activityNoSpending => 'Belum ada pengeluaran bulan ini.';
+  String get activityNoSpending => 'Belum ada pengeluaran di periode ini.';
 
   @override
   String get activityChartFailed => 'Grafik gagal dimuat.';

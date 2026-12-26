@@ -139,11 +139,11 @@ abstract interface class MoneyRepository {
   /// Inflow and outflow from [from] to [to], both days included.
   Future<MonthReport> flow(DateTime from, DateTime to, {String? accountId});
 
-  /// Spending of a calendar month by category (BR-49), or [income], of
-  /// [accountId] and its Pockets when given.
+  /// Spending from [from] to [to] by category (BR-49), both days included, or
+  /// [income], of [accountId] and its Pockets when given.
   Future<CategoryReport> categoryReport(
-    int year,
-    int month, {
+    DateTime from,
+    DateTime to, {
     String? accountId,
     bool income = false,
   });
@@ -529,16 +529,16 @@ class ApiMoneyRepository implements MoneyRepository {
 
   @override
   Future<CategoryReport> categoryReport(
-    int year,
-    int month, {
+    DateTime from,
+    DateTime to, {
     String? accountId,
     bool income = false,
   }) async {
     final r = (await _api.getReportsApi().getReportCategories(
       accountId: accountId,
       type: income ? 'INCOME' : null,
-      from: Date(year, month, 1),
-      to: Date(year, month, DateTime(year, month + 1, 0).day),
+      from: from.toDate(),
+      to: to.toDate(),
     )).data!;
     return CategoryReport(
       currency: r.currency.name,

@@ -629,11 +629,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get totalBalance => 'Total balance';
 
   @override
-  String homeFreeLine(String free, String perDay) {
-    return 'Free Funds $free · $perDay safe per day';
-  }
-
-  @override
   String freeFundsShort(String amount) {
     return 'Free Funds short by $amount';
   }
@@ -1434,6 +1429,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get billsUpdateFailed =>
       'The payment is saved, but the bill\'s amount has not changed.';
+
+  @override
+  String overviewSafe(Object amount) {
+    return 'Safe to spend $amount a day';
+  }
+
+  @override
+  String get activityPeriod => 'Period';
+
+  @override
+  String get activityPeriodAll => 'All history';
+
+  @override
+  String get periodTwoWeeks => 'Last 14 days';
+
+  @override
+  String get periodThirtyDays => 'Last 30 days';
+
+  @override
+  String get periodQuarter => 'Last 3 months';
+
+  @override
+  String get periodCustom => 'Pick dates';
+
+  @override
+  String activityPerDay(Object amount) {
+    return '$amount a day';
+  }
 
   @override
   String get billsUnpaid => 'Unpaid this month';
@@ -2600,10 +2623,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get activityNoIncome => 'No income this month yet.';
+  String get activityNoIncome => 'No income in this period.';
 
   @override
-  String get activityNoTransfers => 'No transfers this month yet.';
+  String get activityNoTransfers => 'No transfers in this period.';
 
   @override
   String get activityChart => 'This month as a chart';
@@ -2612,9 +2635,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String activitySpentIn(Object month) {
     return 'Spent in $month';
   }
-
-  @override
-  String get activityDailyAverage => 'Daily average';
 
   @override
   String get activityIncomeTotal => 'Income';
@@ -2629,7 +2649,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityNoCategory => 'No category';
 
   @override
-  String get activityNoSpending => 'Nothing spent this month yet.';
+  String get activityNoSpending => 'Nothing spent in this period.';
 
   @override
   String get activityChartFailed => 'The chart did not load.';

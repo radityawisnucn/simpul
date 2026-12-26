@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
 import '../../../core/design/row_card.dart';
@@ -11,14 +12,20 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../home/presentation/active_card.dart' show WalletRow;
+import '../../home/presentation/home_flow.dart' show pickSpan;
 import '../../money/data/money_mapper.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/categories.dart';
+import '../../report/domain/span.dart';
 import 'account_history.dart';
 import 'day_groups.dart';
 import 'session_transactions.dart';
 import 'spending_chart.dart';
+
+/// The days Activity is about (ADR-0049); [all] is the whole history under the
+/// chart of this month.
+enum ActivityPeriod { all, month, week, twoWeeks, thirtyDays, quarter, custom }
 
 /// S47: the history, a card per day with what the day came to, under a chart of
 /// the month or a search. Which Wallet and which type is one row of filters for
@@ -37,6 +44,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   /// The picked Wallet's id; null is every Wallet.
   String? _account;
   var _kind = FlowKind.all;
+  var _period = ActivityPeriod.all;
+
+  /// The days picked for [ActivityPeriod.custom].
+  Span? _custom;
 
   /// The search takes the chart's place.
   var _searching = false;
@@ -82,6 +93,46 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     ];
   }
 
+  /// Null is every day.
+  Span? get _span {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    Span last(int days) =>
+        (DateTime(now.year, now.month, now.day - days + 1), today);
+    return switch (_period) {
+      ActivityPeriod.all => null,
+      ActivityPeriod.month => monthSpan(now.year, now.month),
+      ActivityPeriod.week => last(7),
+      ActivityPeriod.twoWeeks => last(14),
+      ActivityPeriod.thirtyDays => last(30),
+      ActivityPeriod.quarter => (
+        DateTime(now.year, now.month - 3, now.day + 1),
+        today,
+      ),
+      ActivityPeriod.custom => _custom,
+    };
+  }
+
+  Future<void> _pickPeriod(ActivityPeriod p) async {
+    if (p != ActivityPeriod.custom) return setState(() => _period = p);
+    final view = ref.read(moneyViewProvider);
+    final now = DateTime.now();
+    final month = monthSpan(now.year, now.month);
+    final period = view.periodStart == null || view.periodEnd == null
+        ? month
+        : (view.periodStart!, view.periodEnd!);
+    final picked = await pickSpan(
+      context,
+      period: period,
+      current: _span ?? month,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _custom = picked.$1 ?? period;
+      _period = p;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -89,6 +140,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final view = ref.watch(moneyViewProvider);
     final server = ref.watch(serverUserProvider) != null;
     final account = server ? _account : null;
+    final span = server ? _span : null;
     final HistoryQuery query = (
       account: account,
       // A transfer is three types to the server: those are picked here.
@@ -99,10 +151,15 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       },
       search: _search,
       named: _searching ? _codesNamed(_search, l10n).join(',') : '',
+      span: span,
     );
     // Without a filter the newest page is already here.
     final asks =
-        server && (account != null || query.type != null || _search.isNotEmpty);
+        server &&
+        (account != null ||
+            query.type != null ||
+            span != null ||
+            _search.isNotEmpty);
     final history = asks ? ref.watch(accountHistoryProvider(query)) : null;
     final state = asks
         ? history!.value
@@ -142,6 +199,26 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       FlowKind.income => l10n.activityKindIncome,
       FlowKind.transfer => l10n.activityKindTransfer,
     };
+    String periodName(ActivityPeriod p) => switch (p) {
+      ActivityPeriod.all => l10n.activityPeriodAll,
+      ActivityPeriod.month => l10n.periodMonth,
+      ActivityPeriod.week => l10n.periodWeek,
+      ActivityPeriod.twoWeeks => l10n.periodTwoWeeks,
+      ActivityPeriod.thirtyDays => l10n.periodThirtyDays,
+      ActivityPeriod.quarter => l10n.periodQuarter,
+      ActivityPeriod.custom => l10n.periodCustom,
+    };
+    // Days picked by hand are named by their dates.
+    final String? when;
+    if (_period == ActivityPeriod.custom && span != null) {
+      final day = DateFormat.MMMd(l10n.localeName);
+      when = '${day.format(span.$1)} – ${day.format(span.$2)}';
+    } else {
+      // The chart names this month itself.
+      when = span == null || _period == ActivityPeriod.month
+          ? null
+          : periodName(_period);
+    }
     final wallet = view.wallets.where((w) => w.id == account).firstOrNull;
 
     Future<void> pickWallet() async {
@@ -153,20 +230,22 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     }
 
     /// One filter; dark while it narrows something.
+    // 36 high on screen, 44 to the finger.
     Widget pill(String label, {required bool on}) => Container(
-      constraints: const BoxConstraints(minHeight: 44),
-      padding: const EdgeInsetsDirectional.only(start: 16, end: 10),
+      constraints: const BoxConstraints(minHeight: 36),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
       decoration: ShapeDecoration(
         shape: const StadiumBorder(),
         color: on ? theme.colorScheme.onSurface : theme.colorScheme.surface,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 4,
+        spacing: 2,
         children: [
           Text(
             label,
-            style: theme.textTheme.titleSmall!.copyWith(
+            style: theme.textTheme.labelMedium!.copyWith(
               color: on
                   ? theme.colorScheme.surface
                   : theme.colorScheme.onSurface,
@@ -174,7 +253,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           ),
           Icon(
             Icons.expand_more,
-            size: 20,
+            size: 18,
             color: on ? theme.colorScheme.surface : theme.colorScheme.onSurface,
           ),
         ],
@@ -280,6 +359,36 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   child: pill(kindName(_kind), on: _kind != FlowKind.all),
                 ),
               ),
+              // The sample is this month only.
+              if (server)
+                Semantics(
+                  identifier: SemanticsIds.activityPeriodButton,
+                  child: PopupMenuButton<ActivityPeriod>(
+                    tooltip: l10n.homePeriodPick,
+                    position: PopupMenuPosition.under,
+                    color: theme.colorScheme.surface,
+                    shape: menuShape,
+                    borderRadius: BorderRadius.circular(22),
+                    onSelected: _pickPeriod,
+                    itemBuilder: (context) => [
+                      for (final p in ActivityPeriod.values)
+                        PopupMenuItem(
+                          value: p,
+                          child: MenuRow(
+                            id: '${SemanticsIds.activityPeriodItem}.${p.name}',
+                            label: periodName(p),
+                            selected: p == _period,
+                          ),
+                        ),
+                    ],
+                    child: pill(
+                      _period == ActivityPeriod.all
+                          ? l10n.activityPeriod
+                          : when ?? periodName(_period),
+                      on: _period != ActivityPeriod.all,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -293,9 +402,12 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   padding: const EdgeInsets.only(top: 16),
                   child: SpendingChart(
                     // The part picked in one ring is not in another.
-                    key: ValueKey((account, _kind)),
+                    key: ValueKey((account, _kind, span)),
                     account: account,
                     kind: _kind,
+                    onKind: (k) => setState(() => _kind = k),
+                    span: span,
+                    when: when,
                   ),
                 ),
         ),
@@ -319,7 +431,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         if (shown.isEmpty &&
             (state == null ? history == null : state.nextCursor == null))
           Text(
-            rows.isNotEmpty || _kind != FlowKind.all || _search.isNotEmpty
+            rows.isNotEmpty ||
+                    _kind != FlowKind.all ||
+                    span != null ||
+                    _search.isNotEmpty
                 ? l10n.activityNoMatch
                 : l10n.noTransactions,
           ),

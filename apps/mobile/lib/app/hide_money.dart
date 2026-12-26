@@ -1,7 +1,8 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/setup/domain/money.dart';
+import '../l10n/gen/app_localizations.dart';
 import 'locale_controller.dart' show localeStorageProvider;
 
 /// Whether amounts are hidden (ADR-0047), kept on the device. `formatMoney`
@@ -52,4 +53,30 @@ void rebuildAll(BuildContext context) {
   }
 
   (context as Element).visitChildren(visit);
+}
+
+/// The eye beside a total (ADR-0049).
+class HideMoneyButton extends ConsumerWidget {
+  const HideMoneyButton({super.key, required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final hidden = ref.watch(hideMoneyProvider);
+    return Semantics(
+      identifier: id,
+      child: IconButton(
+        tooltip: hidden ? l10n.amountsShow : l10n.amountsHide,
+        icon: Icon(
+          hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        ),
+        iconSize: 20,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+        onPressed: ref.read(hideMoneyProvider.notifier).toggle,
+      ),
+    );
+  }
 }

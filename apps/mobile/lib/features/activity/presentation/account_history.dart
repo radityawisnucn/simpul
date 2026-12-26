@@ -3,6 +3,7 @@ import 'package:simpul_api/simpul_api.dart';
 
 import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
+import '../../report/domain/span.dart';
 
 typedef HistoryState = ({
   List<JournalListItem> items,
@@ -19,6 +20,9 @@ typedef HistoryQuery = ({
   String? type,
   String search,
   String named,
+
+  /// Null is every day.
+  Span? span,
 });
 
 /// The journals a query finds, newest first, a page at a time.
@@ -59,16 +63,17 @@ Future<HistoryPage> _ask(
 ]) => repo.accountHistory(
   q.account,
   cursor: cursor,
+  from: q.span?.$1,
+  to: q.span?.$2,
   type: q.type,
   search: q.search.isEmpty ? null : q.search,
   searchCategories: q.named.isEmpty ? null : q.named.split(','),
 );
 
-/// Every journal of a month, page after page.
-Future<List<JournalListItem>> journalsOfMonth(
+/// Every journal of [span], page after page.
+Future<List<JournalListItem>> journalsIn(
   MoneyRepository repo,
-  int year,
-  int month, {
+  Span span, {
   String? account,
   List<String>? spentOn,
   List<String>? earnedOn,
@@ -78,8 +83,8 @@ Future<List<JournalListItem>> journalsOfMonth(
   do {
     final page = await repo.accountHistory(
       account,
-      from: DateTime(year, month),
-      to: DateTime(year, month + 1, 0),
+      from: span.$1,
+      to: span.$2,
       spentOn: spentOn,
       earnedOn: earnedOn,
       limit: 100,
@@ -139,6 +144,7 @@ class ActivityMore extends Notifier<HistoryState> {
       type: null,
       search: '',
       named: '',
+      span: null,
     ), state);
     if (base != _base) return;
     state = next;

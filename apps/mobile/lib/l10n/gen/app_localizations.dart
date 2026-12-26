@@ -1100,12 +1100,6 @@ abstract class AppLocalizations {
   /// **'Total balance'**
   String get totalBalance;
 
-  /// No description provided for @homeFreeLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Free Funds {free} · {perDay} safe per day'**
-  String homeFreeLine(String free, String perDay);
-
   /// No description provided for @freeFundsShort.
   ///
   /// In en, this message translates to:
@@ -2497,6 +2491,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The payment is saved, but the bill\'s amount has not changed.'**
   String get billsUpdateFailed;
+
+  /// No description provided for @overviewSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe to spend {amount} a day'**
+  String overviewSafe(Object amount);
+
+  /// No description provided for @activityPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get activityPeriod;
+
+  /// No description provided for @activityPeriodAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All history'**
+  String get activityPeriodAll;
+
+  /// No description provided for @periodTwoWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 14 days'**
+  String get periodTwoWeeks;
+
+  /// No description provided for @periodThirtyDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get periodThirtyDays;
+
+  /// No description provided for @periodQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months'**
+  String get periodQuarter;
+
+  /// No description provided for @periodCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick dates'**
+  String get periodCustom;
+
+  /// No description provided for @activityPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a day'**
+  String activityPerDay(Object amount);
 
   /// No description provided for @billsUnpaid.
   ///
@@ -4487,13 +4529,13 @@ abstract class AppLocalizations {
   /// No description provided for @activityNoIncome.
   ///
   /// In en, this message translates to:
-  /// **'No income this month yet.'**
+  /// **'No income in this period.'**
   String get activityNoIncome;
 
   /// No description provided for @activityNoTransfers.
   ///
   /// In en, this message translates to:
-  /// **'No transfers this month yet.'**
+  /// **'No transfers in this period.'**
   String get activityNoTransfers;
 
   /// No description provided for @activityChart.
@@ -4507,12 +4549,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Spent in {month}'**
   String activitySpentIn(Object month);
-
-  /// No description provided for @activityDailyAverage.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily average'**
-  String get activityDailyAverage;
 
   /// No description provided for @activityIncomeTotal.
   ///
@@ -4541,7 +4577,7 @@ abstract class AppLocalizations {
   /// No description provided for @activityNoSpending.
   ///
   /// In en, this message translates to:
-  /// **'Nothing spent this month yet.'**
+  /// **'Nothing spent in this period.'**
   String get activityNoSpending;
 
   /// No description provided for @activityChartFailed.

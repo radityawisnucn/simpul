@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../auth/presentation/session_controller.dart';
+import '../../../app/hide_money.dart';
 import '../../../core/design/joined_group.dart';
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/simpul_page.dart';
@@ -142,18 +143,25 @@ class WalletScreen extends ConsumerWidget {
               style: muted,
             ),
             if (total != null)
-              Semantics(
-                identifier: SemanticsIds.walletTotalText,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: AmountText(
-                    total,
-                    style: theme.textTheme.headlineLarge!.copyWith(
-                      color: colors.onSurface,
+              Row(
+                children: [
+                  Flexible(
+                    child: Semantics(
+                      identifier: SemanticsIds.walletTotalText,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: AmountText(
+                          total,
+                          style: theme.textTheme.headlineLarge!.copyWith(
+                            color: colors.onSurface,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  const HideMoneyButton(id: SemanticsIds.walletHideButton),
+                ],
               ),
             if (kindsNote(l10n, hidden, held) case final note?)
               Text(note, style: muted),

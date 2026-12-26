@@ -247,11 +247,13 @@ abstract final class SemanticsIds {
   static const overviewFlowTile = 'overview.flow.button';
   static const overviewGoalsTile = 'overview.goals.button';
   static const overviewCategoryCloseButton = 'overview.categoryClose.button';
+  static const overviewFreeTile = 'overview.free.button';
   static const overviewBillsTile = 'overview.bills.button';
   static const overviewNetTile = 'overview.netWorth.button';
   static const overviewStreakTile = 'overview.streak.button';
   static const overviewErrorText = 'overview.error.text';
   static const overviewRetryButton = 'overview.retry.button';
+  static const walletHideButton = 'wallet.hide.button';
   static const homeHideButton = 'home.hide.button';
   static const homeStreakButton = 'home.streak.button';
   static const streakBackButton = 'streak.back.button';
@@ -351,7 +353,6 @@ abstract final class SemanticsIds {
   static const homeTilesItem = 'home.tilesPick.item';
   static const homeTransactionsRetryButton = 'home.transactionsRetry.button';
   static const homeNoTransactionsText = 'home.noTransactions.text';
-  static const homeAllocateButton = 'home.allocate.button';
 
   static const allocateBackButton = 'allocate.back.button';
   static const allocateAccountButton = 'allocate.account.button';
@@ -460,8 +461,11 @@ abstract final class SemanticsIds {
   static const activityAccountCloseButton = 'activity.accountClose.button';
   // Items end in .0 to .4.
   static const activitySliceItem = 'activity.slice.item';
-  static const activitySpentText = 'activity.spent.text';
-  static const activityIncomeText = 'activity.income.text';
+  // Ends in .expense or .income.
+  static const activityFlowItem = 'activity.flow.item';
+  static const activityPeriodButton = 'activity.period.button';
+  // Ends in .<ActivityPeriod>.
+  static const activityPeriodItem = 'activity.period.item';
   static const activityChartRetryButton = 'activity.chartRetry.button';
   static const categoryCloseButton = 'category.close.button';
   static const categoryRetryButton = 'category.retry.button';

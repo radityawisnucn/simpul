@@ -112,8 +112,6 @@ void main() {
 
     expect(money.loads, 1);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 3.250.000'), findsOneWidget);
-    // No per-day part: that number comes from the server (BR-46).
-    expect(find.text('Dana Bebas Rp 3.250.000'), findsOneWidget);
     expect(find.text('Belum ada transaksi.'), findsOneWidget);
     expect(find.text('Data contoh'), findsNothing);
     expect(find.text('0%'), findsNWidgets(2));
@@ -229,20 +227,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home offers Alokasikan with Free Funds and opens the screen', (
-    tester,
-  ) async {
+  testWidgets('the top of Home is the total and nothing to do', (tester) async {
     await _home(tester, sampleMoneyView);
-    await _tap(tester, SemanticsIds.homeAllocateButton);
-
-    expect(find.text('Bagikan pemasukan'), findsOneWidget);
-    expect(byId(SemanticsIds.allocateSaveButton), findsOneWidget);
-  });
-
-  testWidgets('Home hides Alokasikan at zero Free Funds', (tester) async {
-    await _home(tester, sampleMoneyView.copyWith(freeFundsMinor: 0));
-
-    expect(byId(SemanticsIds.homeAllocateButton), findsNothing);
+    expect(find.text('Alokasikan'), findsNothing);
+    expect(find.textContaining('per hari'), findsNothing);
+    // The eye stands beside the figure, not above it.
+    final eye = tester.getRect(byId(SemanticsIds.homeHideButton));
+    final total = tester.getRect(byId(SemanticsIds.homeTotalText));
+    expect(eye.left, greaterThanOrEqualTo(total.right - 1));
+    expect(eye.center.dy, closeTo(total.center.dy, 4));
   });
 
   for (final (locale, text) in [

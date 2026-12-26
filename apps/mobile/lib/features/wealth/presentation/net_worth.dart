@@ -50,47 +50,63 @@ class DisplayCurrencyToggle extends ConsumerWidget {
     final shown = ref.watch(shownCurrencyProvider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.secondaryContainer,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final code in const ['IDR', 'USD'])
-              Semantics(
-                identifier: '$idPrefix.${code.toLowerCase()}',
-                button: true,
-                selected: code == shown,
-                child: Material(
-                  color: code == shown ? colors.surface : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
+    // 32 high on screen, 48 to the finger.
+    return SizedBox(
+      height: 48,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            top: 8,
+            bottom: 8,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.secondaryContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final code in const ['IDR', 'USD'])
+                Semantics(
+                  identifier: '$idPrefix.${code.toLowerCase()}',
+                  button: true,
+                  selected: code == shown,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(16),
                     onTap: () =>
                         ref.read(displayCurrencyProvider.notifier).pick(code),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: 56,
-                        minHeight: 48,
+                    child: Container(
+                      height: 28,
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 10,
                       ),
-                      child: Center(
-                        child: Text(
-                          code,
-                          style: theme.textTheme.labelLarge!.copyWith(
-                            color: colors.onSurface,
-                          ),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: code == shown ? colors.surface : null,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        code,
+                        textScaler: MediaQuery.textScalerOf(
+                          context,
+                        ).clamp(maxScaleFactor: 1.4),
+                        style: theme.textTheme.labelMedium!.copyWith(
+                          color: code == shown
+                              ? colors.onSurface
+                              : colors.onSurfaceVariant,
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -216,10 +232,10 @@ class NetWorthCard extends ConsumerWidget {
 
     return SimpulCard(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
+        padding: const EdgeInsets.fromLTRB(16, 6, 10, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
+          spacing: 2,
           children: [
             Row(
               spacing: 8,
