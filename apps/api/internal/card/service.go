@@ -91,6 +91,20 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]Card, error) {
 
 // Create adds a card at the end of the manual order (FR-CRD-01, BR-41).
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Card, error) {
+	var out Card
+	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		var err error
+		out, err = s.CreateTx(ctx, q, userID, in)
+		return err
+	})
+	if err != nil {
+		return Card{}, err
+	}
+	return out, nil
+}
+
+// CreateTx is Create inside the caller's transaction, e.g. the demo's sample data.
+func (s *Service) CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput) (Card, error) {
 	f := Fields{Name: in.Name, Number: in.Number, Format: DefaultFormat, Color: DefaultColor, Note: in.Note}
 	if in.Format != nil {
 		f.Format = *in.Format
@@ -106,32 +120,28 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	if err != nil {
 		return Card{}, err
 	}
-	var row store.MemberCard
-	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		// The user row lock serialises the limit check across concurrent creates (as for envelopes).
-		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
-			return fmt.Errorf("lock user: %w", err)
-		}
-		user, err := q.GetUserByID(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("get user: %w", err)
-		}
-		limit := int64(LimitUser)
-		if user.IsDemo {
-			limit = LimitDemo
-		}
-		n, err := q.CountActiveCards(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("count cards: %w", err)
-		}
-		if n >= limit {
-			return ErrLimitReached
-		}
-		row, err = q.InsertCard(ctx, store.InsertCardParams{
-			ID: id, UserID: userID, Name: f.Name, CardNumberEnc: enc, CardNumberLast4: last4(f.Number),
-			CodeFormat: f.Format, Color: f.Color, Note: f.Note,
-		})
-		return err
+	// The user row lock serialises the limit check across concurrent creates (as for envelopes).
+	if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
+		return Card{}, fmt.Errorf("card: create: lock user: %w", err)
+	}
+	user, err := q.GetUserByID(ctx, userID)
+	if err != nil {
+		return Card{}, fmt.Errorf("card: create: get user: %w", err)
+	}
+	limit := int64(LimitUser)
+	if user.IsDemo {
+		limit = LimitDemo
+	}
+	n, err := q.CountActiveCards(ctx, userID)
+	if err != nil {
+		return Card{}, fmt.Errorf("card: create: count cards: %w", err)
+	}
+	if n >= limit {
+		return Card{}, fmt.Errorf("card: create: %w", ErrLimitReached)
+	}
+	row, err := q.InsertCard(ctx, store.InsertCardParams{
+		ID: id, UserID: userID, Name: f.Name, CardNumberEnc: enc, CardNumberLast4: last4(f.Number),
+		CodeFormat: f.Format, Color: f.Color, Note: f.Note,
 	})
 	if err != nil {
 		return Card{}, fmt.Errorf("card: create: %w", err)
