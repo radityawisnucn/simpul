@@ -228,6 +228,8 @@ class BillsController extends AsyncNotifier<BillsState> {
 final billsProvider =
     AsyncNotifierProvider.family<BillsController, BillsState, String?>(
       BillsController.new,
+      // The screens offer a retry; no silent retries behind it.
+      retry: (_, _) => null,
     );
 
 List<Bill> _sample(DateTime today) {
