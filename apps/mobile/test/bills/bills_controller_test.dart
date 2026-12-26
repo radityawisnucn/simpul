@@ -74,7 +74,7 @@ void main() {
     final state = await container.read(_mine.future);
 
     expect(state.bills.map((b) => b.id), contains('internet'));
-    expect(state.paidInMonth(DateTime.now()), 270000);
+    expect(state.paidInMonth(DateTime.now()), 150000);
     expect(repo.lists, 0);
   });
 

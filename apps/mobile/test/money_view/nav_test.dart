@@ -28,6 +28,15 @@ void main() {
     expect(byId(SemanticsIds.goalsEmptyText), findsNothing);
   });
 
+  testWidgets('a recurring bill can be added from the menu', (tester) async {
+    await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
+
+    await _tap(tester, SemanticsIds.navAddButton);
+    await _tap(tester, SemanticsIds.addMenuBillItem);
+
+    expect(byId(SemanticsIds.billFormNameInput), findsOneWidget);
+  });
+
   testWidgets('the bead slides to the tab that was picked', (tester) async {
     await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
     double bead() => tester

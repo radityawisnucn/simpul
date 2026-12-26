@@ -2474,6 +2474,54 @@ abstract class AppLocalizations {
   /// **'Unpaid this month'**
   String get billsUnpaid;
 
+  /// No description provided for @billsToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get billsToPay;
+
+  /// No description provided for @billsComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming due'**
+  String get billsComing;
+
+  /// No description provided for @billsDayClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the whole month'**
+  String get billsDayClose;
+
+  /// No description provided for @billsEveryWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {day}'**
+  String billsEveryWeek(Object day);
+
+  /// No description provided for @billsEveryTwoWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Every two weeks, {day}'**
+  String billsEveryTwoWeeks(Object day);
+
+  /// No description provided for @billsEveryMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly on day {day}'**
+  String billsEveryMonth(Object day);
+
+  /// No description provided for @billsEveryQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 3 months on day {day}'**
+  String billsEveryQuarter(Object day);
+
+  /// No description provided for @billsEveryYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {date}'**
+  String billsEveryYear(Object date);
+
   /// No description provided for @billsPaid.
   ///
   /// In en, this message translates to:
@@ -2485,18 +2533,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Total'**
   String get billsTotal;
-
-  /// No description provided for @billsOverdue.
-  ///
-  /// In en, this message translates to:
-  /// **'Overdue'**
-  String get billsOverdue;
-
-  /// No description provided for @billsSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Soon'**
-  String get billsSoon;
 
   /// No description provided for @billsLater.
   ///
@@ -3722,12 +3758,6 @@ abstract class AppLocalizations {
   /// **'What it already recorded stays in Activity. This bill will not come back.'**
   String get billsDeleteBody;
 
-  /// No description provided for @homeBillsDue.
-  ///
-  /// In en, this message translates to:
-  /// **'Bills due in {days} days'**
-  String homeBillsDue(int days);
-
   /// No description provided for @allocateTitle.
   ///
   /// In en, this message translates to:
@@ -4238,18 +4268,6 @@ abstract class AppLocalizations {
   /// **'Close choices'**
   String get pickClose;
 
-  /// No description provided for @billsCalendar.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar view'**
-  String get billsCalendar;
-
-  /// No description provided for @billsStack.
-  ///
-  /// In en, this message translates to:
-  /// **'Card view'**
-  String get billsStack;
-
   /// No description provided for @billsPrevMonth.
   ///
   /// In en, this message translates to:
@@ -4261,12 +4279,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next month'**
   String get billsNextMonth;
-
-  /// No description provided for @billsPercentPaid.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% paid'**
-  String billsPercentPaid(int percent);
 
   /// No description provided for @billsDayNone.
   ///

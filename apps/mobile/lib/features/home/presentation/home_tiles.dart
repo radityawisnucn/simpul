@@ -549,61 +549,7 @@ class _BillsTile extends ConsumerWidget {
       note: due.isEmpty
           ? l10n.homeBillsNone(billsHorizonDays)
           : '${due.first.name} · ${dueLabel(l10n, due.first, today)}',
-      onTap: due.isEmpty
-          ? () => context.push('/bills')
-          : () => _showList(
-              context,
-              closeId: SemanticsIds.homeBillsCloseButton,
-              allId: SemanticsIds.homeBillsAllButton,
-              title: l10n.homeBillsDue(billsHorizonDays),
-              path: '/bills',
-              list: (context, ref) => _BillRows(due, parts, today),
-            ),
-    );
-  }
-}
-
-class _BillRows extends ConsumerWidget {
-  const _BillRows(this.due, this.parts, this.today);
-
-  final List<Bill> due;
-
-  /// Each amount in the shown currency; null without a rate.
-  final List<int?> parts;
-  final DateTime today;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final shown = ref.watch(homeMoneyProvider).shown;
-    return RowCard(
-      children: [
-        for (final (i, b) in due.indexed)
-          Semantics(
-            container: true,
-            identifier: '${SemanticsIds.homeBillsItem}.${b.id}',
-            child: IconRow(
-              icon: Icons.receipt_long_outlined,
-              amount: formatMoney(
-                parts[i] ?? b.amountMinor,
-                parts[i] == null ? b.currency : shown,
-                l10n.localeName,
-              ),
-              children: [
-                Text(b.name, style: theme.textTheme.titleMedium),
-                Text(
-                  dueLabel(l10n, b, today),
-                  style: theme.textTheme.bodySmall!.copyWith(
-                    color: b.nextDue.isBefore(today)
-                        ? theme.colorScheme.error
-                        : theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
+      onTap: () => context.push('/bills'),
     );
   }
 }

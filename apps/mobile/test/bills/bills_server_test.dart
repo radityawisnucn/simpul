@@ -118,7 +118,11 @@ void main() {
     await _open(tester, repo);
 
     expect(find.text('Dijeda'), findsOneWidget);
-    expect(find.text('Terlambat'), findsNothing, reason: 'paused is not late');
+    expect(
+      find.textContaining('lewat'),
+      findsNothing,
+      reason: 'paused is not late',
+    );
     await _tap(tester, _row('gym'));
     expect(find.text('Tandai dibayar'), findsNothing);
   });
@@ -189,6 +193,9 @@ void main() {
     await _tap(tester, _row('listrik'));
     await _tap(tester, SemanticsIds.billsPaySaveButton);
     repo.settleError = null;
+    // The message lies over the row until it goes.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await _tap(tester, _row('listrik'));
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
@@ -202,7 +209,7 @@ void main() {
       bills: [_bill('gaji', 0, kind: BillKind.income)],
     );
     await _open(tester, repo);
-    await _tap(tester, SemanticsIds.billsViewButton);
+    await _tap(tester, '${SemanticsIds.billsDayItem}.2026-12-08');
 
     expect(byId(SemanticsIds.billsDayText), findsOneWidget);
     expect(textIn(SemanticsIds.billsDayText, 'Rp 0'), findsNothing);

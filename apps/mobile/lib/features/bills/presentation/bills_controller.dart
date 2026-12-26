@@ -23,20 +23,17 @@ class BillsState {
 
   final List<Bill> bills;
 
-  /// The base currency of the total and of what was paid.
+  /// The base currency of the totals.
   final String currency;
 
   /// What the active expenses cost a month (FR-REC-02).
   final int monthlyTotalMinor;
   final bool excludesForeign;
 
-  /// Every expense settled, with the day it was paid.
-  final List<({int amountMinor, DateTime on})> paid;
+  /// Every expense settled, in any currency.
+  final List<Payment> paid;
 
-  BillsState copyWith({
-    List<Bill>? bills,
-    List<({int amountMinor, DateTime on})>? paid,
-  }) => BillsState(
+  BillsState copyWith({List<Bill>? bills, List<Payment>? paid}) => BillsState(
     bills: bills ?? this.bills,
     monthlyTotalMinor: monthlyTotalMinor,
     excludesForeign: excludesForeign,
@@ -44,9 +41,15 @@ class BillsState {
     currency: currency,
   );
 
-  /// What was paid in the calendar month of [today].
-  int paidInMonth(DateTime today) => paid
-      .where((p) => p.on.year == today.year && p.on.month == today.month)
+  /// What was paid in the calendar month of [day].
+  List<Payment> paymentsIn(DateTime day) => [
+    for (final p in paid)
+      if (DateUtils.isSameMonth(p.on, day)) p,
+  ];
+
+  /// The sum of it in the base currency.
+  int paidInMonth(DateTime day) => paymentsIn(day)
+      .where((p) => p.bill.currency == currency)
       .fold(0, (sum, p) => sum + p.amountMinor);
 }
 
@@ -65,10 +68,14 @@ final billsRepositoryProvider = Provider<BillsRepository>((ref) {
   }
   final now = ref.read(billsClockProvider);
   final today = DateUtils.dateOnly(now());
+  final seed = _sample(today);
   return SampleBillsRepository(
-    seed: _sample(today),
+    seed: seed,
     now: now,
-    paid: [(amountMinor: 270000, on: today)],
+    paid: [
+      for (final b in seed)
+        if (b.id == 'bpjs') (bill: b, amountMinor: b.amountMinor, on: today),
+    ],
   );
 });
 
@@ -201,8 +208,8 @@ class BillsController extends AsyncNotifier<BillsState> {
         ],
         paid: [
           ...s.paid,
-          if (bill.kind == BillKind.expense && bill.currency == s.currency)
-            (amountMinor: amountMinor, on: on),
+          if (bill.kind == BillKind.expense)
+            (bill: bill, amountMinor: amountMinor, on: on),
         ],
       ),
     );

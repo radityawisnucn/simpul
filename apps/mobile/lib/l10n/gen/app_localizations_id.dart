@@ -1376,16 +1376,44 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsUnpaid => 'Belum dibayar bulan ini';
 
   @override
+  String get billsToPay => 'Belum dibayar';
+
+  @override
+  String get billsComing => 'Akan jatuh tempo';
+
+  @override
+  String get billsDayClose => 'Kembali ke sebulan penuh';
+
+  @override
+  String billsEveryWeek(Object day) {
+    return 'Tiap $day';
+  }
+
+  @override
+  String billsEveryTwoWeeks(Object day) {
+    return 'Tiap dua minggu, $day';
+  }
+
+  @override
+  String billsEveryMonth(Object day) {
+    return 'Tiap tanggal $day';
+  }
+
+  @override
+  String billsEveryQuarter(Object day) {
+    return 'Tiap 3 bulan, tanggal $day';
+  }
+
+  @override
+  String billsEveryYear(Object date) {
+    return 'Tiap $date';
+  }
+
+  @override
   String get billsPaid => 'Sudah dibayar';
 
   @override
   String get billsTotal => 'Total';
-
-  @override
-  String get billsOverdue => 'Terlambat';
-
-  @override
-  String get billsSoon => 'Segera';
 
   @override
   String get billsLater => 'Nanti';
@@ -2083,11 +2111,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Yang sudah tercatat tetap ada di Aktivitas. Tagihan ini tidak akan muncul lagi.';
 
   @override
-  String homeBillsDue(int days) {
-    return 'Tagihan $days hari ke depan';
-  }
-
-  @override
   String get allocateTitle => 'Bagikan pemasukan';
 
   @override
@@ -2391,21 +2414,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get pickClose => 'Tutup pilihan';
 
   @override
-  String get billsCalendar => 'Tampilan kalender';
-
-  @override
-  String get billsStack => 'Tampilan kartu';
-
-  @override
   String get billsPrevMonth => 'Bulan sebelumnya';
 
   @override
   String get billsNextMonth => 'Bulan berikutnya';
-
-  @override
-  String billsPercentPaid(int percent) {
-    return '$percent% lunas';
-  }
 
   @override
   String get billsDayNone => 'Tidak ada tagihan di tanggal ini.';

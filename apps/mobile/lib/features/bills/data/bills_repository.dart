@@ -54,10 +54,12 @@ class ApiBillsRepository implements BillsRepository {
       // when Reports show what was paid.
       paid: [
         for (final b in bills)
-          if (b.kind == BillKind.expense &&
-              b.currency == data.currency.name &&
-              b.lastSettledAt != null)
-            (amountMinor: b.amountMinor, on: b.lastSettledAt!.toLocal()),
+          if (b.kind == BillKind.expense && b.lastSettledAt != null)
+            (
+              bill: b,
+              amountMinor: b.amountMinor,
+              on: b.lastSettledAt!.toLocal(),
+            ),
       ],
     );
   }

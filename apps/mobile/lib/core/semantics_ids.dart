@@ -267,6 +267,7 @@ abstract final class SemanticsIds {
   static const addMenuQuickItem = 'addMenu.quick.item';
   static const addMenuManualItem = 'addMenu.manual.item';
   static const addMenuAssetItem = 'addMenu.asset.item';
+  static const addMenuBillItem = 'addMenu.bill.item';
   static const addMenuVoiceItem = 'addMenu.voice.item';
   static const quickBackButton = 'quick.back.button';
   // Items end in .1 to .3.
@@ -347,9 +348,6 @@ abstract final class SemanticsIds {
   static const homeTilesItem = 'home.tilesPick.item';
   static const homeTransactionsRetryButton = 'home.transactionsRetry.button';
   static const homeNoTransactionsText = 'home.noTransactions.text';
-  // Ends in .<bill id>.
-  static const homeBillsItem = 'home.bills.item';
-  static const homeBillsAllButton = 'home.billsAll.button';
   static const homeAllocateButton = 'home.allocate.button';
 
   static const allocateBackButton = 'allocate.back.button';
@@ -473,12 +471,14 @@ abstract final class SemanticsIds {
   static const targetAddButton = 'targets.save.button';
   static const targetDetailButton = 'targets.detail.button';
   static const targetAddErrorText = 'targets.error.text';
-  static const billsViewButton = 'bills.view.button';
   static const billsMonthPrevButton = 'bills.monthPrev.button';
   static const billsMonthNextButton = 'bills.monthNext.button';
   // Items end in .<yyyy-mm-dd>.
   static const billsDayItem = 'bills.day.item';
   static const billsDayText = 'bills.day.text';
+  static const billsDayCloseButton = 'bills.dayClose.button';
+  // Ends in .<bill id>.
+  static const billsPaidItem = 'bills.paid.item';
   static const billsAddButton = 'bills.add.button';
   static const billsUnpaidText = 'bills.unpaid.text';
   static const billsPaidText = 'bills.paid.text';
@@ -653,5 +653,4 @@ abstract final class SemanticsIds {
   static const homePeriodCloseButton = 'home.periodClose.button';
   static const homePeriodRetryButton = 'home.periodRetry.button';
   static const homeBudgetsCloseButton = 'home.budgetsClose.button';
-  static const homeBillsCloseButton = 'home.billsClose.button';
 }

@@ -18,6 +18,7 @@ class FakeBillsRepository implements BillsRepository {
   FakeBillsRepository({List<Bill> bills = const []}) : bills = [...bills];
 
   List<Bill> bills;
+  final paid = <Payment>[];
   int monthlyTotalMinor = 0;
   bool excludesForeign = false;
   Object? listError;
@@ -44,6 +45,7 @@ class FakeBillsRepository implements BillsRepository {
       bills: [...bills],
       monthlyTotalMinor: monthlyTotalMinor,
       excludesForeign: excludesForeign,
+      paid: [...paid],
     );
   }
 
@@ -138,6 +140,9 @@ class FakeBillsRepository implements BillsRepository {
     ));
     if (settleError case final e?) throw e;
     final i = bills.indexWhere((b) => b.id == id);
+    if (bills[i].kind == BillKind.expense) {
+      paid.add((bill: bills[i], amountMinor: amountMinor, on: occurredAt));
+    }
     bills[i] = bills[i].copyWith(nextDue: bills[i].nextAfter());
   }
 }

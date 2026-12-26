@@ -5,7 +5,7 @@ import '../core/design/tokens.dart';
 import '../core/semantics_ids.dart';
 import '../l10n/gen/app_localizations.dart';
 
-enum AddChoice { quick, manual, asset, voice }
+enum AddChoice { quick, manual, asset, bill, voice }
 
 /// The small menu that grows out of the Add button (ADR-0028). [voice] is
 /// left out where no speech recogniser exists.
@@ -83,6 +83,12 @@ class _Menu extends StatelessWidget {
                     SemanticsIds.addMenuAssetItem,
                     Icons.show_chart,
                     l10n.addMenuAsset,
+                  ),
+                  (
+                    AddChoice.bill,
+                    SemanticsIds.addMenuBillItem,
+                    Icons.event_repeat,
+                    l10n.billsAdd,
                   ),
                   if (voice)
                     (

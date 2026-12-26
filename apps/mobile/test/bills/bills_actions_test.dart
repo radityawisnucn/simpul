@@ -68,7 +68,7 @@ void main() {
 
     expect(repo.bills.single.active, isTrue);
     expect(find.text('Dijeda'), findsNothing);
-    expect(find.text('Segera'), findsOneWidget);
+    expect(find.text('Belum dibayar'), findsOneWidget);
   });
 
   testWidgets('delete asks first and then removes the item', (tester) async {

@@ -1421,16 +1421,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsUnpaid => 'Unpaid this month';
 
   @override
+  String get billsToPay => 'To pay';
+
+  @override
+  String get billsComing => 'Coming due';
+
+  @override
+  String get billsDayClose => 'Back to the whole month';
+
+  @override
+  String billsEveryWeek(Object day) {
+    return 'Every $day';
+  }
+
+  @override
+  String billsEveryTwoWeeks(Object day) {
+    return 'Every two weeks, $day';
+  }
+
+  @override
+  String billsEveryMonth(Object day) {
+    return 'Monthly on day $day';
+  }
+
+  @override
+  String billsEveryQuarter(Object day) {
+    return 'Every 3 months on day $day';
+  }
+
+  @override
+  String billsEveryYear(Object date) {
+    return 'Every $date';
+  }
+
+  @override
   String get billsPaid => 'Paid';
 
   @override
   String get billsTotal => 'Total';
-
-  @override
-  String get billsOverdue => 'Overdue';
-
-  @override
-  String get billsSoon => 'Soon';
 
   @override
   String get billsLater => 'Later';
@@ -2144,11 +2172,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'What it already recorded stays in Activity. This bill will not come back.';
 
   @override
-  String homeBillsDue(int days) {
-    return 'Bills due in $days days';
-  }
-
-  @override
   String get allocateTitle => 'Allocate income';
 
   @override
@@ -2458,21 +2481,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickClose => 'Close choices';
 
   @override
-  String get billsCalendar => 'Calendar view';
-
-  @override
-  String get billsStack => 'Card view';
-
-  @override
   String get billsPrevMonth => 'Previous month';
 
   @override
   String get billsNextMonth => 'Next month';
-
-  @override
-  String billsPercentPaid(int percent) {
-    return '$percent% paid';
-  }
 
   @override
   String get billsDayNone => 'Nothing is due on this day.';

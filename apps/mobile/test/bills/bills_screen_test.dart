@@ -45,19 +45,21 @@ Future<ProviderContainer> _bills(
 String _row(String id) => '${SemanticsIds.billsItem}.$id';
 
 void main() {
-  testWidgets('the sample shows every group and the month totals', (
+  testWidgets('the month shows what is left, paid, later and income', (
     tester,
   ) async {
     await _bills(tester);
 
-    expect(find.text('Terlambat'), findsOneWidget);
-    expect(find.text('Segera'), findsOneWidget);
+    expect(find.text('Belum dibayar'), findsOneWidget);
+    expect(byId('${SemanticsIds.billsPaidItem}.bpjs'), findsOneWidget);
     expect(find.text('Nanti'), findsOneWidget);
     expect(find.text('Pemasukan rutin'), findsOneWidget);
     expect(textIn(_row('internet'), '3 hari lewat'), findsOneWidget);
     expect(textIn(_row('listrik'), 'Besok'), findsOneWidget);
     expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 739.000'), findsOneWidget);
-    expect(textIn(SemanticsIds.billsPaidText, 'Rp 270.000'), findsOneWidget);
+    expect(textIn(SemanticsIds.billsPaidText, 'Rp 150.000'), findsOneWidget);
+    expect(find.text('dari Rp 889.000'), findsOneWidget);
+    expect(textIn(_row('listrik'), 'Tiap tanggal 9'), findsOneWidget);
   });
 
   testWidgets('marking a bill paid moves it one cycle on and counts it', (
@@ -70,8 +72,9 @@ void main() {
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 419.000'), findsOneWidget);
-    expect(textIn(SemanticsIds.billsPaidText, 'Rp 590.000'), findsOneWidget);
-    // 9 Dec plus one month is 32 days out: it leaves the soon window.
+    expect(textIn(SemanticsIds.billsPaidText, 'Rp 470.000'), findsOneWidget);
+    // Still listed as paid this month, and due again in the next.
+    expect(byId('${SemanticsIds.billsPaidItem}.listrik'), findsOneWidget);
     expect(
       find.descendant(of: byId(_row('listrik')), matching: find.text('9 Jan')),
       findsOneWidget,
@@ -85,7 +88,7 @@ void main() {
     await enter(tester, SemanticsIds.billsPayAmountInput, '300000');
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
-    expect(textIn(SemanticsIds.billsPaidText, 'Rp 570.000'), findsOneWidget);
+    expect(textIn(SemanticsIds.billsPaidText, 'Rp 450.000'), findsOneWidget);
   });
 
   testWidgets('a user without sample data starts empty and can add a bill', (

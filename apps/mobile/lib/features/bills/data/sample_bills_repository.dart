@@ -7,7 +7,7 @@ class SampleBillsRepository implements BillsRepository {
   SampleBillsRepository({
     required List<Bill> seed,
     required this.now,
-    List<({int amountMinor, DateTime on})> paid = const [],
+    List<Payment> paid = const [],
   }) : _bills = [...seed],
        paid = [...paid];
 
@@ -16,7 +16,7 @@ class SampleBillsRepository implements BillsRepository {
   var _seq = 0;
 
   /// Every expense settled, with the day it was paid.
-  final List<({int amountMinor, DateTime on})> paid;
+  final List<Payment> paid;
 
   @override
   Future<BillList> list() async => BillList(
@@ -89,7 +89,7 @@ class SampleBillsRepository implements BillsRepository {
     final bill = _bills[i];
     _bills[i] = bill.copyWith(nextDue: bill.nextAfter());
     if (bill.kind == BillKind.expense) {
-      paid.add((amountMinor: amountMinor, on: occurredAt));
+      paid.add((bill: bill, amountMinor: amountMinor, on: occurredAt));
     }
   }
 }

@@ -194,6 +194,8 @@ Future<void> _add(BuildContext context, WidgetRef ref) async {
       context.push('/add');
     case AddChoice.asset:
       context.push('/wallet/assets/new');
+    case AddChoice.bill:
+      context.push('/bills/new');
     case AddChoice.quick:
       await _addLine(context, showQuickSheet);
     case AddChoice.voice:
