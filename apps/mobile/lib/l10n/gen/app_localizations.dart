@@ -3770,6 +3770,18 @@ abstract class AppLocalizations {
   /// **'Not due until resumed.'**
   String get billsPausedHint;
 
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loading;
+
+  /// No description provided for @loadingSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'This is taking longer than usual. Check your connection, then try again.'**
+  String get loadingSlow;
+
   /// No description provided for @billsLoadFailed.
   ///
   /// In en, this message translates to:

@@ -2172,6 +2172,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsPausedHint => 'Not due until resumed.';
 
   @override
+  String get loading => 'Loading';
+
+  @override
+  String get loadingSlow =>
+      'This is taking longer than usual. Check your connection, then try again.';
+
+  @override
   String get billsLoadFailed =>
       'Bills could not be loaded. Check your connection, then try again.';
 

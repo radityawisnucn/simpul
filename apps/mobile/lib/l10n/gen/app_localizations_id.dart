@@ -2110,6 +2110,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsPausedHint => 'Tidak jatuh tempo sampai dilanjutkan.';
 
   @override
+  String get loading => 'Memuat';
+
+  @override
+  String get loadingSlow =>
+      'Ini lebih lama dari biasanya. Periksa koneksi, lalu coba lagi.';
+
+  @override
   String get billsLoadFailed =>
       'Tagihan gagal dimuat. Periksa koneksi, lalu coba lagi.';
 

@@ -636,6 +636,8 @@
   "billsMonthlyExcludes": "Item dalam mata uang lain belum dihitung.",
   "billsPaused": "Dijeda",
   "billsPausedHint": "Tidak jatuh tempo sampai dilanjutkan.",
+  "loading": "Memuat",
+  "loadingSlow": "Ini lebih lama dari biasanya. Periksa koneksi, lalu coba lagi.",
   "billsLoadFailed": "Tagihan gagal dimuat. Periksa koneksi, lalu coba lagi.",
   "billsErrorPaused": "Tagihan ini sedang dijeda. Lanjutkan dulu, lalu tandai dibayar.",
   "billsErrorGone": "Tagihan ini sudah berubah atau dihapus. Daftar sudah dimuat ulang.",

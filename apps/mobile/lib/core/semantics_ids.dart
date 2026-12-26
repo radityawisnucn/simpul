@@ -268,6 +268,9 @@ abstract final class SemanticsIds {
   static const streakMonthRetryButton = 'streak.monthRetry.button';
   static const streakDayItem = 'streak.day.item';
   static const goalsEmptyText = 'goals.empty.text';
+  // Any first load that takes too long.
+  static const loadingSlowText = 'loading.slow.text';
+  static const loadingRetryButton = 'loading.retry.button';
   static const billsBackButton = 'bills.back.button';
   static const addMenuQuickItem = 'addMenu.quick.item';
   static const addMenuManualItem = 'addMenu.manual.item';

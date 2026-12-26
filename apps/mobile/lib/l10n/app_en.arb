@@ -696,6 +696,8 @@
   "billsMonthlyExcludes": "Items in another currency are not counted.",
   "billsPaused": "Paused",
   "billsPausedHint": "Not due until resumed.",
+  "loading": "Loading",
+  "loadingSlow": "This is taking longer than usual. Check your connection, then try again.",
   "billsLoadFailed": "Bills could not be loaded. Check your connection, then try again.",
   "billsErrorPaused": "This bill is paused. Resume it first, then mark it paid.",
   "billsErrorGone": "This bill changed or was deleted. The list was reloaded.",
