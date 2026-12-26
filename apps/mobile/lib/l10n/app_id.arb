@@ -405,6 +405,8 @@
   "welcomeHaveAccount": "Sudah punya akun?",
   "welcomeGoToSlide": "Ke slide {n}",
   "@welcomeGoToSlide": {"placeholders": {"n": {"type": "int"}}},
+  "amountsHide": "Sembunyikan nominal",
+  "amountsShow": "Tampilkan nominal",
   "billsUnpaid": "Belum dibayar bulan ini",
   "billsUnpaidYear": "Belum dibayar tahun ini",
   "billsLastPaid": "Terakhir dibayar",

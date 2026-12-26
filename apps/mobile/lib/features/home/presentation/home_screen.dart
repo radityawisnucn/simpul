@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/hide_money.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
@@ -221,12 +222,8 @@ class _Hero extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.totalBalance,
-                    textAlign: TextAlign.center,
-                    style: small,
-                  ),
+                  const SizedBox(height: 4),
+                  Center(child: _HideButton(style: small)),
                   Semantics(
                     identifier: SemanticsIds.homeTotalText,
                     child: FittedBox(
@@ -292,6 +289,48 @@ class _Hero extends ConsumerWidget {
                   card,
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Total balance" with an eye: hides every amount in the app (ADR-0047).
+class _HideButton extends ConsumerWidget {
+  const _HideButton({required this.style});
+
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final hidden = ref.watch(hideMoneyProvider);
+    return MergeSemantics(
+      child: Semantics(
+        identifier: SemanticsIds.homeHideButton,
+        button: true,
+        hint: hidden ? l10n.amountsShow : l10n.amountsHide,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: ref.read(hideMoneyProvider.notifier).toggle,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                Flexible(child: Text(l10n.totalBalance, style: style)),
+                Icon(
+                  hidden
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 18,
+                  color: style.color,
+                ),
+              ],
             ),
           ),
         ),

@@ -142,7 +142,7 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
       );
       return [
         l10n.assetSellSaved(
-          formatMoney(amount, to.currency, l10n.localeName),
+          exactMoney(amount, to.currency, l10n.localeName),
           _name(from),
           to.label,
         ),
@@ -280,6 +280,8 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
     String typed(Asset a, String t) => unitsText(l10n, a, typedNumber(t));
     String money(int minor, String currency) =>
         formatMoney(minor, currency, locale);
+    String entered(int minor, String currency) =>
+        exactMoney(minor, currency, locale);
 
     void show(bool isFrom) => setState(() {
       _open = _open == isFrom ? null : isFrom;
@@ -323,7 +325,7 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
           : '${l10n.transferBalance}\n${money(account.balanceMinor, account.currency)}',
       amount: account != null
           ? (_in == null
-                ? money(received ?? 0, account.currency)
+                ? entered(received ?? 0, account.currency)
                 : '${moneySymbol(account.currency, locale)}${typedNumber(_in!)}')
           : _in == null
           ? quantityLabel(
@@ -385,7 +387,7 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
         const SizedBox(height: 12),
         if (outValue != null && outValue > 0)
           Text(
-            '${l10n.assetSwapValue}: ${money(outValue, from.currency)}',
+            '${l10n.assetSwapValue}: ${entered(outValue, from.currency)}',
             textAlign: TextAlign.center,
             style: muted,
           ),

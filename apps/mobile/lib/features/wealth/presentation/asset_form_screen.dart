@@ -367,12 +367,12 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       children: [
         WealthHero(
           label: l10n.wealthEstimate,
-          value: formatMoney(preview(now), currency, locale),
+          value: exactMoney(preview(now), currency, locale),
           valueId: SemanticsIds.wealthFormValueText,
           lines: [
             WealthLine(
               label: l10n.wealthCost,
-              value: formatMoney(preview(buy), currency, locale),
+              value: exactMoney(preview(buy), currency, locale),
               id: SemanticsIds.wealthFormCostText,
             ),
           ],

@@ -114,7 +114,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     }
 
     String money(int minor) =>
-        formatMoney(minor, leaf.wallet.currency, l10n.localeName);
+        exactMoney(minor, leaf.wallet.currency, l10n.localeName);
 
     Widget card(
       String id,
@@ -410,7 +410,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
     final name = widget.preset?.name ?? _name.text.trim();
     final amount = parseMoney(_amount!.text, _currency);
     final day = _bill ? int.tryParse(_day.text) : null;
-    String money(int minor) => formatMoney(minor, _currency, l10n.localeName);
+    String money(int minor) => exactMoney(minor, _currency, l10n.localeName);
     // Preset names are taken: the cards tell budgets apart by name. So is
     // Free Funds: the server's system Budget is called Dana Bebas.
     final taken =

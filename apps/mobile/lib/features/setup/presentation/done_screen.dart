@@ -20,7 +20,7 @@ class DoneScreen extends ConsumerWidget {
     // Not watched: the draft goes as this screen leaves.
     final draft = ref.read(setupControllerProvider);
     String total(Iterable<String> currencies, int Function(String) minor) => [
-      for (final c in currencies) formatMoney(minor(c), c, l10n.localeName),
+      for (final c in currencies) exactMoney(minor(c), c, l10n.localeName),
     ].join(', ');
 
     final budgetLeaves = draft.budgetLeaves;

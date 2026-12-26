@@ -259,7 +259,9 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
         : switch (_errors.first) {
             TargetError.name => l10n.targetErrorName,
             TargetError.nameTaken => l10n.budgetNameTaken,
-            TargetError.target => l10n.targetErrorTarget(money(maxAmountMinor)),
+            TargetError.target => l10n.targetErrorTarget(
+              exactMoney(maxAmountMinor, currency, l10n.localeName),
+            ),
             TargetError.parts => l10n.goalPartsIncomplete,
             TargetError.partsOver => l10n.goalPartsOver,
             TargetError.date => l10n.targetErrorDate,

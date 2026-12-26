@@ -129,6 +129,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         formatMoney(minor, account.currency, l10n.localeName);
     final amount = evaluate(_keys);
     final value = amount ?? 0;
+    // Readable while amounts are hidden (ADR-0047).
+    final typed = exactMoney(value, account.currency, l10n.localeName);
 
     final note = _note.text.trim().isEmpty ? null : _note.text.trim();
     final title =
@@ -279,7 +281,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     Future<void> save() async {
       final messenger = ScaffoldMessenger.of(context);
       final router = GoRouter.of(context);
-      var saved = l10n.addSaved(title, money(value));
+      var saved = l10n.addSaved(title, typed);
       if (server) {
         final side = (
           place: place,
@@ -322,7 +324,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         if (outcome.overspent) {
           saved = l10n.addSavedOverspent(
             title,
-            money(value),
+            typed,
             budget?.name ?? l10n.freeFunds,
           );
         }
@@ -389,7 +391,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           liveRegion: true,
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(money(value), style: theme.textTheme.displayMedium),
+            child: Text(typed, style: theme.textTheme.displayMedium),
           ),
         ),
         // The sum being typed, once there is one.

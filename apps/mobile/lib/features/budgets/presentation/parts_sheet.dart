@@ -81,7 +81,7 @@ class _PartsSheetState extends ConsumerState<_PartsSheet>
     final theme = Theme.of(context);
     final limit = widget.target.limitMinor;
     String money(int minor) =>
-        formatMoney(minor, widget.currency, l10n.localeName);
+        exactMoney(minor, widget.currency, l10n.localeName);
     final sum = partsTotal(partsOf(_rows!, widget.currency));
     final target = math.max(limit, sum);
     final tooMuch = target > maxAmountMinor;

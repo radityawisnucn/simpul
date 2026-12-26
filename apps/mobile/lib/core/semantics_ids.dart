@@ -83,6 +83,7 @@ abstract final class SemanticsIds {
   static const moreCardsButton = 'more.cards.button';
   static const moreSettingsButton = 'more.settings.button';
   static const settingsBackButton = 'settings.back.button';
+  static const settingsHideSwitch = 'settings.hide.switch';
   static const settingsLanguageButton = 'settings.language.button';
   static const settingsLanguageSystemOption = 'settingsLanguage.system.option';
   static const settingsLanguageIdOption = 'settingsLanguage.id.option';
@@ -251,6 +252,7 @@ abstract final class SemanticsIds {
   static const overviewStreakTile = 'overview.streak.button';
   static const overviewErrorText = 'overview.error.text';
   static const overviewRetryButton = 'overview.retry.button';
+  static const homeHideButton = 'home.hide.button';
   static const homeStreakButton = 'home.streak.button';
   static const streakBackButton = 'streak.back.button';
   static const streakCountText = 'streak.count.text';

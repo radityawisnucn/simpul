@@ -9,11 +9,11 @@ import '../domain/money.dart';
 
 /// [minor] as it is typed, without the symbol.
 String amountText(int minor, String currency, String locale) =>
-    formatMoney(minor, currency, locale).replaceFirst(RegExp(r'^\D+'), '');
+    exactMoney(minor, currency, locale).replaceFirst(RegExp(r'^\D+'), '');
 
 /// The symbol of the app's money format (BR-44): "Rp " or "US$".
 String moneySymbol(String currency, String locale) =>
-    formatMoney(0, currency, locale).replaceFirst(RegExp(r'\d.*'), '');
+    exactMoney(0, currency, locale).replaceFirst(RegExp(r'\d.*'), '');
 
 /// [text] was typed in [from]: what it is in [to]. Whole units only out of
 /// USD: keeping the cents would multiply the amount by 100.

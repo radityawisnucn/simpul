@@ -273,7 +273,7 @@ class AmountText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final at = amount.indexOf(RegExp(r'\d'));
+    final at = amount.indexOf(RegExp(r'[\d•]'));
     // A minus is part of the figure, not of the sign.
     final from = at > 0 && RegExp('[-−]').hasMatch(amount[0]) ? 1 : 0;
     return Text.rich(

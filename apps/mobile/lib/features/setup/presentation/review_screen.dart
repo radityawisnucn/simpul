@@ -107,7 +107,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     List<Widget> under(SetupLeaf leaf, int depth) {
       if (!draft.isBudgeted(leaf.wallet)) return const [];
       String money(int minor) =>
-          formatMoney(minor, leaf.wallet.currency, l10n.localeName);
+          exactMoney(minor, leaf.wallet.currency, l10n.localeName);
       return [
         for (final b in draft.budgets)
           if (b.leafId == leaf.id)
@@ -129,8 +129,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
 
     List<Widget> walletLines(SetupWallet w) {
-      String money(int minor) =>
-          formatMoney(minor, w.currency, l10n.localeName);
+      String money(int minor) => exactMoney(minor, w.currency, l10n.localeName);
       final leaves = draft.leaves.where((l) => l.wallet.id == w.id);
       return [
         _Line(
@@ -218,7 +217,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 }) ...[
                   _Line(
                     label: l10n.walletsTotal,
-                    amount: formatMoney(
+                    amount: exactMoney(
                       draft.totalMinor(currency),
                       currency,
                       l10n.localeName,

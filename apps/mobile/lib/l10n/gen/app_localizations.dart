@@ -2468,6 +2468,18 @@ abstract class AppLocalizations {
   /// **'Go to slide {n}'**
   String welcomeGoToSlide(int n);
 
+  /// No description provided for @amountsHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide amounts'**
+  String get amountsHide;
+
+  /// No description provided for @amountsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show amounts'**
+  String get amountsShow;
+
   /// No description provided for @billsUnpaid.
   ///
   /// In en, this message translates to:

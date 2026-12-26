@@ -262,7 +262,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
 
     final key = _keyOf(account);
     String money(int minor) =>
-        formatMoney(minor, account.currency, l10n.localeName);
+        exactMoney(minor, account.currency, l10n.localeName);
     // A reload can drop a Budget: its line goes with it.
     final known = {for (final b in account.budgets) b.key};
     final form = AllocationForm(
@@ -300,7 +300,8 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
               onPressed: () => _pickAccount(view, l10n),
               icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
               label: Text(
-                '${account.label} · ${money(account.freeFundsMinor)}',
+                '${account.label} · '
+                '${formatMoney(account.freeFundsMinor, account.currency, l10n.localeName)}',
               ),
             ),
           ),

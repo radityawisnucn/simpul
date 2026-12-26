@@ -55,7 +55,7 @@ class WalletsScreen extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     String money(int minor, String currency) =>
-        formatMoney(minor, currency, l10n.localeName);
+        exactMoney(minor, currency, l10n.localeName);
 
     return SetupStep(
       step: 2,

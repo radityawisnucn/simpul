@@ -108,7 +108,7 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              formatMoney(shown, widget.currency, l10n.localeName),
+              exactMoney(shown, widget.currency, l10n.localeName),
               style: theme.textTheme.headlineLarge,
             ),
           ),

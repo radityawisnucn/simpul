@@ -34,7 +34,10 @@ String quantityLabel(AppLocalizations l10n, Asset a, [String? shown]) =>
     unitsText(
       l10n,
       a,
-      formatDecimal(shown ?? a.shownQuantity, l10n.localeName),
+      // Units times a public price is the amount (ADR-0047).
+      shown == null && moneyHidden
+          ? hiddenDigits
+          : formatDecimal(shown ?? a.shownQuantity, l10n.localeName),
     );
 
 /// [amount] with the unit [a] is counted in.

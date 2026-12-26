@@ -192,8 +192,11 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
 
     String money(int minor) =>
         formatMoney(minor, source.currency, l10n.localeName);
+    // What is typed stays readable while amounts are hidden (ADR-0047).
+    String typed(int minor) =>
+        exactMoney(minor, source.currency, l10n.localeName);
     String moneyIn(int minor) =>
-        formatMoney(minor, target.currency, l10n.localeName);
+        exactMoney(minor, target.currency, l10n.localeName);
     String budgetName(Account a, Place p) => p.budget == null
         ? l10n.freeFunds
         : a.budgets.firstWhere((b) => b.key == p.budget).name;
@@ -334,8 +337,8 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       final messenger = ScaffoldMessenger.of(context);
       final value = amount!;
       var saved = fx
-          ? l10n.transferFxSaved(money(value), moneyIn(amountIn!))
-          : l10n.addSaved(l10n.addTransfer, money(value));
+          ? l10n.transferFxSaved(typed(value), moneyIn(amountIn!))
+          : l10n.addSaved(l10n.addTransfer, typed(value));
       if (server) {
         final outcome = await _post(
           view,
@@ -352,7 +355,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         if (outcome.overspent) {
           saved = l10n.addSavedOverspent(
             l10n.addTransfer,
-            money(value),
+            typed(value),
             cellName(source, from),
           );
         }
@@ -398,7 +401,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         part: account.budgeted
             ? pick(pickBudget.$1, pickBudget.$2, budgetName(account, place))
             : null,
-        amount: shown(minor ?? 0),
+        amount: exactMoney(minor ?? 0, account.currency, l10n.localeName),
         amountId: amountId,
         typing: typing,
         onAmount: onAmount,
@@ -479,7 +482,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           if (fx && amountIn != null)
             line(l10n.transferFxReceive, moneyIn(amountIn)),
           const Divider(height: 17),
-          line(l10n.transferTotal, money(amount ?? 0), strong: true),
+          line(l10n.transferTotal, typed(amount ?? 0), strong: true),
           Text(l10n.transferNotSpent, style: muted),
           ?failureText((from, to, amount, fx ? amountIn : null)),
           const SizedBox(height: 16),

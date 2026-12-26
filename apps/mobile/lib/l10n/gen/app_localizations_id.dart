@@ -1373,6 +1373,12 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get amountsHide => 'Sembunyikan nominal';
+
+  @override
+  String get amountsShow => 'Tampilkan nominal';
+
+  @override
   String get billsUnpaid => 'Belum dibayar bulan ini';
 
   @override

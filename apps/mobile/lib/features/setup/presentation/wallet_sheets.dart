@@ -462,7 +462,7 @@ class _WalletSheetState extends ConsumerState<_WalletSheet>
           : null;
       _balanceError = balance == null
           ? l10n.walletBalanceMax(
-              formatMoney(maxAmountMinor, _currency, l10n.localeName),
+              exactMoney(maxAmountMinor, _currency, l10n.localeName),
             )
           : null;
     });

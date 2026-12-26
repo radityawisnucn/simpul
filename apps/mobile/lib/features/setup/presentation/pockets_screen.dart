@@ -110,7 +110,7 @@ class _WalletPockets extends ConsumerWidget {
     );
     final label = '${wallet.institutionName} · ${wallet.name}';
     String money(int minor) =>
-        formatMoney(minor, wallet.currency, l10n.localeName);
+        exactMoney(minor, wallet.currency, l10n.localeName);
 
     return Material(
       color: colors.surface,
@@ -326,7 +326,7 @@ class _PocketRowState extends State<_PocketRow> {
         style: Theme.of(context).textTheme.titleMedium,
         error: parseMoney(_amount!.text, widget.currency) == null
             ? l10n.walletBalanceMax(
-                formatMoney(maxAmountMinor, widget.currency, l10n.localeName),
+                exactMoney(maxAmountMinor, widget.currency, l10n.localeName),
               )
             : null,
         onChanged: (_) => _changed(),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/hide_money.dart';
 import '../../../app/locale_controller.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
@@ -55,6 +56,14 @@ class SettingsScreen extends ConsumerWidget {
                 context: context,
                 showDragHandle: true,
                 builder: (_) => const _LanguageSheet(),
+              ),
+            ),
+            Semantics(
+              identifier: SemanticsIds.settingsHideSwitch,
+              child: SwitchListTile(
+                title: Text(l10n.amountsHide, style: theme.textTheme.bodyLarge),
+                value: ref.watch(hideMoneyProvider),
+                onChanged: (_) => ref.read(hideMoneyProvider.notifier).toggle(),
               ),
             ),
             NavRow(

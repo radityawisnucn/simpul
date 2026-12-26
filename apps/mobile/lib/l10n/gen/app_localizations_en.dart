@@ -1418,6 +1418,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get amountsHide => 'Hide amounts';
+
+  @override
+  String get amountsShow => 'Show amounts';
+
+  @override
   String get billsUnpaid => 'Unpaid this month';
 
   @override

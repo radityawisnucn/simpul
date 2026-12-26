@@ -252,7 +252,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            formatMoney(shown, currency, l10n.localeName),
+            exactMoney(shown, currency, l10n.localeName),
             style: theme.textTheme.headlineLarge,
           ),
         ),

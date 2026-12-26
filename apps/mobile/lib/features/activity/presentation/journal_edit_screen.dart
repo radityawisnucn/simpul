@@ -182,7 +182,7 @@ class _JournalEditFormState extends ConsumerState<_JournalEditForm>
         from.budget == to.budget;
     final valid = amount != null && amount > 0 && !same;
     final free = view.freeFundsId;
-    String money(int minor) => formatMoney(minor, _currency, l10n.localeName);
+    String money(int minor) => exactMoney(minor, _currency, l10n.localeName);
 
     String budgetName(Account a, Place p) => p.budget == null
         ? l10n.freeFunds

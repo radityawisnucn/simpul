@@ -154,7 +154,7 @@ class _TargetSaverState extends ConsumerState<TargetSaver> with JournalAttempt {
       SnackBar(
         content: Text(
           l10n.targetAdded(
-            formatMoney(amount, view.currency, l10n.localeName),
+            exactMoney(amount, view.currency, l10n.localeName),
             t.name,
           ),
         ),
@@ -170,7 +170,7 @@ class _TargetSaverState extends ConsumerState<TargetSaver> with JournalAttempt {
     final currency = ref.watch(moneyViewProvider.select((v) => v.currency));
     final server = serverMode;
     final t = widget.target;
-    String money(int minor) => formatMoney(minor, currency, l10n.localeName);
+    String money(int minor) => exactMoney(minor, currency, l10n.localeName);
 
     final ink = widget.onFill ? Palet.putih : theme.colorScheme.onSurface;
     final soft = widget.onFill
