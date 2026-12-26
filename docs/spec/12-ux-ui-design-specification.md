@@ -11,6 +11,7 @@
 - **Phone frame on wide screens:** above 430 px width the app renders centered as a 430 px column (ADR-0049) on a neutral background.
 - **One page header** (ADR-0054): back, the title beside it, the actions at the right, on one row. A sheet with a cross keeps a small title in the middle.
 - **Amounts change smoothly** (ADR-0056): what follows the IDR/USD switch moves within its own line, moves nothing else, and never shows digits that are being hidden.
+- **Loading** (ADR-0057): a first load shows a skeleton of what is coming, after 7 seconds a message with a retry; a reload over data shows the data. Never for something that writes.
 - **Choices open in place** (ADR-0050): a list, a calendar or a question appears in the page or sheet it belongs to, not in a dialog. A sheet never gets shorter while it is open, and its main button stays on the screen.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
 
@@ -30,7 +31,7 @@
 
 ### 12.3 Component inventory
 
-MoneyText (formats minor units by currency and locale), AmountNumpad, InstitutionMonogram, AccountPickerSheet, EnvelopePickerSheet, ProgressBar (limit), TargetRing, OverspentBadge, CurrencyToggle, StaleRateCaption, ReviewSheet, ResultView, EmptyState, ErrorState with request id, OfflineBanner, SkeletonList, StreakBadge, CalendarMonthGrid, DonutChart, CashflowChart, CodeView (QR, CODE128, EAN13, CODE39), PinPad.
+MoneyText (formats minor units by currency and locale), AmountNumpad, InstitutionMonogram, AccountPickerSheet, EnvelopePickerSheet, ProgressBar (limit), TargetRing, OverspentBadge, CurrencyToggle, StaleRateCaption, ReviewSheet, ResultView, EmptyState, ErrorState with request id, OfflineBanner, Loading with Bone and SkeletonRows, StreakBadge, CalendarMonthGrid, DonutChart, CashflowChart, CodeView (QR, CODE128, EAN13, CODE39), PinPad.
 
 ### 12.4 Accessibility
 

@@ -2508,6 +2508,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 - **Phone frame on wide screens:** above 430 px width the app renders centered as a 430 px column (ADR-0049) on a neutral background.
 - **One page header** (ADR-0054): back, the title beside it, the actions at the right, on one row. A sheet with a cross keeps a small title in the middle.
 - **Amounts change smoothly** (ADR-0056): what follows the IDR/USD switch moves within its own line, moves nothing else, and never shows digits that are being hidden.
+- **Loading** (ADR-0057): a first load shows a skeleton of what is coming, after 7 seconds a message with a retry; a reload over data shows the data. Never for something that writes.
 - **Choices open in place** (ADR-0050): a list, a calendar or a question appears in the page or sheet it belongs to, not in a dialog. A sheet never gets shorter while it is open, and its main button stays on the screen.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
 
@@ -2527,7 +2528,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 
 ### 12.3 Component inventory
 
-MoneyText (formats minor units by currency and locale), AmountNumpad, InstitutionMonogram, AccountPickerSheet, EnvelopePickerSheet, ProgressBar (limit), TargetRing, OverspentBadge, CurrencyToggle, StaleRateCaption, ReviewSheet, ResultView, EmptyState, ErrorState with request id, OfflineBanner, SkeletonList, StreakBadge, CalendarMonthGrid, DonutChart, CashflowChart, CodeView (QR, CODE128, EAN13, CODE39), PinPad.
+MoneyText (formats minor units by currency and locale), AmountNumpad, InstitutionMonogram, AccountPickerSheet, EnvelopePickerSheet, ProgressBar (limit), TargetRing, OverspentBadge, CurrencyToggle, StaleRateCaption, ReviewSheet, ResultView, EmptyState, ErrorState with request id, OfflineBanner, Loading with Bone and SkeletonRows, StreakBadge, CalendarMonthGrid, DonutChart, CashflowChart, CodeView (QR, CODE128, EAN13, CODE39), PinPad.
 
 ### 12.4 Accessibility
 
@@ -2991,6 +2992,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-129 | Owner, 2026-12-26: a title stands beside the back button with the actions on the same row, no empty space above; the boxes of "Pick your own" rounded and in the accent; the eye on Wallet at the far right so it never moves. Implementer: one header at 20 everywhere, sheets with a cross keep a small centred title, setup asks on that row too, and the eye of Home gets the same place. | owner, implementer | ADR-0054 |
 | D-130 | Owner, 2026-12-26: the streak shows fire instead of ticks, small and blue at first, then light purple, then dark purple. Implementer: levels from day 1, 7, 30 and 100, each day of the week with the flame it had, a bar to the next one, and the same flame on Home; the one exception to "one purple". | owner, implementer | ADR-0055 |
 | D-131 | Owner, 2026-12-26: figures that change with the IDR/USD switch must not jump, but move smoothly. Implementer: the old amount leaves upwards and the new one comes from below in 320 ms, no counting; Wallet and Assets keep the last figures until the new ones are here; at once with reduced motion and when hiding. | owner, implementer | ADR-0056 |
+| D-132 | Owner, 2026-12-26: skeletons with a shimmer wherever something loads, 5 to 7 seconds at most, then "try again". Implementer: `Loading` and `Bone` written here, 7 seconds, reads only, a reload over data stays quiet, still with reduced motion; the bills list no longer retries silently. | owner, implementer | ADR-0057 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
