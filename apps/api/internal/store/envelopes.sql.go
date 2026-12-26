@@ -93,8 +93,8 @@ func (q *Queries) GetEnvelope(ctx context.Context, arg GetEnvelopeParams) (Envel
 }
 
 const insertEnvelope = `-- name: InsertEnvelope :one
-INSERT INTO envelopes (user_id, name, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, default_category_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO envelopes (user_id, name, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, default_category_id, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp())
 RETURNING id, user_id, name, is_system, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, sort_order, is_archived, version, created_at, updated_at, default_category_id
 `
 
@@ -111,6 +111,7 @@ type InsertEnvelopeParams struct {
 	DefaultCategoryID *uuid.UUID
 }
 
+// clock_timestamp(): rows made in one transaction (onboarding) keep their order.
 func (q *Queries) InsertEnvelope(ctx context.Context, arg InsertEnvelopeParams) (Envelope, error) {
 	row := q.db.QueryRow(ctx, insertEnvelope,
 		arg.UserID,

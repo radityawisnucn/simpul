@@ -4,11 +4,12 @@
 -- name: CountActiveAssets :one
 SELECT count(*) FROM assets WHERE user_id = $1 AND NOT is_archived;
 
+-- clock_timestamp(): rows made in one transaction (onboarding) keep their order.
 -- name: InsertAsset :one
 INSERT INTO assets (user_id, asset_class, name, symbol, quantity, avg_buy_price, current_price, quote_currency,
-                    maturity_date, interest_rate_pct, note)
+                    maturity_date, interest_rate_pct, note, created_at)
 VALUES (@user_id, @asset_class, @name, @symbol, sqlc.arg(quantity)::text::numeric, sqlc.narg(avg_buy_price)::text::numeric,
-        sqlc.arg(current_price)::text::numeric, @quote_currency, @maturity_date, sqlc.narg(interest_rate_pct)::text::numeric, @note)
+        sqlc.arg(current_price)::text::numeric, @quote_currency, @maturity_date, sqlc.narg(interest_rate_pct)::text::numeric, @note, clock_timestamp())
 RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
           current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
           note, price_updated_at, is_archived, version, created_at, updated_at;

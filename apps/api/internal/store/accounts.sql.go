@@ -93,8 +93,8 @@ func (q *Queries) GetAccount(ctx context.Context, arg GetAccountParams) (Account
 }
 
 const insertAccount = `-- name: InsertAccount :one
-INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color, card_design)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color, card_design, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp())
 RETURNING id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design
 `
 
@@ -111,6 +111,7 @@ type InsertAccountParams struct {
 	CardDesign      *string
 }
 
+// clock_timestamp(): rows made in one transaction (onboarding) keep their order.
 func (q *Queries) InsertAccount(ctx context.Context, arg InsertAccountParams) (Account, error) {
 	row := q.db.QueryRow(ctx, insertAccount,
 		arg.UserID,

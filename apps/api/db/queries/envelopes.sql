@@ -2,9 +2,10 @@
 -- name: CountActiveEnvelopes :one
 SELECT count(*) FROM envelopes WHERE user_id = $1 AND NOT is_system AND NOT is_archived;
 
+-- clock_timestamp(): rows made in one transaction (onboarding) keep their order.
 -- name: InsertEnvelope :one
-INSERT INTO envelopes (user_id, name, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, default_category_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO envelopes (user_id, name, kind, icon, color, budget_period, budget_limit_minor, target_minor, target_date, default_category_id, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp())
 RETURNING *;
 
 -- name: ListEnvelopes :many
