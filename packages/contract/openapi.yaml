@@ -1944,6 +1944,50 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /assets/swap:
+    post:
+      tags: [wealth]
+      operationId: swapAssets
+      summary: Move from one holding into another (ADR-0039)
+      description: |
+        Takes `fromQuantity` from one asset and adds `toQuantity` to another in one transaction. What arrives counts as
+        bought at the current price of the target, so its `avgBuyPrice` becomes the weighted average (4 decimals, half
+        to even); a target without one stays without. The source keeps its `avgBuyPrice`; taking all of it archives it
+        and leaves its quantity as it was. Both versions are required: a stale one is 409 VERSION_CONFLICT, so a repeated
+        request never swaps twice. 400 VALIDATION_FAILED: `toId` INVALID (the same asset), `fromId` or `toId` NOT_ALLOWED
+        (a DEPOSIT or DEBT), `fromQuantity` or `toQuantity` INVALID, `fromQuantity` INSUFFICIENT (more than is held).
+        404 for an asset that is not the user's, 409 ARCHIVED. It posts nothing to the ledger.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetSwap"
+      responses:
+        "200":
+          description: Both assets after the swap
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetSwapResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /assets/{id}:
     patch:
       tags: [wealth]
@@ -4221,6 +4265,38 @@ components:
         note:
           type: string
           description: Empty string clears it.
+    AssetSwap:
+      type: object
+      required: [fromId, fromVersion, fromQuantity, toId, toVersion, toQuantity]
+      properties:
+        fromId:
+          type: string
+          format: uuid
+        fromVersion:
+          type: integer
+          format: int64
+          x-go-type: "*int64" # pointer so the handler can tell an absent version from 0
+        fromQuantity:
+          type: string
+          description: Units taken, shares for a stock.
+        toId:
+          type: string
+          format: uuid
+        toVersion:
+          type: integer
+          format: int64
+          x-go-type: "*int64"
+        toQuantity:
+          type: string
+          description: Units that arrive.
+    AssetSwapResult:
+      type: object
+      required: [from, to]
+      properties:
+        from:
+          $ref: "#/components/schemas/Asset"
+        to:
+          $ref: "#/components/schemas/Asset"
     WealthAllocation:
       type: object
       required: [assetClass, value, sharePct]

@@ -136,6 +136,7 @@ Class | Method | HTTP request | Description
 [*WealthApi*](doc/WealthApi.md) | [**createAsset**](doc/WealthApi.md#createasset) | **POST** /assets | Create an asset or a debt (FR-WLT-01)
 [*WealthApi*](doc/WealthApi.md) | [**getWealthSummary**](doc/WealthApi.md#getwealthsummary) | **GET** /wealth/summary | Total investments, debts, net worth, allocation and unrealized PnL (FR-WLT-03, BR-32)
 [*WealthApi*](doc/WealthApi.md) | [**listAssets**](doc/WealthApi.md#listassets) | **GET** /assets | List assets grouped by class (FR-WLT-04)
+[*WealthApi*](doc/WealthApi.md) | [**swapAssets**](doc/WealthApi.md#swapassets) | **POST** /assets/swap | Move from one holding into another (ADR-0039)
 [*WealthApi*](doc/WealthApi.md) | [**updateAsset**](doc/WealthApi.md#updateasset) | **PATCH** /assets/{id} | Update an asset
 
 
@@ -160,6 +161,8 @@ Class | Method | HTTP request | Description
  - [AssetCreate](doc/AssetCreate.md)
  - [AssetGroup](doc/AssetGroup.md)
  - [AssetList](doc/AssetList.md)
+ - [AssetSwap](doc/AssetSwap.md)
+ - [AssetSwapResult](doc/AssetSwapResult.md)
  - [AssetUpdate](doc/AssetUpdate.md)
  - [BudgetEnvelope](doc/BudgetEnvelope.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)

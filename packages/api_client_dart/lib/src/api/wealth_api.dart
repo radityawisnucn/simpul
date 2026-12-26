@@ -13,6 +13,8 @@ import 'package:simpul_api/src/model/asset.dart';
 import 'package:simpul_api/src/model/asset_class.dart';
 import 'package:simpul_api/src/model/asset_create.dart';
 import 'package:simpul_api/src/model/asset_list.dart';
+import 'package:simpul_api/src/model/asset_swap.dart';
+import 'package:simpul_api/src/model/asset_swap_result.dart';
 import 'package:simpul_api/src/model/asset_update.dart';
 import 'package:simpul_api/src/model/currency.dart';
 import 'package:simpul_api/src/model/problem.dart';
@@ -356,6 +358,110 @@ class WealthApi {
     }
 
     return Response<AssetList>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Move from one holding into another (ADR-0039)
+  /// Takes &#x60;fromQuantity&#x60; from one asset and adds &#x60;toQuantity&#x60; to another in one transaction. What arrives counts as bought at the current price of the target, so its &#x60;avgBuyPrice&#x60; becomes the weighted average (4 decimals, half to even); a target without one stays without. The source keeps its &#x60;avgBuyPrice&#x60;; taking all of it archives it and leaves its quantity as it was. Both versions are required: a stale one is 409 VERSION_CONFLICT, so a repeated request never swaps twice. 400 VALIDATION_FAILED: &#x60;toId&#x60; INVALID (the same asset), &#x60;fromId&#x60; or &#x60;toId&#x60; NOT_ALLOWED (a DEPOSIT or DEBT), &#x60;fromQuantity&#x60; or &#x60;toQuantity&#x60; INVALID, &#x60;fromQuantity&#x60; INSUFFICIENT (more than is held). 404 for an asset that is not the user&#39;s, 409 ARCHIVED. It posts nothing to the ledger. 
+  ///
+  /// Parameters:
+  /// * [assetSwap] 
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AssetSwapResult] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AssetSwapResult>> swapAssets({ 
+    required AssetSwap assetSwap,
+    String? xClient,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/assets/swap';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AssetSwap);
+      _bodyData = _serializers.serialize(assetSwap, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AssetSwapResult? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(AssetSwapResult),
+      ) as AssetSwapResult;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetSwapResult>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

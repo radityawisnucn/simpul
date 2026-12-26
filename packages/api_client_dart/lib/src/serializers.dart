@@ -33,6 +33,8 @@ import 'package:simpul_api/src/model/asset_class.dart';
 import 'package:simpul_api/src/model/asset_create.dart';
 import 'package:simpul_api/src/model/asset_group.dart';
 import 'package:simpul_api/src/model/asset_list.dart';
+import 'package:simpul_api/src/model/asset_swap.dart';
+import 'package:simpul_api/src/model/asset_swap_result.dart';
 import 'package:simpul_api/src/model/asset_update.dart';
 import 'package:simpul_api/src/model/budget_envelope.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
@@ -149,6 +151,8 @@ part 'serializers.g.dart';
   AssetCreate,
   AssetGroup,
   AssetList,
+  AssetSwap,
+  AssetSwapResult,
   AssetUpdate,
   BudgetEnvelope,
   BudgetPeriod,
