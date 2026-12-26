@@ -39,7 +39,6 @@ class SettingsScreen extends ConsumerWidget {
     );
 
     return SimpulPage(
-      compact: true,
       title: l10n.settings,
       backId: SemanticsIds.settingsBackButton,
       onBack: context.canPop() ? () => context.pop() : null,

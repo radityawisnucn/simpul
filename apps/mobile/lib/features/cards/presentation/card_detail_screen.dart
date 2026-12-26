@@ -106,7 +106,6 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
     final drawable = validateCardNumber(card.number, card.format) == null;
 
     return SimpulPage(
-      compact: true,
       title: card.name,
       backId: SemanticsIds.cardDetailBackButton,
       backIcon: Icons.close,

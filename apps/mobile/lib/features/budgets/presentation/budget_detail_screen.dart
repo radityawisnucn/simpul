@@ -307,7 +307,6 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
         : targetProgressPercent(e.coveredMinor, e.limitMinor);
 
     return SimpulPage(
-      compact: true,
       title: e?.name,
       backId: SemanticsIds.budgetDetailBackButton,
       onBack: () => context.go(widget.list),

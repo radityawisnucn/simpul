@@ -224,7 +224,6 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
     );
 
     return SimpulPage(
-      compact: true,
       title: '${w.institutionName} · ${w.name}',
       backId: SemanticsIds.walletDetailBackButton,
       onBack: () => context.canPop() ? context.pop() : context.go('/wallet'),

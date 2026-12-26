@@ -215,7 +215,6 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
 
     Widget page(List<Widget> children, [List<Widget> actions = const []]) =>
         SimpulPage(
-          compact: true,
           title: l10n.targetFormTitle,
           backId: SemanticsIds.targetBackButton,
           backIcon: Icons.close,

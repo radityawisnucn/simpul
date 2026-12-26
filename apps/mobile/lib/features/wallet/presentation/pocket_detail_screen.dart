@@ -52,7 +52,6 @@ class _PocketDetailScreenState extends ConsumerState<PocketDetailScreen>
     final back = '/wallet/${w.id}';
 
     return SimpulPage(
-      compact: true,
       title: '${w.name} · ${p.name}',
       backId: SemanticsIds.pocketBackButton,
       onBack: () => context.canPop() ? context.pop() : context.go(back),

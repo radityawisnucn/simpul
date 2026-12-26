@@ -86,7 +86,6 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     );
 
     return SimpulPage(
-      compact: true,
       title: l10n.moreReport,
       backIcon: Icons.close,
       backId: SemanticsIds.reportBackButton,

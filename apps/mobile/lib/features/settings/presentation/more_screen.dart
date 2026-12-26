@@ -27,7 +27,6 @@ class MoreScreen extends ConsumerWidget {
     final wallets = ref.watch(moneyViewProvider).wallets.length;
 
     return SimpulPage(
-      compact: true,
       title: l10n.navMore,
       backId: SemanticsIds.moreBackButton,
       onBack: context.canPop() ? () => context.pop() : null,

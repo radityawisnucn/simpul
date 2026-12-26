@@ -28,7 +28,6 @@ class CardsScreen extends ConsumerWidget {
     void retry() => ref.read(cardsProvider.notifier).refresh();
 
     return SimpulPage(
-      compact: true,
       title: l10n.moreCards,
       backId: SemanticsIds.cardsBackButton,
       onBack: () => context.canPop() ? context.pop() : context.go('/more'),

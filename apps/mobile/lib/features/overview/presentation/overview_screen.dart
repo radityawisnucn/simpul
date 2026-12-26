@@ -302,7 +302,6 @@ class OverviewScreen extends ConsumerWidget {
     final columns = MediaQuery.textScalerOf(context).scale(14) > 19 ? 1 : 2;
 
     return SimpulPage(
-      compact: true,
       title: '${l10n.overviewTitle} · ${DateFormat.MMMM(locale).format(now)}',
       backId: SemanticsIds.overviewBackButton,
       onBack: () => context.canPop() ? context.pop() : context.go('/home'),

@@ -37,7 +37,6 @@ class AssetDetailSheet extends ConsumerWidget {
 
     if (a == null) {
       return SimpulPage(
-        compact: true,
         title: l10n.wealthAssetsTitle,
         backId: SemanticsIds.assetBackButton,
         onBack: close,
@@ -65,7 +64,6 @@ class AssetDetailSheet extends ConsumerWidget {
     final debt = a.klass == AssetClass.debt;
 
     return SimpulPage(
-      compact: true,
       title: a.name,
       backId: SemanticsIds.assetBackButton,
       onBack: close,

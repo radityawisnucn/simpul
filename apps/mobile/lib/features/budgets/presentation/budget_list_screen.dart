@@ -27,7 +27,6 @@ class BudgetListScreen extends ConsumerWidget {
         formatMoney(minor, view.currency, l10n.localeName);
 
     return SimpulPage(
-      compact: true,
       title: l10n.envelopeListTitle,
       backId: SemanticsIds.budgetsBackButton,
       onBack: () => context.go('/home'),

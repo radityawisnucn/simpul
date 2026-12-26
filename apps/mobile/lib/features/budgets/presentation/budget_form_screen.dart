@@ -120,7 +120,6 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
     void edited() => setState(() => _error = null);
 
     return SimpulPage(
-      compact: true,
       title: l10n.budgetsNew,
       backId: SemanticsIds.budgetFormBackButton,
       onBack: _close,

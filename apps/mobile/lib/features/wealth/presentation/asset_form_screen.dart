@@ -168,7 +168,6 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       asset = list.value?.where((a) => a.id == widget.assetId).firstOrNull;
       if (asset == null) {
         return SimpulPage(
-          compact: true,
           title: l10n.wealthEditTitle,
           backId: SemanticsIds.wealthFormBackButton,
           onBack: _leave,
@@ -316,7 +315,6 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
 
     final message = _failureMessage(l10n);
     return SimpulPage(
-      compact: true,
       title: _editing ? l10n.wealthEditTitle : l10n.wealthNewTitle,
       backId: SemanticsIds.wealthFormBackButton,
       onBack: _leave,

@@ -34,7 +34,6 @@ class ClassSheet extends ConsumerWidget {
     void close() => context.canPop() ? context.pop() : context.go('/wallet');
 
     return SimpulPage(
-      compact: true,
       title: kind == null ? l10n.walletGroupMoney : assetClassLabel(l10n, kind),
       backId: SemanticsIds.classBackButton,
       onBack: close,

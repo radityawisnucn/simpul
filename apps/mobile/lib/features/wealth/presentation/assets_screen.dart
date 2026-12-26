@@ -44,7 +44,6 @@ class AssetsScreen extends ConsumerWidget {
 
     final list = assets.value;
     return SimpulPage(
-      compact: true,
       title: l10n.wealthAssetsTitle,
       backId: SemanticsIds.wealthAssetsBackButton,
       onBack: () => context.canPop() ? context.pop() : context.go('/wallet'),
