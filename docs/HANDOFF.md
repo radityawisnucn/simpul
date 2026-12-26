@@ -36,6 +36,7 @@ Review baris demi baris yang menunggu owner:
 - ADR-0040: jual aset ke Wallet lewat `POST /assets/{id}/sell`. Menunggu review baris demi baris: migrasi 00015 (tipe jurnal `ASSET_SALE`), `internal/wealth/sell.go` (urutan kunci: idempotency, user demo, akun, baris aset), `EntryTx` dan `reversible` di `internal/ledger`. Beli aset dari Wallet belum ada.
 - ADR-0041: target dibagi jadi rincian (`envelopes.target_parts`, migrasi 00016, menunggu review owner), tampilan tiket, bagikan sebagai gambar, dan tambah target dari satu kalimat atau suara (`lib/features/budgets/domain/quick_target.dart`). Rincian bisa ditandai sudah dibayar (D-114): dihitung selesai dan mengurangi kebutuhan per periode (`fillRequired`, menunggu review owner).
 - ADR-0042: Home memakai kartu kotak yang bisa dipilih (`features/home/presentation/home_tiles.dart`), kartu Wallet saling mengunci, filter ringkas, kartu member di Wallet, dan chart per akun (`accountId` di `/reports/categories` dan `/reports/cashflow`).
+- ADR-0043: halaman Tagihan satu bulan (`features/bills/presentation/{bills_screen,bill_thread,bill_calendar}.dart`; hitungan di `billsOfMonth`), kartu Tagihan di Home langsung membukanya, menu + bisa menambah tagihan, dan kategori di chart membuka transaksinya.
 - ADR-0044: satu tombol Tambah di Wallet, kartu member lewat menu judul (`features/cards/presentation/member_cards.dart`; tumpukan biasa, bisa dikelompokkan per kategori: ADR-0045, migrasi 00017 menunggu review), satu baris filter dan pencarian di Activity, chart pemasukan dan transfer, detail transaksi satu halaman penuh. ADR-0043 poin 3 s.d. 6 (halaman Tagihan) dan pembaruan FigCraft belum dikerjakan.
 - Belum ada: ubah nama atau hapus Space, transfer antar Space, mata uang selain IDR dan USD (butuh sumber kurs dan ADR).
 
@@ -84,7 +85,7 @@ Perlu keputusan owner atau ADR sebelum dibangun:
 
 Ditunda dengan sengaja (hasil review):
 
-- FR-REC-04: kartu tagihan jatuh tempo 7 hari di Home belum ada. Di daftar Tagihan, "Segera" memakai jendela 30 hari seperti mockup.
+- FR-REC-04: kartu tagihan jatuh tempo 7 hari di Home belum ada. (Sejak ADR-0043 daftar Tagihan dibagi per bulan.)
 - FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan (endpoint sudah ada sejak TKT-16 backend, layar belum disambung); FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
 - BR-41: batas 50 tagihan belum dipasang (kartu dan 100 aset sudah).
 - Aset: jenis Utang, mata uang kutipan, suku bunga dan tanggal jatuh tempo sudah tersambung di mobile (`tkt-20-wealth-mobile`).
