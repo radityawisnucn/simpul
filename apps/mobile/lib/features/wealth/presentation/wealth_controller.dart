@@ -200,14 +200,23 @@ mixin KeepsSummary<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   WealthSummary? _last;
   String? _user;
 
+  /// The user changed and nothing of theirs has arrived: the provider may
+  /// still hold the value of the one before.
+  var _waiting = false;
+
   AsyncValue<WealthSummary> watchSummary() {
     // Never the figures of another user or Space.
     final user = ref.watch(sessionUserProvider);
-    if (user != _user) _last = null;
+    if (user != _user) {
+      _last = null;
+      _waiting = _user != null;
+    }
     _user = user;
     final now = ref.watch(
       wealthSummaryProvider(ref.watch(shownCurrencyProvider)),
     );
+    if (!now.isLoading) _waiting = false;
+    if (_waiting) return const AsyncLoading();
     if (now.hasValue || !now.isLoading) _last = now.value;
     final last = _last;
     return now.hasValue || last == null ? now : AsyncData(last);

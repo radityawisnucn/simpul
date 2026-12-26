@@ -69,4 +69,44 @@ void main() {
     await tester.pump();
     expect(find.text('null'), findsOneWidget);
   });
+
+  testWidgets(
+    'a value the provider itself kept is not shown to the next user',
+    (tester) async {
+      var gate = Completer<void>()..complete();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sessionUserProvider.overrideWith((ref) => ref.watch(_user)),
+            shownCurrencyProvider.overrideWithValue('IDR'),
+            // As the real one: it loads again for the next user and keeps the
+            // last value meanwhile.
+            wealthSummaryProvider.overrideWith((ref, currency) async {
+              ref.watch(_user);
+              await gate.future;
+              return const WealthSummary(
+                currency: 'IDR',
+                accountsMinor: 1,
+                investmentsMinor: 0,
+                debtsMinor: 0,
+                netMinor: 1,
+              );
+            }),
+          ],
+          child: const _Page(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('IDR'), findsOneWidget);
+      gate = Completer();
+      ProviderScope.containerOf(
+        tester.element(find.byType(_Page)),
+      ).read(_user.notifier).become('someone else');
+      await tester.pump();
+      expect(find.text('null'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('IDR'), findsOneWidget);
+    },
+  );
 }
