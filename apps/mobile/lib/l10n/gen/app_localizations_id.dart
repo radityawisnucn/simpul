@@ -2730,6 +2730,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get streakLongest => 'terpanjang';
 
   @override
+  String streakNext(int days) {
+    return '$days hari lagi';
+  }
+
+  @override
+  String streakNextLabel(int days) {
+    return 'Api berikutnya $days hari lagi';
+  }
+
+  @override
   String streakDayDone(Object day) {
     return '$day, tercatat';
   }

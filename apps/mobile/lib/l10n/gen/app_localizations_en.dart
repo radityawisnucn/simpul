@@ -2815,6 +2815,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get streakLongest => 'longest';
 
   @override
+  String streakNext(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days to go',
+      one: '1 day to go',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakNextLabel(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days to the next flame',
+      one: '1 day to the next flame',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String streakDayDone(Object day) {
     return '$day, recorded';
   }

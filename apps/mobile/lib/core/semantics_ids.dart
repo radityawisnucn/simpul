@@ -254,6 +254,8 @@ abstract final class SemanticsIds {
   static const walletHideButton = 'wallet.hide.button';
   static const homeHideButton = 'home.hide.button';
   static const homeStreakButton = 'home.streak.button';
+  static const streakWeekCard = 'streak.week.item';
+  static const streakNextText = 'streak.next.text';
   static const streakBackButton = 'streak.back.button';
   static const streakCountText = 'streak.count.text';
   static const streakRecordButton = 'streak.record.button';

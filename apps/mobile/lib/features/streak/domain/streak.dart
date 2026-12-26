@@ -45,4 +45,44 @@ class Streak {
   final Set<DateTime> days;
 
   bool get recordedToday => days.contains(today);
+
+  /// How many days in a row [day] made; 0 when nothing was recorded on it.
+  int runAt(DateTime day) {
+    if (!days.contains(day)) return 0;
+    // The current run may have begun before the days that were asked for.
+    final last = today.day - (recordedToday ? 0 : 1);
+    final first = DateTime(today.year, today.month, last - current + 1);
+    var run = 0;
+    var d = day;
+    while (days.contains(d)) {
+      if (d == first) return run + 1;
+      run++;
+      d = DateTime(d.year, d.month, d.day - 1);
+    }
+    return current > 0 && !d.isBefore(first) ? run + _days(first, d) + 1 : run;
+  }
+
+  static int _days(DateTime a, DateTime b) => DateTime.utc(
+    b.year,
+    b.month,
+    b.day,
+  ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+}
+
+/// How far a streak has come (ADR-0055), by the day a level starts on.
+enum StreakLevel {
+  spark(1),
+  flame(7),
+  blaze(30),
+  star(100);
+
+  const StreakLevel(this.from);
+
+  final int from;
+
+  /// Null without a streak.
+  static StreakLevel? of(int days) =>
+      values.where((l) => days >= l.from).lastOrNull;
+
+  StreakLevel? get next => values.elementAtOrNull(index + 1);
 }

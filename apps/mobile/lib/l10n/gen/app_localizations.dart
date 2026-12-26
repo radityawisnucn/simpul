@@ -4796,6 +4796,18 @@ abstract class AppLocalizations {
   /// **'longest'**
   String get streakLongest;
 
+  /// No description provided for @streakNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day to go} other{{days} days to go}}'**
+  String streakNext(int days);
+
+  /// No description provided for @streakNextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day to the next flame} other{{days} days to the next flame}}'**
+  String streakNextLabel(int days);
+
   /// No description provided for @streakDayDone.
   ///
   /// In en, this message translates to:

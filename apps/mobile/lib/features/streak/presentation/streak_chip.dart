@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../domain/streak.dart';
+import 'flame.dart';
 import 'streak_provider.dart';
 
 /// The flame and the count in Home's header. Hollow while nothing is recorded
@@ -31,12 +33,10 @@ class StreakChip extends ConsumerWidget {
           minimumSize: const Size(44, 44),
           padding: const EdgeInsets.symmetric(horizontal: 12),
         ),
-        icon: Icon(
-          streak.recordedToday
-              ? Icons.local_fire_department
-              : Icons.local_fire_department_outlined,
+        icon: Flame(
+          level: StreakLevel.of(streak.current),
           size: 20,
-          color: streak.recordedToday ? colors.primary : null,
+          lit: streak.recordedToday,
         ),
         label: Text('${streak.current}', textScaler: TextScaler.noScaling),
         onPressed: () => context.push('/streak'),

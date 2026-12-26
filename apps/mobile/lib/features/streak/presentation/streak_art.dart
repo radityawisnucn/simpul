@@ -152,9 +152,9 @@ class StreakArt extends CustomPainter {
   bool shouldRepaint(StreakArt old) => old.from != from || old.to != to;
 }
 
-/// The ring and the sparks a check throws out as it lands.
-class CheckBurst extends CustomPainter {
-  const CheckBurst(this.t, this.color);
+/// The ring and the sparks a flame throws out as it lands.
+class FlameBurst extends CustomPainter {
+  const FlameBurst(this.t, this.color);
 
   final double t;
   final Color color;
@@ -184,5 +184,5 @@ class CheckBurst extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CheckBurst old) => old.t != t || old.color != color;
+  bool shouldRepaint(FlameBurst old) => old.t != t || old.color != color;
 }

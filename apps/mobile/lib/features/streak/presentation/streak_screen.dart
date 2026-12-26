@@ -10,6 +10,7 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../report/presentation/trend_card.dart' show Month;
 import '../domain/streak.dart';
+import 'flame.dart';
 import 'streak_art.dart';
 import 'streak_provider.dart';
 
@@ -294,7 +295,7 @@ class _Failed extends StatelessWidget {
   }
 }
 
-/// Monday to Sunday; each recorded day pops its check in turn.
+/// Monday to Sunday; each recorded day pops its flame in turn.
 class _Week extends StatelessWidget {
   const _Week({required this.streak, required this.clock});
 
@@ -314,33 +315,103 @@ class _Week extends StatelessWidget {
       for (var i = 0; i < 7; i++)
         DateTime(monday.year, monday.month, monday.day + i),
     ];
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
-      decoration: BoxDecoration(
-        color: Palet.putih.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: AnimatedBuilder(
-        animation: clock,
-        builder: (context, _) => Row(
+    return Semantics(
+      identifier: SemanticsIds.streakWeekCard,
+      container: true,
+      explicitChildNodes: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+        decoration: BoxDecoration(
+          color: Palet.putih.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          spacing: 14,
           children: [
-            for (final (i, d) in days.indexed)
-              Expanded(
-                child: _WeekDay(
-                  date: d,
-                  label: l10n.localeName,
-                  done: streak.days.contains(d),
-                  before: i > 0 && streak.days.contains(days[i - 1]),
-                  after: i < 6 && streak.days.contains(days[i + 1]),
-                  today: d == today,
-                  at: span(
-                    clock.value,
-                    0.6 + i * 0.045,
-                    0.72 + i * 0.045,
-                    Curves.linear,
-                  ),
+            AnimatedBuilder(
+              animation: clock,
+              builder: (context, _) => Row(
+                children: [
+                  for (final (i, d) in days.indexed)
+                    Expanded(
+                      child: _WeekDay(
+                        date: d,
+                        label: l10n.localeName,
+                        level: StreakLevel.of(streak.runAt(d)),
+                        before: i > 0 && streak.days.contains(days[i - 1]),
+                        after: i < 6 && streak.days.contains(days[i + 1]),
+                        today: d == today,
+                        at: span(
+                          clock.value,
+                          0.6 + i * 0.045,
+                          0.72 + i * 0.045,
+                          Curves.linear,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (StreakLevel.of(streak.current) case final level?
+                when level.next != null)
+              _Next(level: level, days: streak.current),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// From the flame of now to the next one.
+class _Next extends StatelessWidget {
+  const _Next({required this.level, required this.days});
+
+  final StreakLevel level;
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final next = level.next!;
+    Widget flame(StreakLevel l) => Container(
+      width: 28,
+      height: 28,
+      padding: const EdgeInsets.all(5),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Palet.putih,
+      ),
+      child: Flame(level: l, size: 18, on: Brightness.light),
+    );
+    return Semantics(
+      identifier: SemanticsIds.streakNextText,
+      container: true,
+      label: l10n.streakNextLabel(next.from - days),
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          spacing: 10,
+          children: [
+            flame(level),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: (days - level.from) / (next.from - level.from),
+                  minHeight: 6,
+                  color: Palet.putih,
+                  backgroundColor: Palet.putih.withValues(alpha: 0.2),
                 ),
               ),
+            ),
+            Text(
+              l10n.streakNext(next.from - days),
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium!.copyWith(color: Palet.putih),
+            ),
+            flame(next),
           ],
         ),
       ),
@@ -352,7 +423,7 @@ class _WeekDay extends StatelessWidget {
   const _WeekDay({
     required this.date,
     required this.label,
-    required this.done,
+    required this.level,
     required this.before,
     required this.after,
     required this.today,
@@ -361,7 +432,9 @@ class _WeekDay extends StatelessWidget {
 
   final DateTime date;
   final String label;
-  final bool done;
+
+  /// The flame of the day; null when nothing was recorded on it.
+  final StreakLevel? level;
   final bool before;
   final bool after;
   final bool today;
@@ -374,6 +447,7 @@ class _WeekDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const ink = Palet.putih;
+    final done = level != null;
     final l10n = AppLocalizations.of(context);
     final join = ink.withValues(alpha: 0.2 * at);
     return Semantics(
@@ -423,22 +497,22 @@ class _WeekDay extends StatelessWidget {
                 if (done) ...[
                   CustomPaint(
                     size: const Size.square(_size),
-                    painter: CheckBurst(at, ink),
+                    painter: FlameBurst(at, ink),
                   ),
                   Transform.scale(
                     scale: at == 0 ? 0 : Curves.easeOutBack.transform(at),
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
+                    child: Container(
+                      width: _size,
+                      height: _size,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
                         color: ink,
                       ),
-                      child: SizedBox.square(
-                        dimension: _size,
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: 22,
-                          color: Palet.amethyst500,
-                        ),
+                      child: Flame(
+                        level: level,
+                        size: 24,
+                        on: Brightness.light,
                       ),
                     ),
                   ),
