@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/ring_icon.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
@@ -50,6 +51,34 @@ void main() {
     await tapId(tester, SemanticsIds.homeTilesCloseButton);
     expect(byId(_tile('budgets')), findsNothing);
     expect(byId(_tile('cards')), findsOneWidget);
+  });
+
+  testWidgets('a row has an icon and a switch, and keeps its place', (
+    tester,
+  ) async {
+    await signedIn(tester);
+    await tapId(tester, SemanticsIds.homeTilesAddButton);
+    double y(String t) => tester.getTopLeft(byId(_box(t))).dy;
+    bool on(String t) => tester
+        .widget<Switch>(
+          find.descendant(of: byId(_box(t)), matching: find.byType(Switch)),
+        )
+        .value;
+    const all = ['budgets', 'bills', 'goals', 'investments', 'cards'];
+    final before = [for (final t in all) y(t)];
+    expect([for (final t in all) on(t)], [true, true, false, false, false]);
+    for (final t in all) {
+      expect(
+        find.descendant(of: byId(_box(t)), matching: find.byType(RingIcon)),
+        findsOneWidget,
+      );
+      expect(byId('${SemanticsIds.homeTilesHandle}.$t'), findsOneWidget);
+    }
+
+    await tapId(tester, _box('budgets'));
+    await tapId(tester, _box('goals'));
+    expect([for (final t in all) y(t)], before);
+    expect([for (final t in all) on(t)], [false, true, true, false, false]);
   });
 
   testWidgets('the transactions follow the days picked', (tester) async {

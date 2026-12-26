@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/locale_controller.dart' show localeStorageProvider;
-import '../../../core/design/check_card.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/notched_card.dart';
@@ -110,23 +109,7 @@ class HomeTilePick extends Notifier<List<HomeTile>> {
     }
   }
 
-  Future<void> toggle(HomeTile tile) => _keep(
-    state.contains(tile)
-        ? [
-            for (final t in state)
-              if (t != tile) t,
-          ]
-        : [...state, tile],
-  );
-
-  /// Puts the tile at [from] at place [to] of the row without it.
-  Future<void> move(int from, int to) {
-    final next = [...state];
-    next.insert(to, next.removeAt(from));
-    return _keep(next);
-  }
-
-  Future<void> _keep(List<HomeTile> tiles) async {
+  Future<void> keep(List<HomeTile> tiles) async {
     _touched = true;
     state = tiles;
     try {
@@ -149,6 +132,14 @@ String _tileName(AppLocalizations l10n, HomeTile t) => switch (t) {
   HomeTile.goals => l10n.targetsTitle,
   HomeTile.investments => l10n.kindsInvestments,
   HomeTile.cards => l10n.moreCards,
+};
+
+IconData _tileIcon(HomeTile t) => switch (t) {
+  HomeTile.budgets => Icons.pie_chart_outline,
+  HomeTile.bills => Icons.receipt_long_outlined,
+  HomeTile.goals => Icons.flag_outlined,
+  HomeTile.investments => Icons.show_chart,
+  HomeTile.cards => Icons.card_membership,
 };
 
 /// On the tile itself there is room for one word.
@@ -234,15 +225,35 @@ class HomeTiles extends ConsumerWidget {
   }
 }
 
-class _PickSheet extends ConsumerWidget {
+/// Every tile with its icon, a switch and a handle. A row stays where it is
+/// when it is switched; the ones on Home come first when the sheet opens.
+class _PickSheet extends ConsumerStatefulWidget {
   const _PickSheet();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PickSheet> createState() => _PickSheetState();
+}
+
+class _PickSheetState extends ConsumerState<_PickSheet> {
+  late final _order = {
+    ...ref.read(homeTilePickProvider),
+    ...HomeTile.values,
+  }.toList();
+
+  void _keep(Set<HomeTile> on) => ref.read(homeTilePickProvider.notifier).keep([
+    ..._order.where(on.contains),
+  ]);
+
+  void _move(Set<HomeTile> on, int from, int to) {
+    setState(() => _order.insert(to, _order.removeAt(from)));
+    _keep(on);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final picked = ref.watch(homeTilePickProvider);
-    final pick = ref.read(homeTilePickProvider.notifier);
+    final on = ref.watch(homeTilePickProvider).toSet();
     return SheetBody(
       header: SheetHeader(
         closeId: SemanticsIds.homeTilesCloseButton,
@@ -257,74 +268,71 @@ class _PickSheet extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        if (picked.isNotEmpty)
-          SimpulCard(
-            // Not ReorderableListView: that one makes a row one thing to a
-            // screen reader, and here it is two, a handle and a box.
-            child: ReorderableList(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: picked.length,
-              // The index counts the row that is still in its old place.
-              onReorder: (from, to) => pick.move(from, to > from ? to - 1 : to),
-              proxyDecorator: (child, _, _) => Material(
-                color: theme.colorScheme.secondaryContainer,
-                child: child,
-              ),
-              itemBuilder: (context, i) => Row(
-                key: ValueKey(picked[i]),
+        SimpulCard(
+          // Not ReorderableListView: that one makes a row one thing to a
+          // screen reader, and here it is two, a switch and a handle.
+          child: ReorderableList(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _order.length,
+            // The index counts the row that is still in its old place.
+            onReorder: (from, to) => _move(on, from, to > from ? to - 1 : to),
+            proxyDecorator: (child, _, _) => Material(
+              color: theme.colorScheme.secondaryContainer,
+              child: child,
+            ),
+            itemBuilder: (context, i) {
+              final t = _order[i];
+              final full = on.length >= HomeTilePick.most && !on.contains(t);
+              return Row(
+                key: ValueKey(t),
                 children: [
+                  Expanded(
+                    child: Semantics(
+                      identifier: '${SemanticsIds.homeTilesItem}.${t.name}',
+                      child: SwitchListTile(
+                        contentPadding: const EdgeInsetsDirectional.only(
+                          start: 12,
+                        ),
+                        secondary: RingIcon(_tileIcon(t)),
+                        title: Text(
+                          _tileName(l10n, t),
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        value: on.contains(t),
+                        onChanged: full
+                            ? null
+                            : (yes) => _keep(
+                                yes ? {...on, t} : ({...on}..remove(t)),
+                              ),
+                      ),
+                    ),
+                  ),
                   ReorderableDragStartListener(
                     index: i,
                     child: Semantics(
                       container: true,
-                      identifier:
-                          '${SemanticsIds.homeTilesHandle}.${picked[i].name}',
-                      label: l10n.homeTilesMove(_tileName(l10n, picked[i])),
-                      onIncrease: i == 0 ? null : () => pick.move(i, i - 1),
-                      onDecrease: i == picked.length - 1
+                      identifier: '${SemanticsIds.homeTilesHandle}.${t.name}',
+                      label: l10n.homeTilesMove(_tileName(l10n, t)),
+                      onIncrease: i == 0 ? null : () => _move(on, i, i - 1),
+                      onDecrease: i == _order.length - 1
                           ? null
-                          : () => pick.move(i, i + 1),
-                      child: const SizedBox.square(
+                          : () => _move(on, i, i + 1),
+                      child: SizedBox.square(
                         dimension: 48,
-                        child: Icon(Icons.drag_indicator, size: 22),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Semantics(
-                      identifier:
-                          '${SemanticsIds.homeTilesItem}.${picked[i].name}',
-                      child: CheckboxListTile(
-                        contentPadding: const EdgeInsetsDirectional.only(
-                          end: 16,
+                        child: Icon(
+                          Icons.drag_handle,
+                          size: 22,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                        title: Text(_tileName(l10n, picked[i])),
-                        value: true,
-                        onChanged: (_) => pick.toggle(picked[i]),
                       ),
                     ),
                   ),
                 ],
-              ),
-            ),
+              );
+            },
           ),
-        const SizedBox(height: 12),
-        if (picked.length < HomeTile.values.length)
-          CheckCard(
-            rows: [
-              for (final t in HomeTile.values)
-                if (!picked.contains(t))
-                  (
-                    id: '${SemanticsIds.homeTilesItem}.${t.name}',
-                    label: _tileName(l10n, t),
-                    on: false,
-                    onTap: picked.length < HomeTilePick.most
-                        ? () => pick.toggle(t)
-                        : null,
-                  ),
-            ],
-          ),
+        ),
       ],
     );
   }
@@ -334,7 +342,6 @@ class _PickSheet extends ConsumerWidget {
 class _Tile extends StatelessWidget {
   const _Tile({
     required this.tile,
-    required this.icon,
     required this.note,
     required this.onTap,
     this.amount,
@@ -343,7 +350,6 @@ class _Tile extends StatelessWidget {
   });
 
   final HomeTile tile;
-  final IconData icon;
 
   /// Null while it is not known.
   final String? amount;
@@ -380,7 +386,11 @@ class _Tile extends StatelessWidget {
                       SizedBox.square(
                         dimension: 40,
                         child: FittedBox(
-                          child: RingIcon(icon, value: ring, alert: alert),
+                          child: RingIcon(
+                            _tileIcon(tile),
+                            value: ring,
+                            alert: alert,
+                          ),
                         ),
                       ),
                       Expanded(
@@ -500,7 +510,6 @@ class _BudgetsTile extends ConsumerWidget {
     final place = card?.institutionName ?? l10n.allCards;
     return _Tile(
       tile: HomeTile.budgets,
-      icon: Icons.pie_chart_outline,
       ring: percent == null ? null : percent / 100,
       alert: left < 0,
       amount: money(left),
@@ -530,7 +539,6 @@ class _BillsTile extends ConsumerWidget {
       // Not "none due": that is not known yet.
       return _Tile(
         tile: HomeTile.bills,
-        icon: Icons.receipt_long_outlined,
         amount: bills.hasError ? '-' : null,
         note: bills.hasError ? l10n.billsLoadFailed : '',
         onTap: () => context.push('/bills'),
@@ -547,7 +555,6 @@ class _BillsTile extends ConsumerWidget {
     final late = due.isNotEmpty && due.first.nextDue.isBefore(today);
     return _Tile(
       tile: HomeTile.bills,
-      icon: Icons.receipt_long_outlined,
       alert: late,
       amount: total == null
           ? l10n.homeBillsCount(due.length)
@@ -574,7 +581,6 @@ class _GoalsTile extends ConsumerWidget {
     final all = goals.fold(0, (sum, g) => sum + g.limitMinor);
     return _Tile(
       tile: HomeTile.goals,
-      icon: Icons.flag_outlined,
       ring: all <= 0 ? null : saved / all,
       amount: money(saved),
       note: all <= 0 ? l10n.homeGoalsNone : l10n.targetOf(money(all)),
@@ -602,7 +608,6 @@ class _InvestmentsTile extends ConsumerWidget {
         0;
     return _Tile(
       tile: HomeTile.investments,
-      icon: Icons.show_chart,
       amount: s == null
           ? (summary.hasError ? '-' : null)
           : formatMoney(s.investmentsMinor, s.currency, l10n.localeName),
@@ -624,7 +629,6 @@ class _CardsTile extends ConsumerWidget {
     final cards = async.value?.cards;
     return _Tile(
       tile: HomeTile.cards,
-      icon: Icons.card_membership,
       amount: cards == null
           ? (async.hasError ? '-' : null)
           : l10n.walletGroupCards(cards.length),
