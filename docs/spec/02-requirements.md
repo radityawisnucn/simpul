@@ -184,6 +184,7 @@
 | --- | --- | --- | --- |
 | FR-SEC-01 | ~~App lock (PIN, biometric)~~ Cut from v1.0 (D-66). | - | - |
 | FR-SEC-02 | Permanent small notice "Personal finance tracker. Not a bank. No real money moves." on Settings; Welcome says it on its fifth slide (ADR-0034). | M | A P |
+| FR-SEC-03 | Hide amounts: a switch on Home and in Settings, kept on the device, shows every held amount as `Rp ••••`; what the user is typing stays readable (ADR-0047). | S | A P |
 
 **SYS (system)**
 

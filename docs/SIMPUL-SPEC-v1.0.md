@@ -284,6 +284,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | --- | --- | --- | --- |
 | FR-SEC-01 | ~~App lock (PIN, biometric)~~ Cut from v1.0 (D-66). | - | - |
 | FR-SEC-02 | Permanent small notice "Personal finance tracker. Not a bank. No real money moves." on Settings; Welcome says it on its fifth slide (ADR-0034). | M | A P |
+| FR-SEC-03 | Hide amounts: a switch on Home and in Settings, kept on the device, shows every held amount as `Rp ••••`; what the user is typing stays readable (ADR-0047). | S | A P |
 
 **SYS (system)**
 
@@ -627,7 +628,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
 | SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
 | SCR-M11 | Setup 7 Done | what was set up, line by line, then Home and the tour |
-| SCR-M12 | Home | avatar (opens the Space sheet), streak and Overview buttons, Free Funds with safe to spend per day and Allocate, envelope strip with progress, due bills, recent transactions |
+| SCR-M12 | Home | avatar (drops the Space menu down), streak and Overview buttons, Free Funds with safe to spend per day and Allocate, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |
@@ -2436,7 +2437,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-41 | Per-user limits: 40 active accounts (Wallets and Pockets both count), 30 active envelopes (plus Free Funds), 50 cards, 100 assets, 50 recurring items. Demo users: 20, 15, 25, 50, 25 and 500 journals. |
 | BR-42 | Demo users cannot change password, set email or delete the account (it expires). |
 | BR-43 | Emails are trimmed and lower-cased. Passwords have at least 10 characters, are never logged, and are hashed with Argon2id (m = 64 MiB, t = 3, p = 2). |
-| BR-44 | Display formatting happens only in clients: id locale `Rp 1.250.000` and `US$1.250,00`; en locale `Rp1,250,000` and `$1,250.00`. IDR never shows decimals. |
+| BR-44 | Display formatting happens only in clients: id locale `Rp 1.250.000` and `US$1.250,00`; en locale `Rp1,250,000` and `$1,250.00`. IDR never shows decimals. Hidden amounts (FR-SEC-03) read `Rp ••••` in either locale's spacing. |
 | BR-45 | Journals are ordered ascending by occurred_at, then created_at, then reversals before non-reversals, then id; the list is the exact descending mirror, and the cursor holds all four. So a void follows the journal it voids, and journals recorded in one transaction count the reversal first. Running balance per account = window sum over postings in this same ascending order. shortcut: the query computes it for the page only (the sum of every visible journal older than the page, plus a window sum from the oldest to the newest page row); no index on the full key and no stored balance, because the unfiltered order already runs from `ix_journal_user_time` (measurements: `apps/api/perf/`, issue #23). The older sum still reads that history, so a page with `accountId` slows down as the journals older than it grow. Trigger: such a page over 100 ms; then store the running balance per posting. |
 | BR-46 | (ADR-0017) Safe to spend per day = floor(max(pool, 0) / days). pool = Free Funds total + sum of positive cells of NEEDS and WANTS envelopes in budgeted accounts − active recurring EXPENSE occurrences on budgeted accounts that are overdue or due by the end of the income period. days = days from today to the period end, counting today. |
 | BR-47 | Quick text entry, typed or spoken (ADR-0031), reads: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`, also with a space: `25 ribu`, `Rp 25.000`), an account name, an envelope or category name, and `hari ini`, `kemarin`, `today` or `yesterday`; the remaining words become the note. One transaction per line; anything not matched is left for the user to choose. |
@@ -2975,6 +2976,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-118 | Owner, 2026-12-26, after trying ADR-0042: one "Add" on Wallet with the sheets of setup; member cards apart from the money, drawn like the goals; one row of filters on Activity, a chart that follows the type, and a search instead of the chart when wanted; a transaction is a full page; Home tiles can be ordered. Implementer: member cards open from the title menu, income has a chart by category and transfers one by destination. | owner, implementer | ADR-0044, BR-49 |
 | D-119 | Owner, 2026-12-26: member cards are a plain stack, not tickets like the goals; grouping by category is optional and a group is only text. Implementer, migration review pending: six fixed categories, `OTHER` for the cards there are. | owner, implementer | ADR-0045 |
 | D-120 | Owner, 2026-12-26: Bills as a calendar like the reference given (marks, "+2", a floating list), the month or the year on the switch, cards or a list below, and sheets for detail and adding; Overview higher on the page, with reports in sheets; the avatar drops a menu down; Wallet groups grey in every state, without a press flash; one dark purple. Implementer: the thread goes; dark mode keeps amethyst/400 as its one purple for contrast. | owner, implementer | ADR-0046, D-117 |
+| D-121 | Owner, 2026-12-26: build a way to hide amounts. Implementer: one switch on Home and in Settings, kept on the device; four dots whatever the length; what is being typed stays readable. | owner, implementer | ADR-0047 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
