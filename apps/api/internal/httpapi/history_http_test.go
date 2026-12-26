@@ -103,6 +103,12 @@ func TestListJournalsHTTP_SpentOn(t *testing.T) {
 		}
 	}
 
+	// ADR-0048: the text matches nothing here, the category sent with it does.
+	byName := decode(t, u.call(e, http.MethodGet, "/journals?q=minuman&qCategories=food_drinks,groceries", ""))["items"].([]any)
+	if len(byName) != 1 || byName[0].(map[string]any)["id"] != food {
+		t.Errorf("q with qCategories = %v", byName)
+	}
+
 	b := onboardedUser(t, e, "b@mail.com")
 	wantProblem(t, b.call(e, http.MethodGet, "/journals?spentOn=none&accountId="+acc, ""), http.StatusNotFound, "NOT_FOUND")
 	if items := decode(t, b.call(e, http.MethodGet, "/journals?spentOn=none", ""))["items"].([]any); len(items) != 0 {

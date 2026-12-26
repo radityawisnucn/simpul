@@ -40,9 +40,11 @@ type HistoryFilter struct {
 	From, To   *time.Time // calendar days in the user's timezone, both inclusive
 	SpentOn    []string   // spending under these category codes, NoCategory for without one (BR-49)
 	EarnedOn   []string   // the same for income
-	Search     string     // contained in the note, any case
-	Limit      *int       // 1 to 100, 20 when nil
-	Cursor     string     // NextCursor of the previous page
+	Search     string     // contained in the note or in the place of a posting, any case (ADR-0048)
+	// With Search, journals under these category codes match too: names live in the app.
+	SearchCategories []string
+	Limit            *int   // 1 to 100, 20 when nil
+	Cursor           string // NextCursor of the previous page
 }
 
 type HistoryItem struct {
@@ -162,7 +164,7 @@ func historyParams(userID uuid.UUID, f HistoryFilter) (store.ListJournalsParams,
 		if !utf8.ValidString(search) || strings.ContainsRune(search, 0) || utf8.RuneCountInString(search) > maxSearchRunes {
 			bad("q")
 		}
-		p.Search = &search
+		p.Search, p.SearchCodes = &search, f.SearchCategories
 	}
 	if f.Cursor != "" {
 		at, ok := decodeCursor(f.Cursor)

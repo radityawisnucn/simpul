@@ -352,12 +352,24 @@ WITH visible AS NOT MATERIALIZED (
       $7::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
     AND ($8::date IS NULL OR v.occurred_at <
       ($8::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
-    AND ($9::text IS NULL OR strpos(lower(v.note), lower($9::text)) > 0)
-    AND ($10::timestamptz IS NULL
-      OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < ($10::timestamptz,
-        $11::timestamptz, $12::boolean, $13::uuid))
+    -- ADR-0048: the note, the place as a row writes it, or a category whose name the client matched.
+    AND ($9::text IS NULL OR strpos(lower(v.note), lower($9::text)) > 0
+      OR EXISTS (
+        SELECT 1 FROM postings p
+        JOIN accounts a ON a.id = p.account_id AND a.user_id = $1
+        LEFT JOIN accounts w ON w.id = a.parent_account_id AND w.user_id = $1
+        LEFT JOIN envelopes e ON e.id = p.envelope_id AND e.user_id = $1 AND NOT e.is_system
+        WHERE p.user_id = $1 AND p.journal_id = v.id
+          AND strpos(lower(concat_ws(' ', w.name, a.institution_name, a.name, e.name)), lower($9::text)) > 0)
+      OR EXISTS (
+        SELECT 1 FROM journal_entries t JOIN categories c ON c.id = t.category_id
+        WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = $1
+          AND c.code = ANY($10::text[])))
+    AND ($11::timestamptz IS NULL
+      OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < ($11::timestamptz,
+        $12::timestamptz, $13::boolean, $14::uuid))
   ORDER BY v.occurred_at DESC, v.created_at DESC, v.type <> 'REVERSAL' DESC, v.id DESC
-  LIMIT $14
+  LIMIT $15
 ), oldest AS (
   SELECT occurred_at, created_at, type <> 'REVERSAL' AS not_reversal, id FROM page
   ORDER BY occurred_at, created_at, type <> 'REVERSAL', id LIMIT 1
@@ -402,6 +414,7 @@ type ListJournalsParams struct {
 	FromDate          pgtype.Date
 	ToDate            pgtype.Date
 	Search            *string
+	SearchCodes       []string
 	BeforeAt          *time.Time
 	BeforeCreatedAt   *time.Time
 	BeforeNotReversal *bool
@@ -438,6 +451,7 @@ func (q *Queries) ListJournals(ctx context.Context, arg ListJournalsParams) ([]L
 		arg.FromDate,
 		arg.ToDate,
 		arg.Search,
+		arg.SearchCodes,
 		arg.BeforeAt,
 		arg.BeforeCreatedAt,
 		arg.BeforeNotReversal,

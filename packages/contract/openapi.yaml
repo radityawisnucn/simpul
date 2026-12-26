@@ -1170,10 +1170,17 @@ paths:
         - name: q
           in: query
           required: false
-          description: Text contained in the note, ignoring case.
+          description: Text contained in the note or in the place of a posting (institution, Wallet, Pocket and Budget, one space between them), ignoring case (ADR-0048).
           schema:
             type: string
             maxLength: 140
+        - name: qCategories
+          in: query
+          required: false
+          description: With `q`, a journal under one of these categories matches too, a reversal under the category its original has now. Category codes with commas between them, the ones whose name in the user's language contains `q`; ignored without `q`.
+          schema:
+            type: string
+            maxLength: 1000
         - name: limit
           in: query
           required: false
