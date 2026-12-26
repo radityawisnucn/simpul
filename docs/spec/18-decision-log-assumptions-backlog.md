@@ -108,6 +108,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-127 | Owner, 2026-12-26: a bill shows its own icon, Netflix as Netflix and Spotify as Spotify. Implementer: guessed from whole words of the name; 22 marks from Simple Icons 16.41.0 (CC0) as path data in the app, an icon for ordinary bills, the letter last; no mark for a bank or e-wallet. | owner, implementer | ADR-0052 |
 | D-128 | Owner, 2026-12-26: adding and changing a bill opens at full height at once, with the Budget above the due date. Implementer: close and Save stay put, only the fields scroll; an income keeps the place of the Budget and says there where the money goes. | owner, implementer | ADR-0053 |
 | D-129 | Owner, 2026-12-26: a title stands beside the back button with the actions on the same row, no empty space above; the boxes of "Pick your own" rounded and in the accent; the eye on Wallet at the far right so it never moves. Implementer: one header at 20 everywhere, sheets with a cross keep a small centred title, setup asks on that row too, and the eye of Home gets the same place. | owner, implementer | ADR-0054 |
+| D-130 | Owner, 2026-12-26: the streak shows fire instead of ticks, small and blue at first, then light purple, then dark purple. Implementer: levels from day 1, 7, 30 and 100, each day of the week with the flame it had, a bar to the next one, and the same flame on Home; the one exception to "one purple". | owner, implementer | ADR-0055 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

@@ -174,7 +174,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
 | SCR-M37 | Targets (tab) | colour bands, one open at a time, slide to save |
-| SCR-M38 | Streak | knot animation, count, week, month calendar |
+| SCR-M38 | Streak | knot animation, count, the week in flames and the way to the next one, month calendar |
 | SCR-M39 | Overview | tiles, each opening its page |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
 

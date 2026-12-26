@@ -224,7 +224,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-RPT-03 | ~~Spending by envelope and by category reports~~ Cut from v1.0 (D-66); the category half is back as FR-RPT-05. | - | - |
 | FR-RPT-04 | ~~Calendar report~~ Cut from v1.0 (D-66). | - | - |
 | FR-RPT-05 | GET /reports/categories: spending per category (BR-49), shown as a donut on Activity. | S | B A P |
-| FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). | S | B A P |
+| FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). A recorded day of the week is a flame whose size and colour follow the run: from day 1, 7, 30 and 100, with the way to the next one (ADR-0055). | S | B A P |
 | FR-RPT-07 | Overview page: one screen of tiles from the existing reports, each opening its page (ADR-0032). | S | A P |
 | FR-RPT-08 | Home's spending and income follow a span of days picked from shortcuts or a calendar, at most a year, and the currency picked on the toggle (ADR-0039). | S | A P |
 | FR-RPT-09 | Categories and cashflow for one account with its Pockets; Activity draws the chart of the account picked (ADR-0042). | S | B A P |
@@ -654,7 +654,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
 | SCR-M37 | Targets (tab) | colour bands, one open at a time, slide to save |
-| SCR-M38 | Streak | knot animation, count, week, month calendar |
+| SCR-M38 | Streak | knot animation, count, the week in flames and the way to the next one, month calendar |
 | SCR-M39 | Overview | tiles, each opening its page |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
 
@@ -2988,6 +2988,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-127 | Owner, 2026-12-26: a bill shows its own icon, Netflix as Netflix and Spotify as Spotify. Implementer: guessed from whole words of the name; 22 marks from Simple Icons 16.41.0 (CC0) as path data in the app, an icon for ordinary bills, the letter last; no mark for a bank or e-wallet. | owner, implementer | ADR-0052 |
 | D-128 | Owner, 2026-12-26: adding and changing a bill opens at full height at once, with the Budget above the due date. Implementer: close and Save stay put, only the fields scroll; an income keeps the place of the Budget and says there where the money goes. | owner, implementer | ADR-0053 |
 | D-129 | Owner, 2026-12-26: a title stands beside the back button with the actions on the same row, no empty space above; the boxes of "Pick your own" rounded and in the accent; the eye on Wallet at the far right so it never moves. Implementer: one header at 20 everywhere, sheets with a cross keep a small centred title, setup asks on that row too, and the eye of Home gets the same place. | owner, implementer | ADR-0054 |
+| D-130 | Owner, 2026-12-26: the streak shows fire instead of ticks, small and blue at first, then light purple, then dark purple. Implementer: levels from day 1, 7, 30 and 100, each day of the week with the flame it had, a bar to the next one, and the same flame on Home; the one exception to "one purple". | owner, implementer | ADR-0055 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
