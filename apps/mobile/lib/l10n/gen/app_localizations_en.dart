@@ -2543,6 +2543,38 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String billsPaidName(String name) {
+    return '$name (paid)';
+  }
+
+  @override
+  String billsPaidOn(String date) {
+    return 'Paid $date';
+  }
+
+  @override
+  String billsDayNone(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'No bills on these days.',
+      one: 'No bills on this day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billsDaySpan(int from, int to, String month) {
+    return '$month $from - $to';
+  }
+
+  @override
+  String get billsDayClear => 'Show all';
+
+  @override
+  String get billsDayHint => 'Tap another day to pick a span';
+
+  @override
   String get spacesTitle => 'Switch Space';
 
   @override

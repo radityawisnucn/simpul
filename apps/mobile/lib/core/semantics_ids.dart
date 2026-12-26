@@ -480,8 +480,8 @@ abstract final class SemanticsIds {
   // Items end in .<yyyy-mm-dd>.
   static const billsDayItem = 'bills.day.item';
   static const billsDayText = 'bills.day.text';
-  // Ends in .<bill id>.
-  static const billsDayBillItem = 'bills.dayBill.item';
+  static const billsDayClearButton = 'bills.dayClear.button';
+  static const billsDayEmptyText = 'bills.dayEmpty.text';
   // Ends in .month or .year.
   static const billsPeriodItem = 'bills.period.item';
   // Ends in .<yyyy-mm>.

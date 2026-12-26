@@ -4382,6 +4382,42 @@ abstract class AppLocalizations {
   /// **'{date}, {count} bills'**
   String billsDayCount(String date, int count);
 
+  /// No description provided for @billsPaidName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (paid)'**
+  String billsPaidName(String name);
+
+  /// No description provided for @billsPaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {date}'**
+  String billsPaidOn(String date);
+
+  /// No description provided for @billsDayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{No bills on this day.} other{No bills on these days.}}'**
+  String billsDayNone(int days);
+
+  /// No description provided for @billsDaySpan.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} {from} - {to}'**
+  String billsDaySpan(int from, int to, String month);
+
+  /// No description provided for @billsDayClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get billsDayClear;
+
+  /// No description provided for @billsDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap another day to pick a span'**
+  String get billsDayHint;
+
   /// No description provided for @spacesTitle.
   ///
   /// In en, this message translates to:

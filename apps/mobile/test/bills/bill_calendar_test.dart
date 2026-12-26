@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show IconButton;
+import 'package:flutter/material.dart' show IconButton, Icons, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
@@ -73,16 +73,156 @@ void main() {
   String day(String date) => '${SemanticsIds.billsDayItem}.$date';
   String row(String id) => '${SemanticsIds.billsItem}.$id';
 
-  testWidgets('a day with one bill opens it, a day without does nothing', (
+  final december = [
+    _bill('Kos', DateTime(2026, 12, 1)),
+    _bill('Internet', DateTime(2026, 12, 5)),
+    _bill('Listrik', DateTime(2026, 12, 9)),
+  ];
+
+  /// What the list shows, by the id of the bill.
+  List<String> listed() => [
+    for (final b in december)
+      if (byId(row(b.id)).evaluate().isNotEmpty) b.id,
+  ];
+
+  Future<void> drag(WidgetTester tester, String from, String to) async {
+    await tester.timedDragFrom(
+      tester.getCenter(byId(day(from))),
+      tester.getCenter(byId(day(to))) - tester.getCenter(byId(day(from))),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a tap on a day filters the list and opens nothing', (
     tester,
   ) async {
-    await open(tester, [_bill('Listrik', DateTime(2026, 12, 9))]);
-
-    await tapId(tester, day('2026-12-10'));
+    await open(tester, december);
+    await tapId(tester, day('2026-12-01'));
+    expect(listed(), ['Kos']);
     expect(byId(SemanticsIds.billsPayAction), findsNothing);
-    await tapId(tester, day('2026-12-09'));
+    expect(isSelected(tester, day('2026-12-01')), isTrue);
+    expect(isSelected(tester, day('2026-12-05')), isFalse);
+
+    await tapId(tester, day('2026-12-05'));
+    expect(listed(), ['Internet']);
+    await tapId(tester, row('Internet'));
     expect(byId(SemanticsIds.billsPayAction), findsOneWidget);
-    expect(find.text('Tiap tanggal 9'), findsWidgets);
+  });
+
+  testWidgets('the same day again, or the cross, shows all', (tester) async {
+    await open(tester, december);
+    await tapId(tester, day('2026-12-01'));
+    await tapId(tester, day('2026-12-01'));
+    expect(listed(), ['Kos', 'Internet', 'Listrik']);
+
+    await tapId(tester, day('2026-12-01'));
+    await tapId(tester, SemanticsIds.billsDayClearButton);
+    expect(listed(), ['Kos', 'Internet', 'Listrik']);
+    expect(byId(SemanticsIds.billsDayClearButton), findsNothing);
+  });
+
+  testWidgets('a day without a bill says so', (tester) async {
+    await open(tester, december);
+    await tapId(tester, day('2026-12-10'));
+    expect(listed(), isEmpty);
+    expect(byId(SemanticsIds.billsDayEmptyText), findsOneWidget);
+  });
+
+  testWidgets('a drag over days picks all of them, in either direction', (
+    tester,
+  ) async {
+    await open(tester, december);
+    await drag(tester, '2026-12-01', '2026-12-05');
+    expect(listed(), ['Kos', 'Internet']);
+    expect(isSelected(tester, day('2026-12-03')), isTrue);
+    expect(textIn(SemanticsIds.billsDayText, 'Rp 200.000'), findsOneWidget);
+
+    await drag(tester, '2026-12-11', '2026-12-08');
+    expect(listed(), ['Listrik']);
+  });
+
+  testWidgets('holding a day and sliding down picks across weeks', (
+    tester,
+  ) async {
+    await open(tester, december);
+    final hand = await tester.startGesture(
+      tester.getCenter(byId(day('2026-12-05'))),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await hand.moveTo(tester.getCenter(byId(day('2026-12-09'))));
+    await hand.up();
+    await tester.pumpAndSettle();
+    expect(listed(), ['Internet', 'Listrik']);
+  });
+
+  testWidgets('a drag down scrolls the page and picks nothing', (tester) async {
+    await open(tester, december);
+    final before = tester.getTopLeft(byId(day('2026-12-09'))).dy;
+    await tester.timedDrag(
+      byId(day('2026-12-09')),
+      const Offset(0, -120),
+      const Duration(milliseconds: 100),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(byId(day('2026-12-09'))).dy, lessThan(before));
+    expect(byId(SemanticsIds.billsDayClearButton), findsNothing);
+  });
+
+  testWidgets('a screen reader ends the span with a second day', (
+    tester,
+  ) async {
+    await open(tester, december);
+    Future<void> act(String date) async {
+      tester.semantics.tap(
+        find.semantics.byPredicate((n) => n.identifier == day(date)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await act('2026-12-01');
+    expect(listed(), ['Kos']);
+    await act('2026-12-05');
+    expect(listed(), ['Kos', 'Internet']);
+    await act('2026-12-09');
+    expect(listed(), ['Listrik']);
+    await act('2026-12-09');
+    expect(listed(), ['Kos', 'Internet', 'Listrik']);
+  });
+
+  testWidgets('another month drops the choice', (tester) async {
+    await open(tester, december);
+    await tapId(tester, day('2026-12-05'));
+    await tapId(tester, SemanticsIds.billsMonthNextButton);
+    expect(byId(SemanticsIds.billsDayClearButton), findsNothing);
+    expect(listed(), ['Kos', 'Internet', 'Listrik']);
+  });
+
+  testWidgets('filtering does not shorten the page', (tester) async {
+    await open(tester, december);
+    await tester.drag(byId(row('Listrik')), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final before = tester.getTopLeft(byId(day('2026-12-30'))).dy;
+    await tester.tap(byId(day('2026-12-30')));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(byId(day('2026-12-30'))).dy, before);
+  });
+
+  testWidgets('the picked days and their sum fit in large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await open(tester, december);
+    await tester.ensureVisible(byId(day('2026-12-01')));
+    await tester.pumpAndSettle();
+    await drag(tester, '2026-12-01', '2026-12-05');
+    expect(find.text('1 - 5 Desember'), findsOneWidget);
+    expect(byId(SemanticsIds.billsDayText), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('bills on one day pile up and a tap lists them', (tester) async {
@@ -95,9 +235,25 @@ void main() {
 
     await tapId(tester, day('2026-12-09'));
     expect(textIn(SemanticsIds.billsDayText, 'Rp 300.000'), findsOneWidget);
-    await tapId(tester, '${SemanticsIds.billsDayBillItem}.Internet');
-    expect(byId(SemanticsIds.billsDayText), findsNothing);
-    expect(byId(SemanticsIds.billsPayAction), findsOneWidget);
+    for (final id in ['Listrik', 'Internet', 'Musik']) {
+      expect(byId(row(id)), findsOneWidget);
+    }
+  });
+
+  testWidgets('a weekly bill in a span is one row that counts its times', (
+    tester,
+  ) async {
+    await open(tester, [
+      _bill('Sampah', DateTime(2026, 12, 14), cycle: BillCycle.weekly),
+    ]);
+    final hand = await tester.startGesture(
+      tester.getCenter(byId(day('2026-12-14'))),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await hand.moveTo(tester.getCenter(byId(day('2026-12-21'))));
+    await hand.up();
+    await tester.pumpAndSettle();
+    expect(find.text('2 × Rp 100.000'), findsOneWidget);
   });
 
   testWidgets('the month ahead has its own figure; the past is not offered', (
@@ -164,7 +320,14 @@ void main() {
     await tapId(tester, SemanticsIds.billsPaySaveButton);
 
     expect(byId('${SemanticsIds.billsPaidItem}.Listrik'), findsOneWidget);
+    // In words, never as a tick that somebody might have set.
+    expect(find.text('Dibayar 8 Des'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNothing);
     await tapId(tester, day('2026-12-08'));
-    expect(byId(SemanticsIds.billsEditAction), findsOneWidget);
+    expect(byId('${SemanticsIds.billsPaidItem}.Listrik'), findsOneWidget);
+    expect(
+      tester.getSemantics(byId(day('2026-12-08'))).label,
+      '8 Desember, 1 tagihan: Listrik (dibayar)',
+    );
   });
 }

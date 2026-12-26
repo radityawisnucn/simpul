@@ -2476,6 +2476,32 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String billsPaidName(String name) {
+    return '$name (dibayar)';
+  }
+
+  @override
+  String billsPaidOn(String date) {
+    return 'Dibayar $date';
+  }
+
+  @override
+  String billsDayNone(int days) {
+    return 'Tidak ada tagihan di tanggal ini.';
+  }
+
+  @override
+  String billsDaySpan(int from, int to, String month) {
+    return '$from - $to $month';
+  }
+
+  @override
+  String get billsDayClear => 'Tampilkan semua';
+
+  @override
+  String get billsDayHint => 'Ketuk tanggal lain untuk memilih rentang';
+
+  @override
   String get spacesTitle => 'Pindah Space';
 
   @override

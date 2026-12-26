@@ -14,7 +14,6 @@ class BillMark extends StatelessWidget {
     required this.color,
     this.size = 40,
     this.faded = false,
-    this.done = false,
   });
 
   final String name;
@@ -23,9 +22,6 @@ class BillMark extends StatelessWidget {
 
   /// Paid or paused: the colour steps back, the letter stays readable.
   final bool faded;
-
-  /// Paid: a tick in place of the letter.
-  final bool done;
 
   @override
   Widget build(BuildContext context) {
@@ -40,17 +36,15 @@ class BillMark extends StatelessWidget {
           color: color.withValues(alpha: faded ? 0.36 : 1),
           borderRadius: BorderRadius.circular(size * 0.3),
         ),
-        child: done
-            ? Icon(Icons.check, size: size * 0.5, color: ink)
-            : Text(
-                name.characters.first.toUpperCase(),
-                textScaler: TextScaler.noScaling,
-                style: theme.textTheme.titleMedium!.copyWith(
-                  color: ink,
-                  fontSize: size * 0.42,
-                  height: 1,
-                ),
-              ),
+        child: Text(
+          name.characters.first.toUpperCase(),
+          textScaler: TextScaler.noScaling,
+          style: theme.textTheme.titleMedium!.copyWith(
+            color: ink,
+            fontSize: size * 0.42,
+            height: 1,
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,6 @@
 # TKT-52 feedback round: implementation plan
 
-**Goal:** the owner's feedback of 2026-12-26 on Bills, page headers, the streak, changing amounts and loading, as a stack of small pull requests on `tkt-52-worthful-ui`.
+**Goal:** the owner's feedback of 2026-12-26 on Bills, page headers, the streak, changing amounts and loading, as a stack of small pull requests on the branch of PR #74.
 
 **Constraints:** app only (no contract change, no migration, no new dependency); every new control has a `SemanticsIds` identifier; strings in `app_id.arb` and `app_en.arb`; no edit of `tokens.dart`; failing test first; `make lint` and the full `flutter test` pass on every branch.
 
