@@ -68,8 +68,8 @@ void main() {
 
     expect(find.text('Gaji'), findsOneWidget);
     expect(find.text('Kopi'), findsNothing);
-    // The chart is of everything, so it leaves with a filter on.
-    expect(find.byType(SpendingChart), findsNothing);
+    // The chart is of the month, whatever rows are listed.
+    expect(find.byType(SpendingChart), findsOneWidget);
 
     await tapId(tester, SemanticsIds.activityKindChip);
     expect(find.text('Kopi'), findsOneWidget);

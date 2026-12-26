@@ -201,11 +201,21 @@ class FakeMoneyRepository implements MoneyRepository {
   final flowAsked = <(DateTime, DateTime)>[];
 
   @override
-  Future<MonthReport> flow(DateTime from, DateTime to) async {
+  Future<MonthReport> flow(
+    DateTime from,
+    DateTime to, {
+    String? accountId,
+  }) async {
+    if (accountId != null) accountFlowAsked.add(accountId);
     flowAsked.add((from, to));
     if (flowError case final e?) throw e;
     return span;
   }
+
+  final accountFlowAsked = <String>[];
+
+  /// What [categoryReport] answers for one account, by its id.
+  Map<String, CategoryReport> accountSpending = {};
 
   /// What [categoryReport] answers. It throws [categoryError] when set.
   CategoryReport categorySpending = const CategoryReport(
@@ -215,9 +225,13 @@ class FakeMoneyRepository implements MoneyRepository {
   Object? categoryError;
 
   @override
-  Future<CategoryReport> categoryReport(int year, int month) async {
+  Future<CategoryReport> categoryReport(
+    int year,
+    int month, {
+    String? accountId,
+  }) async {
     if (categoryError case final e?) throw e;
-    return categorySpending;
+    return accountSpending[accountId] ?? categorySpending;
   }
 
   /// What [dailySpending] answers. It throws [dailyError] when set.
@@ -282,12 +296,23 @@ class FakeMoneyRepository implements MoneyRepository {
   Completer<void>? historyGate;
   final historyAsked = <(String?, String?)>[];
 
+  /// The journals of the days picked on Home, and which days were asked.
+  List<JournalListItem> spanJournals = [];
+  final spanAsked = <(DateTime, DateTime)>[];
+
   @override
   Future<HistoryPage> accountHistory(
     String? accountId, {
     String? cursor,
+    DateTime? from,
+    DateTime? to,
+    int? limit,
   }) async {
     historyAsked.add((accountId, cursor));
+    if (from != null && to != null) {
+      spanAsked.add((from, to));
+      return (items: spanJournals, nextCursor: null);
+    }
     await historyGate?.future;
     if (historyError case final e?) throw e;
     return history[cursor ?? ''] ??

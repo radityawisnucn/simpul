@@ -56,7 +56,7 @@ class ActiveCard extends StatelessWidget {
             identifier: '${SemanticsIds.homeCardOptionItem}.$id',
             inMutuallyExclusiveGroup: true,
             checked: id == current,
-            child: _CardRow(
+            child: WalletRow(
               view: view,
               wallet: wallet,
               converted: converted,
@@ -104,7 +104,7 @@ class ActiveCard extends StatelessWidget {
             ],
             child: Padding(
               padding: const EdgeInsets.all(10),
-              child: _CardRow(
+              child: WalletRow(
                 view: view,
                 wallet: walletOf(view, selected),
                 converted: converted,
@@ -119,8 +119,9 @@ class ActiveCard extends StatelessWidget {
 }
 
 /// Swatch, names and balance of a Wallet, or of all of them.
-class _CardRow extends StatelessWidget {
-  const _CardRow({
+class WalletRow extends StatelessWidget {
+  const WalletRow({
+    super.key,
     required this.view,
     required this.wallet,
     this.converted,

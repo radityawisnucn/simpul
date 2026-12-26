@@ -76,6 +76,12 @@ String _text(WidgetTester tester, String id) => tester
     )
     .data!;
 
+/// In the form, which is the sheet on top.
+Finder _inForm(String text) => find.descendant(
+  of: find.byType(BottomSheet).last,
+  matching: find.text(text),
+);
+
 Future<void> _save(WidgetTester tester) =>
     tapId(tester, SemanticsIds.journalEditSaveButton);
 
@@ -140,8 +146,8 @@ void main() {
     final money = await _open(tester, _expense);
 
     expect(_text(tester, SemanticsIds.journalEditAmountText), 'Rp 25.000');
-    expect(find.text('Jago · Utama'), findsOneWidget);
-    expect(find.text('Makan'), findsOneWidget);
+    expect(_inForm('Jago · Utama'), findsOneWidget);
+    expect(_inForm('Makan'), findsOneWidget);
     await _save(tester);
 
     final call = money.calls.single;
@@ -225,8 +231,8 @@ void main() {
   ) async {
     final money = await _open(tester, _budgets);
 
-    expect(find.text('Makan'), findsOneWidget);
-    expect(find.text('Dana Bebas'), findsOneWidget);
+    expect(_inForm('Makan'), findsOneWidget);
+    expect(_inForm('Dana Bebas'), findsOneWidget);
     await tapId(tester, SemanticsIds.journalEditFromBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.free');
     await tapId(tester, SemanticsIds.journalEditToBudgetButton);

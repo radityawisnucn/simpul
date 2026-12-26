@@ -136,10 +136,15 @@ abstract interface class MoneyRepository {
   Future<MonthReport> monthReport(int year, int month);
 
   /// Inflow and outflow from [from] to [to], both days included.
-  Future<MonthReport> flow(DateTime from, DateTime to);
+  Future<MonthReport> flow(DateTime from, DateTime to, {String? accountId});
 
-  /// Spending of a calendar month by category (BR-49).
-  Future<CategoryReport> categoryReport(int year, int month);
+  /// Spending of a calendar month by category (BR-49), of [accountId] and its
+  /// Pockets when given.
+  Future<CategoryReport> categoryReport(
+    int year,
+    int month, {
+    String? accountId,
+  });
 
   /// The recorded days of a calendar month and of the weeks at its edges, with
   /// the counts over the whole history (BR-50).
@@ -156,7 +161,13 @@ abstract interface class MoneyRepository {
 
   /// The history of a Wallet (with its Pockets) or Pocket, from [cursor];
   /// a null [accountId] is every Wallet, without balances.
-  Future<HistoryPage> accountHistory(String? accountId, {String? cursor});
+  Future<HistoryPage> accountHistory(
+    String? accountId, {
+    String? cursor,
+    DateTime? from,
+    DateTime? to,
+    int? limit,
+  });
 
   /// Moves Free Funds of [accountId] into the Budgets of [lines] (BR-04).
   Future<JournalOutcome> allocate({
@@ -477,8 +488,13 @@ class ApiMoneyRepository implements MoneyRepository {
       flow(DateTime(year, month), DateTime(year, month + 1, 0));
 
   @override
-  Future<MonthReport> flow(DateTime from, DateTime to) async {
+  Future<MonthReport> flow(
+    DateTime from,
+    DateTime to, {
+    String? accountId,
+  }) async {
     final r = (await _api.getReportsApi().getReportCashflow(
+      accountId: accountId,
       from: from.toDate(),
       to: to.toDate(),
       granularity: 'month',
@@ -494,8 +510,13 @@ class ApiMoneyRepository implements MoneyRepository {
   }
 
   @override
-  Future<CategoryReport> categoryReport(int year, int month) async {
+  Future<CategoryReport> categoryReport(
+    int year,
+    int month, {
+    String? accountId,
+  }) async {
     final r = (await _api.getReportsApi().getReportCategories(
+      accountId: accountId,
       from: Date(year, month, 1),
       to: Date(year, month, DateTime(year, month + 1, 0).day),
     )).data!;
@@ -596,10 +617,16 @@ class ApiMoneyRepository implements MoneyRepository {
   Future<HistoryPage> accountHistory(
     String? accountId, {
     String? cursor,
+    DateTime? from,
+    DateTime? to,
+    int? limit,
   }) async {
     final page = (await _api.getJournalsApi().listJournals(
       accountId: accountId,
       cursor: cursor,
+      from: from?.toDate(),
+      to: to?.toDate(),
+      limit: limit,
     )).data!;
     return (items: page.items.toList(), nextCursor: page.nextCursor);
   }

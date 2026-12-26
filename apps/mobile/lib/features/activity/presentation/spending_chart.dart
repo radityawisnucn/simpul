@@ -12,19 +12,45 @@ import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/categories.dart';
 import '../../report/domain/category_report.dart';
+import '../../report/domain/month_report.dart';
 import '../../report/presentation/foreign_note.dart';
 import '../../report/presentation/report_screen.dart' show monthReportProvider;
 import '../../report/presentation/trend_card.dart' show Month;
 import '../../setup/domain/money.dart';
 import '../../wealth/domain/asset.dart' show formatPercent;
 
+/// A month of one account with its Pockets; null is every account.
+typedef MonthOf = (Month, String?);
+
+/// Watches what makes a report old: a journal just recorded.
+void _withMoney(Ref ref) {
+  final user = ref.watch(serverUserProvider);
+  if (user != null) {
+    ref.watch(serverMoneyProvider(user).select((m) => m.value));
+  }
+}
+
 final categoryReportProvider = FutureProvider.autoDispose
-    .family<CategoryReport, Month>((ref, m) {
-      final user = ref.watch(serverUserProvider);
-      if (user != null) {
-        ref.watch(serverMoneyProvider(user).select((m) => m.value));
-      }
-      return ref.watch(moneyRepositoryProvider).categoryReport(m.$1, m.$2);
+    .family<CategoryReport, MonthOf>((ref, of) {
+      _withMoney(ref);
+      final ((year, month), account) = of;
+      return ref
+          .watch(moneyRepositoryProvider)
+          .categoryReport(year, month, accountId: account);
+    }, retry: (_, _) => null);
+
+/// In and out of one account in a month.
+final accountFlowProvider = FutureProvider.autoDispose
+    .family<MonthReport, MonthOf>((ref, of) {
+      _withMoney(ref);
+      final ((year, month), account) = of;
+      return ref
+          .watch(moneyRepositoryProvider)
+          .flow(
+            DateTime(year, month),
+            DateTime(year, month + 1, 0),
+            accountId: account,
+          );
     }, retry: (_, _) => null);
 
 /// Four hues checked for colour blindness and contrast on the card surface;
@@ -44,9 +70,12 @@ const _dark = [
 
 List<Color> chartHues(Brightness b) => b == Brightness.dark ? _dark : _light;
 
-/// This month: where the money went, and what came in and out.
+/// This month: where the money went, and what came in and out, of one account
+/// or of all of them.
 class SpendingChart extends ConsumerWidget {
-  const SpendingChart({super.key});
+  const SpendingChart({super.key, this.account});
+
+  final String? account;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -86,8 +115,10 @@ class SpendingChart extends ConsumerWidget {
       );
     }
 
-    final report = ref.watch(categoryReportProvider(month));
-    final flow = ref.watch(monthReportProvider(month)).value;
+    final report = ref.watch(categoryReportProvider((month, account)));
+    final flow = account == null
+        ? ref.watch(monthReportProvider(month)).value
+        : ref.watch(accountFlowProvider((month, account))).value;
     final r = report.value;
     if (r == null) {
       return SimpulCard(
@@ -103,8 +134,9 @@ class SpendingChart extends ConsumerWidget {
                       Semantics(
                         identifier: SemanticsIds.activityChartRetryButton,
                         child: TextButton(
-                          onPressed: () =>
-                              ref.invalidate(categoryReportProvider(month)),
+                          onPressed: () => ref.invalidate(
+                            categoryReportProvider((month, account)),
+                          ),
                           child: Text(l10n.moneyRetry),
                         ),
                       ),

@@ -75,10 +75,15 @@ void main() {
   testWidgets('a row opens the journal with what it holds', (tester) async {
     await _open(tester);
 
-    expect(find.text('Kopi'), findsWidgets);
-    expect(find.text('Jago · Utama'), findsOneWidget);
-    expect(find.text('Makan'), findsOneWidget);
-    expect(find.text('-Rp 25.000'), findsOneWidget);
+    // In a sheet over the list it was opened from.
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text(text),
+    );
+    expect(inSheet('Kopi'), findsOneWidget);
+    expect(inSheet('Jago · Utama'), findsOneWidget);
+    expect(inSheet('Makan'), findsOneWidget);
+    expect(inSheet('-Rp 25.000'), findsOneWidget);
   });
 
   testWidgets('voiding asks first, then voids once and goes back', (

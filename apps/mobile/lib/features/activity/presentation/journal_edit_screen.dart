@@ -79,6 +79,7 @@ class JournalEditScreen extends ConsumerWidget {
       compact: true,
       title: l10n.journalEdit,
       backId: SemanticsIds.journalEditBackButton,
+      backIcon: Icons.close,
       onBack: () => context.pop(),
       children: [
         if (detail.isLoading)
@@ -322,6 +323,7 @@ class _JournalEditFormState extends ConsumerState<_JournalEditForm>
       compact: true,
       title: l10n.journalEdit,
       backId: SemanticsIds.journalEditBackButton,
+      backIcon: Icons.close,
       onBack: () => context.pop(),
       actions: [
         Semantics(

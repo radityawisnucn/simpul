@@ -59,7 +59,7 @@ Future<void> _openAll(WidgetTester tester) =>
 
 Future<void> _openJago(WidgetTester tester) async {
   await tapId(tester, SemanticsIds.navActivityTab);
-  await tapId(tester, SemanticsIds.activityFilterButton);
+  await tapId(tester, SemanticsIds.activityAccountButton);
   await tapId(tester, '${SemanticsIds.activityAccountItem}.a1');
 }
 
@@ -161,7 +161,7 @@ void main() {
       '': _page([('Kopi', 25000, 475000)]),
     };
     await _openJago(tester);
-    await tapId(tester, SemanticsIds.activityFilterButton);
+    await tapId(tester, SemanticsIds.activityAccountButton);
     await tapId(tester, '${SemanticsIds.activityAccountItem}.all');
 
     expect(find.text('Saldo Rp 475.000'), findsNothing);

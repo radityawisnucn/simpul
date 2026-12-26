@@ -44,17 +44,16 @@ void main() {
     );
   });
 
-  testWidgets('Home keeps the last three and leads to the rest', (
-    tester,
-  ) async {
+  testWidgets('Home leads to the whole history', (tester) async {
     await _app(tester);
     await tapId(tester, SemanticsIds.navAddButton);
     await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '10 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
-    expect(find.text('Makan siang'), findsNothing);
     await tapId(tester, SemanticsIds.homeAllTransactionsButton);
+    // Days are named only there.
+    expect(find.text('Kemarin'), findsOneWidget);
     expect(find.text('Makan siang'), findsOneWidget);
   });
 
