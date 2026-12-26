@@ -364,9 +364,10 @@ class _Actions extends ConsumerWidget {
                     label: l10n.welcomeGoToSlide(i + 1),
                     child: InkResponse(
                       onTap: () => onDot(i),
-                      radius: 22,
+                      radius: 16,
                       child: SizedBox(
-                        width: 44,
+                        // As close as under the goals, wide enough to hit.
+                        width: i == index ? 36 : 24,
                         height: 48,
                         child: Center(
                           child: AnimatedContainer(

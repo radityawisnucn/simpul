@@ -22,6 +22,7 @@ import '../../cards/presentation/cards_controller.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
+import '../../wallet/presentation/wallet_screen.dart' show memberViewProvider;
 import '../../wealth/domain/asset.dart';
 import '../../wealth/presentation/wealth_controller.dart';
 import 'home_blocks.dart';
@@ -84,38 +85,48 @@ List<BudgetView> budgetsOn(MoneyView view, WalletView? card) {
 /// What a tile on Home can show (ADR-0042).
 enum HomeTile { budgets, bills, goals, investments, cards }
 
-/// The tiles picked, in the order of [HomeTile], kept on the device.
-class HomeTilePick extends Notifier<Set<HomeTile>> {
+/// The tiles picked, in the user's order, kept on the device.
+class HomeTilePick extends Notifier<List<HomeTile>> {
   static const most = 4;
   static const _key = 'home_tiles';
   var _touched = false;
 
   @override
-  Set<HomeTile> build() {
+  List<HomeTile> build() {
     _load();
-    return const {HomeTile.budgets, HomeTile.bills};
+    return const [HomeTile.budgets, HomeTile.bills];
   }
 
   Future<void> _load() async {
     try {
       final saved = await ref.read(localeStorageProvider).read(key: _key);
       if (saved == null || _touched || !ref.mounted) return;
-      final names = saved.split(',');
-      state = {
-        for (final t in HomeTile.values)
-          if (names.contains(t.name)) t,
-      };
+      final byName = HomeTile.values.asNameMap();
+      state = {for (final name in saved.split(',')) ?byName[name]}.toList();
     } on Object {
       // Unreadable storage: the first two.
     }
   }
 
-  Future<void> toggle(HomeTile tile) async {
+  Future<void> toggle(HomeTile tile) => _keep(
+    state.contains(tile)
+        ? [
+            for (final t in state)
+              if (t != tile) t,
+          ]
+        : [...state, tile],
+  );
+
+  /// Puts the tile at [from] at place [to] of the row without it.
+  Future<void> move(int from, int to) {
+    final next = [...state];
+    next.insert(to, next.removeAt(from));
+    return _keep(next);
+  }
+
+  Future<void> _keep(List<HomeTile> tiles) async {
     _touched = true;
-    state = {
-      for (final t in HomeTile.values)
-        if (state.contains(t) != (t == tile)) t,
-    };
+    state = tiles;
     try {
       await ref
           .read(localeStorageProvider)
@@ -126,7 +137,7 @@ class HomeTilePick extends Notifier<Set<HomeTile>> {
   }
 }
 
-final homeTilePickProvider = NotifierProvider<HomeTilePick, Set<HomeTile>>(
+final homeTilePickProvider = NotifierProvider<HomeTilePick, List<HomeTile>>(
   HomeTilePick.new,
 );
 
@@ -229,6 +240,7 @@ class _PickSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final picked = ref.watch(homeTilePickProvider);
+    final pick = ref.read(homeTilePickProvider.notifier);
     return SheetBody(
       header: SheetHeader(
         closeId: SemanticsIds.homeTilesCloseButton,
@@ -243,19 +255,74 @@ class _PickSheet extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        CheckCard(
-          rows: [
-            for (final t in HomeTile.values)
-              (
-                id: '${SemanticsIds.homeTilesItem}.${t.name}',
-                label: _tileName(l10n, t),
-                on: picked.contains(t),
-                onTap: picked.contains(t) || picked.length < HomeTilePick.most
-                    ? () => ref.read(homeTilePickProvider.notifier).toggle(t)
-                    : null,
+        if (picked.isNotEmpty)
+          SimpulCard(
+            // Not ReorderableListView: that one makes a row one thing to a
+            // screen reader, and here it is two, a handle and a box.
+            child: ReorderableList(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: picked.length,
+              // The index counts the row that is still in its old place.
+              onReorder: (from, to) => pick.move(from, to > from ? to - 1 : to),
+              proxyDecorator: (child, _, _) => Material(
+                color: theme.colorScheme.secondaryContainer,
+                child: child,
               ),
-          ],
-        ),
+              itemBuilder: (context, i) => Row(
+                key: ValueKey(picked[i]),
+                children: [
+                  ReorderableDragStartListener(
+                    index: i,
+                    child: Semantics(
+                      container: true,
+                      identifier:
+                          '${SemanticsIds.homeTilesHandle}.${picked[i].name}',
+                      label: l10n.homeTilesMove(_tileName(l10n, picked[i])),
+                      onIncrease: i == 0 ? null : () => pick.move(i, i - 1),
+                      onDecrease: i == picked.length - 1
+                          ? null
+                          : () => pick.move(i, i + 1),
+                      child: const SizedBox.square(
+                        dimension: 48,
+                        child: Icon(Icons.drag_indicator, size: 22),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Semantics(
+                      identifier:
+                          '${SemanticsIds.homeTilesItem}.${picked[i].name}',
+                      child: CheckboxListTile(
+                        contentPadding: const EdgeInsetsDirectional.only(
+                          end: 16,
+                        ),
+                        title: Text(_tileName(l10n, picked[i])),
+                        value: true,
+                        onChanged: (_) => pick.toggle(picked[i]),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 12),
+        if (picked.length < HomeTile.values.length)
+          CheckCard(
+            rows: [
+              for (final t in HomeTile.values)
+                if (!picked.contains(t))
+                  (
+                    id: '${SemanticsIds.homeTilesItem}.${t.name}',
+                    label: _tileName(l10n, t),
+                    on: false,
+                    onTap: picked.length < HomeTilePick.most
+                        ? () => pick.toggle(t)
+                        : null,
+                  ),
+            ],
+          ),
       ],
     );
   }
@@ -614,7 +681,11 @@ class _CardsTile extends ConsumerWidget {
           : cards.isEmpty
           ? l10n.cardsEmptyTitle
           : cards.take(3).map((c) => c.name).join(', '),
-      onTap: () => context.push('/cards'),
+      // Straight to the codes: this is for the till.
+      onTap: () {
+        ref.read(memberViewProvider.notifier).show(true);
+        context.go('/wallet');
+      },
     );
   }
 }
