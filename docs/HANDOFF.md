@@ -18,7 +18,7 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 
 ## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
 
-Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0036, D-96 s.d. D-108. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
+Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0037, D-96 s.d. D-109. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
 
 Review baris demi baris yang menunggu owner:
 
@@ -30,6 +30,7 @@ Review baris demi baris yang menunggu owner:
 - ADR-0034 (flow baru, setelah owner mencoba PWA di iPhone): Mulai langsung ke setup, akun dipilih di langkah terakhir (`/setup/keep`), isian disimpan di memori sampai saat itu. `cardDesign` di `POST /onboarding/complete`. Tanpa akun = demo yang dihapus setelah 24 jam; mengubah demo jadi akun permanen butuh endpoint baru.
 - Web: splash digambar oleh `web/index.html` selama Flutter diunduh; pohon semantics hanya menyala dengan `?semantics` di alamat (untuk Playwright) atau saat pembaca layar memintanya.
 - ADR-0035: kartu tanpa gambar digambar seperti logam; sheet suara menampilkan kata yang terdengar. Di Android dialog sistem menutupi sheet selama mendengarkan.
+- ADR-0037: Welcome berakhir di logo, kartu bank asli di slide kedua, ikon Budget (`envelopes.icon`, daftar di `lib/core/design/budget_icons.dart`).
 - Belum ada: ubah nama atau hapus Space, transfer antar Space, mata uang selain IDR dan USD (butuh sumber kurs dan ADR).
 
 Coba di iPhone (PWA, Wi-Fi yang sama dengan Mac): `flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=/api/v1 -o build/web-hp`, lalu nyalakan `api-hp` (127.0.0.1:8090) dan `web-hp` (5070) dari `.claude/launch.json`. `.claude/phone_server.py` menjawab HTTP dan HTTPS di port yang sama dan meneruskan `/api/` ke API, dan mengompres JS serta WASM; sertifikat HTTPS-nya buatan sendiri, jadi browser memberi peringatan sekali. Hanya untuk development. Jangan pakai port 5060: browser memblokirnya.
