@@ -130,6 +130,7 @@ class ReportsApi {
   /// * [from] 
   /// * [to] 
   /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [type] - Which journals; with INCOME `spentMinor` is what was received.
   /// * [accountId] - Only this account and its Pockets; an account that is not the user's is 404.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -144,6 +145,7 @@ class ReportsApi {
     required Date from,
     required Date to,
     String? xClient,
+    String? type = 'EXPENSE',
     String? accountId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -175,6 +177,7 @@ class ReportsApi {
     final _queryParameters = <String, dynamic>{
       r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+      if (type != null) r'type': encodeQueryParameter(_serializers, type, const FullType(String)),
       if (accountId != null) r'accountId': encodeQueryParameter(_serializers, accountId, const FullType(String)),
     };
 

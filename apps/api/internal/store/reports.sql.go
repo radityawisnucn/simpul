@@ -73,6 +73,65 @@ func (q *Queries) ListDailyFlow(ctx context.Context, arg ListDailyFlowParams) ([
 	return items, nil
 }
 
+const listFlowByCategory = `-- name: ListFlowByCategory :many
+SELECT COALESCE(c.code, '')::text AS category, (CASE WHEN $1::text = 'INCOME' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS amount_minor
+FROM postings p
+JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
+LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
+LEFT JOIN categories c ON c.id = COALESCE(o.category_id, j.category_id)
+WHERE p.user_id = $2 AND p.currency = $3::text
+  AND j.occurred_at >= $5::date::timestamp AT TIME ZONE $4::text
+  AND j.occurred_at < ($6::date + 1)::timestamp AT TIME ZONE $4::text
+  AND COALESCE(o.type, j.type) = $1::text
+  AND ($7::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = $2 AND (a.id = $7::uuid OR a.parent_account_id = $7::uuid)))
+GROUP BY 1
+`
+
+type ListFlowByCategoryParams struct {
+	FlowType  string
+	UserID    uuid.UUID
+	Currency  string
+	Timezone  string
+	FromDate  pgtype.Date
+	ToDate    pgtype.Date
+	AccountID *uuid.UUID
+}
+
+type ListFlowByCategoryRow struct {
+	Category    string
+	AmountMinor int64
+}
+
+// BR-49: EXPENSE or INCOME per category in one currency; a reversal counts under the category its original has now.
+func (q *Queries) ListFlowByCategory(ctx context.Context, arg ListFlowByCategoryParams) ([]ListFlowByCategoryRow, error) {
+	rows, err := q.db.Query(ctx, listFlowByCategory,
+		arg.FlowType,
+		arg.UserID,
+		arg.Currency,
+		arg.Timezone,
+		arg.FromDate,
+		arg.ToDate,
+		arg.AccountID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFlowByCategoryRow
+	for rows.Next() {
+		var i ListFlowByCategoryRow
+		if err := rows.Scan(&i.Category, &i.AmountMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listForeignFlow = `-- name: ListForeignFlow :many
 SELECT (j.occurred_at AT TIME ZONE $1::text)::date AS day, p.currency::text AS currency,
   (j.type IN ('INCOME', 'EXPENSE') AND j.reversed_at IS NULL)::boolean AS live,
@@ -210,63 +269,6 @@ func (q *Queries) ListRecordedDays(ctx context.Context, arg ListRecordedDaysPara
 			return nil, err
 		}
 		items = append(items, day)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listSpentByCategory = `-- name: ListSpentByCategory :many
-SELECT COALESCE(c.code, '')::text AS category, (-sum(p.amount_minor))::bigint AS spent_minor
-FROM postings p
-JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
-LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
-LEFT JOIN categories c ON c.id = COALESCE(o.category_id, j.category_id)
-WHERE p.user_id = $1 AND p.currency = $2::text
-  AND j.occurred_at >= $4::date::timestamp AT TIME ZONE $3::text
-  AND j.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $3::text
-  AND COALESCE(o.type, j.type) = 'EXPENSE'
-  AND ($6::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
-    WHERE a.user_id = $1 AND (a.id = $6::uuid OR a.parent_account_id = $6::uuid)))
-GROUP BY 1
-`
-
-type ListSpentByCategoryParams struct {
-	UserID    uuid.UUID
-	Currency  string
-	Timezone  string
-	FromDate  pgtype.Date
-	ToDate    pgtype.Date
-	AccountID *uuid.UUID
-}
-
-type ListSpentByCategoryRow struct {
-	Category   string
-	SpentMinor int64
-}
-
-// BR-49: EXPENSE per category in one currency; a reversal counts under the category its original has now.
-func (q *Queries) ListSpentByCategory(ctx context.Context, arg ListSpentByCategoryParams) ([]ListSpentByCategoryRow, error) {
-	rows, err := q.db.Query(ctx, listSpentByCategory,
-		arg.UserID,
-		arg.Currency,
-		arg.Timezone,
-		arg.FromDate,
-		arg.ToDate,
-		arg.AccountID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListSpentByCategoryRow
-	for rows.Next() {
-		var i ListSpentByCategoryRow
-		if err := rows.Scan(&i.Category, &i.SpentMinor); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

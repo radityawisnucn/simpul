@@ -356,10 +356,15 @@ type Categories struct {
 }
 
 // Categories is BR-49: spending per category, largest first, from..to as local dates, both included. A category whose
-// net is zero or less (voided in this range, spent before it) is left out. accountID is as for Cashflow.
-func (s *Service) Categories(ctx context.Context, userID uuid.UUID, accountID *uuid.UUID, from, to time.Time) (Categories, error) {
+// net is zero or less (voided in this range, spent before it) is left out. accountID is as for Cashflow. With income
+// SpentMinor is what was received.
+func (s *Service) Categories(ctx context.Context, userID uuid.UUID, accountID *uuid.UUID, income bool, from, to time.Time) (Categories, error) {
 	if fields := checkRange(from, to); fields != nil {
 		return Categories{}, &auth.ValidationError{Fields: fields}
+	}
+	flow := "EXPENSE"
+	if income {
+		flow = "INCOME"
 	}
 	out := Categories{From: from, To: to, Items: []CategorySpend{}}
 	err := s.read(ctx, userID, "", func(q *store.Queries, cal calendar) error {
@@ -367,23 +372,28 @@ func (s *Service) Categories(ctx context.Context, userID uuid.UUID, accountID *u
 			return err
 		}
 		out.Currency = cal.currency
-		rows, err := q.ListSpentByCategory(ctx, store.ListSpentByCategoryParams{
-			UserID: userID, Currency: cal.currency, Timezone: cal.timezone, FromDate: date(from), ToDate: date(to), AccountID: accountID,
+		rows, err := q.ListFlowByCategory(ctx, store.ListFlowByCategoryParams{
+			FlowType: flow,
+			UserID:   userID, Currency: cal.currency, Timezone: cal.timezone, FromDate: date(from), ToDate: date(to), AccountID: accountID,
 		})
 		if err != nil {
 			return fmt.Errorf("report: spent by category: %w", err)
 		}
-		more, ex, err := cal.foreign(ctx, q, userID, budget.Window{Start: from, End: to}, true)
+		more, ex, err := cal.foreign(ctx, q, userID, budget.Window{Start: from, End: to}, !income)
 		if err != nil {
 			return err
 		}
 		out.Excluded = ex
 		spent := map[string]int64{}
 		for _, r := range rows {
-			spent[r.Category] += r.SpentMinor
+			spent[r.Category] += r.AmountMinor
 		}
 		for _, m := range more {
-			spent[m.Category] += m.OutflowMinor
+			if income {
+				spent[m.Category] += m.InflowMinor
+			} else {
+				spent[m.Category] += m.OutflowMinor
+			}
 		}
 		for code, minor := range spent {
 			if minor > 0 {

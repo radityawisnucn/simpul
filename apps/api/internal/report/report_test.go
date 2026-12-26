@@ -647,7 +647,7 @@ func TestCategories(t *testing.T) {
 	b.income(t, b.account, 9_000, "2026-12-02T09:00:00+07:00")
 	b.spend(t, b.account, uuid.Nil, 9_000, "2026-12-02T10:00:00+07:00")
 
-	got, err := w.reports.Categories(ctx, w.uid, nil, day(t, "2026-12-01"), day(t, "2026-12-31"))
+	got, err := w.reports.Categories(ctx, w.uid, nil, false, day(t, "2026-12-01"), day(t, "2026-12-31"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -663,7 +663,7 @@ func TestCategories(t *testing.T) {
 		}
 	}
 	var ve *auth.ValidationError
-	if _, err := w.reports.Categories(ctx, w.uid, nil, day(t, "2026-12-02"), day(t, "2026-12-01")); !errors.As(err, &ve) {
+	if _, err := w.reports.Categories(ctx, w.uid, nil, false, day(t, "2026-12-02"), day(t, "2026-12-01")); !errors.As(err, &ve) {
 		t.Errorf("reversed range: %v", err)
 	}
 }
@@ -773,7 +773,7 @@ func TestOneAccount(t *testing.T) {
 		if err != nil || cf.Series[0].InflowMinor != tc.in || cf.Series[0].OutflowMinor != tc.out {
 			t.Errorf("%s: cashflow %+v, %v", name, cf.Series, err)
 		}
-		c, err := w.reports.Categories(ctx, w.uid, tc.account, from, to)
+		c, err := w.reports.Categories(ctx, w.uid, tc.account, false, from, to)
 		if err != nil || c.TotalMinor != tc.out {
 			t.Errorf("%s: categories %+v, %v", name, c, err)
 		}
@@ -783,7 +783,7 @@ func TestOneAccount(t *testing.T) {
 	if _, err := w.reports.Cashflow(ctx, w.uid, &stranger.account, from, to, "month"); !errors.Is(err, account.ErrNotFound) {
 		t.Errorf("a stranger's account: %v", err)
 	}
-	if _, err := w.reports.Categories(ctx, w.uid, &stranger.account, from, to); !errors.Is(err, account.ErrNotFound) {
+	if _, err := w.reports.Categories(ctx, w.uid, &stranger.account, false, from, to); !errors.Is(err, account.ErrNotFound) {
 		t.Errorf("a stranger's account: %v", err)
 	}
 }
@@ -830,7 +830,7 @@ func TestHistorySpentOn_AddsUpToTheReport(t *testing.T) {
 				listed -= p.AmountMinor
 			}
 		}
-		r, err := w.reports.Categories(ctx, w.uid, tc.account, from, to)
+		r, err := w.reports.Categories(ctx, w.uid, tc.account, false, from, to)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -843,4 +843,51 @@ func TestHistorySpentOn_AddsUpToTheReport(t *testing.T) {
 			t.Errorf("%s: %d journals of %d, the report says %d; want %d journals", name, len(page.Items), listed, reported, tc.n)
 		}
 	}
+}
+
+// ADR-0044: income by category, and the journals behind it.
+func TestCategories_Income(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	var salary uuid.UUID
+	if err := w.pool.QueryRow(ctx, "SELECT id FROM categories WHERE type = 'INCOME' ORDER BY code LIMIT 1").Scan(&salary); err != nil {
+		t.Fatal(err)
+	}
+	in := func(amount int64, category *uuid.UUID) uuid.UUID {
+		t.Helper()
+		res, err := w.ledger.Income(ctx, w.uid, idempotency.Key{}, ledger.EntryInput{
+			AccountID: w.account, AmountMinor: amount, CategoryID: category, OccurredAt: at(t, "2026-12-02T09:00:00+07:00"),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Journal.ID
+	}
+	in(700_000, &salary)
+	in(50_000, nil)
+	voided := in(90_000, &salary)
+	if _, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, voided); err != nil {
+		t.Fatal(err)
+	}
+	w.spend(t, w.account, w.freeFunds(t), 40_000, "2026-12-02T10:00:00+07:00")
+
+	c, err := w.reports.Categories(ctx, w.uid, nil, true, day(t, "2026-12-01"), day(t, "2026-12-31"))
+	if err != nil || c.TotalMinor != 750_000 || len(c.Items) != 2 || c.Items[0].SpentMinor != 700_000 || c.Items[1].Category != "" {
+		t.Fatalf("income: %+v, %v", c, err)
+	}
+	var sum int64
+	page, err := w.ledger.List(ctx, w.uid, ledger.HistoryFilter{EarnedOn: []string{c.Items[0].Category}})
+	if err != nil || len(page.Items) != 3 { // the one kept, the voided one and its reversal
+		t.Fatalf("journals: %d, %v", len(page.Items), err)
+	}
+	for _, j := range page.Items {
+		for _, p := range j.Postings {
+			sum += p.AmountMinor
+		}
+	}
+	if sum != c.Items[0].SpentMinor {
+		t.Errorf("journals add up to %d, the report says %d", sum, c.Items[0].SpentMinor)
+	}
+	_, err = w.ledger.List(ctx, w.uid, ledger.HistoryFilter{EarnedOn: []string{"x"}, SpentOn: []string{"y"}})
+	wantFields(t, err, auth.FieldError{Field: "earnedOn", Code: "INVALID"})
 }

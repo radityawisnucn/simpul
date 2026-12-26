@@ -59,9 +59,9 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::tex
   AND COALESCE(o.type, j.type) = 'EXPENSE'
 GROUP BY 1;
 
--- BR-49: EXPENSE per category in one currency; a reversal counts under the category its original has now.
--- name: ListSpentByCategory :many
-SELECT COALESCE(c.code, '')::text AS category, (-sum(p.amount_minor))::bigint AS spent_minor
+-- BR-49: EXPENSE or INCOME per category in one currency; a reversal counts under the category its original has now.
+-- name: ListFlowByCategory :many
+SELECT COALESCE(c.code, '')::text AS category, (CASE WHEN @flow_type::text = 'INCOME' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS amount_minor
 FROM postings p
 JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
 LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
@@ -69,7 +69,7 @@ LEFT JOIN categories c ON c.id = COALESCE(o.category_id, j.category_id)
 WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::text
   AND j.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
-  AND COALESCE(o.type, j.type) = 'EXPENSE'
+  AND COALESCE(o.type, j.type) = @flow_type::text
   AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
     WHERE a.user_id = sqlc.arg('user_id') AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid)))
 GROUP BY 1;

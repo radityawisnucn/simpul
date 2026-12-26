@@ -343,21 +343,21 @@ WITH visible AS NOT MATERIALIZED (
       WHERE p.user_id = $1 AND p.journal_id = v.id AND p.envelope_id = $3::uuid
         AND ($2::uuid IS NULL OR p.account_id IN (SELECT id FROM tree))))
     AND ($4::text IS NULL OR v.type = $4::text)
-    -- BR-49, as ListSpentByCategory counts it: a reversal under the category its original has now.
+    -- BR-49, as ListFlowByCategory counts it: a reversal under the category its original has now.
     AND ($5::text[] IS NULL OR (
-      SELECT t.type = 'EXPENSE' AND COALESCE(c.code, 'none') = ANY($5::text[])
+      SELECT t.type = $6::text AND COALESCE(c.code, 'none') = ANY($5::text[])
       FROM journal_entries t LEFT JOIN categories c ON c.id = t.category_id
       WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = $1))
-    AND ($6::date IS NULL OR v.occurred_at >=
-      $6::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
-    AND ($7::date IS NULL OR v.occurred_at <
-      ($7::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
-    AND ($8::text IS NULL OR strpos(lower(v.note), lower($8::text)) > 0)
-    AND ($9::timestamptz IS NULL
-      OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < ($9::timestamptz,
-        $10::timestamptz, $11::boolean, $12::uuid))
+    AND ($7::date IS NULL OR v.occurred_at >=
+      $7::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
+    AND ($8::date IS NULL OR v.occurred_at <
+      ($8::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
+    AND ($9::text IS NULL OR strpos(lower(v.note), lower($9::text)) > 0)
+    AND ($10::timestamptz IS NULL
+      OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < ($10::timestamptz,
+        $11::timestamptz, $12::boolean, $13::uuid))
   ORDER BY v.occurred_at DESC, v.created_at DESC, v.type <> 'REVERSAL' DESC, v.id DESC
-  LIMIT $13
+  LIMIT $14
 ), oldest AS (
   SELECT occurred_at, created_at, type <> 'REVERSAL' AS not_reversal, id FROM page
   ORDER BY occurred_at, created_at, type <> 'REVERSAL', id LIMIT 1
@@ -397,7 +397,8 @@ type ListJournalsParams struct {
 	AccountID         *uuid.UUID
 	EnvelopeID        *uuid.UUID
 	Type              *string
-	SpentOn           []string
+	FlowCodes         []string
+	FlowType          string
 	FromDate          pgtype.Date
 	ToDate            pgtype.Date
 	Search            *string
@@ -432,7 +433,8 @@ func (q *Queries) ListJournals(ctx context.Context, arg ListJournalsParams) ([]L
 		arg.AccountID,
 		arg.EnvelopeID,
 		arg.Type,
-		arg.SpentOn,
+		arg.FlowCodes,
+		arg.FlowType,
 		arg.FromDate,
 		arg.ToDate,
 		arg.Search,

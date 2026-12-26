@@ -89,8 +89,8 @@ func TestListJournalsHTTP_SpentOn(t *testing.T) {
 	bare := postJournal(t, e, u, "/journals/expense", journalBody(acc, "", 1_000))
 
 	for query, want := range map[string]string{
-		"spentOn=food_drinks":              fmt.Sprint([]string{food}),
-		"spentOn=none":                     fmt.Sprint([]string{bare}),
+		"spentOn=food_drinks":      fmt.Sprint([]string{food}),
+		"spentOn=none":             fmt.Sprint([]string{bare}),
 		"spentOn=food_drinks,none": fmt.Sprint([]string{bare, food}),
 	} {
 		items := decode(t, u.call(e, http.MethodGet, "/journals?"+query, ""))["items"].([]any)

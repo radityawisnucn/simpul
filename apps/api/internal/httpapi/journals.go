@@ -76,6 +76,9 @@ func (s *server) ListJournals(ctx context.Context, req ListJournalsRequestObject
 	if p.SpentOn != nil {
 		f.SpentOn = strings.Split(*p.SpentOn, ",")
 	}
+	if p.EarnedOn != nil {
+		f.EarnedOn = strings.Split(*p.EarnedOn, ",")
+	}
 	if p.Q != nil {
 		f.Search = *p.Q
 	}

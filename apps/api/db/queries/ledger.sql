@@ -92,9 +92,9 @@ WITH visible AS NOT MATERIALIZED (
       WHERE p.user_id = @user_id AND p.journal_id = v.id AND p.envelope_id = sqlc.narg('envelope_id')::uuid
         AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT id FROM tree))))
     AND (sqlc.narg('type')::text IS NULL OR v.type = sqlc.narg('type')::text)
-    -- BR-49, as ListSpentByCategory counts it: a reversal under the category its original has now.
-    AND (sqlc.narg('spent_on')::text[] IS NULL OR (
-      SELECT t.type = 'EXPENSE' AND COALESCE(c.code, 'none') = ANY(sqlc.narg('spent_on')::text[])
+    -- BR-49, as ListFlowByCategory counts it: a reversal under the category its original has now.
+    AND (sqlc.narg('flow_codes')::text[] IS NULL OR (
+      SELECT t.type = @flow_type::text AND COALESCE(c.code, 'none') = ANY(sqlc.narg('flow_codes')::text[])
       FROM journal_entries t LEFT JOIN categories c ON c.id = t.category_id
       WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = @user_id))
     AND (sqlc.narg('from_date')::date IS NULL OR v.occurred_at >=

@@ -1160,6 +1160,13 @@ paths:
           schema:
             type: string
             maxLength: 1000
+        - name: earnedOn
+          in: query
+          required: false
+          description: The same for income; not together with `spentOn` (400 VALIDATION_FAILED).
+          schema:
+            type: string
+            maxLength: 1000
         - name: q
           in: query
           required: false
@@ -2292,6 +2299,14 @@ paths:
           schema:
             type: string
             format: date
+        - name: type
+          in: query
+          required: false
+          description: Which journals; with INCOME `spentMinor` is what was received.
+          schema:
+            type: string
+            enum: [EXPENSE, INCOME]
+            default: EXPENSE
         - name: accountId
           in: query
           required: false

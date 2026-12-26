@@ -14,7 +14,7 @@ import (
 type ReportService interface {
 	Summary(ctx context.Context, userID uuid.UUID, displayCurrency string) (report.Summary, error)
 	Cashflow(ctx context.Context, userID uuid.UUID, accountID *uuid.UUID, from, to time.Time, granularity string) (report.Cashflow, error)
-	Categories(ctx context.Context, userID uuid.UUID, accountID *uuid.UUID, from, to time.Time) (report.Categories, error)
+	Categories(ctx context.Context, userID uuid.UUID, accountID *uuid.UUID, income bool, from, to time.Time) (report.Categories, error)
 	Ratio(ctx context.Context, userID uuid.UUID) (report.Ratio, error)
 	Streak(ctx context.Context, userID uuid.UUID, from, to time.Time) (report.Streak, error)
 }
@@ -82,7 +82,8 @@ func (s *server) GetReportRatio(ctx context.Context, _ GetReportRatioRequestObje
 }
 
 func (s *server) GetReportCategories(ctx context.Context, req GetReportCategoriesRequestObject) (GetReportCategoriesResponseObject, error) {
-	r, err := s.deps.Reports.Categories(ctx, userIDFrom(ctx), req.Params.AccountId, req.Params.From.Time, req.Params.To.Time)
+	income := req.Params.Type != nil && *req.Params.Type == GetReportCategoriesParamsTypeINCOME
+	r, err := s.deps.Reports.Categories(ctx, userIDFrom(ctx), req.Params.AccountId, income, req.Params.From.Time, req.Params.To.Time)
 	if err != nil {
 		return nil, err
 	}

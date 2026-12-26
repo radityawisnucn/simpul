@@ -39,6 +39,7 @@ type HistoryFilter struct {
 	Type       string
 	From, To   *time.Time // calendar days in the user's timezone, both inclusive
 	SpentOn    []string   // spending under these category codes, NoCategory for without one (BR-49)
+	EarnedOn   []string   // the same for income
 	Search     string     // contained in the note, any case
 	Limit      *int       // 1 to 100, 20 when nil
 	Cursor     string     // NextCursor of the previous page
@@ -124,7 +125,13 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, f HistoryFilter) (
 func historyParams(userID uuid.UUID, f HistoryFilter) (store.ListJournalsParams, int, error) {
 	var fields []auth.FieldError
 	bad := func(field string) { fields = append(fields, auth.FieldError{Field: field, Code: "INVALID"}) }
-	p := store.ListJournalsParams{UserID: userID, AccountID: f.AccountID, EnvelopeID: f.EnvelopeID, SpentOn: f.SpentOn}
+	p := store.ListJournalsParams{UserID: userID, AccountID: f.AccountID, EnvelopeID: f.EnvelopeID, FlowCodes: f.SpentOn, FlowType: "EXPENSE"}
+	if f.EarnedOn != nil {
+		if f.SpentOn != nil {
+			bad("earnedOn")
+		}
+		p.FlowCodes, p.FlowType = f.EarnedOn, "INCOME"
+	}
 
 	limit := defaultPageSize
 	if f.Limit != nil {
