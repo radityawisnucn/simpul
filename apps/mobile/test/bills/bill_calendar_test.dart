@@ -260,6 +260,7 @@ void main() {
     await hand.up();
     await tester.pumpAndSettle();
     expect(find.text('2 × Rp 100.000'), findsOneWidget);
+    expect(textIn(SemanticsIds.billsDayText, 'Rp 200.000'), findsOneWidget);
   });
 
   testWidgets('the month ahead has its own figure; the past is not offered', (

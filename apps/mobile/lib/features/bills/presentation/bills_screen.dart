@@ -258,8 +258,11 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               (d.bill.currency, d.bill.amountMinor * d.times),
           for (final p in done) (p.bill.currency, p.amountMinor),
         ];
+        final times = dues.values.fold(done.length, (n, d) => n + d.times);
         final sum =
-            costs.length > 1 && costs.every((c) => c.$1 == costs.first.$1)
+            times > 1 &&
+                costs.isNotEmpty &&
+                costs.every((c) => c.$1 == costs.first.$1)
             ? money(costs.fold(0, (s, c) => s + c.$2), costs.first.$1)
             : null;
         final oneDay = span.from == span.to;
