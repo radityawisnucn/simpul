@@ -129,6 +129,7 @@ List<BudgetView> _perBudget(List<BudgetView> cells) {
             kind: c.kind,
             period: c.period,
             defaultCategoryId: c.defaultCategoryId,
+            icon: c.icon,
           );
   }
   return [...byId.values];
@@ -170,6 +171,7 @@ BudgetView _budget(
     kind: e.kind,
     period: e.budgetPeriod.name,
     defaultCategoryId: e.defaultCategoryId,
+    icon: e.icon,
   );
 }
 

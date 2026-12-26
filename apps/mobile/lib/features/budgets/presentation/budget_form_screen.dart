@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api_error.dart';
+import '../../../core/design/budget_icons.dart';
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
@@ -30,6 +31,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   final _limit = TextEditingController();
   var _kind = 'NEEDS';
   var _period = 'NONE';
+  String? _icon;
   String? _error;
   var _sending = false;
 
@@ -67,7 +69,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
       _sending = true;
       _error = null;
     });
-    final request = (name, _kind, _period, limit);
+    final request = (name, _kind, _period, limit, _icon);
     void done() {
       if (mounted) _close();
       messenger.showSnackBar(SnackBar(content: Text(l10n.budgetCreated(name))));
@@ -81,6 +83,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
             kind: _kind,
             period: _period,
             limitMinor: limit,
+            icon: _icon,
           );
       done();
     } catch (e) {
@@ -147,6 +150,11 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => edited(),
               ),
+            ),
+            BudgetIconPicker(
+              idPrefix: SemanticsIds.budgetFormIconItem,
+              selected: budgetIconKey(_icon, _name.text.trim()),
+              onSelected: (icon) => setState(() => _icon = icon),
             ),
             Text(l10n.budgetKindTitle, style: theme.textTheme.bodySmall),
             ChoiceRow<String>(

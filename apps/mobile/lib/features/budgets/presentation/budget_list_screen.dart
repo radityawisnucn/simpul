@@ -63,6 +63,7 @@ class BudgetListScreen extends ConsumerWidget {
                         remainingMinor: e.remainingMinor,
                         limitMinor: e.limitMinor,
                         unfunded: e.cells.isEmpty,
+                        icon: e.icon,
                       ),
                       money,
                     ),

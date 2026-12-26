@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/budget_icons.dart';
 import '../../../core/design/choice_row.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -16,7 +17,7 @@ import 'wallets_screen.dart';
 
 typedef _Preset = ({
   String key,
-  IconData icon,
+  String icon,
   String name,
   String detail,
   BudgetKind kind,
@@ -27,7 +28,7 @@ typedef _Preset = ({
 List<_Preset> _presets(AppLocalizations l10n) => [
   (
     key: 'food',
-    icon: Icons.restaurant,
+    icon: 'restaurant',
     name: l10n.budgetFood,
     detail: l10n.budgetUntilPayday,
     kind: BudgetKind.limit,
@@ -36,7 +37,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
   ),
   (
     key: 'transport',
-    icon: Icons.directions_car_outlined,
+    icon: 'directions_car',
     name: l10n.budgetTransport,
     detail: l10n.budgetUntilPayday,
     kind: BudgetKind.limit,
@@ -45,7 +46,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
   ),
   (
     key: 'internet',
-    icon: Icons.wifi,
+    icon: 'wifi',
     name: l10n.budgetInternet,
     detail: l10n.budgetBillDay(5),
     kind: BudgetKind.bill,
@@ -54,7 +55,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
   ),
   (
     key: 'fun',
-    icon: Icons.smart_display_outlined,
+    icon: 'smart_display',
     name: l10n.budgetFun,
     detail: l10n.budgetMonthly,
     kind: BudgetKind.limit,
@@ -117,7 +118,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
 
     Widget card(
       String id,
-      IconData icon,
+      String icon,
       String name,
       String detail,
       int? amount, {
@@ -125,7 +126,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       SetupBudget? budget,
     }) => _BudgetCard(
       id: id,
-      icon: icon,
+      icon: budgetIcons[icon]!,
       name: name,
       detail: detail,
       amount: amount == null ? null : money(amount),
@@ -142,7 +143,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
           final day = budget?.dueDay;
           return card(
             '${SemanticsIds.setupBudgetPresetItem}.${p.key}',
-            p.icon,
+            budget?.icon ?? p.icon,
             p.name,
             day == null ? p.detail : l10n.budgetBillDay(day),
             budget?.amountMinor,
@@ -154,7 +155,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         if (!presets.any((p) => p.name == b.name))
           card(
             '${SemanticsIds.setupBudgetCustomItem}.${b.id}',
-            Icons.label_outline,
+            budgetIconKey(b.icon, b.name),
             b.name,
             l10n.budgetUntilPayday,
             b.amountMinor,
@@ -369,6 +370,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
     text: '${widget.budget?.dueDay ?? widget.preset?.dueDay ?? ''}',
   );
   TextEditingController? _amount;
+  late var _icon = widget.budget?.icon ?? widget.preset?.icon;
   String? _nameError;
   String? _amountError;
   String? _dayError;
@@ -448,6 +450,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
       amountMinor: amount!,
       dueDay: day,
       wants: widget.preset?.wants ?? old?.wants ?? false,
+      icon: _icon,
     );
     controller.apply((d) => d.saveBudget(budget));
     Navigator.pop(context);
@@ -513,6 +516,11 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
               ),
             ),
           ),
+        BudgetIconPicker(
+          idPrefix: SemanticsIds.setupBudgetIconItem,
+          selected: budgetIconKey(_icon, _name.text.trim()),
+          onSelected: (icon) => setState(() => _icon = icon),
+        ),
         Semantics(
           identifier: SemanticsIds.setupBudgetSaveButton,
           child: FilledButton(onPressed: _save, child: Text(l10n.save)),

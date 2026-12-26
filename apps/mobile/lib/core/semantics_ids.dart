@@ -4,7 +4,7 @@ abstract final class SemanticsIds {
   static const welcomeTryDemoButton = 'welcome.tryDemo.button';
   static const welcomeLoginButton = 'welcome.login.button';
   static const welcomeStartButton = 'welcome.start.button';
-  static const welcomeLanguageItem = 'welcome.language.item';
+  static const welcomeLanguageButton = 'welcome.language.button';
   static const welcomeErrorText = 'welcome.error.text';
   static const welcomeDemoContinueButton = 'welcome.demo.continue.button';
   static const welcomeDemoCancelButton = 'welcome.demo.cancel.button';
@@ -169,11 +169,11 @@ abstract final class SemanticsIds {
   static const setupWalletSkinButton = 'setupWallet.skin.button';
   static const setupLogoutButton = 'setup.logout.button';
   // Items end in .<value>, e.g. setup.day.item.25.
-  static const setupCurrencyItem = 'setup.currency.item';
+  static const setupCurrencyButton = 'setup.currency.button';
   static const setupFrequencyItem = 'setup.frequency.item';
   static const setupDayItem = 'setup.day.item';
   static const setupWeekdayItem = 'setup.weekday.item';
-  static const setupDateButton = 'setup.date.button';
+  static const setupDateItem = 'setup.date.item';
   static const setupWalletQuickItem = 'setup.walletQuick.item';
   static const setupSpaceButton = 'setup.space.button';
   static const setupWalletAddButton = 'setup.walletAdd.button';
@@ -188,7 +188,7 @@ abstract final class SemanticsIds {
   static const setupWalletTypeItem = 'setup.walletType.item';
   static const setupWalletNameInput = 'setup.walletName.input';
   static const setupWalletBalanceInput = 'setup.walletBalance.input';
-  static const setupWalletCurrencyItem = 'setup.walletCurrency.item';
+  static const setupWalletCurrencyButton = 'setup.walletCurrency.button';
   static const setupWalletBudgetedToggle = 'setup.walletBudgeted.toggle';
   static const setupWalletSaveButton = 'setup.walletSave.button';
   static const setupWalletDeleteButton = 'setup.walletDelete.button';
@@ -204,6 +204,7 @@ abstract final class SemanticsIds {
   static const setupBudgetAddButton = 'setup.budgetAdd.button';
   static const setupBudgetNameInput = 'setup.budgetName.input';
   static const setupBudgetAmountInput = 'setup.budgetAmount.input';
+  static const setupBudgetIconItem = 'setup.budgetIcon.item';
   static const setupBudgetDayInput = 'setup.budgetDay.input';
   static const setupBudgetSaveButton = 'setup.budgetSave.button';
   static const setupBudgetRemoveButton = 'setup.budgetRemove.button';
@@ -380,6 +381,8 @@ abstract final class SemanticsIds {
   // Items end in .<NEEDS, WANTS or SAVINGS> and .<NONE, DAILY, WEEKLY or MONTHLY>.
   static const budgetKindOption = 'budgetDetail.kindOption.item';
   static const budgetPeriodOption = 'budgetDetail.periodOption.item';
+  static const budgetIconButton = 'budgetDetail.icon.button';
+  static const budgetIconItem = 'budgetDetail.icon.item';
   static const budgetNameInput = 'budgetDetail.name.input';
   static const budgetLimitInput = 'budgetDetail.limit.input';
   static const budgetDialogSaveButton = 'budgetDetail.dialogSave.button';
@@ -389,6 +392,7 @@ abstract final class SemanticsIds {
   static const budgetFormBackButton = 'budgetForm.back.button';
   static const budgetFormNameInput = 'budgetForm.name.input';
   // Items end in .<NEEDS or WANTS> and .<NONE, DAILY, WEEKLY or MONTHLY>.
+  static const budgetFormIconItem = 'budgetForm.icon.item';
   static const budgetFormKindItem = 'budgetForm.kind.item';
   static const budgetFormPeriodItem = 'budgetForm.period.item';
   static const budgetFormLimitInput = 'budgetForm.limit.input';

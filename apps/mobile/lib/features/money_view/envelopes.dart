@@ -11,6 +11,7 @@ typedef Envelope = ({
   int? requiredPerPeriodMinor,
   String? kind,
   String? period,
+  String? icon,
   List<({String label, int remainingMinor})> cells,
 });
 
@@ -51,6 +52,7 @@ List<Envelope> envelopesOf(MoneyView view) {
         requiredPerPeriodMinor: value.first.budget.requiredPerPeriodMinor,
         kind: value.first.budget.kind,
         period: value.first.budget.period,
+        icon: value.first.budget.icon,
         cells: [
           for (final c in value)
             if (c.label.isNotEmpty)

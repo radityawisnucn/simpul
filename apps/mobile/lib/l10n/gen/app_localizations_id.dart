@@ -445,6 +445,43 @@ class AppLocalizationsId extends AppLocalizations {
   String get budgetOther => 'Budget lain';
 
   @override
+  String get budgetIcon => 'Ikon';
+
+  @override
+  String get budgetEditIcon => 'Ubah ikon';
+
+  @override
+  String budgetIconName(String icon) {
+    String _temp0 = intl.Intl.selectLogic(icon, {
+      'restaurant': 'Makan',
+      'directions_car': 'Mobil',
+      'smart_display': 'Hiburan',
+      'wifi': 'Internet',
+      'local_cafe': 'Kopi',
+      'shopping_basket': 'Belanja dapur',
+      'shopping_bag': 'Belanja',
+      'two_wheeler': 'Motor',
+      'local_gas_station': 'Bensin',
+      'train': 'Kereta',
+      'flight': 'Perjalanan',
+      'smartphone': 'Pulsa',
+      'bolt': 'Listrik',
+      'receipt_long': 'Tagihan',
+      'home': 'Rumah',
+      'favorite': 'Kesehatan',
+      'fitness_center': 'Olahraga',
+      'sports_esports': 'Gim',
+      'school': 'Pendidikan',
+      'card_giftcard': 'Hadiah',
+      'child_care': 'Anak',
+      'pets': 'Peliharaan',
+      'content_cut': 'Perawatan',
+      'other': 'Label',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get budgetName => 'Nama budget';
 
   @override

@@ -42,6 +42,7 @@ void main() {
     await enter(tester, SemanticsIds.budgetFormNameInput, ' Bensin ');
     await tapId(tester, '${SemanticsIds.budgetFormPeriodItem}.MONTHLY');
     await enter(tester, SemanticsIds.budgetFormLimitInput, '300000');
+    await tapId(tester, '${SemanticsIds.budgetFormIconItem}.local_gas_station');
     await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(money.createdBudgets, [
@@ -50,6 +51,7 @@ void main() {
         'kind': 'NEEDS',
         'period': 'MONTHLY',
         'limitMinor': 300000,
+        'icon': 'local_gas_station',
       },
     ]);
     expect(money.loads, greaterThan(loads));

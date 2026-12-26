@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/budget_icons.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
@@ -357,16 +358,6 @@ class _Tappable extends StatelessWidget {
   }
 }
 
-/// Icons of the preset budgets, in both languages; others get a tag.
-const _budgetIcons = {
-  'makan': Icons.restaurant,
-  'food': Icons.restaurant,
-  'transport': Icons.directions_car_outlined,
-  'hiburan': Icons.smart_display_outlined,
-  'entertainment': Icons.smart_display_outlined,
-  'internet': Icons.wifi,
-};
-
 class BudgetRow extends StatelessWidget {
   const BudgetRow(this.budget, this.money, {super.key});
 
@@ -379,7 +370,7 @@ class BudgetRow extends StatelessWidget {
     final theme = Theme.of(context);
     final left = budget.remainingMinor;
     final limit = budget.limitMinor;
-    final icon = _budgetIcons[budget.name.toLowerCase()] ?? Icons.sell_outlined;
+    final icon = budgetIconKey(budget.icon, budget.name);
     final over = !budget.target && left < 0;
     // A goal fills with what is saved, a limit with what is used.
     final done = budget.target
@@ -388,12 +379,9 @@ class BudgetRow extends StatelessWidget {
         ? 0
         : limit - left;
     // One colour per icon, in the order of the list.
-    final color = tileColor(
-      context,
-      _budgetIcons.values.toSet().toList().indexOf(icon),
-    );
+    final color = tileColor(context, budgetIcons.keys.toList().indexOf(icon));
     return IconRow(
-      icon: icon,
+      icon: budgetIcons[icon]!,
       color: color,
       amount: money(left),
       children: [

@@ -896,6 +896,24 @@ abstract class AppLocalizations {
   /// **'Another budget'**
   String get budgetOther;
 
+  /// No description provided for @budgetIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get budgetIcon;
+
+  /// No description provided for @budgetEditIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Change icon'**
+  String get budgetEditIcon;
+
+  /// No description provided for @budgetIconName.
+  ///
+  /// In en, this message translates to:
+  /// **'{icon, select, restaurant{Food} directions_car{Car} smart_display{Entertainment} wifi{Internet} local_cafe{Coffee} shopping_basket{Groceries} shopping_bag{Shopping} two_wheeler{Motorbike} local_gas_station{Fuel} train{Train} flight{Travel} smartphone{Phone} bolt{Electricity} receipt_long{Bills} home{Home} favorite{Health} fitness_center{Sport} sports_esports{Games} school{Education} card_giftcard{Gifts} child_care{Children} pets{Pets} content_cut{Grooming} other{Tag}}'**
+  String budgetIconName(String icon);
+
   /// No description provided for @budgetName.
   ///
   /// In en, this message translates to:

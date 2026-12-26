@@ -21,6 +21,7 @@ class BudgetView {
     this.kind,
     this.period,
     this.defaultCategoryId,
+    this.icon,
   });
 
   /// Tells two Budgets of one name apart; the name does when null.
@@ -51,6 +52,9 @@ class BudgetView {
   /// without one and in the sample.
   final String? defaultCategoryId;
 
+  /// A key of `budgetIcons`; anything else follows the name.
+  final String? icon;
+
   /// No money was ever put in it: nothing is left, yet none of its limit is
   /// used.
   final bool unfunded;
@@ -68,6 +72,7 @@ class BudgetView {
     kind: kind,
     period: period,
     defaultCategoryId: defaultCategoryId,
+    icon: icon,
   );
 }
 
@@ -342,6 +347,7 @@ class MoneyView {
       remainingMinor: b.amountMinor,
       limitMinor: b.amountMinor,
       target: b.kind == BudgetKind.saving,
+      icon: b.icon,
     );
     final active = draft.activeBudgets;
     List<BudgetView> of(String leafId) => [

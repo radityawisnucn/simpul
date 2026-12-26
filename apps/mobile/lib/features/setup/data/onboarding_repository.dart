@@ -152,6 +152,7 @@ OnboardingEnvelope _envelope(List<SetupBudget> group, BudgetPeriod period) {
     (e) => e
       ..clientRef = first.id
       ..name = first.name
+      ..icon = group.map((b) => b.icon).nonNulls.firstOrNull
       ..kind = switch (first.kind) {
         BudgetKind.saving => EnvelopeKind.SAVINGS,
         BudgetKind.bill => EnvelopeKind.NEEDS,

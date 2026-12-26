@@ -54,6 +54,7 @@ class FakeMoneyRepository implements MoneyRepository {
     String? kind,
     String? period,
     DateTime? targetDate,
+    String? icon,
   }) => _record('updateBudget', '', DateTime.now(), {
     'id': id,
     'name': name,
@@ -62,6 +63,7 @@ class FakeMoneyRepository implements MoneyRepository {
     'kind': kind,
     'period': period,
     'targetDate': targetDate,
+    'icon': ?icon,
   });
 
   @override
@@ -320,12 +322,14 @@ class FakeMoneyRepository implements MoneyRepository {
     required String kind,
     required String period,
     int? limitMinor,
+    String? icon,
   }) async {
     createdBudgets.add({
       'name': name,
       'kind': kind,
       'period': period,
       'limitMinor': limitMinor,
+      'icon': ?icon,
     });
     if (createError case final e?) throw e;
   }

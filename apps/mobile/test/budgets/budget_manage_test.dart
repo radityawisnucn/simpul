@@ -61,6 +61,17 @@ Future<FakeMoneyRepository> _openGoal(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a Budget takes another icon', (tester) async {
+    final (money, _) = await _open(tester);
+
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    await tapId(tester, SemanticsIds.budgetIconButton);
+    await tapId(tester, '${SemanticsIds.budgetIconItem}.local_cafe');
+
+    expect(money.calls.single.method, 'updateBudget');
+    expect(money.calls.single.args['icon'], 'local_cafe');
+  });
+
   testWidgets('a Budget is renamed', (tester) async {
     final (money, _) = await _open(tester);
 

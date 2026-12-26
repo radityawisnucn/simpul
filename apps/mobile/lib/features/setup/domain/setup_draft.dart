@@ -99,6 +99,7 @@ class SetupBudget {
     required this.amountMinor,
     this.dueDay,
     this.wants = false,
+    this.icon,
   });
 
   final String id;
@@ -112,6 +113,9 @@ class SetupBudget {
 
   /// Discretionary spending (the "Fun" preset): a Wants Budget, not a Needs one.
   final bool wants;
+
+  /// A key of `budgetIcons`; null follows the name.
+  final String? icon;
 }
 
 class SetupDraft {
@@ -279,6 +283,7 @@ class SetupDraft {
         amountMinor: (same?.amountMinor ?? 0) + b.amountMinor,
         dueDay: same?.dueDay ?? b.dueDay,
         wants: (same?.wants ?? false) || b.wants,
+        icon: same?.icon ?? b.icon,
       );
     }
     return copyWith(budgets: [...merged.values]);

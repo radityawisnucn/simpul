@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/budget_icons.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/select_field.dart';
@@ -73,6 +74,28 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       'rename',
       name.trim(),
     ), (repo) => repo.updateBudget(widget.budgetKey, name: name.trim()));
+  }
+
+  Future<void> _pickIcon(Envelope e) async {
+    final l10n = AppLocalizations.of(context);
+    final icon = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.budgetEditIcon),
+        // Room for six finger-sized icons in a row.
+        insetPadding: const EdgeInsets.all(16),
+        contentPadding: const EdgeInsets.all(16),
+        content: SingleChildScrollView(
+          child: BudgetIconPicker(
+            idPrefix: SemanticsIds.budgetIconItem,
+            selected: budgetIconKey(e.icon, e.name),
+            onSelected: (icon) => Navigator.pop(context, icon),
+          ),
+        ),
+      ),
+    );
+    if (icon == null || icon == e.icon) return;
+    await _run(('icon', icon), (repo) => repo.updateBudget(e.key, icon: icon));
   }
 
   /// A limit, or for a savings goal its target; zero removes a limit.
@@ -308,6 +331,13 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                     l10n.budgetRename,
                     () => _rename(e),
                   ),
+                  // A goal is drawn after its name.
+                  if (!e.target)
+                    action(
+                      SemanticsIds.budgetIconButton,
+                      l10n.budgetEditIcon,
+                      () => _pickIcon(e),
+                    ),
                   action(
                     e.target
                         ? SemanticsIds.budgetTargetButton
