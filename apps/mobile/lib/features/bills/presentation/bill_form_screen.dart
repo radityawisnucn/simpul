@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
+import '../../../core/design/loading.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/select_field.dart';
 import '../../../core/design/simpul_field.dart';
@@ -208,7 +209,21 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         onBack: _close,
         children: [
           if (list.isLoading)
-            const Center(child: CircularProgressIndicator())
+            Loading(
+              onRetry: () =>
+                  ref.invalidate(billsProvider(ref.read(sessionUserProvider))),
+              child: const Column(
+                spacing: 10,
+                children: [
+                  Bone(width: 180, height: 30, radius: 10),
+                  SizedBox(height: 4),
+                  Bone(height: 50, radius: 14),
+                  Bone(height: 50, radius: 14),
+                  Bone(height: 50, radius: 14),
+                  Bone(height: 50, radius: 14),
+                ],
+              ),
+            )
           else if (!list.hasValue) ...[
             Semantics(
               identifier: SemanticsIds.billsLoadErrorText,

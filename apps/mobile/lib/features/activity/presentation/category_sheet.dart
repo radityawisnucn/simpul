@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
@@ -159,13 +160,13 @@ class CategorySheet extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
         if (records == null)
-          Center(
-            child: async.isLoading
-                ? const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: CircularProgressIndicator(),
-                  )
-                : Column(
+          async.isLoading
+              ? Loading(
+                  onRetry: () => ref.invalidate(_behindProvider(key)),
+                  child: const SkeletonRows(3),
+                )
+              : Center(
+                  child: Column(
                     children: [
                       Text(l10n.homeTransactionsFailed),
                       Semantics(
@@ -177,7 +178,7 @@ class CategorySheet extends ConsumerWidget {
                       ),
                     ],
                   ),
-          )
+                )
         else ...[
           if (items!.isEmpty) Text(l10n.categoryNoRows, style: muted),
           DayGroups(sessionTransactions(records, l10n), currency: currency),

@@ -173,7 +173,11 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
           onBack: _leave,
           children: [
             if (list.value == null && list.isLoading)
-              const WealthLoading()
+              WealthLoading(
+                onRetry: () => ref.invalidate(
+                  assetsProvider(ref.read(sessionUserProvider)),
+                ),
+              )
             else
               Semantics(
                 identifier: SemanticsIds.wealthFormGoneText,

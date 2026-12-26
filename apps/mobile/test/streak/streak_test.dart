@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/streak/domain/streak.dart';
 import 'package:simpul/features/streak/presentation/streak_provider.dart';
@@ -72,6 +75,25 @@ void main() {
     expect(byId('${SemanticsIds.streakDayItem}.${_now.day}'), findsOneWidget);
     await tapId(tester, SemanticsIds.streakPrevButton);
     await tapId(tester, SemanticsIds.streakNextButton);
+  });
+
+  testWidgets('a month that is loading is not a month without records', (
+    tester,
+  ) async {
+    final (money, container) = await signedIn(tester);
+    money.recorded = [_ago(0)];
+    container.invalidate(streakProvider);
+    await openPath(tester, '/streak');
+    final gate = money.streakGate = Completer<void>();
+    await tester.ensureVisible(byId(SemanticsIds.streakPrevButton));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(SemanticsIds.streakPrevButton));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(Loading), findsOneWidget);
+    expect(byId('${SemanticsIds.streakDayItem}.1'), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(byId('${SemanticsIds.streakDayItem}.1'), findsOneWidget);
   });
 
   testWidgets('a failed load says so and can be tried again', (tester) async {

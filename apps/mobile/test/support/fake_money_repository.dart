@@ -273,8 +273,12 @@ class FakeMoneyRepository implements MoneyRepository {
   List<DateTime> recorded = const [];
   Object? streakError;
 
+  /// Holds a streak back, as a slow network would.
+  Completer<void>? streakGate;
+
   @override
   Future<Streak> streak(int year, int month) async {
+    await streakGate?.future;
     if (streakError case final e?) throw e;
     final now = DateTime.now();
     return Streak.of(recorded, DateTime(now.year, now.month, now.day));

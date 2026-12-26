@@ -77,9 +77,11 @@ class CardsController extends AsyncNotifier<CardsState> {
     if (_user case final user?) await _remember(user, cards);
   }
 
-  /// Load again; the list on screen stays until the answer comes.
+  /// Load again; the list on screen stays until the answer comes. Without one
+  /// it is a first load again.
   Future<void> refresh() async {
     final before = state.value;
+    if (before == null) state = const AsyncLoading();
     final next = await AsyncValue.guard(_load);
     final error = next.error;
     state = before != null && error != null && _unreachable(error)

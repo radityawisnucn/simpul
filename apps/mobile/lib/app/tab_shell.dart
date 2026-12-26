@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/design/loading.dart';
 import '../core/design/nav_bar.dart';
+import '../core/design/simpul_page.dart';
 import '../core/semantics_ids.dart';
 import '../core/speech.dart';
 import '../features/money_view/money_view_provider.dart';
@@ -100,7 +102,7 @@ class TabShell extends ConsumerWidget {
             ],
           )
         : load.isLoading
-        ? const Center(child: CircularProgressIndicator())
+        ? _FirstLoad(tab: shell.currentIndex, onRetry: retry)
         : _LoadFailed(onRetry: retry);
 
     return Scaffold(
@@ -209,6 +211,65 @@ Future<void> _addLine(
 ) async {
   final line = await ask(context);
   if (line != null && context.mounted) context.push('/add', extra: line);
+}
+
+/// The shape of a tab before the money has loaded once.
+class _FirstLoad extends StatelessWidget {
+  const _FirstLoad({required this.tab, required this.onRetry});
+
+  final int tab;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          child: Loading(
+            // Another tab keeps the time: it waits for the same answer.
+            onRetry: onRetry,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: tab == 0 ? _home : _list,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  static const _home = <Widget>[
+    Row(
+      spacing: 12,
+      children: [
+        Bone.circle(44),
+        Bone(width: 104),
+        Spacer(),
+        Bone(width: 88, height: 32, radius: 16),
+      ],
+    ),
+    Center(child: Bone(width: 72, height: 10, radius: 5)),
+    Center(child: Bone(width: 208, height: 36, radius: 12)),
+    SkeletonRows(1),
+    SkeletonCard(),
+    Row(
+      spacing: 10,
+      children: [
+        Expanded(child: SkeletonCard()),
+        Expanded(child: SkeletonCard()),
+      ],
+    ),
+    SkeletonRows(3),
+  ];
+
+  static const _list = <Widget>[
+    Bone(width: 128, height: 28, radius: 10),
+    SkeletonCard(),
+    SkeletonRows(4),
+  ];
 }
 
 /// The first load failed: nothing to show yet.

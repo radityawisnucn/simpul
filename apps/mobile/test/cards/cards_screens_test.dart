@@ -172,7 +172,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(byId(SemanticsIds.cardsLoadingIndicator), findsOneWidget);
-      expect(find.text('Memuat kartu...'), findsOneWidget);
+      expect(find.bySemanticsLabel('Memuat kartu...'), findsOneWidget);
 
       repo.gate!.complete();
       await tester.pumpAndSettle();
@@ -196,7 +196,14 @@ void main() {
         expect(byId(SemanticsIds.cardsEmptyText), findsNothing);
 
         repo.failures.remove('list');
-        await _tap(tester, SemanticsIds.cardsRetryButton);
+        repo.gate = Completer();
+        await tester.tap(byId(SemanticsIds.cardsRetryButton));
+        await tester.pump();
+        // It shows that it is trying.
+        expect(byId(SemanticsIds.cardsLoadingIndicator), findsOneWidget);
+        expect(byId(SemanticsIds.cardsErrorText), findsNothing);
+        repo.gate!.complete();
+        await tester.pumpAndSettle();
         expect(byId(_item('a')), findsOneWidget);
         expect(byId(SemanticsIds.cardsErrorText), findsNothing);
       },

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
@@ -58,7 +59,7 @@ Future<ProviderContainer> _open(
 String _row(String id) => '${SemanticsIds.billsItem}.$id';
 
 void main() {
-  testWidgets('a spinner shows while the list loads', (tester) async {
+  testWidgets('a skeleton shows while the list loads', (tester) async {
     final repo = FakeBillsRepository()..gate = Completer();
     await pumpApp(
       tester,
@@ -72,10 +73,40 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(Loading), findsOneWidget);
     repo.gate!.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(Loading), findsNothing);
+  });
+
+  testWidgets('a list that takes too long can be asked for again', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    final slow = repo.gate = Completer<void>();
+    await _open(tester, repo);
+    expect(byId(SemanticsIds.loadingSlowText), findsOneWidget);
+    expect(repo.lists, 1, reason: 'nothing is asked for on its own');
+
+    repo.gate = null;
+    await _tap(tester, SemanticsIds.loadingRetryButton);
+    expect(repo.lists, 2);
+    expect(byId(_row('listrik')), findsOneWidget);
+    slow.complete();
+    await tester.pumpAndSettle();
+    expect(byId(_row('listrik')), findsOneWidget);
+  });
+
+  testWidgets('a late answer takes the place of the message by itself', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    final slow = repo.gate = Completer<void>();
+    await _open(tester, repo);
+    slow.complete();
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.loadingSlowText), findsNothing);
+    expect(byId(_row('listrik')), findsOneWidget);
   });
 
   testWidgets('a failed load offers a retry that reloads', (tester) async {

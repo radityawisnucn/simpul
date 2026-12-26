@@ -8,6 +8,7 @@ import 'package:simpul_api/simpul_api.dart'
 import '../../../core/design/budget_icons.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/loading.dart';
 import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/ring_icon.dart';
@@ -286,9 +287,15 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
       ),
       children: [
         if (detail.isLoading)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+          Loading(
+            onRetry: () => ref.invalidate(journalDetailProvider(widget.id)),
+            child: const Column(
+              spacing: 16,
+              children: [
+                Bone(width: 200, height: 30, radius: 10),
+                SkeletonRows(4, mark: false),
+              ],
+            ),
           )
         else ...[
           Text(l10n.errorGeneric, textAlign: TextAlign.center),

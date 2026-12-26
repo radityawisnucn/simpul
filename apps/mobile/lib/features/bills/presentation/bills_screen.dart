@@ -9,6 +9,7 @@ import '../../../core/design/color_stack.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/keep_height.dart';
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
@@ -536,7 +537,11 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
       children: [
         if (!async.hasValue) ...[
           if (async.isLoading)
-            const Center(child: CircularProgressIndicator())
+            Loading(
+              onRetry: () =>
+                  ref.invalidate(billsProvider(ref.read(sessionUserProvider))),
+              child: const _Coming(),
+            )
           else ...[
             Semantics(
               identifier: SemanticsIds.billsLoadErrorText,
@@ -674,6 +679,32 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
       return false;
     }
   }
+}
+
+/// The month and the list to come.
+class _Coming extends StatelessWidget {
+  const _Coming();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 20,
+    children: [
+      SkeletonCard(
+        children: [
+          for (var w = 0; w < 5; w++)
+            Row(
+              spacing: 4,
+              children: [
+                for (var d = 0; d < 7; d++)
+                  const Expanded(child: Bone(height: 52, radius: 14)),
+              ],
+            ),
+        ],
+      ),
+      const SkeletonRows(3),
+    ],
+  );
 }
 
 /// The month's name or the year, whichever the page shows.

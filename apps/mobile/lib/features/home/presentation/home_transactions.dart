@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -119,9 +120,10 @@ class HomeTransactions extends ConsumerWidget {
             ),
           )
         else if (rows == null)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+          Loading(
+            key: ValueKey(span),
+            onRetry: () => ref.invalidate(spanJournalsProvider(span!)),
+            child: const SkeletonRows(3),
           )
         else if (rows.isEmpty)
           SimpulCard(

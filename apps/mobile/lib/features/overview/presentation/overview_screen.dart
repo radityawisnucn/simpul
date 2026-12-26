@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../budgets/domain/goal_parts.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../../core/design/loading.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -91,6 +92,13 @@ class OverviewScreen extends ConsumerWidget {
     final loads = [?daily, ?report, ?flowLoad];
     final failed = loads.any((l) => l.hasError && !l.hasValue);
     final loading = loads.any((l) => l.isLoading && !l.hasValue);
+    void again() {
+      ref.invalidate(dailySpendingProvider(month));
+      ref.invalidate(
+        categoryReportProvider((monthSpan(month.$1, month.$2), null, false)),
+      );
+      ref.invalidate(monthReportProvider(month));
+    }
 
     final slices = slicesOf([
       if (server)
@@ -340,26 +348,21 @@ class OverviewScreen extends ConsumerWidget {
                 container: true,
                 identifier: SemanticsIds.overviewRetryButton,
                 child: TextButton(
-                  onPressed: () {
-                    ref.invalidate(dailySpendingProvider(month));
-                    ref.invalidate(
-                      categoryReportProvider((
-                        monthSpan(month.$1, month.$2),
-                        null,
-                        false,
-                      )),
-                    );
-                    ref.invalidate(monthReportProvider(month));
-                  },
+                  onPressed: again,
                   child: Text(l10n.moneyRetry),
                 ),
               ),
             ],
           )
         else if (loading)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Loading(
+              onRetry: again,
+              child: const SkeletonCard(
+                children: [Bone(height: 96, radius: 12)],
+              ),
+            ),
           ),
         if (daily?.value case final d?) ...[
           OverviewTile(

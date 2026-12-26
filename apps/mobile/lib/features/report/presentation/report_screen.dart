@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -124,9 +125,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           ],
         ),
         if (report.isLoading && !report.hasValue)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+          Loading(
+            key: ValueKey(_month),
+            onRetry: () => ref.invalidate(monthReportProvider(_month)),
+            child: const SkeletonRows(3, mark: false),
           )
         else if (report.hasError && !report.hasValue) ...[
           Text(l10n.errorGeneric, textAlign: TextAlign.center),

@@ -67,7 +67,11 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> with KeepsSummary {
       children: list == null
           ? [
               if (assets.isLoading)
-                const WealthLoading()
+                WealthLoading(
+                  onRetry: () => ref.invalidate(
+                    assetsProvider(ref.read(sessionUserProvider)),
+                  ),
+                )
               else
                 WealthNotice(
                   message: l10n.wealthAssetsFailed,
@@ -149,7 +153,10 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> with KeepsSummary {
                     id: SemanticsIds.wealthRateStaleText,
                   ),
               ] else if (summary.isLoading)
-                const WealthLoading()
+                WealthLoading(
+                  rows: 0,
+                  onRetry: () => ref.invalidate(wealthSummaryProvider),
+                )
               else
                 SimpulCard(
                   child: Padding(

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/loading.dart';
 import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
@@ -293,10 +294,13 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard> with KeepsSummary {
               if (kindsNote(l10n, hidden, held) case final note?)
                 Text(note, style: muted),
             ] else if (summary.isLoading)
-              Center(
-                child: Semantics(
-                  label: l10n.wealthLoading,
-                  child: const CircularProgressIndicator(),
+              Loading(
+                label: l10n.wealthLoading,
+                onRetry: () => ref.invalidate(wealthSummaryProvider),
+                // As high as the figure.
+                child: FitLine(
+                  style: theme.textTheme.headlineSmall!,
+                  child: const Bone(width: 148, height: 22, radius: 8),
                 ),
               )
             else

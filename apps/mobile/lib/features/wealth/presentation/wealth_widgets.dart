@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/fit_line.dart';
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/smooth_change.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -288,20 +289,26 @@ class WealthNotice extends StatelessWidget {
   }
 }
 
-/// A spinner where the numbers will be, named for a screen reader.
+/// The hero and the holdings to come.
 class WealthLoading extends StatelessWidget {
-  const WealthLoading({super.key});
+  const WealthLoading({super.key, required this.onRetry, this.rows = 3});
+
+  final VoidCallback onRetry;
+
+  /// How many holdings are drawn.
+  final int rows;
 
   @override
-  Widget build(BuildContext context) => SimpulCard(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: Semantics(
-          label: AppLocalizations.of(context).wealthLoading,
-          child: const CircularProgressIndicator(),
-        ),
-      ),
+  Widget build(BuildContext context) => Loading(
+    label: AppLocalizations.of(context).wealthLoading,
+    onRetry: onRetry,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        const SkeletonCard(children: [Bone(), Bone(), Bone()]),
+        if (rows > 0) SkeletonRows(rows),
+      ],
     ),
   );
 }

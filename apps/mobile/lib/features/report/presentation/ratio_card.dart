@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show EnvelopeKind;
 
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -113,7 +114,13 @@ class RatioCard extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               if (ratio.isLoading && !ratio.hasValue)
-                const Center(child: CircularProgressIndicator())
+                Loading(
+                  onRetry: () => ref.invalidate(ratioReportProvider),
+                  child: const Column(
+                    spacing: 16,
+                    children: [Bone(), Bone(), Bone()],
+                  ),
+                )
               else if (ratio.hasError && !ratio.hasValue) ...[
                 Text(l10n.errorGeneric, textAlign: TextAlign.center),
                 Semantics(

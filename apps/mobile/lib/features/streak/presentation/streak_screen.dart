@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/loading.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
@@ -141,9 +142,22 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                               if (streak != null)
                                 ..._count(l10n, text, streak, reveal)
                               else if (async.isLoading)
-                                const Center(
-                                  child: CircularProgressIndicator(
-                                    color: Palet.putih,
+                                Loading(
+                                  ink: Palet.putih,
+                                  onRetry: () =>
+                                      ref.invalidate(streakProvider(_now)),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    child: Column(
+                                      spacing: 14,
+                                      children: [
+                                        Bone(width: 88, height: 56, radius: 16),
+                                        Bone(width: 140, height: 20),
+                                        Bone(height: 118, radius: 24),
+                                      ],
+                                    ),
                                   ),
                                 )
                               else
@@ -644,6 +658,25 @@ class _Panel extends ConsumerWidget {
               child: TextButton(
                 onPressed: () => ref.invalidate(streakProvider(month)),
                 child: Text(l10n.moneyRetry),
+              ),
+            )
+          else if (!async.hasValue)
+            // Days not known are not days without a record.
+            Loading(
+              key: ValueKey(month),
+              onRetry: () => ref.invalidate(streakProvider(month)),
+              child: Column(
+                spacing: 6,
+                children: [
+                  const SizedBox(height: 18),
+                  for (var w = 0; w < weeks; w++)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        for (var i = 0; i < 7; i++) const Bone.circle(36),
+                      ],
+                    ),
+                ],
               ),
             )
           else ...[

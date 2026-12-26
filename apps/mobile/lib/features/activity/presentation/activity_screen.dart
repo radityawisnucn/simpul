@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/select_field.dart' show MenuRow, menuShape;
 import '../../../core/design/sheet.dart';
@@ -413,9 +414,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         ),
         const SizedBox(height: 16),
         if (history != null && history.isLoading && state == null)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+          Loading(
+            key: ValueKey(query),
+            onRetry: () => ref.invalidate(accountHistoryProvider(query)),
+            child: const SkeletonRows(5),
           ),
         if (history != null && history.hasError && state == null) ...[
           Text(l10n.errorGeneric),

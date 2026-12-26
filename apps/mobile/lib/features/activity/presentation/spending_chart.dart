@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/design/tokens.dart';
@@ -244,19 +245,28 @@ class SpendingChart extends ConsumerWidget {
     );
   }
 
-  /// A spinner, or what failed with a retry.
+  /// A ring to come, or what failed with a retry.
   Widget _waiting(
     AppLocalizations l10n,
     AsyncValue<Object> load,
     VoidCallback retry,
   ) => SimpulCard(
-    child: SizedBox(
-      height: 180,
-      width: double.infinity,
-      child: Center(
-        child: load.isLoading
-            ? const CircularProgressIndicator()
-            : Column(
+    child: load.isLoading
+        ? Loading(
+            onRetry: retry,
+            child: const Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                spacing: 16,
+                children: [Bone.circle(168), Bone(), Bone(), Bone()],
+              ),
+            ),
+          )
+        : SizedBox(
+            height: 180,
+            width: double.infinity,
+            child: Center(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(l10n.activityChartFailed),
@@ -269,8 +279,8 @@ class SpendingChart extends ConsumerWidget {
                   ),
                 ],
               ),
-      ),
-    ),
+            ),
+          ),
   );
 
   Widget _categories(

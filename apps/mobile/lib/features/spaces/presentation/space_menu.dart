@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart' show Space;
 
+import '../../../core/design/loading.dart';
 import '../../../core/api_error.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -256,9 +257,18 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
             onTap: () => Navigator.pop(context),
           ),
           if (list == null && spaces.isLoading)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(child: spinner),
+            Loading(
+              onRetry: () => ref.invalidate(spacesProvider),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Bone(width: 40, height: 40, radius: 12),
+                    Bone(width: 120),
+                  ],
+                ),
+              ),
             )
           else if (list == null) ...[
             Padding(

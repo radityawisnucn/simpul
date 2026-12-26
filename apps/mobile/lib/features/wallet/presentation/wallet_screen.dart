@@ -7,6 +7,7 @@ import '../../auth/presentation/session_controller.dart';
 import '../../../app/hide_money.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart';
+import '../../../core/design/loading.dart';
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -173,11 +174,6 @@ class _WalletScreenState extends ConsumerState<WalletScreen> with KeepsSummary {
             if (kindsNote(l10n, hidden, held) case final note?)
               Text(note, style: muted),
           ],
-          if (summary.isLoading && s == null)
-            Semantics(
-              label: l10n.wealthLoading,
-              child: const LinearProgressIndicator(),
-            ),
           if (summary.hasError && !summary.isLoading)
             SummaryProblem(
               error: summary.error!,
@@ -195,7 +191,22 @@ class _WalletScreenState extends ConsumerState<WalletScreen> with KeepsSummary {
               identifier: SemanticsIds.walletTotalNoteText,
               child: Text(l10n.fxTotalPartial, style: muted),
             ),
-          const SizedBox(height: 20),
+          // The figure above is the Wallets' alone until the assets are known.
+          // In the gap to the groups, so nothing moves when they are.
+          if (summary.isLoading && s == null)
+            Loading(
+              label: l10n.wealthLoading,
+              onRetry: () => ref.invalidate(wealthSummaryProvider),
+              child: const SizedBox(
+                height: 20,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Bone(width: 120, height: 8, radius: 4),
+                ),
+              ),
+            )
+          else
+            const SizedBox(height: 20),
           if (wallets.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 20),

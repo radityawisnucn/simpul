@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/locale_controller.dart' show localeStorageProvider;
+import '../../../core/design/loading.dart';
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/select_field.dart' show MenuRow, menuShape;
 import '../../../core/semantics_ids.dart';
@@ -78,20 +79,18 @@ class MemberCards extends ConsumerWidget {
       ),
     );
     if (state == null) {
+      if (async.isLoading) {
+        return CardsLoading(
+          onRetry: () => ref.read(cardsProvider.notifier).refresh(),
+        );
+      }
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 48),
-        child: Center(
-          child: async.hasError
-              ? Column(
-                  children: [
-                    Text(l10n.cardsLoadFailed, textAlign: TextAlign.center),
-                    retry(SemanticsIds.cardsRetryButton),
-                  ],
-                )
-              : Semantics(
-                  label: l10n.cardsLoading,
-                  child: const CircularProgressIndicator(),
-                ),
+        child: Column(
+          children: [
+            Text(l10n.cardsLoadFailed, textAlign: TextAlign.center),
+            retry(SemanticsIds.cardsRetryButton),
+          ],
         ),
       );
     }
@@ -224,4 +223,26 @@ class MemberCards extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// A stack of cards to come.
+class CardsLoading extends StatelessWidget {
+  const CardsLoading({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Loading(
+    id: SemanticsIds.cardsLoadingIndicator,
+    label: AppLocalizations.of(context).cardsLoading,
+    onRetry: onRetry,
+    child: const Column(
+      spacing: 6,
+      children: [
+        Bone(height: 56, radius: 20),
+        Bone(height: 56, radius: 20),
+        Bone(height: 180, radius: 20),
+      ],
+    ),
+  );
 }

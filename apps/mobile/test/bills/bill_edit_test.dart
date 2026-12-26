@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
@@ -277,9 +278,7 @@ void main() {
     await _deepLink(tester, repo);
 
     expect(
-      find.byWidgetPredicate(
-        (w) => w is CircularProgressIndicator && w.value == null,
-      ),
+      find.byType(Loading),
       // The form's, and Bills' own under the sheet.
       findsWidgets,
     );

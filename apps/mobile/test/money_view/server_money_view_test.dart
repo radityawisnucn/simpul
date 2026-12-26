@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/app/app.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
@@ -210,22 +211,12 @@ void main() {
       splashDuration + const Duration(milliseconds: 500),
     );
 
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is CircularProgressIndicator && w.value == null,
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(Loading), findsOneWidget);
     expect(byId(SemanticsIds.homeTotalText), findsNothing);
 
     money.gate!.complete();
     await tester.pumpAndSettle();
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is CircularProgressIndicator && w.value == null,
-      ),
-      findsNothing,
-    );
+    expect(find.byType(Loading), findsNothing);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.250.000'), findsOneWidget);
   });
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/home/presentation/home_flow.dart';
 import 'package:simpul/features/home/presentation/home_transactions.dart';
@@ -327,13 +328,13 @@ void main() {
           wealth: repo..gate = gate,
         ),
       );
-      // The splash and the restore take a few frames; the spinner is ours.
+      // The splash and the restore take a few frames; the skeleton is ours.
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
       expect(byId(SemanticsIds.homeNetWorthText), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(Loading), findsOneWidget);
       gate.complete();
       await tester.pumpAndSettle();
       expect(byId(SemanticsIds.homeNetWorthText), findsOneWidget);

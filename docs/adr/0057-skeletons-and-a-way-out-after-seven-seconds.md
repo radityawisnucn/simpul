@@ -11,8 +11,9 @@ A first load showed a spinner in the middle of an empty page, on some screens fo
 3. **After 7 seconds without data** the skeleton gives way to "This is taking longer than usual. Check your connection, then try again." and a button. The button asks again and brings the skeleton back for another 7 seconds. Data that arrives late replaces the message by itself.
 4. **Reads only.** Nothing that writes is timed or repeated: buttons that are sending keep their small spinner, and the `Idempotency-Key` rules stay as they are.
 5. **A reload over data stays quiet**: the figures stay, no skeleton. Another month, account or class is a first load of its own.
-6. **A screen reader hears "Loading" once**, never the bones, and the message when it comes.
-7. A load that fails before that shows its own error, as before.
+6. **A figure that waits inside something already on screen** keeps its "…" (the tiles of Home, the switch of Activity): the page it leads to has the skeleton and the way out. On Wallet the known total stays, with a short bone under it until the assets are in.
+7. **A screen reader hears "Loading" once**, never the bones, and the message when it comes.
+8. A load that fails before that shows its own error, as before.
 
 ## Consequences
 - No dependency. A screen with a new first load uses `Loading` with bones, not a spinner.

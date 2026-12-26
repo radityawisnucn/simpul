@@ -135,7 +135,11 @@ class ClassSheet extends ConsumerWidget {
     if (list.isEmpty) {
       return [
         state.isLoading
-            ? const WealthLoading()
+            ? WealthLoading(
+                onRetry: () => ref.invalidate(
+                  assetsProvider(ref.read(sessionUserProvider)),
+                ),
+              )
             : Text(l10n.wealthInvestmentsEmpty),
       ];
     }
