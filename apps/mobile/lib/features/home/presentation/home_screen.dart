@@ -269,7 +269,7 @@ class _HeroState extends ConsumerState<_Hero> {
                     children: [
                       // As wide as the eye, so the figure stays in the middle.
                       const SizedBox(width: 44),
-                      Flexible(
+                      Expanded(
                         child: Semantics(
                           // The web engine drops the identifier of a node that
                           // turns into a button: another key, another node.

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../auth/presentation/session_controller.dart';
 import '../../../app/hide_money.dart';
+import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart';
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/simpul_page.dart';
@@ -145,12 +146,12 @@ class WalletScreen extends ConsumerWidget {
             if (total != null)
               Row(
                 children: [
-                  Flexible(
+                  // The eye keeps its place however wide the figure is.
+                  Expanded(
                     child: Semantics(
                       identifier: SemanticsIds.walletTotalText,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
+                      child: FitLine(
+                        style: theme.textTheme.headlineLarge!,
                         child: AmountText(
                           total,
                           style: theme.textTheme.headlineLarge!.copyWith(

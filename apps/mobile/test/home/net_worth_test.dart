@@ -390,6 +390,31 @@ void main() {
     expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsOne);
   });
 
+  for (final (page, wallet, eye, usd) in [
+    (
+      'Wallet',
+      true,
+      SemanticsIds.walletHideButton,
+      '${SemanticsIds.walletCurrencyItem}.usd',
+    ),
+    (
+      'Home',
+      false,
+      SemanticsIds.homeHideButton,
+      '${SemanticsIds.homeCurrencyItem}.usd',
+    ),
+  ]) {
+    testWidgets('on $page the eye does not move with the figure', (
+      tester,
+    ) async {
+      await _pump(tester, wallet: wallet);
+      final before = tester.getRect(byId(eye));
+      await tester.tap(byId(usd));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(byId(eye)), before);
+    });
+  }
+
   testWidgets('the Wallet total shows progress while the conversion loads', (
     tester,
   ) async {
