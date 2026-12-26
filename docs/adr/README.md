@@ -54,3 +54,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0047](0047-hide-amounts.md) | Hide amounts | D-121 |
 | [0048](0048-search-beyond-the-note.md) | Search beyond the note | D-123 |
 | [0049](0049-phone-scale-clean-home-activity-by-period.md) | A phone's type scale, a clean Home, Activity by period | D-124 |
+| [0050](0050-one-transaction-sheet-quiet-currency-switch-calmer-bill-form.md) | One sheet for a transaction, a quiet currency switch, a calmer bill form | D-125 |
