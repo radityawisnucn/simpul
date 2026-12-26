@@ -2510,7 +2510,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 - **One page header** (ADR-0054): back, the title beside it, the actions at the right, on one row. A sheet with a cross keeps a small title in the middle.
 - **Amounts change smoothly** (ADR-0056): what follows the IDR/USD switch moves within its own line, moves nothing else, and never shows digits that are being hidden.
 - **Loading** (ADR-0057): a first load shows a skeleton of what is coming, after 7 seconds a message with a retry; a reload over data shows the data. Never for something that writes.
-- **Choices open in place** (ADR-0050): a list, a calendar or a question appears in the page or sheet it belongs to, not in a dialog. A sheet never gets shorter while it is open, and its main button stays on the screen.
+- **Choices open in place** (ADR-0050): a list, a calendar or a question appears in the page or sheet it belongs to, not in a dialog. A Wallet is picked from a panel with its card, name and balance, grouped by kind; Home keeps its card picker (ADR-0059). A sheet never gets shorter while it is open, and its main button stays on the screen.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
 
 ### 12.2 Key screen specifications
@@ -2995,6 +2995,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-131 | Owner, 2026-12-26: figures that change with the IDR/USD switch must not jump, but move smoothly. Implementer: the old amount leaves upwards and the new one comes from below in 320 ms, no counting; Wallet and Assets keep the last figures until the new ones are here; at once with reduced motion and when hiding. | owner, implementer | ADR-0056 |
 | D-132 | Owner, 2026-12-26: skeletons with a shimmer wherever something loads, 5 to 7 seconds at most, then "try again". Implementer: `Loading` and `Bone` written here, 7 seconds, reads only, a reload over data stays quiet, still with reduced motion; the bills list no longer retries silently. | owner, implementer | ADR-0057 |
 | D-133 | Owner, 2026-12-26: the streak flame must carry Simpul's identity, made from the logo and animated, with micro-interactions and a sound for going up a level. Implementer: the thread of the knot drawn out into three tongues, played once per level on the streak page, a flicker that comes to rest, a touch that stirs it, a plucked sound made in the repo and a switch for it in Settings. | owner, implementer | ADR-0058 |
+| D-134 | Owner, 2026-12-26, with two pictures: a Wallet is chosen from a panel inside the sheet, not from a dropdown, except on Home. Implementer: card, name and balance per row, grouped by bank, e-wallet and cash, right under what was tapped; also in goals, allocating and selling an asset. | owner, implementer | ADR-0059 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

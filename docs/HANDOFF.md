@@ -31,6 +31,7 @@ Tumpukan PR kecil, masing-masing dengan PR sebelumnya sebagai base. Merge dari a
 | 7 | `tkt-52-skeletons` | 0057 (D-132) | Skeleton (`Loading`, `Bone`), "Coba lagi" setelah 7 detik |
 | 8 | `tkt-52-review-fixes` | - | Perbaikan dari review: angka user sebelumnya tidak ikut terbawa, coba lagi di Ringkasan menampilkan skeleton |
 | 9 | `tkt-52-knot-flame` | 0058 (D-133) | Api streak dari simpul logo (`knot_flame.dart`), naik level dengan getar dan suara (`core/sound.dart`, `scripts/make-streak-sound.py`), sakelar Suara di Pengaturan |
+| 10 | `tkt-52-wallet-panel` | 0059 (D-134) | Wallet dipilih dari panel di dalam sheet (`PickPanel`, `WalletField` di `entry_parts.dart`), bukan dropdown; Home tetap |
 
 Untuk tampilan baru: muat pertama memakai `Loading`, bukan spinner; nominal yang mengikuti sakelar IDR/USD memakai `AmountText(smooth: true)` atau `SmoothChange`.
 
