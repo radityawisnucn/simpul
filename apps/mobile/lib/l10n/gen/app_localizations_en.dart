@@ -2975,7 +2975,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assetSwapNeedTwo =>
-      'You need two assets with units, such as stocks, crypto, funds or gold.';
+      'Nothing to swap or sell yet. Stocks, crypto, funds and gold can be.';
 
   @override
   String get assetSwapNote =>
@@ -3097,4 +3097,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetFill => 'Fill it now';
+
+  @override
+  String get assetSell => 'Sell';
+
+  @override
+  String get assetSellTitle => 'Sell asset';
+
+  @override
+  String get assetSellTo => 'Goes to';
+
+  @override
+  String get assetSellSwipe => 'Swipe to sell';
+
+  @override
+  String get assetSellNote =>
+      'Enter what you really received. It goes to Free Funds, does not count as income, and cannot be voided.';
+
+  @override
+  String assetSellSaved(String amount, String name, String wallet) {
+    return '$amount from $name went to $wallet.';
+  }
+
+  @override
+  String activitySale(String what) {
+    return 'Sold $what';
+  }
+
+  @override
+  String get activitySaleBare => 'Asset sold';
+
+  @override
+  String get journalTypeSale => 'Asset sale';
 }

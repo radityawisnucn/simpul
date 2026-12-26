@@ -5075,7 +5075,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetSwapNeedTwo.
   ///
   /// In en, this message translates to:
-  /// **'You need two assets with units, such as stocks, crypto, funds or gold.'**
+  /// **'Nothing to swap or sell yet. Stocks, crypto, funds and gold can be.'**
   String get assetSwapNeedTwo;
 
   /// No description provided for @assetSwapNote.
@@ -5281,6 +5281,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fill it now'**
   String get budgetFill;
+
+  /// No description provided for @assetSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell'**
+  String get assetSell;
+
+  /// No description provided for @assetSellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell asset'**
+  String get assetSellTitle;
+
+  /// No description provided for @assetSellTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to'**
+  String get assetSellTo;
+
+  /// No description provided for @assetSellSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe to sell'**
+  String get assetSellSwipe;
+
+  /// No description provided for @assetSellNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter what you really received. It goes to Free Funds, does not count as income, and cannot be voided.'**
+  String get assetSellNote;
+
+  /// No description provided for @assetSellSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} from {name} went to {wallet}.'**
+  String assetSellSaved(String amount, String name, String wallet);
+
+  /// No description provided for @activitySale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold {what}'**
+  String activitySale(String what);
+
+  /// No description provided for @activitySaleBare.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset sold'**
+  String get activitySaleBare;
+
+  /// No description provided for @journalTypeSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset sale'**
+  String get journalTypeSale;
 }
 
 class _AppLocalizationsDelegate

@@ -47,6 +47,10 @@ List<TransactionView> sessionTransactions(
             r.note ?? l10n.activityOpening,
             detail(r.to!),
           ),
+          ActivityKind.assetSale => (
+            r.note == null ? l10n.activitySaleBare : l10n.activitySale(r.note!),
+            detail(r.to!),
+          ),
           ActivityKind.reversal => (
             l10n.activityReversal,
             detail((r.from ?? r.to)!),

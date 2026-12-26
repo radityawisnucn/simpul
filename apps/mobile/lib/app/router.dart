@@ -309,7 +309,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/wallet/assets/swap',
         pageBuilder: (context, state) => _sheet(
           state,
-          AssetSwapSheet(fromId: state.uri.queryParameters['from']),
+          AssetSwapSheet(
+            fromId: state.uri.queryParameters['from'],
+            sell: state.uri.queryParameters['to'] == 'wallet',
+          ),
           under: '/wallet',
         ),
       ),

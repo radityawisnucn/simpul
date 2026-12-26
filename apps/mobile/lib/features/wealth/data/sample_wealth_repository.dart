@@ -200,6 +200,16 @@ class SampleWealthRepository implements WealthRepository {
     );
   }
 
+  /// The sample's Wallets are not on the server, so the app offers no sale.
+  @override
+  Future<Asset?> sell(
+    Asset asset, {
+    required String quantity,
+    required String accountId,
+    required int amountMinor,
+    required String idempotencyKey,
+  }) async => throw _problem(403, 'NOT_ALLOWED');
+
   @override
   Future<WealthSummary> summary(String displayCurrency) async {
     int to(int minor, String from) =>

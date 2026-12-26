@@ -114,6 +114,29 @@ class AssetsController extends AsyncNotifier<List<Asset>> {
     return done;
   });
 
+  /// The proceeds are a journal: the money reloads too.
+  Future<Asset?> sell(
+    Asset asset, {
+    required String quantity,
+    required String accountId,
+    required int amountMinor,
+    required String idempotencyKey,
+  }) => _guard(() async {
+    final left = await _repo.sell(
+      asset,
+      quantity: quantity,
+      accountId: accountId,
+      amountMinor: amountMinor,
+      idempotencyKey: idempotencyKey,
+    );
+    _set([
+      for (final a in state.value ?? const <Asset>[])
+        if (a.id != asset.id) a else ?left,
+    ]);
+    ref.invalidate(serverMoneyProvider);
+    return left;
+  });
+
   Future<void> archive(Asset asset) => _guard(() async {
     await _repo.archive(asset.id);
     _set([

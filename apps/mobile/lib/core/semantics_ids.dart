@@ -592,6 +592,7 @@ abstract final class SemanticsIds {
   static const assetValueText = 'assetDetail.value.text';
   static const assetEditButton = 'assetDetail.edit.button';
   static const assetSwapButton = 'assetDetail.swap.button';
+  static const assetSellButton = 'assetDetail.sell.button';
   static const swapCloseButton = 'assetSwap.close.button';
   static const swapFromButton = 'assetSwap.from.button';
   static const swapToButton = 'assetSwap.to.button';

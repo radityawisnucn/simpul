@@ -874,7 +874,7 @@
   "assetSwapTo": "Ke aset",
   "assetSwapHeld": "Dimiliki",
   "assetSwapShort": "{name} hanya ada {quantity}.",
-  "assetSwapNeedTwo": "Butuh dua aset yang punya unit, misalnya saham, kripto, reksa dana, atau emas.",
+  "assetSwapNeedTwo": "Belum ada aset yang bisa ditukar atau dijual. Yang bisa: saham, kripto, reksa dana, dan emas.",
   "assetSwapNote": "Yang masuk dihitung dibeli di harga sekarang. Tidak memindahkan uang di Wallet.",
   "assetSwapGone": "{name} habis dan diarsipkan.",
   "assetSwapValue": "Nilai",
@@ -908,5 +908,14 @@
   "homeBillsTitle": "Tagihan",
   "homeBillsSpan": "{days} hari ke depan",
   "allCards": "Semua kartu",
-  "budgetFill": "Isi sekarang"
+  "budgetFill": "Isi sekarang",
+  "assetSell": "Jual",
+  "assetSellTitle": "Jual aset",
+  "assetSellTo": "Masuk ke",
+  "assetSellSwipe": "Geser untuk jual",
+  "assetSellNote": "Isi sesuai uang yang benar-benar kamu terima. Masuk ke Dana Bebas, tidak dihitung pemasukan, dan tidak bisa dibatalkan.",
+  "assetSellSaved": "{amount} dari {name} masuk ke {wallet}.",
+  "activitySale": "Jual {what}",
+  "activitySaleBare": "Jual aset",
+  "journalTypeSale": "Penjualan aset"
 }

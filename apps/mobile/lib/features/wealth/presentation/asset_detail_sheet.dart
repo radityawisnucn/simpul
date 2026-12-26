@@ -9,6 +9,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/wallet_card.dart';
 import '../../wallet/presentation/wallet_screen.dart' show assetSkin, shareOf;
@@ -72,30 +73,41 @@ class AssetDetailSheet extends ConsumerWidget {
         Row(
           spacing: 10,
           children: [
-            Expanded(
-              child: Semantics(
-                container: true,
-                identifier: SemanticsIds.assetEditButton,
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push(
-                    '/wallet/assets/${Uri.encodeComponent(a.id)}/edit',
-                  ),
-                  icon: const Icon(Icons.edit_outlined, size: 20),
-                  label: Text(l10n.assetEdit),
-                ),
+            for (final (id, icon, label, path) in [
+              (
+                SemanticsIds.assetEditButton,
+                Icons.edit_outlined,
+                l10n.goalEdit,
+                '/wallet/assets/${Uri.encodeComponent(a.id)}/edit',
               ),
-            ),
-            if (a.hasUnitPrice)
+              if (a.hasUnitPrice) ...[
+                (
+                  SemanticsIds.assetSwapButton,
+                  Icons.swap_horiz,
+                  l10n.assetSwap,
+                  '/wallet/assets/swap?from=${Uri.encodeQueryComponent(a.id)}',
+                ),
+                // The sample's Wallets are not on the server.
+                if (ref.watch(serverUserProvider) != null)
+                  (
+                    SemanticsIds.assetSellButton,
+                    Icons.payments_outlined,
+                    l10n.assetSell,
+                    '/wallet/assets/swap?to=wallet&from=${Uri.encodeQueryComponent(a.id)}',
+                  ),
+              ],
+            ])
               Expanded(
                 child: Semantics(
                   container: true,
-                  identifier: SemanticsIds.assetSwapButton,
-                  child: FilledButton.icon(
-                    onPressed: () => context.push(
-                      '/wallet/assets/swap?from=${Uri.encodeQueryComponent(a.id)}',
+                  identifier: id,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    icon: const Icon(Icons.swap_horiz, size: 20),
-                    label: Text(l10n.assetSwap),
+                    onPressed: () => context.push(path),
+                    icon: Icon(icon, size: 20),
+                    label: FittedBox(child: Text(label)),
                   ),
                 ),
               ),

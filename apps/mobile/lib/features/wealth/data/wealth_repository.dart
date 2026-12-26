@@ -31,6 +31,16 @@ abstract interface class WealthRepository {
     required String arrives,
   });
 
+  /// Takes [quantity] units off [asset] and puts [amountMinor], what was
+  /// received, into an account. Null when that used it up and archived it.
+  Future<Asset?> sell(
+    Asset asset, {
+    required String quantity,
+    required String accountId,
+    required int amountMinor,
+    required String idempotencyKey,
+  });
+
   /// Every figure in [displayCurrency] ('IDR' or 'USD').
   Future<WealthSummary> summary(String displayCurrency);
 }
@@ -119,6 +129,28 @@ class ApiWealthRepository implements WealthRepository {
       from: r.from.isArchived ? null : assetOf(r.from),
       to: assetOf(r.to),
     );
+  }
+
+  @override
+  Future<Asset?> sell(
+    Asset asset, {
+    required String quantity,
+    required String accountId,
+    required int amountMinor,
+    required String idempotencyKey,
+  }) async {
+    final r = (await _wealth.sellAsset(
+      id: asset.id,
+      idempotencyKey: idempotencyKey,
+      assetSell: api.AssetSell(
+        (b) => b
+          ..version = asset.version
+          ..quantity = quantity
+          ..accountId = accountId
+          ..amountMinor = amountMinor,
+      ),
+    )).data!;
+    return r.asset.isArchived ? null : assetOf(r.asset);
   }
 
   @override

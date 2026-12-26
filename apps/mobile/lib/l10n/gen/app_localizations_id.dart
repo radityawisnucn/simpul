@@ -2883,7 +2883,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get assetSwapNeedTwo =>
-      'Butuh dua aset yang punya unit, misalnya saham, kripto, reksa dana, atau emas.';
+      'Belum ada aset yang bisa ditukar atau dijual. Yang bisa: saham, kripto, reksa dana, dan emas.';
 
   @override
   String get assetSwapNote =>
@@ -3000,4 +3000,36 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get budgetFill => 'Isi sekarang';
+
+  @override
+  String get assetSell => 'Jual';
+
+  @override
+  String get assetSellTitle => 'Jual aset';
+
+  @override
+  String get assetSellTo => 'Masuk ke';
+
+  @override
+  String get assetSellSwipe => 'Geser untuk jual';
+
+  @override
+  String get assetSellNote =>
+      'Isi sesuai uang yang benar-benar kamu terima. Masuk ke Dana Bebas, tidak dihitung pemasukan, dan tidak bisa dibatalkan.';
+
+  @override
+  String assetSellSaved(String amount, String name, String wallet) {
+    return '$amount dari $name masuk ke $wallet.';
+  }
+
+  @override
+  String activitySale(String what) {
+    return 'Jual $what';
+  }
+
+  @override
+  String get activitySaleBare => 'Jual aset';
+
+  @override
+  String get journalTypeSale => 'Penjualan aset';
 }

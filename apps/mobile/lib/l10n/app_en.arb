@@ -944,7 +944,7 @@
   "assetSwapHeld": "Held",
   "assetSwapShort": "Only {quantity} of {name} is held.",
   "@assetSwapShort": {"placeholders": {"name": {"type": "String"}, "quantity": {"type": "String"}}},
-  "assetSwapNeedTwo": "You need two assets with units, such as stocks, crypto, funds or gold.",
+  "assetSwapNeedTwo": "Nothing to swap or sell yet. Stocks, crypto, funds and gold can be.",
   "assetSwapNote": "What arrives counts as bought at today's price. No Wallet money moves.",
   "assetSwapGone": "{name} is used up and archived.",
   "@assetSwapGone": {"placeholders": {"name": {"type": "String"}}},
@@ -984,5 +984,16 @@
   "homeBillsSpan": "Next {days} days",
   "@homeBillsSpan": {"placeholders": {"days": {"type": "int"}}},
   "allCards": "All cards",
-  "budgetFill": "Fill it now"
+  "budgetFill": "Fill it now",
+  "assetSell": "Sell",
+  "assetSellTitle": "Sell asset",
+  "assetSellTo": "Goes to",
+  "assetSellSwipe": "Swipe to sell",
+  "assetSellNote": "Enter what you really received. It goes to Free Funds, does not count as income, and cannot be voided.",
+  "assetSellSaved": "{amount} from {name} went to {wallet}.",
+  "@assetSellSaved": {"placeholders": {"amount": {"type": "String"}, "name": {"type": "String"}, "wallet": {"type": "String"}}},
+  "activitySale": "Sold {what}",
+  "@activitySale": {"placeholders": {"what": {"type": "String"}}},
+  "activitySaleBare": "Asset sold",
+  "journalTypeSale": "Asset sale"
 }

@@ -503,6 +503,15 @@ void main() {
       expect((up.amountMinor, up.from, up.to != null), (7000, null, true));
     });
 
+    test('an asset sale comes in and is no income', () {
+      final [r] = of([
+        journalItemJson('j1', 'ASSET_SALE', [postingJson('a1', 'ff', 190)]),
+      ]);
+
+      expect(r.kind, ActivityKind.assetSale);
+      expect((r.amountMinor, r.from, r.to != null), (190, null, true));
+    });
+
     test('an opening balance lands in the account', () {
       final [r] = of([
         journalItemJson('j1', 'OPENING_BALANCE', [

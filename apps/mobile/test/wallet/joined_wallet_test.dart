@@ -163,6 +163,65 @@ void main() {
     expect(canPress(tester, SemanticsIds.swapReviewButton), isFalse);
   });
 
+  group('selling', () {
+    Future<FakeWealthRepository> open(WidgetTester tester) async {
+      final repo = _repo();
+      await signedIn(tester, wealth: repo);
+      await tapId(tester, SemanticsIds.navWalletTab);
+      await tapId(tester, '${SemanticsIds.walletClassItem}.crypto');
+      await tapId(tester, '${SemanticsIds.walletAssetItem}.BTC');
+      await tapId(tester, SemanticsIds.assetSellButton);
+      return repo;
+    }
+
+    testWidgets('proposes the market value and sends what was received', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      await _keys(tester, '0,1');
+      expect(textIn(SemanticsIds.swapInButton, 'Rp 100.000'), findsOneWidget);
+
+      // The exchange kept a little.
+      await tapId(tester, SemanticsIds.swapInButton);
+      await _keys(tester, '98500');
+      await tapId(tester, SemanticsIds.swapReviewButton);
+      await _swipe(tester, SemanticsIds.swapConfirmButton);
+
+      final sale = repo.sold.single;
+      expect((sale.id, sale.quantity, sale.amount), ('BTC', '0.1', 98500));
+      expect(sale.account, 'a1');
+      expect(repo.swapped, isNull);
+      expect(byId(SemanticsIds.swapCloseButton), findsNothing);
+    });
+
+    testWidgets('a retry keeps its key; another amount gets a new one', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      repo.writeError = Exception('timeout');
+      await _keys(tester, '0,1');
+      await tapId(tester, SemanticsIds.swapReviewButton);
+      await _swipe(tester, SemanticsIds.swapConfirmButton);
+      await _swipe(tester, SemanticsIds.swapConfirmButton);
+      expect(repo.sold, hasLength(2));
+      expect(repo.sold[0].key, repo.sold[1].key);
+
+      await tapId(tester, SemanticsIds.swapInButton);
+      await _keys(tester, '5');
+      await tapId(tester, SemanticsIds.swapReviewButton);
+      await _swipe(tester, SemanticsIds.swapConfirmButton);
+      expect(repo.sold[2].key, isNot(repo.sold[0].key));
+    });
+
+    testWidgets('a sale cannot be turned around into a purchase', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(byId(SemanticsIds.swapInButton), findsOneWidget);
+      expect(byId(SemanticsIds.swapTurnButton), findsNothing);
+    });
+  });
+
   testWidgets('a kind left out on Wallet leaves the total too', (tester) async {
     await signedIn(tester, wealth: _repo());
     await tapId(tester, SemanticsIds.navWalletTab);

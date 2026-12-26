@@ -230,6 +230,7 @@ List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
       JournalListItemTypeEnum.ALLOCATION => ActivityKind.allocation,
       JournalListItemTypeEnum.ADJUSTMENT => ActivityKind.adjustment,
       JournalListItemTypeEnum.OPENING_BALANCE => ActivityKind.openingBalance,
+      JournalListItemTypeEnum.ASSET_SALE => ActivityKind.assetSale,
       JournalListItemTypeEnum.REVERSAL => ActivityKind.reversal,
       _ => null,
     };

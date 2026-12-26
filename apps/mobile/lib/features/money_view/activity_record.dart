@@ -17,6 +17,9 @@ enum ActivityKind {
   adjustment,
   openingBalance,
 
+  /// Money received for an asset (ADR-0040); no income.
+  assetSale,
+
   /// The mirror of a voided journal; its sides are the original's, flipped.
   reversal,
 }

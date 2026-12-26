@@ -424,7 +424,8 @@ class MoveSide extends StatelessWidget {
   }
 }
 
-/// Both [sides] of a move, with the button that turns it around between them.
+/// Both [sides] of a move, with the button that turns it around between them;
+/// no [turnId], no button.
 class MovePair extends StatelessWidget {
   const MovePair({
     super.key,
@@ -434,7 +435,7 @@ class MovePair extends StatelessWidget {
   });
 
   final List<Widget> sides;
-  final String turnId;
+  final String? turnId;
   final VoidCallback? onTurn;
 
   @override
@@ -448,21 +449,22 @@ class MovePair extends StatelessWidget {
           spacing: 8,
           children: sides,
         ),
-        Semantics(
-          container: true,
-          identifier: turnId,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              backgroundColor: colors.surface,
-              foregroundColor: colors.onSurface,
-              minimumSize: const Size(120, 44),
-              shape: const StadiumBorder(),
+        if (turnId != null)
+          Semantics(
+            container: true,
+            identifier: turnId,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                backgroundColor: colors.surface,
+                foregroundColor: colors.onSurface,
+                minimumSize: const Size(120, 44),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: onTurn,
+              icon: const Icon(Icons.swap_vert, size: 20),
+              label: Text(AppLocalizations.of(context).transferSwap),
             ),
-            onPressed: onTurn,
-            icon: const Icon(Icons.swap_vert, size: 20),
-            label: Text(AppLocalizations.of(context).transferSwap),
           ),
-        ),
       ],
     );
   }
