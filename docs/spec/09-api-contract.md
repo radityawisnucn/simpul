@@ -142,16 +142,18 @@
 ```json
 // GET /envelopes?includeArchived=false   (Bearer, onboarded; 200)
 { "items": [ { "id": "uuid", "name": "Dana Bebas", "isSystem": true, "kind": null, "icon": "wallet", "color": "#34C759",
-    "budgetPeriod": "NONE", "budgetLimitMinor": null, "targetMinor": null, "targetDate": null, "sortOrder": 0,
+    "budgetPeriod": "NONE", "budgetLimitMinor": null, "targetMinor": null, "targetDate": null, "targetParts": [], "sortOrder": 0,
     "isArchived": false, "version": 0, "createdAt": "2026-12-14T10:00:00Z",
     "total": { "amountMinor": 0, "currency": "IDR" }, "overspent": false } ],
   "total": { "amountMinor": 0, "currency": "IDR" } }
 // GET /envelopes/{id} adds "cells": [ { "accountId": "uuid", "balance": Money } ] of budgeted, active accounts.
 // GET /accounts/{id} likewise adds "cells": [ { "envelopeId": "uuid", "balance": Money } ] to the account and each Pocket.
 // POST /envelopes   (201 Envelope). budgetPeriod other than NONE needs budgetLimitMinor; targetMinor only on SAVINGS.
-{ "name": "Liburan", "kind": "SAVINGS", "targetMinor": 8000000, "targetDate": "2027-12-01" }
+{ "name": "Liburan", "kind": "SAVINGS", "targetMinor": 8000000, "targetDate": "2027-12-01",
+  "targetParts": [ { "name": "Tiket", "amountMinor": 3000000 } ] }
 // Errors: 400 VALIDATION_FAILED, 409 NAME_TAKEN, 409 LIMIT_REACHED (BR-41).
 // Limit and target are 1 to 999,999,999,999 minor units. Target progress is total / targetMinor, computed by the client.
+// targetParts (BR-53) needs a target: up to 20, together at most targetMinor. PATCH replaces them all; [] removes them.
 // PATCH /envelopes/{id}: version required (409 VERSION_CONFLICT). budgetPeriod NONE removes the limit; targetMinor
 // keeps the date and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
 // icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.

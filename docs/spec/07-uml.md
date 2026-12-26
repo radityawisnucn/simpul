@@ -42,6 +42,7 @@ classDiagram
     long budgetLimitMinor
     long targetMinor
     date targetDate
+    GoalPart[] targetParts
     bool isArchived
   }
   class Cell {

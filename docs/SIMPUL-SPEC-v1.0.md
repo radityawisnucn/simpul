@@ -168,6 +168,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-ENV-05 | Update name, icon, color, kind, limit, period, target, target date, default category. | S | B A P |
 | FR-ENV-06 | Archive only when every cell of the envelope is zero. | M | B A P |
 | FR-ENV-07 | Reorder envelopes. | C | B A P |
+| FR-ENV-08 | Split a savings goal into named parts that fill in order (BR-53), share the goal as a picture, and create one from a typed or spoken line (ADR-0041). | S | B A P |
 
 **TXN (journals: income, expense, corrections)**
 
@@ -1135,6 +1136,7 @@ classDiagram
     long budgetLimitMinor
     long targetMinor
     date targetDate
+    GoalPart[] targetParts
     bool isArchived
   }
   class Cell {
@@ -1677,6 +1679,7 @@ CREATE TABLE envelopes (
   budget_limit_minor   bigint CHECK (budget_limit_minor > 0),
   target_minor         bigint CHECK (target_minor > 0),
   target_date          date,
+  target_parts         jsonb NOT NULL DEFAULT '[]',  -- [{name, amountMinor}], a plan only: 00016, ADR-0041
   sort_order           int NOT NULL DEFAULT 0,
   is_archived          boolean NOT NULL DEFAULT false,
   version              bigint NOT NULL DEFAULT 0,
@@ -1686,7 +1689,8 @@ CREATE TABLE envelopes (
   CHECK ((budget_period = 'NONE') = (budget_limit_minor IS NULL)),
   CHECK (NOT is_system OR (budget_period = 'NONE' AND target_minor IS NULL AND NOT is_archived)),
   CHECK (target_minor IS NULL OR kind = 'SAVINGS'),
-  CHECK (target_date IS NULL OR target_minor IS NOT NULL)
+  CHECK (target_date IS NULL OR target_minor IS NOT NULL),
+  CHECK (jsonb_typeof(target_parts) = 'array' AND (target_parts = '[]' OR target_minor IS NOT NULL))
 );
 CREATE UNIQUE INDEX ux_envelopes_user_name ON envelopes (user_id, lower(name)) WHERE NOT is_archived;
 CREATE UNIQUE INDEX ux_envelopes_one_system ON envelopes (user_id) WHERE is_system;
@@ -2072,16 +2076,18 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 ```json
 // GET /envelopes?includeArchived=false   (Bearer, onboarded; 200)
 { "items": [ { "id": "uuid", "name": "Dana Bebas", "isSystem": true, "kind": null, "icon": "wallet", "color": "#34C759",
-    "budgetPeriod": "NONE", "budgetLimitMinor": null, "targetMinor": null, "targetDate": null, "sortOrder": 0,
+    "budgetPeriod": "NONE", "budgetLimitMinor": null, "targetMinor": null, "targetDate": null, "targetParts": [], "sortOrder": 0,
     "isArchived": false, "version": 0, "createdAt": "2026-12-14T10:00:00Z",
     "total": { "amountMinor": 0, "currency": "IDR" }, "overspent": false } ],
   "total": { "amountMinor": 0, "currency": "IDR" } }
 // GET /envelopes/{id} adds "cells": [ { "accountId": "uuid", "balance": Money } ] of budgeted, active accounts.
 // GET /accounts/{id} likewise adds "cells": [ { "envelopeId": "uuid", "balance": Money } ] to the account and each Pocket.
 // POST /envelopes   (201 Envelope). budgetPeriod other than NONE needs budgetLimitMinor; targetMinor only on SAVINGS.
-{ "name": "Liburan", "kind": "SAVINGS", "targetMinor": 8000000, "targetDate": "2027-12-01" }
+{ "name": "Liburan", "kind": "SAVINGS", "targetMinor": 8000000, "targetDate": "2027-12-01",
+  "targetParts": [ { "name": "Tiket", "amountMinor": 3000000 } ] }
 // Errors: 400 VALIDATION_FAILED, 409 NAME_TAKEN, 409 LIMIT_REACHED (BR-41).
 // Limit and target are 1 to 999,999,999,999 minor units. Target progress is total / targetMinor, computed by the client.
+// targetParts (BR-53) needs a target: up to 20, together at most targetMinor. PATCH replaces them all; [] removes them.
 // PATCH /envelopes/{id}: version required (409 VERSION_CONFLICT). budgetPeriod NONE removes the limit; targetMinor
 // keeps the date and 0 removes both; a kind other than SAVINGS removes the target. Free Funds takes only
 // icon, color and sortOrder (409 SYSTEM_ENVELOPE). Archived: 409 ARCHIVED.
@@ -2432,6 +2438,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-50 | (ADR-0032) Recording streak. A day counts when the user entered at least one journal on it, by the local date of `created_at`; OPENING_BALANCE, ALLOCATION, REVERSAL, source SYSTEM and edits (`amends_id` set) do not count, and a later edit or void takes nothing away from the day of the original. Current = the run of consecutive days ending today, or yesterday while today is still empty; otherwise 0. Longest and total cover the whole history. |
 | BR-51 | (ADR-0039) Asset swap: in one transaction the source loses `fromQuantity` and the target gains `toQuantity`, both above 0. The target's average price becomes (held × average + arrived × current price) / total, half to even at 4 decimals; without an average it stays without. The source keeps its average; at zero left it is archived. Not for DEPOSIT and DEBT. No journal is written. |
 | BR-52 | (ADR-0040) Asset sale: in one transaction the asset loses `quantity` (at zero left it is archived) and the account gains `amountMinor`, what was received in its own currency, as an ASSET_SALE journal with one positive posting on Free Funds or the tracking account. It is no flow (BR-35), and it can be neither reversed nor amended (409 `NOT_REVERSIBLE`). Not for DEPOSIT and DEBT. |
+| BR-53 | (ADR-0041) Goal parts: up to 20 per SAVINGS Budget with a target, each a name of 1 to 40 characters and an amount above 0, together at most `targetMinor`. They hold no money. The client fills them in order: part k has min(amount, max(0, saved - the amounts before it)). Removing the target or leaving SAVINGS removes them. |
 
 ---
 
@@ -2953,6 +2960,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-110 | Owner, 2026-12-26: the demo is as complete as possible, with history. Implementer, ledger review pending: five months of journals that depend on the date alone, bills, all asset classes and member cards; `EnteredAt` dates the entry of a sample journal, so the streak has a history. Replaces items 4 and 6 of D-93. | owner, implementer | ADR-0038, FR-ONB-14 |
 | D-111 | Owner, 2026-12-26, with two pictures: joined dark cards with a cut-out for the chevron on Wallet and for Home's Budgets and bills; Wallet's title filters; the currency switch replaces the add button and adding is a dashed card; details open as sheets, one asset class at a time with a ring; asset swaps; net worth can leave kinds out; the period can be picked; Budgets follow the active card, have rings and always a limit. Implementer, review pending: swaps never touch a Wallet, a swap counts as bought at the current price, and Home converts at one reference rate. | owner, implementer | ADR-0039, BR-51 |
 | D-112 | Owner, 2026-12-26: an asset can be sold into a Wallet. Implementer, ledger and migration review pending: a journal type of its own (`ASSET_SALE`), no income, not voidable, the amount is what the user received; buying from a Wallet is not built. | owner, implementer | ADR-0040, BR-52 |
+| D-113 | Owner, 2026-12-26, with a picture: a goal can be split into parts, goals show as tickets, a goal can be shared, and a new one can be typed or said in one line; the summary line above the goals goes. Implementer, migration review pending: parts are a plan and hold no money, savings fill them in order, sharing is a picture with amounts off by default, tickets replace the ring view. | owner, implementer | ADR-0041, BR-53 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

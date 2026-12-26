@@ -151,6 +151,7 @@ CREATE TABLE envelopes (
   budget_limit_minor   bigint CHECK (budget_limit_minor > 0),
   target_minor         bigint CHECK (target_minor > 0),
   target_date          date,
+  target_parts         jsonb NOT NULL DEFAULT '[]',  -- [{name, amountMinor}], a plan only: 00016, ADR-0041
   sort_order           int NOT NULL DEFAULT 0,
   is_archived          boolean NOT NULL DEFAULT false,
   version              bigint NOT NULL DEFAULT 0,
@@ -160,7 +161,8 @@ CREATE TABLE envelopes (
   CHECK ((budget_period = 'NONE') = (budget_limit_minor IS NULL)),
   CHECK (NOT is_system OR (budget_period = 'NONE' AND target_minor IS NULL AND NOT is_archived)),
   CHECK (target_minor IS NULL OR kind = 'SAVINGS'),
-  CHECK (target_date IS NULL OR target_minor IS NOT NULL)
+  CHECK (target_date IS NULL OR target_minor IS NOT NULL),
+  CHECK (jsonb_typeof(target_parts) = 'array' AND (target_parts = '[]' OR target_minor IS NOT NULL))
 );
 CREATE UNIQUE INDEX ux_envelopes_user_name ON envelopes (user_id, lower(name)) WHERE NOT is_archived;
 CREATE UNIQUE INDEX ux_envelopes_one_system ON envelopes (user_id) WHERE is_system;

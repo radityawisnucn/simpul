@@ -68,6 +68,7 @@
 | FR-ENV-05 | Update name, icon, color, kind, limit, period, target, target date, default category. | S | B A P |
 | FR-ENV-06 | Archive only when every cell of the envelope is zero. | M | B A P |
 | FR-ENV-07 | Reorder envelopes. | C | B A P |
+| FR-ENV-08 | Split a savings goal into named parts that fill in order (BR-53), share the goal as a picture, and create one from a typed or spoken line (ADR-0041). | S | B A P |
 
 **TXN (journals: income, expense, corrections)**
 
