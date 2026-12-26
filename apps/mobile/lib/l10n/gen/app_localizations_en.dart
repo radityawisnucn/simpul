@@ -1424,6 +1424,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amountsShow => 'Show amounts';
 
   @override
+  String get billsUpdateAmount => 'Update the bill\'s amount';
+
+  @override
+  String billsUpdateFrom(Object from, Object to) {
+    return 'From $from to $to, starting with the next due date.';
+  }
+
+  @override
+  String get billsUpdateFailed =>
+      'The payment is saved, but the bill\'s amount has not changed.';
+
+  @override
   String get billsUnpaid => 'Unpaid this month';
 
   @override

@@ -463,7 +463,23 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
       context,
       () => controller.settle(bill, paid.amountMinor, paid.on),
     );
-    if (!done || !context.mounted || bill.kind != BillKind.income) return;
+    if (!done || !context.mounted) return;
+    if (paid.update) {
+      await _run(
+        context,
+        () => controller.edit(
+          bill,
+          BillEdit(
+            name: bill.name,
+            amountMinor: paid.amountMinor,
+            cycle: bill.cycle,
+          ),
+        ),
+        // A plain failure would read as if the payment had failed.
+        failed: AppLocalizations.of(context).billsUpdateFailed,
+      );
+    }
+    if (!context.mounted || bill.kind != BillKind.income) return;
     // The receipt is in Free Funds now: offer to split it (S36), as after
     // an income on the record screen. The user may close it.
     final account = accountsOf(
@@ -515,9 +531,13 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
   }
 
   /// Runs [call]; a failure becomes a message, and the controller has
-  /// already reloaded the list when it says the bill changed. True when it
-  /// worked.
-  Future<bool> _run(BuildContext context, Future<void> Function() call) async {
+  /// already reloaded the list when it says the bill changed. [failed] stands
+  /// for every message. True when it worked.
+  Future<bool> _run(
+    BuildContext context,
+    Future<void> Function() call, {
+    String? failed,
+  }) async {
     try {
       await call();
       return true;
@@ -529,7 +549,9 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
         'VERSION_CONFLICT' || 'ARCHIVED' || 'NOT_FOUND' => l10n.billsErrorGone,
         _ => l10n.errorGeneric,
       };
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failed ?? text)));
       return false;
     }
   }

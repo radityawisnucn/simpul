@@ -506,6 +506,7 @@ abstract final class SemanticsIds {
   // Items end in .<bill id>.
   static const billsItem = 'bills.row.item';
   static const billsPayAmountInput = 'bills.payAmount.input';
+  static const billsPayUpdateSwitch = 'bills.payUpdate.switch';
   static const billsPayDateButton = 'bills.payDate.button';
   static const billsPaySaveButton = 'bills.paySave.button';
   static const billFormBackButton = 'billForm.back.button';

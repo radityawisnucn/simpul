@@ -1379,6 +1379,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get amountsShow => 'Tampilkan nominal';
 
   @override
+  String get billsUpdateAmount => 'Perbarui nominal tagihan';
+
+  @override
+  String billsUpdateFrom(Object from, Object to) {
+    return 'Dari $from jadi $to, mulai jatuh tempo berikutnya.';
+  }
+
+  @override
+  String get billsUpdateFailed =>
+      'Pembayaran tersimpan, tapi nominal tagihan belum berubah.';
+
+  @override
   String get billsUnpaid => 'Belum dibayar bulan ini';
 
   @override

@@ -7,14 +7,16 @@ import '../../setup/domain/money.dart';
 import '../../setup/presentation/amount_field.dart';
 import '../domain/bill.dart';
 
-/// S58: confirm the amount and the date. Resolves to both, or null when the
-/// sheet is dismissed.
-Future<({int amountMinor, DateTime on})?> showMarkPaidSheet(
+/// What was paid and when; [update] makes it the bill's amount from now on.
+typedef Paid = ({int amountMinor, DateTime on, bool update});
+
+/// S58: confirm the amount and the date; null when the sheet is dismissed.
+Future<Paid?> showMarkPaidSheet(
   BuildContext context,
   Bill bill,
   String currency,
   DateTime today,
-) => showModalBottomSheet<({int amountMinor, DateTime on})>(
+) => showModalBottomSheet<Paid>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
@@ -50,6 +52,7 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
   );
   late var _date = widget.today;
   var _invalid = false;
+  var _update = false;
 
   @override
   void dispose() {
@@ -73,7 +76,12 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
       setState(() => _invalid = true);
       return;
     }
-    Navigator.of(context).pop((amountMinor: minor, on: _date));
+    Navigator.of(context).pop((
+      amountMinor: minor,
+      on: _date,
+      // Switched on, then typed back to the bill's own: nothing to change.
+      update: _update && minor != widget.bill.amountMinor,
+    ));
   }
 
   @override
@@ -123,6 +131,30 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
               onChanged: (_) => setState(() => _invalid = false),
             ),
           ),
+          if (shown > 0 && shown != widget.bill.amountMinor)
+            Semantics(
+              identifier: SemanticsIds.billsPayUpdateSwitch,
+              child: SwitchListTile(
+                tileColor: theme.colorScheme.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                title: Text(l10n.billsUpdateAmount),
+                subtitle: Text(
+                  l10n.billsUpdateFrom(
+                    exactMoney(
+                      widget.bill.amountMinor,
+                      widget.currency,
+                      l10n.localeName,
+                    ),
+                    exactMoney(shown, widget.currency, l10n.localeName),
+                  ),
+                  style: muted,
+                ),
+                value: _update,
+                onChanged: (on) => setState(() => _update = on),
+              ),
+            ),
           Semantics(
             identifier: SemanticsIds.billsPayDateButton,
             button: true,

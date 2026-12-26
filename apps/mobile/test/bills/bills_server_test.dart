@@ -144,6 +144,57 @@ void main() {
     expect(repo.lists, 2, reason: 'the list is read again');
   });
 
+  testWidgets('another amount can become the bill\'s own', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    await _open(tester, repo);
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
+    // Nothing to offer while the amount is the bill's.
+    expect(byId(SemanticsIds.billsPayUpdateSwitch), findsNothing);
+
+    await enter(tester, SemanticsIds.billsPayAmountInput, '350000');
+    await tester.pump();
+    await _tap(tester, SemanticsIds.billsPayUpdateSwitch);
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(repo.calls.map((c) => c.method), ['settle', 'update']);
+    expect(repo.edited!.amountMinor, 350000);
+    expect(repo.edited!.anchorDate, isNull, reason: 'the due date stays');
+    expect(repo.bills.single.nextDue, DateTime(2027, 1, 9));
+  });
+
+  testWidgets('another amount alone leaves the bill as it is', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    await _open(tester, repo);
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
+    await enter(tester, SemanticsIds.billsPayAmountInput, '350000');
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(repo.calls.single.method, 'settle');
+    expect(repo.bills.single.amountMinor, 320000);
+  });
+
+  testWidgets('a payment stands when the bill could not be changed', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)])
+      ..writeError = Exception('offline');
+    await _open(tester, repo);
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
+    await enter(tester, SemanticsIds.billsPayAmountInput, '350000');
+    await tester.pump();
+    await _tap(tester, SemanticsIds.billsPayUpdateSwitch);
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(
+      find.text('Pembayaran tersimpan, tapi nominal tagihan belum berubah.'),
+      findsOneWidget,
+    );
+    expect(byId('${SemanticsIds.billsPaidItem}.listrik'), findsOneWidget);
+  });
+
   testWidgets('a paused answer says so and reloads the list', (tester) async {
     final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
     await _open(tester, repo);

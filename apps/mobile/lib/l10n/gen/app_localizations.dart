@@ -2480,6 +2480,24 @@ abstract class AppLocalizations {
   /// **'Show amounts'**
   String get amountsShow;
 
+  /// No description provided for @billsUpdateAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the bill\'s amount'**
+  String get billsUpdateAmount;
+
+  /// No description provided for @billsUpdateFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to}, starting with the next due date.'**
+  String billsUpdateFrom(Object from, Object to);
+
+  /// No description provided for @billsUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment is saved, but the bill\'s amount has not changed.'**
+  String get billsUpdateFailed;
+
   /// No description provided for @billsUnpaid.
   ///
   /// In en, this message translates to:
