@@ -1,7 +1,11 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/activity/presentation/session_transactions.dart';
+import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/report/domain/category_report.dart';
+import 'package:simpul/l10n/gen/app_localizations.dart';
 import 'package:simpul_api/simpul_api.dart';
 
 import '../record/record_robot.dart';
@@ -136,5 +140,41 @@ void main() {
     await tapId(tester, _slice(0));
     await tapId(tester, '${SemanticsIds.activityJournalItem}.Kopi');
     expect(byId(SemanticsIds.journalBackButton), findsOne);
+  });
+
+  test('a transfer is told by where it went, an allocation as one', () {
+    final l10n = lookupAppLocalizations(const Locale('id'));
+    ActivitySide side(String account, String? budget) => (
+      account: account,
+      budget: budget,
+      budgeted: true,
+      place: (walletId: 'a1', pocket: null, budget: budget),
+    );
+    String place(ActivityKind kind, ActivitySide from, ActivitySide to) =>
+        transferPlace(
+          l10n,
+          ActivityRecord(
+            kind: kind,
+            from: from,
+            to: to,
+            amountMinor: 1,
+            currency: 'IDR',
+            occurredAt: _now,
+          ),
+        );
+    final jago = side('Jago', null);
+    expect(
+      place(ActivityKind.transferAccounts, jago, side('BCA', null)),
+      'BCA',
+    );
+    expect(
+      place(ActivityKind.transferBudgets, jago, side('Jago', 'Makan')),
+      'Makan',
+    );
+    // Many Budgets, of which the record names the first.
+    expect(
+      place(ActivityKind.allocation, jago, side('Jago', 'Kos')),
+      'Alokasi ke Budget',
+    );
   });
 }

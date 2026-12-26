@@ -67,7 +67,7 @@ class OverviewScreen extends ConsumerWidget {
     // The sample never calls the server (D-75).
     final daily = server ? ref.watch(dailySpendingProvider(month)) : null;
     final report = server
-        ? ref.watch(categoryReportProvider((month, null)))
+        ? ref.watch(categoryReportProvider((month, null, false)))
         : null;
     final flowLoad = server ? ref.watch(monthReportProvider(month)) : null;
     final flow = server
@@ -304,7 +304,9 @@ class OverviewScreen extends ConsumerWidget {
                 child: TextButton(
                   onPressed: () {
                     ref.invalidate(dailySpendingProvider(month));
-                    ref.invalidate(categoryReportProvider((month, null)));
+                    ref.invalidate(
+                      categoryReportProvider((month, null, false)),
+                    );
                     ref.invalidate(monthReportProvider(month));
                   },
                   child: Text(l10n.moneyRetry),

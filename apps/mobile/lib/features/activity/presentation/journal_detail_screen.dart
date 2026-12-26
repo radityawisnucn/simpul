@@ -221,7 +221,6 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
       compact: true,
       title: l10n.journalTitle,
       backId: SemanticsIds.journalBackButton,
-      backIcon: Icons.close,
       onBack: _leave,
       children: [
         if (detail.isLoading && !detail.hasValue)

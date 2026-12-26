@@ -67,7 +67,7 @@ abstract interface class MoneyRepository {
   Future<JournalOutcome> archiveBudget(String id);
 
   /// A Wallet. [type] is BANK, EWALLET or CASH; an [openingMinor] above zero
-  /// posts an opening balance.
+  /// posts an opening balance. [design] is the look of its card.
   Future<JournalOutcome> createWallet({
     required String name,
     required String type,
@@ -76,6 +76,7 @@ abstract interface class MoneyRepository {
     required String currency,
     required bool budgeted,
     required int openingMinor,
+    String? design,
     required String idempotencyKey,
   });
 
@@ -138,12 +139,13 @@ abstract interface class MoneyRepository {
   /// Inflow and outflow from [from] to [to], both days included.
   Future<MonthReport> flow(DateTime from, DateTime to, {String? accountId});
 
-  /// Spending of a calendar month by category (BR-49), of [accountId] and its
-  /// Pockets when given.
+  /// Spending of a calendar month by category (BR-49), or [income], of
+  /// [accountId] and its Pockets when given.
   Future<CategoryReport> categoryReport(
     int year,
     int month, {
     String? accountId,
+    bool income = false,
   });
 
   /// The recorded days of a calendar month and of the weeks at its edges, with
@@ -161,7 +163,8 @@ abstract interface class MoneyRepository {
 
   /// The history of a Wallet (with its Pockets) or Pocket, from [cursor];
   /// a null [accountId] is every Wallet, without balances. [spentOn] keeps
-  /// the spending under those category codes, 'none' for without one (BR-49).
+  /// the spending under those category codes, 'none' for without one (BR-49),
+  /// [earnedOn] the income. [search] is text in the note.
   Future<HistoryPage> accountHistory(
     String? accountId, {
     String? cursor,
@@ -169,6 +172,9 @@ abstract interface class MoneyRepository {
     DateTime? to,
     int? limit,
     List<String>? spentOn,
+    List<String>? earnedOn,
+    String? type,
+    String? search,
   });
 
   /// Moves Free Funds of [accountId] into the Budgets of [lines] (BR-04).
@@ -328,9 +334,10 @@ class ApiMoneyRepository implements MoneyRepository {
     required String currency,
     required bool budgeted,
     required int openingMinor,
+    String? design,
     required String idempotencyKey,
   }) async {
-    await _accounts.createAccount(
+    final made = await _accounts.createAccount(
       idempotencyKey: idempotencyKey,
       accountCreate: AccountCreate(
         (b) => b
@@ -343,6 +350,13 @@ class ApiMoneyRepository implements MoneyRepository {
           ..openingBalanceMinor = openingMinor > 0 ? openingMinor : null,
       ),
     );
+    if (design != null) {
+      try {
+        await setCardDesign(made.data!.id, design: design);
+      } on DioException {
+        // The Wallet is there; its look can be picked again on its page.
+      }
+    }
     return const JournalOutcome(overspent: false);
   }
 
@@ -516,9 +530,11 @@ class ApiMoneyRepository implements MoneyRepository {
     int year,
     int month, {
     String? accountId,
+    bool income = false,
   }) async {
     final r = (await _api.getReportsApi().getReportCategories(
       accountId: accountId,
+      type: income ? 'INCOME' : null,
       from: Date(year, month, 1),
       to: Date(year, month, DateTime(year, month + 1, 0).day),
     )).data!;
@@ -623,6 +639,9 @@ class ApiMoneyRepository implements MoneyRepository {
     DateTime? to,
     int? limit,
     List<String>? spentOn,
+    List<String>? earnedOn,
+    String? type,
+    String? search,
   }) async {
     final page = (await _api.getJournalsApi().listJournals(
       accountId: accountId,
@@ -631,6 +650,9 @@ class ApiMoneyRepository implements MoneyRepository {
       to: to?.toDate(),
       limit: limit,
       spentOn: spentOn?.join(','),
+      earnedOn: earnedOn?.join(','),
+      type: type,
+      q: search,
     )).data!;
     return (items: page.items.toList(), nextCursor: page.nextCursor);
   }

@@ -2482,6 +2482,31 @@ class AppLocalizationsId extends AppLocalizations {
   String get activityNoMatch => 'Tidak ada yang cocok dengan filter ini.';
 
   @override
+  String get activityWalletPick => 'Pilih wallet';
+
+  @override
+  String get activitySearchOpen => 'Cari transaksi';
+
+  @override
+  String get activitySearchHint => 'Cari di catatan';
+
+  @override
+  String activityEarnedIn(String month) {
+    return 'Pemasukan $month';
+  }
+
+  @override
+  String activityMovedIn(String month) {
+    return 'Transfer $month, ke mana';
+  }
+
+  @override
+  String get activityNoIncome => 'Belum ada pemasukan bulan ini.';
+
+  @override
+  String get activityNoTransfers => 'Belum ada transfer bulan ini.';
+
+  @override
   String get activityChart => 'Grafik bulan ini';
 
   @override
@@ -2934,6 +2959,21 @@ class AppLocalizationsId extends AppLocalizations {
   String get voiceStop => 'Selesai bicara';
 
   @override
+  String get walletAddWhat => 'Tambah apa?';
+
+  @override
+  String get walletAddAsset => 'Investasi atau utang';
+
+  @override
+  String get memberMenuDetail => 'Kartu toko, gym, dan lainnya';
+
+  @override
+  String get memberPrevious => 'Kartu sebelumnya';
+
+  @override
+  String get memberNext => 'Kartu berikutnya';
+
+  @override
   String get walletGroupMoney => 'Kas';
 
   @override
@@ -2994,8 +3034,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeTilesPick => 'Kartu di Home';
 
   @override
+  String homeTilesMove(String name) {
+    return 'Pindahkan $name';
+  }
+
+  @override
   String homeTilesMost(int count) {
-    return 'Pilih paling banyak $count. Geser ke samping untuk melihat sisanya.';
+    return 'Pilih paling banyak $count. Tarik untuk mengatur urutannya.';
   }
 
   @override
@@ -3016,15 +3061,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get homeTransactionsFailed => 'Transaksi periode ini gagal dimuat.';
-
-  @override
-  String get activityAccountPick => 'Pilih akun';
-
-  @override
-  String get activityAccountPrevious => 'Akun sebelumnya';
-
-  @override
-  String get activityAccountNext => 'Akun berikutnya';
 
   @override
   String get kindsHint => 'Pilih yang dihitung';

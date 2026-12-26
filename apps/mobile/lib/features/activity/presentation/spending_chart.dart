@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
@@ -18,7 +20,11 @@ import '../../report/presentation/report_screen.dart' show monthReportProvider;
 import '../../report/presentation/trend_card.dart' show Month;
 import '../../setup/domain/money.dart';
 import '../../wealth/domain/asset.dart' show formatPercent;
+import '../../money/data/money_mapper.dart' show activityOf;
+import 'account_history.dart';
 import 'category_sheet.dart';
+import 'day_groups.dart';
+import 'session_transactions.dart';
 
 /// A month of one account with its Pockets; null is every account.
 typedef MonthOf = (Month, String?);
@@ -31,13 +37,16 @@ void watchMoney(Ref ref) {
   }
 }
 
+/// As [MonthOf]; true is income instead of spending.
+typedef CategoriesOf = (Month, String?, bool);
+
 final categoryReportProvider = FutureProvider.autoDispose
-    .family<CategoryReport, MonthOf>((ref, of) {
+    .family<CategoryReport, CategoriesOf>((ref, of) {
       watchMoney(ref);
-      final ((year, month), account) = of;
+      final ((year, month), account, income) = of;
       return ref
           .watch(moneyRepositoryProvider)
-          .categoryReport(year, month, accountId: account);
+          .categoryReport(year, month, accountId: account, income: income);
     }, retry: (_, _) => null);
 
 /// In and out of one account in a month.
@@ -53,6 +62,23 @@ final accountFlowProvider = FutureProvider.autoDispose
             accountId: account,
           );
     }, retry: (_, _) => null);
+
+/// The journals of a month that moved money between two places, where it went
+/// and how much.
+final _movedProvider = FutureProvider.autoDispose
+    .family<List<JournalListItem>, MonthOf>((ref, of) {
+      watchMoney(ref);
+      final ((year, month), account) = of;
+      return journalsOfMonth(
+        ref.watch(moneyRepositoryProvider),
+        year,
+        month,
+        account: account,
+      );
+    }, retry: (_, _) => null);
+
+/// The type of transaction Activity shows (ADR-0044).
+enum FlowKind { all, expense, income, transfer }
 
 /// Four hues checked for colour blindness and contrast on the card surface;
 /// the rest together is grey. Every part also has its name beside it.
@@ -71,12 +97,15 @@ const _dark = [
 
 List<Color> chartHues(Brightness b) => b == Brightness.dark ? _dark : _light;
 
-/// This month: where the money went, and what came in and out, of one account
-/// or of all of them.
+/// This month as a ring: spending or income by category, or transfers by where
+/// they went, of one account or of all of them.
 class SpendingChart extends ConsumerWidget {
-  const SpendingChart({super.key, this.account});
+  const SpendingChart({super.key, this.account, this.kind = FlowKind.all});
 
   final String? account;
+
+  /// [FlowKind.all] is told by its spending.
+  final FlowKind kind;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,6 +113,8 @@ class SpendingChart extends ConsumerWidget {
     final view = ref.watch(moneyViewProvider);
     final now = DateTime.now();
     final month = (now.year, now.month);
+    final name = DateFormat.MMMM(l10n.localeName).format(now);
+    final income = kind == FlowKind.income;
     String money(int minor, String currency) =>
         formatMoney(minor, currency, l10n.localeName);
 
@@ -92,11 +123,19 @@ class SpendingChart extends ConsumerWidget {
       String currency, {
       Future<void> Function(Slice)? onOpen,
     }) => RingCard(
-      title: l10n.activitySpentIn(DateFormat.MMMM(l10n.localeName).format(now)),
+      title: switch (kind) {
+        FlowKind.income => l10n.activityEarnedIn(name),
+        FlowKind.transfer => l10n.activityMovedIn(name),
+        _ => l10n.activitySpentIn(name),
+      },
       slices: slices,
       currency: currency,
       sliceId: SemanticsIds.activitySliceItem,
-      empty: l10n.activityNoSpending,
+      empty: switch (kind) {
+        FlowKind.income => l10n.activityNoIncome,
+        FlowKind.transfer => l10n.activityNoTransfers,
+        _ => l10n.activityNoSpending,
+      },
       onOpen: onOpen,
     );
 
@@ -104,9 +143,16 @@ class SpendingChart extends ConsumerWidget {
     // categories.
     if (ref.watch(serverUserProvider) == null) {
       final parts = <Slice>[
-        for (final b in envelopesOf(view))
-          if (!b.target)
-            (label: b.name, minor: b.limitMinor - b.remainingMinor),
+        if (kind == FlowKind.income || kind == FlowKind.transfer)
+          for (final t in view.transactions)
+            if (kind == FlowKind.transfer
+                ? t.transfer
+                : t.counts && !t.transfer && t.amountMinor > 0)
+              (label: t.title, minor: t.amountMinor.abs()),
+        if (kind == FlowKind.all || kind == FlowKind.expense)
+          for (final b in envelopesOf(view))
+            if (!b.target)
+              (label: b.name, minor: b.limitMinor - b.remainingMinor),
       ];
       return Column(
         children: [
@@ -121,37 +167,90 @@ class SpendingChart extends ConsumerWidget {
       );
     }
 
-    final report = ref.watch(categoryReportProvider((month, account)));
+    final Widget chart;
+    if (kind == FlowKind.transfer) {
+      final moved = ref.watch(_movedProvider((month, account)));
+      final items = moved.value;
+      chart = items == null
+          ? _waiting(
+              l10n,
+              moved,
+              () => ref.invalidate(_movedProvider((month, account))),
+            )
+          : _transfers(
+              context,
+              l10n,
+              view.currency,
+              activityOf(items, view),
+              ring,
+            );
+    } else {
+      final key = (month, account, income);
+      final report = ref.watch(categoryReportProvider(key));
+      final r = report.value;
+      chart = r == null
+          ? _waiting(
+              l10n,
+              report,
+              () => ref.invalidate(categoryReportProvider(key)),
+            )
+          : _categories(context, l10n, month, r, ring);
+    }
     final flow = account == null
         ? ref.watch(monthReportProvider(month)).value
         : ref.watch(accountFlowProvider((month, account))).value;
-    final r = report.value;
-    if (r == null) {
-      return SimpulCard(
-        child: SizedBox(
-          height: 180,
-          child: Center(
-            child: report.isLoading
-                ? const CircularProgressIndicator()
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(l10n.activityChartFailed),
-                      Semantics(
-                        identifier: SemanticsIds.activityChartRetryButton,
-                        child: TextButton(
-                          onPressed: () => ref.invalidate(
-                            categoryReportProvider((month, account)),
-                          ),
-                          child: Text(l10n.moneyRetry),
-                        ),
-                      ),
-                    ],
-                  ),
+    return Column(
+      children: [
+        chart,
+        if (flow != null) ...[
+          const SizedBox(height: 12),
+          _Stats(
+            spent: money(flow.outflowMinor, flow.currency),
+            income: money(flow.inflowMinor, flow.currency),
+            average: money(flow.outflowMinor ~/ now.day, flow.currency),
           ),
-        ),
-      );
-    }
+        ],
+      ],
+    );
+  }
+
+  /// A spinner, or what failed with a retry.
+  Widget _waiting(
+    AppLocalizations l10n,
+    AsyncValue<Object> load,
+    VoidCallback retry,
+  ) => SimpulCard(
+    child: SizedBox(
+      height: 180,
+      width: double.infinity,
+      child: Center(
+        child: load.isLoading
+            ? const CircularProgressIndicator()
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l10n.activityChartFailed),
+                  Semantics(
+                    identifier: SemanticsIds.activityChartRetryButton,
+                    child: TextButton(
+                      onPressed: retry,
+                      child: Text(l10n.moneyRetry),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    ),
+  );
+
+  Widget _categories(
+    BuildContext context,
+    AppLocalizations l10n,
+    Month month,
+    CategoryReport r,
+    Widget Function(List<Slice>, String, {Future<void> Function(Slice)? onOpen})
+    ring,
+  ) {
     final slices = slicesOf([
       for (final i in r.items)
         (label: categoryLabel(l10n, i.code), minor: i.spentMinor),
@@ -167,6 +266,7 @@ class SpendingChart extends ConsumerWidget {
             (_) => CategorySheet(
               month: month,
               account: account,
+              income: kind == FlowKind.income,
               codes: [
                 for (final i in r.items)
                   if (part.label == null
@@ -175,6 +275,7 @@ class SpendingChart extends ConsumerWidget {
                     i.code,
               ],
             ),
+            tall: true,
           ),
         ),
         ForeignNote(
@@ -182,21 +283,130 @@ class SpendingChart extends ConsumerWidget {
           count: r.excludedCount,
           approximated: r.approximated,
         ),
-        if (flow != null) ...[
-          const SizedBox(height: 12),
-          _Stats(
-            spent: money(flow.outflowMinor, flow.currency),
-            income: money(flow.inflowMinor, flow.currency),
-            average: money(flow.outflowMinor ~/ now.day, flow.currency),
+      ],
+    );
+  }
+
+  Widget _transfers(
+    BuildContext context,
+    AppLocalizations l10n,
+    String currency,
+    List<ActivityRecord> records,
+    Widget Function(List<Slice>, String, {Future<void> Function(Slice)? onOpen})
+    ring,
+  ) {
+    final moves = [
+      for (final r in records)
+        if (r.from != null && r.to != null && !r.voided) r,
+    ];
+    final own = [
+      for (final r in moves)
+        if (r.currency == currency) r,
+    ];
+    final sums = <String, int>{};
+    for (final r in own) {
+      sums.update(
+        transferPlace(l10n, r),
+        (sum) => sum + r.amountMinor,
+        ifAbsent: () => r.amountMinor,
+      );
+    }
+    final slices = slicesOf([
+      for (final e in sums.entries) (label: e.key, minor: e.value),
+    ]);
+    final named = {for (final s in slices) s.label};
+    return Column(
+      children: [
+        ring(
+          slices,
+          currency,
+          onOpen: (part) => showSimpulSheet<void>(
+            context,
+            (_) => _MovesSheet(
+              title: part.label ?? l10n.activityOther,
+              currency: currency,
+              records: [
+                for (final r in own)
+                  if (part.label == null
+                      ? !named.contains(transferPlace(l10n, r))
+                      : transferPlace(l10n, r) == part.label)
+                    r,
+              ],
+            ),
+            tall: true,
           ),
-        ],
+        ),
+        ForeignNote(
+          excluded: own.length < moves.length,
+          count: moves.length - own.length,
+        ),
       ],
     );
   }
 }
 
-/// The ring and its legend. Tapping a part shows it in the middle, and opens
-/// it when there is something behind it.
+/// Where a transfer went: a Budget when it only changed Budget, else the
+/// account. An allocation goes to several Budgets at once and names just one
+/// of them, so all of those are one part.
+String transferPlace(AppLocalizations l10n, ActivityRecord r) =>
+    r.kind == ActivityKind.allocation
+    ? l10n.activityAllocation
+    : r.from!.account == r.to!.account
+    ? r.to!.budget ?? l10n.freeFunds
+    : r.to!.account;
+
+/// The transfers behind a part of the ring.
+class _MovesSheet extends StatelessWidget {
+  const _MovesSheet({
+    required this.title,
+    required this.currency,
+    required this.records,
+  });
+
+  final String title;
+  final String currency;
+  final List<ActivityRecord> records;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SheetBody(
+      header: SheetHeader(
+        closeId: SemanticsIds.categoryCloseButton,
+        onClose: () => Navigator.pop(context),
+        middle: Text(
+          title,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium,
+        ),
+      ),
+      children: [
+        Semantics(
+          identifier: SemanticsIds.categoryTotalText,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: AmountText(
+              formatMoney(
+                records.fold(0, (sum, r) => sum + r.amountMinor),
+                currency,
+                l10n.localeName,
+              ),
+              style: theme.textTheme.headlineLarge!.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        DayGroups(sessionTransactions(records, l10n), currency: currency),
+      ],
+    );
+  }
+}
+
+/// The ring and its legend. A tap on the ring shows that part in the middle; a
+/// tap on a row opens what is behind it, or does the same when nothing is.
 class RingCard extends StatefulWidget {
   const RingCard({
     super.key,
@@ -234,14 +444,11 @@ class _RingCardState extends State<RingCard> {
     if (old.slices.length != widget.slices.length) _picked = null;
   }
 
-  Future<void> _pick(int i) async {
+  void _pick(int i) => setState(() => _picked = _picked == i ? null : i);
+
+  void _row(int i) {
     final open = widget.onOpen;
-    if (open == null) {
-      return setState(() => _picked = _picked == i ? null : i);
-    }
-    setState(() => _picked = i);
-    await open(widget.slices[i]);
-    if (mounted) setState(() => _picked = null);
+    open == null ? _pick(i) : open(widget.slices[i]);
   }
 
   @override
@@ -356,10 +563,10 @@ class _RingCardState extends State<RingCard> {
                     percent(s.minor),
                   ),
                   excludeSemantics: true,
-                  onTap: () => _pick(i),
+                  onTap: () => _row(i),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => _pick(i),
+                    onTap: () => _row(i),
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 44),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -380,12 +587,20 @@ class _RingCardState extends State<RingCard> {
                           ),
                           Expanded(
                             flex: 5,
-                            child: Text(
-                              name(s),
-                              style: theme.textTheme.bodyMedium,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    name(s),
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                  Text(percent(s.minor), style: muted),
+                                ],
+                              ),
                             ),
                           ),
-                          Text(percent(s.minor), style: muted),
                           Expanded(
                             flex: 4,
                             child: FittedBox(

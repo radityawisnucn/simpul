@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
 import '../../../core/design/row_card.dart';
+import '../../../core/design/select_field.dart' show MenuRow, menuShape;
 import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -15,11 +19,9 @@ import 'day_groups.dart';
 import 'session_transactions.dart';
 import 'spending_chart.dart';
 
-enum _Kind { all, expense, income, transfer }
-
-/// S47: the history, a card per day with what the day came to. In server
-/// mode a Wallet can be picked, or reached by swiping the chart: it has a chart
-/// of its own and its history shows the balance after each row (ADR-0042).
+/// S47: the history, a card per day with what the day came to, under a chart of
+/// the month or a search. Which Wallet and which type is one row of filters for
+/// all of it (ADR-0044); a Wallet's history shows the balance after each row.
 class ActivityScreen extends ConsumerStatefulWidget {
   const ActivityScreen({super.key});
 
@@ -28,13 +30,38 @@ class ActivityScreen extends ConsumerStatefulWidget {
 }
 
 class _ActivityScreenState extends ConsumerState<ActivityScreen> {
+  final _text = TextEditingController();
+  Timer? _typing;
+
   /// The picked Wallet's id; null is every Wallet.
   String? _account;
-  var _kind = _Kind.all;
-  var _chart = true;
+  var _kind = FlowKind.all;
 
-  /// Which way the chart moves in: 1 from the right.
-  var _way = 1;
+  /// The search takes the chart's place.
+  var _searching = false;
+  var _search = '';
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() => setState(() {
+    _searching = !_searching;
+    _typing?.cancel();
+    _text.clear();
+    _search = '';
+  });
+
+  /// Asks once the typing pauses, not on every letter.
+  void _typed(String text) {
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _search = text.trim());
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,104 +70,95 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final view = ref.watch(moneyViewProvider);
     final server = ref.watch(serverUserProvider) != null;
     final account = server ? _account : null;
-    final history = account == null
-        ? null
-        : ref.watch(accountHistoryProvider(account));
-
-    // The pages after the first: the Wallet's own, or the older journals of
-    // every Wallet; the sample has none.
-    final state = account != null
-        ? history?.value
+    final HistoryQuery query = (
+      account: account,
+      // A transfer is three types to the server: those are picked here.
+      type: switch (_kind) {
+        FlowKind.expense => 'EXPENSE',
+        FlowKind.income => 'INCOME',
+        _ => null,
+      },
+      search: _search,
+    );
+    // Without a filter the newest page is already here.
+    final asks =
+        server && (account != null || query.type != null || _search.isNotEmpty);
+    final history = asks ? ref.watch(accountHistoryProvider(query)) : null;
+    final state = asks
+        ? history!.value
         : server
         ? ref.watch(activityMoreProvider)
         : null;
 
-    final rows = account == null
+    final rows = asks
         ? [
-            ...transactionsOf(ref, l10n),
-            ...sessionTransactions(activityOf(state?.items ?? [], view), l10n),
-          ]
-        : [
-            for (final j in history?.value?.items ?? const [])
+            for (final j in state?.items ?? const <JournalListItem>[])
               for (final r in activityOf([j], view))
                 sessionTransactions([
                   r,
                 ], l10n).single.withBalance(j.runningBalanceMinor),
+          ]
+        : [
+            ...transactionsOf(ref, l10n),
+            ...sessionTransactions(activityOf(state?.items ?? [], view), l10n),
           ];
-    // shortcut: the type filters the rows already loaded, "load more" brings
-    // the rest; filter on the server when long histories make that slow.
-    bool shows(TransactionView t) => switch (_kind) {
-      _Kind.all => true,
-      _Kind.transfer => t.transfer,
-      _Kind.expense => t.counts && !t.transfer && t.amountMinor < 0,
-      _Kind.income => t.counts && !t.transfer && t.amountMinor > 0,
-    };
+    bool shows(TransactionView t) =>
+        switch (_kind) {
+          FlowKind.all => true,
+          FlowKind.transfer => t.transfer,
+          FlowKind.expense => t.counts && !t.transfer && t.amountMinor < 0,
+          FlowKind.income => t.counts && !t.transfer && t.amountMinor > 0,
+        } &&
+        // The server searched its own; the sample has none.
+        (server ||
+            '${t.title} ${t.detail}'.toLowerCase().contains(
+              _search.toLowerCase(),
+            ));
     final shown = rows.where(shows).toList();
 
-    String kindName(_Kind k) => switch (k) {
-      _Kind.all => l10n.activityKindAll,
-      _Kind.expense => l10n.activityKindExpense,
-      _Kind.income => l10n.activityKindIncome,
-      _Kind.transfer => l10n.activityKindTransfer,
+    String kindName(FlowKind k) => switch (k) {
+      FlowKind.all => l10n.activityKindAll,
+      FlowKind.expense => l10n.activityKindExpense,
+      FlowKind.income => l10n.activityKindIncome,
+      FlowKind.transfer => l10n.activityKindTransfer,
     };
     final wallet = view.wallets.where((w) => w.id == account).firstOrNull;
-    final filtered = _kind != _Kind.all;
-    // The total, then each Wallet: what the chart is swiped through.
-    final places = [null, if (server) ...view.wallets.map((w) => w.id)];
-    final at = places.indexOf(account).clamp(0, places.length - 1);
-    void go(int to) => setState(() {
-      _way = to >= at ? 1 : -1;
-      _account = places[to];
-    });
-    void step(int by) {
-      go((at + by) % places.length);
-      // Round the end it still moves the way it was pushed.
-      _way = by;
-    }
 
-    Future<void> pickAccount() async {
+    Future<void> pickWallet() async {
       final picked = await showSimpulSheet<(String?,)>(
         context,
-        (_) => _AccountSheet(view: view, account: account),
+        (_) => _WalletSheet(view: view, account: account),
       );
-      if (picked != null && mounted) go(places.indexOf(picked.$1));
+      if (picked != null && mounted) setState(() => _account = picked.$1);
     }
 
-    PopupMenuItem<VoidCallback> choice(
-      String id,
-      String label,
-      bool on,
-      VoidCallback pick,
-    ) => PopupMenuItem(
-      value: pick,
-      child: Semantics(
-        identifier: id,
-        selected: on,
-        child: Row(
-          spacing: 12,
-          children: [
-            Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
-            if (on) const Icon(Icons.check, size: 20),
-          ],
-        ),
-      ),
-    );
-
-    Widget active(String id, String label, VoidCallback clear) => Semantics(
-      identifier: id,
-      child: InputChip(
-        label: Text(label),
+    /// One filter; dark while it narrows something.
+    Widget pill(String label, {required bool on}) => Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsetsDirectional.only(start: 16, end: 10),
+      decoration: ShapeDecoration(
         shape: const StadiumBorder(),
-        backgroundColor: theme.colorScheme.surface,
-        onPressed: clear,
-        onDeleted: clear,
+        color: on ? theme.colorScheme.onSurface : theme.colorScheme.surface,
       ),
-    );
-
-    final round = IconButton.styleFrom(
-      fixedSize: const Size.square(44),
-      backgroundColor: theme.colorScheme.surface,
-      foregroundColor: theme.colorScheme.onSurface,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.titleSmall!.copyWith(
+              color: on
+                  ? theme.colorScheme.surface
+                  : theme.colorScheme.onSurface,
+            ),
+          ),
+          Icon(
+            Icons.expand_more,
+            size: 20,
+            color: on ? theme.colorScheme.surface : theme.colorScheme.onSurface,
+          ),
+        ],
+      ),
     );
 
     return SimpulPage(
@@ -159,146 +177,105 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ),
             Semantics(
               identifier: SemanticsIds.activityChartButton,
-              selected: _chart,
               child: IconButton.filled(
-                icon: Icon(
-                  _chart ? Icons.donut_large : Icons.donut_large_outlined,
+                // What a tap brings.
+                icon: Icon(_searching ? Icons.donut_large : Icons.search),
+                tooltip: _searching
+                    ? l10n.activityChart
+                    : l10n.activitySearchOpen,
+                style: IconButton.styleFrom(
+                  fixedSize: const Size.square(44),
+                  backgroundColor: theme.colorScheme.surface,
+                  foregroundColor: theme.colorScheme.onSurface,
                 ),
-                tooltip: l10n.activityChart,
-                style: _chart
-                    ? round.copyWith(
-                        backgroundColor: WidgetStatePropertyAll(
-                          theme.colorScheme.onSurface,
-                        ),
-                        foregroundColor: WidgetStatePropertyAll(
-                          theme.colorScheme.surface,
-                        ),
-                      )
-                    : round,
-                onPressed: () => setState(() => _chart = !_chart),
-              ),
-            ),
-            Semantics(
-              identifier: SemanticsIds.activityFilterButton,
-              child: PopupMenuButton<VoidCallback>(
-                icon: Badge(
-                  isLabelVisible: filtered,
-                  smallSize: 8,
-                  backgroundColor: theme.colorScheme.primary,
-                  child: const Icon(Icons.filter_list),
-                ),
-                tooltip: l10n.activityFilter,
-                style: round,
-                position: PopupMenuPosition.under,
-                color: theme.colorScheme.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                onSelected: (pick) => setState(pick),
-                itemBuilder: (context) => [
-                  for (final k in _Kind.values)
-                    choice(
-                      '${SemanticsIds.activityKindItem}.${k.name}',
-                      kindName(k),
-                      _kind == k,
-                      () => _kind = k,
-                    ),
-                ],
+                onPressed: _toggleSearch,
               ),
             ),
           ],
         ),
-        if (places.length > 1 || filtered)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (places.length > 1)
-                        Semantics(
-                          container: true,
-                          identifier: SemanticsIds.activityAccountButton,
-                          hint: l10n.activityAccountPick,
-                          child: TextButton(
-                            style: TextButton.styleFrom(
-                              backgroundColor: theme.colorScheme.surface,
-                              foregroundColor: theme.colorScheme.onSurface,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              minimumSize: const Size(44, 44),
-                              shape: const StadiumBorder(),
-                            ),
-                            onPressed: pickAccount,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 6,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    wallet == null
-                                        ? l10n.activityWalletAll
-                                        : '${wallet.institutionName} · ${wallet.name}',
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const Icon(Icons.expand_more, size: 20),
-                              ],
-                            ),
-                          ),
-                        ),
-                      if (filtered)
-                        active(
-                          SemanticsIds.activityKindChip,
-                          kindName(_kind),
-                          () => setState(() => _kind = _Kind.all),
-                        ),
-                    ],
-                  ),
-                ),
-                if (places.length > 1) ...[
-                  Semantics(
-                    identifier: SemanticsIds.activityPreviousButton,
-                    child: IconButton.filled(
-                      icon: const Icon(Icons.chevron_left),
-                      tooltip: l10n.activityAccountPrevious,
-                      style: round,
-                      onPressed: () => step(-1),
-                    ),
-                  ),
-                  Semantics(
-                    identifier: SemanticsIds.activityNextButton,
-                    child: IconButton.filled(
-                      icon: const Icon(Icons.chevron_right),
-                      tooltip: l10n.activityAccountNext,
-                      style: round,
-                      onPressed: () => step(1),
-                    ),
-                  ),
-                ],
-              ],
+        const SizedBox(height: 12),
+        if (_searching) ...[
+          Semantics(
+            identifier: SemanticsIds.activitySearchInput,
+            child: TextField(
+              controller: _text,
+              autofocus: true,
+              maxLength: 140,
+              textInputAction: TextInputAction.search,
+              onChanged: _typed,
+              decoration: InputDecoration(
+                hintText: l10n.activitySearchHint,
+                counterText: '',
+                prefixIcon: const Icon(Icons.search),
+              ),
             ),
           ),
+          const SizedBox(height: 10),
+        ],
+        // Scrolls rather than wraps: two rows of pills would touch.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            spacing: 8,
+            children: [
+              if (server && view.wallets.isNotEmpty)
+                MergeSemantics(
+                  child: Semantics(
+                    identifier: SemanticsIds.activityAccountButton,
+                    button: true,
+                    hint: l10n.activityWalletPick,
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: pickWallet,
+                      child: pill(
+                        wallet == null
+                            ? l10n.activityWalletAll
+                            : '${wallet.institutionName} · ${wallet.name}',
+                        on: wallet != null,
+                      ),
+                    ),
+                  ),
+                ),
+              Semantics(
+                identifier: SemanticsIds.activityFilterButton,
+                child: PopupMenuButton<FlowKind>(
+                  tooltip: l10n.activityFilter,
+                  position: PopupMenuPosition.under,
+                  color: theme.colorScheme.surface,
+                  shape: menuShape,
+                  borderRadius: BorderRadius.circular(22),
+                  onSelected: (k) => setState(() => _kind = k),
+                  itemBuilder: (context) => [
+                    for (final k in FlowKind.values)
+                      PopupMenuItem(
+                        value: k,
+                        child: MenuRow(
+                          id: '${SemanticsIds.activityKindItem}.${k.name}',
+                          label: kindName(k),
+                          selected: k == _kind,
+                        ),
+                      ),
+                  ],
+                  child: pill(kindName(_kind), on: _kind != FlowKind.all),
+                ),
+              ),
+            ],
+          ),
+        ),
         AnimatedSize(
           duration: const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
-          child: !_chart
+          child: _searching
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.only(top: 16),
-                  child: _Swiped(
-                    way: _way,
-                    onSwipe: places.length < 2 ? null : step,
-                    child: SpendingChart(
-                      key: ValueKey(account),
-                      account: account,
-                    ),
+                  child: SpendingChart(
+                    // The part picked in one ring is not in another.
+                    key: ValueKey((account, _kind)),
+                    account: account,
+                    kind: _kind,
                   ),
                 ),
         ),
@@ -313,7 +290,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           Semantics(
             identifier: SemanticsIds.activityRetryButton,
             child: TextButton(
-              onPressed: () => ref.invalidate(accountHistoryProvider(account!)),
+              onPressed: () => ref.invalidate(accountHistoryProvider(query)),
               child: Text(l10n.moneyRetry),
             ),
           ),
@@ -321,16 +298,20 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         // A page of journals on archived accounts can come back with no row.
         if (shown.isEmpty &&
             (state == null ? history == null : state.nextCursor == null))
-          Text(rows.isNotEmpty ? l10n.activityNoMatch : l10n.noTransactions),
+          Text(
+            rows.isNotEmpty || _kind != FlowKind.all || _search.isNotEmpty
+                ? l10n.activityNoMatch
+                : l10n.noTransactions,
+          ),
         DayGroups(shown, currency: view.currency),
         if (state != null && state.moreFailed) Text(l10n.errorGeneric),
         if (state != null && state.nextCursor != null)
           Semantics(
             identifier: SemanticsIds.activityMoreButton,
             child: TextButton(
-              onPressed: () => account == null
-                  ? ref.read(activityMoreProvider.notifier).more()
-                  : ref.read(accountHistoryProvider(account).notifier).more(),
+              onPressed: () => asks
+                  ? ref.read(accountHistoryProvider(query).notifier).more()
+                  : ref.read(activityMoreProvider.notifier).more(),
               child: Text(l10n.activityMore),
             ),
           ),
@@ -339,56 +320,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   }
 }
 
-/// Slides one chart out for the next, the way it was pushed.
-class _Swiped extends StatelessWidget {
-  const _Swiped({
-    required this.way,
-    required this.onSwipe,
-    required this.child,
-  });
-
-  final int way;
-
-  /// Gets 1 for the next one, -1 for the one before.
-  final ValueChanged<int>? onSwipe;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    // The arrows below do the same for a screen reader.
-    excludeFromSemantics: true,
-    onHorizontalDragEnd: onSwipe == null
-        ? null
-        : (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (v.abs() > 120) onSwipe!(v < 0 ? 1 : -1);
-          },
-    child: AnimatedSwitcher(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 260),
-      switchInCurve: Curves.easeOutCubic,
-      // The old one is gone at once: two heights would jump.
-      layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
-      transitionBuilder: (child, t) => FadeTransition(
-        opacity: t,
-        child: SlideTransition(
-          position: Tween(
-            begin: Offset(way * 0.2, 0),
-            end: Offset.zero,
-          ).animate(t),
-          child: child,
-        ),
-      ),
-      child: child,
-    ),
-  );
-}
-
-/// Every account with its card and balance. Pops with the pick in a record,
+/// Every Wallet with its card and balance. Pops with the pick in a record,
 /// because "all of them" is null.
-class _AccountSheet extends StatelessWidget {
-  const _AccountSheet({required this.view, required this.account});
+class _WalletSheet extends StatelessWidget {
+  const _WalletSheet({required this.view, required this.account});
 
   final MoneyView view;
   final String? account;
@@ -424,7 +359,7 @@ class _AccountSheet extends StatelessWidget {
         closeId: SemanticsIds.activityAccountCloseButton,
         onClose: () => Navigator.pop(context),
         middle: Text(
-          l10n.activityAccountPick,
+          l10n.activityWalletPick,
           style: Theme.of(context).textTheme.titleMedium,
         ),
       ),

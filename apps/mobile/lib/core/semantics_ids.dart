@@ -102,11 +102,7 @@ abstract final class SemanticsIds {
   static const walletSummaryBaseButton = 'wallet.summaryBase.button';
   static const walletTotalNoteText = 'wallet.totalNote.text';
   // Items end in .<wallet id>.
-  static const walletNetButton = 'wallet.net.button';
   // Items end in .<asset class>.
-  static const walletFormInstitutionButton = 'walletForm.institution.button';
-  static const walletFormCurrencyButton = 'walletForm.currency.button';
-  static const walletFormCurrencyItem = 'walletForm.currency.item';
   static const goalsViewButton = 'goals.view.button';
   static const goalsViewItem = 'goals.view.item';
   static const goalsWheel = 'goals.wheel.list';
@@ -133,10 +129,13 @@ abstract final class SemanticsIds {
   static const targetAccountButton = 'target.account.button';
   static const targetDateSaveButton = 'target.dateSave.button';
   static const targetDateCloseButton = 'target.dateClose.button';
-  static const walletMemberGroupButton = 'wallet.memberGroup.button';
   // Ends in .<card id>.
   static const walletMemberItem = 'wallet.member.item';
-  static const walletMemberAllButton = 'wallet.memberAll.button';
+  static const walletMemberPreviousButton = 'wallet.memberPrevious.button';
+  static const walletMemberNextButton = 'wallet.memberNext.button';
+  // Ends in .wallet, .asset or .member.
+  static const walletAddItem = 'wallet.add.item';
+  static const walletAddCloseButton = 'wallet.addClose.button';
   static const walletMemberAddButton = 'wallet.memberAdd.button';
   static const walletMoneyGroupButton = 'wallet.moneyGroup.button';
   static const walletFilterItem = 'wallet.filter.item';
@@ -155,12 +154,8 @@ abstract final class SemanticsIds {
   static const walletCardItem = 'wallet.card.item';
   static const walletDetailBackButton = 'walletDetail.back.button';
   static const walletAddButton = 'wallet.add.button';
-  static const walletFormBackButton = 'walletForm.back.button';
   // Ends in .<institution code>.
   static const walletInstitutionItem = 'walletForm.institution.item';
-  static const walletFormNameInput = 'walletForm.name.input';
-  static const walletFormBalanceInput = 'walletForm.balance.input';
-  static const walletFormSaveButton = 'walletForm.save.button';
   static const walletPocketButton = 'walletDetail.pocket.button';
   // Items end in .<pocket id>.
   static const walletPocketItem = 'walletDetail.pocket.item';
@@ -348,6 +343,7 @@ abstract final class SemanticsIds {
   static const homeTile = 'home.tile.button';
   static const homeTilesAddButton = 'home.tilesAdd.button';
   static const homeTilesCloseButton = 'home.tilesClose.button';
+  static const homeTilesHandle = 'home.tilesMove.button';
   static const homeTilesItem = 'home.tilesPick.item';
   static const homeTransactionsRetryButton = 'home.transactionsRetry.button';
   static const homeNoTransactionsText = 'home.noTransactions.text';
@@ -459,11 +455,9 @@ abstract final class SemanticsIds {
   static const activityChartButton = 'activity.chart.button';
   // Items end in .all, .expense, .income or .transfer.
   static const activityKindItem = 'activity.kind.item';
-  static const activityKindChip = 'activity.kindFilter.chip';
+  static const activitySearchInput = 'activity.search.input';
   static const activityAccountButton = 'activity.account.button';
   static const activityAccountCloseButton = 'activity.accountClose.button';
-  static const activityPreviousButton = 'activity.previous.button';
-  static const activityNextButton = 'activity.next.button';
   // Items end in .0 to .4.
   static const activitySliceItem = 'activity.slice.item';
   static const activitySpentText = 'activity.spent.text';

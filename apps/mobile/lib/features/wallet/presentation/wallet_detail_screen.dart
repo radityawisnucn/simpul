@@ -195,7 +195,12 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
         [pocket(p), for (final b in p.budgets) BudgetRow(b, money)],
     ];
     final history = serverMode
-        ? ref.watch(accountHistoryProvider(w.id)).value?.items
+        ? ref
+              .watch(
+                accountHistoryProvider((account: w.id, type: null, search: '')),
+              )
+              .value
+              ?.items
         : null;
     final recent = history == null
         ? const <TransactionView>[]

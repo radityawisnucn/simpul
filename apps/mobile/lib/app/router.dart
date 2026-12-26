@@ -49,7 +49,6 @@ import '../features/setup/presentation/wallets_screen.dart';
 import '../features/streak/presentation/streak_screen.dart';
 import '../features/wallet/presentation/pocket_detail_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
-import '../features/wallet/presentation/wallet_form_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
 import '../features/wealth/domain/asset.dart' show AssetClass;
 import '../features/wealth/presentation/asset_detail_sheet.dart';
@@ -379,27 +378,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
       GoRoute(
-        path: '/wallets/new',
-        pageBuilder: (context, state) =>
-            _sheet(state, const WalletFormScreen(), under: '/wallet'),
-      ),
-      GoRoute(
         path: '/journal/:id',
-        pageBuilder: (context, state) => _sheet(
-          state,
-          JournalDetailScreen(id: state.pathParameters['id']!),
-          under: '/activity',
-        ),
-      ),
-      // Beside the journal, not in it: opened by its address it needs a page
-      // under it, and a sheet is none.
-      GoRoute(
-        path: '/journal/:id/edit',
-        pageBuilder: (context, state) => _sheet(
-          state,
-          JournalEditScreen(id: state.pathParameters['id']!),
-          under: '/activity',
-        ),
+        builder: (context, state) =>
+            JournalDetailScreen(id: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (context, state) =>
+                JournalEditScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: '/report',

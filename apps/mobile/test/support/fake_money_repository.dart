@@ -81,6 +81,7 @@ class FakeMoneyRepository implements MoneyRepository {
     required String currency,
     required bool budgeted,
     required int openingMinor,
+    String? design,
     required String idempotencyKey,
   }) => _record('createWallet', idempotencyKey, DateTime.now(), {
     'name': name,
@@ -89,6 +90,7 @@ class FakeMoneyRepository implements MoneyRepository {
     'currency': currency,
     'budgeted': budgeted,
     'openingMinor': openingMinor,
+    'design': ?design,
   });
 
   @override
@@ -222,6 +224,10 @@ class FakeMoneyRepository implements MoneyRepository {
     currency: 'IDR',
     items: [],
   );
+  CategoryReport categoryIncome = const CategoryReport(
+    currency: 'IDR',
+    items: [],
+  );
   Object? categoryError;
 
   @override
@@ -229,8 +235,10 @@ class FakeMoneyRepository implements MoneyRepository {
     int year,
     int month, {
     String? accountId,
+    bool income = false,
   }) async {
     if (categoryError case final e?) throw e;
+    if (income) return categoryIncome;
     return accountSpending[accountId] ?? categorySpending;
   }
 
@@ -296,6 +304,10 @@ class FakeMoneyRepository implements MoneyRepository {
   Completer<void>? historyGate;
   final historyAsked = <(String?, String?)>[];
 
+  /// (type, search) of every ask for journals.
+  final filtersAsked = <(String?, String?)>[];
+  final earnedOnAsked = <String>[];
+
   /// The journals of the days picked on Home, and which days were asked.
   List<JournalListItem> spanJournals = [];
   final spanAsked = <(DateTime, DateTime)>[];
@@ -312,8 +324,13 @@ class FakeMoneyRepository implements MoneyRepository {
     DateTime? to,
     int? limit,
     List<String>? spentOn,
+    List<String>? earnedOn,
+    String? type,
+    String? search,
   }) async {
     historyAsked.add((accountId, cursor));
+    filtersAsked.add((type, search));
+    if (earnedOn != null) earnedOnAsked.add(earnedOn.join(','));
     if (spentOn != null) spentOnAsked.add((accountId, spentOn.join(',')));
     if (from != null && to != null) {
       spanAsked.add((from, to));

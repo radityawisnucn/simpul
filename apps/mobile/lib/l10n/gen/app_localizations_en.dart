@@ -2549,6 +2549,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityNoMatch => 'Nothing matches this filter.';
 
   @override
+  String get activityWalletPick => 'Pick a wallet';
+
+  @override
+  String get activitySearchOpen => 'Search transactions';
+
+  @override
+  String get activitySearchHint => 'Search in notes';
+
+  @override
+  String activityEarnedIn(String month) {
+    return 'Income in $month';
+  }
+
+  @override
+  String activityMovedIn(String month) {
+    return 'Transfers in $month, by destination';
+  }
+
+  @override
+  String get activityNoIncome => 'No income this month yet.';
+
+  @override
+  String get activityNoTransfers => 'No transfers this month yet.';
+
+  @override
   String get activityChart => 'This month as a chart';
 
   @override
@@ -3025,6 +3050,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceStop => 'Done speaking';
 
   @override
+  String get walletAddWhat => 'What to add?';
+
+  @override
+  String get walletAddAsset => 'Investment or debt';
+
+  @override
+  String get memberMenuDetail => 'Shops, the gym and others';
+
+  @override
+  String get memberPrevious => 'Previous card';
+
+  @override
+  String get memberNext => 'Next card';
+
+  @override
   String get walletGroupMoney => 'Cash';
 
   @override
@@ -3090,8 +3130,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTilesPick => 'Cards on Home';
 
   @override
+  String homeTilesMove(String name) {
+    return 'Move $name';
+  }
+
+  @override
   String homeTilesMost(int count) {
-    return 'Pick up to $count. Swipe sideways to see the rest.';
+    return 'Pick up to $count. Drag to put them in order.';
   }
 
   @override
@@ -3113,15 +3158,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeTransactionsFailed =>
       'The transactions of this period could not be loaded.';
-
-  @override
-  String get activityAccountPick => 'Pick an account';
-
-  @override
-  String get activityAccountPrevious => 'Previous account';
-
-  @override
-  String get activityAccountNext => 'Next account';
 
   @override
   String get kindsHint => 'Choose what counts';

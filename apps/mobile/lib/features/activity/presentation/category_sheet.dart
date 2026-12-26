@@ -14,6 +14,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/categories.dart';
 import '../../report/presentation/trend_card.dart' show Month;
 import '../../setup/domain/money.dart';
+import 'account_history.dart';
 import 'day_groups.dart';
 import 'session_transactions.dart';
 import 'spending_chart.dart';
@@ -27,29 +28,22 @@ String categoryLabel(AppLocalizations l10n, String? code) =>
 
 /// Every journal behind some categories of a month. The codes are one text,
 /// commas between them: a list is no key.
-final _spentOnProvider = FutureProvider.autoDispose
-    .family<List<JournalListItem>, (Month, String?, String)>((ref, of) async {
+final _behindProvider = FutureProvider.autoDispose
+    .family<List<JournalListItem>, (CategoriesOf, String)>((ref, of) {
       watchMoney(ref);
-      final ((year, month), account, codes) = of;
-      final repo = ref.watch(moneyRepositoryProvider);
-      final items = <JournalListItem>[];
-      String? cursor;
-      do {
-        final page = await repo.accountHistory(
-          account,
-          from: DateTime(year, month),
-          to: DateTime(year, month + 1, 0),
-          spentOn: codes.split(','),
-          limit: 100,
-          cursor: cursor,
-        );
-        items.addAll(page.items);
-        cursor = page.nextCursor;
-      } while (cursor != null);
-      return items;
+      final (((year, month), account, income), codes) = of;
+      return journalsOfMonth(
+        ref.watch(moneyRepositoryProvider),
+        year,
+        month,
+        account: account,
+        spentOn: income ? null : codes.split(','),
+        earnedOn: income ? codes.split(',') : null,
+      );
     }, retry: (_, _) => null);
 
-/// The spending of a month under [codes], day by day (ADR-0043). The figure is
+/// The spending of a month under [codes], or the income, day by day (ADR-0043,
+/// ADR-0044). The figure is
 /// read from the report the chart draws, so the two agree.
 class CategorySheet extends ConsumerWidget {
   const CategorySheet({
@@ -57,7 +51,10 @@ class CategorySheet extends ConsumerWidget {
     required this.month,
     required this.account,
     required this.codes,
+    this.income = false,
   });
+
+  final bool income;
 
   final Month month;
 
@@ -76,7 +73,9 @@ class CategorySheet extends ConsumerWidget {
       color: colors.onSurfaceVariant,
     );
     final view = ref.watch(moneyViewProvider);
-    final report = ref.watch(categoryReportProvider((month, account))).value;
+    final report = ref
+        .watch(categoryReportProvider((month, account, income)))
+        .value;
     final parts = [
       for (final i
           in report?.items ?? const <({String? code, int spentMinor})>[])
@@ -85,8 +84,11 @@ class CategorySheet extends ConsumerWidget {
     final currency = report?.currency ?? view.currency;
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
 
-    final key = (month, account, codes.map((c) => c ?? _none).join(','));
-    final async = ref.watch(_spentOnProvider(key));
+    final key = (
+      (month, account, income),
+      codes.map((c) => c ?? _none).join(','),
+    );
+    final async = ref.watch(_behindProvider(key));
     final items = async.value;
     final records = items == null ? null : activityOf(items, view);
     final wallet = view.wallets.where((w) => w.id == account).firstOrNull;
@@ -146,7 +148,9 @@ class CategorySheet extends ConsumerWidget {
                       month: month,
                       account: account,
                       codes: [i.code],
+                      income: income,
                     ),
+                    tall: true,
                   ),
                 ),
             ],
@@ -166,8 +170,7 @@ class CategorySheet extends ConsumerWidget {
                       Semantics(
                         identifier: SemanticsIds.categoryRetryButton,
                         child: TextButton(
-                          onPressed: () =>
-                              ref.invalidate(_spentOnProvider(key)),
+                          onPressed: () => ref.invalidate(_behindProvider(key)),
                           child: Text(l10n.moneyRetry),
                         ),
                       ),

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
@@ -52,7 +53,7 @@ void main() {
     expect(ringHit(const Offset(100, 100), 200, shares), isNull);
   });
 
-  testWidgets('the type filter leaves its rows and its chip takes it off', (
+  testWidgets('the type filter leaves its rows until all types are back', (
     tester,
   ) async {
     await signedIn(
@@ -64,16 +65,16 @@ void main() {
     );
     await tapId(tester, SemanticsIds.navActivityTab);
     await tapId(tester, SemanticsIds.activityFilterButton);
-    await tapId(tester, '${SemanticsIds.activityKindItem}.income');
+    await tapId(tester, '${SemanticsIds.activityKindItem}.transfer');
 
-    expect(find.text('Gaji'), findsOneWidget);
+    expect(find.text('Gaji'), findsNothing);
     expect(find.text('Kopi'), findsNothing);
     // The chart is of the month, whatever rows are listed.
     expect(find.byType(SpendingChart), findsOneWidget);
 
-    await tapId(tester, SemanticsIds.activityKindChip);
+    await tapId(tester, SemanticsIds.activityFilterButton);
+    await tapId(tester, '${SemanticsIds.activityKindItem}.all');
     expect(find.text('Kopi'), findsOneWidget);
-    expect(byId(SemanticsIds.activityKindChip), findsNothing);
   });
 
   testWidgets('a filter nothing matches says so', (tester) async {
@@ -121,10 +122,20 @@ void main() {
     );
 
     await tapId(tester, '${SemanticsIds.activitySliceItem}.0');
-    // In the list, in the middle of the ring and on the sheet over it.
-    expect(find.text('Rp 300.000'), findsNWidgets(3));
+    // In the list and on the sheet over it; the ring still says the total.
+    expect(find.text('Rp 300.000'), findsNWidgets(2));
     await tapId(tester, SemanticsIds.categoryCloseButton);
     expect(find.text('Rp 300.000'), findsOneWidget);
+
+    // A tap on the ring itself shows that part in its middle, and no sheet.
+    final ring = find.ancestor(
+      of: find.text('Total'),
+      matching: find.byType(CustomPaint),
+    );
+    await tester.tapAt(tester.getCenter(ring.first) + const Offset(92, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Rp 300.000'), findsNWidgets(2));
+    expect(byId(SemanticsIds.categoryTotalText), findsNothing);
 
     await tapId(tester, SemanticsIds.activityChartButton);
     expect(find.byType(SpendingChart), findsNothing);

@@ -4406,6 +4406,48 @@ abstract class AppLocalizations {
   /// **'Nothing matches this filter.'**
   String get activityNoMatch;
 
+  /// No description provided for @activityWalletPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a wallet'**
+  String get activityWalletPick;
+
+  /// No description provided for @activitySearchOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Search transactions'**
+  String get activitySearchOpen;
+
+  /// No description provided for @activitySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in notes'**
+  String get activitySearchHint;
+
+  /// No description provided for @activityEarnedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Income in {month}'**
+  String activityEarnedIn(String month);
+
+  /// No description provided for @activityMovedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers in {month}, by destination'**
+  String activityMovedIn(String month);
+
+  /// No description provided for @activityNoIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'No income this month yet.'**
+  String get activityNoIncome;
+
+  /// No description provided for @activityNoTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'No transfers this month yet.'**
+  String get activityNoTransfers;
+
   /// No description provided for @activityChart.
   ///
   /// In en, this message translates to:
@@ -5144,6 +5186,36 @@ abstract class AppLocalizations {
   /// **'Done speaking'**
   String get voiceStop;
 
+  /// No description provided for @walletAddWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What to add?'**
+  String get walletAddWhat;
+
+  /// No description provided for @walletAddAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment or debt'**
+  String get walletAddAsset;
+
+  /// No description provided for @memberMenuDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Shops, the gym and others'**
+  String get memberMenuDetail;
+
+  /// No description provided for @memberPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous card'**
+  String get memberPrevious;
+
+  /// No description provided for @memberNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next card'**
+  String get memberNext;
+
   /// No description provided for @walletGroupMoney.
   ///
   /// In en, this message translates to:
@@ -5258,10 +5330,16 @@ abstract class AppLocalizations {
   /// **'Cards on Home'**
   String get homeTilesPick;
 
+  /// No description provided for @homeTilesMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name}'**
+  String homeTilesMove(String name);
+
   /// No description provided for @homeTilesMost.
   ///
   /// In en, this message translates to:
-  /// **'Pick up to {count}. Swipe sideways to see the rest.'**
+  /// **'Pick up to {count}. Drag to put them in order.'**
   String homeTilesMost(int count);
 
   /// No description provided for @homeBudgetsUsedOn.
@@ -5293,24 +5371,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The transactions of this period could not be loaded.'**
   String get homeTransactionsFailed;
-
-  /// No description provided for @activityAccountPick.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick an account'**
-  String get activityAccountPick;
-
-  /// No description provided for @activityAccountPrevious.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous account'**
-  String get activityAccountPrevious;
-
-  /// No description provided for @activityAccountNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next account'**
-  String get activityAccountNext;
 
   /// No description provided for @kindsHint.
   ///

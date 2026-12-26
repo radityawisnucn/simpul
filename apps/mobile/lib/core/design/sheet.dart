@@ -119,6 +119,7 @@ class SheetBody extends StatelessWidget {
         const SizedBox(height: 16),
         Flexible(
           child: SingleChildScrollView(
+            controller: _Pulled.of(context),
             padding: const EdgeInsets.only(bottom: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,12 +132,40 @@ class SheetBody extends StatelessWidget {
   );
 }
 
-/// The same sheet without a route of its own.
-Future<T?> showSimpulSheet<T>(BuildContext context, WidgetBuilder builder) =>
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(_route<T>(context, builder));
+/// The same sheet without a route of its own. [tall] is for a long list: it
+/// opens part of the way and can be pulled up to the top.
+Future<T?> showSimpulSheet<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  bool tall = false,
+}) => Navigator.of(context, rootNavigator: true).push(
+  _route<T>(
+    context,
+    tall
+        ? (context) => DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.68,
+            maxChildSize: 1,
+            snap: true,
+            builder: (context, scroll) =>
+                _Pulled(scroll: scroll, child: builder(context)),
+          )
+        : builder,
+  ),
+);
+
+/// Hands the list inside a tall sheet the scrolling that pulls the sheet up.
+class _Pulled extends InheritedWidget {
+  const _Pulled({required this.scroll, required super.child});
+
+  final ScrollController scroll;
+
+  static ScrollController? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Pulled>()?.scroll;
+
+  @override
+  bool updateShouldNotify(_Pulled old) => old.scroll != scroll;
+}
 
 /// The head of a sheet: close on the left, confirm on the right, and what the
 /// sheet is about between them.
