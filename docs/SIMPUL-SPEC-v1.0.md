@@ -248,6 +248,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-WLT-06 | All prices are entered by hand; the asset shows "price updated <date>". | M | B A P |
 | FR-WLT-07 | Swap units of one holding for another (BR-51) from the asset, its class or Wallet; the sheet works like a transfer and proposes what arrives at today's prices (ADR-0039). | S | B A P |
 | FR-WLT-08 | Wallet and Home's net worth can leave kinds out (bank, e-wallet, cash, each asset class); the choice is kept on the device (ADR-0039). | S | A P |
+| FR-WLT-09 | Sell units of a holding into a Wallet or Pocket (BR-52): the app proposes the market value, the user enters what was received (ADR-0040). | S | B A P |
 
 **REC (bills and recurring)**
 
@@ -1208,7 +1209,7 @@ classDiagram
   User "1" --> "*" MemberCard
 ```
 
-Note: INCOME, EXPENSE, ADJUSTMENT and OPENING_BALANCE journals have exactly 1 posting (the other side is outside the system); transfers and FX transfers have exactly 2; allocations have 2 or more; reversals mirror the original.
+Note: INCOME, EXPENSE, ADJUSTMENT, OPENING_BALANCE and ASSET_SALE journals have exactly 1 posting (the other side is outside the system); transfers and FX transfers have exactly 2; allocations have 2 or more; reversals mirror the original.
 
 ### 7.2 Sequence: record an expense
 
@@ -1725,7 +1726,7 @@ CREATE INDEX ix_recurring_due ON recurring_items (user_id, next_due_date) WHERE 
 CREATE TABLE journal_entries (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id            uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type               text NOT NULL CHECK (type IN ('INCOME','EXPENSE','ENVELOPE_TRANSFER','ALLOCATION','ACCOUNT_TRANSFER','FX_TRANSFER','ADJUSTMENT','OPENING_BALANCE','REVERSAL')),
+  type               text NOT NULL CHECK (type IN ('INCOME','EXPENSE','ENVELOPE_TRANSFER','ALLOCATION','ACCOUNT_TRANSFER','FX_TRANSFER','ADJUSTMENT','OPENING_BALANCE','REVERSAL','ASSET_SALE')),  -- ASSET_SALE: 00015, ADR-0040
   occurred_at        timestamptz NOT NULL,
   category_id        uuid REFERENCES categories(id),
   note               varchar(140),
@@ -2009,6 +2010,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | PATCH /assets/{id} | update | onboarded | no |
 | POST /assets/{id}/archive | archive | onboarded | no |
 | POST /assets/swap | move units of one asset into another (BR-51) | onboarded | versions |
+| POST /assets/{id}/sell | sell units into an account (BR-52) | onboarded | yes |
 | GET /wealth/summary?displayCurrency= | totals, allocation, PnL | onboarded | no |
 | GET /recurring-items | list with monthly total | onboarded | no |
 | POST /recurring-items | create | onboarded | no |
@@ -2429,6 +2431,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-49 | (ADR-0028) Spending per category over local dates `from` to `to`, both included: EXPENSE journals netted with their reversals under the category the original has now, converted as in BR-35, largest first. A category with nothing left is not listed; journals without a category form one row. |
 | BR-50 | (ADR-0032) Recording streak. A day counts when the user entered at least one journal on it, by the local date of `created_at`; OPENING_BALANCE, ALLOCATION, REVERSAL, source SYSTEM and edits (`amends_id` set) do not count, and a later edit or void takes nothing away from the day of the original. Current = the run of consecutive days ending today, or yesterday while today is still empty; otherwise 0. Longest and total cover the whole history. |
 | BR-51 | (ADR-0039) Asset swap: in one transaction the source loses `fromQuantity` and the target gains `toQuantity`, both above 0. The target's average price becomes (held × average + arrived × current price) / total, half to even at 4 decimals; without an average it stays without. The source keeps its average; at zero left it is archived. Not for DEPOSIT and DEBT. No journal is written. |
+| BR-52 | (ADR-0040) Asset sale: in one transaction the asset loses `quantity` (at zero left it is archived) and the account gains `amountMinor`, what was received in its own currency, as an ASSET_SALE journal with one positive posting on Free Funds or the tracking account. It is no flow (BR-35), and it can be neither reversed nor amended (409 `NOT_REVERSIBLE`). Not for DEPOSIT and DEBT. |
 
 ---
 
@@ -2949,6 +2952,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-109 | Owner, 2026-12-26: Welcome's actions and words sit lower with a larger drawing, its knot ends as the logo alone, its cards are real bank cards, "Try without an account" is not purple, two-way choices are one switch, the two-week payday is picked in the card, and a Budget's icon can be picked. Implementer: the 24 icons, and the colour follows the icon. | owner, implementer | ADR-0037, ADR-0034 |
 | D-110 | Owner, 2026-12-26: the demo is as complete as possible, with history. Implementer, ledger review pending: five months of journals that depend on the date alone, bills, all asset classes and member cards; `EnteredAt` dates the entry of a sample journal, so the streak has a history. Replaces items 4 and 6 of D-93. | owner, implementer | ADR-0038, FR-ONB-14 |
 | D-111 | Owner, 2026-12-26, with two pictures: joined dark cards with a cut-out for the chevron on Wallet and for Home's Budgets and bills; Wallet's title filters; the currency switch replaces the add button and adding is a dashed card; details open as sheets, one asset class at a time with a ring; asset swaps; net worth can leave kinds out; the period can be picked; Budgets follow the active card, have rings and always a limit. Implementer, review pending: swaps never touch a Wallet, a swap counts as bought at the current price, and Home converts at one reference rate. | owner, implementer | ADR-0039, BR-51 |
+| D-112 | Owner, 2026-12-26: an asset can be sold into a Wallet. Implementer, ledger and migration review pending: a journal type of its own (`ASSET_SALE`), no income, not voidable, the amount is what the user received; buying from a Wallet is not built. | owner, implementer | ADR-0040, BR-52 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

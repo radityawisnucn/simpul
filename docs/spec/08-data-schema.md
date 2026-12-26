@@ -200,7 +200,7 @@ CREATE INDEX ix_recurring_due ON recurring_items (user_id, next_due_date) WHERE 
 CREATE TABLE journal_entries (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id            uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type               text NOT NULL CHECK (type IN ('INCOME','EXPENSE','ENVELOPE_TRANSFER','ALLOCATION','ACCOUNT_TRANSFER','FX_TRANSFER','ADJUSTMENT','OPENING_BALANCE','REVERSAL')),
+  type               text NOT NULL CHECK (type IN ('INCOME','EXPENSE','ENVELOPE_TRANSFER','ALLOCATION','ACCOUNT_TRANSFER','FX_TRANSFER','ADJUSTMENT','OPENING_BALANCE','REVERSAL','ASSET_SALE')),  -- ASSET_SALE: 00015, ADR-0040
   occurred_at        timestamptz NOT NULL,
   category_id        uuid REFERENCES categories(id),
   note               varchar(140),

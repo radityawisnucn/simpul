@@ -148,6 +148,7 @@
 | FR-WLT-06 | All prices are entered by hand; the asset shows "price updated <date>". | M | B A P |
 | FR-WLT-07 | Swap units of one holding for another (BR-51) from the asset, its class or Wallet; the sheet works like a transfer and proposes what arrives at today's prices (ADR-0039). | S | B A P |
 | FR-WLT-08 | Wallet and Home's net worth can leave kinds out (bank, e-wallet, cash, each asset class); the choice is kept on the device (ADR-0039). | S | A P |
+| FR-WLT-09 | Sell units of a holding into a Wallet or Pocket (BR-52): the app proposes the market value, the user enters what was received (ADR-0040). | S | B A P |
 
 **REC (bills and recurring)**
 
