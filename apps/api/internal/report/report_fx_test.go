@@ -81,7 +81,7 @@ func TestCashflow_RoundsPerJournal(t *testing.T) {
 	w.income(t, usd, 1, "2026-12-02T09:00:00+07:00")
 	w.income(t, usd, 1, "2026-12-02T10:00:00+07:00")
 	w.spend(t, usd, uuid.Nil, 3, "2026-12-02T11:00:00+07:00") // 502.5 rounds half to even: 502
-	cf, err := w.reports.Cashflow(context.Background(), w.uid, day(t, "2026-12-01"), day(t, "2026-12-03"), "day")
+	cf, err := w.reports.Cashflow(context.Background(), w.uid, nil, day(t, "2026-12-01"), day(t, "2026-12-03"), "day")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func TestCashflow_ApproximatedFromOldestRate(t *testing.T) {
 	w.rate(t, "2026-12-01", "16000")
 	usd := w.wallet(t, "Dollar", "USD", false)
 	w.income(t, usd, 1_000, "2026-11-30T09:00:00+07:00")
-	cf, err := w.reports.Cashflow(context.Background(), w.uid, day(t, "2026-11-28"), day(t, "2026-12-02"), "day")
+	cf, err := w.reports.Cashflow(context.Background(), w.uid, nil, day(t, "2026-11-28"), day(t, "2026-12-02"), "day")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestSummary_NoForeignDataUnchangedWithRates(t *testing.T) {
 		s.Approximated || s.ForeignCurrencyExcluded || s.ExcludedJournalCount != 0 || s.Currency != "IDR" {
 		t.Errorf("summary = %+v", s)
 	}
-	cf, err := w.reports.Cashflow(context.Background(), w.uid, day(t, "2026-12-01"), day(t, "2026-12-03"), "day")
+	cf, err := w.reports.Cashflow(context.Background(), w.uid, nil, day(t, "2026-12-01"), day(t, "2026-12-03"), "day")
 	if err != nil || cf.Approximated || cf.Series[0].InflowMinor != 1_000_000 || cf.Series[1].OutflowMinor != 100_000 || cf.Series[2].OutflowMinor != 50_000 {
 		t.Errorf("cashflow = %+v %v", cf, err)
 	}

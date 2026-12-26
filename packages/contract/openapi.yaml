@@ -2208,6 +2208,13 @@ paths:
           schema:
             type: string
             enum: [day, week, month]
+        - name: accountId
+          in: query
+          required: false
+          description: Only this account and its Pockets; an account that is not the user's is 404.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Report
@@ -2223,6 +2230,8 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /reports/ratio:
     get:
@@ -2276,6 +2285,13 @@ paths:
           schema:
             type: string
             format: date
+        - name: accountId
+          in: query
+          required: false
+          description: Only this account and its Pockets; an account that is not the user's is 404.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Report
@@ -2291,6 +2307,8 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /reports/streak:
     get:

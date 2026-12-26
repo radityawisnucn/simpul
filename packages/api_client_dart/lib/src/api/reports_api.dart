@@ -33,6 +33,7 @@ class ReportsApi {
   /// * [to] 
   /// * [granularity] 
   /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [accountId] - Only this account and its Pockets; an account that is not the user's is 404.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -47,6 +48,7 @@ class ReportsApi {
     required Date to,
     required String granularity,
     String? xClient,
+    String? accountId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -78,6 +80,7 @@ class ReportsApi {
       r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
       r'granularity': encodeQueryParameter(_serializers, granularity, const FullType(String)),
+      if (accountId != null) r'accountId': encodeQueryParameter(_serializers, accountId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -127,6 +130,7 @@ class ReportsApi {
   /// * [from] 
   /// * [to] 
   /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [accountId] - Only this account and its Pockets; an account that is not the user's is 404.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -140,6 +144,7 @@ class ReportsApi {
     required Date from,
     required Date to,
     String? xClient,
+    String? accountId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -170,6 +175,7 @@ class ReportsApi {
     final _queryParameters = <String, dynamic>{
       r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+      if (accountId != null) r'accountId': encodeQueryParameter(_serializers, accountId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(

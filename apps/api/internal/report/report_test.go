@@ -287,7 +287,7 @@ func TestCashflow(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cf, err := w.reports.Cashflow(ctx, w.uid, day(t, "2026-11-30"), day(t, "2026-12-09"), "day")
+	cf, err := w.reports.Cashflow(ctx, w.uid, nil, day(t, "2026-11-30"), day(t, "2026-12-09"), "day")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,7 +303,7 @@ func TestCashflow(t *testing.T) {
 	}
 
 	// Weeks start on Monday and the first bucket may begin before `from`.
-	cf, err = w.reports.Cashflow(ctx, w.uid, day(t, "2026-12-02"), day(t, "2026-12-09"), "week")
+	cf, err = w.reports.Cashflow(ctx, w.uid, nil, day(t, "2026-12-02"), day(t, "2026-12-09"), "week")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +315,7 @@ func TestCashflow(t *testing.T) {
 		t.Errorf("weeks = %+v", cf.Series)
 	}
 
-	cf, err = w.reports.Cashflow(ctx, w.uid, day(t, "2026-10-15"), day(t, "2026-12-31"), "month")
+	cf, err = w.reports.Cashflow(ctx, w.uid, nil, day(t, "2026-10-15"), day(t, "2026-12-31"), "month")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +327,7 @@ func TestCashflow(t *testing.T) {
 
 func TestCashflow_EmptyHistoryIsZerosNotNull(t *testing.T) {
 	w := newWorld(t)
-	cf, err := w.reports.Cashflow(context.Background(), w.uid, day(t, "2026-12-01"), day(t, "2026-12-03"), "day")
+	cf, err := w.reports.Cashflow(context.Background(), w.uid, nil, day(t, "2026-12-01"), day(t, "2026-12-03"), "day")
 	if err != nil || len(cf.Series) != 3 || cf.Series[1].NetMinor != 0 {
 		t.Fatalf("cashflow = %+v %v", cf, err)
 	}
@@ -337,17 +337,17 @@ func TestCashflow_Validation(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
 	a, b := day(t, "2026-12-10"), day(t, "2026-12-01")
-	_, err := w.reports.Cashflow(ctx, w.uid, a, b, "day")
+	_, err := w.reports.Cashflow(ctx, w.uid, nil, a, b, "day")
 	wantFields(t, err, auth.FieldError{Field: "to", Code: "BEFORE_FROM"})
-	_, err = w.reports.Cashflow(ctx, w.uid, day(t, "2025-11-30"), day(t, "2026-12-01"), "day")
+	_, err = w.reports.Cashflow(ctx, w.uid, nil, day(t, "2025-11-30"), day(t, "2026-12-01"), "day")
 	wantFields(t, err, auth.FieldError{Field: "to", Code: "RANGE_TOO_LONG"})
-	_, err = w.reports.Cashflow(ctx, w.uid, b, a, "hour")
+	_, err = w.reports.Cashflow(ctx, w.uid, nil, b, a, "hour")
 	wantFields(t, err, auth.FieldError{Field: "granularity", Code: "INVALID"})
 	// 366 days is the longest range, both ends included.
-	if _, err = w.reports.Cashflow(ctx, w.uid, day(t, "2026-01-01"), day(t, "2027-01-02"), "day"); err == nil {
+	if _, err = w.reports.Cashflow(ctx, w.uid, nil, day(t, "2026-01-01"), day(t, "2027-01-02"), "day"); err == nil {
 		t.Error("367 days must be refused")
 	}
-	if _, err = w.reports.Cashflow(ctx, w.uid, day(t, "2026-01-01"), day(t, "2027-01-01"), "day"); err != nil {
+	if _, err = w.reports.Cashflow(ctx, w.uid, nil, day(t, "2026-01-01"), day(t, "2027-01-01"), "day"); err != nil {
 		t.Errorf("366 days: %v", err)
 	}
 }
@@ -450,7 +450,7 @@ func TestFlow_VoidedIncomeAndNonFlowJournals(t *testing.T) {
 	if s := w.summary(t); s.PeriodInflowMinor != 1_000_000 || s.PeriodOutflowMinor != 0 {
 		t.Errorf("summary = %d in, %d out, want 1000000 in, 0 out", s.PeriodInflowMinor, s.PeriodOutflowMinor)
 	}
-	cf, err := w.reports.Cashflow(ctx, w.uid, day(t, "2026-11-25"), day(t, "2026-12-24"), "month")
+	cf, err := w.reports.Cashflow(ctx, w.uid, nil, day(t, "2026-11-25"), day(t, "2026-12-24"), "month")
 	if err != nil || len(cf.Series) != 2 {
 		t.Fatalf("cashflow = %+v %v", cf, err)
 	}
@@ -474,7 +474,7 @@ func TestAmend_CountsOnceInCashflowAndRatio(t *testing.T) {
 		AccountID: &w.account, EnvelopeID: &food, AmountMinor: 150_000, OccurredAt: at(t, "2026-12-06T12:00:00+07:00")}); err != nil {
 		t.Fatal(err)
 	}
-	cf, err := w.reports.Cashflow(ctx, w.uid, day(t, "2026-12-05"), day(t, "2026-12-06"), "day")
+	cf, err := w.reports.Cashflow(ctx, w.uid, nil, day(t, "2026-12-05"), day(t, "2026-12-06"), "day")
 	if err != nil || cf.Series[0].OutflowMinor != 0 || cf.Series[1].OutflowMinor != 150_000 {
 		t.Fatalf("cashflow = %+v %v", cf.Series, err)
 	}
@@ -492,7 +492,7 @@ func TestForeignFlag_AllReports(t *testing.T) {
 	w.income(t, usd, 5_000, "2026-12-02T09:00:00+07:00")
 	w.spend(t, usd, uuid.Nil, 100, "2026-12-03T09:00:00+07:00")
 
-	cf, err := w.reports.Cashflow(ctx, w.uid, day(t, "2026-12-01"), day(t, "2026-12-05"), "day")
+	cf, err := w.reports.Cashflow(ctx, w.uid, nil, day(t, "2026-12-01"), day(t, "2026-12-05"), "day")
 	if err != nil || !cf.ForeignCurrencyExcluded || cf.ExcludedJournalCount != 2 {
 		t.Errorf("cashflow = %v %d %v", cf.ForeignCurrencyExcluded, cf.ExcludedJournalCount, err)
 	}
@@ -501,7 +501,7 @@ func TestForeignFlag_AllReports(t *testing.T) {
 		t.Errorf("ratio = %v %d %d %v", r.ForeignCurrencyExcluded, r.ExcludedJournalCount, r.UnassignedMinor, err)
 	}
 	// Outside the range the journals are not counted.
-	cf, err = w.reports.Cashflow(ctx, w.uid, day(t, "2026-12-10"), day(t, "2026-12-12"), "day")
+	cf, err = w.reports.Cashflow(ctx, w.uid, nil, day(t, "2026-12-10"), day(t, "2026-12-12"), "day")
 	if err != nil || cf.ForeignCurrencyExcluded || cf.ExcludedJournalCount != 0 {
 		t.Errorf("cashflow elsewhere = %v %d %v", cf.ForeignCurrencyExcluded, cf.ExcludedJournalCount, err)
 	}
@@ -573,7 +573,7 @@ func TestSummary_TimezoneBehindUTC(t *testing.T) {
 	if s.Period.Start != day(t, "2026-11-25") || s.PeriodInflowMinor != 30_000 {
 		t.Errorf("summary = %v %d, want the period from 25 Nov and 30000 inflow", s.Period, s.PeriodInflowMinor)
 	}
-	cf, err := w.reports.Cashflow(context.Background(), w.uid, day(t, "2026-11-24"), day(t, "2026-11-25"), "day")
+	cf, err := w.reports.Cashflow(context.Background(), w.uid, nil, day(t, "2026-11-24"), day(t, "2026-11-25"), "day")
 	if err != nil || cf.Series[0].InflowMinor != 700_000 || cf.Series[1].InflowMinor != 30_000 {
 		t.Errorf("cashflow = %+v %v", cf.Series, err)
 	}
@@ -595,7 +595,7 @@ func TestUserIsolation(t *testing.T) {
 	if s := a.summary(t); s.NetWorthMinor != 0 || s.PeriodInflowMinor != 0 || s.PeriodOutflowMinor != 0 || s.FreeFundsTotalMinor != 0 || s.ForeignCurrencyExcluded {
 		t.Errorf("A summary = %+v", s)
 	}
-	cf, err := a.reports.Cashflow(ctx, a.uid, day(t, "2026-12-01"), day(t, "2026-12-05"), "day")
+	cf, err := a.reports.Cashflow(ctx, a.uid, nil, day(t, "2026-12-01"), day(t, "2026-12-05"), "day")
 	if err != nil || cf.ForeignCurrencyExcluded {
 		t.Fatal(err)
 	}
@@ -645,7 +645,7 @@ func TestCategories(t *testing.T) {
 	b.income(t, b.account, 9_000, "2026-12-02T09:00:00+07:00")
 	b.spend(t, b.account, uuid.Nil, 9_000, "2026-12-02T10:00:00+07:00")
 
-	got, err := w.reports.Categories(ctx, w.uid, day(t, "2026-12-01"), day(t, "2026-12-31"))
+	got, err := w.reports.Categories(ctx, w.uid, nil, day(t, "2026-12-01"), day(t, "2026-12-31"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -661,7 +661,7 @@ func TestCategories(t *testing.T) {
 		}
 	}
 	var ve *auth.ValidationError
-	if _, err := w.reports.Categories(ctx, w.uid, day(t, "2026-12-02"), day(t, "2026-12-01")); !errors.As(err, &ve) {
+	if _, err := w.reports.Categories(ctx, w.uid, nil, day(t, "2026-12-02"), day(t, "2026-12-01")); !errors.As(err, &ve) {
 		t.Errorf("reversed range: %v", err)
 	}
 }
@@ -738,5 +738,50 @@ func TestStreakCountsTheDayOfEntry(t *testing.T) {
 	var ve *auth.ValidationError
 	if _, err := w.reports.Streak(ctx, w.uid, day(t, "2026-12-02"), day(t, "2026-12-01")); !errors.As(err, &ve) {
 		t.Errorf("reversed range: %v", err)
+	}
+}
+
+// ADR-0042: one account with its Pockets.
+func TestOneAccount(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	from, to := day(t, "2026-12-01"), day(t, "2026-12-31")
+	other := w.wallet(t, "Lain", "IDR", true)
+	pocket := w.wallet(t, "Harian", "IDR", true)
+	w.income(t, w.account, 1_000_000, "2026-12-01T09:00:00+07:00")
+	w.income(t, other, 500_000, "2026-12-01T09:00:00+07:00")
+	w.income(t, pocket, 300_000, "2026-12-01T09:00:00+07:00")
+	w.spend(t, w.account, w.freeFunds(t), 40_000, "2026-12-02T09:00:00+07:00")
+	w.spend(t, other, w.freeFunds(t), 7_000, "2026-12-02T09:00:00+07:00")
+	w.spend(t, pocket, w.freeFunds(t), 5_000, "2026-12-02T09:00:00+07:00")
+	if _, err := w.pool.Exec(ctx, "UPDATE accounts SET parent_account_id = $1 WHERE id = $2", other, pocket); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, tc := range map[string]struct {
+		account *uuid.UUID
+		in, out int64
+	}{
+		"all":              {nil, 1_800_000, 52_000},
+		"a Wallet":         {&w.account, 1_000_000, 40_000},
+		"with its Pockets": {&other, 800_000, 12_000},
+		"a Pocket":         {&pocket, 300_000, 5_000},
+	} {
+		cf, err := w.reports.Cashflow(ctx, w.uid, tc.account, from, to, "month")
+		if err != nil || cf.Series[0].InflowMinor != tc.in || cf.Series[0].OutflowMinor != tc.out {
+			t.Errorf("%s: cashflow %+v, %v", name, cf.Series, err)
+		}
+		c, err := w.reports.Categories(ctx, w.uid, tc.account, from, to)
+		if err != nil || c.TotalMinor != tc.out {
+			t.Errorf("%s: categories %+v, %v", name, c, err)
+		}
+	}
+
+	stranger := w.another(t)
+	if _, err := w.reports.Cashflow(ctx, w.uid, &stranger.account, from, to, "month"); !errors.Is(err, account.ErrNotFound) {
+		t.Errorf("a stranger's account: %v", err)
+	}
+	if _, err := w.reports.Categories(ctx, w.uid, &stranger.account, from, to); !errors.Is(err, account.ErrNotFound) {
+		t.Errorf("a stranger's account: %v", err)
 	}
 }

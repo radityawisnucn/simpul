@@ -23,15 +23,18 @@ WHERE p.user_id = $2 AND p.currency = $3::text
   AND j.occurred_at >= $4::date::timestamp AT TIME ZONE $1::text
   AND j.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $1::text
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
+  AND ($6::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = $2 AND (a.id = $6::uuid OR a.parent_account_id = $6::uuid)))
 GROUP BY 1
 `
 
 type ListDailyFlowParams struct {
-	Timezone string
-	UserID   uuid.UUID
-	Currency string
-	FromDate pgtype.Date
-	ToDate   pgtype.Date
+	Timezone  string
+	UserID    uuid.UUID
+	Currency  string
+	FromDate  pgtype.Date
+	ToDate    pgtype.Date
+	AccountID *uuid.UUID
 }
 
 type ListDailyFlowRow struct {
@@ -50,6 +53,7 @@ func (q *Queries) ListDailyFlow(ctx context.Context, arg ListDailyFlowParams) ([
 		arg.Currency,
 		arg.FromDate,
 		arg.ToDate,
+		arg.AccountID,
 	)
 	if err != nil {
 		return nil, err
@@ -82,15 +86,18 @@ WHERE p.user_id = $2 AND p.currency <> $3::text
   AND j.occurred_at >= $4::date::timestamp AT TIME ZONE $1::text
   AND j.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $1::text
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
+  AND ($6::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = $2 AND (a.id = $6::uuid OR a.parent_account_id = $6::uuid)))
 GROUP BY j.id, p.currency, o.category_id
 `
 
 type ListForeignFlowParams struct {
-	Timezone string
-	UserID   uuid.UUID
-	Currency string
-	FromDate pgtype.Date
-	ToDate   pgtype.Date
+	Timezone  string
+	UserID    uuid.UUID
+	Currency  string
+	FromDate  pgtype.Date
+	ToDate    pgtype.Date
+	AccountID *uuid.UUID
 }
 
 type ListForeignFlowRow struct {
@@ -111,6 +118,7 @@ func (q *Queries) ListForeignFlow(ctx context.Context, arg ListForeignFlowParams
 		arg.Currency,
 		arg.FromDate,
 		arg.ToDate,
+		arg.AccountID,
 	)
 	if err != nil {
 		return nil, err
@@ -219,15 +227,18 @@ WHERE p.user_id = $1 AND p.currency = $2::text
   AND j.occurred_at >= $4::date::timestamp AT TIME ZONE $3::text
   AND j.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $3::text
   AND COALESCE(o.type, j.type) = 'EXPENSE'
+  AND ($6::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = $1 AND (a.id = $6::uuid OR a.parent_account_id = $6::uuid)))
 GROUP BY 1
 `
 
 type ListSpentByCategoryParams struct {
-	UserID   uuid.UUID
-	Currency string
-	Timezone string
-	FromDate pgtype.Date
-	ToDate   pgtype.Date
+	UserID    uuid.UUID
+	Currency  string
+	Timezone  string
+	FromDate  pgtype.Date
+	ToDate    pgtype.Date
+	AccountID *uuid.UUID
 }
 
 type ListSpentByCategoryRow struct {
@@ -243,6 +254,7 @@ func (q *Queries) ListSpentByCategory(ctx context.Context, arg ListSpentByCatego
 		arg.Timezone,
 		arg.FromDate,
 		arg.ToDate,
+		arg.AccountID,
 	)
 	if err != nil {
 		return nil, err

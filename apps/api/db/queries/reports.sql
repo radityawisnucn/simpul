@@ -12,6 +12,8 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::tex
   AND j.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
+  AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = sqlc.arg('user_id') AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid)))
 GROUP BY 1;
 
 -- BR-35: INCOME and EXPENSE per journal and currency for every currency but the one given, each with its local day, so
@@ -29,6 +31,8 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency <> sqlc.arg('currency')::te
   AND j.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
+  AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = sqlc.arg('user_id') AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid)))
 GROUP BY j.id, p.currency, o.category_id;
 
 -- Leaf accounts only, so a Wallet with active Pockets never counts its Pockets twice. One row per account with its
@@ -66,6 +70,8 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::tex
   AND j.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND COALESCE(o.type, j.type) = 'EXPENSE'
+  AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = sqlc.arg('user_id') AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid)))
 GROUP BY 1;
 
 -- BR-50: the local days the user entered something, oldest first. created_at, not occurred_at: a backdated entry counts

@@ -13,8 +13,8 @@ import (
 
 type ReportService interface {
 	Summary(ctx context.Context, userID uuid.UUID, displayCurrency string) (report.Summary, error)
-	Cashflow(ctx context.Context, userID uuid.UUID, from, to time.Time, granularity string) (report.Cashflow, error)
-	Categories(ctx context.Context, userID uuid.UUID, from, to time.Time) (report.Categories, error)
+	Cashflow(ctx context.Context, userID uuid.UUID, accountID *uuid.UUID, from, to time.Time, granularity string) (report.Cashflow, error)
+	Categories(ctx context.Context, userID uuid.UUID, accountID *uuid.UUID, from, to time.Time) (report.Categories, error)
 	Ratio(ctx context.Context, userID uuid.UUID) (report.Ratio, error)
 	Streak(ctx context.Context, userID uuid.UUID, from, to time.Time) (report.Streak, error)
 }
@@ -48,7 +48,7 @@ func (s *server) GetReportSummary(ctx context.Context, req GetReportSummaryReque
 
 func (s *server) GetReportCashflow(ctx context.Context, req GetReportCashflowRequestObject) (GetReportCashflowResponseObject, error) {
 	p := req.Params
-	r, err := s.deps.Reports.Cashflow(ctx, userIDFrom(ctx), p.From.Time, p.To.Time, string(p.Granularity))
+	r, err := s.deps.Reports.Cashflow(ctx, userIDFrom(ctx), p.AccountId, p.From.Time, p.To.Time, string(p.Granularity))
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func (s *server) GetReportRatio(ctx context.Context, _ GetReportRatioRequestObje
 }
 
 func (s *server) GetReportCategories(ctx context.Context, req GetReportCategoriesRequestObject) (GetReportCategoriesResponseObject, error) {
-	r, err := s.deps.Reports.Categories(ctx, userIDFrom(ctx), req.Params.From.Time, req.Params.To.Time)
+	r, err := s.deps.Reports.Categories(ctx, userIDFrom(ctx), req.Params.AccountId, req.Params.From.Time, req.Params.To.Time)
 	if err != nil {
 		return nil, err
 	}
