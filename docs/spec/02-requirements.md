@@ -130,6 +130,7 @@
 | FR-RPT-09 | Categories and cashflow for one account with its Pockets; Activity draws the chart of the account picked (ADR-0042). | S | B A P |
 | FR-RPT-10 | Home tiles: up to four, picked by the user and kept on the device; the transactions below follow the period picked (ADR-0042). | S | A P |
 | FR-RPT-11 | A part of the spending chart opens its transactions by day, for the account the chart is on, with the figure of the chart; `GET /journals` takes `spentOn` (BR-49, ADR-0043). | S | B A P |
+| FR-RPT-12 | Activity can be narrowed to a period (this month, 7, 14 or 30 days, 3 months, picked dates): chart, spending, income, list and search alike (ADR-0049). | S | A P |
 
 **FX (exchange rates)**
 

@@ -102,6 +102,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-121 | Owner, 2026-12-26: build a way to hide amounts. Implementer: one switch on Home and in Settings, kept on the device; four dots whatever the length; what is being typed stays readable. | owner, implementer | ADR-0047 |
 | D-122 | Owner, 2026-12-26: offer to update a bill whose amount changed. Implementer: a switch in the sheet that marks it paid, shown only when the amounts differ and off by default, since one odd month is not a new price; the payment is sent first and stands when the update fails. App only. | owner, implementer | FR-REC-03 |
 | D-123 | Owner, 2026-12-26: search must also find transactions without a note. Implementer: `q` also matches institution, Wallet, Pocket and Budget, and the app sends the codes of matching category names. | owner, implementer | ADR-0048 |
+| D-124 | Owner, 2026-12-26, partly from a UI/UX reviewer: text, tab bar and the IDR/USD switch smaller; the eye beside the total on Home and Wallet; no Dana Bebas line and no Allocate on Home; no three cards on Activity but a filter by period; sheets that do not jump. Implementer: the scale, the 430 px column, a Dana Bebas tile on Overview, spending and income as one switch. | owner, implementer | ADR-0049 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

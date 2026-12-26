@@ -230,6 +230,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-RPT-09 | Categories and cashflow for one account with its Pockets; Activity draws the chart of the account picked (ADR-0042). | S | B A P |
 | FR-RPT-10 | Home tiles: up to four, picked by the user and kept on the device; the transactions below follow the period picked (ADR-0042). | S | A P |
 | FR-RPT-11 | A part of the spending chart opens its transactions by day, for the account the chart is on, with the figure of the chart; `GET /journals` takes `spentOn` (BR-49, ADR-0043). | S | B A P |
+| FR-RPT-12 | Activity can be narrowed to a period (this month, 7, 14 or 30 days, 3 months, picked dates): chart, spending, income, list and search alike (ADR-0049). | S | A P |
 
 **FX (exchange rates)**
 
@@ -628,7 +629,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
 | SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
 | SCR-M11 | Setup 7 Done | what was set up, line by line, then Home and the tour |
-| SCR-M12 | Home | avatar (drops the Space menu down), streak and Overview buttons, Free Funds with safe to spend per day and Allocate, envelope strip with progress, due bills, recent transactions |
+| SCR-M12 | Home | avatar (drops the Space menu down), streak and Overview buttons, the total with the eye that hides amounts, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |
@@ -2504,7 +2505,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 - **Calm money UI:** one primary number per card, generous spacing, color only to reinforce meaning (green inflow, red overspent, amber warnings), never as the only signal.
 - **Amethyst is a fill, not a text colour** (ADR-0028): links, text buttons and figures use the normal text colour. Before Home, from Welcome to the last setup step, the main button is a dark pill (ADR-0032).
 - **Not a bank:** no official bank logos; institutions shown as colored monograms with initials; a visible notice on Welcome and Settings.
-- **Phone frame on wide screens:** above 600 px width the app renders centered at 430 px max width on a neutral background.
+- **Phone frame on wide screens:** above 430 px width the app renders centered as a 430 px column (ADR-0049) on a neutral background.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
 
 ### 12.2 Key screen specifications
@@ -2979,6 +2980,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-121 | Owner, 2026-12-26: build a way to hide amounts. Implementer: one switch on Home and in Settings, kept on the device; four dots whatever the length; what is being typed stays readable. | owner, implementer | ADR-0047 |
 | D-122 | Owner, 2026-12-26: offer to update a bill whose amount changed. Implementer: a switch in the sheet that marks it paid, shown only when the amounts differ and off by default, since one odd month is not a new price; the payment is sent first and stands when the update fails. App only. | owner, implementer | FR-REC-03 |
 | D-123 | Owner, 2026-12-26: search must also find transactions without a note. Implementer: `q` also matches institution, Wallet, Pocket and Budget, and the app sends the codes of matching category names. | owner, implementer | ADR-0048 |
+| D-124 | Owner, 2026-12-26, partly from a UI/UX reviewer: text, tab bar and the IDR/USD switch smaller; the eye beside the total on Home and Wallet; no Dana Bebas line and no Allocate on Home; no three cards on Activity but a filter by period; sheets that do not jump. Implementer: the scale, the 430 px column, a Dana Bebas tile on Overview, spending and income as one switch. | owner, implementer | ADR-0049 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

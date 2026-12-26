@@ -149,7 +149,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
 | SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
 | SCR-M11 | Setup 7 Done | what was set up, line by line, then Home and the tour |
-| SCR-M12 | Home | avatar (drops the Space menu down), streak and Overview buttons, Free Funds with safe to spend per day and Allocate, envelope strip with progress, due bills, recent transactions |
+| SCR-M12 | Home | avatar (drops the Space menu down), streak and Overview buttons, the total with the eye that hides amounts, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |

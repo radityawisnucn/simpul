@@ -38,6 +38,8 @@ Layout (owner, 2026-12-10): back button top left, circular progress ring top rig
 - Risk: "Wallet" for an account also names Monveo's and Worthful's card stacks, which helps; but the member-card feature ("Dompet kartu") must not use "wallet" (rename to "Kartu member").
 
 ## Addendum: type scale on 4 px
+(Replaced by ADR-0049.)
+
 Font sizes and line heights are multiples of 4: 12/16, 16/24, 20/28, 24/32, 28/36, 32/40, 40/48. Mockups mapped 11 and 13 to 12, 14 and 15 to 16, 18 to 20, 30 to 32. Text styles `Simpul/...` in FigCraft carry the new values.
 
 ## Addendum: wallet skins per bank (2026-12-10)

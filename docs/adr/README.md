@@ -53,3 +53,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0046](0046-bills-calendar-report-sheets-space-menu-one-purple.md) | Bills as a calendar of marks, report sheets, a Space menu, one purple | D-120 |
 | [0047](0047-hide-amounts.md) | Hide amounts | D-121 |
 | [0048](0048-search-beyond-the-note.md) | Search beyond the note | D-123 |
+| [0049](0049-phone-scale-clean-home-activity-by-period.md) | A phone's type scale, a clean Home, Activity by period | D-124 |
