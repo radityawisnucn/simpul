@@ -299,6 +299,10 @@ class FakeMoneyRepository implements MoneyRepository {
   /// The journals of the days picked on Home, and which days were asked.
   List<JournalListItem> spanJournals = [];
   final spanAsked = <(DateTime, DateTime)>[];
+  Object? spanError;
+
+  /// The account and categories asked for with `spentOn`.
+  final spentOnAsked = <(String?, String)>[];
 
   @override
   Future<HistoryPage> accountHistory(
@@ -307,10 +311,13 @@ class FakeMoneyRepository implements MoneyRepository {
     DateTime? from,
     DateTime? to,
     int? limit,
+    List<String>? spentOn,
   }) async {
     historyAsked.add((accountId, cursor));
+    if (spentOn != null) spentOnAsked.add((accountId, spentOn.join(',')));
     if (from != null && to != null) {
       spanAsked.add((from, to));
+      if (spanError case final e?) throw e;
       return (items: spanJournals, nextCursor: null);
     }
     await historyGate?.future;

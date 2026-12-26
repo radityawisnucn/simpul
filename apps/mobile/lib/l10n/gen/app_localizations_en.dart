@@ -2583,6 +2583,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String categorySheetNote(String month, String place) {
+    return '$month, $place';
+  }
+
+  @override
+  String categoryHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions',
+      one: '1 transaction',
+    );
+    return '$_temp0 in archived Wallets not shown here.';
+  }
+
+  @override
+  String get categoryNoRows => 'No transactions here yet.';
+
+  @override
   String get targetsTitle => 'Goals';
 
   @override

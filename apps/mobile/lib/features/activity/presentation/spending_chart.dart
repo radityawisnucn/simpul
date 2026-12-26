@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/row_card.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money/data/money_repository.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
-import '../../record/presentation/categories.dart';
 import '../../report/domain/category_report.dart';
 import '../../report/domain/month_report.dart';
 import '../../report/presentation/foreign_note.dart';
@@ -18,12 +18,13 @@ import '../../report/presentation/report_screen.dart' show monthReportProvider;
 import '../../report/presentation/trend_card.dart' show Month;
 import '../../setup/domain/money.dart';
 import '../../wealth/domain/asset.dart' show formatPercent;
+import 'category_sheet.dart';
 
 /// A month of one account with its Pockets; null is every account.
 typedef MonthOf = (Month, String?);
 
 /// Watches what makes a report old: a journal just recorded.
-void _withMoney(Ref ref) {
+void watchMoney(Ref ref) {
   final user = ref.watch(serverUserProvider);
   if (user != null) {
     ref.watch(serverMoneyProvider(user).select((m) => m.value));
@@ -32,7 +33,7 @@ void _withMoney(Ref ref) {
 
 final categoryReportProvider = FutureProvider.autoDispose
     .family<CategoryReport, MonthOf>((ref, of) {
-      _withMoney(ref);
+      watchMoney(ref);
       final ((year, month), account) = of;
       return ref
           .watch(moneyRepositoryProvider)
@@ -42,7 +43,7 @@ final categoryReportProvider = FutureProvider.autoDispose
 /// In and out of one account in a month.
 final accountFlowProvider = FutureProvider.autoDispose
     .family<MonthReport, MonthOf>((ref, of) {
-      _withMoney(ref);
+      watchMoney(ref);
       final ((year, month), account) = of;
       return ref
           .watch(moneyRepositoryProvider)
@@ -86,12 +87,17 @@ class SpendingChart extends ConsumerWidget {
     String money(int minor, String currency) =>
         formatMoney(minor, currency, l10n.localeName);
 
-    Widget ring(List<Slice> slices, String currency) => RingCard(
+    Widget ring(
+      List<Slice> slices,
+      String currency, {
+      Future<void> Function(Slice)? onOpen,
+    }) => RingCard(
       title: l10n.activitySpentIn(DateFormat.MMMM(l10n.localeName).format(now)),
       slices: slices,
       currency: currency,
       sliceId: SemanticsIds.activitySliceItem,
       empty: l10n.activityNoSpending,
+      onOpen: onOpen,
     );
 
     // The sample never calls the server (D-75): it knows Budgets, not
@@ -146,19 +152,30 @@ class SpendingChart extends ConsumerWidget {
         ),
       );
     }
+    final slices = slicesOf([
+      for (final i in r.items)
+        (label: categoryLabel(l10n, i.code), minor: i.spentMinor),
+    ]);
+    final named = {for (final s in slices) s.label};
     return Column(
       children: [
         ring(
-          slicesOf([
-            for (final i in r.items)
-              (
-                label: i.code == null
-                    ? l10n.activityNoCategory
-                    : categoryName(l10n, i.code!),
-                minor: i.spentMinor,
-              ),
-          ]),
+          slices,
           r.currency,
+          onOpen: (part) => showSimpulSheet<void>(
+            context,
+            (_) => CategorySheet(
+              month: month,
+              account: account,
+              codes: [
+                for (final i in r.items)
+                  if (part.label == null
+                      ? !named.contains(categoryLabel(l10n, i.code))
+                      : categoryLabel(l10n, i.code) == part.label)
+                    i.code,
+              ],
+            ),
+          ),
         ),
         ForeignNote(
           excluded: r.foreignExcluded,
@@ -178,7 +195,8 @@ class SpendingChart extends ConsumerWidget {
   }
 }
 
-/// The ring and its legend. Tapping a part shows it in the middle.
+/// The ring and its legend. Tapping a part shows it in the middle, and opens
+/// it when there is something behind it.
 class RingCard extends StatefulWidget {
   const RingCard({
     super.key,
@@ -187,6 +205,7 @@ class RingCard extends StatefulWidget {
     required this.currency,
     required this.sliceId,
     required this.empty,
+    this.onOpen,
   });
 
   final String title;
@@ -198,6 +217,9 @@ class RingCard extends StatefulWidget {
 
   /// Said when there is no part.
   final String empty;
+
+  /// Opens what a part is made of; done when that is closed.
+  final Future<void> Function(Slice)? onOpen;
 
   @override
   State<RingCard> createState() => _RingCardState();
@@ -212,7 +234,15 @@ class _RingCardState extends State<RingCard> {
     if (old.slices.length != widget.slices.length) _picked = null;
   }
 
-  void _pick(int i) => setState(() => _picked = _picked == i ? null : i);
+  Future<void> _pick(int i) async {
+    final open = widget.onOpen;
+    if (open == null) {
+      return setState(() => _picked = _picked == i ? null : i);
+    }
+    setState(() => _picked = i);
+    await open(widget.slices[i]);
+    if (mounted) setState(() => _picked = null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -369,6 +399,12 @@ class _RingCardState extends State<RingCard> {
                               ),
                             ),
                           ),
+                          if (widget.onOpen != null)
+                            Icon(
+                              Icons.chevron_right,
+                              size: 18,
+                              color: colors.onSurfaceVariant,
+                            ),
                         ],
                       ),
                     ),

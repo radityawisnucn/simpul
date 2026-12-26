@@ -469,6 +469,12 @@ abstract final class SemanticsIds {
   static const activitySpentText = 'activity.spent.text';
   static const activityIncomeText = 'activity.income.text';
   static const activityChartRetryButton = 'activity.chartRetry.button';
+  static const categoryCloseButton = 'category.close.button';
+  static const categoryRetryButton = 'category.retry.button';
+  static const categoryTotalText = 'category.total.text';
+  static const categoryHiddenText = 'category.hidden.text';
+  // Items end in .<category code> or .none.
+  static const categoryPartItem = 'category.part.item';
   static const targetSlider = 'targets.save.slider';
   static const targetAddButton = 'targets.save.button';
   static const targetDetailButton = 'targets.detail.button';

@@ -160,13 +160,15 @@ abstract interface class MoneyRepository {
   Future<RatioReport> ratioReport();
 
   /// The history of a Wallet (with its Pockets) or Pocket, from [cursor];
-  /// a null [accountId] is every Wallet, without balances.
+  /// a null [accountId] is every Wallet, without balances. [spentOn] keeps
+  /// the spending under those category codes, 'none' for without one (BR-49).
   Future<HistoryPage> accountHistory(
     String? accountId, {
     String? cursor,
     DateTime? from,
     DateTime? to,
     int? limit,
+    List<String>? spentOn,
   });
 
   /// Moves Free Funds of [accountId] into the Budgets of [lines] (BR-04).
@@ -620,6 +622,7 @@ class ApiMoneyRepository implements MoneyRepository {
     DateTime? from,
     DateTime? to,
     int? limit,
+    List<String>? spentOn,
   }) async {
     final page = (await _api.getJournalsApi().listJournals(
       accountId: accountId,
@@ -627,6 +630,7 @@ class ApiMoneyRepository implements MoneyRepository {
       from: from?.toDate(),
       to: to?.toDate(),
       limit: limit,
+      spentOn: spentOn?.join(','),
     )).data!;
     return (items: page.items.toList(), nextCursor: page.nextCursor);
   }

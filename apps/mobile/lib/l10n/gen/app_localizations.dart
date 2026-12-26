@@ -4466,6 +4466,24 @@ abstract class AppLocalizations {
   /// **'{name}, {amount}, {percent}'**
   String activitySlice(Object amount, Object name, Object percent);
 
+  /// No description provided for @categorySheetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}, {place}'**
+  String categorySheetNote(String month, String place);
+
+  /// No description provided for @categoryHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transaction} other{{count} transactions}} in archived Wallets not shown here.'**
+  String categoryHidden(int count);
+
+  /// No description provided for @categoryNoRows.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions here yet.'**
+  String get categoryNoRows;
+
   /// No description provided for @targetsTitle.
   ///
   /// In en, this message translates to:

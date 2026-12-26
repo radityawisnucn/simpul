@@ -7,11 +7,11 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../home/presentation/active_card.dart' show WalletRow;
-import '../../home/presentation/home_blocks.dart';
 import '../../money/data/money_mapper.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import 'account_history.dart';
+import 'day_groups.dart';
 import 'session_transactions.dart';
 import 'spending_chart.dart';
 
@@ -67,7 +67,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   r,
                 ], l10n).single.withBalance(j.runningBalanceMinor),
           ];
-    final days = <int, List<TransactionView>>{};
     // shortcut: the type filters the rows already loaded, "load more" brings
     // the rest; filter on the server when long histories make that slow.
     bool shows(TransactionView t) => switch (_kind) {
@@ -76,9 +75,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       _Kind.expense => t.counts && !t.transfer && t.amountMinor < 0,
       _Kind.income => t.counts && !t.transfer && t.amountMinor > 0,
     };
-    for (final t in rows.where(shows)) {
-      days.putIfAbsent(t.daysAgo, () => []).add(t);
-    }
+    final shown = rows.where(shows).toList();
 
     String kindName(_Kind k) => switch (k) {
       _Kind.all => l10n.activityKindAll,
@@ -322,48 +319,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           ),
         ],
         // A page of journals on archived accounts can come back with no row.
-        if (days.isEmpty &&
+        if (shown.isEmpty &&
             (state == null ? history == null : state.nextCursor == null))
           Text(rows.isNotEmpty ? l10n.activityNoMatch : l10n.noTransactions),
-        for (final day in days.keys.toList()..sort()) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(switch (day) {
-                    0 => l10n.activityToday,
-                    1 => l10n.activityYesterday,
-                    _ => l10n.activityDaysAgo(day),
-                  }, style: theme.textTheme.titleMedium),
-                ),
-                Text(
-                  signedMoney(
-                    // Transfers move money, they do not add or take any;
-                    // nor do corrections and what was voided.
-                    days[day]!
-                        .where(
-                          (t) =>
-                              t.counts &&
-                              !t.transfer &&
-                              t.currency == view.currency,
-                        )
-                        .fold(0, (sum, t) => sum + t.amountMinor),
-                    view.currency,
-                    l10n.localeName,
-                  ),
-                  style: theme.textTheme.bodyMedium!.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TransactionCard(days[day]!),
-          const SizedBox(height: 8),
-        ],
+        DayGroups(shown, currency: view.currency),
         if (state != null && state.moreFailed) Text(l10n.errorGeneric),
         if (state != null && state.nextCursor != null)
           Semantics(

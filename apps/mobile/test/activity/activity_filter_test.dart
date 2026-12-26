@@ -121,8 +121,10 @@ void main() {
     );
 
     await tapId(tester, '${SemanticsIds.activitySliceItem}.0');
-    // In the list and in the middle of the ring.
-    expect(find.text('Rp 300.000'), findsNWidgets(2));
+    // In the list, in the middle of the ring and on the sheet over it.
+    expect(find.text('Rp 300.000'), findsNWidgets(3));
+    await tapId(tester, SemanticsIds.categoryCloseButton);
+    expect(find.text('Rp 300.000'), findsOneWidget);
 
     await tapId(tester, SemanticsIds.activityChartButton);
     expect(find.byType(SpendingChart), findsNothing);

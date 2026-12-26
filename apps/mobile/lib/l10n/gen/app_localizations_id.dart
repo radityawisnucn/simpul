@@ -2516,6 +2516,19 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String categorySheetNote(String month, String place) {
+    return '$month, $place';
+  }
+
+  @override
+  String categoryHidden(int count) {
+    return '$count transaksi di Wallet yang diarsipkan tidak ditampilkan di sini.';
+  }
+
+  @override
+  String get categoryNoRows => 'Belum ada transaksi di sini.';
+
+  @override
   String get targetsTitle => 'Target';
 
   @override
