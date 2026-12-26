@@ -13,6 +13,7 @@ part 'goal_part.g.dart';
 /// Properties:
 /// * [name] 
 /// * [amountMinor] 
+/// * [paid] - Covered in full, whatever is saved; false when absent (BR-53).
 @BuiltValue()
 abstract class GoalPart implements Built<GoalPart, GoalPartBuilder> {
   @BuiltValueField(wireName: r'name')
@@ -20,6 +21,10 @@ abstract class GoalPart implements Built<GoalPart, GoalPartBuilder> {
 
   @BuiltValueField(wireName: r'amountMinor')
   int get amountMinor;
+
+  /// Covered in full, whatever is saved; false when absent (BR-53).
+  @BuiltValueField(wireName: r'paid')
+  bool? get paid;
 
   GoalPart._();
 
@@ -54,6 +59,13 @@ class _$GoalPartSerializer implements PrimitiveSerializer<GoalPart> {
       object.amountMinor,
       specifiedType: const FullType(int),
     );
+    if (object.paid != null) {
+      yield r'paid';
+      yield serializers.serialize(
+        object.paid,
+        specifiedType: const FullType(bool),
+      );
+    }
   }
 
   @override
@@ -90,6 +102,14 @@ class _$GoalPartSerializer implements PrimitiveSerializer<GoalPart> {
             specifiedType: const FullType(int),
           ) as int;
           result.amountMinor = valueDes;
+          break;
+        case r'paid':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.paid = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -31,7 +31,7 @@ func toEnvelopeDTO(e envelope.Envelope) Envelope {
 		RequiredPerPeriodMinor: e.RequiredPerPeriodMinor, TargetParts: make([]GoalPart, len(e.TargetParts)),
 	}
 	for i, p := range e.TargetParts {
-		out.TargetParts[i] = GoalPart{Name: p.Name, AmountMinor: p.AmountMinor}
+		out.TargetParts[i] = GoalPart{Name: p.Name, AmountMinor: p.AmountMinor, Paid: &p.Paid}
 	}
 	if e.TargetDate != nil {
 		out.TargetDate = &openapi_types.Date{Time: *e.TargetDate}
@@ -60,7 +60,7 @@ func partsOf(in *[]GoalPart) *[]envelope.GoalPart {
 	}
 	out := make([]envelope.GoalPart, len(*in))
 	for i, p := range *in {
-		out[i] = envelope.GoalPart{Name: p.Name, AmountMinor: p.AmountMinor}
+		out[i] = envelope.GoalPart{Name: p.Name, AmountMinor: p.AmountMinor, Paid: p.Paid != nil && *p.Paid}
 	}
 	return &out
 }

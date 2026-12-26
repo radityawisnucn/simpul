@@ -70,6 +70,7 @@ type Envelope struct {
 type GoalPart struct {
 	Name        string `json:"name"`
 	AmountMinor int64  `json:"amountMinor"`
+	Paid        bool   `json:"paid,omitempty"` // covered in full, whatever is saved
 }
 
 type Cell struct {
@@ -267,7 +268,10 @@ func fillRequired(ctx context.Context, q *store.Queries, userID uuid.UUID, es []
 	for i := range es {
 		e := &es[i]
 		if total, ok := start[e.ID]; ok {
-			required := cal.schedule.RequiredPerPeriod(total, *e.TargetMinor, *e.TargetDate, cal.today)
+			paid := paidMinor(e.TargetParts)
+			// Money of this period that paid for a part was in the start total too (BR-29).
+			total -= min(max(e.SpentMinor, 0), paid)
+			required := cal.schedule.RequiredPerPeriod(total, *e.TargetMinor-paid, *e.TargetDate, cal.today)
 			e.RequiredPerPeriodMinor = &required
 		}
 	}
@@ -477,6 +481,16 @@ func (f *fields) validateParts(bad func(field, code string)) {
 		bad("targetParts", "INVALID")
 	}
 	f.TargetParts = parts
+}
+
+func paidMinor(parts []GoalPart) int64 {
+	var sum int64
+	for _, p := range parts {
+		if p.Paid {
+			sum += p.AmountMinor
+		}
+	}
+	return sum
 }
 
 func encodeParts(parts []GoalPart) ([]byte, error) {

@@ -3486,6 +3486,9 @@ components:
         amountMinor:
           type: integer
           format: int64
+        paid:
+          type: boolean
+          description: Covered in full, whatever is saved; false when absent (BR-53).
     EnvelopeCreate:
       type: object
       required: [name, kind]
