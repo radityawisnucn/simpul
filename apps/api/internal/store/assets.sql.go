@@ -41,6 +41,27 @@ func (q *Queries) CountActiveAssets(ctx context.Context, userID uuid.UUID) (int6
 	return count, err
 }
 
+const getAssetLabel = `-- name: GetAssetLabel :one
+SELECT name, symbol FROM assets WHERE id = $1 AND user_id = $2
+`
+
+type GetAssetLabelParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+type GetAssetLabelRow struct {
+	Name   string
+	Symbol *string
+}
+
+func (q *Queries) GetAssetLabel(ctx context.Context, arg GetAssetLabelParams) (GetAssetLabelRow, error) {
+	row := q.db.QueryRow(ctx, getAssetLabel, arg.ID, arg.UserID)
+	var i GetAssetLabelRow
+	err := row.Scan(&i.Name, &i.Symbol)
+	return i, err
+}
+
 const insertAsset = `-- name: InsertAsset :one
 INSERT INTO assets (user_id, asset_class, name, symbol, quantity, avg_buy_price, current_price, quote_currency,
                     maturity_date, interest_rate_pct, note, created_at)

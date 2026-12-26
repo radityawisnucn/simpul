@@ -2054,6 +2054,56 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /assets/{id}/sell:
+    post:
+      tags: [wealth]
+      operationId: sellAsset
+      summary: Sell units of an asset into an account (ADR-0040)
+      description: |
+        Takes `quantity` off the asset and posts `amountMinor`, what was received in the account's currency, as an
+        ASSET_SALE journal on Free Funds or on a tracking account, in one transaction (BR-52). A sale is no income
+        (BR-35) and cannot be reversed or amended (409 NOT_REVERSIBLE). Selling all of it archives the asset and leaves
+        its quantity as it was. Without `note` the note is the units and the asset. `Idempotency-Key` is required; a
+        stale `version` is 409 VERSION_CONFLICT. 400 VALIDATION_FAILED: `quantity` INVALID or INSUFFICIENT (more than is
+        held), `amountMinor` INVALID, `note` TOO_LONG, `id` NOT_ALLOWED (a DEPOSIT or DEBT). 404 for an asset or account
+        that is not the user's, 409 ARCHIVED, 409 ACCOUNT_HAS_POCKETS.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetSell"
+      responses:
+        "201":
+          description: Sold
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetSale"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
   /wealth/summary:
     get:
       tags: [wealth]
@@ -4289,6 +4339,38 @@ components:
         toQuantity:
           type: string
           description: Units that arrive.
+    AssetSell:
+      type: object
+      required: [version, quantity, accountId, amountMinor]
+      properties:
+        version:
+          type: integer
+          format: int64
+          x-go-type: "*int64" # pointer so the handler can tell an absent version from 0
+        quantity:
+          type: string
+          description: Units sold, shares for a stock.
+        accountId:
+          type: string
+          format: uuid
+        amountMinor:
+          type: integer
+          format: int64
+          description: What was received, in the account's currency.
+        note:
+          type: string
+    AssetSale:
+      type: object
+      required: [asset, journalId, accountBalanceMinor]
+      properties:
+        asset:
+          $ref: "#/components/schemas/Asset"
+        journalId:
+          type: string
+          format: uuid
+        accountBalanceMinor:
+          type: integer
+          format: int64
     AssetSwapResult:
       type: object
       required: [from, to]
@@ -4529,7 +4611,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL, ASSET_SALE]
         occurredAt:
           type: string
           format: date-time
@@ -4587,7 +4669,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL, ASSET_SALE]
         occurredAt:
           type: string
           format: date-time
@@ -4632,7 +4714,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL, ASSET_SALE]
         occurredAt:
           type: string
           format: date-time

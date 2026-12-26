@@ -27,7 +27,7 @@ const (
 )
 
 var journalTypes = []string{"INCOME", "EXPENSE", "ENVELOPE_TRANSFER", "ALLOCATION", "ACCOUNT_TRANSFER",
-	"FX_TRANSFER", "ADJUSTMENT", "OPENING_BALANCE", "REVERSAL"}
+	"FX_TRANSFER", "ADJUSTMENT", "OPENING_BALANCE", "REVERSAL", "ASSET_SALE"}
 
 // HistoryFilter narrows the journal list (FR-TXN-04); zero values do not filter.
 type HistoryFilter struct {

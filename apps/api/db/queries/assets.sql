@@ -43,3 +43,6 @@ RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, CO
 
 -- name: ArchiveAsset :exec
 UPDATE assets SET is_archived = true, version = version + 1, updated_at = now() WHERE id = @id AND user_id = @user_id;
+
+-- name: GetAssetLabel :one
+SELECT name, symbol FROM assets WHERE id = $1 AND user_id = $2;

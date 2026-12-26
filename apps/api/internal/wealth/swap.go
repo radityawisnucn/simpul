@@ -61,16 +61,15 @@ func (s *Service) Swap(ctx context.Context, userID uuid.UUID, in SwapInput) (Swa
 			field string
 			row   store.LockAssetRow
 		}{{"fromId", from}, {"toId", to}} {
-			if side.row.AssetClass == "DEPOSIT" || side.row.AssetClass == "DEBT" {
+			if !hasUnits(side.row) {
 				bad(side.field, "NOT_ALLOWED")
 			}
 		}
-		held, err := ParseQuantity(from.Quantity)
+		left, err := remaining(from, out)
 		if err != nil {
-			return fmt.Errorf("stored quantity: %w", err)
+			return err
 		}
-		left := new(big.Rat).Sub(held.r, out.r)
-		if left.Sign() < 0 {
+		if left == nil {
 			bad("fromQuantity", "INSUFFICIENT")
 		}
 		if len(fields) > 0 {
@@ -84,20 +83,7 @@ func (s *Service) Swap(ctx context.Context, userID uuid.UUID, in SwapInput) (Swa
 		if res.To, err = write(ctx, q, userID, to, toFields); err != nil {
 			return err
 		}
-		if left.Sign() > 0 {
-			fromFields := rowFields(from)
-			fromFields.quantity = Decimal{r: left, scale: quantityScale}.String()
-			res.From, err = write(ctx, q, userID, from, fromFields)
-			return err
-		}
-		if err := q.ArchiveAsset(ctx, store.ArchiveAssetParams{ID: from.ID, UserID: userID}); err != nil {
-			return fmt.Errorf("archive: %w", err)
-		}
-		row, err := q.LockAsset(ctx, store.LockAssetParams{ID: from.ID, UserID: userID})
-		if err != nil {
-			return fmt.Errorf("read back: %w", err)
-		}
-		res.From, err = toAsset(store.ListAssetsRow(row))
+		res.From, err = keep(ctx, q, userID, from, left)
 		return err
 	})
 	if err != nil {
@@ -106,26 +92,62 @@ func (s *Service) Swap(ctx context.Context, userID uuid.UUID, in SwapInput) (Swa
 	return res, nil
 }
 
+// hasUnits is false for a deposit and a debt, which are one amount.
+func hasUnits(r store.LockAssetRow) bool { return r.AssetClass != "DEPOSIT" && r.AssetClass != "DEBT" }
+
+// remaining is what a locked asset holds after out is taken; nil when it holds less.
+func remaining(r store.LockAssetRow, out Decimal) (*big.Rat, error) {
+	held, err := ParseQuantity(r.Quantity)
+	if err != nil {
+		return nil, fmt.Errorf("stored quantity: %w", err)
+	}
+	left := new(big.Rat).Sub(held.r, out.r)
+	if left.Sign() < 0 {
+		return nil, nil
+	}
+	return left, nil
+}
+
+// keep stores what is left of a locked asset. Nothing left archives it with its last quantity, which must stay
+// above zero.
+func keep(ctx context.Context, q *store.Queries, userID uuid.UUID, r store.LockAssetRow, left *big.Rat) (Asset, error) {
+	if left.Sign() > 0 {
+		f := rowFields(r)
+		f.quantity = Decimal{r: left, scale: quantityScale}.String()
+		return write(ctx, q, userID, r, f)
+	}
+	if err := q.ArchiveAsset(ctx, store.ArchiveAssetParams{ID: r.ID, UserID: userID}); err != nil {
+		return Asset{}, fmt.Errorf("archive: %w", err)
+	}
+	row, err := q.LockAsset(ctx, store.LockAssetParams{ID: r.ID, UserID: userID})
+	if err != nil {
+		return Asset{}, fmt.Errorf("read back: %w", err)
+	}
+	return toAsset(store.ListAssetsRow(row))
+}
+
+// lockOne locks an asset of the user.
+func lockOne(ctx context.Context, q *store.Queries, userID, id uuid.UUID) (store.LockAssetRow, error) {
+	row, err := q.LockAsset(ctx, store.LockAssetParams{ID: id, UserID: userID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return row, ErrNotFound
+	}
+	if err != nil {
+		return row, fmt.Errorf("lock: %w", err)
+	}
+	return row, nil
+}
+
 // lockPair locks both rows in ascending id order, so two opposite swaps cannot wait for each other.
 func lockPair(ctx context.Context, q *store.Queries, userID, fromID, toID uuid.UUID) (from, to store.LockAssetRow, err error) {
-	lock := func(id uuid.UUID) (store.LockAssetRow, error) {
-		row, err := q.LockAsset(ctx, store.LockAssetParams{ID: id, UserID: userID})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return row, ErrNotFound
-		}
-		if err != nil {
-			return row, fmt.Errorf("lock: %w", err)
-		}
-		return row, nil
-	}
 	if bytes.Compare(fromID[:], toID[:]) < 0 {
-		if from, err = lock(fromID); err == nil {
-			to, err = lock(toID)
+		if from, err = lockOne(ctx, q, userID, fromID); err == nil {
+			to, err = lockOne(ctx, q, userID, toID)
 		}
 		return from, to, err
 	}
-	if to, err = lock(toID); err == nil {
-		from, err = lock(fromID)
+	if to, err = lockOne(ctx, q, userID, toID); err == nil {
+		from, err = lockOne(ctx, q, userID, fromID)
 	}
 	return from, to, err
 }

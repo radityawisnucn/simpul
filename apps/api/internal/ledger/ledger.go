@@ -121,7 +121,7 @@ func (s *Service) entry(ctx context.Context, userID uuid.UUID, key idempotency.K
 	return res, nil
 }
 
-// EntryTx is Income or Expense (typ) inside the caller's transaction, which must roll back on any error and
+// EntryTx is Income, Expense or an ASSET_SALE (typ), which posts like an income (ADR-0040), inside the caller's transaction, which must roll back on any error and
 // start with the idempotency key (idempotency.Run). locked, when set, runs once the account row is locked and
 // before anything is written: it is where a caller takes its own row lock, after the account's (ADR-0006).
 func (s *Service) EntryTx(ctx context.Context, q *store.Queries, userID uuid.UUID, typ string, in EntryInput, locked func(store.Account) error) (Result, error) {
@@ -222,7 +222,7 @@ func (s *Service) validate(typ string, in EntryInput) (EntryInput, error) {
 		bad("note", code)
 	}
 	in.Note = note
-	if typ == "INCOME" && in.EnvelopeID != nil {
+	if (typ == "INCOME" || typ == "ASSET_SALE") && in.EnvelopeID != nil {
 		bad("envelopeId", "NOT_ALLOWED")
 	}
 	if len(fields) > 0 {

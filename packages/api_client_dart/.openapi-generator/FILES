@@ -45,6 +45,8 @@ lib/src/model/asset_class.dart
 lib/src/model/asset_create.dart
 lib/src/model/asset_group.dart
 lib/src/model/asset_list.dart
+lib/src/model/asset_sale.dart
+lib/src/model/asset_sell.dart
 lib/src/model/asset_swap.dart
 lib/src/model/asset_swap_result.dart
 lib/src/model/asset_update.dart

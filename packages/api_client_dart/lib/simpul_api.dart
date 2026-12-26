@@ -46,6 +46,8 @@ export 'package:simpul_api/src/model/asset_class.dart';
 export 'package:simpul_api/src/model/asset_create.dart';
 export 'package:simpul_api/src/model/asset_group.dart';
 export 'package:simpul_api/src/model/asset_list.dart';
+export 'package:simpul_api/src/model/asset_sale.dart';
+export 'package:simpul_api/src/model/asset_sell.dart';
 export 'package:simpul_api/src/model/asset_swap.dart';
 export 'package:simpul_api/src/model/asset_swap_result.dart';
 export 'package:simpul_api/src/model/asset_update.dart';
