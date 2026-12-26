@@ -224,7 +224,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-RPT-03 | ~~Spending by envelope and by category reports~~ Cut from v1.0 (D-66); the category half is back as FR-RPT-05. | - | - |
 | FR-RPT-04 | ~~Calendar report~~ Cut from v1.0 (D-66). | - | - |
 | FR-RPT-05 | GET /reports/categories: spending per category (BR-49), shown as a donut on Activity. | S | B A P |
-| FR-RPT-06 | GET /reports/streak and a Streak page: current and longest run, total days, month calendar (BR-50). A recorded day of the week is a flame whose size and colour follow the run: from day 1, 7, 30 and 100, with the way to the next one (ADR-0055). The flame is Simpul's knot on fire; reaching a level is played once with movement, vibration and sound (ADR-0058). | S | B A P |
+| FR-RPT-06 | GET /reports/streak and a Streak sheet (ADR-0060): small with the count, the longest run and this week; pulled up also the month and the milestones 7, 30, 100 and 365 (BR-50). The flame's size and colour follow the run: from day 1, 7, 30 and 100 (ADR-0055). The flame is Simpul's knot on fire; reaching a level is played once with movement, vibration and sound (ADR-0058). | S | B A P |
 | FR-RPT-07 | Overview page: one screen of tiles from the existing reports, each opening its page (ADR-0032). | S | A P |
 | FR-RPT-08 | Home's spending and income follow a span of days picked from shortcuts or a calendar, at most a year, and the currency picked on the toggle (ADR-0039). | S | A P |
 | FR-RPT-09 | Categories and cashflow for one account with its Pockets; Activity draws the chart of the account picked (ADR-0042). | S | B A P |
@@ -655,7 +655,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M34 | Settings | profile, language, sounds, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
 | SCR-M37 | Targets (tab) | colour bands, one open at a time, slide to save |
-| SCR-M38 | Streak | the knot that catches fire, a level going up once, count, the week in flames and the way to the next one, month calendar |
+| SCR-M38 | Streak | a sheet in two sizes (ADR-0060): the knot that catches fire, a level going up once, count, longest run and the week; pulled up, also the month calendar and the milestones |
 | SCR-M39 | Overview | tiles, each opening its page |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
 
@@ -2996,6 +2996,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-132 | Owner, 2026-12-26: skeletons with a shimmer wherever something loads, 5 to 7 seconds at most, then "try again". Implementer: `Loading` and `Bone` written here, 7 seconds, reads only, a reload over data stays quiet, still with reduced motion; the bills list no longer retries silently. | owner, implementer | ADR-0057 |
 | D-133 | Owner, 2026-12-26: the streak flame must carry Simpul's identity, made from the logo and animated, with micro-interactions and a sound for going up a level. Implementer: the thread of the knot drawn out into three tongues, played once per level on the streak page, a flicker that comes to rest, a touch that stirs it, a plucked sound made in the repo and a switch for it in Settings. | owner, implementer | ADR-0058 |
 | D-134 | Owner, 2026-12-26, with two pictures: a Wallet is chosen from a panel inside the sheet, not from a dropdown, except on Home. Implementer: card, name and balance per row, grouped by bank, e-wallet and cash, right under what was tapped; also in goals, allocating and selling an asset. | owner, implementer | ADR-0059 |
+| D-135 | Owner, 2026-12-26, with two pictures: the streak is a sheet that opens small and fills the screen when pulled up. Implementer: dates in circles, milestones 7, 30, 100 and 365, the knot flame kept; no "no spending" days and no reminder, which the app cannot do yet. | owner, implementer | ADR-0060 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

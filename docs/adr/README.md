@@ -64,3 +64,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0057](0057-skeletons-and-a-way-out-after-seven-seconds.md) | Skeletons while loading, and a way out after seven seconds | D-132 |
 | [0058](0058-the-streak-flame-is-the-knot-on-fire.md) | The streak flame is the knot on fire | D-133 |
 | [0059](0059-a-wallet-is-picked-from-a-panel.md) | A Wallet is picked from a panel in the sheet | D-134 |
+| [0060](0060-the-streak-is-a-sheet-in-two-sizes.md) | The streak is a sheet in two sizes | D-135 |

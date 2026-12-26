@@ -113,6 +113,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-132 | Owner, 2026-12-26: skeletons with a shimmer wherever something loads, 5 to 7 seconds at most, then "try again". Implementer: `Loading` and `Bone` written here, 7 seconds, reads only, a reload over data stays quiet, still with reduced motion; the bills list no longer retries silently. | owner, implementer | ADR-0057 |
 | D-133 | Owner, 2026-12-26: the streak flame must carry Simpul's identity, made from the logo and animated, with micro-interactions and a sound for going up a level. Implementer: the thread of the knot drawn out into three tongues, played once per level on the streak page, a flicker that comes to rest, a touch that stirs it, a plucked sound made in the repo and a switch for it in Settings. | owner, implementer | ADR-0058 |
 | D-134 | Owner, 2026-12-26, with two pictures: a Wallet is chosen from a panel inside the sheet, not from a dropdown, except on Home. Implementer: card, name and balance per row, grouped by bank, e-wallet and cash, right under what was tapped; also in goals, allocating and selling an asset. | owner, implementer | ADR-0059 |
+| D-135 | Owner, 2026-12-26, with two pictures: the streak is a sheet that opens small and fills the screen when pulled up. Implementer: dates in circles, milestones 7, 30, 100 and 365, the knot flame kept; no "no spending" days and no reminder, which the app cannot do yet. | owner, implementer | ADR-0060 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
