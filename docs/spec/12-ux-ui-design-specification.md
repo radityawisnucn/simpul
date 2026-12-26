@@ -6,8 +6,9 @@
 
 - **iOS-first:** follow Apple Human Interface Guidelines even on Android: large-title navigation bars, grouped inset lists, bottom sheets for entry, swipe-back, haptics on success and error (Android equivalents). Font: Plus Jakarta Sans bundled with the app (Flutter web cannot use San Francisco on iPhone PWAs, so a bundled font keeps Android and iOS identical); decided in TKT-00 step 1, see `docs/design/SPEC.md`.
 - **Calm money UI:** one primary number per card, generous spacing, color only to reinforce meaning (green inflow, red overspent, amber warnings), never as the only signal.
+- **Amethyst is a fill, not a text colour** (ADR-0028): links, text buttons and figures use the normal text colour. Before Home, from Welcome to the last setup step, the main button is a dark pill (ADR-0032).
 - **Not a bank:** no official bank logos; institutions shown as colored monograms with initials; a visible notice on Welcome and Settings.
-- **Phone frame on wide screens:** above 600 px width the app renders centered at 430 px max width on a neutral background.
+- **Phone frame on wide screens:** above 430 px width the app renders centered as a 430 px column (ADR-0049) on a neutral background.
 - The design system (tokens, components, dark mode) is produced in M0 by the design skills and stored in `docs/design/`; this part fixes behaviour, not visuals.
 
 ### 12.2 Key screen specifications
@@ -40,7 +41,7 @@ Touch targets ≥ 44 pt; Dynamic Type up to 200% with no clipped amounts (amount
 
 ### 12.6 Semantics identifiers (testability)
 
-Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)`. Convention: `<screen>.<element>.<kind>`, lower camel inside segments, for example `addTxn.amount.display`, `addTxn.save.button`, `accountPicker.item.bca-tahapan`, `home.netWorth.text`. Kinds: button, input, text, item, toggle, tab, sheet. The list lives in `apps/mobile/lib/core/semantics_ids.dart` as constants and is reused by Playwright and Maestro. The PWA enables the semantics tree on start (`SemanticsBinding.instance.ensureSemantics()`).
+Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)`. Convention: `<screen>.<element>.<kind>`, lower camel inside segments, for example `addTxn.amount.display`, `addTxn.save.button`, `accountPicker.item.bca-tahapan`, `home.netWorth.text`. Kinds: button, input, text, item, toggle, tab, sheet. The list lives in `apps/mobile/lib/core/semantics_ids.dart` as constants and is reused by Playwright and Maestro. The PWA builds the semantics tree when a screen reader asks for it, or when the address has `?semantics` (`http://localhost:5050/?semantics`), which Playwright uses (ADR-0034).
 
 ### 12.7 Platform capability matrix
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 
@@ -19,6 +20,8 @@ class SimpulField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.onChanged,
     this.onSubmitted,
+    this.prefix,
+    this.formatters,
   });
 
   final String label;
@@ -34,6 +37,10 @@ class SimpulField extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// Always shown before the value, e.g. a currency symbol.
+  final String? prefix;
+  final List<TextInputFormatter>? formatters;
 
   @override
   State<SimpulField> createState() => _SimpulFieldState();
@@ -59,6 +66,7 @@ class _SimpulFieldState extends State<SimpulField> {
           onChanged: widget.onChanged,
           onSubmitted: widget.onSubmitted,
           keyboardType: widget.keyboardType,
+          inputFormatters: widget.formatters,
           autofillHints: widget.autofillHints,
           textCapitalization: widget.textCapitalization,
           obscureText: widget.password && !_shown,
@@ -76,6 +84,11 @@ class _SimpulFieldState extends State<SimpulField> {
               ),
             ),
             prefixIconConstraints: const BoxConstraints(minHeight: 52),
+            prefixText: widget.prefix,
+            // Keeps the prefix visible while the field is empty.
+            floatingLabelBehavior: widget.prefix == null
+                ? null
+                : FloatingLabelBehavior.always,
             hintText: widget.hint,
             hintStyle: muted,
             errorText: widget.error,

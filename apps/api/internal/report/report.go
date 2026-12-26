@@ -2,9 +2,11 @@
 package report
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/budget"
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
@@ -42,7 +45,8 @@ func NewService(pool *pgxpool.Pool, clock func() time.Time) *Service {
 // calendar is what a request reads first: the user's base currency, timezone, pay cycle and local today.
 type calendar struct {
 	currency, timezone string
-	display            string // the currency of the figures: the base currency unless the summary asks for another
+	account            *uuid.UUID // only this account and its Pockets; nil for all
+	display            string     // the currency of the figures: the base currency unless the summary asks for another
 	today              time.Time
 	schedule           budget.Schedule
 	ratio              [3]int16 // needs, wants, savings
@@ -94,16 +98,38 @@ func (s *Service) read(ctx context.Context, userID uuid.UUID, displayCurrency st
 	return fn(q, cal)
 }
 
+// only narrows the figures to one account and its Pockets, which must be the user's.
+func (c *calendar) only(ctx context.Context, q *store.Queries, userID uuid.UUID, accountID *uuid.UUID) error {
+	if accountID == nil {
+		return nil
+	}
+	rows, err := q.ListAccountTree(ctx, store.ListAccountTreeParams{UserID: userID, ID: *accountID})
+	if err != nil {
+		return fmt.Errorf("report: get account: %w", err)
+	}
+	if len(rows) == 0 {
+		return account.ErrNotFound
+	}
+	c.account = accountID
+	return nil
+}
+
 func date(t time.Time) pgtype.Date { return pgtype.Date{Time: t, Valid: true} }
+
+// flowRow is one line of spending or income in the display currency; Category is "" without one or when not read.
+type flowRow struct {
+	store.ListDailyFlowRow
+	Category string
+}
 
 // foreign converts each INCOME or EXPENSE journal outside the display currency with the rate of its own day (BR-35,
 // BR-28), one rate read for the whole request. With no rate stored they are left out and counted. Approximated comes
 // only from live journals that enter the figures: with outflowOnly (the ratio) the ones that spent, not a voided
 // pair that nets to zero.
-func (c calendar) foreign(ctx context.Context, q *store.Queries, userID uuid.UUID, w budget.Window, outflowOnly bool) ([]store.ListDailyFlowRow, Excluded, error) {
+func (c calendar) foreign(ctx context.Context, q *store.Queries, userID uuid.UUID, w budget.Window, outflowOnly bool) ([]flowRow, Excluded, error) {
 	var ex Excluded
 	rows, err := q.ListForeignFlow(ctx, store.ListForeignFlowParams{
-		UserID: userID, Timezone: c.timezone, FromDate: date(w.Start), ToDate: date(w.End), Currency: c.display,
+		UserID: userID, Timezone: c.timezone, FromDate: date(w.Start), ToDate: date(w.End), Currency: c.display, AccountID: c.account,
 	})
 	if err != nil {
 		return nil, ex, fmt.Errorf("report: foreign flow: %w", err)
@@ -115,7 +141,7 @@ func (c calendar) foreign(ctx context.Context, q *store.Queries, userID uuid.UUI
 	if err != nil {
 		return nil, ex, err
 	}
-	var out []store.ListDailyFlowRow
+	var out []flowRow
 	for _, r := range rows {
 		if table.Empty() {
 			if r.Live {
@@ -137,7 +163,7 @@ func (c calendar) foreign(ctx context.Context, q *store.Queries, userID uuid.UUI
 		}
 		counted := r.Live && (r.OutflowMinor != 0 || (!outflowOnly && r.InflowMinor != 0))
 		ex.Approximated = ex.Approximated || (approximated && counted)
-		out = append(out, store.ListDailyFlowRow{Day: r.Day, InflowMinor: in, OutflowMinor: spent})
+		out = append(out, flowRow{store.ListDailyFlowRow{Day: r.Day, InflowMinor: in, OutflowMinor: spent}, r.Category})
 	}
 	ex.ForeignCurrencyExcluded = ex.ExcludedJournalCount > 0
 	return out, ex, nil
@@ -146,13 +172,16 @@ func (c calendar) foreign(ctx context.Context, q *store.Queries, userID uuid.UUI
 // flow is the display-currency days of the window plus the converted foreign journals.
 func (c calendar) flow(ctx context.Context, q *store.Queries, userID uuid.UUID, w budget.Window) ([]store.ListDailyFlowRow, Excluded, error) {
 	rows, err := q.ListDailyFlow(ctx, store.ListDailyFlowParams{
-		Timezone: c.timezone, UserID: userID, Currency: c.display, FromDate: date(w.Start), ToDate: date(w.End),
+		Timezone: c.timezone, UserID: userID, Currency: c.display, FromDate: date(w.Start), ToDate: date(w.End), AccountID: c.account,
 	})
 	if err != nil {
 		return nil, Excluded{}, fmt.Errorf("report: daily flow: %w", err)
 	}
 	more, ex, err := c.foreign(ctx, q, userID, w, false)
-	return append(rows, more...), ex, err
+	for _, m := range more {
+		rows = append(rows, m.ListDailyFlowRow)
+	}
+	return rows, ex, err
 }
 
 type Summary struct {
@@ -260,17 +289,21 @@ func nextBucket(start time.Time, granularity string) time.Time {
 	return start.AddDate(0, 0, 1)
 }
 
-// Cashflow is inflow and outflow per day, week (from Monday) or month, from..to as local dates, both included.
-// Every bucket of the range is listed, zero when empty; the first one may start before from, and only days
-// inside the range are counted in it.
-func (s *Service) Cashflow(ctx context.Context, userID uuid.UUID, from, to time.Time, granularity string) (Cashflow, error) {
-	var fields []auth.FieldError
+func checkRange(from, to time.Time) []auth.FieldError {
 	switch {
 	case to.Before(from):
-		fields = append(fields, auth.FieldError{Field: "to", Code: "BEFORE_FROM"})
+		return []auth.FieldError{{Field: "to", Code: "BEFORE_FROM"}}
 	case int(to.Sub(from).Hours()/24)+1 > MaxRangeDays:
-		fields = append(fields, auth.FieldError{Field: "to", Code: "RANGE_TOO_LONG"})
+		return []auth.FieldError{{Field: "to", Code: "RANGE_TOO_LONG"}}
 	}
+	return nil
+}
+
+// Cashflow is inflow and outflow per day, week (from Monday) or month, from..to as local dates, both included.
+// Every bucket of the range is listed, zero when empty; the first one may start before from, and only days
+// inside the range are counted in it. With accountID only that account and its Pockets count.
+func (s *Service) Cashflow(ctx context.Context, userID uuid.UUID, accountID *uuid.UUID, from, to time.Time, granularity string) (Cashflow, error) {
+	fields := checkRange(from, to)
 	if granularity != "day" && granularity != "week" && granularity != "month" {
 		fields = append(fields, auth.FieldError{Field: "granularity", Code: "INVALID"})
 	}
@@ -279,6 +312,9 @@ func (s *Service) Cashflow(ctx context.Context, userID uuid.UUID, from, to time.
 	}
 	out := Cashflow{Granularity: granularity, From: from, To: to, Series: []Point{}}
 	err := s.read(ctx, userID, "", func(q *store.Queries, cal calendar) error {
+		if err := cal.only(ctx, q, userID, accountID); err != nil {
+			return err
+		}
 		out.Currency = cal.currency
 		w := budget.Window{Start: from, End: to}
 		days, ex, err := cal.flow(ctx, q, userID, w)
@@ -301,6 +337,73 @@ func (s *Service) Cashflow(ctx context.Context, userID uuid.UUID, from, to time.
 			p.NetMinor += d.InflowMinor - d.OutflowMinor
 		}
 		out.Excluded = ex
+		return nil
+	})
+	return out, err
+}
+
+type CategorySpend struct {
+	Category   string // the category code, "" for spending without one
+	SpentMinor int64
+}
+
+type Categories struct {
+	Excluded
+	Currency   string
+	From, To   time.Time
+	TotalMinor int64 // the sum of Items
+	Items      []CategorySpend
+}
+
+// Categories is BR-49: spending per category, largest first, from..to as local dates, both included. A category whose
+// net is zero or less (voided in this range, spent before it) is left out. accountID is as for Cashflow. With income
+// SpentMinor is what was received.
+func (s *Service) Categories(ctx context.Context, userID uuid.UUID, accountID *uuid.UUID, income bool, from, to time.Time) (Categories, error) {
+	if fields := checkRange(from, to); fields != nil {
+		return Categories{}, &auth.ValidationError{Fields: fields}
+	}
+	flow := "EXPENSE"
+	if income {
+		flow = "INCOME"
+	}
+	out := Categories{From: from, To: to, Items: []CategorySpend{}}
+	err := s.read(ctx, userID, "", func(q *store.Queries, cal calendar) error {
+		if err := cal.only(ctx, q, userID, accountID); err != nil {
+			return err
+		}
+		out.Currency = cal.currency
+		rows, err := q.ListFlowByCategory(ctx, store.ListFlowByCategoryParams{
+			FlowType: flow,
+			UserID:   userID, Currency: cal.currency, Timezone: cal.timezone, FromDate: date(from), ToDate: date(to), AccountID: accountID,
+		})
+		if err != nil {
+			return fmt.Errorf("report: spent by category: %w", err)
+		}
+		more, ex, err := cal.foreign(ctx, q, userID, budget.Window{Start: from, End: to}, !income)
+		if err != nil {
+			return err
+		}
+		out.Excluded = ex
+		spent := map[string]int64{}
+		for _, r := range rows {
+			spent[r.Category] += r.AmountMinor
+		}
+		for _, m := range more {
+			if income {
+				spent[m.Category] += m.InflowMinor
+			} else {
+				spent[m.Category] += m.OutflowMinor
+			}
+		}
+		for code, minor := range spent {
+			if minor > 0 {
+				out.Items = append(out.Items, CategorySpend{Category: code, SpentMinor: minor})
+				out.TotalMinor += minor
+			}
+		}
+		slices.SortFunc(out.Items, func(a, b CategorySpend) int {
+			return cmp.Or(cmp.Compare(b.SpentMinor, a.SpentMinor), cmp.Compare(a.Category, b.Category))
+		})
 		return nil
 	})
 	return out, err

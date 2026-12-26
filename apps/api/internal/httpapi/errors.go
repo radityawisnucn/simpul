@@ -39,6 +39,12 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusUnauthorized, "UNAUTHENTICATED", "authentication required")
 		case errors.Is(err, auth.ErrDemoRestricted):
 			writeProblem(c, http.StatusForbidden, "DEMO_RESTRICTED", "not available in the demo")
+		case errors.Is(err, auth.ErrSpaceRestricted):
+			writeProblem(c, http.StatusForbidden, "SPACE_RESTRICTED", "switch to the main Space first")
+		case errors.Is(err, auth.ErrSpaceNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "space not found")
+		case errors.Is(err, auth.ErrSpaceLimit):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "space limit reached")
 		case errors.Is(err, auth.ErrRefreshReused):
 			writeProblem(c, http.StatusUnauthorized, "REFRESH_REUSED", "refresh token reused; session revoked")
 		case errors.Is(err, auth.ErrOTPInvalid):

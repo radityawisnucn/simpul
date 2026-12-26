@@ -7,17 +7,20 @@ import 'package:simpul/l10n/gen/app_localizations.dart';
 import 'support/fake_auth_repository.dart';
 import 'support/pump_app.dart';
 
-Widget _splash({bool reduceMotion = false, VoidCallback? onDone}) =>
-    MaterialApp(
-      theme: simpulTheme(Brightness.light),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-        child: child!,
-      ),
-      home: SplashScreen(onDone: onDone ?? () {}),
-    );
+Widget _splash({
+  bool reduceMotion = false,
+  bool played = false,
+  VoidCallback? onDone,
+}) => MaterialApp(
+  theme: simpulTheme(Brightness.light),
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+    child: child!,
+  ),
+  home: SplashScreen(onDone: onDone ?? () {}, played: played),
+);
 
 double _wordmarkOpacity(WidgetTester tester) => tester
     .widget<FadeTransition>(
@@ -62,6 +65,15 @@ void main() {
   ) async {
     var done = 0;
     await tester.pumpWidget(_splash(reduceMotion: true, onDone: () => done++));
+    expect(_wordmarkOpacity(tester), 1);
+    expect(done, 1);
+  });
+
+  testWidgets('on the web the page has played it: only the end shows', (
+    tester,
+  ) async {
+    var done = 0;
+    await tester.pumpWidget(_splash(played: true, onDone: () => done++));
     expect(_wordmarkOpacity(tester), 1);
     expect(done, 1);
   });

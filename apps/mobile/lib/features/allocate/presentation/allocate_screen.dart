@@ -13,7 +13,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
-import '../../setup/presentation/wallet_sheets.dart' show amountText;
+import '../../setup/presentation/amount_field.dart';
 import '../domain/allocation.dart';
 import '../domain/allocation_form.dart';
 
@@ -262,7 +262,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
 
     final key = _keyOf(account);
     String money(int minor) =>
-        formatMoney(minor, account.currency, l10n.localeName);
+        exactMoney(minor, account.currency, l10n.localeName);
     // A reload can drop a Budget: its line goes with it.
     final known = {for (final b in account.budgets) b.key};
     final form = AllocationForm(
@@ -300,7 +300,8 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
               onPressed: () => _pickAccount(view, l10n),
               icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
               label: Text(
-                '${account.label} · ${money(account.freeFundsMinor)}',
+                '${account.label} · '
+                '${formatMoney(account.freeFundsMinor, account.currency, l10n.localeName)}',
               ),
             ),
           ),
@@ -382,7 +383,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
                       ),
                     ),
                     SizedBox(
-                      width: 132,
+                      width: 156,
                       child: MergeSemantics(
                         child: Semantics(
                           identifier:
@@ -393,8 +394,17 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
                             keyboardType: TextInputType.number,
                             textAlign: TextAlign.end,
                             style: theme.textTheme.titleMedium,
-                            decoration: const InputDecoration(
+                            inputFormatters: [
+                              moneyDigits(account.currency, l10n.localeName),
+                            ],
+                            decoration: InputDecoration(
                               hintText: '0',
+                              prefixText: moneySymbol(
+                                account.currency,
+                                l10n.localeName,
+                              ),
+                              floatingLabelBehavior:
+                                  FloatingLabelBehavior.always,
                               isDense: true,
                             ),
                             onChanged: (text) {

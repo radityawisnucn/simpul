@@ -39,6 +39,13 @@ void main() {
         expect(out['reloads'], 1);
         expect(out['barsAfterThird'], 1, reason: 'one bar, not a stack');
         expect(out['bootRemoved'], isTrue);
+        // Flutter was early: the splash still gets its 1.7 s.
+        expect(out['bootWait'], allOf(greaterThan(1000), lessThan(1701)));
+        // The engine downloads at once and starts when the drawing rests.
+        expect(out['wasm'], 'canvaskit/canvaskit.wasm');
+        expect(out['preloads'], ['main.dart.js']);
+        expect(out['startWaits'], isTrue);
+        expect(out['alarmCleared'], isTrue);
         expect(out['intervals'], [30 * 60 * 1000]);
       },
       skip: _hasNode ? false : 'node is not installed',
@@ -51,6 +58,19 @@ void main() {
 
         expect(out['fetchedAtLoad'], 1);
         expect(out['barAfterBackgroundLoad'], 1);
+      },
+      skip: _hasNode ? false : 'node is not installed',
+    );
+
+    test(
+      'an app that does not load says so, once, with a way to try again',
+      () {
+        final out = _run('id-ID', 'no-engine')!;
+
+        expect(out['barAfterOther'], 0);
+        expect(out['bars'], 1);
+        expect(out['text'], ['Simpul belum bisa dibuka.', 'Muat ulang']);
+        expect(out['barRemoved'], isTrue);
       },
       skip: _hasNode ? false : 'node is not installed',
     );

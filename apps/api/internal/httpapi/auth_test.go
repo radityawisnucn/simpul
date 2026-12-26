@@ -73,7 +73,7 @@ func newAuthEnv(t *testing.T, cookieSecure bool) *authEnv {
 		Reconciler:   ledgerSvc,
 		Recurring:    recurring.NewService(pool, ledgerSvc, clock),
 		Reports:      report.NewService(pool, clock),
-		Onboarding:   onboarding.NewService(pool),
+		Onboarding:   onboarding.NewService(pool).WithCards(card.NewService(pool, testCardCipher(t))),
 		Tokens:       e.tokens,
 		Demo:         demo.NewService(pool, svc, clock),
 		CookieSecure: cookieSecure,

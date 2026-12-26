@@ -81,7 +81,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       title: l10n.login,
       subtitle: l10n.loginSubtitle,
       backId: SemanticsIds.loginBackButton,
-      onBack: () => context.go('/welcome'),
+      backIcon: Icons.close,
+      onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
       actions: [
         Semantics(
           identifier: SemanticsIds.loginSubmitButton,
@@ -94,7 +95,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Semantics(
           identifier: SemanticsIds.loginToRegisterButton,
           child: TextButton(
-            onPressed: () => context.go('/register'),
+            onPressed: () => context.pushReplacement('/register'),
             child: Text(l10n.loginToRegister),
           ),
         ),

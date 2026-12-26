@@ -49,6 +49,7 @@ func toMe(p auth.Profile) Me {
 		HasPassword:   p.HasPassword,
 		HasGoogle:     p.HasGoogle,
 		DemoExpiresAt: p.DemoExpiresAt,
+		SpaceName:     p.SpaceName,
 	}
 	if p.Email != nil {
 		e := openapi_types.Email(*p.Email)

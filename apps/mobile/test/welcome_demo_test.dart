@@ -61,10 +61,10 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
-    final button = tester.widget<TextButton>(
+    final button = tester.widget<FilledButton>(
       find.descendant(
         of: find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
-        matching: find.byType(TextButton),
+        matching: find.byType(FilledButton),
       ),
     );
     expect(

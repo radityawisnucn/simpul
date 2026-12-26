@@ -13,6 +13,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
@@ -214,26 +215,55 @@ func count(t *testing.T, pool *pgxpool.Pool, query string, args ...any) int {
 // all through the ledger, and the books balance.
 func TestSample_SeedsThroughTheLedger(t *testing.T) {
 	pool := testdb.New(t)
-	svc := onboarding.NewService(pool)
+	cipher, err := card.NewCipher(make([]byte, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := onboarding.NewService(pool).WithCards(card.NewService(pool, cipher))
 	uid := newDemo(t, pool)
 
 	res, err := svc.Sample(context.Background(), uid, sampleKey(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Accounts) != 5 || len(res.Envelopes) != 6 {
+	if len(res.Accounts) != 6 || len(res.Envelopes) != 11 {
 		t.Fatalf("result = %d accounts, %d Budgets", len(res.Accounts), len(res.Envelopes))
 	}
-	if n := count(t, pool, `SELECT count(*) FROM users WHERE id = $1 AND is_onboarded`, uid); n != 1 {
-		t.Errorf("user not onboarded")
-	}
-	for typ, want := range map[string]int{"INCOME": 1, "EXPENSE": 4, "ALLOCATION": 3, "OPENING_BALANCE": 4} {
-		if n := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = $2`, uid, typ); n != want {
-			t.Errorf("%s journals = %d, want %d", typ, n, want)
+	for what, c := range map[string]struct {
+		query    string
+		min, max int
+	}{
+		"onboarded user":        {`SELECT count(*) FROM users WHERE id = $1 AND is_onboarded`, 1, 1},
+		"opening balances":      {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = 'OPENING_BALANCE'`, 5, 5},
+		"pay of past months":    {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = 'INCOME' AND note = 'Gaji'`, 4, 5},
+		"months with spending":  {`SELECT count(DISTINCT date_trunc('month', occurred_at AT TIME ZONE 'Asia/Jakarta')) FROM journal_entries WHERE user_id = $1 AND type = 'EXPENSE'`, 4, 5},
+		"journals ahead of now": {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND occurred_at > now()`, 0, 0},
+		// The demo user must still have most of the 500 to try things with (BR-41).
+		"all journals":             {`SELECT count(*) FROM journal_entries WHERE user_id = $1`, 130, 250},
+		"entries without a kind":   {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type IN ('INCOME', 'EXPENSE') AND category_id IS NULL`, 0, 0},
+		"days of entry (BR-50)":    {`SELECT count(DISTINCT (created_at AT TIME ZONE 'Asia/Jakarta')::date) FROM journal_entries WHERE user_id = $1 AND type = 'EXPENSE'`, 90, 150},
+		"overspent cells":          {`SELECT count(*) FROM account_envelope_balances WHERE user_id = $1 AND balance_minor < 0`, 0, 0},
+		"targets":                  {`SELECT count(*) FROM envelopes WHERE user_id = $1 AND kind = 'SAVINGS' AND target_minor IS NOT NULL`, 3, 3},
+		"asset classes":            {`SELECT count(DISTINCT asset_class) FROM assets WHERE user_id = $1`, 6, 6},
+		"shares in dollars":        {`SELECT count(*) FROM assets WHERE user_id = $1 AND symbol = 'AAPL' AND quote_currency = 'USD'`, 1, 1},
+		"bills, none of them late": {`SELECT count(*) FROM recurring_items WHERE user_id = $1 AND next_due_date >= (now() AT TIME ZONE 'Asia/Jakarta')::date`, 5, 5},
+		"payments of bills":        {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND recurring_item_id IS NOT NULL`, 20, 25},
+		"bills paid before":        {`SELECT count(*) FROM recurring_items WHERE user_id = $1 AND last_settled_at <= now()`, 5, 5},
+		"cards":                    {`SELECT count(*) FROM member_cards WHERE user_id = $1`, 5, 5},
+	} {
+		if n := count(t, pool, c.query, uid); n < c.min || n > c.max {
+			t.Errorf("%s = %d, want %d to %d", what, n, c.min, c.max)
 		}
 	}
-	if n := count(t, pool, `SELECT count(*) FROM envelopes WHERE user_id = $1 AND kind = 'SAVINGS' AND target_minor IS NOT NULL`, uid); n != 2 {
-		t.Errorf("savings targets = %d, want 2", n)
+	// Budgets are listed in the order they were given, although one transaction made them all.
+	envs, err := envelope.NewService(pool, time.Now).List(context.Background(), uid, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, ref := range res.Envelopes {
+		if got := envs.Items[i+1]; got.ID != ref.ID { // after Free Funds
+			t.Errorf("Budget %d is %q, want %q", i, got.Name, ref.ClientRef)
+		}
 	}
 	if broken, err := ledger.Reconcile(context.Background(), pool); err != nil || len(broken) > 0 {
 		t.Errorf("reconcile: %v %v", broken, err)
@@ -251,12 +281,13 @@ func TestSample_ReplayAndSecondCall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	seeded := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1`, uid)
 	again, err := svc.Sample(context.Background(), uid, k)
 	if err != nil || fmt.Sprint(again) != fmt.Sprint(first) {
 		t.Fatalf("replay = %+v, %v; want %+v", again, err, first)
 	}
-	if n := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = 'INCOME'`, uid); n != 1 {
-		t.Errorf("replay seeded again: %d income journals", n)
+	if n := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1`, uid); n != seeded {
+		t.Errorf("replay seeded again: %d journals, had %d", n, seeded)
 	}
 	if _, err := svc.Sample(context.Background(), uid, sampleKey(t)); !errors.Is(err, onboarding.ErrAlreadyCompleted) {
 		t.Errorf("second call = %v, want ErrAlreadyCompleted", err)

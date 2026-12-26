@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 
@@ -13,6 +14,8 @@ Future<String?> askText(
   required bool Function(String) valid,
   bool numeric = false,
   int maxLength = 140,
+  String? prefix,
+  List<TextInputFormatter>? formatters,
 }) => showDialog<String>(
   context: context,
   builder: (_) => _AskDialog(
@@ -23,6 +26,8 @@ Future<String?> askText(
     valid: valid,
     numeric: numeric,
     maxLength: maxLength,
+    prefix: prefix,
+    formatters: formatters,
   ),
 );
 
@@ -35,6 +40,8 @@ class _AskDialog extends StatefulWidget {
     required this.valid,
     required this.numeric,
     required this.maxLength,
+    this.prefix,
+    this.formatters,
   });
 
   final String title;
@@ -44,6 +51,8 @@ class _AskDialog extends StatefulWidget {
   final bool Function(String) valid;
   final bool numeric;
   final int maxLength;
+  final String? prefix;
+  final List<TextInputFormatter>? formatters;
 
   @override
   State<_AskDialog> createState() => _AskDialogState();
@@ -72,6 +81,11 @@ class _AskDialogState extends State<_AskDialog> {
               ? const TextInputType.numberWithOptions(decimal: true)
               : null,
           maxLength: widget.numeric ? null : widget.maxLength,
+          inputFormatters: widget.formatters,
+          decoration: InputDecoration(
+            prefixText: widget.prefix,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+          ),
         ),
       ),
       actions: [

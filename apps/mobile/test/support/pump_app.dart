@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/app.dart';
+import 'package:simpul/app/router.dart';
 import 'package:simpul/core/platform_capabilities.dart';
 import 'package:simpul/core/screen_brightness.dart';
+import 'package:simpul/core/speech.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/bills/data/bills_repository.dart';
 import 'package:simpul/features/cards/data/cards_cache.dart';
@@ -12,6 +14,7 @@ import 'package:simpul/features/cards/data/cards_repository.dart';
 import 'package:simpul/features/fx/data/fx_repository.dart';
 import 'package:simpul/features/fx/presentation/fx_provider.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
+import 'package:simpul/features/setup/presentation/card_art.dart';
 import 'package:simpul/features/wealth/data/wealth_repository.dart';
 
 import 'fake_bills_repository.dart';
@@ -19,6 +22,7 @@ import 'fake_cards_cache.dart';
 import 'fake_cards_repository.dart';
 import 'fake_money_repository.dart';
 import 'fake_screen_brightness.dart';
+import 'fake_speech.dart';
 import 'fake_wealth_repository.dart';
 
 /// The app without pumping it, for tests that step through the first frames.
@@ -34,6 +38,8 @@ Widget appUnderTest(
   WealthRepository? wealth,
   BillsRepository? bills,
   FxRepository? fx,
+  List<String> art = const [],
+  SpeechInput? speech,
 }) => ProviderScope(
   overrides: [
     authRepositoryProvider.overrideWithValue(repo),
@@ -56,6 +62,9 @@ Widget appUnderTest(
     ),
     // The real one only when a test says so: no network in a widget test.
     if (fx != null) fxRepositoryProvider.overrideWithValue(fx),
+    // The same with and without the local art files (ADR-0029).
+    cardArtProvider.overrideWith((ref) => art),
+    speechProvider.overrideWithValue(speech ?? FakeSpeech()),
     ...overrides,
   ],
   child: SimpulApp(locale: locale),
@@ -74,6 +83,8 @@ Future<void> pumpApp(
   WealthRepository? wealth,
   BillsRepository? bills,
   FxRepository? fx,
+  List<String> art = const [],
+  SpeechInput? speech,
 }) async {
   await tester.pumpWidget(
     appUnderTest(
@@ -88,8 +99,18 @@ Future<void> pumpApp(
       wealth: wealth,
       bills: bills,
       fx: fx,
+      art: art,
+      speech: speech,
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Opens a page that no tab leads to.
+Future<void> openPath(WidgetTester tester, String path) async {
+  ProviderScope.containerOf(
+    tester.element(find.byType(MaterialApp)),
+  ).read(routerProvider).go(path);
   await tester.pumpAndSettle();
 }
 

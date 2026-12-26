@@ -12,6 +12,8 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::tex
   AND j.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
+  AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = sqlc.arg('user_id') AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid)))
 GROUP BY 1;
 
 -- BR-35: INCOME and EXPENSE per journal and currency for every currency but the one given, each with its local day, so
@@ -19,16 +21,19 @@ GROUP BY 1;
 -- name: ListForeignFlow :many
 SELECT (j.occurred_at AT TIME ZONE sqlc.arg('timezone')::text)::date AS day, p.currency::text AS currency,
   (j.type IN ('INCOME', 'EXPENSE') AND j.reversed_at IS NULL)::boolean AS live,
+  COALESCE((SELECT c.code FROM categories c WHERE c.id = COALESCE(o.category_id, j.category_id)), '')::text AS category,
   COALESCE(sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'INCOME'), 0)::bigint AS inflow_minor,
   COALESCE(-sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'EXPENSE'), 0)::bigint AS outflow_minor
 FROM postings p
 JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
-LEFT JOIN LATERAL (SELECT oj.type FROM journal_entries oj WHERE oj.id = j.reversal_of AND oj.user_id = j.user_id) o ON true
+LEFT JOIN LATERAL (SELECT oj.type, oj.category_id FROM journal_entries oj WHERE oj.id = j.reversal_of AND oj.user_id = j.user_id) o ON true
 WHERE p.user_id = sqlc.arg('user_id') AND p.currency <> sqlc.arg('currency')::text
   AND j.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
-GROUP BY j.id, p.currency;
+  AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = sqlc.arg('user_id') AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid)))
+GROUP BY j.id, p.currency, o.category_id;
 
 -- Leaf accounts only, so a Wallet with active Pockets never counts its Pockets twice. One row per account with its
 -- balance and the Free Funds it holds (budgeted accounts only), so each is converted on its own (BR-32).
@@ -53,3 +58,26 @@ WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::tex
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND COALESCE(o.type, j.type) = 'EXPENSE'
 GROUP BY 1;
+
+-- BR-49: EXPENSE or INCOME per category in one currency; a reversal counts under the category its original has now.
+-- name: ListFlowByCategory :many
+SELECT COALESCE(c.code, '')::text AS category, (CASE WHEN @flow_type::text = 'INCOME' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS amount_minor
+FROM postings p
+JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
+LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
+LEFT JOIN categories c ON c.id = COALESCE(o.category_id, j.category_id)
+WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::text
+  AND j.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
+  AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
+  AND COALESCE(o.type, j.type) = @flow_type::text
+  AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = sqlc.arg('user_id') AND (a.id = sqlc.narg('account_id')::uuid OR a.parent_account_id = sqlc.narg('account_id')::uuid)))
+GROUP BY 1;
+
+-- BR-50: the local days the user entered something, oldest first. created_at, not occurred_at: a backdated entry counts
+-- on the day it was made. An edit is not a new entry (amends_id).
+-- name: ListRecordedDays :many
+SELECT DISTINCT (created_at AT TIME ZONE sqlc.arg('timezone')::text)::date AS day
+FROM journal_entries
+WHERE user_id = sqlc.arg('user_id') AND source <> 'SYSTEM' AND amends_id IS NULL AND type NOT IN ('OPENING_BALANCE', 'ALLOCATION', 'REVERSAL')
+ORDER BY 1;

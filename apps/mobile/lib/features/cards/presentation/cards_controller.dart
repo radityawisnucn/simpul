@@ -92,6 +92,7 @@ class CardsController extends AsyncNotifier<CardsState> {
     required String number,
     required CodeFormat format,
     required Color color,
+    CardCategory category = CardCategory.other,
     String? note,
   }) async {
     final card = await _repo.create(
@@ -99,6 +100,7 @@ class CardsController extends AsyncNotifier<CardsState> {
       number: number,
       format: format,
       color: color,
+      category: category,
       note: note,
     );
     await _set([..._cards, card]);
@@ -112,6 +114,7 @@ class CardsController extends AsyncNotifier<CardsState> {
     required String number,
     required CodeFormat format,
     required Color color,
+    required CardCategory category,
     required String note,
   }) async {
     final card = await _repo.update(
@@ -120,6 +123,7 @@ class CardsController extends AsyncNotifier<CardsState> {
       number: number,
       format: format,
       color: color,
+      category: category,
       note: note,
     );
     await _set([for (final c in _cards) c.id == id ? card : c]);

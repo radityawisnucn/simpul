@@ -41,11 +41,32 @@ func (q *Queries) CountActiveAssets(ctx context.Context, userID uuid.UUID) (int6
 	return count, err
 }
 
+const getAssetLabel = `-- name: GetAssetLabel :one
+SELECT name, symbol FROM assets WHERE id = $1 AND user_id = $2
+`
+
+type GetAssetLabelParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+type GetAssetLabelRow struct {
+	Name   string
+	Symbol *string
+}
+
+func (q *Queries) GetAssetLabel(ctx context.Context, arg GetAssetLabelParams) (GetAssetLabelRow, error) {
+	row := q.db.QueryRow(ctx, getAssetLabel, arg.ID, arg.UserID)
+	var i GetAssetLabelRow
+	err := row.Scan(&i.Name, &i.Symbol)
+	return i, err
+}
+
 const insertAsset = `-- name: InsertAsset :one
 INSERT INTO assets (user_id, asset_class, name, symbol, quantity, avg_buy_price, current_price, quote_currency,
-                    maturity_date, interest_rate_pct, note)
+                    maturity_date, interest_rate_pct, note, created_at)
 VALUES ($1, $2, $3, $4, $5::text::numeric, $6::text::numeric,
-        $7::text::numeric, $8, $9, $10::text::numeric, $11)
+        $7::text::numeric, $8, $9, $10::text::numeric, $11, clock_timestamp())
 RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
           current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
           note, price_updated_at, is_archived, version, created_at, updated_at
@@ -85,6 +106,7 @@ type InsertAssetRow struct {
 	UpdatedAt       time.Time
 }
 
+// clock_timestamp(): rows made in one transaction (onboarding) keep their order.
 func (q *Queries) InsertAsset(ctx context.Context, arg InsertAssetParams) (InsertAssetRow, error) {
 	row := q.db.QueryRow(ctx, insertAsset,
 		arg.UserID,

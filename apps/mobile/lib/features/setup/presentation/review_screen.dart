@@ -3,16 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api_error.dart';
-import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../data/onboarding_repository.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_step.dart';
 import 'wallet_card.dart';
 
 /// O06: the whole structure before saving it (FR-ONB-13).
@@ -26,6 +26,18 @@ class ReviewScreen extends ConsumerStatefulWidget {
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   bool _sending = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Just signed in to keep the draft: send it without another tap.
+    final keeping = ref.read(setupControllerProvider.notifier).takeKeeping();
+    if (keeping && ref.read(sessionControllerProvider).value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _save();
+      });
+    }
+  }
 
   Future<void> _save() async {
     if (_sending) return;
@@ -71,6 +83,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final colors = theme.colorScheme;
     final text = theme.textTheme;
     final draft = ref.watch(setupControllerProvider);
+    final signedIn = ref.watch(sessionControllerProvider).value != null;
     final code = _error == null ? null : problemCode(_error!);
     // Only an edit fixes these, so the button stays "Save and start".
     final failed =
@@ -94,7 +107,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     List<Widget> under(SetupLeaf leaf, int depth) {
       if (!draft.isBudgeted(leaf.wallet)) return const [];
       String money(int minor) =>
-          formatMoney(minor, leaf.wallet.currency, l10n.localeName);
+          exactMoney(minor, leaf.wallet.currency, l10n.localeName);
       return [
         for (final b in draft.budgets)
           if (b.leafId == leaf.id)
@@ -116,12 +129,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
 
     List<Widget> walletLines(SetupWallet w) {
-      String money(int minor) =>
-          formatMoney(minor, w.currency, l10n.localeName);
+      String money(int minor) => exactMoney(minor, w.currency, l10n.localeName);
       final leaves = draft.leaves.where((l) => l.wallet.id == w.id);
       return [
         _Line(
-          leading: WalletSwatch(institutionFor(w.institutionCode)),
+          leading: WalletSwatch(
+            institutionFor(w.institutionCode),
+            design: w.design,
+          ),
           label: '${w.institutionName} · ${w.name}',
           note: w.pockets.isEmpty ? l10n.reviewNoPocket : null,
           amount: money(w.balanceMinor),
@@ -141,18 +156,24 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ];
     }
 
-    return SimpulPage(
+    return SetupStep(
+      step: 5,
       title: l10n.reviewTitle,
       backId: SemanticsIds.setupBackButton,
       onBack: () => context.go('/setup/budgets'),
-      trailing: const StepRing(step: 5),
       actions: [
         Semantics(
-          identifier: failed
+          identifier: !signedIn
+              ? SemanticsIds.setupNextButton
+              : failed
               ? SemanticsIds.setupReviewRetryButton
               : SemanticsIds.setupReviewSaveButton,
           child: FilledButton(
-            onPressed: _sending ? null : _save,
+            onPressed: !signedIn
+                ? () => context.go('/setup/keep')
+                : _sending
+                ? null
+                : _save,
             child: _sending
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
@@ -165,7 +186,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       Text(l10n.reviewSaving),
                     ],
                   )
-                : Text(failed ? l10n.reviewRetry : l10n.reviewSave),
+                : Text(
+                    !signedIn
+                        ? l10n.next
+                        : failed
+                        ? l10n.reviewRetry
+                        : l10n.reviewSave,
+                  ),
           ),
         ),
         Semantics(
@@ -190,7 +217,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 }) ...[
                   _Line(
                     label: l10n.walletsTotal,
-                    amount: formatMoney(
+                    amount: exactMoney(
                       draft.totalMinor(currency),
                       currency,
                       l10n.localeName,

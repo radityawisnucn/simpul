@@ -29,19 +29,27 @@ String rateText(String rate, String locale) =>
 bool _isAmount(Asset a) =>
     a.klass == AssetClass.deposit || a.klass == AssetClass.debt;
 
-String _quantity(AppLocalizations l10n, Asset a) {
-  final unit = switch (a.klass) {
-    AssetClass.stock => l10n.wealthUnitLot,
-    AssetClass.fund => l10n.wealthUnitUnit,
-    AssetClass.gold => l10n.wealthUnitGram,
-    AssetClass.crypto => l10n.wealthUnitCoin,
-    AssetClass.deposit || AssetClass.debt => '',
-  };
-  return l10n.wealthQuantity(
-    formatDecimal(a.shownQuantity, l10n.localeName),
-    unit,
-  );
-}
+/// "5 lot", "0,01 koin"; [shown] instead of what is held, in the same unit.
+String quantityLabel(AppLocalizations l10n, Asset a, [String? shown]) =>
+    unitsText(
+      l10n,
+      a,
+      // Units times a public price is the amount (ADR-0047).
+      shown == null && moneyHidden
+          ? hiddenDigits
+          : formatDecimal(shown ?? a.shownQuantity, l10n.localeName),
+    );
+
+/// [amount] with the unit [a] is counted in.
+String unitsText(AppLocalizations l10n, Asset a, String amount) =>
+    l10n.wealthQuantity(amount, switch (a.klass) {
+      AssetClass.stock =>
+        inLots(a.klass, a.currency) ? l10n.wealthUnitLot : l10n.wealthUnitShare,
+      AssetClass.fund => l10n.wealthUnitUnit,
+      AssetClass.gold => l10n.wealthUnitGram,
+      AssetClass.crypto => l10n.wealthUnitCoin,
+      AssetClass.deposit || AssetClass.debt => '',
+    });
 
 /// The hero card of S50, S55 and S56: a label, a big figure, then lines.
 class WealthHero extends StatelessWidget {
@@ -163,7 +171,7 @@ class AssetRow extends StatelessWidget {
                   DateFormat.yMMMd(locale).format(asset.maturityDate!),
                 )
         : l10n.wealthAssetSub(
-            _quantity(l10n, asset),
+            quantityLabel(l10n, asset),
             DateFormat.MMMd(locale).format(asset.priceUpdatedAt),
           );
     final tenthsPct = asset.pnlPct == null ? null : tenths(asset.pnlPct!);
@@ -366,13 +374,4 @@ class WealthSectionTitle extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The tab bar floats over the page without reserving room (the shell hands
-/// pages no bottom padding), so lists end with this much space.
-class BarClearance extends StatelessWidget {
-  const BarClearance({super.key});
-
-  @override
-  Widget build(BuildContext context) => const SizedBox(height: 88);
 }

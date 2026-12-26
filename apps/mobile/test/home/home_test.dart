@@ -112,8 +112,6 @@ void main() {
 
     expect(money.loads, 1);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 3.250.000'), findsOneWidget);
-    // No per-day part: that number comes from the server (BR-46).
-    expect(find.text('Dana Bebas Rp 3.250.000'), findsOneWidget);
     expect(find.text('Belum ada transaksi.'), findsOneWidget);
     expect(find.text('Data contoh'), findsNothing);
     expect(find.text('0%'), findsNWidgets(2));
@@ -127,8 +125,18 @@ void main() {
 
     expect(find.text('62%'), findsOneWidget);
     expect(find.text('85%'), findsOneWidget);
+    // Closed, the Budgets are one sum; open, one row each.
+    expect(find.text('tersisa dari Rp 1.800.000'), findsNothing);
+    await _tap(tester, '${SemanticsIds.homeTile}.budgets');
     expect(find.text('tersisa dari Rp 1.800.000'), findsOneWidget);
+    // Hiburan is on the other card.
+    expect(find.text('Lewat limit Rp 85.000'), findsNothing);
+    await _tap(tester, SemanticsIds.homeBudgetsCloseButton);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
+    await _tap(tester, _card('total'));
+    await _tap(tester, '${SemanticsIds.homeTile}.budgets');
     expect(find.text('Lewat limit Rp 85.000'), findsOneWidget);
+    await _tap(tester, SemanticsIds.homeBudgetsCloseButton);
     expect(find.text('+Rp 7.500.000'), findsOneWidget);
     expect(find.text('-Rp 25.000'), findsOneWidget);
     expect(find.text('Belum ada transaksi.'), findsNothing);
@@ -150,14 +158,14 @@ void main() {
     expect(find.textContaining('per hari'), findsNothing);
   });
 
-  testWidgets('Ganti and the card both pick the active card', (tester) async {
+  testWidgets('the card picks the active card', (tester) async {
     await _home(tester, sampleMoneyView);
     expect(
       textIn(SemanticsIds.homeActiveCardButton, 'Jago · Utama'),
       findsOneWidget,
     );
 
-    await _tap(tester, SemanticsIds.homeSwitchCardButton);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
     await _tap(tester, _card('s2'));
     expect(
       textIn(SemanticsIds.homeActiveCardButton, 'BCA · Gaji'),
@@ -182,7 +190,7 @@ void main() {
 
   testWidgets('the sheet leads to the Wallet tab', (tester) async {
     await _home(tester, sampleMoneyView);
-    await _tap(tester, SemanticsIds.homeSwitchCardButton);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
     await _tap(tester, SemanticsIds.homeManageWalletsButton);
 
     expect(find.text('Pilih kartu aktif'), findsNothing);
@@ -206,7 +214,7 @@ void main() {
       const Offset(0, 3000),
     );
     await tester.pumpAndSettle();
-    await _tap(tester, SemanticsIds.homeSwitchCardButton);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
     expect(tester.takeException(), isNull);
   });
 
@@ -214,25 +222,20 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await _home(tester, sampleMoneyView);
-    await _tap(tester, SemanticsIds.homeSwitchCardButton);
+    await _tap(tester, SemanticsIds.homeActiveCardButton);
 
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home offers Alokasikan with Free Funds and opens the screen', (
-    tester,
-  ) async {
+  testWidgets('the top of Home is the total and nothing to do', (tester) async {
     await _home(tester, sampleMoneyView);
-    await _tap(tester, SemanticsIds.homeAllocateButton);
-
-    expect(find.text('Bagikan pemasukan'), findsOneWidget);
-    expect(byId(SemanticsIds.allocateSaveButton), findsOneWidget);
-  });
-
-  testWidgets('Home hides Alokasikan at zero Free Funds', (tester) async {
-    await _home(tester, sampleMoneyView.copyWith(freeFundsMinor: 0));
-
-    expect(byId(SemanticsIds.homeAllocateButton), findsNothing);
+    expect(find.text('Alokasikan'), findsNothing);
+    expect(find.textContaining('per hari'), findsNothing);
+    // The eye stands beside the figure, not above it.
+    final eye = tester.getRect(byId(SemanticsIds.homeHideButton));
+    final total = tester.getRect(byId(SemanticsIds.homeTotalText));
+    expect(eye.left, greaterThanOrEqualTo(total.right - 1));
+    expect(eye.center.dy, closeTo(total.center.dy, 4));
   });
 
   for (final (locale, text) in [

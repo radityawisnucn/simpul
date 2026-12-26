@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
+import 'package:simpul/features/streak/domain/streak.dart';
+import 'package:simpul/features/overview/domain/daily_spending.dart';
+import 'package:simpul/features/report/domain/category_report.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
 import 'package:simpul/features/report/domain/month_trend.dart';
 import 'package:simpul/features/report/domain/ratio_report.dart';
@@ -51,6 +54,8 @@ class FakeMoneyRepository implements MoneyRepository {
     String? kind,
     String? period,
     DateTime? targetDate,
+    List<GoalPart>? parts,
+    String? icon,
   }) => _record('updateBudget', '', DateTime.now(), {
     'id': id,
     'name': name,
@@ -59,6 +64,8 @@ class FakeMoneyRepository implements MoneyRepository {
     'kind': kind,
     'period': period,
     'targetDate': targetDate,
+    'icon': ?icon,
+    'parts': ?parts,
   });
 
   @override
@@ -74,6 +81,7 @@ class FakeMoneyRepository implements MoneyRepository {
     required String currency,
     required bool budgeted,
     required int openingMinor,
+    String? design,
     required String idempotencyKey,
   }) => _record('createWallet', idempotencyKey, DateTime.now(), {
     'name': name,
@@ -82,6 +90,7 @@ class FakeMoneyRepository implements MoneyRepository {
     'currency': currency,
     'budgeted': budgeted,
     'openingMinor': openingMinor,
+    'design': ?design,
   });
 
   @override
@@ -97,6 +106,17 @@ class FakeMoneyRepository implements MoneyRepository {
   @override
   Future<JournalOutcome> renameAccount(String id, String name) =>
       _record('renameAccount', '', DateTime.now(), {'id': id, 'name': name});
+
+  @override
+  Future<JournalOutcome> setCardDesign(
+    String id, {
+    required String design,
+    String? color,
+  }) => _record('setCardDesign', '', DateTime.now(), {
+    'id': id,
+    'design': design,
+    'color': color,
+  });
 
   @override
   Future<JournalOutcome> adjustAccount({
@@ -173,6 +193,83 @@ class FakeMoneyRepository implements MoneyRepository {
         const MonthReport(currency: 'IDR', inflowMinor: 0, outflowMinor: 0);
   }
 
+  /// What [flow] answers. It throws [flowError] when set.
+  MonthReport span = const MonthReport(
+    currency: 'IDR',
+    inflowMinor: 0,
+    outflowMinor: 0,
+  );
+  Object? flowError;
+  final flowAsked = <(DateTime, DateTime)>[];
+
+  @override
+  Future<MonthReport> flow(
+    DateTime from,
+    DateTime to, {
+    String? accountId,
+  }) async {
+    if (accountId != null) accountFlowAsked.add(accountId);
+    flowAsked.add((from, to));
+    if (flowError case final e?) throw e;
+    // A whole month answers as [monthReport] does.
+    return reports[(from.year, from.month)] ?? span;
+  }
+
+  final accountFlowAsked = <String>[];
+
+  /// What [categoryReport] answers for one account, by its id.
+  Map<String, CategoryReport> accountSpending = {};
+
+  /// What [categoryReport] answers. It throws [categoryError] when set.
+  CategoryReport categorySpending = const CategoryReport(
+    currency: 'IDR',
+    items: [],
+  );
+  CategoryReport categoryIncome = const CategoryReport(
+    currency: 'IDR',
+    items: [],
+  );
+  Object? categoryError;
+
+  @override
+  Future<CategoryReport> categoryReport(
+    DateTime from,
+    DateTime to, {
+    String? accountId,
+    bool income = false,
+  }) async {
+    categoriesAsked.add((from, to));
+    if (categoryError case final e?) throw e;
+    if (income) return categoryIncome;
+    return accountSpending[accountId] ?? categorySpending;
+  }
+
+  /// What [dailySpending] answers. It throws [dailyError] when set.
+  DailySpending daily = const DailySpending(
+    currency: 'IDR',
+    days: [],
+    before: [],
+  );
+  Object? dailyError;
+
+  @override
+  Future<DailySpending> dailySpending(int year, int month) async {
+    if (dailyError case final e?) throw e;
+    return daily;
+  }
+
+  /// What [streak] answers, counted from these days. It throws [streakError]
+  /// when set.
+  List<DateTime> recorded = const [];
+  Object? streakError;
+
+  @override
+  Future<Streak> streak(int year, int month) async {
+    if (streakError case final e?) throw e;
+    final now = DateTime.now();
+    return Streak.of(recorded, DateTime(now.year, now.month, now.day));
+  }
+
   /// What [monthTrend] answers; empty when unset. It throws [trendError]
   /// when set.
   MonthTrend? trend;
@@ -209,12 +306,49 @@ class FakeMoneyRepository implements MoneyRepository {
   Completer<void>? historyGate;
   final historyAsked = <(String?, String?)>[];
 
+  /// (type, search) of every ask for journals.
+  final filtersAsked = <(String?, String?)>[];
+  final earnedOnAsked = <String>[];
+
+  /// The journals of the days picked on Home, and which days were asked.
+  List<JournalListItem> spanJournals = [];
+  final spanAsked = <(DateTime, DateTime)>[];
+
+  /// The days a category report was asked for.
+  final categoriesAsked = <(DateTime, DateTime)>[];
+  Object? spanError;
+
+  /// The category codes sent with a search.
+  final searchCategoriesAsked = <String>[];
+
+  /// The account and categories asked for with `spentOn`.
+  final spentOnAsked = <(String?, String)>[];
+
   @override
   Future<HistoryPage> accountHistory(
     String? accountId, {
     String? cursor,
+    DateTime? from,
+    DateTime? to,
+    int? limit,
+    List<String>? spentOn,
+    List<String>? earnedOn,
+    String? type,
+    String? search,
+    List<String>? searchCategories,
   }) async {
     historyAsked.add((accountId, cursor));
+    filtersAsked.add((type, search));
+    if (searchCategories != null) {
+      searchCategoriesAsked.add(searchCategories.join(','));
+    }
+    if (earnedOn != null) earnedOnAsked.add(earnedOn.join(','));
+    if (spentOn != null) spentOnAsked.add((accountId, spentOn.join(',')));
+    if (from != null && to != null) {
+      spanAsked.add((from, to));
+      if (spanError case final e?) throw e;
+      return (items: spanJournals, nextCursor: null);
+    }
     await historyGate?.future;
     if (historyError case final e?) throw e;
     return history[cursor ?? ''] ??
@@ -267,12 +401,14 @@ class FakeMoneyRepository implements MoneyRepository {
     required String kind,
     required String period,
     int? limitMinor,
+    String? icon,
   }) async {
     createdBudgets.add({
       'name': name,
       'kind': kind,
       'period': period,
       'limitMinor': limitMinor,
+      'icon': ?icon,
     });
     if (createError case final e?) throw e;
   }
@@ -287,11 +423,13 @@ class FakeMoneyRepository implements MoneyRepository {
     required String name,
     required int targetMinor,
     required DateTime targetDate,
+    List<GoalPart> parts = const [],
   }) async {
     created.add({
       'name': name,
       'targetMinor': targetMinor,
       'targetDate': targetDate,
+      'parts': parts,
     });
     if (createError case final e?) throw e;
     return createdId;

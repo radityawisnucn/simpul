@@ -15,6 +15,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/amount_field.dart';
 import '../domain/bill.dart';
 import 'bills_controller.dart';
 
@@ -37,7 +38,11 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   late final _amount = TextEditingController(
     text: _bill == null
         ? null
-        : plainMoney(_bill!.amountMinor, _bill!.currency),
+        : amountText(
+            _bill!.amountMinor,
+            _bill!.currency,
+            AppLocalizations.of(context).localeName,
+          ),
   );
   late var _kind = _bill?.kind ?? BillKind.expense;
   late var _cycle = _bill?.cycle ?? BillCycle.monthly;
@@ -98,7 +103,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       _error = null;
     });
     try {
-      final bills = ref.read(billsProvider.notifier);
+      final bills = ref.read(
+        billsProvider(ref.read(sessionUserProvider)).notifier,
+      );
       if (bill != null) {
         await bills.edit(
           bill,
@@ -154,7 +161,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     final view = ref.watch(moneyViewProvider);
     final today = DateUtils.dateOnly(ref.watch(billsClockProvider)());
     final editing = widget.id != null;
-    final list = ref.watch(billsProvider);
+    final list = ref.watch(billsProvider(ref.watch(sessionUserProvider)));
     if (editing && _bill == null) {
       _bill = list.value?.bills.where((b) => b.id == widget.id).firstOrNull;
     }
@@ -185,6 +192,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       return SimpulPage(
         compact: true,
         title: l10n.billsEditTitle,
+        backIcon: Icons.close,
         backId: SemanticsIds.billFormBackButton,
         onBack: _close,
         children: [
@@ -201,7 +209,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
               container: true,
               identifier: SemanticsIds.billsRetryButton,
               child: FilledButton(
-                onPressed: () => ref.invalidate(billsProvider),
+                onPressed: () => ref.invalidate(
+                  billsProvider(ref.read(sessionUserProvider)),
+                ),
                 child: Text(l10n.moneyRetry),
               ),
             ),
@@ -214,6 +224,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     return SimpulPage(
       compact: true,
       title: editing ? l10n.billsEditTitle : l10n.billsFormTitle,
+      backIcon: Icons.close,
       backId: SemanticsIds.billFormBackButton,
       onBack: _close,
       actions: [
@@ -241,7 +252,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            formatMoney(shown, currency, l10n.localeName),
+            exactMoney(shown, currency, l10n.localeName),
             style: theme.textTheme.headlineLarge,
           ),
         ),
@@ -273,10 +284,10 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             ),
             Semantics(
               identifier: SemanticsIds.billFormAmountInput,
-              child: SimpulField(
+              child: MoneyField(
                 label: l10n.billsAmount,
                 controller: _amount,
-                keyboardType: TextInputType.number,
+                currency: currency,
                 onChanged: (_) => setState(() => _error = null),
               ),
             ),
@@ -287,24 +298,16 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 selected: account == null ? '' : _keyOf(account),
                 onSelected: (key) => setState(() {
                   _account = key;
+                  _amount.text = retyped(
+                    _amount.text,
+                    currency,
+                    accounts.firstWhere((a) => _keyOf(a) == key).currency,
+                    l10n.localeName,
+                  );
                   _budget = null;
                 }),
                 options: [
                   for (final a in accounts) (_keyOf(a), _keyOf(a), a.label),
-                ],
-              ),
-            ],
-            if (budgets.isNotEmpty) ...[
-              _Label(l10n.billsBudget),
-              ChoiceRow<String?>(
-                idPrefix: SemanticsIds.billFormBudgetItem,
-                selected: _budget,
-                onSelected: (b) => setState(() => _budget = b),
-                options: [
-                  // An empty Budget cannot be sent, so a set one stays set.
-                  if (bill?.budgetId == null)
-                    (null, 'none', l10n.billsNoChoice),
-                  for (final b in budgets) (b.key, b.key, b.name),
                 ],
               ),
             ],
@@ -332,6 +335,21 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            // Last: an income has none, and nothing above it may move.
+            if (budgets.isNotEmpty) ...[
+              _Label(l10n.billsBudget),
+              ChoiceRow<String?>(
+                idPrefix: SemanticsIds.billFormBudgetItem,
+                selected: _budget,
+                onSelected: (b) => setState(() => _budget = b),
+                options: [
+                  // An empty Budget cannot be sent, so a set one stays set.
+                  if (bill?.budgetId == null)
+                    (null, 'none', l10n.billsNoChoice),
+                  for (final b in budgets) (b.key, b.key, b.name),
+                ],
+              ),
+            ],
           ],
         ),
       ],

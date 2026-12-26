@@ -2,12 +2,14 @@ package httpapi
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
 )
 
@@ -16,6 +18,8 @@ type WealthService interface {
 	List(ctx context.Context, userID uuid.UUID, in wealth.ListInput) ([]wealth.Group, error)
 	Update(ctx context.Context, userID, id uuid.UUID, in wealth.UpdateInput) (wealth.Asset, error)
 	Archive(ctx context.Context, userID, id uuid.UUID) error
+	Sell(ctx context.Context, userID uuid.UUID, key idempotency.Key, id uuid.UUID, in wealth.SellInput) (wealth.Sale, error)
+	Swap(ctx context.Context, userID uuid.UUID, in wealth.SwapInput) (wealth.SwapResult, error)
 	Summary(ctx context.Context, userID uuid.UUID, display string) (wealth.Summary, error)
 }
 
@@ -105,6 +109,46 @@ func (s *server) UpdateAsset(ctx context.Context, req UpdateAssetRequestObject) 
 		return nil, err
 	}
 	return UpdateAsset200JSONResponse{Body: toAssetDTO(a)}, nil
+}
+
+func (s *server) SwapAssets(ctx context.Context, req SwapAssetsRequestObject) (SwapAssetsResponseObject, error) {
+	b := req.Body
+	var missing []auth.FieldError
+	if b.FromVersion == nil {
+		missing = append(missing, auth.FieldError{Field: "fromVersion", Code: "REQUIRED"})
+	}
+	if b.ToVersion == nil {
+		missing = append(missing, auth.FieldError{Field: "toVersion", Code: "REQUIRED"})
+	}
+	if len(missing) > 0 {
+		return nil, &auth.ValidationError{Fields: missing}
+	}
+	r, err := s.deps.Wealth.Swap(ctx, userIDFrom(ctx), wealth.SwapInput{
+		FromID: b.FromId, FromVersion: *b.FromVersion, FromQuantity: b.FromQuantity,
+		ToID: b.ToId, ToVersion: *b.ToVersion, ToQuantity: b.ToQuantity,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return SwapAssets200JSONResponse{Body: AssetSwapResult{From: toAssetDTO(r.From), To: toAssetDTO(r.To)}}, nil
+}
+
+func (s *server) SellAsset(ctx context.Context, req SellAssetRequestObject) (SellAssetResponseObject, error) {
+	key, err := idempotencyKey(req.Params.IdempotencyKey, http.MethodPost, "/assets/"+req.Id.String()+"/sell", req.Body)
+	if err != nil {
+		return nil, err
+	}
+	b := req.Body
+	if b.Version == nil {
+		return nil, &auth.ValidationError{Fields: []auth.FieldError{{Field: "version", Code: "REQUIRED"}}}
+	}
+	r, err := s.deps.Wealth.Sell(ctx, userIDFrom(ctx), key, req.Id, wealth.SellInput{
+		Version: *b.Version, Quantity: b.Quantity, AccountID: b.AccountId, AmountMinor: b.AmountMinor, Note: b.Note,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return SellAsset201JSONResponse{Body: AssetSale{Asset: toAssetDTO(r.Asset), JournalId: r.JournalID, AccountBalanceMinor: r.AccountBalanceMinor}}, nil
 }
 
 func (s *server) ArchiveAsset(ctx context.Context, req ArchiveAssetRequestObject) (ArchiveAssetResponseObject, error) {

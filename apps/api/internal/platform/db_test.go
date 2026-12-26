@@ -23,8 +23,8 @@ func TestMigrate_CreatesUsersTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n != 20 {
-		t.Fatalf("users has %d columns, want 20 (spec 8.3)", n)
+	if n != 22 {
+		t.Fatalf("users has %d columns, want 22 (spec 8.3)", n)
 	}
 }
 

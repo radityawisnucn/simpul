@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:simpul_api/src/model/member_card_category.dart';
 import 'package:simpul_api/src/model/member_card_format.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -15,6 +16,7 @@ part 'member_card_create.g.dart';
 /// * [name] 
 /// * [cardNumber] - Trimmed, then 1 to 64 characters. EAN13 needs 13 digits with a valid check digit; CODE39 takes A-Z, 0-9, space and - . $ / + %; QR and CODE128 take printable ASCII (BR-40).
 /// * [codeFormat] 
+/// * [category] 
 /// * [color] - #RRGGBB; #14160F when absent.
 /// * [note] 
 @BuiltValue()
@@ -29,6 +31,10 @@ abstract class MemberCardCreate implements Built<MemberCardCreate, MemberCardCre
   @BuiltValueField(wireName: r'codeFormat')
   MemberCardFormat? get codeFormat;
   // enum codeFormatEnum {  QR,  CODE128,  EAN13,  CODE39,  };
+
+  @BuiltValueField(wireName: r'category')
+  MemberCardCategory? get category;
+  // enum categoryEnum {  SHOPPING,  FOOD,  SPORT,  FUN,  TRAVEL,  OTHER,  };
 
   /// #RRGGBB; #14160F when absent.
   @BuiltValueField(wireName: r'color')
@@ -75,6 +81,13 @@ class _$MemberCardCreateSerializer implements PrimitiveSerializer<MemberCardCrea
       yield serializers.serialize(
         object.codeFormat,
         specifiedType: const FullType(MemberCardFormat),
+      );
+    }
+    if (object.category != null) {
+      yield r'category';
+      yield serializers.serialize(
+        object.category,
+        specifiedType: const FullType(MemberCardCategory),
       );
     }
     if (object.color != null) {
@@ -135,6 +148,14 @@ class _$MemberCardCreateSerializer implements PrimitiveSerializer<MemberCardCrea
           ) as MemberCardFormat?;
           if (valueDes == null) continue;
           result.codeFormat = valueDes;
+          break;
+        case r'category':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(MemberCardCategory),
+          ) as MemberCardCategory?;
+          if (valueDes == null) continue;
+          result.category = valueDes;
           break;
         case r'color':
           final valueDes = serializers.deserialize(

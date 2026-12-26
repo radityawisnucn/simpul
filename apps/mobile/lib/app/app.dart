@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/design/phone_frame.dart';
 import '../core/design/simpul_theme.dart';
+import '../core/platform_capabilities.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../features/tour/presentation/tour_overlay.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'hide_money.dart';
 import 'locale_controller.dart';
 import 'router.dart';
 
@@ -22,6 +24,7 @@ class SimpulApp extends ConsumerWidget {
     // Server data still loads only for an onboarded user off the sample.
     ref.listen(moneyLoadProvider, (_, _) {});
     ref.watch(resumeRefreshProvider);
+    ref.listen(hideMoneyProvider, (_, _) => rebuildAll(context));
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       locale: locale ?? ref.watch(effectiveLocaleProvider),
@@ -30,8 +33,12 @@ class SimpulApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) =>
-          PhoneFrame(child: TourOverlay(child: child!)),
+      builder: (context, child) => PhoneFrame(
+        bottomInset: ref
+            .watch(platformCapabilitiesProvider)
+            .unreportedBottomInset,
+        child: TourOverlay(child: child!),
+      ),
     );
   }
 }

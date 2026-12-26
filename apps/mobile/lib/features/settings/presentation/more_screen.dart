@@ -47,7 +47,7 @@ class MoreScreen extends ConsumerWidget {
                         name.characters.take(1).toString().toUpperCase(),
                         textScaler: TextScaler.noScaling,
                         style: theme.textTheme.titleMedium!.copyWith(
-                          color: colors.onPrimaryContainer,
+                          color: colors.onSurface,
                         ),
                       ),
                     ),
@@ -75,6 +75,11 @@ class MoreScreen extends ConsumerWidget {
               label: l10n.navWallet,
               value: '$wallets',
               onTap: () => context.go('/wallet'),
+            ),
+            NavRow(
+              id: SemanticsIds.moreOverviewButton,
+              label: l10n.overviewTitle,
+              onTap: () => context.push('/overview'),
             ),
             NavRow(
               id: SemanticsIds.moreReportButton,

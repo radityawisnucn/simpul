@@ -39,6 +39,7 @@ void main() {
   ) async {
     final (money, container) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
     await type(tester, '25 000');
@@ -83,9 +84,13 @@ void main() {
       view: serverView.copyWith(budgets: [...serverView.budgets, hiburan]),
     );
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addBudgetButton);
 
-    expect(find.text('Hiburan'), findsOneWidget);
+    expect(
+      textIn('${SemanticsIds.addBudgetOption}.e2', 'Hiburan'),
+      findsOneWidget,
+    );
     expect(find.text('Rp 0'), findsWidgets);
 
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e2');
@@ -128,6 +133,7 @@ void main() {
   testWidgets('a Pocket is the account the server gets', (tester) async {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addAccountButton);
     await tapId(tester, '${SemanticsIds.addAccountOption}.w2.p1');
     await type(tester, '5 000');
@@ -141,6 +147,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.journalGate = Completer();
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     await tapNow(tester, SemanticsIds.addSaveButton);
     await tapNow(tester, SemanticsIds.addSaveButton);
@@ -155,6 +162,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.journalError = _timeout;
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
@@ -172,6 +180,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.journalError = _timeout;
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
     await type(tester, '0');
@@ -187,6 +196,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.journalError = _timeout;
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
     return money;
@@ -225,6 +235,7 @@ void main() {
   ) async {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
     await type(tester, '5 000');
@@ -259,6 +270,7 @@ void main() {
   ) async {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addAccountButton);
     await tapId(tester, '${SemanticsIds.addAccountOption}.t1');
     await type(tester, '5 000');
@@ -275,8 +287,8 @@ void main() {
     expect(money.calls.single.args['accountId'], 't1');
     expect(find.text('Tunai · Dompet Rp 5.000 disimpan'), findsOneWidget);
     await tapId(tester, SemanticsIds.navActivityTab);
-    // The row's title and detail, and the Wallet's filter chip.
-    expect(find.text('Tunai · Dompet'), findsNWidgets(3));
+    // The row's title and detail.
+    expect(find.text('Tunai · Dompet'), findsNWidgets(2));
     expect(find.text('Dana Bebas'), findsNothing);
   });
 
@@ -284,6 +296,7 @@ void main() {
     final (money, container) = await signedIn(tester);
     money.journalGate = Completer();
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     await tapNow(tester, SemanticsIds.addSaveButton);
     await container.read(sessionControllerProvider.notifier).logout();
@@ -299,6 +312,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.journalError = StateError('boom');
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
@@ -309,6 +323,7 @@ void main() {
   testWidgets('problem codes become messages', (tester) async {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     for (final (code, text) in [
       (
@@ -335,6 +350,7 @@ void main() {
   testWidgets('a rate limit says how long to wait', (tester) async {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     money.journalError = problemError(429, 'RATE_LIMITED', retryAfter: '45');
     await tapId(tester, SemanticsIds.addSaveButton);
@@ -348,6 +364,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.overspent = true;
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
     await type(tester, '350 000');
@@ -362,6 +379,8 @@ void main() {
   testWidgets('income sends the account and the amount', (tester) async {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
+    await tapId(tester, SemanticsIds.addKindButton);
     await tapId(tester, '${SemanticsIds.addKindItem}.income');
     await type(tester, '100 000');
     await enter(tester, SemanticsIds.addNoteInput, 'Gaji');
@@ -381,6 +400,8 @@ void main() {
       final (money, _) = await signedIn(tester);
       money.view = serverView.copyWith(spentMinor: 200000, incomeMinor: 800000);
       await tapId(tester, SemanticsIds.navAddButton);
+      await tapId(tester, SemanticsIds.addMenuManualItem);
+      await tapId(tester, SemanticsIds.addKindButton);
       await tapId(tester, '${SemanticsIds.addKindItem}.income');
       await type(tester, '100 000');
       await tapId(tester, SemanticsIds.addSaveButton);
@@ -397,6 +418,8 @@ void main() {
   ) async {
     await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
+    await tapId(tester, SemanticsIds.addKindButton);
     await tapId(tester, '${SemanticsIds.addKindItem}.income');
     await type(tester, '100 000');
     await tapId(tester, SemanticsIds.addSaveButton);
@@ -411,6 +434,7 @@ void main() {
   testWidgets('a saved expense offers no Alokasikan', (tester) async {
     await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
@@ -423,6 +447,7 @@ void main() {
       before: (c) => c.read(sampleDataProvider.notifier).use(),
     );
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 

@@ -205,9 +205,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get registerTitle => 'Buat akun';
 
   @override
-  String get registerSubtitle => 'Supaya datamu bisa dibuka di perangkat lain.';
-
-  @override
   String get passwordHelper => 'Minimal 10 karakter.';
 
   @override
@@ -258,31 +255,22 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get setupIncomeTitle => 'Dua hal dulu';
+  String get setupIncomeTitle => 'Kapan kamu gajian?';
 
   @override
   String get setupCurrency => 'Mata uang utama';
 
   @override
-  String get setupPayday => 'Gajian';
+  String get freqMonthly => 'Sebulan sekali';
 
   @override
-  String get freqMonthly => 'Bulanan';
+  String get freqBiweekly => 'Dua minggu sekali';
 
   @override
-  String get freqBiweekly => '2 mingguan';
+  String get freqWeekly => 'Seminggu sekali';
 
   @override
-  String get freqWeekly => 'Mingguan';
-
-  @override
-  String get freqDaily => 'Harian';
-
-  @override
-  String get setupMonthDay => 'Tanggal gajian';
-
-  @override
-  String get setupWeekday => 'Hari gajian';
+  String get freqDaily => 'Setiap hari';
 
   @override
   String get setupNextDate => 'Tanggal gajian terdekat';
@@ -305,9 +293,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get walletsSubtitle =>
       'Tambahkan semua sekarang. Mulai dari yang paling sering dipakai.';
-
-  @override
-  String get walletsAddFirst => 'Tambah wallet pertamamu';
 
   @override
   String get walletsAdd => 'Tambah wallet';
@@ -389,10 +374,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get pocketsTitle => 'Bagi wallet jadi pocket?';
 
   @override
-  String get pocketsSubtitle =>
-      'Seperti kantong di aplikasi bank. Nyalakan hanya untuk wallet yang memang kamu bagi.';
-
-  @override
   String get pocketsSingle => 'Satu pocket. Bisa dibagi nanti.';
 
   @override
@@ -462,6 +443,43 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get budgetOther => 'Budget lain';
+
+  @override
+  String get budgetIcon => 'Ikon';
+
+  @override
+  String get budgetEditIcon => 'Ubah ikon';
+
+  @override
+  String budgetIconName(String icon) {
+    String _temp0 = intl.Intl.selectLogic(icon, {
+      'restaurant': 'Makan',
+      'directions_car': 'Mobil',
+      'smart_display': 'Hiburan',
+      'wifi': 'Internet',
+      'local_cafe': 'Kopi',
+      'shopping_basket': 'Belanja dapur',
+      'shopping_bag': 'Belanja',
+      'two_wheeler': 'Motor',
+      'local_gas_station': 'Bensin',
+      'train': 'Kereta',
+      'flight': 'Perjalanan',
+      'smartphone': 'Pulsa',
+      'bolt': 'Listrik',
+      'receipt_long': 'Tagihan',
+      'home': 'Rumah',
+      'favorite': 'Kesehatan',
+      'fitness_center': 'Olahraga',
+      'sports_esports': 'Gim',
+      'school': 'Pendidikan',
+      'card_giftcard': 'Hadiah',
+      'child_care': 'Anak',
+      'pets': 'Peliharaan',
+      'content_cut': 'Perawatan',
+      'other': 'Label',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get budgetName => 'Nama budget';
@@ -539,12 +557,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Ada isian di setup ini yang tidak valid. Periksa nama dan jumlahnya, lalu coba lagi.';
 
   @override
-  String get donePercent => '100%';
-
-  @override
-  String get doneReady => 'siap';
-
-  @override
   String get doneTitle => 'Semua siap';
 
   @override
@@ -578,15 +590,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get navActivity => 'Aktivitas';
 
   @override
-  String get navWealth => 'Kekayaan';
-
-  @override
   String get totalBalance => 'Total saldo';
-
-  @override
-  String homeFreeLine(String free, String perDay) {
-    return 'Dana Bebas $free · aman $perDay per hari';
-  }
 
   @override
   String freeFundsShort(String amount) {
@@ -598,13 +602,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get switchCard => 'Ganti';
-
-  @override
-  String get pickCardTitle => 'Pilih kartu aktif';
-
-  @override
-  String get pickCardHint =>
-      'Pilih satu wallet, atau lihat total aset dari semua wallet.';
 
   @override
   String combinedWallets(int count) {
@@ -701,14 +698,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get demoEmptyHint => 'Isi sendiri lewat 5 langkah.';
 
   @override
-  String get sampleCardName => 'Contoh';
-
-  @override
   String get walletsNone => 'Belum ada wallet.';
-
-  @override
-  String get walletTabHint =>
-      'Ketuk kartu untuk melihat pocket dan budget di dalamnya.';
 
   @override
   String budgetTarget(String amount) {
@@ -756,16 +746,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get addTransfer => 'Transfer';
-
-  @override
-  String get addNote => 'Catatan';
-
-  @override
-  String get addQuick => 'Tulis cepat';
-
-  @override
-  String get addQuickHelp =>
-      'Contoh: kopi 25k gopay kemarin. Tekan Enter atau tombol untuk mengisi form.';
 
   @override
   String get addQuickFill => 'Isi form';
@@ -853,15 +833,6 @@ class AppLocalizationsId extends AppLocalizations {
   String addPickBudget(String account) {
     return 'Budget di $account';
   }
-
-  @override
-  String get addCategory => 'Kategori';
-
-  @override
-  String get addNoCategory => 'Tanpa kategori';
-
-  @override
-  String get addPickCategory => 'Pilih kategori';
 
   @override
   String get categoryFoodDrinks => 'Makan & minum';
@@ -1113,7 +1084,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Transaksi ini sudah dibatalkan atau tidak bisa dibatalkan.';
 
   @override
-  String get walletFormInstitution => 'Bank atau jenis Wallet';
+  String get walletFormInstitution => 'Bank atau dompet';
 
   @override
   String get walletRename => 'Ubah nama';
@@ -1268,9 +1239,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get transferReview => 'Tinjau';
 
   @override
-  String get transferConfirm => 'Konfirmasi';
-
-  @override
   String get transferNotSpent => 'Tidak dihitung sebagai pengeluaran';
 
   @override
@@ -1400,22 +1368,108 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get billsTitle => 'Tagihan';
+  String get amountsHide => 'Sembunyikan nominal';
+
+  @override
+  String get amountsShow => 'Tampilkan nominal';
+
+  @override
+  String get billsUpdateAmount => 'Perbarui nominal tagihan';
+
+  @override
+  String billsUpdateFrom(Object from, Object to) {
+    return 'Dari $from jadi $to, mulai jatuh tempo berikutnya.';
+  }
+
+  @override
+  String get billsUpdateFailed =>
+      'Pembayaran tersimpan, tapi nominal tagihan belum berubah.';
+
+  @override
+  String overviewSafe(Object amount) {
+    return 'Aman $amount per hari';
+  }
+
+  @override
+  String get activityPeriod => 'Periode';
+
+  @override
+  String get activityPeriodAll => 'Semua riwayat';
+
+  @override
+  String get periodTwoWeeks => '14 hari terakhir';
+
+  @override
+  String get periodThirtyDays => '30 hari terakhir';
+
+  @override
+  String get periodQuarter => '3 bulan terakhir';
+
+  @override
+  String get periodCustom => 'Pilih tanggal';
+
+  @override
+  String activityPerDay(Object amount) {
+    return '$amount per hari';
+  }
 
   @override
   String get billsUnpaid => 'Belum dibayar bulan ini';
+
+  @override
+  String get billsUnpaidYear => 'Belum dibayar tahun ini';
+
+  @override
+  String get billsLastPaid => 'Terakhir dibayar';
+
+  @override
+  String get billsPrevYear => 'Tahun sebelumnya';
+
+  @override
+  String get billsNextYear => 'Tahun berikutnya';
+
+  @override
+  String get billsAsCards => 'Lihat sebagai kartu';
+
+  @override
+  String get billsAsList => 'Lihat sebagai daftar';
+
+  @override
+  String get billsToPay => 'Belum dibayar';
+
+  @override
+  String get billsComing => 'Akan jatuh tempo';
+
+  @override
+  String billsEveryWeek(Object day) {
+    return 'Tiap $day';
+  }
+
+  @override
+  String billsEveryTwoWeeks(Object day) {
+    return 'Tiap dua minggu, $day';
+  }
+
+  @override
+  String billsEveryMonth(Object day) {
+    return 'Tiap tanggal $day';
+  }
+
+  @override
+  String billsEveryQuarter(Object day) {
+    return 'Tiap 3 bulan, tanggal $day';
+  }
+
+  @override
+  String billsEveryYear(Object date) {
+    return 'Tiap $date';
+  }
 
   @override
   String get billsPaid => 'Sudah dibayar';
 
   @override
   String get billsTotal => 'Total';
-
-  @override
-  String get billsOverdue => 'Terlambat';
-
-  @override
-  String get billsSoon => 'Segera';
 
   @override
   String get billsLater => 'Nanti';
@@ -1547,18 +1601,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get wealthSectionWallets => 'Wallet';
-
-  @override
-  String get wealthManage => 'Kelola';
-
-  @override
-  String get wealthSectionInvestments => 'Investasi';
-
-  @override
-  String get wealthAll => 'Semua';
-
-  @override
   String get wealthInvestmentsEmpty => 'Belum ada investasi.';
 
   @override
@@ -1587,6 +1629,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get wealthClassDeposit => 'Deposito';
+
+  @override
+  String get wealthUnitShare => 'lembar';
+
+  @override
+  String get wealthFieldShares => 'Jumlah lembar';
 
   @override
   String get wealthUnitLot => 'lot';
@@ -2100,9 +2148,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsNeedAccount => 'Tambah Wallet dulu, lalu buat tagihan.';
 
   @override
-  String get billsMore => 'Lainnya untuk tagihan ini';
-
-  @override
   String get billsPause => 'Jeda';
 
   @override
@@ -2117,11 +2162,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get billsDeleteBody =>
       'Yang sudah tercatat tetap ada di Aktivitas. Tagihan ini tidak akan muncul lagi.';
-
-  @override
-  String homeBillsDue(int days) {
-    return 'Tagihan $days hari ke depan';
-  }
 
   @override
   String get allocateTitle => 'Bagikan pemasukan';
@@ -2232,11 +2272,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String transferFxReceiveAmount(String amount) {
-    return 'Kamu terima $amount';
-  }
-
-  @override
   String get fxTotalPartial =>
       'Total ini hanya menghitung Wallet dalam mata uang utama. Kurs belum tersimpan untuk mengonversi yang lain.';
 
@@ -2278,7 +2313,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get targetWallet => 'Simpan di';
 
   @override
-  String get targetFirst => 'Sisihkan sekarang';
+  String get targetFirst => 'Jumlah';
 
   @override
   String get targetSave => 'Simpan target';
@@ -2346,4 +2381,944 @@ class AppLocalizationsId extends AppLocalizations {
   String budgetCreated(String name) {
     return 'Budget $name dibuat';
   }
+
+  @override
+  String get walletAssetsTotal => 'Total aset';
+
+  @override
+  String get walletDesign => 'Ubah skin kartu';
+
+  @override
+  String get cardEditTitle => 'Skin kartu';
+
+  @override
+  String get cardEditDebit => 'Debit';
+
+  @override
+  String get cardEditCredit => 'Kredit';
+
+  @override
+  String get cardEditPlain => 'Polos';
+
+  @override
+  String cardEditColor(Object hex) {
+    return 'Warna $hex';
+  }
+
+  @override
+  String get walletSeeAssets => 'Rincian aset';
+
+  @override
+  String get navBills => 'Tagihan';
+
+  @override
+  String get addMenuQuick => 'Catat cepat';
+
+  @override
+  String get addMenuManual => 'Catat manual';
+
+  @override
+  String get addMenuAsset => 'Tambah aset';
+
+  @override
+  String get addMenuVoice => 'Suara';
+
+  @override
+  String get addMenuClose => 'Tutup menu';
+
+  @override
+  String get quickHint => 'Tulis seperti mengirim pesan.';
+
+  @override
+  String get quickExample1 => 'kopi 25rb';
+
+  @override
+  String get quickExample2 => 'grab 32.500 kemarin';
+
+  @override
+  String get quickExample3 => 'makan 45rb bca';
+
+  @override
+  String get voiceHint => 'Sebutkan apa yang kamu bayar dan berapa.';
+
+  @override
+  String get voicePrivacy =>
+      'Suara diproses layanan ponsel atau browser, bukan Simpul.';
+
+  @override
+  String get voiceStart => 'Mulai bicara';
+
+  @override
+  String get voiceListening => 'Mendengarkan';
+
+  @override
+  String get voiceFailed => 'Suara tidak terbaca. Coba lagi atau ketik saja.';
+
+  @override
+  String get addKind => 'Jenis catatan';
+
+  @override
+  String get addNoteHint => 'Catatan (opsional)';
+
+  @override
+  String get addCategoryAll => 'Semua';
+
+  @override
+  String get pickClose => 'Tutup pilihan';
+
+  @override
+  String get billsPrevMonth => 'Bulan sebelumnya';
+
+  @override
+  String get billsNextMonth => 'Bulan berikutnya';
+
+  @override
+  String billsDayCount(String date, int count) {
+    return '$date, $count tagihan';
+  }
+
+  @override
+  String get spacesTitle => 'Pindah Space';
+
+  @override
+  String get spaceMain => 'Utama';
+
+  @override
+  String get spaceNew => 'Space baru';
+
+  @override
+  String get spaceName => 'Nama Space';
+
+  @override
+  String get spaceNameHint => 'Usaha, Keluarga, Liburan';
+
+  @override
+  String get spaceCreate => 'Buat Space';
+
+  @override
+  String get spaceMore => 'Lainnya';
+
+  @override
+  String get spaceLoadFailed =>
+      'Daftar Space gagal dimuat. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get spaceSwitchFailed =>
+      'Belum bisa pindah Space. Periksa koneksi, lalu coba lagi.';
+
+  @override
+  String get spaceLimit => 'Batas 5 Space sudah tercapai.';
+
+  @override
+  String get spaceNameRequired => 'Isi nama Space.';
+
+  @override
+  String get spaceSetup => 'Belum disiapkan';
+
+  @override
+  String get activityFilter => 'Filter';
+
+  @override
+  String get activityKindAll => 'Semua jenis';
+
+  @override
+  String get activityKindExpense => 'Pengeluaran';
+
+  @override
+  String get activityKindIncome => 'Pemasukan';
+
+  @override
+  String get activityKindTransfer => 'Transfer';
+
+  @override
+  String get activityWalletAll => 'Semua Wallet';
+
+  @override
+  String get activityNoMatch => 'Tidak ada yang cocok dengan filter ini.';
+
+  @override
+  String get activityWalletPick => 'Pilih wallet';
+
+  @override
+  String get activitySearchOpen => 'Cari transaksi';
+
+  @override
+  String get activitySearchHint => 'Catatan, Wallet, Budget, kategori';
+
+  @override
+  String activityEarnedIn(String month) {
+    return 'Pemasukan $month';
+  }
+
+  @override
+  String activityMovedIn(String month) {
+    return 'Transfer $month, ke mana';
+  }
+
+  @override
+  String get activityNoIncome => 'Belum ada pemasukan di periode ini.';
+
+  @override
+  String get activityNoTransfers => 'Belum ada transfer di periode ini.';
+
+  @override
+  String get activityChart => 'Grafik bulan ini';
+
+  @override
+  String activitySpentIn(Object month) {
+    return 'Pengeluaran $month';
+  }
+
+  @override
+  String get activityIncomeTotal => 'Pemasukan';
+
+  @override
+  String get activitySpentToday => 'Hari ini';
+
+  @override
+  String get activityOther => 'Lainnya';
+
+  @override
+  String get activityNoCategory => 'Tanpa kategori';
+
+  @override
+  String get activityNoSpending => 'Belum ada pengeluaran di periode ini.';
+
+  @override
+  String get activityChartFailed => 'Grafik gagal dimuat.';
+
+  @override
+  String activitySlice(Object amount, Object name, Object percent) {
+    return '$name, $amount, $percent';
+  }
+
+  @override
+  String categorySheetNote(String month, String place) {
+    return '$month, $place';
+  }
+
+  @override
+  String categoryHidden(int count) {
+    return '$count transaksi di Wallet yang diarsipkan tidak ditampilkan di sini.';
+  }
+
+  @override
+  String get categoryNoRows => 'Belum ada transaksi di sini.';
+
+  @override
+  String get targetsTitle => 'Target';
+
+  @override
+  String targetToGo(Object amount) {
+    return '$amount lagi';
+  }
+
+  @override
+  String targetOf(Object amount) {
+    return 'dari $amount';
+  }
+
+  @override
+  String targetDueOn(Object date) {
+    return 'sampai $date';
+  }
+
+  @override
+  String get targetReached => 'Tercapai';
+
+  @override
+  String get targetSlide => 'Geser untuk menabung';
+
+  @override
+  String targetSaveAmount(Object amount) {
+    return 'Simpan $amount';
+  }
+
+  @override
+  String targetSlideLabel(Object name) {
+    return 'Tabung ke $name';
+  }
+
+  @override
+  String targetFrom(Object account) {
+    return 'dari Dana Bebas $account';
+  }
+
+  @override
+  String targetAdded(Object amount, Object name) {
+    return '$amount masuk ke $name';
+  }
+
+  @override
+  String get targetNoFunds => 'Dana Bebas kosong. Catat pemasukan dulu.';
+
+  @override
+  String get targetOpen => 'Detail';
+
+  @override
+  String get budgetsLimits => 'Budget bulanan';
+
+  @override
+  String get navGoals => 'Target';
+
+  @override
+  String get targetsEmpty =>
+      'Belum ada target. Beri nama, tentukan jumlahnya, lalu sisihkan sedikit demi sedikit.';
+
+  @override
+  String get streakTitle => 'Hari beruntun';
+
+  @override
+  String streakUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hari beruntun',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakDays(int count) {
+    return '$count hari beruntun';
+  }
+
+  @override
+  String get streakDone => 'Hari ini sudah tercatat. Sampai besok.';
+
+  @override
+  String get streakKeep =>
+      'Catat satu transaksi hari ini supaya tidak terputus.';
+
+  @override
+  String get streakStart => 'Catat satu transaksi untuk memulai.';
+
+  @override
+  String get streakRecord => 'Catat hari ini';
+
+  @override
+  String get streakFailed => 'Hari beruntun belum bisa dimuat.';
+
+  @override
+  String get streakTotal => 'hari tercatat';
+
+  @override
+  String get streakLongest => 'terpanjang';
+
+  @override
+  String streakDayDone(Object day) {
+    return '$day, tercatat';
+  }
+
+  @override
+  String streakDayNone(Object day) {
+    return '$day, tidak ada catatan';
+  }
+
+  @override
+  String get overviewTitle => 'Ringkasan';
+
+  @override
+  String get overviewLeft => 'Sisa di Budget';
+
+  @override
+  String overviewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hari lagi',
+      zero: 'hari terakhir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewSpent(Object amount) {
+    return '$amount terpakai periode ini';
+  }
+
+  @override
+  String get overviewTrend => 'Pengeluaran';
+
+  @override
+  String overviewChange(String change, String month) {
+    return '$change dari $month';
+  }
+
+  @override
+  String get overviewCategory => 'Kategori terbesar';
+
+  @override
+  String get overviewFlow => 'Arus uang';
+
+  @override
+  String overviewSaved(Object percent) {
+    return '$percent pemasukan tersisa';
+  }
+
+  @override
+  String get overviewNet => 'selisih bulan ini';
+
+  @override
+  String get overviewBillsLeft => 'belum dibayar bulan ini';
+
+  @override
+  String get overviewAssets => 'Aset';
+
+  @override
+  String get overviewDebts => 'Utang';
+
+  @override
+  String get overviewFailed => 'Sebagian angka belum bisa dimuat.';
+
+  @override
+  String get overviewStreakDone => 'hari ini sudah tercatat';
+
+  @override
+  String get overviewStreakOpen => 'hari ini belum dicatat';
+
+  @override
+  String streakCount(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String get homeOverview => 'Buka ringkasan';
+
+  @override
+  String get setupIncomeHint => 'Budget dihitung dari gajian ke gajian.';
+
+  @override
+  String get walletsFind => 'Cari yang lain';
+
+  @override
+  String get overviewSpendingNone => 'Belum ada pengeluaran bulan ini.';
+
+  @override
+  String get walletFormPick => 'Pilih';
+
+  @override
+  String get currencyIdr => 'Rupiah (Rp)';
+
+  @override
+  String get currencyUsd => 'Dolar AS (US\$)';
+
+  @override
+  String get goalsView => 'Tampilan target';
+
+  @override
+  String get goalsViewStack => 'Tumpuk';
+
+  @override
+  String get goalsViewWheel => 'Roda';
+
+  @override
+  String get goalsViewTicket => 'Tiket';
+
+  @override
+  String get goalsPrevious => 'Target sebelumnya';
+
+  @override
+  String get goalsNext => 'Target berikutnya';
+
+  @override
+  String goalsPosition(int at, int count) {
+    return '$at dari $count';
+  }
+
+  @override
+  String goalParts(int count) {
+    return '$count rincian';
+  }
+
+  @override
+  String get goalPartsTitle => 'Rincian';
+
+  @override
+  String get goalPartsEmpty =>
+      'Bagi target ini jadi beberapa keperluan, misalnya tiket, penginapan, dan jajan.';
+
+  @override
+  String get goalPartsOpen => 'Belum dibagi';
+
+  @override
+  String get goalPartsAdd => 'Bagi target ini';
+
+  @override
+  String get goalPartsEdit => 'Ubah rincian';
+
+  @override
+  String get goalPartsSave => 'Simpan rincian';
+
+  @override
+  String goalPartsLeft(String left, String total) {
+    return '$left dari $total belum dibagi. Tabungan mengisi dari yang paling atas.';
+  }
+
+  @override
+  String goalPartsRaise(String total) {
+    return 'Jumlah target naik jadi $total.';
+  }
+
+  @override
+  String get goalPartsIncomplete => 'Setiap rincian butuh nama dan jumlah.';
+
+  @override
+  String get goalPartsOver => 'Rincian lebih besar dari jumlah target.';
+
+  @override
+  String goalPartSaved(String saved, String amount) {
+    return '$saved dari $amount';
+  }
+
+  @override
+  String get goalPartName => 'Untuk apa';
+
+  @override
+  String get goalPartAdd => 'Tambah rincian';
+
+  @override
+  String get goalPartRemove => 'Hapus rincian';
+
+  @override
+  String get goalPartPaid => 'Sudah dibayar';
+
+  @override
+  String goalPartPaidAmount(String amount) {
+    return '$amount sudah dibayar';
+  }
+
+  @override
+  String goalPartReady(String amount) {
+    return '$amount terkumpul';
+  }
+
+  @override
+  String goalPartMark(String name) {
+    return 'Tandai $name sudah dibayar';
+  }
+
+  @override
+  String goalPartUnmark(String name) {
+    return '$name belum dibayar';
+  }
+
+  @override
+  String goalPartPaidSaved(String name) {
+    return '$name dibayar. Kalau uangnya dari target ini, catat juga pengeluarannya.';
+  }
+
+  @override
+  String get goalPartRecord => 'Catat';
+
+  @override
+  String get goalShare => 'Bagikan';
+
+  @override
+  String get goalShareTitle => 'Bagikan target';
+
+  @override
+  String get goalShareAmounts => 'Tampilkan nominal';
+
+  @override
+  String get goalShareSend => 'Bagikan gambar';
+
+  @override
+  String get targetNewHint => 'Ketik, ucapkan, atau isi sendiri.';
+
+  @override
+  String get targetQuickHint =>
+      'Liburan Bali: tiket 2 juta, hotel 3 juta, Juni';
+
+  @override
+  String get goalsPick => 'Pilih target atau buat yang baru.';
+
+  @override
+  String get goalEdit => 'Ubah';
+
+  @override
+  String get targetSetAside => 'Sisihkan sekarang (opsional)';
+
+  @override
+  String get targetDateSave => 'Pakai tanggal ini';
+
+  @override
+  String get walletGroupAdd => 'Tambah';
+
+  @override
+  String get walletGroupOpen => 'Rincian';
+
+  @override
+  String walletGroupMore(int count) {
+    return '+$count lagi';
+  }
+
+  @override
+  String get transferSwap => 'Tukar';
+
+  @override
+  String get transferSwipe => 'Geser untuk transfer';
+
+  @override
+  String get transferBalance => 'Saldo';
+
+  @override
+  String get transferTotal => 'Total dipindahkan';
+
+  @override
+  String get registerKept => 'Datamu tersimpan sampai kamu menghapusnya.';
+
+  @override
+  String get registerDevices =>
+      'Bisa dibuka di perangkat lain dengan akun yang sama.';
+
+  @override
+  String get registerNoBank => 'Tidak terhubung ke rekening bank mana pun.';
+
+  @override
+  String get welcomeLanguage => 'Bahasa';
+
+  @override
+  String get keepTitle => 'Simpan isianmu di mana?';
+
+  @override
+  String get keepAccount => 'Buat akun';
+
+  @override
+  String get keepAccountHint =>
+      'Tersimpan sampai kamu menghapusnya, dan bisa dibuka di perangkat lain.';
+
+  @override
+  String get keepLoginHint =>
+      'Kalau akunmu sudah berisi data, data itu yang dibuka dan isian ini tidak disimpan.';
+
+  @override
+  String get keepAnonymous => 'Lanjut tanpa akun';
+
+  @override
+  String get keepAnonymousHint =>
+      'Disimpan di server Simpul, dihapus otomatis setelah 24 jam, dan tidak bisa dijadikan akun.';
+
+  @override
+  String get cardSkinChange => 'Ganti skin kartu';
+
+  @override
+  String keepDemoLimit(int accounts, int budgets) {
+    return 'Tanpa akun, paling banyak $accounts wallet dan pocket serta $budgets budget. Buat akun atau kurangi dulu.';
+  }
+
+  @override
+  String get voiceStop => 'Selesai bicara';
+
+  @override
+  String get walletAddWhat => 'Tambah apa?';
+
+  @override
+  String get walletAddAsset => 'Investasi atau utang';
+
+  @override
+  String get cardsCategory => 'Kategori';
+
+  @override
+  String get cardsCategoryShopping => 'Belanja';
+
+  @override
+  String get cardsCategoryFood => 'Makan & minum';
+
+  @override
+  String get cardsCategorySport => 'Olahraga & kesehatan';
+
+  @override
+  String get cardsCategoryFun => 'Hiburan';
+
+  @override
+  String get cardsCategoryTravel => 'Perjalanan';
+
+  @override
+  String get cardsCategoryOther => 'Lainnya';
+
+  @override
+  String get memberGrouping => 'Susunan kartu';
+
+  @override
+  String get memberOneStack => 'Satu tumpukan';
+
+  @override
+  String get memberByCategory => 'Per kategori';
+
+  @override
+  String get memberMenuDetail => 'Kartu toko, gym, dan lainnya';
+
+  @override
+  String get walletGroupMoney => 'Kas';
+
+  @override
+  String walletGroupCards(int count) {
+    return '$count kartu';
+  }
+
+  @override
+  String get walletSort => 'Urutkan kartu';
+
+  @override
+  String get walletSortOwn => 'Urutanku';
+
+  @override
+  String get walletSortValue => 'Nilai terbesar';
+
+  @override
+  String get walletSortName => 'Nama A–Z';
+
+  @override
+  String get walletFilterNone => 'Tidak ada kartu jenis ini.';
+
+  @override
+  String get kindsAll => 'Semua';
+
+  @override
+  String get kindsCash => 'Kas';
+
+  @override
+  String get kindsCashDetail => 'Bank, e-wallet, tunai';
+
+  @override
+  String get kindsCashOnly => 'Kas saja';
+
+  @override
+  String get kindsInvestments => 'Investasi';
+
+  @override
+  String get kindsInvestmentsDetail =>
+      'Saham, kripto, reksa dana, emas, deposito';
+
+  @override
+  String get kindsInvestmentsOnly => 'Investasi saja';
+
+  @override
+  String get kindsCustom => 'Pilih sendiri';
+
+  @override
+  String get kindsCustomDetail => 'Centang yang ingin dihitung';
+
+  @override
+  String get homeTileBudgets => 'Budget';
+
+  @override
+  String get homeTileCards => 'Member';
+
+  @override
+  String get homeTilesPick => 'Kartu di Home';
+
+  @override
+  String homeTilesMove(String name) {
+    return 'Pindahkan $name';
+  }
+
+  @override
+  String homeTilesMost(int count) {
+    return 'Pilih paling banyak $count. Tarik untuk mengatur urutannya.';
+  }
+
+  @override
+  String homeBudgetsUsedOn(String percent, String place) {
+    return '$percent terpakai · $place';
+  }
+
+  @override
+  String homeBillsNone(int days) {
+    return 'Tidak ada $days hari ke depan';
+  }
+
+  @override
+  String get homeGoalsNone => 'Belum ada target';
+
+  @override
+  String get homeNoTransactionsThen => 'Tidak ada transaksi di periode ini.';
+
+  @override
+  String get homeTransactionsFailed => 'Transaksi periode ini gagal dimuat.';
+
+  @override
+  String get kindsHint => 'Pilih yang dihitung';
+
+  @override
+  String kindsWithout(String kinds) {
+    return 'Tanpa $kinds';
+  }
+
+  @override
+  String get walletOfAssets => 'dari total aset';
+
+  @override
+  String walletAssetsCount(int count) {
+    return '$count aset';
+  }
+
+  @override
+  String get walletDetails => 'Detail';
+
+  @override
+  String get assetSwap => 'Tukar';
+
+  @override
+  String get assetSwapSwipe => 'Geser untuk tukar';
+
+  @override
+  String get assetSwapTitle => 'Tukar aset';
+
+  @override
+  String get assetSwapFrom => 'Dari aset';
+
+  @override
+  String get assetSwapTo => 'Ke aset';
+
+  @override
+  String get assetSwapHeld => 'Dimiliki';
+
+  @override
+  String assetSwapShort(String name, String quantity) {
+    return '$name hanya ada $quantity.';
+  }
+
+  @override
+  String get assetSwapNeedTwo =>
+      'Belum ada aset yang bisa ditukar atau dijual. Yang bisa: saham, kripto, reksa dana, dan emas.';
+
+  @override
+  String get assetSwapNote =>
+      'Yang masuk dihitung dibeli di harga sekarang. Tidak memindahkan uang di Wallet.';
+
+  @override
+  String assetSwapGone(String name) {
+    return '$name habis dan diarsipkan.';
+  }
+
+  @override
+  String get assetSwapValue => 'Nilai';
+
+  @override
+  String assetSwapSaved(String from, String to) {
+    return '$from ditukar ke $to.';
+  }
+
+  @override
+  String get assetSwapUseMarket => 'Pakai harga sekarang';
+
+  @override
+  String get assetSwapNoRate =>
+      'Isi jumlah yang diterima: kurs belum tersedia.';
+
+  @override
+  String get assetQuantity => 'Jumlah';
+
+  @override
+  String get assetPrice => 'Harga sekarang';
+
+  @override
+  String get assetAverage => 'Harga beli rata-rata';
+
+  @override
+  String get assetCost => 'Modal';
+
+  @override
+  String get assetGain => 'Untung/rugi';
+
+  @override
+  String get assetInterest => 'Bunga per tahun';
+
+  @override
+  String get assetMaturity => 'Jatuh tempo';
+
+  @override
+  String assetShare(String group) {
+    return 'Porsi di $group';
+  }
+
+  @override
+  String get assetEdit => 'Ubah aset';
+
+  @override
+  String get assetNote => 'Catatan';
+
+  @override
+  String get walletMenu => 'Kelola';
+
+  @override
+  String get walletInBudgets => 'Di Budget';
+
+  @override
+  String get walletRecent => 'Transaksi terakhir';
+
+  @override
+  String get homePeriodPick => 'Atur periode';
+
+  @override
+  String get periodCurrent => 'Periode ini';
+
+  @override
+  String get periodWeek => '7 hari terakhir';
+
+  @override
+  String get periodMonth => 'Bulan ini';
+
+  @override
+  String get periodLastMonth => 'Bulan lalu';
+
+  @override
+  String get periodApply => 'Terapkan';
+
+  @override
+  String get periodPickEnd => 'Pilih tanggal akhir';
+
+  @override
+  String get periodFailed => 'Angka periode ini gagal dimuat.';
+
+  @override
+  String get homeBudgetsNoneHere => 'Belum ada Budget di kartu ini.';
+
+  @override
+  String homeBillsCount(int count) {
+    return '$count tagihan';
+  }
+
+  @override
+  String get homeBillsTitle => 'Tagihan';
+
+  @override
+  String get allCards => 'Semua kartu';
+
+  @override
+  String get budgetFill => 'Isi sekarang';
+
+  @override
+  String get assetSell => 'Jual';
+
+  @override
+  String get assetSellTitle => 'Jual aset';
+
+  @override
+  String get assetSellTo => 'Masuk ke';
+
+  @override
+  String get assetSellSwipe => 'Geser untuk jual';
+
+  @override
+  String get assetSellNote =>
+      'Isi sesuai uang yang benar-benar kamu terima. Masuk ke Dana Bebas, tidak dihitung pemasukan, dan tidak bisa dibatalkan.';
+
+  @override
+  String assetSellSaved(String amount, String name, String wallet) {
+    return '$amount dari $name masuk ke $wallet.';
+  }
+
+  @override
+  String activitySale(String what) {
+    return 'Jual $what';
+  }
+
+  @override
+  String get activitySaleBare => 'Jual aset';
+
+  @override
+  String get journalTypeSale => 'Penjualan aset';
 }

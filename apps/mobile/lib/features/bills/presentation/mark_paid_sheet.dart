@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/design/simpul_field.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/amount_field.dart';
 import '../domain/bill.dart';
 
-/// S58: confirm the amount and the date. Resolves to both, or null when the
-/// sheet is dismissed.
-Future<({int amountMinor, DateTime on})?> showMarkPaidSheet(
+/// What was paid and when; [update] makes it the bill's amount from now on.
+typedef Paid = ({int amountMinor, DateTime on, bool update});
+
+/// S58: confirm the amount and the date; null when the sheet is dismissed.
+Future<Paid?> showMarkPaidSheet(
   BuildContext context,
   Bill bill,
   String currency,
   DateTime today,
-) => showModalBottomSheet<({int amountMinor, DateTime on})>(
+) => showModalBottomSheet<Paid>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
@@ -42,10 +44,15 @@ class _MarkPaidSheet extends StatefulWidget {
 
 class _MarkPaidSheetState extends State<_MarkPaidSheet> {
   late final _amount = TextEditingController(
-    text: plainMoney(widget.bill.amountMinor, widget.currency),
+    text: amountText(
+      widget.bill.amountMinor,
+      widget.currency,
+      AppLocalizations.of(context).localeName,
+    ),
   );
   late var _date = widget.today;
   var _invalid = false;
+  var _update = false;
 
   @override
   void dispose() {
@@ -69,7 +76,12 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
       setState(() => _invalid = true);
       return;
     }
-    Navigator.of(context).pop((amountMinor: minor, on: _date));
+    Navigator.of(context).pop((
+      amountMinor: minor,
+      on: _date,
+      // Switched on, then typed back to the bill's own: nothing to change.
+      update: _update && minor != widget.bill.amountMinor,
+    ));
   }
 
   @override
@@ -104,21 +116,45 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              formatMoney(shown, widget.currency, l10n.localeName),
+              exactMoney(shown, widget.currency, l10n.localeName),
               style: theme.textTheme.headlineLarge,
             ),
           ),
           Text(widget.bill.name, textAlign: TextAlign.center, style: muted),
           Semantics(
             identifier: SemanticsIds.billsPayAmountInput,
-            child: SimpulField(
+            child: MoneyField(
               label: l10n.billsAmount,
               controller: _amount,
-              keyboardType: TextInputType.number,
+              currency: widget.currency,
               error: _invalid ? l10n.billsAmountInvalid : null,
               onChanged: (_) => setState(() => _invalid = false),
             ),
           ),
+          if (shown > 0 && shown != widget.bill.amountMinor)
+            Semantics(
+              identifier: SemanticsIds.billsPayUpdateSwitch,
+              child: SwitchListTile(
+                tileColor: theme.colorScheme.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                title: Text(l10n.billsUpdateAmount),
+                subtitle: Text(
+                  l10n.billsUpdateFrom(
+                    exactMoney(
+                      widget.bill.amountMinor,
+                      widget.currency,
+                      l10n.localeName,
+                    ),
+                    exactMoney(shown, widget.currency, l10n.localeName),
+                  ),
+                  style: muted,
+                ),
+                value: _update,
+                onChanged: (on) => setState(() => _update = on),
+              ),
+            ),
           Semantics(
             identifier: SemanticsIds.billsPayDateButton,
             button: true,

@@ -45,6 +45,10 @@ lib/src/model/asset_class.dart
 lib/src/model/asset_create.dart
 lib/src/model/asset_group.dart
 lib/src/model/asset_list.dart
+lib/src/model/asset_sale.dart
+lib/src/model/asset_sell.dart
+lib/src/model/asset_swap.dart
+lib/src/model/asset_swap_result.dart
 lib/src/model/asset_update.dart
 lib/src/model/budget_envelope.dart
 lib/src/model/budget_period.dart
@@ -70,6 +74,7 @@ lib/src/model/field_error.dart
 lib/src/model/fx_latest.dart
 lib/src/model/fx_ref.dart
 lib/src/model/fx_transfer_create.dart
+lib/src/model/goal_part.dart
 lib/src/model/google_request.dart
 lib/src/model/health_status.dart
 lib/src/model/income_create.dart
@@ -88,6 +93,7 @@ lib/src/model/login_request.dart
 lib/src/model/me.dart
 lib/src/model/me_update.dart
 lib/src/model/member_card.dart
+lib/src/model/member_card_category.dart
 lib/src/model/member_card_create.dart
 lib/src/model/member_card_format.dart
 lib/src/model/member_card_list.dart
@@ -119,12 +125,19 @@ lib/src/model/refresh_request.dart
 lib/src/model/register_request.dart
 lib/src/model/report_cashflow.dart
 lib/src/model/report_cashflow_point.dart
+lib/src/model/report_categories.dart
+lib/src/model/report_category.dart
 lib/src/model/report_excluded.dart
 lib/src/model/report_period.dart
 lib/src/model/report_ratio.dart
 lib/src/model/report_ratio_kind.dart
+lib/src/model/report_streak.dart
 lib/src/model/report_summary.dart
 lib/src/model/session.dart
+lib/src/model/space.dart
+lib/src/model/space_create.dart
+lib/src/model/space_list.dart
+lib/src/model/space_switch_request.dart
 lib/src/model/transfer_result.dart
 lib/src/model/transfer_result_balances.dart
 lib/src/model/wealth_allocation.dart

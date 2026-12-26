@@ -98,6 +98,7 @@ OnboardingComplete buildCompleteRequest(
               ..institutionCode = w.institutionCode
               ..institutionName = w.institutionName
               ..name = w.name
+              ..cardDesign = w.design
               ..currency = Currency.valueOf(w.currency)
               ..isBudgeted = draft.isBudgeted(w)
               // The Pockets take over the money of a Wallet that has them.
@@ -151,6 +152,7 @@ OnboardingEnvelope _envelope(List<SetupBudget> group, BudgetPeriod period) {
     (e) => e
       ..clientRef = first.id
       ..name = first.name
+      ..icon = group.map((b) => b.icon).nonNulls.firstOrNull
       ..kind = switch (first.kind) {
         BudgetKind.saving => EnvelopeKind.SAVINGS,
         BudgetKind.bill => EnvelopeKind.NEEDS,

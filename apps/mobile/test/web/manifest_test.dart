@@ -9,7 +9,7 @@ Map<String, Object?> _manifest() =>
 
 void main() {
   // TKT-22: what a phone shows when the PWA is added to the home screen.
-  test('the manifest names the app and uses the Amethyst colours', () {
+  test('the manifest names the app and starts on the page colour', () {
     final m = _manifest();
 
     expect(m['name'], 'Simpul');
@@ -20,7 +20,7 @@ void main() {
     expect(m['scope'], '.');
     expect(m['categories'], contains('finance'));
     // The boot cover of index.html, and the light page colour.
-    expect(m['background_color'], '#4A20D8');
+    expect(m['background_color'], '#F6F6F8');
     expect(m['theme_color'], '#F6F6F8');
     expect('${m['description']}', isNot(contains('Flutter')));
   });

@@ -28,6 +28,7 @@ type Account struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	CardDesign      *string
 }
 
 type AccountEnvelopeBalance struct {
@@ -95,6 +96,7 @@ type Envelope struct {
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	DefaultCategoryID *uuid.UUID
+	TargetParts       []byte
 }
 
 type FxRate struct {
@@ -145,6 +147,7 @@ type MemberCard struct {
 	DeletedAt       *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	Category        string
 }
 
 type PasswordResetOtp struct {
@@ -222,4 +225,6 @@ type User struct {
 	DemoExpiresAt   *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	OwnerUserID     *uuid.UUID
+	SpaceName       *string
 }

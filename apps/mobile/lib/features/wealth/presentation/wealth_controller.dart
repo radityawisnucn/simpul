@@ -42,10 +42,18 @@ const _gone = {'VERSION_CONFLICT', 'ARCHIVED', 'NOT_FOUND'};
 /// The user's active assets. Mutations throw the repository's `DioException`
 /// for the form to read; on a conflict the list reloads first.
 class AssetsController extends AsyncNotifier<List<Asset>> {
+  AssetsController(this.userId);
+
+  /// Whose data this is: a rebuild keeps the previous value, which must never
+  /// be another user's or Space's.
+  final String? userId;
+
   @override
   Future<List<Asset>> build() async {
-    // Another user starts over.
-    ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+    // Left behind by a switch or a sign-out: asking now would answer with
+    // someone else's list.
+    final now = ref.watch(sessionUserProvider);
+    if (userId == null || now != userId) return const [];
     if (!ref.watch(wealthEnabledProvider)) return const [];
     return ref.watch(wealthRepositoryProvider).list();
   }
@@ -87,6 +95,48 @@ class AssetsController extends AsyncNotifier<List<Asset>> {
     return saved;
   });
 
+  Future<AssetSwapped> swap(
+    Asset from,
+    Asset to, {
+    required String out,
+    required String arrives,
+  }) => _guard(() async {
+    final done = await _repo.swap(from, to, out: out, arrives: arrives);
+    _set([
+      for (final a in state.value ?? const <Asset>[])
+        if (a.id == done.to.id)
+          done.to
+        else if (a.id != from.id)
+          a
+        else
+          ?done.from,
+    ]);
+    return done;
+  });
+
+  /// The proceeds are a journal: the money reloads too.
+  Future<Asset?> sell(
+    Asset asset, {
+    required String quantity,
+    required String accountId,
+    required int amountMinor,
+    required String idempotencyKey,
+  }) => _guard(() async {
+    final left = await _repo.sell(
+      asset,
+      quantity: quantity,
+      accountId: accountId,
+      amountMinor: amountMinor,
+      idempotencyKey: idempotencyKey,
+    );
+    _set([
+      for (final a in state.value ?? const <Asset>[])
+        if (a.id != asset.id) a else ?left,
+    ]);
+    ref.invalidate(serverMoneyProvider);
+    return left;
+  });
+
   Future<void> archive(Asset asset) => _guard(() async {
     await _repo.archive(asset.id);
     _set([
@@ -96,11 +146,12 @@ class AssetsController extends AsyncNotifier<List<Asset>> {
   });
 }
 
-final assetsProvider = AsyncNotifierProvider<AssetsController, List<Asset>>(
-  AssetsController.new,
-  // The screens offer a retry; no silent retries behind it.
-  retry: (_, _) => null,
-);
+final assetsProvider =
+    AsyncNotifierProvider.family<AssetsController, List<Asset>, String?>(
+      AssetsController.new,
+      // The screens offer a retry; no silent retries behind it.
+      retry: (_, _) => null,
+    );
 
 /// What the user picked on the toggle; null shows the base currency.
 class DisplayCurrency extends Notifier<String?> {

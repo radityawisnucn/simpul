@@ -8,6 +8,10 @@ import '../setup/domain/setup_draft.dart';
 import '../wealth/domain/asset.dart' show FxStamp;
 import 'activity_record.dart';
 
+/// One line of a goal's plan; it holds no money of its own (BR-53).
+/// [paid] is covered in full, whatever is saved.
+typedef GoalPart = ({String name, int amountMinor, bool paid});
+
 class BudgetView {
   const BudgetView({
     required this.name,
@@ -16,11 +20,13 @@ class BudgetView {
     this.unfunded = false,
     this.target = false,
     this.targetDate,
+    this.parts = const [],
     this.requiredPerPeriodMinor,
     this.id,
     this.kind,
     this.period,
     this.defaultCategoryId,
+    this.icon,
   });
 
   /// Tells two Budgets of one name apart; the name does when null.
@@ -38,6 +44,9 @@ class BudgetView {
   /// Calendar date a goal is due; null without one.
   final DateTime? targetDate;
 
+  /// The plan of a goal, in the order savings fill it.
+  final List<GoalPart> parts;
+
   /// To set aside each income period to reach the goal (BR-29), from the
   /// server; null without a date.
   final int? requiredPerPeriodMinor;
@@ -50,6 +59,9 @@ class BudgetView {
   /// The EXPENSE category an expense on it takes unless one is chosen; null
   /// without one and in the sample.
   final String? defaultCategoryId;
+
+  /// A key of `budgetIcons`; anything else follows the name.
+  final String? icon;
 
   /// No money was ever put in it: nothing is left, yet none of its limit is
   /// used.
@@ -64,10 +76,12 @@ class BudgetView {
     limitMinor: limitMinor,
     target: target,
     targetDate: targetDate,
+    parts: parts,
     requiredPerPeriodMinor: requiredPerPeriodMinor,
     kind: kind,
     period: period,
     defaultCategoryId: defaultCategoryId,
+    icon: icon,
   );
 }
 
@@ -104,6 +118,8 @@ class WalletView {
     this.pockets = const [],
     this.budgets = const [],
     this.digits,
+    this.design,
+    this.color,
   });
 
   final String id;
@@ -122,6 +138,12 @@ class WalletView {
   /// Last digits of the card, when known.
   final String? digits;
 
+  /// The card design picked (ADR-0029); null is the institution's default.
+  final String? design;
+
+  /// "#RRGGBB" of the plain card, when the user picked one.
+  final String? color;
+
   WalletView copyWith({
     required int balanceMinor,
     required int freeFundsMinor,
@@ -139,6 +161,8 @@ class WalletView {
     pockets: pockets,
     budgets: budgets,
     digits: digits,
+    design: design,
+    color: color,
   );
 }
 
@@ -332,6 +356,7 @@ class MoneyView {
       remainingMinor: b.amountMinor,
       limitMinor: b.amountMinor,
       target: b.kind == BudgetKind.saving,
+      icon: b.icon,
     );
     final active = draft.activeBudgets;
     List<BudgetView> of(String leafId) => [

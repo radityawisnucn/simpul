@@ -3,11 +3,11 @@
 abstract final class SemanticsIds {
   static const welcomeTryDemoButton = 'welcome.tryDemo.button';
   static const welcomeLoginButton = 'welcome.login.button';
-  static const welcomeRegisterButton = 'welcome.register.button';
+  static const welcomeStartButton = 'welcome.start.button';
+  static const welcomeLanguageButton = 'welcome.language.button';
   static const welcomeErrorText = 'welcome.error.text';
   static const welcomeDemoContinueButton = 'welcome.demo.continue.button';
   static const welcomeDemoCancelButton = 'welcome.demo.cancel.button';
-  static const welcomeNoticeText = 'welcome.notice.text';
   // Items end in .<slide index>.
   static const welcomeDotButton = 'welcome.dot.button';
 
@@ -83,6 +83,7 @@ abstract final class SemanticsIds {
   static const moreCardsButton = 'more.cards.button';
   static const moreSettingsButton = 'more.settings.button';
   static const settingsBackButton = 'settings.back.button';
+  static const settingsHideSwitch = 'settings.hide.switch';
   static const settingsLanguageButton = 'settings.language.button';
   static const settingsLanguageSystemOption = 'settingsLanguage.system.option';
   static const settingsLanguageIdOption = 'settingsLanguage.id.option';
@@ -94,7 +95,6 @@ abstract final class SemanticsIds {
   static const settingsPasswordNewToggle = 'settingsPassword.new.toggle';
 
   static const walletTotalText = 'wallet.total.text';
-  static const walletRateText = 'wallet.rate.text';
   static const walletRateStaleText = 'wallet.rateStale.text';
   // Items end in .idr or .usd.
   static const walletCurrencyItem = 'wallet.currency.item';
@@ -103,15 +103,60 @@ abstract final class SemanticsIds {
   static const walletSummaryBaseButton = 'wallet.summaryBase.button';
   static const walletTotalNoteText = 'wallet.totalNote.text';
   // Items end in .<wallet id>.
+  // Items end in .<asset class>.
+  static const goalsViewButton = 'goals.view.button';
+  static const goalsViewItem = 'goals.view.item';
+  static const goalsWheel = 'goals.wheel.list';
+  static const goalsTickets = 'goals.tickets.list';
+  static const goalsPreviousButton = 'goals.previous.button';
+  static const goalsNextButton = 'goals.next.button';
+  static const goalShareButton = 'goals.share.button';
+  static const goalShareCloseButton = 'goalShare.close.button';
+  static const goalShareAmountsSwitch = 'goalShare.amounts.switch';
+  static const goalShareSendButton = 'goalShare.send.button';
+  // The part items and inputs end in .<index>.
+  static const goalPartItem = 'goals.part.item';
+  static const goalPartPaidButton = 'goals.partPaid.button';
+  static const goalPartsEditButton = 'goals.partsEdit.button';
+  static const goalPartsCloseButton = 'goalParts.close.button';
+  static const goalPartsSaveButton = 'goalParts.save.button';
+  static const goalPartsNoteText = 'goalParts.note.text';
+  static const goalPartsErrorText = 'goalParts.error.text';
+  static const goalPartNameInput = 'goalParts.name.input';
+  static const goalPartAmountInput = 'goalParts.amount.input';
+  static const goalPartRemoveButton = 'goalParts.remove.button';
+  static const goalPartAddButton = 'goalParts.add.button';
+  static const budgetEditButton = 'budgetDetail.edit.button';
+  static const targetAccountButton = 'target.account.button';
+  static const targetDateSaveButton = 'target.dateSave.button';
+  static const targetDateCloseButton = 'target.dateClose.button';
+  // Ends in .<card id>.
+  static const walletMemberItem = 'wallet.member.item';
+  // Ends in .wallet, .asset or .member.
+  static const walletAddItem = 'wallet.add.item';
+  static const walletAddCloseButton = 'wallet.addClose.button';
+  static const walletMemberGroupButton = 'wallet.memberGroup.button';
+  static const walletMemberGroupItem = 'wallet.memberGroup.item';
+  static const walletMemberAddButton = 'wallet.memberAdd.button';
+  static const walletMoneyGroupButton = 'wallet.moneyGroup.button';
+  static const walletFilterItem = 'wallet.filter.item';
+  static const walletSortButton = 'wallet.sort.button';
+  static const walletSortItem = 'wallet.sort.item';
+  static const walletClassItem = 'wallet.assetClass.item';
+  static const walletClassAddButton = 'wallet.assetClassAdd.button';
+  static const walletClassOpenButton = 'wallet.assetClassOpen.button';
+  static const walletAssetItem = 'wallet.asset.item';
+  static const walletDesignButton = 'walletDetail.design.button';
+  static const cardEditCloseButton = 'cardEdit.close.button';
+  static const cardEditSaveButton = 'cardEdit.save.button';
+  // Items end in .<design> and .<hex>.
+  static const cardEditDesignItem = 'cardEdit.design.item';
+  static const cardEditColorItem = 'cardEdit.color.item';
   static const walletCardItem = 'wallet.card.item';
   static const walletDetailBackButton = 'walletDetail.back.button';
   static const walletAddButton = 'wallet.add.button';
-  static const walletFormBackButton = 'walletForm.back.button';
   // Ends in .<institution code>.
   static const walletInstitutionItem = 'walletForm.institution.item';
-  static const walletFormNameInput = 'walletForm.name.input';
-  static const walletFormBalanceInput = 'walletForm.balance.input';
-  static const walletFormSaveButton = 'walletForm.save.button';
   static const walletPocketButton = 'walletDetail.pocket.button';
   // Items end in .<pocket id>.
   static const walletPocketItem = 'walletDetail.pocket.item';
@@ -136,14 +181,20 @@ abstract final class SemanticsIds {
 
   static const setupBackButton = 'setup.back.button';
   static const setupNextButton = 'setup.next.button';
+  static const setupKeepAccountItem = 'setupKeep.account.item';
+  static const setupKeepLoginItem = 'setupKeep.login.item';
+  static const setupKeepAnonymousItem = 'setupKeep.anonymous.item';
+  static const setupKeepErrorText = 'setupKeep.error.text';
+  static const setupWalletSkinButton = 'setupWallet.skin.button';
   static const setupLogoutButton = 'setup.logout.button';
   // Items end in .<value>, e.g. setup.day.item.25.
-  static const setupCurrencyItem = 'setup.currency.item';
+  static const setupCurrencyButton = 'setup.currency.button';
   static const setupFrequencyItem = 'setup.frequency.item';
   static const setupDayItem = 'setup.day.item';
   static const setupWeekdayItem = 'setup.weekday.item';
-  static const setupDateButton = 'setup.date.button';
-  static const setupWalletFirstButton = 'setup.walletFirst.button';
+  static const setupDateItem = 'setup.date.item';
+  static const setupWalletQuickItem = 'setup.walletQuick.item';
+  static const setupSpaceButton = 'setup.space.button';
   static const setupWalletAddButton = 'setup.walletAdd.button';
   static const setupWalletMoreButton = 'setup.walletMore.button';
   static const setupWalletTotalText = 'setup.walletTotal.text';
@@ -156,7 +207,7 @@ abstract final class SemanticsIds {
   static const setupWalletTypeItem = 'setup.walletType.item';
   static const setupWalletNameInput = 'setup.walletName.input';
   static const setupWalletBalanceInput = 'setup.walletBalance.input';
-  static const setupWalletCurrencyItem = 'setup.walletCurrency.item';
+  static const setupWalletCurrencyButton = 'setup.walletCurrency.button';
   static const setupWalletBudgetedToggle = 'setup.walletBudgeted.toggle';
   static const setupWalletSaveButton = 'setup.walletSave.button';
   static const setupWalletDeleteButton = 'setup.walletDelete.button';
@@ -172,6 +223,7 @@ abstract final class SemanticsIds {
   static const setupBudgetAddButton = 'setup.budgetAdd.button';
   static const setupBudgetNameInput = 'setup.budgetName.input';
   static const setupBudgetAmountInput = 'setup.budgetAmount.input';
+  static const setupBudgetIconItem = 'setup.budgetIcon.item';
   static const setupBudgetDayInput = 'setup.budgetDay.input';
   static const setupBudgetSaveButton = 'setup.budgetSave.button';
   static const setupBudgetRemoveButton = 'setup.budgetRemove.button';
@@ -185,7 +237,51 @@ abstract final class SemanticsIds {
   static const navWalletTab = 'nav.wallet.tab';
   static const navAddButton = 'nav.add.button';
   static const navActivityTab = 'nav.activity.tab';
-  static const navWealthTab = 'nav.wealth.tab';
+  static const navGoalsTab = 'nav.goals.tab';
+  static const homeOverviewButton = 'home.overview.button';
+  static const moreOverviewButton = 'more.overview.button';
+  static const overviewBackButton = 'overview.back.button';
+  static const overviewLeftTile = 'overview.left.button';
+  static const overviewTrendTile = 'overview.trend.button';
+  static const overviewCategoryTile = 'overview.category.button';
+  static const overviewFlowTile = 'overview.flow.button';
+  static const overviewGoalsTile = 'overview.goals.button';
+  static const overviewCategoryCloseButton = 'overview.categoryClose.button';
+  static const overviewFreeTile = 'overview.free.button';
+  static const overviewBillsTile = 'overview.bills.button';
+  static const overviewNetTile = 'overview.netWorth.button';
+  static const overviewStreakTile = 'overview.streak.button';
+  static const overviewErrorText = 'overview.error.text';
+  static const overviewRetryButton = 'overview.retry.button';
+  static const walletHideButton = 'wallet.hide.button';
+  static const homeHideButton = 'home.hide.button';
+  static const homeStreakButton = 'home.streak.button';
+  static const streakBackButton = 'streak.back.button';
+  static const streakCountText = 'streak.count.text';
+  static const streakRecordButton = 'streak.record.button';
+  static const streakErrorText = 'streak.error.text';
+  static const streakRetryButton = 'streak.retry.button';
+  static const streakTotalText = 'streak.total.text';
+  static const streakLongestText = 'streak.longest.text';
+  static const streakPrevButton = 'streak.prev.button';
+  static const streakNextButton = 'streak.next.button';
+  static const streakMonthRetryButton = 'streak.monthRetry.button';
+  static const streakDayItem = 'streak.day.item';
+  static const goalsEmptyText = 'goals.empty.text';
+  static const billsBackButton = 'bills.back.button';
+  static const addMenuQuickItem = 'addMenu.quick.item';
+  static const addMenuManualItem = 'addMenu.manual.item';
+  static const addMenuAssetItem = 'addMenu.asset.item';
+  static const addMenuBillItem = 'addMenu.bill.item';
+  static const addMenuVoiceItem = 'addMenu.voice.item';
+  static const quickBackButton = 'quick.back.button';
+  // Items end in .1 to .3.
+  static const quickExampleItem = 'quick.example.item';
+  static const quickVoiceStateText = 'quick.voiceState.text';
+  static const quickMicButton = 'quick.mic.button';
+  static const quickVoiceErrorText = 'quick.voiceError.text';
+  static const addKindButton = 'add.kind.button';
+  static const addPickCloseButton = 'add.pickClose.button';
 
   // The Wallet filter ends in .<wallet id> or .all.
   static const activityAccountItem = 'activity.account.item';
@@ -249,11 +345,14 @@ abstract final class SemanticsIds {
   static const addSaveButton = 'add.save.button';
 
   static const homeAllTransactionsButton = 'home.allTransactions.button';
-  static const homeBillsCard = 'home.billsDue.item';
-  // Ends in .<bill id>.
-  static const homeBillsItem = 'home.bills.item';
-  static const homeBillsAllButton = 'home.billsAll.button';
-  static const homeAllocateButton = 'home.allocate.button';
+  // Ends in .<tile>.
+  static const homeTile = 'home.tile.button';
+  static const homeTilesAddButton = 'home.tilesAdd.button';
+  static const homeTilesCloseButton = 'home.tilesClose.button';
+  static const homeTilesHandle = 'home.tilesMove.button';
+  static const homeTilesItem = 'home.tilesPick.item';
+  static const homeTransactionsRetryButton = 'home.transactionsRetry.button';
+  static const homeNoTransactionsText = 'home.noTransactions.text';
 
   static const allocateBackButton = 'allocate.back.button';
   static const allocateAccountButton = 'allocate.account.button';
@@ -270,6 +369,7 @@ abstract final class SemanticsIds {
   static const transferFromBudgetButton = 'transfer.fromBudget.button';
   static const transferToAccountButton = 'transfer.toAccount.button';
   static const transferToBudgetButton = 'transfer.toBudget.button';
+  static const transferSwapButton = 'transfer.swap.button';
   static const transferReviewButton = 'transfer.review.button';
   static const transferConfirmButton = 'transfer.confirm.button';
   static const transferAmountOutButton = 'transfer.amountOut.button';
@@ -308,6 +408,8 @@ abstract final class SemanticsIds {
   // Items end in .<NEEDS, WANTS or SAVINGS> and .<NONE, DAILY, WEEKLY or MONTHLY>.
   static const budgetKindOption = 'budgetDetail.kindOption.item';
   static const budgetPeriodOption = 'budgetDetail.periodOption.item';
+  static const budgetIconButton = 'budgetDetail.icon.button';
+  static const budgetIconItem = 'budgetDetail.icon.item';
   static const budgetNameInput = 'budgetDetail.name.input';
   static const budgetLimitInput = 'budgetDetail.limit.input';
   static const budgetDialogSaveButton = 'budgetDetail.dialogSave.button';
@@ -317,6 +419,7 @@ abstract final class SemanticsIds {
   static const budgetFormBackButton = 'budgetForm.back.button';
   static const budgetFormNameInput = 'budgetForm.name.input';
   // Items end in .<NEEDS or WANTS> and .<NONE, DAILY, WEEKLY or MONTHLY>.
+  static const budgetFormIconItem = 'budgetForm.icon.item';
   static const budgetFormKindItem = 'budgetForm.kind.item';
   static const budgetFormPeriodItem = 'budgetForm.period.item';
   static const budgetFormLimitInput = 'budgetForm.limit.input';
@@ -324,6 +427,10 @@ abstract final class SemanticsIds {
   static const budgetFormErrorText = 'budgetForm.error.text';
   static const budgetsNewTargetButton = 'budgets.newTarget.button';
   static const targetBackButton = 'target.back.button';
+  static const targetQuickInput = 'target.quick.input';
+  static const targetQuickMicButton = 'target.quickMic.button';
+  static const targetQuickFillButton = 'target.quickFill.button';
+  static const targetQuickNoteText = 'target.quickNote.text';
   static const targetNameInput = 'target.name.input';
   static const targetAmountInput = 'target.amount.input';
   static const targetDateButton = 'target.date.button';
@@ -336,7 +443,56 @@ abstract final class SemanticsIds {
 
   static const tabsLoadRetryButton = 'tabs.loadRetry.button';
   static const tabsBannerRetryButton = 'tabs.bannerRetry.button';
-  static const billsBackButton = 'bills.back.button';
+  // Items end in .<space id>.
+  static const spaceItem = 'spaces.space.item';
+  static const spaceNewButton = 'spaces.new.button';
+  static const spaceNameInput = 'spaces.name.input';
+  static const spaceCreateButton = 'spaces.create.button';
+  static const spaceErrorText = 'spaces.error.text';
+  static const spaceRetryButton = 'spaces.retry.button';
+  static const spaceMoreButton = 'spaces.more.button';
+  static const homeSpaceText = 'home.space.text';
+  static const activityFilterButton = 'activity.filter.button';
+  static const activityChartButton = 'activity.chart.button';
+  // Items end in .all, .expense, .income or .transfer.
+  static const activityKindItem = 'activity.kind.item';
+  static const activitySearchInput = 'activity.search.input';
+  static const activityAccountButton = 'activity.account.button';
+  static const activityAccountCloseButton = 'activity.accountClose.button';
+  // Items end in .0 to .4.
+  static const activitySliceItem = 'activity.slice.item';
+  // Ends in .expense or .income.
+  static const activityFlowItem = 'activity.flow.item';
+  static const activityPeriodButton = 'activity.period.button';
+  // Ends in .<ActivityPeriod>.
+  static const activityPeriodItem = 'activity.period.item';
+  static const activityChartRetryButton = 'activity.chartRetry.button';
+  static const categoryCloseButton = 'category.close.button';
+  static const categoryRetryButton = 'category.retry.button';
+  static const categoryTotalText = 'category.total.text';
+  static const categoryHiddenText = 'category.hidden.text';
+  // Items end in .<category code> or .none.
+  static const categoryPartItem = 'category.part.item';
+  static const targetSlider = 'targets.save.slider';
+  static const targetAddButton = 'targets.save.button';
+  static const targetDetailButton = 'targets.detail.button';
+  static const targetAddErrorText = 'targets.error.text';
+  static const billsMonthPrevButton = 'bills.monthPrev.button';
+  static const billsMonthNextButton = 'bills.monthNext.button';
+  // Items end in .<yyyy-mm-dd>.
+  static const billsDayItem = 'bills.day.item';
+  static const billsDayText = 'bills.day.text';
+  // Ends in .<bill id>.
+  static const billsDayBillItem = 'bills.dayBill.item';
+  // Ends in .month or .year.
+  static const billsPeriodItem = 'bills.period.item';
+  // Ends in .<yyyy-mm>.
+  static const billsMonthItem = 'bills.month.item';
+  static const billsViewButton = 'bills.view.button';
+  static const billsDetailCloseButton = 'bills.detailClose.button';
+  static const billsPayAction = 'bills.pay.item';
+  // Ends in .<bill id>.
+  static const billsPaidItem = 'bills.paid.item';
   static const billsAddButton = 'bills.add.button';
   static const billsUnpaidText = 'bills.unpaid.text';
   static const billsPaidText = 'bills.paid.text';
@@ -344,8 +500,6 @@ abstract final class SemanticsIds {
   static const billsLoadErrorText = 'bills.loadError.text';
   static const billsRetryButton = 'bills.retry.button';
   static const billsMonthlyText = 'bills.monthly.text';
-  // Ends in .<bill id>.
-  static const billsMoreButton = 'bills.more.button';
   static const billsEditAction = 'bills.edit.item';
   static const billsPauseAction = 'bills.pause.item';
   static const billsResumeAction = 'bills.resume.item';
@@ -356,6 +510,7 @@ abstract final class SemanticsIds {
   // Items end in .<bill id>.
   static const billsItem = 'bills.row.item';
   static const billsPayAmountInput = 'bills.payAmount.input';
+  static const billsPayUpdateSwitch = 'bills.payUpdate.switch';
   static const billsPayDateButton = 'bills.payDate.button';
   static const billsPaySaveButton = 'bills.paySave.button';
   static const billFormBackButton = 'billForm.back.button';
@@ -387,11 +542,8 @@ abstract final class SemanticsIds {
   // Items end in .idr or .usd.
   static const wealthCurrencyItem = 'wealth.currency.item';
   static const wealthWalletItem = 'wealth.wallet.item';
-  static const wealthManageButton = 'wealth.manage.button';
-  static const wealthAllButton = 'wealth.all.button';
   static const wealthEmptyAddButton = 'wealth.emptyAdd.button';
   // Items end in .<asset id>.
-  static const wealthAssetItem = 'wealth.asset.item';
   static const wealthAssetsBackButton = 'wealthAssets.back.button';
   static const wealthAssetsAddButton = 'wealthAssets.add.button';
   static const wealthAssetsValueText = 'wealthAssets.value.text';
@@ -456,6 +608,8 @@ abstract final class SemanticsIds {
   static const cardFormColorItem = 'cardForm.color.item';
   static const cardFormNameInput = 'cardForm.name.input';
   static const cardFormNumberInput = 'cardForm.number.input';
+  static const cardFormCategoryButton = 'cardForm.category.button';
+  static const cardFormCategoryItem = 'cardForm.category.item';
   static const cardFormNoteInput = 'cardForm.note.input';
   static const cardFormFormatItem = 'cardForm.format.item';
   static const cardFormErrorText = 'cardForm.error.text';
@@ -472,4 +626,44 @@ abstract final class SemanticsIds {
   static const tourMoreAssetsButton = 'tour.moreAssets.button';
   static const settingsTourButton = 'settings.tour.button';
   static const settingsExportButton = 'settings.export.button';
+
+  // Wallet, asset details and swaps (ADR-0039)
+  static const walletKindsButton = 'wallet.kinds.button';
+  static const walletMenuButton = 'walletDetail.menu.button';
+  static const walletTransferButton = 'walletDetail.transfer.button';
+  static const walletHistoryButton = 'walletDetail.history.button';
+  static const walletClassSwapButton = 'wallet.classSwap.button';
+  static const classBackButton = 'assetClass.back.button';
+  static const classSliceItem = 'assetClass.slice.item';
+  static const classRowItem = 'assetClass.row.item';
+  static const classSwapButton = 'assetClass.swap.button';
+  static const classAddButton = 'assetClass.add.button';
+  static const assetBackButton = 'assetDetail.back.button';
+  static const assetValueText = 'assetDetail.value.text';
+  static const assetEditButton = 'assetDetail.edit.button';
+  static const assetSwapButton = 'assetDetail.swap.button';
+  static const assetSellButton = 'assetDetail.sell.button';
+  static const swapCloseButton = 'assetSwap.close.button';
+  static const swapFromButton = 'assetSwap.from.button';
+  static const swapToButton = 'assetSwap.to.button';
+  static const swapFromItem = 'assetSwap.from.item';
+  static const swapToItem = 'assetSwap.to.item';
+  static const swapOutButton = 'assetSwap.amountOut.button';
+  static const swapInButton = 'assetSwap.amountIn.button';
+  static const swapTurnButton = 'assetSwap.turn.button';
+  static const swapMarketButton = 'assetSwap.market.button';
+  static const swapReviewButton = 'assetSwap.review.button';
+  static const swapConfirmButton = 'assetSwap.confirm.button';
+  static const swapWarningText = 'assetSwap.warning.text';
+  static const swapKeyItem = 'assetSwap.key.item';
+
+  // Home (ADR-0039)
+  static const homeNetKindsButton = 'home.netKinds.button';
+  static const homePeriodButton = 'home.period.button';
+  static const homePeriodDay = 'home.periodDay';
+  static const homePeriodPresetItem = 'home.periodPreset.item';
+  static const homePeriodApplyButton = 'home.periodApply.button';
+  static const homePeriodCloseButton = 'home.periodClose.button';
+  static const homePeriodRetryButton = 'home.periodRetry.button';
+  static const homeBudgetsCloseButton = 'home.budgetsClose.button';
 }

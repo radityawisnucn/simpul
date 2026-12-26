@@ -26,6 +26,8 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
   @override
   final Date? targetDate;
   @override
+  final BuiltList<GoalPart>? targetParts;
+  @override
   final int? sortOrder;
   @override
   final String? defaultCategoryId;
@@ -43,6 +45,7 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
       this.budgetLimitMinor,
       this.targetMinor,
       this.targetDate,
+      this.targetParts,
       this.sortOrder,
       this.defaultCategoryId})
       : super._();
@@ -66,6 +69,7 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
         budgetLimitMinor == other.budgetLimitMinor &&
         targetMinor == other.targetMinor &&
         targetDate == other.targetDate &&
+        targetParts == other.targetParts &&
         sortOrder == other.sortOrder &&
         defaultCategoryId == other.defaultCategoryId;
   }
@@ -82,6 +86,7 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
     _$hash = $jc(_$hash, budgetLimitMinor.hashCode);
     _$hash = $jc(_$hash, targetMinor.hashCode);
     _$hash = $jc(_$hash, targetDate.hashCode);
+    _$hash = $jc(_$hash, targetParts.hashCode);
     _$hash = $jc(_$hash, sortOrder.hashCode);
     _$hash = $jc(_$hash, defaultCategoryId.hashCode);
     _$hash = $jf(_$hash);
@@ -100,6 +105,7 @@ class _$EnvelopeUpdate extends EnvelopeUpdate {
           ..add('budgetLimitMinor', budgetLimitMinor)
           ..add('targetMinor', targetMinor)
           ..add('targetDate', targetDate)
+          ..add('targetParts', targetParts)
           ..add('sortOrder', sortOrder)
           ..add('defaultCategoryId', defaultCategoryId))
         .toString();
@@ -148,6 +154,12 @@ class EnvelopeUpdateBuilder
   Date? get targetDate => _$this._targetDate;
   set targetDate(Date? targetDate) => _$this._targetDate = targetDate;
 
+  ListBuilder<GoalPart>? _targetParts;
+  ListBuilder<GoalPart> get targetParts =>
+      _$this._targetParts ??= ListBuilder<GoalPart>();
+  set targetParts(ListBuilder<GoalPart>? targetParts) =>
+      _$this._targetParts = targetParts;
+
   int? _sortOrder;
   int? get sortOrder => _$this._sortOrder;
   set sortOrder(int? sortOrder) => _$this._sortOrder = sortOrder;
@@ -173,6 +185,7 @@ class EnvelopeUpdateBuilder
       _budgetLimitMinor = $v.budgetLimitMinor;
       _targetMinor = $v.targetMinor;
       _targetDate = $v.targetDate;
+      _targetParts = $v.targetParts?.toBuilder();
       _sortOrder = $v.sortOrder;
       _defaultCategoryId = $v.defaultCategoryId;
       _$v = null;
@@ -194,21 +207,35 @@ class EnvelopeUpdateBuilder
   EnvelopeUpdate build() => _build();
 
   _$EnvelopeUpdate _build() {
-    final _$result = _$v ??
-        _$EnvelopeUpdate._(
-          version: BuiltValueNullFieldError.checkNotNull(
-              version, r'EnvelopeUpdate', 'version'),
-          name: name,
-          kind: kind,
-          icon: icon,
-          color: color,
-          budgetPeriod: budgetPeriod,
-          budgetLimitMinor: budgetLimitMinor,
-          targetMinor: targetMinor,
-          targetDate: targetDate,
-          sortOrder: sortOrder,
-          defaultCategoryId: defaultCategoryId,
-        );
+    _$EnvelopeUpdate _$result;
+    try {
+      _$result = _$v ??
+          _$EnvelopeUpdate._(
+            version: BuiltValueNullFieldError.checkNotNull(
+                version, r'EnvelopeUpdate', 'version'),
+            name: name,
+            kind: kind,
+            icon: icon,
+            color: color,
+            budgetPeriod: budgetPeriod,
+            budgetLimitMinor: budgetLimitMinor,
+            targetMinor: targetMinor,
+            targetDate: targetDate,
+            targetParts: _targetParts?.build(),
+            sortOrder: sortOrder,
+            defaultCategoryId: defaultCategoryId,
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'targetParts';
+        _targetParts?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'EnvelopeUpdate', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

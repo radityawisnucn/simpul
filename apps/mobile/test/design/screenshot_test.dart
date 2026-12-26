@@ -100,7 +100,7 @@ void main() {
 
   final screens = <String, Future<void> Function(WidgetTester)>{
     'welcome': (tester) async {},
-    'register': (tester) => tap(tester, SemanticsIds.welcomeRegisterButton),
+    'register': (tester) => openPath(tester, '/register'),
     'login': (tester) => tap(tester, SemanticsIds.welcomeLoginButton),
     'forgot': (tester) async {
       await tap(tester, SemanticsIds.welcomeLoginButton);
@@ -158,11 +158,11 @@ void main() {
     'o03a_empty': (t) => setup(t, 'wallets', sample: false),
     'o03b_pick': (t) async {
       await setup(t, 'wallets', sample: false);
-      await tap(t, SemanticsIds.setupWalletFirstButton);
+      await tap(t, SemanticsIds.setupWalletAddButton);
     },
     'o03c_detail': (t) async {
       await setup(t, 'wallets', sample: false);
-      await tap(t, SemanticsIds.setupWalletFirstButton);
+      await tap(t, SemanticsIds.setupWalletAddButton);
       await tap(t, '${SemanticsIds.setupInstitutionItem}.jago');
     },
     'o03d_list': (t) => setup(t, 'wallets'),
@@ -200,6 +200,7 @@ void main() {
       FakeAuthRepository()..restored = fakeSession(displayName: 'Rani'),
     );
     await tap(tester, SemanticsIds.homeAvatarButton);
+    await tap(tester, SemanticsIds.spaceMoreButton);
     await tap(tester, SemanticsIds.moreSettingsButton);
   }
 
@@ -239,21 +240,26 @@ void main() {
     's23_more': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.spaceMoreButton);
     },
     's57_bills': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.spaceMoreButton);
       await tap(t, SemanticsIds.moreBillsButton);
     },
     's58_mark_paid': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.spaceMoreButton);
       await tap(t, SemanticsIds.moreBillsButton);
       await tap(t, '${SemanticsIds.billsItem}.listrik');
+      await tap(t, SemanticsIds.billsPayAction);
     },
     's59_bill_form': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
+      await tap(t, SemanticsIds.spaceMoreButton);
       await tap(t, SemanticsIds.moreBillsButton);
       await tap(t, SemanticsIds.billsAddButton);
     },

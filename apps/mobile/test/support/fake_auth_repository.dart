@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul_api/simpul_api.dart';
@@ -142,4 +144,35 @@ class FakeAuthRepository implements AuthRepository {
     await onDeleteAccount(password: password, googleIdToken: googleIdToken);
     restored = null;
   }
+
+  List<Space> spaceList = const [];
+  Object? spacesError;
+  Future<AuthSession> Function(String id) onSwitch = (_) => _unscripted();
+  final createdSpaces = <String>[];
+
+  /// Holds a new Space back, as a slow network would.
+  Completer<void>? createGate;
+
+  @override
+  Future<List<Space>> spaces() async {
+    if (spacesError case final e?) throw e;
+    return spaceList;
+  }
+
+  @override
+  Future<Space> createSpace(String name) async {
+    createdSpaces.add(name);
+    await createGate?.future;
+    final made = Space(
+      (b) => b
+        ..id = 'space-$name'
+        ..name = name
+        ..isOnboarded = false,
+    );
+    spaceList = [...spaceList, made];
+    return made;
+  }
+
+  @override
+  Future<AuthSession> switchSpace(String id) => onSwitch(id);
 }

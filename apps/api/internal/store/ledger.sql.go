@@ -157,8 +157,8 @@ func (q *Queries) GetLastAllocation(ctx context.Context, arg GetLastAllocationPa
 }
 
 const insertJournal = `-- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric)
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate, source, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric, COALESCE($10::text, 'MANUAL'), COALESCE($11::timestamptz, now()))
 RETURNING id, user_id, type, occurred_at, note, source, fx_rate, reversal_of, amends_id, reversed_at, created_at, category_id, recurring_item_id
 `
 
@@ -172,8 +172,11 @@ type InsertJournalParams struct {
 	CategoryID      *uuid.UUID
 	RecurringItemID *uuid.UUID
 	FxRate          *string
+	Source          *string
+	CreatedAt       *time.Time
 }
 
+// created_at is now() for everyone but the demo's sample data (ADR-0038).
 func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (JournalEntry, error) {
 	row := q.db.QueryRow(ctx, insertJournal,
 		arg.UserID,
@@ -185,6 +188,8 @@ func (q *Queries) InsertJournal(ctx context.Context, arg InsertJournalParams) (J
 		arg.CategoryID,
 		arg.RecurringItemID,
 		arg.FxRate,
+		arg.Source,
+		arg.CreatedAt,
 	)
 	var i JournalEntry
 	err := row.Scan(
@@ -338,16 +343,33 @@ WITH visible AS NOT MATERIALIZED (
       WHERE p.user_id = $1 AND p.journal_id = v.id AND p.envelope_id = $3::uuid
         AND ($2::uuid IS NULL OR p.account_id IN (SELECT id FROM tree))))
     AND ($4::text IS NULL OR v.type = $4::text)
-    AND ($5::date IS NULL OR v.occurred_at >=
-      $5::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
-    AND ($6::date IS NULL OR v.occurred_at <
-      ($6::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
-    AND ($7::text IS NULL OR strpos(lower(v.note), lower($7::text)) > 0)
-    AND ($8::timestamptz IS NULL
-      OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < ($8::timestamptz,
-        $9::timestamptz, $10::boolean, $11::uuid))
+    -- BR-49, as ListFlowByCategory counts it: a reversal under the category its original has now.
+    AND ($5::text[] IS NULL OR (
+      SELECT t.type = $6::text AND COALESCE(c.code, 'none') = ANY($5::text[])
+      FROM journal_entries t LEFT JOIN categories c ON c.id = t.category_id
+      WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = $1))
+    AND ($7::date IS NULL OR v.occurred_at >=
+      $7::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
+    AND ($8::date IS NULL OR v.occurred_at <
+      ($8::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
+    -- ADR-0048: the note, the place as a row writes it, or a category whose name the client matched.
+    AND ($9::text IS NULL OR strpos(lower(v.note), lower($9::text)) > 0
+      OR EXISTS (
+        SELECT 1 FROM postings p
+        JOIN accounts a ON a.id = p.account_id AND a.user_id = $1
+        LEFT JOIN accounts w ON w.id = a.parent_account_id AND w.user_id = $1
+        LEFT JOIN envelopes e ON e.id = p.envelope_id AND e.user_id = $1 AND NOT e.is_system
+        WHERE p.user_id = $1 AND p.journal_id = v.id
+          AND strpos(lower(concat_ws(' ', w.name, a.institution_name, a.name, e.name)), lower($9::text)) > 0)
+      OR EXISTS (
+        SELECT 1 FROM journal_entries t JOIN categories c ON c.id = t.category_id
+        WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = $1
+          AND c.code = ANY($10::text[])))
+    AND ($11::timestamptz IS NULL
+      OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < ($11::timestamptz,
+        $12::timestamptz, $13::boolean, $14::uuid))
   ORDER BY v.occurred_at DESC, v.created_at DESC, v.type <> 'REVERSAL' DESC, v.id DESC
-  LIMIT $12
+  LIMIT $15
 ), oldest AS (
   SELECT occurred_at, created_at, type <> 'REVERSAL' AS not_reversal, id FROM page
   ORDER BY occurred_at, created_at, type <> 'REVERSAL', id LIMIT 1
@@ -387,9 +409,12 @@ type ListJournalsParams struct {
 	AccountID         *uuid.UUID
 	EnvelopeID        *uuid.UUID
 	Type              *string
+	FlowCodes         []string
+	FlowType          string
 	FromDate          pgtype.Date
 	ToDate            pgtype.Date
 	Search            *string
+	SearchCodes       []string
 	BeforeAt          *time.Time
 	BeforeCreatedAt   *time.Time
 	BeforeNotReversal *bool
@@ -421,9 +446,12 @@ func (q *Queries) ListJournals(ctx context.Context, arg ListJournalsParams) ([]L
 		arg.AccountID,
 		arg.EnvelopeID,
 		arg.Type,
+		arg.FlowCodes,
+		arg.FlowType,
 		arg.FromDate,
 		arg.ToDate,
 		arg.Search,
+		arg.SearchCodes,
 		arg.BeforeAt,
 		arg.BeforeCreatedAt,
 		arg.BeforeNotReversal,
@@ -620,7 +648,7 @@ func (q *Queries) ListPostingsByJournals(ctx context.Context, arg ListPostingsBy
 
 const lockAccountsByID = `-- name: LockAccountsByID :many
 
-SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at FROM accounts
+SELECT id, user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, balance_minor, color, sort_order, is_archived, version, created_at, updated_at, card_design FROM accounts
 WHERE user_id = $1 AND id = ANY($2::uuid[])
 ORDER BY id
 FOR UPDATE
@@ -659,6 +687,7 @@ func (q *Queries) LockAccountsByID(ctx context.Context, arg LockAccountsByIDPara
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CardDesign,
 		); err != nil {
 			return nil, err
 		}

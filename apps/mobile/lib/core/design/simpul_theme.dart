@@ -27,10 +27,11 @@ ThemeData simpulTheme(Brightness brightness) {
     outline: dark ? WarnaDark.outline : Warna.outline,
     outlineVariant: dark ? WarnaDark.line : Warna.line,
     // The action on a snackbar, which is light in dark mode and dark in light.
-    inversePrimary: dark ? Warna.primary : WarnaDark.onPrimaryContainer,
+    inversePrimary: dark ? Palet.tinta : Palet.putih,
   );
 
-  // Sizes and line heights sit on a 4 px grid (ADR-0020 addendum).
+  // Line heights sit on a 4 px grid; the sizes are those of a phone list, not
+  // of a page to read (ADR-0049).
   TextStyle style(double size, double line, FontWeight weight) => TextStyle(
     fontFamily: 'PlusJakartaSans',
     fontSize: size,
@@ -39,16 +40,16 @@ ThemeData simpulTheme(Brightness brightness) {
     color: colors.onSurface,
   );
   final text = TextTheme(
-    headlineLarge: style(32, 40, FontWeight.w700),
-    headlineMedium: style(28, 36, FontWeight.w700),
-    headlineSmall: style(24, 32, FontWeight.w700),
-    titleLarge: style(20, 28, FontWeight.w700),
-    titleMedium: style(16, 24, FontWeight.w600),
-    titleSmall: style(16, 24, FontWeight.w600),
-    bodyLarge: style(16, 24, FontWeight.w400),
-    bodyMedium: style(16, 24, FontWeight.w400),
+    headlineLarge: style(28, 36, FontWeight.w700),
+    headlineMedium: style(24, 32, FontWeight.w700),
+    headlineSmall: style(20, 28, FontWeight.w700),
+    titleLarge: style(18, 24, FontWeight.w700),
+    titleMedium: style(15, 20, FontWeight.w600),
+    titleSmall: style(14, 20, FontWeight.w600),
+    bodyLarge: style(15, 20, FontWeight.w400),
+    bodyMedium: style(14, 20, FontWeight.w400),
     bodySmall: style(12, 16, FontWeight.w400),
-    labelLarge: style(16, 24, FontWeight.w600),
+    labelLarge: style(15, 20, FontWeight.w600),
     labelMedium: style(12, 16, FontWeight.w600),
     labelSmall: style(12, 16, FontWeight.w500),
   );
@@ -73,8 +74,12 @@ ThemeData simpulTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
     ),
+    // The main action is ink, not amethyst: that is the accent, kept for what
+    // is picked, how far something is, and focus (ADR-0033).
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: colors.onSurface,
+        foregroundColor: colors.surface,
         minimumSize: buttonSize,
         shape: buttonShape,
         textStyle: text.labelLarge,
@@ -85,6 +90,7 @@ ThemeData simpulTheme(Brightness brightness) {
         minimumSize: buttonSize,
         shape: buttonShape,
         textStyle: text.labelLarge,
+        foregroundColor: colors.onSurface,
         side: BorderSide(color: colors.outlineVariant),
       ),
     ),
@@ -92,13 +98,14 @@ ThemeData simpulTheme(Brightness brightness) {
       style: TextButton.styleFrom(
         minimumSize: const Size(44, 44),
         textStyle: text.labelLarge,
-        // Dark primary is 3.7:1 as text; the lighter tint passes AA.
-        foregroundColor: dark ? Palet.amethyst300 : colors.primary,
+        // Amethyst is a fill, never a text colour (ADR-0028).
+        foregroundColor: colors.onSurface,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surface,
+      floatingLabelStyle: TextStyle(color: colors.onSurface),
       // Flat at rest like the mockup; focus and errors must still be visible.
       border: field(BorderSide.none),
       enabledBorder: field(BorderSide.none),
@@ -108,3 +115,10 @@ ThemeData simpulTheme(Brightness brightness) {
     ),
   );
 }
+
+/// The muted text under a title before the app itself: Welcome and setup.
+TextStyle introBody(ThemeData theme) => theme.textTheme.bodyLarge!.copyWith(
+  color: theme.colorScheme.onSurfaceVariant,
+  fontSize: 14,
+  height: 20 / 14,
+);

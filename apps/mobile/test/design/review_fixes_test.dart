@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/simpul_theme.dart';
 import 'package:simpul/core/semantics_ids.dart';
-import 'package:simpul/features/welcome/presentation/knot_art.dart';
+import 'package:simpul/core/design/knot_art.dart';
 import 'package:simpul/l10n/gen/app_localizations.dart';
 
 import '../support/fake_auth_repository.dart';
@@ -112,7 +112,9 @@ void main() {
         locale: Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: Center(child: KnotArt())),
+        home: Scaffold(
+          body: Center(child: KnotArt(t: AlwaysStoppedAnimation(0.5))),
+        ),
       ),
     );
     final left = tester.getTopLeft(find.byType(KnotArt)).dx;

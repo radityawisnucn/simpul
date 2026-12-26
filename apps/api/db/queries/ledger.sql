@@ -14,9 +14,10 @@ SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND parent_account_id =
 -- name: GetFreeFundsID :one
 SELECT id FROM envelopes WHERE user_id = $1 AND is_system;
 
+-- created_at is now() for everyone but the demo's sample data (ADR-0038).
 -- name: InsertJournal :one
-INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate)
-VALUES (@user_id, @type, @occurred_at, @note, @reversal_of, @amends_id, @category_id, @recurring_item_id, sqlc.narg(fx_rate)::text::numeric)
+INSERT INTO journal_entries (user_id, type, occurred_at, note, reversal_of, amends_id, category_id, recurring_item_id, fx_rate, source, created_at)
+VALUES (@user_id, @type, @occurred_at, @note, @reversal_of, @amends_id, @category_id, @recurring_item_id, sqlc.narg(fx_rate)::text::numeric, COALESCE(sqlc.narg(source)::text, 'MANUAL'), COALESCE(sqlc.narg(created_at)::timestamptz, now()))
 RETURNING *;
 
 -- name: InsertPosting :one
@@ -91,11 +92,28 @@ WITH visible AS NOT MATERIALIZED (
       WHERE p.user_id = @user_id AND p.journal_id = v.id AND p.envelope_id = sqlc.narg('envelope_id')::uuid
         AND (sqlc.narg('account_id')::uuid IS NULL OR p.account_id IN (SELECT id FROM tree))))
     AND (sqlc.narg('type')::text IS NULL OR v.type = sqlc.narg('type')::text)
+    -- BR-49, as ListFlowByCategory counts it: a reversal under the category its original has now.
+    AND (sqlc.narg('flow_codes')::text[] IS NULL OR (
+      SELECT t.type = @flow_type::text AND COALESCE(c.code, 'none') = ANY(sqlc.narg('flow_codes')::text[])
+      FROM journal_entries t LEFT JOIN categories c ON c.id = t.category_id
+      WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = @user_id))
     AND (sqlc.narg('from_date')::date IS NULL OR v.occurred_at >=
       sqlc.narg('from_date')::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
     AND (sqlc.narg('to_date')::date IS NULL OR v.occurred_at <
       (sqlc.narg('to_date')::date + 1)::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
-    AND (sqlc.narg('search')::text IS NULL OR strpos(lower(v.note), lower(sqlc.narg('search')::text)) > 0)
+    -- ADR-0048: the note, the place as a row writes it, or a category whose name the client matched.
+    AND (sqlc.narg('search')::text IS NULL OR strpos(lower(v.note), lower(sqlc.narg('search')::text)) > 0
+      OR EXISTS (
+        SELECT 1 FROM postings p
+        JOIN accounts a ON a.id = p.account_id AND a.user_id = @user_id
+        LEFT JOIN accounts w ON w.id = a.parent_account_id AND w.user_id = @user_id
+        LEFT JOIN envelopes e ON e.id = p.envelope_id AND e.user_id = @user_id AND NOT e.is_system
+        WHERE p.user_id = @user_id AND p.journal_id = v.id
+          AND strpos(lower(concat_ws(' ', w.name, a.institution_name, a.name, e.name)), lower(sqlc.narg('search')::text)) > 0)
+      OR EXISTS (
+        SELECT 1 FROM journal_entries t JOIN categories c ON c.id = t.category_id
+        WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = @user_id
+          AND c.code = ANY(sqlc.narg('search_codes')::text[])))
     AND (sqlc.narg('before_at')::timestamptz IS NULL
       OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < (sqlc.narg('before_at')::timestamptz,
         sqlc.narg('before_created_at')::timestamptz, sqlc.narg('before_not_reversal')::boolean, sqlc.narg('before_id')::uuid))

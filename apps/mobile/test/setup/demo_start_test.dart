@@ -56,7 +56,7 @@ void main() {
       find.text('Akun demo dihapus otomatis setelah 24 jam.'),
       findsOneWidget,
     );
-    expect(byId(SemanticsIds.setupCurrencyItem), findsNothing);
+    expect(byId(SemanticsIds.setupCurrencyButton), findsNothing);
   });
 
   testWidgets('sample data is seeded on the server, then Home reads it', (
@@ -148,7 +148,7 @@ void main() {
     await _tap(tester, SemanticsIds.demoStartEmptyItem);
     await _tap(tester, SemanticsIds.demoStartNextButton);
 
-    expect(find.text('Dua hal dulu'), findsOneWidget);
+    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
   });
 
   testWidgets('the demo user can log out from the choice', (tester) async {

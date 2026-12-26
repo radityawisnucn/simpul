@@ -11,7 +11,7 @@
         "finance",
         "productivity"
     ],
-    "background_color": "#4A20D8",
+    "background_color": "#F6F6F8",
     "theme_color": "#F6F6F8",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

@@ -4,8 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../core/design/nav_bar.dart';
 import '../core/semantics_ids.dart';
+import '../core/speech.dart';
 import '../features/money_view/money_view_provider.dart';
+import '../features/record/presentation/quick_sheet.dart';
+import '../features/record/presentation/voice_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'add_menu.dart';
 
 /// The four tabs under the bead bar; Add opens above them. Until the
 /// server's money has loaded once, the tabs wait or offer a retry.
@@ -48,15 +52,18 @@ class TabShell extends ConsumerWidget {
         id: SemanticsIds.navActivityTab,
         label: l10n.navActivity,
         icon:
-            'M1.5 3.5L14 3.5 M10.5 0L14 3.5L10.5 7 M12.5 13.5L0 13.5 '
-            'M3.5 10L0 13.5L3.5 17',
-        at: const Offset(5, 3.5),
+            // A list, not two arrows: those mean a transfer.
+            'M0 1.5L1 1.5 M5 1.5L16 1.5 M0 7.5L1 7.5 M5 7.5L16 7.5 '
+            'M0 13.5L1 13.5 M5 13.5L12 13.5',
+        at: const Offset(4, 5),
       ),
       (
-        id: SemanticsIds.navWealthTab,
-        label: l10n.navWealth,
-        icon: 'M0 10L6 4L9.5 7.5L16 0 M11 0L16 0L16 5',
-        at: const Offset(4, 7),
+        id: SemanticsIds.navGoalsTab,
+        label: l10n.navGoals,
+        icon:
+            'M1 17L1 0 M1 1.5L12.5 1.5C13.3 1.5 13.8 2.4 13.3 3.1L11.5 6L13.3 '
+            '8.9C13.8 9.6 13.3 10.5 12.5 10.5L1 10.5',
+        at: const Offset(5, 3.5),
       ),
     ];
     // Add sits between the second and third branch.
@@ -76,10 +83,17 @@ class TabShell extends ConsumerWidget {
                 // otherwise drop the banner painted before it.
                 child: Semantics(
                   container: true,
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeTop: stale,
-                    child: shell,
+                  // The context below the Scaffold: its bottom padding holds
+                  // the height of the bar that floats over the tabs.
+                  child: Builder(
+                    builder: (context) => MediaQuery.removePadding(
+                      context: context,
+                      removeTop: stale,
+                      child: _TabMotion(
+                        index: shell.currentIndex,
+                        child: shell,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -95,13 +109,13 @@ class TabShell extends ConsumerWidget {
       extendBody: true,
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           child: SimpulNavBar(
             items: items,
             selected: selected,
             onTap: (i) {
               if (i == SimpulNavBar.addIndex) {
-                context.push('/add');
+                _add(context, ref);
                 return;
               }
               final branch = i > SimpulNavBar.addIndex ? i - 1 : i;
@@ -115,6 +129,86 @@ class TabShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The tab picked comes in from its side of the bar.
+class _TabMotion extends StatefulWidget {
+  const _TabMotion({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_TabMotion> createState() => _TabMotionState();
+}
+
+class _TabMotionState extends State<_TabMotion>
+    with SingleTickerProviderStateMixin {
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+  late final _in = CurvedAnimation(parent: _clock, curve: Curves.easeOutCubic);
+  var _side = 1.0;
+
+  @override
+  void didUpdateWidget(_TabMotion old) {
+    super.didUpdateWidget(old);
+    if (old.index == widget.index || MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    _side = widget.index > old.index ? 1 : -1;
+    _clock.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    // Never fully gone: a screen reader would lose the page for a moment.
+    opacity: _in.drive(Tween(begin: 0.2, end: 1)),
+    child: AnimatedBuilder(
+      animation: _in,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(48 * _side * (1 - _in.value), 0),
+        child: child,
+      ),
+      child: RepaintBoundary(child: widget.child),
+    ),
+  );
+}
+
+Future<void> _add(BuildContext context, WidgetRef ref) async {
+  final voice = await ref.read(speechAvailableProvider.future);
+  if (!context.mounted) return;
+  final choice = await showAddMenu(context, voice: voice);
+  if (choice == null || !context.mounted) return;
+  switch (choice) {
+    case AddChoice.manual:
+      context.push('/add');
+    case AddChoice.asset:
+      context.push('/wallet/assets/new');
+    case AddChoice.bill:
+      context.push('/bills/new');
+    case AddChoice.quick:
+      await _addLine(context, showQuickSheet);
+    case AddChoice.voice:
+      await _addLine(context, showVoiceSheet);
+  }
+}
+
+Future<void> _addLine(
+  BuildContext context,
+  Future<String?> Function(BuildContext) ask,
+) async {
+  final line = await ask(context);
+  if (line != null && context.mounted) context.push('/add', extra: line);
 }
 
 /// The first load failed: nothing to show yet.

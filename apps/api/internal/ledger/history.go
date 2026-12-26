@@ -27,7 +27,10 @@ const (
 )
 
 var journalTypes = []string{"INCOME", "EXPENSE", "ENVELOPE_TRANSFER", "ALLOCATION", "ACCOUNT_TRANSFER",
-	"FX_TRANSFER", "ADJUSTMENT", "OPENING_BALANCE", "REVERSAL"}
+	"FX_TRANSFER", "ADJUSTMENT", "OPENING_BALANCE", "REVERSAL", "ASSET_SALE"}
+
+// NoCategory is spending without a category in HistoryFilter.SpentOn.
+const NoCategory = "none"
 
 // HistoryFilter narrows the journal list (FR-TXN-04); zero values do not filter.
 type HistoryFilter struct {
@@ -35,9 +38,13 @@ type HistoryFilter struct {
 	EnvelopeID *uuid.UUID
 	Type       string
 	From, To   *time.Time // calendar days in the user's timezone, both inclusive
-	Search     string     // contained in the note, any case
-	Limit      *int       // 1 to 100, 20 when nil
-	Cursor     string     // NextCursor of the previous page
+	SpentOn    []string   // spending under these category codes, NoCategory for without one (BR-49)
+	EarnedOn   []string   // the same for income
+	Search     string     // contained in the note or in the place of a posting, any case (ADR-0048)
+	// With Search, journals under these category codes match too: names live in the app.
+	SearchCategories []string
+	Limit            *int   // 1 to 100, 20 when nil
+	Cursor           string // NextCursor of the previous page
 }
 
 type HistoryItem struct {
@@ -120,7 +127,13 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID, f HistoryFilter) (
 func historyParams(userID uuid.UUID, f HistoryFilter) (store.ListJournalsParams, int, error) {
 	var fields []auth.FieldError
 	bad := func(field string) { fields = append(fields, auth.FieldError{Field: field, Code: "INVALID"}) }
-	p := store.ListJournalsParams{UserID: userID, AccountID: f.AccountID, EnvelopeID: f.EnvelopeID}
+	p := store.ListJournalsParams{UserID: userID, AccountID: f.AccountID, EnvelopeID: f.EnvelopeID, FlowCodes: f.SpentOn, FlowType: "EXPENSE"}
+	if f.EarnedOn != nil {
+		if f.SpentOn != nil {
+			bad("earnedOn")
+		}
+		p.FlowCodes, p.FlowType = f.EarnedOn, "INCOME"
+	}
 
 	limit := defaultPageSize
 	if f.Limit != nil {
@@ -151,7 +164,7 @@ func historyParams(userID uuid.UUID, f HistoryFilter) (store.ListJournalsParams,
 		if !utf8.ValidString(search) || strings.ContainsRune(search, 0) || utf8.RuneCountInString(search) > maxSearchRunes {
 			bad("q")
 		}
-		p.Search = &search
+		p.Search, p.SearchCodes = &search, f.SearchCategories
 	}
 	if f.Cursor != "" {
 		at, ok := decodeCursor(f.Cursor)

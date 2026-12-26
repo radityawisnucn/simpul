@@ -23,20 +23,17 @@ class BillsState {
 
   final List<Bill> bills;
 
-  /// The base currency of the total and of what was paid.
+  /// The base currency of the totals.
   final String currency;
 
   /// What the active expenses cost a month (FR-REC-02).
   final int monthlyTotalMinor;
   final bool excludesForeign;
 
-  /// Every expense settled, with the day it was paid.
-  final List<({int amountMinor, DateTime on})> paid;
+  /// Every expense settled, in any currency.
+  final List<Payment> paid;
 
-  BillsState copyWith({
-    List<Bill>? bills,
-    List<({int amountMinor, DateTime on})>? paid,
-  }) => BillsState(
+  BillsState copyWith({List<Bill>? bills, List<Payment>? paid}) => BillsState(
     bills: bills ?? this.bills,
     monthlyTotalMinor: monthlyTotalMinor,
     excludesForeign: excludesForeign,
@@ -44,9 +41,15 @@ class BillsState {
     currency: currency,
   );
 
-  /// What was paid in the calendar month of [today].
-  int paidInMonth(DateTime today) => paid
-      .where((p) => p.on.year == today.year && p.on.month == today.month)
+  /// What was paid from [first] up to [end], the last one first.
+  List<Payment> paymentsIn(DateTime first, DateTime end) => [
+    for (final p in paid)
+      if (!p.on.isBefore(first) && p.on.isBefore(end)) p,
+  ]..sort((a, b) => b.on.compareTo(a.on));
+
+  /// The sum of it in the base currency.
+  int paidIn(DateTime first, DateTime end) => paymentsIn(first, end)
+      .where((p) => p.bill.currency == currency)
       .fold(0, (sum, p) => sum + p.amountMinor);
 }
 
@@ -65,10 +68,14 @@ final billsRepositoryProvider = Provider<BillsRepository>((ref) {
   }
   final now = ref.read(billsClockProvider);
   final today = DateUtils.dateOnly(now());
+  final seed = _sample(today);
   return SampleBillsRepository(
-    seed: _sample(today),
+    seed: seed,
     now: now,
-    paid: [(amountMinor: 270000, on: today)],
+    paid: [
+      for (final b in seed)
+        if (b.id == 'bpjs') (bill: b, amountMinor: b.amountMinor, on: today),
+    ],
   );
 });
 
@@ -79,14 +86,22 @@ const _gone = {'VERSION_CONFLICT', 'ARCHIVED', 'NOT_FOUND', 'RECURRING_PAUSED'};
 /// for the screen to read; when it says the item changed, the list reloads
 /// first.
 class BillsController extends AsyncNotifier<BillsState> {
+  BillsController(this.userId);
+
+  /// Whose data this is: a rebuild keeps the previous value, which must never
+  /// be another user's or Space's.
+  final String? userId;
+
   /// The key and instant of a settle that has not succeeded yet, by what
   /// was asked: a retry replays instead of settling twice.
   final _attempts = <Object, ({String key, DateTime at})>{};
 
   @override
   Future<BillsState> build() async {
-    // Another user starts over.
-    ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+    // Left behind by a switch or a sign-out: asking now would answer with
+    // someone else's list.
+    final now = ref.watch(sessionUserProvider);
+    if (userId == null || now != userId) return const BillsState();
     _attempts.clear();
     if (!ref.watch(billsEnabledProvider)) return const BillsState();
     return _stateOf(await ref.watch(billsRepositoryProvider).list());
@@ -193,8 +208,8 @@ class BillsController extends AsyncNotifier<BillsState> {
         ],
         paid: [
           ...s.paid,
-          if (bill.kind == BillKind.expense && bill.currency == s.currency)
-            (amountMinor: amountMinor, on: on),
+          if (bill.kind == BillKind.expense)
+            (bill: bill, amountMinor: amountMinor, on: on),
         ],
       ),
     );
@@ -210,9 +225,10 @@ class BillsController extends AsyncNotifier<BillsState> {
   }
 }
 
-final billsProvider = AsyncNotifierProvider<BillsController, BillsState>(
-  BillsController.new,
-);
+final billsProvider =
+    AsyncNotifierProvider.family<BillsController, BillsState, String?>(
+      BillsController.new,
+    );
 
 List<Bill> _sample(DateTime today) {
   DateTime day(int n) => DateTime(today.year, today.month, today.day + n);

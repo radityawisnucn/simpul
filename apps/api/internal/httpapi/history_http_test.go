@@ -79,3 +79,39 @@ func TestListJournalsHTTP_Errors(t *testing.T) {
 		wantFieldError(t, p, field, "INVALID")
 	}
 }
+
+func TestListJournalsHTTP_SpentOn(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	cats := catalogCategories(t, e, u)
+	acc := fundedWallet(t, e, u, 100_000)
+	food := postJournal(t, e, u, "/journals/expense", journalBody(acc, fmt.Sprintf(`,"categoryId":%q`, cats["food_drinks"]), 4_000))
+	bare := postJournal(t, e, u, "/journals/expense", journalBody(acc, "", 1_000))
+
+	for query, want := range map[string]string{
+		"spentOn=food_drinks":      fmt.Sprint([]string{food}),
+		"spentOn=none":             fmt.Sprint([]string{bare}),
+		"spentOn=food_drinks,none": fmt.Sprint([]string{bare, food}),
+	} {
+		items := decode(t, u.call(e, http.MethodGet, "/journals?"+query, ""))["items"].([]any)
+		got := []string{}
+		for _, it := range items {
+			got = append(got, it.(map[string]any)["id"].(string))
+		}
+		if fmt.Sprint(got) != want {
+			t.Errorf("%s = %v, want %s", query, got, want)
+		}
+	}
+
+	// ADR-0048: the text matches nothing here, the category sent with it does.
+	byName := decode(t, u.call(e, http.MethodGet, "/journals?q=minuman&qCategories=food_drinks,groceries", ""))["items"].([]any)
+	if len(byName) != 1 || byName[0].(map[string]any)["id"] != food {
+		t.Errorf("q with qCategories = %v", byName)
+	}
+
+	b := onboardedUser(t, e, "b@mail.com")
+	wantProblem(t, b.call(e, http.MethodGet, "/journals?spentOn=none&accountId="+acc, ""), http.StatusNotFound, "NOT_FOUND")
+	if items := decode(t, b.call(e, http.MethodGet, "/journals?spentOn=none", ""))["items"].([]any); len(items) != 0 {
+		t.Errorf("another user sees %v", items)
+	}
+}

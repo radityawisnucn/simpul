@@ -1,0 +1,337 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/activity/presentation/spending_chart.dart';
+import 'package:simpul/features/cards/domain/member_card.dart';
+import 'package:simpul/features/report/domain/category_report.dart';
+import 'package:simpul/features/money_view/money_view_provider.dart';
+import 'package:simpul/features/wealth/domain/money_kind.dart';
+
+import '../record/record_robot.dart';
+import '../record/server_fixture.dart';
+import '../support/fake_auth_repository.dart';
+import '../support/fake_cards_repository.dart';
+import '../support/fake_money_repository.dart';
+import '../support/pump_app.dart';
+
+String _tile(String name) => '${SemanticsIds.homeTile}.$name';
+String _box(String name) => '${SemanticsIds.homeTilesItem}.$name';
+
+const _card = MemberCard(
+  id: 'c1',
+  name: 'Kopi Tetangga',
+  number: 'KT-3318',
+  format: CodeFormat.qr,
+  color: Color(0xFF0A0B12),
+);
+
+void main() {
+  testWidgets('Budgets and bills are the first tiles; four fit at most', (
+    tester,
+  ) async {
+    await signedIn(tester);
+    expect(byId(_tile('budgets')), findsOneWidget);
+    expect(byId(_tile('bills')), findsOneWidget);
+    expect(byId(_tile('goals')), findsNothing);
+
+    await tapId(tester, SemanticsIds.homeTilesAddButton);
+    for (final t in ['goals', 'investments', 'cards']) {
+      await tapId(tester, _box(t));
+    }
+    await tapId(tester, SemanticsIds.homeTilesCloseButton);
+    expect(byId(_tile('goals')), findsOneWidget);
+    expect(byId(_tile('investments')), findsOneWidget);
+    // The fifth box could not be ticked.
+    expect(byId(_tile('cards')), findsNothing);
+
+    await tapId(tester, SemanticsIds.homeTilesAddButton);
+    await tapId(tester, _box('budgets'));
+    await tapId(tester, _box('cards'));
+    await tapId(tester, SemanticsIds.homeTilesCloseButton);
+    expect(byId(_tile('budgets')), findsNothing);
+    expect(byId(_tile('cards')), findsOneWidget);
+  });
+
+  testWidgets('the transactions follow the days picked', (tester) async {
+    final now = DateTime.now();
+    final (money, _) = await signedIn(
+      tester,
+      view: serverView.copyWith(
+        periodStart: DateTime(now.year, now.month),
+        periodEnd: DateTime(now.year, now.month + 1, 0),
+      ),
+      activity: [
+        ActivityRecord(
+          kind: ActivityKind.expense,
+          from: (
+            account: 'Jago · Utama',
+            budget: 'Makan',
+            budgeted: true,
+            place: (walletId: 'a1', pocket: null, budget: 'e1'),
+          ),
+          amountMinor: 25000,
+          currency: 'IDR',
+          occurredAt: now,
+          note: 'Kopi',
+          journalId: 'j1',
+        ),
+      ],
+    );
+    expect(find.text('Kopi'), findsOneWidget);
+    expect(money.spanAsked, isEmpty, reason: 'the newest are already here');
+
+    await tapId(tester, SemanticsIds.homePeriodButton);
+    await tapId(tester, '${SemanticsIds.homePeriodPresetItem}.lastMonth');
+    await tapId(tester, SemanticsIds.homePeriodApplyButton);
+    expect(money.spanAsked.last, (
+      DateTime(now.year, now.month - 1),
+      DateTime(now.year, now.month, 0),
+    ));
+    expect(find.text('Kopi'), findsNothing);
+    expect(byId(SemanticsIds.homeNoTransactionsText), findsOneWidget);
+  });
+
+  test('the filter names what is left out', () {
+    const held = {MoneyKind.bank, MoneyKind.stock, MoneyKind.debt};
+    expect(KindPreset.of(const {}, held), KindPreset.all);
+    for (final p in [KindPreset.cash, KindPreset.investments]) {
+      expect(KindPreset.of(p.hidden, held), p);
+      expect(p.hidden, contains(MoneyKind.debt));
+    }
+    expect(KindPreset.of({MoneyKind.debt}, held), KindPreset.custom);
+    // Left out but not held: nothing is missing.
+    expect(KindPreset.of({MoneyKind.gold}, held), KindPreset.all);
+  });
+
+  testWidgets('tiles keep the order they are dragged into', (tester) async {
+    await signedIn(tester);
+    double x(String t) => tester.getTopLeft(byId(_tile(t))).dx;
+    expect(x('budgets'), lessThan(x('bills')));
+    await tapId(tester, SemanticsIds.homeTilesAddButton);
+    final handle = byId('${SemanticsIds.homeTilesHandle}.bills');
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump(const Duration(milliseconds: 200));
+    for (var i = 0; i < 6; i++) {
+      await drag.moveBy(const Offset(0, -15));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tapId(tester, SemanticsIds.homeTilesCloseButton);
+    expect(x('bills'), lessThan(x('budgets')));
+  });
+
+  testWidgets('member cards have their own view, apart from the money', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      money: FakeMoneyRepository(serverView),
+      cards: FakeCardsRepository([_card]),
+    );
+    await tapId(tester, SemanticsIds.navWalletTab);
+    const card = '${SemanticsIds.walletMemberItem}.c1';
+    expect(byId(card), findsNothing);
+    await tapId(tester, SemanticsIds.walletKindsButton);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.other');
+    expect(byId(card), findsOneWidget);
+    expect(byId(SemanticsIds.walletTotalText), findsNothing);
+    expect(byId(SemanticsIds.walletAddButton), findsNothing);
+
+    await tapId(tester, card);
+    expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
+    await tapId(tester, SemanticsIds.cardDetailDoneButton);
+
+    // Back to the money.
+    await tapId(tester, SemanticsIds.walletKindsButton);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.all');
+    expect(byId(card), findsNothing);
+    expect(byId(SemanticsIds.walletTotalText), findsOneWidget);
+  });
+
+  testWidgets('member cards are one stack, or grouped by category on request', (
+    tester,
+  ) async {
+    MemberCard card(String id, CardCategory category) => MemberCard(
+      id: id,
+      name: id,
+      number: '123$id',
+      format: CodeFormat.qr,
+      color: const Color(0xFF0A0B12),
+      category: category,
+    );
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      money: FakeMoneyRepository(serverView),
+      cards: FakeCardsRepository([
+        card('gym', CardCategory.sport),
+        card('toko', CardCategory.shopping),
+        card('buku', CardCategory.shopping),
+      ]),
+    );
+    await tapId(tester, SemanticsIds.navWalletTab);
+    await tapId(tester, SemanticsIds.walletKindsButton);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.other');
+    double y(String id) =>
+        tester.getTopLeft(byId('${SemanticsIds.walletMemberItem}.$id')).dy;
+    expect(find.text('Belanja'), findsNothing);
+    expect(y('gym'), lessThan(y('toko')));
+
+    await tapId(tester, SemanticsIds.walletMemberGroupButton);
+    await tapId(tester, '${SemanticsIds.walletMemberGroupItem}.category');
+    expect(find.text('Belanja'), findsOneWidget);
+    expect(find.text('Olahraga & kesehatan'), findsOneWidget);
+    expect(find.text('Hiburan'), findsNothing, reason: 'no card for it');
+    // Shopping comes before sport.
+    expect(y('buku'), lessThan(y('gym')));
+
+    await tapId(tester, SemanticsIds.walletMemberGroupButton);
+    await tapId(tester, '${SemanticsIds.walletMemberGroupItem}.stack');
+    expect(find.text('Belanja'), findsNothing);
+  });
+
+  testWidgets('the chart follows the Wallet and the type', (tester) async {
+    final (money, _) = await signedIn(tester);
+    money
+      ..accountSpending = {
+        'a1': const CategoryReport(
+          currency: 'IDR',
+          items: [(code: 'food_drinks', spentMinor: 123000)],
+        ),
+      }
+      ..categoryIncome = const CategoryReport(
+        currency: 'IDR',
+        items: [(code: null, spentMinor: 900000)],
+      );
+    await tapId(tester, SemanticsIds.navActivityTab);
+    await tapId(tester, SemanticsIds.activityAccountButton);
+    await tapId(tester, '${SemanticsIds.activityAccountItem}.a1');
+    expect(find.text('Rp 123.000'), findsWidgets);
+    expect(money.accountFlowAsked, contains('a1'));
+
+    await tapId(tester, SemanticsIds.activityFilterButton);
+    await tapId(tester, '${SemanticsIds.activityKindItem}.income');
+    expect(find.textContaining('Pemasukan '), findsWidgets);
+    expect(find.text('Rp 900.000'), findsWidgets);
+    // The list is asked of the server too, not picked from one page.
+    expect(money.filtersAsked.last, ('INCOME', null));
+    await tapId(tester, '${SemanticsIds.activitySliceItem}.0');
+    expect(money.earnedOnAsked, ['none']);
+    await tapId(tester, SemanticsIds.categoryCloseButton);
+
+    await tapId(tester, SemanticsIds.activityFilterButton);
+    await tapId(tester, '${SemanticsIds.activityKindItem}.transfer');
+    expect(find.text('Belum ada transfer di periode ini.'), findsOneWidget);
+  });
+
+  testWidgets('a period narrows the chart and the list alike', (tester) async {
+    final (money, _) = await signedIn(tester);
+    await tapId(tester, SemanticsIds.navActivityTab);
+    final now = DateTime.now();
+    final month = (
+      DateTime(now.year, now.month),
+      DateTime(now.year, now.month + 1, 0),
+    );
+    expect(money.categoriesAsked.last, month);
+
+    await tapId(tester, SemanticsIds.activityPeriodButton);
+    await tapId(tester, '${SemanticsIds.activityPeriodItem}.week');
+    final week = (
+      DateTime(now.year, now.month, now.day - 6),
+      DateTime(now.year, now.month, now.day),
+    );
+    expect(money.categoriesAsked.last, week);
+    expect(money.flowAsked.last, week);
+    expect(money.spanAsked.last, week);
+    expect(find.text('Pengeluaran 7 hari terakhir'), findsOneWidget);
+
+    await tapId(tester, SemanticsIds.activityPeriodButton);
+    await tapId(tester, '${SemanticsIds.activityPeriodItem}.all');
+    expect(money.categoriesAsked.last, month);
+  });
+
+  testWidgets('what came in and went out picks what the chart is about', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    await tapId(tester, SemanticsIds.navActivityTab);
+    await tapId(tester, '${SemanticsIds.activityFlowItem}.income');
+    expect(money.filtersAsked.last, ('INCOME', null));
+    // A second tap is everything again.
+    await tapId(tester, '${SemanticsIds.activityFlowItem}.income');
+    expect(find.text('Semua jenis'), findsOneWidget);
+  });
+
+  testWidgets('a search takes the chart\'s place and asks once typing stops', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    await tapId(tester, SemanticsIds.navActivityTab);
+    await tapId(tester, SemanticsIds.activityChartButton);
+    expect(find.byType(SpendingChart), findsNothing);
+    final asked = money.filtersAsked.length;
+    for (final text in ['k', 'ko', 'kopi']) {
+      await tester.enterText(
+        find.descendant(
+          of: byId(SemanticsIds.activitySearchInput),
+          matching: find.byType(TextField),
+        ),
+        text,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(money.filtersAsked.skip(asked), [(null, 'kopi')]);
+    expect(find.text('Tidak ada yang cocok dengan filter ini.'), findsOne);
+
+    await tapId(tester, SemanticsIds.activityChartButton);
+    expect(find.byType(SpendingChart), findsOneWidget);
+  });
+
+  testWidgets('a search sends the categories whose name it is part of', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(
+      tester,
+      catalog: const [
+        (id: 'c1', code: 'transport', income: false),
+        (id: 'c2', code: 'food_drinks', income: false),
+        (id: 'c3', code: 'salary', income: true),
+      ],
+    );
+    await tapId(tester, SemanticsIds.navActivityTab);
+    await tapId(tester, SemanticsIds.activityChartButton);
+    Future<void> search(String text) async {
+      await enter(tester, SemanticsIds.activitySearchInput, text);
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    }
+
+    // "Makan & minum" and nothing else.
+    await search('MINUM');
+    expect(money.searchCategoriesAsked, ['food_drinks']);
+    // No category is called that: only the text goes.
+    await search('jago');
+    expect(money.searchCategoriesAsked, ['food_drinks']);
+    expect(money.filtersAsked.last, (null, 'jago'));
+  });
+
+  testWidgets('large text on a small phone does not overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await signedIn(tester);
+    expect(tester.takeException(), isNull);
+    await tapId(tester, SemanticsIds.navWalletTab);
+    expect(tester.takeException(), isNull);
+    await tapId(tester, SemanticsIds.walletKindsButton);
+    await tapId(tester, '${SemanticsIds.walletKindsButton}.other');
+    expect(tester.takeException(), isNull);
+    await tapId(tester, SemanticsIds.navActivityTab);
+    await tapId(tester, SemanticsIds.activityAccountButton);
+    expect(tester.takeException(), isNull);
+  });
+}

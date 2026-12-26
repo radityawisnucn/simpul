@@ -129,6 +129,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
         JournalDetailTypeEnum.EXPENSE => l10n.journalTypeExpense,
         JournalDetailTypeEnum.ENVELOPE_TRANSFER => l10n.journalTypeBudgets,
         JournalDetailTypeEnum.ACCOUNT_TRANSFER => l10n.journalTypeAccounts,
+        JournalDetailTypeEnum.ASSET_SALE => l10n.journalTypeSale,
         _ => l10n.journalTypeOther,
       };
       final when = DateFormat.yMMMMd(

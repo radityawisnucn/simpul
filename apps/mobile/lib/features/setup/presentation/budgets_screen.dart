@@ -3,20 +3,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/budget_icons.dart';
 import '../../../core/design/choice_row.dart';
-import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import 'amount_field.dart';
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_step.dart';
 import 'wallet_sheets.dart';
 import 'wallets_screen.dart';
 
 typedef _Preset = ({
   String key,
-  IconData icon,
+  String icon,
   String name,
   String detail,
   BudgetKind kind,
@@ -27,7 +28,7 @@ typedef _Preset = ({
 List<_Preset> _presets(AppLocalizations l10n) => [
   (
     key: 'food',
-    icon: Icons.restaurant,
+    icon: 'restaurant',
     name: l10n.budgetFood,
     detail: l10n.budgetUntilPayday,
     kind: BudgetKind.limit,
@@ -36,7 +37,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
   ),
   (
     key: 'transport',
-    icon: Icons.directions_car_outlined,
+    icon: 'directions_car',
     name: l10n.budgetTransport,
     detail: l10n.budgetUntilPayday,
     kind: BudgetKind.limit,
@@ -45,7 +46,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
   ),
   (
     key: 'internet',
-    icon: Icons.wifi,
+    icon: 'wifi',
     name: l10n.budgetInternet,
     detail: l10n.budgetBillDay(5),
     kind: BudgetKind.bill,
@@ -54,7 +55,7 @@ List<_Preset> _presets(AppLocalizations l10n) => [
   ),
   (
     key: 'fun',
-    icon: Icons.smart_display_outlined,
+    icon: 'smart_display',
     name: l10n.budgetFun,
     detail: l10n.budgetMonthly,
     kind: BudgetKind.limit,
@@ -99,11 +100,11 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     Widget page({
       required List<Widget> children,
       required List<Widget> actions,
-    }) => SimpulPage(
+    }) => SetupStep(
+      step: 4,
       title: l10n.budgetsTitle,
       backId: SemanticsIds.setupBackButton,
       onBack: () => context.go('/setup/pockets'),
-      trailing: const StepRing(step: 4),
       actions: actions,
       children: children,
     );
@@ -113,11 +114,11 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     }
 
     String money(int minor) =>
-        formatMoney(minor, leaf.wallet.currency, l10n.localeName);
+        exactMoney(minor, leaf.wallet.currency, l10n.localeName);
 
     Widget card(
       String id,
-      IconData icon,
+      String icon,
       String name,
       String detail,
       int? amount, {
@@ -125,7 +126,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       SetupBudget? budget,
     }) => _BudgetCard(
       id: id,
-      icon: icon,
+      icon: budgetIcons[icon]!,
       name: name,
       detail: detail,
       amount: amount == null ? null : money(amount),
@@ -142,7 +143,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
           final day = budget?.dueDay;
           return card(
             '${SemanticsIds.setupBudgetPresetItem}.${p.key}',
-            p.icon,
+            budget?.icon ?? p.icon,
             p.name,
             day == null ? p.detail : l10n.budgetBillDay(day),
             budget?.amountMinor,
@@ -154,7 +155,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         if (!presets.any((p) => p.name == b.name))
           card(
             '${SemanticsIds.setupBudgetCustomItem}.${b.id}',
-            Icons.label_outline,
+            budgetIconKey(b.icon, b.name),
             b.name,
             l10n.budgetUntilPayday,
             b.amountMinor,
@@ -212,13 +213,16 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
         ),
       ],
       children: [
-        ChoiceRow(
-          idPrefix: SemanticsIds.setupBudgetLeafItem,
-          options: [for (final l in leaves) (l.id, l.id, draft.labelOf(l))],
-          selected: leaf.id,
-          onSelected: (id) => setState(() => _leafId = id),
-        ),
-        const SizedBox(height: 12),
+        // With one place the money can be in there is nothing to choose.
+        if (leaves.length > 1) ...[
+          ChoiceRow(
+            idPrefix: SemanticsIds.setupBudgetLeafItem,
+            options: [for (final l in leaves) (l.id, l.id, draft.labelOf(l))],
+            selected: leaf.id,
+            onSelected: (id) => setState(() => _leafId = id),
+          ),
+          const SizedBox(height: 12),
+        ],
         LayoutBuilder(
           builder: (context, box) {
             final single =
@@ -273,6 +277,7 @@ class _BudgetCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final selected = amount != null;
+    final ink = selected ? colors.surface : colors.onSurface;
     final radius = BorderRadius.circular(18);
     return MergeSemantics(
       child: Semantics(
@@ -280,13 +285,8 @@ class _BudgetCard extends StatelessWidget {
         button: true,
         selected: selected,
         child: Material(
-          color: selected ? colors.primaryContainer : colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: selected
-                ? BorderSide(color: colors.primary, width: 1.5)
-                : BorderSide.none,
-          ),
+          color: selected ? colors.onSurface : colors.surface,
+          borderRadius: radius,
           child: InkWell(
             borderRadius: radius,
             onTap: onTap,
@@ -302,31 +302,43 @@ class _BudgetCard extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: colors.secondaryContainer,
+                          color: selected
+                              ? colors.surface.withValues(alpha: 0.16)
+                              : colors.secondaryContainer,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(icon, size: 20, color: colors.onSurface),
+                        child: Icon(icon, size: 20, color: ink),
                       ),
                       Icon(
                         selected
                             ? Icons.check_circle
                             : Icons.radio_button_unchecked,
-                        color: selected ? colors.primary : colors.outline,
+                        color: selected ? colors.surface : colors.outline,
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(name, style: theme.textTheme.titleMedium),
+                  Text(
+                    name,
+                    style: theme.textTheme.titleMedium!.copyWith(color: ink),
+                  ),
                   Text(
                     detail,
                     style: theme.textTheme.bodySmall!.copyWith(
-                      color: colors.onSurfaceVariant,
+                      color: selected
+                          ? colors.surface.withValues(alpha: 0.75)
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                   if (amount != null)
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(amount!, style: theme.textTheme.titleMedium),
+                      child: Text(
+                        amount!,
+                        style: theme.textTheme.titleMedium!.copyWith(
+                          color: ink,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -358,6 +370,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
     text: '${widget.budget?.dueDay ?? widget.preset?.dueDay ?? ''}',
   );
   TextEditingController? _amount;
+  late var _icon = widget.budget?.icon ?? widget.preset?.icon;
   String? _nameError;
   String? _amountError;
   String? _dayError;
@@ -397,7 +410,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
     final name = widget.preset?.name ?? _name.text.trim();
     final amount = parseMoney(_amount!.text, _currency);
     final day = _bill ? int.tryParse(_day.text) : null;
-    String money(int minor) => formatMoney(minor, _currency, l10n.localeName);
+    String money(int minor) => exactMoney(minor, _currency, l10n.localeName);
     // Preset names are taken: the cards tell budgets apart by name. So is
     // Free Funds: the server's system Budget is called Dana Bebas.
     final taken =
@@ -437,6 +450,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
       amountMinor: amount!,
       dueDay: day,
       wants: widget.preset?.wants ?? old?.wants ?? false,
+      icon: _icon,
     );
     controller.apply((d) => d.saveBudget(budget));
     Navigator.pop(context);
@@ -502,6 +516,11 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
               ),
             ),
           ),
+        BudgetIconPicker(
+          idPrefix: SemanticsIds.setupBudgetIconItem,
+          selected: budgetIconKey(_icon, _name.text.trim()),
+          onSelected: (icon) => setState(() => _icon = icon),
+        ),
         Semantics(
           identifier: SemanticsIds.setupBudgetSaveButton,
           child: FilledButton(onPressed: _save, child: Text(l10n.save)),

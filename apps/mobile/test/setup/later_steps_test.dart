@@ -133,7 +133,6 @@ void main() {
   testWidgets('a split wallet must hand out its whole balance', (tester) async {
     await _open(tester, '/setup/pockets', (d) => d.saveWallet(_wallet('w')));
     expect(find.text('Bagi wallet jadi pocket?'), findsOneWidget);
-    expect(find.text('3/5'), findsOneWidget);
     expect(find.text('Satu pocket. Bisa dibagi nanti.'), findsOneWidget);
     expect(_canContinue(tester), isTrue);
 
@@ -264,7 +263,6 @@ void main() {
     const amount = SemanticsIds.setupBudgetAmountInput;
     const save = SemanticsIds.setupBudgetSaveButton;
     expect(find.text('Untuk apa uangnya?'), findsOneWidget);
-    expect(find.text('4/5'), findsOneWidget);
     expect(find.text('Dana Bebas di Jago · Utama'), findsOneWidget);
     expect(textIn(free, 'Rp 1.000.000'), findsOneWidget);
     expect(find.text('Limit, sampai gajian'), findsNWidgets(2));
@@ -397,7 +395,6 @@ void main() {
           .saveBudget(_budget('m', 'p1', 'Makan', 620000)),
     );
 
-    expect(find.text('5/5'), findsOneWidget);
     for (final text in [
       'Total aset',
       'Rp 5.600.000',
@@ -436,8 +433,6 @@ void main() {
     );
 
     for (final text in [
-      '100%',
-      'siap',
       '2 wallet, Total aset Rp 5.600.000',
       '2 pocket',
       '1 budget',

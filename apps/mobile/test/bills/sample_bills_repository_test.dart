@@ -93,7 +93,8 @@ void main() {
 
       final bill = (await repo.list()).bills.single;
       expect(bill.nextDue, DateTime(2027, 1, 20));
-      expect(repo.paid, [(amountMinor: 90000, on: today)]);
+      final paid = repo.paid.single;
+      expect((paid.bill.id, paid.amountMinor, paid.on), ('a', 90000, today));
     },
   );
 

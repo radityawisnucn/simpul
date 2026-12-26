@@ -32,3 +32,25 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0025](0025-offline-card-cache-storage.md) | Where the offline copy of member cards lives (Proposed) | D-45, D-84 |
 | [0027](0027-pwa-caching-and-update-prompt.md) | PWA caching and the new-version prompt without Flutter's service worker | NFR-PERF-03 |
 | [0026](0026-share-plus-for-csv-export.md) | share_plus to hand the CSV export to the user | D-94 |
+| [0028](0028-goals-tab-wallet-holds-wealth-and-entry-sheets.md) | Targets tab, Wallet shows all assets, entry as sheets | D-96 |
+| [0029](0029-card-design-per-wallet.md) | The user picks the card design of a Wallet | D-97 |
+| [0030](0030-spaces-as-owned-users.md) | A Space is a users row owned by the login | D-98 |
+| [0031](0031-voice-entry-with-the-platform-recogniser.md) | Voice entry with the platform's recogniser | D-99 |
+| [0032](0032-streak-overview-and-one-question-setup.md) | Recording streak, Overview page, one-question setup | D-100 |
+| [0033](0033-amethyst-as-accent-and-swipe-to-transfer.md) | Amethyst as accent, swipe to transfer | D-102, D-103 |
+| [0034](0034-setup-before-an-account-and-a-lighter-web-start.md) | Setup before an account, lighter web start | D-104 to D-106 |
+| [0035](0035-metal-cards-and-a-voice-sheet-that-shows-the-words.md) | Metal cards, a voice sheet that shows the words | D-107 |
+| [0036](0036-wallet-groups-one-open-at-a-time.md) | Wallet groups, one open at a time | D-108 |
+| [0037](0037-welcome-ends-on-the-logo-and-budgets-take-an-icon.md) | Welcome ends on the logo, a Budget takes an icon | D-109 |
+| [0038](0038-the-demo-is-a-lived-in-account.md) | The demo is a lived-in account | D-110 |
+| [0039](0039-wallet-and-home-as-joined-cards.md) | Joined cards, details as sheets, asset swaps | D-111 |
+| [0040](0040-selling-an-asset-into-a-wallet.md) | Selling an asset into a Wallet | D-112 |
+| [0041](0041-goal-parts-tickets-and-quick-add.md) | A goal in parts, tickets, quick add by voice | D-113, D-114 |
+| [0042](0042-home-tiles-interlocking-wallet-and-a-chart-per-account.md) | Home tiles, interlocking Wallet, a chart per account | D-115 |
+| [0043](0043-spending-behind-a-category-and-bills-as-a-month.md) | The spending behind a category, bills as one month | D-116, D-117 |
+| [0044](0044-one-way-to-add-one-filter-row-member-tickets.md) | One way to add, one filter row, member cards as tickets | D-118 |
+| [0045](0045-member-cards-as-a-stack-with-optional-groups.md) | Member cards as a stack, groups if wanted | D-119 |
+| [0046](0046-bills-calendar-report-sheets-space-menu-one-purple.md) | Bills as a calendar of marks, report sheets, a Space menu, one purple | D-120 |
+| [0047](0047-hide-amounts.md) | Hide amounts | D-121 |
+| [0048](0048-search-beyond-the-note.md) | Search beyond the note | D-123 |
+| [0049](0049-phone-scale-clean-home-activity-by-period.md) | A phone's type scale, a clean Home, Activity by period | D-124 |

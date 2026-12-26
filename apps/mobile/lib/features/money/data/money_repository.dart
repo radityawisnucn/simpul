@@ -1,12 +1,16 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:simpul_api/simpul_api.dart';
+import 'package:simpul_api/simpul_api.dart' hide GoalPart;
+import 'package:simpul_api/simpul_api.dart' as api show GoalPart;
 
 import '../../../core/api_client.dart';
 import '../../allocate/domain/allocation.dart';
 import '../../money_view/money_view.dart';
+import '../../overview/domain/daily_spending.dart';
+import '../../report/domain/category_report.dart';
 import '../../report/domain/month_report.dart';
 import '../../report/domain/month_trend.dart';
+import '../../streak/domain/streak.dart';
 import '../../report/domain/ratio_report.dart';
 import 'money_mapper.dart';
 
@@ -55,13 +59,15 @@ abstract interface class MoneyRepository {
     String? kind,
     String? period,
     DateTime? targetDate,
+    List<GoalPart>? parts,
+    String? icon,
   });
 
   /// A Budget must hold nothing in any account.
   Future<JournalOutcome> archiveBudget(String id);
 
   /// A Wallet. [type] is BANK, EWALLET or CASH; an [openingMinor] above zero
-  /// posts an opening balance.
+  /// posts an opening balance. [design] is the look of its card.
   Future<JournalOutcome> createWallet({
     required String name,
     required String type,
@@ -70,6 +76,7 @@ abstract interface class MoneyRepository {
     required String currency,
     required bool budgeted,
     required int openingMinor,
+    String? design,
     required String idempotencyKey,
   });
 
@@ -82,6 +89,14 @@ abstract interface class MoneyRepository {
 
   /// Reads the account's version first, so a stale screen cannot overwrite.
   Future<JournalOutcome> renameAccount(String id, String name);
+
+  /// Sets what a Wallet's card looks like (ADR-0029). An empty [design] is the
+  /// institution's default; a null [color] keeps the one it has.
+  Future<JournalOutcome> setCardDesign(
+    String id, {
+    required String design,
+    String? color,
+  });
 
   /// Records the difference to [balanceMinor], what the account really holds.
   Future<JournalOutcome> adjustAccount({
@@ -121,6 +136,25 @@ abstract interface class MoneyRepository {
   /// Inflow and outflow of the calendar month [month] of [year] (1 to 12).
   Future<MonthReport> monthReport(int year, int month);
 
+  /// Inflow and outflow from [from] to [to], both days included.
+  Future<MonthReport> flow(DateTime from, DateTime to, {String? accountId});
+
+  /// Spending from [from] to [to] by category (BR-49), both days included, or
+  /// [income], of [accountId] and its Pockets when given.
+  Future<CategoryReport> categoryReport(
+    DateTime from,
+    DateTime to, {
+    String? accountId,
+    bool income = false,
+  });
+
+  /// The recorded days of a calendar month and of the weeks at its edges, with
+  /// the counts over the whole history (BR-50).
+  Future<Streak> streak(int year, int month);
+
+  /// Spending per day of a calendar month, up to today, and of the one before.
+  Future<DailySpending> dailySpending(int year, int month);
+
   /// The six calendar months ending at [month] of [year], oldest first.
   Future<MonthTrend> monthTrend(int year, int month);
 
@@ -128,8 +162,22 @@ abstract interface class MoneyRepository {
   Future<RatioReport> ratioReport();
 
   /// The history of a Wallet (with its Pockets) or Pocket, from [cursor];
-  /// a null [accountId] is every Wallet, without balances.
-  Future<HistoryPage> accountHistory(String? accountId, {String? cursor});
+  /// a null [accountId] is every Wallet, without balances. [spentOn] keeps
+  /// the spending under those category codes, 'none' for without one (BR-49),
+  /// [earnedOn] the income. [search] is text in the note or the
+  /// place, or a journal under one of [searchCategories].
+  Future<HistoryPage> accountHistory(
+    String? accountId, {
+    String? cursor,
+    DateTime? from,
+    DateTime? to,
+    int? limit,
+    List<String>? spentOn,
+    List<String>? earnedOn,
+    String? type,
+    String? search,
+    List<String>? searchCategories,
+  });
 
   /// Moves Free Funds of [accountId] into the Budgets of [lines] (BR-04).
   Future<JournalOutcome> allocate({
@@ -162,6 +210,7 @@ abstract interface class MoneyRepository {
     required String kind,
     required String period,
     int? limitMinor,
+    String? icon,
   });
 
   /// Creates a SAVINGS Budget with a target and its date; returns its id.
@@ -171,6 +220,7 @@ abstract interface class MoneyRepository {
     required String name,
     required int targetMinor,
     required DateTime targetDate,
+    List<GoalPart> parts = const [],
   });
 
   /// A null [budgetId] takes from Free Funds; a null [categoryId] takes the
@@ -240,6 +290,8 @@ class ApiMoneyRepository implements MoneyRepository {
     String? kind,
     String? period,
     DateTime? targetDate,
+    List<GoalPart>? parts,
+    String? icon,
   }) async {
     final envelopes = _api.getEnvelopesApi();
     final current = (await envelopes.getEnvelope(id: id)).data!;
@@ -248,6 +300,7 @@ class ApiMoneyRepository implements MoneyRepository {
       envelopeUpdate: EnvelopeUpdate((b) {
         b.version = current.version;
         if (name != null) b.name = name;
+        if (icon != null) b.icon = icon;
         if (kind != null) b.kind = EnvelopeKind.valueOf(kind);
         if (period != null) b.budgetPeriod = BudgetPeriod.valueOf(period);
         if (limitMinor != null) {
@@ -262,6 +315,7 @@ class ApiMoneyRepository implements MoneyRepository {
         }
         if (targetMinor != null) b.targetMinor = targetMinor;
         if (targetDate != null) b.targetDate = targetDate.toDate();
+        if (parts != null) b.targetParts.replace(_parts(parts));
       }),
     );
     return const JournalOutcome(overspent: false);
@@ -282,9 +336,10 @@ class ApiMoneyRepository implements MoneyRepository {
     required String currency,
     required bool budgeted,
     required int openingMinor,
+    String? design,
     required String idempotencyKey,
   }) async {
-    await _accounts.createAccount(
+    final made = await _accounts.createAccount(
       idempotencyKey: idempotencyKey,
       accountCreate: AccountCreate(
         (b) => b
@@ -297,6 +352,13 @@ class ApiMoneyRepository implements MoneyRepository {
           ..openingBalanceMinor = openingMinor > 0 ? openingMinor : null,
       ),
     );
+    if (design != null) {
+      try {
+        await setCardDesign(made.data!.id, design: design);
+      } on DioException {
+        // The Wallet is there; its look can be picked again on its page.
+      }
+    }
     return const JournalOutcome(overspent: false);
   }
 
@@ -326,6 +388,25 @@ class ApiMoneyRepository implements MoneyRepository {
         (b) => b
           ..version = account.version
           ..name = name,
+      ),
+    );
+    return const JournalOutcome(overspent: false);
+  }
+
+  @override
+  Future<JournalOutcome> setCardDesign(
+    String id, {
+    required String design,
+    String? color,
+  }) async {
+    final account = (await _accounts.getAccount(id: id)).data!;
+    await _accounts.updateAccount(
+      id: id,
+      accountUpdate: AccountUpdate(
+        (b) => b
+          ..version = account.version
+          ..cardDesign = design
+          ..color = color,
       ),
     );
     return const JournalOutcome(overspent: false);
@@ -420,22 +501,96 @@ class ApiMoneyRepository implements MoneyRepository {
       )).data!;
 
   @override
-  Future<MonthReport> monthReport(int year, int month) async {
-    final r = (await _api.getReportsApi().getReportCashflow(
-      from: Date(year, month, 1),
+  Future<MonthReport> monthReport(int year, int month) =>
       // Day 0 of the next month is the last day of this one.
-      to: Date(year, month, DateTime(year, month + 1, 0).day),
+      flow(DateTime(year, month), DateTime(year, month + 1, 0));
+
+  @override
+  Future<MonthReport> flow(
+    DateTime from,
+    DateTime to, {
+    String? accountId,
+  }) async {
+    final r = (await _api.getReportsApi().getReportCashflow(
+      accountId: accountId,
+      from: from.toDate(),
+      to: to.toDate(),
       granularity: 'month',
     )).data!;
-    // One bucket: the range is inside one month.
-    final point = r.series.single;
     return MonthReport(
       currency: r.currency.name,
-      inflowMinor: point.inflowMinor,
-      outflowMinor: point.outflowMinor,
+      inflowMinor: r.series.fold(0, (sum, p) => sum + p.inflowMinor),
+      outflowMinor: r.series.fold(0, (sum, p) => sum + p.outflowMinor),
       foreignExcluded: r.foreignCurrencyExcluded,
       excludedCount: r.excludedJournalCount,
       approximated: r.approximated,
+    );
+  }
+
+  @override
+  Future<CategoryReport> categoryReport(
+    DateTime from,
+    DateTime to, {
+    String? accountId,
+    bool income = false,
+  }) async {
+    final r = (await _api.getReportsApi().getReportCategories(
+      accountId: accountId,
+      type: income ? 'INCOME' : null,
+      from: from.toDate(),
+      to: to.toDate(),
+    )).data!;
+    return CategoryReport(
+      currency: r.currency.name,
+      items: [
+        for (final i in r.items) (code: i.category, spentMinor: i.spentMinor),
+      ],
+      foreignExcluded: r.foreignCurrencyExcluded,
+      excludedCount: r.excludedJournalCount,
+      approximated: r.approximated,
+    );
+  }
+
+  @override
+  Future<DailySpending> dailySpending(int year, int month) async {
+    final from = DateTime(year, month - 1);
+    final now = DateTime.now();
+    final last = DateTime(year, month + 1, 0);
+    final to = now.isBefore(last) ? now : last;
+    final r = (await _api.getReportsApi().getReportCashflow(
+      from: Date(from.year, from.month, 1),
+      to: Date(to.year, to.month, to.day),
+      granularity: 'day',
+    )).data!;
+    List<int> of(int m) => [
+      for (final p in r.series)
+        if (p.start.month == m) p.outflowMinor,
+    ];
+    return DailySpending(
+      currency: r.currency.name,
+      days: of(month),
+      before: of(from.month),
+      approximated: r.approximated,
+      foreignExcluded: r.foreignCurrencyExcluded,
+      excludedCount: r.excludedJournalCount,
+    );
+  }
+
+  @override
+  Future<Streak> streak(int year, int month) async {
+    final from = DateTime(year, month, -5);
+    final to = DateTime(year, month + 1, 6);
+    final r = (await _api.getReportsApi().getReportStreak(
+      from: Date(from.year, from.month, from.day),
+      to: Date(to.year, to.month, to.day),
+    )).data!;
+    DateTime day(Date d) => DateTime(d.year, d.month, d.day);
+    return Streak(
+      today: day(r.today),
+      current: r.currentDays,
+      longest: r.longestDays,
+      total: r.totalDays,
+      days: {for (final d in r.days) day(d)},
     );
   }
 
@@ -482,10 +637,26 @@ class ApiMoneyRepository implements MoneyRepository {
   Future<HistoryPage> accountHistory(
     String? accountId, {
     String? cursor,
+    DateTime? from,
+    DateTime? to,
+    int? limit,
+    List<String>? spentOn,
+    List<String>? earnedOn,
+    String? type,
+    String? search,
+    List<String>? searchCategories,
   }) async {
     final page = (await _api.getJournalsApi().listJournals(
       accountId: accountId,
       cursor: cursor,
+      from: from?.toDate(),
+      to: to?.toDate(),
+      limit: limit,
+      spentOn: spentOn?.join(','),
+      earnedOn: earnedOn?.join(','),
+      type: type,
+      q: search,
+      qCategories: searchCategories?.join(','),
     )).data!;
     return (items: page.items.toList(), nextCursor: page.nextCursor);
   }
@@ -588,6 +759,7 @@ class ApiMoneyRepository implements MoneyRepository {
     required String kind,
     required String period,
     int? limitMinor,
+    String? icon,
   }) async {
     await _api.getEnvelopesApi().createEnvelope(
       envelopeCreate: EnvelopeCreate(
@@ -595,7 +767,8 @@ class ApiMoneyRepository implements MoneyRepository {
           ..name = name
           ..kind = EnvelopeKind.valueOf(kind)
           ..budgetPeriod = BudgetPeriod.valueOf(period)
-          ..budgetLimitMinor = limitMinor,
+          ..budgetLimitMinor = limitMinor
+          ..icon = icon,
       ),
     );
   }
@@ -605,15 +778,17 @@ class ApiMoneyRepository implements MoneyRepository {
     required String name,
     required int targetMinor,
     required DateTime targetDate,
+    List<GoalPart> parts = const [],
   }) async {
     final response = await _api.getEnvelopesApi().createEnvelope(
-      envelopeCreate: EnvelopeCreate(
-        (b) => b
+      envelopeCreate: EnvelopeCreate((b) {
+        b
           ..name = name
           ..kind = EnvelopeKind.SAVINGS
           ..targetMinor = targetMinor
-          ..targetDate = targetDate.toDate(),
-      ),
+          ..targetDate = targetDate.toDate();
+        if (parts.isNotEmpty) b.targetParts.replace(_parts(parts));
+      }),
     );
     return response.data!.id;
   }
@@ -801,3 +976,13 @@ class ApiMoneyRepository implements MoneyRepository {
 final moneyRepositoryProvider = Provider<MoneyRepository>(
   (ref) => ApiMoneyRepository(ref.watch(simpulApiProvider)),
 );
+
+Iterable<api.GoalPart> _parts(List<GoalPart> parts) => [
+  for (final p in parts)
+    api.GoalPart(
+      (b) => b
+        ..name = p.name
+        ..amountMinor = p.amountMinor
+        ..paid = p.paid ? true : null,
+    ),
+];

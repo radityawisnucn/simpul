@@ -18,6 +18,8 @@ class _$MemberCard extends MemberCard {
   @override
   final MemberCardFormat codeFormat;
   @override
+  final MemberCardCategory category;
+  @override
   final String color;
   @override
   final String? note;
@@ -39,6 +41,7 @@ class _$MemberCard extends MemberCard {
       required this.cardNumber,
       required this.cardNumberLast4,
       required this.codeFormat,
+      required this.category,
       required this.color,
       this.note,
       required this.isFavorite,
@@ -62,6 +65,7 @@ class _$MemberCard extends MemberCard {
         cardNumber == other.cardNumber &&
         cardNumberLast4 == other.cardNumberLast4 &&
         codeFormat == other.codeFormat &&
+        category == other.category &&
         color == other.color &&
         note == other.note &&
         isFavorite == other.isFavorite &&
@@ -78,6 +82,7 @@ class _$MemberCard extends MemberCard {
     _$hash = $jc(_$hash, cardNumber.hashCode);
     _$hash = $jc(_$hash, cardNumberLast4.hashCode);
     _$hash = $jc(_$hash, codeFormat.hashCode);
+    _$hash = $jc(_$hash, category.hashCode);
     _$hash = $jc(_$hash, color.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jc(_$hash, isFavorite.hashCode);
@@ -96,6 +101,7 @@ class _$MemberCard extends MemberCard {
           ..add('cardNumber', cardNumber)
           ..add('cardNumberLast4', cardNumberLast4)
           ..add('codeFormat', codeFormat)
+          ..add('category', category)
           ..add('color', color)
           ..add('note', note)
           ..add('isFavorite', isFavorite)
@@ -130,6 +136,10 @@ class MemberCardBuilder implements Builder<MemberCard, MemberCardBuilder> {
   MemberCardFormat? get codeFormat => _$this._codeFormat;
   set codeFormat(MemberCardFormat? codeFormat) =>
       _$this._codeFormat = codeFormat;
+
+  MemberCardCategory? _category;
+  MemberCardCategory? get category => _$this._category;
+  set category(MemberCardCategory? category) => _$this._category = category;
 
   String? _color;
   String? get color => _$this._color;
@@ -167,6 +177,7 @@ class MemberCardBuilder implements Builder<MemberCard, MemberCardBuilder> {
       _cardNumber = $v.cardNumber;
       _cardNumberLast4 = $v.cardNumberLast4;
       _codeFormat = $v.codeFormat;
+      _category = $v.category;
       _color = $v.color;
       _note = $v.note;
       _isFavorite = $v.isFavorite;
@@ -203,6 +214,8 @@ class MemberCardBuilder implements Builder<MemberCard, MemberCardBuilder> {
               cardNumberLast4, r'MemberCard', 'cardNumberLast4'),
           codeFormat: BuiltValueNullFieldError.checkNotNull(
               codeFormat, r'MemberCard', 'codeFormat'),
+          category: BuiltValueNullFieldError.checkNotNull(
+              category, r'MemberCard', 'category'),
           color: BuiltValueNullFieldError.checkNotNull(
               color, r'MemberCard', 'color'),
           note: note,

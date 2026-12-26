@@ -42,10 +42,10 @@ func (q *Queries) DeleteCard(ctx context.Context, arg DeleteCardParams) (int64, 
 }
 
 const insertCard = `-- name: InsertCard :one
-INSERT INTO member_cards (id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, sort_order)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+INSERT INTO member_cards (id, user_id, name, card_number_enc, card_number_last4, code_format, color, category, note, sort_order)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
   (SELECT COALESCE(max(sort_order) + 1, 0) FROM member_cards WHERE user_id = $2 AND deleted_at IS NULL))
-RETURNING id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, is_favorite, sort_order, deleted_at, created_at, updated_at
+RETURNING id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, is_favorite, sort_order, deleted_at, created_at, updated_at, category
 `
 
 type InsertCardParams struct {
@@ -56,6 +56,7 @@ type InsertCardParams struct {
 	CardNumberLast4 string
 	CodeFormat      string
 	Color           string
+	Category        string
 	Note            *string
 }
 
@@ -69,6 +70,7 @@ func (q *Queries) InsertCard(ctx context.Context, arg InsertCardParams) (MemberC
 		arg.CardNumberLast4,
 		arg.CodeFormat,
 		arg.Color,
+		arg.Category,
 		arg.Note,
 	)
 	var i MemberCard
@@ -86,12 +88,13 @@ func (q *Queries) InsertCard(ctx context.Context, arg InsertCardParams) (MemberC
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Category,
 	)
 	return i, err
 }
 
 const listCards = `-- name: ListCards :many
-SELECT id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, is_favorite, sort_order, deleted_at, created_at, updated_at FROM member_cards
+SELECT id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, is_favorite, sort_order, deleted_at, created_at, updated_at, category FROM member_cards
 WHERE user_id = $1 AND deleted_at IS NULL
 ORDER BY is_favorite DESC, sort_order, created_at, id
 `
@@ -119,6 +122,7 @@ func (q *Queries) ListCards(ctx context.Context, userID uuid.UUID) ([]MemberCard
 			&i.DeletedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Category,
 		); err != nil {
 			return nil, err
 		}
@@ -131,7 +135,7 @@ func (q *Queries) ListCards(ctx context.Context, userID uuid.UUID) ([]MemberCard
 }
 
 const lockCard = `-- name: LockCard :one
-SELECT id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, is_favorite, sort_order, deleted_at, created_at, updated_at FROM member_cards WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL FOR NO KEY UPDATE
+SELECT id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, is_favorite, sort_order, deleted_at, created_at, updated_at, category FROM member_cards WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL FOR NO KEY UPDATE
 `
 
 type LockCardParams struct {
@@ -157,6 +161,7 @@ func (q *Queries) LockCard(ctx context.Context, arg LockCardParams) (MemberCard,
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Category,
 	)
 	return i, err
 }
@@ -164,10 +169,10 @@ func (q *Queries) LockCard(ctx context.Context, arg LockCardParams) (MemberCard,
 const updateCard = `-- name: UpdateCard :one
 UPDATE member_cards SET
   name = $1, card_number_enc = $2, card_number_last4 = $3,
-  code_format = $4, color = $5, note = $6, is_favorite = $7,
-  sort_order = $8, updated_at = now()
-WHERE user_id = $9 AND id = $10 AND deleted_at IS NULL
-RETURNING id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, is_favorite, sort_order, deleted_at, created_at, updated_at
+  code_format = $4, color = $5, category = $6, note = $7, is_favorite = $8,
+  sort_order = $9, updated_at = now()
+WHERE user_id = $10 AND id = $11 AND deleted_at IS NULL
+RETURNING id, user_id, name, card_number_enc, card_number_last4, code_format, color, note, is_favorite, sort_order, deleted_at, created_at, updated_at, category
 `
 
 type UpdateCardParams struct {
@@ -176,6 +181,7 @@ type UpdateCardParams struct {
 	CardNumberLast4 string
 	CodeFormat      string
 	Color           string
+	Category        string
 	Note            *string
 	IsFavorite      bool
 	SortOrder       int32
@@ -190,6 +196,7 @@ func (q *Queries) UpdateCard(ctx context.Context, arg UpdateCardParams) (MemberC
 		arg.CardNumberLast4,
 		arg.CodeFormat,
 		arg.Color,
+		arg.Category,
 		arg.Note,
 		arg.IsFavorite,
 		arg.SortOrder,
@@ -211,6 +218,7 @@ func (q *Queries) UpdateCard(ctx context.Context, arg UpdateCardParams) (MemberC
 		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Category,
 	)
 	return i, err
 }

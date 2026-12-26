@@ -40,6 +40,7 @@ Future<FakeMoneyRepository> _report(
     ),
   };
   await tapId(tester, SemanticsIds.homeAvatarButton);
+  await tapId(tester, SemanticsIds.spaceMoreButton);
   await tapId(tester, SemanticsIds.moreReportButton);
   return money;
 }
@@ -90,6 +91,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.reportError = DioException(requestOptions: RequestOptions());
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
     expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
 
@@ -111,6 +113,7 @@ void main() {
   testWidgets('a month with nothing says so', (tester) async {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(money.reportAsked, [_thisMonth]);
@@ -128,6 +131,7 @@ void main() {
       ),
     };
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
@@ -163,6 +167,7 @@ void main() {
       ],
     );
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
@@ -197,6 +202,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.ratio = ratio(needs: 0, wants: 0, savings: 0);
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
@@ -212,6 +218,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.ratioError = DioException(requestOptions: RequestOptions());
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
@@ -280,6 +287,7 @@ void main() {
       ],
     );
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
@@ -300,6 +308,7 @@ void main() {
     final (money, _) = await signedIn(tester);
     money.trendError = DioException(requestOptions: RequestOptions());
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
@@ -333,6 +342,7 @@ void main() {
       ),
     };
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
@@ -355,6 +365,7 @@ void main() {
       kinds: ratio().kinds,
     );
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
@@ -401,6 +412,7 @@ void main() {
           ),
         };
         await tapId(tester, SemanticsIds.homeAvatarButton);
+        await tapId(tester, SemanticsIds.spaceMoreButton);
         await tapId(tester, SemanticsIds.moreReportButton);
 
         expectNotes(1);
@@ -417,6 +429,7 @@ void main() {
           kinds: ratio().kinds,
         );
         await tapId(tester, SemanticsIds.homeAvatarButton);
+        await tapId(tester, SemanticsIds.spaceMoreButton);
         await tapId(tester, SemanticsIds.moreReportButton);
 
         expectNotes(1);
@@ -431,6 +444,7 @@ void main() {
         months: trend().months,
       );
       await tapId(tester, SemanticsIds.homeAvatarButton);
+      await tapId(tester, SemanticsIds.spaceMoreButton);
       await tapId(tester, SemanticsIds.moreReportButton);
 
       expect(find.text(approx), findsOneWidget);
@@ -446,6 +460,7 @@ void main() {
         months: const [],
       );
       await tapId(tester, SemanticsIds.homeAvatarButton);
+      await tapId(tester, SemanticsIds.spaceMoreButton);
       await tapId(tester, SemanticsIds.moreReportButton);
 
       expect(find.text(approx), findsOneWidget);
@@ -455,6 +470,7 @@ void main() {
       final (money, _) = await signedIn(tester);
       money.trend = trend();
       await tapId(tester, SemanticsIds.homeAvatarButton);
+      await tapId(tester, SemanticsIds.spaceMoreButton);
       await tapId(tester, SemanticsIds.moreReportButton);
 
       expect(find.text(approx), findsNothing);
@@ -475,6 +491,7 @@ void main() {
     ).read(sampleDataProvider.notifier).use();
     await tester.pumpAndSettle();
     await tapId(tester, SemanticsIds.homeAvatarButton);
+    await tapId(tester, SemanticsIds.spaceMoreButton);
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(money.reportAsked, isEmpty);

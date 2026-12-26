@@ -59,6 +59,69 @@ BigInt _valueBig(String quantity, String price, int exponent) {
   return _divHalfEven(scaled, BigInt.from(10).pow(qs + ps));
 }
 
+/// Below, at or above zero as [a] is less than, equal to or more than [b].
+int compareDecimal(String a, String b) =>
+    _minus(a, b).$1.compareTo(BigInt.zero);
+
+/// `a + b`.
+String addDecimal(String a, String b) {
+  final (x, xs) = _scaled(a);
+  final (y, ys) = _scaled(b);
+  final scale = xs > ys ? xs : ys;
+  final ten = BigInt.from(10);
+  final n = x * ten.pow(scale - xs) + y * ten.pow(scale - ys);
+  return shiftDecimal('$n', -scale);
+}
+
+/// `a - b`, which must not be below zero.
+String subtractDecimal(String a, String b) {
+  final (n, scale) = _minus(a, b);
+  assert(n >= BigInt.zero, '$a - $b is negative');
+  return shiftDecimal('$n', -scale);
+}
+
+(BigInt, int) _minus(String a, String b) {
+  final (x, xs) = _scaled(a);
+  final (y, ys) = _scaled(b);
+  final scale = xs > ys ? xs : ys;
+  final ten = BigInt.from(10);
+  return (x * ten.pow(scale - xs) - y * ten.pow(scale - ys), scale);
+}
+
+/// How many units at [toPrice] the value of [quantity] at [fromPrice] buys,
+/// rounded down to [digits] decimals. [rate] is IDR per USD and only read when
+/// the currencies differ. Null when the target has no price.
+String? swapQuantity(
+  String quantity,
+  String fromPrice,
+  String toPrice, {
+  required String fromCurrency,
+  required String toCurrency,
+  String? rate,
+  int digits = 8,
+}) {
+  final (q, qs) = _scaled(quantity);
+  final (p, ps) = _scaled(fromPrice);
+  final (t, ts) = _scaled(toPrice);
+  if (t == BigInt.zero) return null;
+  final ten = BigInt.from(10);
+  var n = q * p * ten.pow(ts + digits);
+  var d = t * ten.pow(qs + ps);
+  if (fromCurrency != toCurrency) {
+    if (rate == null) return null;
+    final (r, rs) = _scaled(rate);
+    if (r == BigInt.zero) return null;
+    if (fromCurrency == 'USD') {
+      n *= r;
+      d *= ten.pow(rs);
+    } else {
+      n *= ten.pow(rs);
+      d *= r;
+    }
+  }
+  return shiftDecimal('${n ~/ d}', -digits);
+}
+
 /// The ledger ceiling for one amount (999,999,999,999 minor units).
 final _ceiling = BigInt.parse('999999999999');
 

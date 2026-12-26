@@ -9,16 +9,15 @@ flowchart TD
   A[Open app] --> B{Stored session}
   B -->|valid| F[GET auth me]
   B -->|none| W[Welcome, five slides and the way in]
-  W -->|Get started| R[Register]
+  W -->|Get started| O
   W -->|Try without account| D[POST auth demo]
   D --> C{Sample data or empty}
   C -->|sample| SD[POST onboarding sample] --> H
   C -->|empty| F
   W -->|Log in| L[Login or Google]
-  R --> F
   L --> F
   F --> G{isOnboarded}
-  G -->|false| O[Onboarding step 1]
+  G -->|false| O[Onboarding step 1, no session needed]
   G -->|true| H[Home]
   F -->|401| W
 ```
@@ -33,7 +32,10 @@ flowchart TD
   S4 --> S5[5 Budgets per Pocket, with deadlines]
   S5 -->|Add another Wallet| S3
   S5 --> RV[Review: Total aset, Wallet, Pocket, Budget]
-  RV -->|Confirm| API[POST onboarding complete]
+  RV -->|signed in| API[POST onboarding complete]
+  RV -->|signed out| K[Keep: create account, log in, or go on without one]
+  K -->|new account or demo| API
+  K -->|account already set up| H
   API -->|200| D[Done] --> H[Home]
   API -->|network or 5xx| E[Error, draft kept, Retry with same key]
   E --> API
@@ -132,22 +134,22 @@ flowchart TD
 
 ### 5.7 Screen inventory (Flutter, shared by Android and PWA)
 
-Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · Wallet (accounts as cards) · Add · Activity (Aktivitas) · Wealth**, with Add always in the center. No text labels; every button carries an accessible label. The active tab is an Amethyst circle with a white icon. The Home avatar opens the Space sheet; its last row opens More (Lainnya). Accounts are reached from Wealth and from More (D-62).
+Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · Wallet (accounts as cards) · Add · Activity (Aktivitas) · Target**, with Add always in the center. No text labels; every button carries an accessible label. The active tab is an Amethyst circle with a white icon. The Home avatar opens the Space sheet; its last row opens More (Lainnya). The + opens a menu of four (quick, manual, asset, voice), each a sheet over the current tab. Assets are reached from Wallet; Bills from Home, Overview and More (D-96).
 
 | ID | Screen | Notes |
 | --- | --- | --- |
 | SCR-M01 | Splash | the four welcome threads are drawn and tied into the knot, then the wordmark (logo when the owner supplies one); 1.7 s intro, shown at least that long while the session is checked; no looping animation; reduce motion shows the end frame at once |
-| SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (register), Try without account, "Already have an account? Log in" and the not-a-bank notice |
+| SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (setup, no account needed; ADR-0034), Try without account, "Already have an account? Log in", and a language switch on top|
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
-| SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; back top left, progress ring top right |
-| SCR-M06 | Setup 2 Payday | frequency chips, payday date picker |
-| SCR-M07 | Setup 3 Add Wallets | institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
+| SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; base currency is a small switch on Setup 2 (ADR-0032) |
+| SCR-M06 | Setup 2 Payday | four large pills; the picked one opens its days, weekdays or date inside |
+| SCR-M07 | Setup 3 Add Wallets | four common Wallets at once, institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
 | SCR-M08 | Setup 4 Pockets (optional) | each Wallet with its own Pocket switch, balance split, Skip |
 | SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
 | SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
-| SCR-M11 | Setup 7 Done | 100% ring and checklist, then Home and the tour |
-| SCR-M12 | Home | avatar (opens More), Free Funds with safe to spend per day and Allocate, envelope strip with progress, due bills, recent transactions |
+| SCR-M11 | Setup 7 Done | what was set up, line by line, then Home and the tour |
+| SCR-M12 | Home | avatar (drops the Space menu down), streak and Overview buttons, the total with the eye that hides amounts, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
 | SCR-M15 | Create / edit envelope | name, icon, color, kind, limit and period, target and date, default category |
@@ -159,18 +161,21 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M21 | Result | success or failure, new balances, warnings |
 | SCR-M22 | Transaction detail | postings, Edit, Void, note and category edit |
 | SCR-M23 | Allocate income | account, Free Funds available, rows per envelope, Repeat last, Fill shortfalls |
-| SCR-M24 | Wealth overview | net worth, accounts, investments, debts, total PnL, display toggle |
+| SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
 | SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
-| SCR-M27 | Bills & recurring | list, monthly total, countdown, paused section |
+| SCR-M27 | Bills & recurring | a month or a year: what is left, a calendar with a mark per bill, and a list or cards (ADR-0046) |
 | SCR-M28 | Add / edit recurring | kind, name, amount, account, envelope, category, cycle, anchor date |
-| SCR-M29 | Activity (tab) | Overview (cashflow chart, payday projection), History (filters, search) |
+| SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day, one filter menu |
 | SCR-M30 | Cards wallet | stacked cards, favorites first |
 | SCR-M31 | Card detail | large code, brightness behaviour |
 | SCR-M32 | Add / edit card | number, format, color, live preview |
 | SCR-M33 | More | opened from the Home avatar: Accounts, Bills, Cards, Settings (with CSV export) |
 | SCR-M34 | Settings | profile, language, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
+| SCR-M37 | Targets (tab) | colour bands, one open at a time, slide to save |
+| SCR-M38 | Streak | knot animation, count, week, month calendar |
+| SCR-M39 | Overview | tiles, each opening its page |
 | SCR-M36 | System states | offline banner, server unreachable, generic error with request id |
 
 #### Routes built so far (UI only)
@@ -180,13 +185,15 @@ The money screens read the server for an onboarded user, including a demo user w
 | Route | Screen | Note |
 | --- | --- | --- |
 | `/setup/start` | sample data or empty start | demo users only |
-| `/home`, `/wallet`, `/activity`, `/wealth` | the four tabs | Wealth is a placeholder; Activity is the history by day |
+| `/home`, `/wallet`, `/activity`, `/goals` | the four tabs | `/wealth` redirects to `/wallet` |
+| `/streak`, `/overview` | Streak, Overview | from Home; Overview also from More |
 | `/wallet/:id` | one Wallet with its Pockets and Budgets | unknown id goes to `/wallet` |
 | `/add` | record spending or income | opens above the tabs |
 | `/transfer` | move money between Budgets or Wallets, review, confirm | reached from `/add` |
 | `/budgets`, `/budgets/:name` | every Budget, then one | from Home, "Lihat semua" |
 | `/more` | More, from the Home avatar | |
-| `/bills`, `/cards` | placeholders | |
+| `/bills` | Bills of a month or a year; `/bills/new` and `/bills/:id/edit` are sheets | from Home, Overview and More |
+| `/cards` | member cards | from More |
 | `/settings` | Settings: log out, delete account | demo users cannot delete (BR-42) |
 | `/settings/password` | change or set a password | demo users are redirected to `/settings` |
 

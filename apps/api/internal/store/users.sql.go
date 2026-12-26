@@ -16,7 +16,7 @@ import (
 const createDemoUser = `-- name: CreateDemoUser :one
 INSERT INTO users (display_name, role, is_demo, demo_expires_at)
 VALUES ($1, 'DEMO', true, $2)
-RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name
 `
 
 type CreateDemoUserParams struct {
@@ -48,6 +48,8 @@ func (q *Queries) CreateDemoUser(ctx context.Context, arg CreateDemoUserParams) 
 		&i.DemoExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
 	)
 	return i, err
 }
@@ -66,7 +68,7 @@ func (q *Queries) DeleteExpiredDemoUsers(ctx context.Context, demoExpiresAt *tim
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at FROM users WHERE id = $1
+SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -93,6 +95,8 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.DemoExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
 	)
 	return i, err
 }
@@ -149,7 +153,7 @@ UPDATE users SET
   income_anchor    = $6,
   updated_at       = now()
 WHERE id = $1
-RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name
 `
 
 type UpdateUserProfileParams struct {
@@ -192,6 +196,8 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.DemoExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
 	)
 	return i, err
 }

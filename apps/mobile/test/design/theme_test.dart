@@ -21,6 +21,6 @@ void main() {
     expect(dark.colorScheme.primary, const Color(0xFF6E4DE0));
     expect(light.scaffoldBackgroundColor, const Color(0xFFF6F6F8));
     expect(light.textTheme.bodyLarge!.fontFamily, 'PlusJakartaSans');
-    expect(light.textTheme.headlineMedium!.fontSize, 28);
+    expect(light.textTheme.headlineMedium!.fontSize, 24);
   });
 }

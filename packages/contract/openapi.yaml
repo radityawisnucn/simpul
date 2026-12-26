@@ -262,6 +262,91 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /auth/space:
+    post:
+      tags: [auth]
+      operationId: postAuthSpace
+      summary: Switch to another Space of the same login
+      description: |
+        Spends the refresh token like `/auth/refresh` (same cookie and header checks on web) and answers with a
+        session in the Space `spaceId`. An id that is not a Space of this login is 404 NOT_FOUND, and the refresh
+        token stays good.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XClientRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpaceSwitchRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Session"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /spaces:
+    get:
+      tags: [auth]
+      operationId: listSpaces
+      summary: Spaces of the signed-in login, the main one first
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      responses:
+        "200":
+          description: Spaces
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceList"
+        "401":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [auth]
+      operationId: createSpace
+      summary: Add an empty Space
+      description: |
+        A Space has its own Wallets, Budgets, bills and history, and runs its own onboarding after the first switch.
+        Five Spaces at most, the main one included (409 LIMIT_REACHED). Demo users answer 403 DEMO_RESTRICTED.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpaceCreate"
+      responses:
+        "201":
+          description: Space
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Space"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /auth/logout:
     post:
       tags: [auth]
@@ -352,7 +437,7 @@ paths:
       summary: Delete the account and all its data
       description: |
         A user with a password sends `password`; a Google-only user sends a fresh `googleIdToken`.
-        Demo users answer 403 DEMO_RESTRICTED. Web also gets the refresh cookie cleared.
+        Demo users answer 403 DEMO_RESTRICTED, and so does a session inside a Space with SPACE_RESTRICTED. The Spaces of the login go with it. Web also gets the refresh cookie cleared.
       security:
         - bearerAuth: []
       parameters:
@@ -1068,13 +1153,34 @@ paths:
           schema:
             type: string
             format: date
+        - name: spentOn
+          in: query
+          required: false
+          description: Only spending under these categories as BR-49 counts it, a reversal under the category its original has now. Category codes with commas between them, or `none` for spending without one; an unknown code matches nothing.
+          schema:
+            type: string
+            maxLength: 1000
+        - name: earnedOn
+          in: query
+          required: false
+          description: The same for income; not together with `spentOn` (400 VALIDATION_FAILED).
+          schema:
+            type: string
+            maxLength: 1000
         - name: q
           in: query
           required: false
-          description: Text contained in the note, ignoring case.
+          description: Text contained in the note or in the place of a posting (institution, Wallet, Pocket and Budget, one space between them), ignoring case (ADR-0048).
           schema:
             type: string
             maxLength: 140
+        - name: qCategories
+          in: query
+          required: false
+          description: With `q`, a journal under one of these categories matches too, a reversal under the category its original has now. Category codes with commas between them, the ones whose name in the user's language contains `q`; ignored without `q`.
+          schema:
+            type: string
+            maxLength: 1000
         - name: limit
           in: query
           required: false
@@ -1859,6 +1965,50 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /assets/swap:
+    post:
+      tags: [wealth]
+      operationId: swapAssets
+      summary: Move from one holding into another (ADR-0039)
+      description: |
+        Takes `fromQuantity` from one asset and adds `toQuantity` to another in one transaction. What arrives counts as
+        bought at the current price of the target, so its `avgBuyPrice` becomes the weighted average (4 decimals, half
+        to even); a target without one stays without. The source keeps its `avgBuyPrice`; taking all of it archives it
+        and leaves its quantity as it was. Both versions are required: a stale one is 409 VERSION_CONFLICT, so a repeated
+        request never swaps twice. 400 VALIDATION_FAILED: `toId` INVALID (the same asset), `fromId` or `toId` NOT_ALLOWED
+        (a DEPOSIT or DEBT), `fromQuantity` or `toQuantity` INVALID, `fromQuantity` INSUFFICIENT (more than is held).
+        404 for an asset that is not the user's, 409 ARCHIVED. It posts nothing to the ledger.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetSwap"
+      responses:
+        "200":
+          description: Both assets after the swap
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetSwapResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /assets/{id}:
     patch:
       tags: [wealth]
@@ -1924,6 +2074,56 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+  /assets/{id}/sell:
+    post:
+      tags: [wealth]
+      operationId: sellAsset
+      summary: Sell units of an asset into an account (ADR-0040)
+      description: |
+        Takes `quantity` off the asset and posts `amountMinor`, what was received in the account's currency, as an
+        ASSET_SALE journal on Free Funds or on a tracking account, in one transaction (BR-52). A sale is no income
+        (BR-35) and cannot be reversed or amended (409 NOT_REVERSIBLE). Selling all of it archives the asset and leaves
+        its quantity as it was. Without `note` the note is the units and the asset. `Idempotency-Key` is required; a
+        stale `version` is 409 VERSION_CONFLICT. 400 VALIDATION_FAILED: `quantity` INVALID or INSUFFICIENT (more than is
+        held), `amountMinor` INVALID, `note` TOO_LONG, `id` NOT_ALLOWED (a DEPOSIT or DEBT). 404 for an asset or account
+        that is not the user's, 409 ARCHIVED, 409 ACCOUNT_HAS_POCKETS.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetSell"
+      responses:
+        "201":
+          description: Sold
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetSale"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
           $ref: "#/components/responses/Problem"
   /wealth/summary:
     get:
@@ -2029,6 +2229,13 @@ paths:
           schema:
             type: string
             enum: [day, week, month]
+        - name: accountId
+          in: query
+          required: false
+          description: Only this account and its Pockets; an account that is not the user's is 404.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Report
@@ -2044,6 +2251,8 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /reports/ratio:
     get:
@@ -2067,6 +2276,103 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReportRatio"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /reports/categories:
+    get:
+      tags: [reports]
+      operationId: getReportCategories
+      summary: Spending per category
+      description: |
+        BR-49. EXPENSE journals from `from` to `to`, local dates, both included, at most 366 days apart (400 VALIDATION_FAILED: `to` BEFORE_FROM or RANGE_TOO_LONG), largest first. Voided spending is netted out under the category its original has now, and a category with nothing left is not listed. Foreign currency and `approximated` are those of the summary; the figures are in the base currency.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: type
+          in: query
+          required: false
+          description: Which journals; with INCOME `spentMinor` is what was received.
+          schema:
+            type: string
+            enum: [EXPENSE, INCOME]
+            default: EXPENSE
+        - name: accountId
+          in: query
+          required: false
+          description: Only this account and its Pockets; an account that is not the user's is 404.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Report
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportCategories"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /reports/streak:
+    get:
+      tags: [reports]
+      operationId: getReportStreak
+      summary: Days in a row with something recorded
+      description: |
+        BR-50. A day counts when the user recorded at least one journal on it: the local date it was entered, not `occurredAt`, so a backdated entry counts today. Opening balances, allocations, voids, edits of an earlier journal and journals the system writes do not count; a later edit or void takes nothing away. `days` lists the counting days from `from` to `to`, both included, at most 366 days apart (400 VALIDATION_FAILED: `to` BEFORE_FROM or RANGE_TOO_LONG); the other figures cover the whole history.
+      security:
+        - bearerAuth: []
+      x-requires-onboarded: true
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Report
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportStreak"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -2276,6 +2582,7 @@ components:
         - isBudgeted
         - balance
         - color
+        - cardDesign
         - sortOrder
         - isArchived
         - version
@@ -2305,6 +2612,11 @@ components:
           $ref: "#/components/schemas/Money"
         color:
           type: string
+        cardDesign:
+          type: string
+          nullable: true
+          maxLength: 60
+          description: Name of the card art the user picked for a Wallet; null shows the default of its institution. Always null on a Pocket.
         sortOrder:
           type: integer
           format: int32
@@ -2474,6 +2786,10 @@ components:
           type: string
         name:
           type: string
+        cardDesign:
+          type: string
+          maxLength: 60
+          description: The card art picked for a Wallet, lowercase words joined by hyphens; absent shows the default. 400 NOT_ALLOWED on a Pocket.
         currency:
           $ref: "#/components/schemas/Currency"
         isBudgeted:
@@ -2616,6 +2932,10 @@ components:
           type: string
         institutionName:
           type: string
+        cardDesign:
+          type: string
+          maxLength: 60
+          description: Lowercase words joined by hyphens; an empty string goes back to the default. 400 NOT_ALLOWED on a Pocket.
         sortOrder:
           type: integer
           format: int32
@@ -2923,6 +3243,60 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/ReportCashflowPoint"
+    ReportCategory:
+      type: object
+      required: [category, spentMinor]
+      properties:
+        category:
+          type: string
+          nullable: true
+          description: Category code of the catalog; null for spending without a category.
+        spentMinor:
+          type: integer
+          format: int64
+    ReportCategories:
+      allOf:
+        - $ref: "#/components/schemas/ReportExcluded"
+        - type: object
+          required: [currency, from, to, totalMinor, items]
+          properties:
+            currency:
+              $ref: "#/components/schemas/Currency"
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+            totalMinor:
+              type: integer
+              format: int64
+              description: Sum of `items`.
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/ReportCategory"
+    ReportStreak:
+      type: object
+      required: [today, currentDays, longestDays, totalDays, days]
+      properties:
+        today:
+          type: string
+          format: date
+          description: The user's local date.
+        currentDays:
+          type: integer
+          description: Days in a row up to today, or up to yesterday while nothing is recorded today.
+        longestDays:
+          type: integer
+        totalDays:
+          type: integer
+        days:
+          type: array
+          description: Ascending.
+          items:
+            type: string
+            format: date
     ReportRatioKind:
       type: object
       required: [kind, spentMinor, shareTenths, targetPercent]
@@ -3042,6 +3416,7 @@ components:
         - budgetLimitMinor
         - targetMinor
         - targetDate
+        - targetParts
         - defaultCategoryId
         - sortOrder
         - isArchived
@@ -3084,6 +3459,11 @@ components:
           type: string
           format: date
           nullable: true
+        targetParts:
+          type: array
+          description: The plan of a goal, in order (BR-53); empty without one.
+          items:
+            $ref: "#/components/schemas/GoalPart"
         defaultCategoryId:
           type: string
           format: uuid
@@ -3144,6 +3524,18 @@ components:
             $ref: "#/components/schemas/Envelope"
         total:
           $ref: "#/components/schemas/Money"
+    GoalPart:
+      type: object
+      required: [name, amountMinor]
+      properties:
+        name:
+          type: string
+        amountMinor:
+          type: integer
+          format: int64
+        paid:
+          type: boolean
+          description: Covered in full, whatever is saved; false when absent (BR-53).
     EnvelopeCreate:
       type: object
       required: [name, kind]
@@ -3167,6 +3559,11 @@ components:
         targetDate:
           type: string
           format: date
+        targetParts:
+          type: array
+          description: Needs targetMinor; up to 20, together at most targetMinor (BR-53).
+          items:
+            $ref: "#/components/schemas/GoalPart"
         defaultCategoryId:
           type: string
           format: uuid
@@ -3202,6 +3599,11 @@ components:
         targetDate:
           type: string
           format: date
+        targetParts:
+          type: array
+          description: Replaces every part; an empty list removes them (BR-53).
+          items:
+            $ref: "#/components/schemas/GoalPart"
         sortOrder:
           type: integer
           format: int32
@@ -3217,9 +3619,13 @@ components:
     MemberCardFormat:
       type: string
       enum: [QR, CODE128, EAN13, CODE39]
+    MemberCardCategory:
+      type: string
+      description: What a card is for; OTHER when not given.
+      enum: [SHOPPING, FOOD, SPORT, FUN, TRAVEL, OTHER]
     MemberCard:
       type: object
-      required: [id, name, cardNumber, cardNumberLast4, codeFormat, color, note, isFavorite, sortOrder, createdAt, updatedAt]
+      required: [id, name, cardNumber, cardNumberLast4, codeFormat, color, category, note, isFavorite, sortOrder, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -3237,6 +3643,8 @@ components:
           description: The last four characters (the whole number when shorter), for masked display.
         codeFormat:
           $ref: "#/components/schemas/MemberCardFormat"
+        category:
+          $ref: "#/components/schemas/MemberCardCategory"
         color:
           type: string
           description: "#RRGGBB"
@@ -3277,6 +3685,8 @@ components:
             A-Z, 0-9, space and - . $ / + %; QR and CODE128 take printable ASCII (BR-40).
         codeFormat:
           $ref: "#/components/schemas/MemberCardFormat"
+        category:
+          $ref: "#/components/schemas/MemberCardCategory"
         color:
           type: string
           description: "#RRGGBB; #14160F when absent."
@@ -3292,6 +3702,8 @@ components:
           type: string
         codeFormat:
           $ref: "#/components/schemas/MemberCardFormat"
+        category:
+          $ref: "#/components/schemas/MemberCardCategory"
         color:
           type: string
         note:
@@ -3405,6 +3817,44 @@ components:
           type: string
         googleIdToken:
           type: string
+    SpaceSwitchRequest:
+      type: object
+      required: [spaceId]
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+        refreshToken:
+          type: string
+          description: Android only. Web sends the cookie instead.
+    Space:
+      type: object
+      required: [id, name, isOnboarded]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+          description: Null for the main Space, the one that holds the login.
+        isOnboarded:
+          type: boolean
+    SpaceList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Space"
+    SpaceCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 40
     RefreshRequest:
       type: object
       properties:
@@ -3453,6 +3903,7 @@ components:
         - hasPassword
         - hasGoogle
         - demoExpiresAt
+        - spaceName
       properties:
         id:
           type: string
@@ -3498,6 +3949,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        spaceName:
+          type: string
+          nullable: true
+          description: Name of the Space this session is in; null in the main one. `id` is the Space's own user id.
     FieldError:
       type: object
       required: [field, code]
@@ -3945,6 +4400,70 @@ components:
         note:
           type: string
           description: Empty string clears it.
+    AssetSwap:
+      type: object
+      required: [fromId, fromVersion, fromQuantity, toId, toVersion, toQuantity]
+      properties:
+        fromId:
+          type: string
+          format: uuid
+        fromVersion:
+          type: integer
+          format: int64
+          x-go-type: "*int64" # pointer so the handler can tell an absent version from 0
+        fromQuantity:
+          type: string
+          description: Units taken, shares for a stock.
+        toId:
+          type: string
+          format: uuid
+        toVersion:
+          type: integer
+          format: int64
+          x-go-type: "*int64"
+        toQuantity:
+          type: string
+          description: Units that arrive.
+    AssetSell:
+      type: object
+      required: [version, quantity, accountId, amountMinor]
+      properties:
+        version:
+          type: integer
+          format: int64
+          x-go-type: "*int64" # pointer so the handler can tell an absent version from 0
+        quantity:
+          type: string
+          description: Units sold, shares for a stock.
+        accountId:
+          type: string
+          format: uuid
+        amountMinor:
+          type: integer
+          format: int64
+          description: What was received, in the account's currency.
+        note:
+          type: string
+    AssetSale:
+      type: object
+      required: [asset, journalId, accountBalanceMinor]
+      properties:
+        asset:
+          $ref: "#/components/schemas/Asset"
+        journalId:
+          type: string
+          format: uuid
+        accountBalanceMinor:
+          type: integer
+          format: int64
+    AssetSwapResult:
+      type: object
+      required: [from, to]
+      properties:
+        from:
+          $ref: "#/components/schemas/Asset"
+        to:
+          $ref: "#/components/schemas/Asset"
     WealthAllocation:
       type: object
       required: [assetClass, value, sharePct]
@@ -4177,7 +4696,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL, ASSET_SALE]
         occurredAt:
           type: string
           format: date-time
@@ -4235,7 +4754,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL, ASSET_SALE]
         occurredAt:
           type: string
           format: date-time
@@ -4280,7 +4799,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL]
+          enum: [INCOME, EXPENSE, ENVELOPE_TRANSFER, ALLOCATION, ACCOUNT_TRANSFER, FX_TRANSFER, ADJUSTMENT, OPENING_BALANCE, REVERSAL, ASSET_SALE]
         occurredAt:
           type: string
           format: date-time

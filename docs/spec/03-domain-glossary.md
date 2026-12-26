@@ -30,6 +30,9 @@
 | Net worth | Kekayaan bersih / Net worth | Accounts + assets − debts, in a display currency. |
 | Recurring item | Tagihan & Rutin / Bills & recurring | A scheduled expense (bill, subscription) or income (salary) with a cycle and next due date. |
 | Settle | Tandai lunas / diterima | Record a recurring item's occurrence as a journal and advance its due date. |
+| Target | Target / Goal | A SAVINGS Budget with a target amount and, optionally, a date. |
+| Space | Space / Space | ADR-0030: a separate set of Wallets, Budgets and history under the same login. |
+| Streak | Hari beruntun / Day streak | Consecutive days on which the user entered something (BR-50). |
 | Member card | Kartu / Card | A loyalty number and its code format, rendered offline. |
 | Demo workspace | Coba tanpa akun / Try without account | A temporary user deleted after 24 h. |
 | Idempotency key | — | Client-generated UUID that makes a write safe to retry. |

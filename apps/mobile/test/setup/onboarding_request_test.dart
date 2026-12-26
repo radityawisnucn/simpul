@@ -117,6 +117,7 @@ void main() {
           kind: BudgetKind.limit,
           amountMinor: 5000,
           wants: true,
+          icon: 'pets',
         ),
       ],
     );
@@ -135,6 +136,7 @@ void main() {
     expect(profile(daily).containsKey('incomeAnchor'), isFalse);
     expect(envelope(daily)['budgetPeriod'], 'DAILY');
     expect(envelope(daily)['kind'], 'WANTS');
+    expect(envelope(daily)['icon'], 'pets');
 
     final weekly = buildCompleteRequest(
       draft(Frequency.weekly),

@@ -121,6 +121,57 @@ func TestAssetsHTTP_Errors(t *testing.T) {
 	}
 }
 
+func TestAssetsHTTP_Swap(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u, other := onboardedUser(t, e, "a@mail.com"), onboardedUser(t, e, "b@mail.com")
+	a := decode(t, u.call(e, http.MethodPost, "/assets", stockBody))["id"].(string)
+	b := decode(t, u.call(e, http.MethodPost, "/assets", `{"assetClass":"CRYPTO","name":"Coin","quantity":"1","currentPrice":"10","quoteCurrency":"IDR"}`))["id"].(string)
+	body := fmt.Sprintf(`{"fromId":%q,"fromVersion":0,"fromQuantity":"1","toId":%q,"toVersion":0,"toQuantity":"2.5"}`, a, b)
+
+	wantProblem(t, other.call(e, http.MethodPost, "/assets/swap", body), http.StatusNotFound, "NOT_FOUND")
+	p := wantProblem(t, u.call(e, http.MethodPost, "/assets/swap", fmt.Sprintf(`{"fromId":%q,"fromQuantity":"1","toId":%q,"toQuantity":"1"}`, a, b)), http.StatusBadRequest, "VALIDATION_FAILED")
+	wantFieldError(t, p, "fromVersion", "REQUIRED")
+	w := u.call(e, http.MethodPost, "/assets/swap", body)
+	if w.Code != http.StatusOK {
+		t.Fatalf("swap: %d %s", w.Code, w.Body)
+	}
+	if to := decode(t, w)["to"].(map[string]any); to["quantity"] != "3.5" {
+		t.Errorf("to = %v", to)
+	}
+	wantProblem(t, u.call(e, http.MethodPost, "/assets/swap", body), http.StatusConflict, "VERSION_CONFLICT")
+}
+
+func TestAssetsHTTP_Sell(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	id := decode(t, u.call(e, http.MethodPost, "/assets", stockBody))["id"].(string)
+	acct := decode(t, u.call(e, http.MethodPost, "/accounts", `{"name":"Kas","type":"CASH","institutionName":"Tunai","currency":"IDR","isBudgeted":true,"openingBalanceMinor":0}`))["id"].(string)
+	path := "/assets/" + id + "/sell"
+	body := fmt.Sprintf(`{"version":0,"quantity":"1","accountId":%q,"amountMinor":4500}`, acct)
+
+	wantProblem(t, u.callWithoutKey(e, http.MethodPost, path, body), http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED")
+	key := uuid.NewString()
+	w := u.callWithKey(e, key, http.MethodPost, path, body)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("sell: %d %s", w.Code, w.Body)
+	}
+	first := w.Body.String()
+	b := decode(t, w)
+	if b["accountBalanceMinor"] != float64(4500) || b["asset"].(map[string]any)["quantity"] == "" {
+		t.Errorf("sale = %v", b)
+	}
+	if w = u.callWithKey(e, key, http.MethodPost, path, body); w.Code != http.StatusCreated || w.Body.String() != first {
+		t.Errorf("replay: %d %s", w.Code, w.Body)
+	}
+	wantProblem(t, u.call(e, http.MethodPost, path, body), http.StatusConflict, "VERSION_CONFLICT")
+	// The history knows the type and refuses to void it.
+	list := decode(t, u.call(e, http.MethodGet, "/journals?type=ASSET_SALE", ""))["items"].([]any)
+	if len(list) != 1 {
+		t.Fatalf("history = %v", list)
+	}
+	wantProblem(t, u.call(e, http.MethodPost, "/journals/"+b["journalId"].(string)+"/reverse", ""), http.StatusConflict, "NOT_REVERSIBLE")
+}
+
 func TestAssetsHTTP_LimitReached(t *testing.T) {
 	e := newAuthEnv(t, true)
 	u := onboardedUser(t, e, "a@mail.com")

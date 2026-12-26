@@ -27,6 +27,7 @@ Map<String, Object?> _toJson(MemberCard c) => {
   'color': hexOf(c.color),
   'favorite': c.favorite,
   'sortOrder': c.sortOrder,
+  'category': c.category.name,
 };
 
 MemberCard _fromJson(Map<String, Object?> j) => MemberCard(
@@ -38,6 +39,9 @@ MemberCard _fromJson(Map<String, Object?> j) => MemberCard(
   color: colorOfHex(j['color']! as String),
   favorite: j['favorite']! as bool,
   sortOrder: j['sortOrder']! as int,
+  // A copy from before categories has none.
+  category:
+      CardCategory.values.asNameMap()[j['category']] ?? CardCategory.other,
 );
 
 /// Where the JSON text of the copy is kept; the store owns the encryption and

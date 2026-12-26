@@ -105,16 +105,25 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('2/5'), findsOneWidget);
     expect(byId(SemanticsIds.setupNextButton), findsNothing);
 
-    await _tap(tester, SemanticsIds.setupWalletFirstButton);
+    await _tap(tester, SemanticsIds.setupWalletAddButton);
     expect(find.text('Pilih wallet'), findsOneWidget);
     await _tap(tester, SemanticsIds.setupSheetCloseButton);
     expect(find.text('Pilih wallet'), findsNothing);
 
     await _tap(tester, SemanticsIds.setupBackButton);
-    expect(find.text('Dua hal dulu'), findsOneWidget);
+    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+  });
+
+  testWidgets('a common wallet opens its details at once', (tester) async {
+    await _open(tester);
+    await _tap(tester, '${SemanticsIds.setupWalletQuickItem}.gopay');
+    expect(find.text('Pilih wallet'), findsNothing);
+    expect(byId(SemanticsIds.setupWalletSaveButton), findsOneWidget);
+    // Back leads to all the others.
+    await _tap(tester, SemanticsIds.setupSheetBackButton);
+    expect(find.text('Pilih wallet'), findsOneWidget);
   });
 
   testWidgets('adding a wallet puts it in the draft and the list', (
@@ -151,7 +160,7 @@ void main() {
     await _pick(tester, 'bca');
     expect(_budgetSwitch(tester).value, isTrue);
 
-    await _tap(tester, '${SemanticsIds.setupWalletCurrencyItem}.USD');
+    await _tap(tester, SemanticsIds.setupWalletCurrencyButton);
     expect(_budgetSwitch(tester).value, isFalse);
     expect(_budgetSwitch(tester).onChanged, isNull);
     await enter(tester, SemanticsIds.setupWalletBalanceInput, '12,50');
@@ -169,7 +178,7 @@ void main() {
     await _open(tester);
     await _pick(tester, 'bybit');
     await enter(tester, SemanticsIds.setupWalletBalanceInput, '12,50');
-    await _tap(tester, '${SemanticsIds.setupWalletCurrencyItem}.IDR');
+    await _tap(tester, SemanticsIds.setupWalletCurrencyButton);
 
     expect(_text(tester, SemanticsIds.setupWalletBalanceInput), '12');
   });
@@ -241,7 +250,7 @@ void main() {
     await _tap(tester, '${SemanticsIds.setupWalletCardItem}.$id');
     await _tap(tester, SemanticsIds.setupWalletDeleteButton);
     expect(_draft(tester).wallets, isEmpty);
-    expect(byId(SemanticsIds.setupWalletFirstButton), findsOneWidget);
+    expect(byId(SemanticsIds.setupWalletAddButton), findsOneWidget);
   });
 
   testWidgets('editing keeps Pockets until the currency changes', (
@@ -266,7 +275,7 @@ void main() {
     expect(_draft(tester).wallets.single.pockets, hasLength(1));
 
     await _tap(tester, '${SemanticsIds.setupWalletCardItem}.w');
-    await _tap(tester, '${SemanticsIds.setupWalletCurrencyItem}.USD');
+    await _tap(tester, SemanticsIds.setupWalletCurrencyButton);
     await _save(tester);
     expect(_draft(tester).wallets.single.pockets, isEmpty);
   });
@@ -366,4 +375,43 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('the skin is picked while the wallet is added', (tester) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(isOnboarded: false),
+      art: const ['bca-paspor-gpn-blue', 'bca-kk-visa-black'],
+    );
+    await _tap(tester, SemanticsIds.setupNextButton);
+    await _tap(tester, '${SemanticsIds.setupWalletQuickItem}.bca');
+    await _tap(tester, SemanticsIds.setupWalletSkinButton);
+    await _tap(tester, '${SemanticsIds.cardEditDesignItem}.bca-kk-visa-black');
+    await _tap(tester, SemanticsIds.cardEditSaveButton);
+    await _save(tester);
+    expect(_draft(tester).wallets.single.design, 'bca-kk-visa-black');
+  });
+
+  testWidgets('a wallet without card art offers no skin', (tester) async {
+    await _open(tester);
+    await _tap(tester, '${SemanticsIds.setupWalletQuickItem}.cash');
+    expect(byId(SemanticsIds.setupWalletSkinButton), findsNothing);
+  });
+
+  testWidgets('only the switch splits a wallet, not its row', (tester) async {
+    await _open(tester);
+    _apply(tester, (d) => d.saveWallet(_wallet('w1', balance: 1000)));
+    await tester.pumpAndSettle();
+    await _tap(tester, SemanticsIds.setupNextButton);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(PocketsScreen)),
+    );
+    List<SetupPocket> pockets() =>
+        container.read(setupControllerProvider).wallets.single.pockets;
+
+    await tester.tap(find.text('BCA · Utama'));
+    await tester.pumpAndSettle();
+    expect(pockets(), isEmpty);
+    await _tap(tester, '${SemanticsIds.setupPocketSplitToggle}.w1');
+    expect(pockets(), hasLength(2));
+  });
 }

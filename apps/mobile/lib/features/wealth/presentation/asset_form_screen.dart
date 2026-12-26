@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../auth/presentation/session_controller.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
+import '../../../core/design/grouped_digits.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/confirm_dialog.dart';
@@ -13,6 +15,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/amount_field.dart';
 import '../domain/asset.dart';
 import '../domain/decimal.dart';
 import 'wealth_controller.dart';
@@ -62,10 +65,16 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     super.dispose();
   }
 
+  String get _localeName => AppLocalizations.of(context).localeName;
+
+  /// A price as typed, up to four decimals, or null.
+  String? _price(TextEditingController c) =>
+      parseDecimal(ungroup(c.text, _localeName), maxFraction: 4);
+
   bool get _editing => widget.assetId != null;
 
   void _leave() =>
-      context.canPop() ? context.pop() : context.go('/wealth/assets');
+      context.canPop() ? context.pop() : context.go('/wallet/assets');
 
   /// Puts the saved values in the fields, once.
   void _seedFrom(Asset a) {
@@ -73,8 +82,10 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     _name.text = a.name;
     _symbol.text = a.symbol ?? '';
     _quantity.text = parseDecimal(a.shownQuantity) ?? a.shownQuantity;
-    _buy.text = editablePrice(a.avgBuyPrice);
-    _now.text = editablePrice(a.currentPrice);
+    String typed(String? p) =>
+        p == null ? '' : groupPlain(price(p), _localeName);
+    _buy.text = typed(a.avgBuyPrice);
+    _now.text = typed(a.currentPrice);
     _interest.text = price(a.interestRatePct);
     _note.text = a.note ?? '';
     _maturity = _seedMaturity = a.maturityDate;
@@ -103,7 +114,8 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     if (picked != null) setState(() => _maturity = picked);
   }
 
-  Future<void> _run(Future<void> Function() call) async {
+  /// [done] leaves the form; back to where it was opened from by default.
+  Future<void> _run(Future<void> Function() call, {VoidCallback? done}) async {
     if (_sending) return;
     setState(() {
       _sending = true;
@@ -111,7 +123,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     });
     try {
       await call();
-      if (mounted) _leave();
+      if (mounted) (done ?? _leave)();
     } catch (e) {
       // Whatever failed, the button comes back; nothing is logged.
       if (mounted) setState(() => _failure = e);
@@ -131,7 +143,13 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       cancelId: SemanticsIds.wealthFormArchiveCancelButton,
     );
     if (!sure || !mounted) return;
-    await _run(() => ref.read(assetsProvider.notifier).archive(asset));
+    await _run(
+      () => ref
+          .read(assetsProvider(ref.read(sessionUserProvider)).notifier)
+          .archive(asset),
+      // The detail under the form has nothing left to show.
+      done: () => context.go('/wallet'),
+    );
   }
 
   @override
@@ -142,7 +160,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     final base = ref.watch(moneyViewProvider.select((v) => v.currency));
 
     // Watched on both pages: a save then edits a list that has loaded.
-    final list = ref.watch(assetsProvider);
+    final list = ref.watch(assetsProvider(ref.watch(sessionUserProvider)));
 
     // The saved asset behind an edit page: wait for it, or say it is gone.
     Asset? asset;
@@ -182,15 +200,15 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
         ? '1'
         : parseDecimal(
             _quantity.text,
-            maxInteger: klass == AssetClass.stock ? 14 : 16,
+            maxInteger: inLots(klass, currency) ? 14 : 16,
           );
     final quantity = quantityLots == null || quantityLots == '0'
         ? null
-        : klass == AssetClass.stock
+        : inLots(klass, currency)
         ? shiftDecimal(quantityLots, lotShift)
         : quantityLots;
-    final buy = parsePrice(_buy.text, currency);
-    final now = parsePrice(_now.text, currency);
+    final buy = _price(_buy);
+    final now = _price(_now);
     final exp = exponentOf(currency);
     bool fits(String? price) =>
         quantity == null || price == null || valueFits(quantity, price, exp);
@@ -252,6 +270,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       String label, {
       String? error,
       TextInputType? keyboard,
+      bool price = false,
       TextCapitalization capitalization = TextCapitalization.none,
     }) => Semantics(
       identifier: id,
@@ -260,13 +279,24 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
         controller: _controllerFor(key),
         error: error,
         keyboardType: keyboard,
+        prefix: price ? moneySymbol(currency, locale).trim() : null,
+        formatters: [
+          if (price)
+            GroupedDigits(
+              locale,
+              decimals: 4,
+              maxWhole: 999999999999999,
+              readPasted: (text) => parsePrice(text, currency),
+            ),
+        ],
         textCapitalization: capitalization,
         onChanged: (_) => setState(() => _touched.add(key)),
       ),
     );
 
     final quantityLabel = switch (klass) {
-      AssetClass.stock => l10n.wealthFieldLots,
+      AssetClass.stock =>
+        inLots(klass, currency) ? l10n.wealthFieldLots : l10n.wealthFieldShares,
       AssetClass.fund => l10n.wealthFieldUnits,
       AssetClass.gold => l10n.wealthFieldGrams,
       AssetClass.crypto => l10n.wealthFieldCoins,
@@ -337,12 +367,12 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       children: [
         WealthHero(
           label: l10n.wealthEstimate,
-          value: formatMoney(preview(now), currency, locale),
+          value: exactMoney(preview(now), currency, locale),
           valueId: SemanticsIds.wealthFormValueText,
           lines: [
             WealthLine(
               label: l10n.wealthCost,
-              value: formatMoney(preview(buy), currency, locale),
+              value: exactMoney(preview(buy), currency, locale),
               id: SemanticsIds.wealthFormCostText,
             ),
           ],
@@ -424,7 +454,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                 ),
                 keyboard: decimal,
               ),
-              if (klass == AssetClass.stock)
+              if (inLots(klass, currency))
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
@@ -446,6 +476,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                 server: 'avgBuyPrice',
               ),
               keyboard: decimal,
+              price: true,
             ),
             field(
               SemanticsIds.wealthFormNowPriceInput,
@@ -458,6 +489,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                 server: 'currentPrice',
               ),
               keyboard: decimal,
+              price: true,
             ),
             if (amount) ...[
               _MaturityRow(
@@ -546,7 +578,9 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     required String now,
     required String? interest,
   }) {
-    final controller = ref.read(assetsProvider.notifier);
+    final controller = ref.read(
+      assetsProvider(ref.read(sessionUserProvider)).notifier,
+    );
     final symbol = _symbol.text.trim().toUpperCase();
     final amount = klass == AssetClass.deposit || klass == AssetClass.debt;
     if (asset == null) {
@@ -572,7 +606,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     // The version from the list now: a conflict reloads it under the form.
     final latest =
         ref
-            .read(assetsProvider)
+            .read(assetsProvider(ref.read(sessionUserProvider)))
             .value
             ?.where((a) => a.id == asset.id)
             .firstOrNull ??

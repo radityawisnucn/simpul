@@ -66,7 +66,13 @@ class TourController extends Notifier<TourState?> {
       hasWallets: view.wallets.isNotEmpty,
       hasBudgets: envelopesOf(view).isNotEmpty,
       hasTargets: envelopesOf(view).any((e) => e.target),
-      hasBills: ref.read(billsProvider).value?.bills.isNotEmpty ?? false,
+      hasBills:
+          ref
+              .read(billsProvider(ref.read(sessionUserProvider)))
+              .value
+              ?.bills
+              .isNotEmpty ??
+          false,
     );
   }
 
@@ -83,7 +89,8 @@ class TourController extends Notifier<TourState?> {
     if (_decidedFor == me.id) return;
     // The Bills step needs to know whether there are bills; the overlay
     // calls this again when they arrive.
-    if (ref.read(billsProvider).isLoading) return;
+    final user = ref.read(sessionUserProvider);
+    if (ref.read(billsProvider(user)).isLoading) return;
     final steps = _steps();
     if (steps.isEmpty) return;
     _decidedFor = me.id;
@@ -149,9 +156,7 @@ class TourController extends Notifier<TourState?> {
     final goal = envelopesOf(
       ref.read(moneyViewProvider),
     ).where((e) => e.target).firstOrNull;
-    return goal == null
-        ? '/budgets'
-        : '/budgets/${Uri.encodeComponent(goal.key)}';
+    return goal == null ? '/goals' : '/goals/${Uri.encodeComponent(goal.key)}';
   }
 
   void _open(TourStep? step) => ref.read(routerProvider).go(switch (step) {

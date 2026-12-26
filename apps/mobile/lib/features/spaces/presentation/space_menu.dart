@@ -1,0 +1,352 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:simpul_api/simpul_api.dart' show Space;
+
+import '../../../core/api_error.dart';
+import '../../../core/semantics_ids.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/data/auth_repository.dart';
+import '../../auth/presentation/session_controller.dart';
+
+/// Asked again each time the menu opens.
+final spacesProvider = FutureProvider.autoDispose<List<Space>>((ref) {
+  ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+  return ref.watch(authRepositoryProvider).spaces();
+}, retry: (_, _) => null);
+
+/// As many as the server allows, the main one included.
+const maxSpaces = 5;
+
+/// Drops down from the button of [context]: who is signed in and in which
+/// Space, the others, a new one, and the way to More (ADR-0030, ADR-0046).
+/// [more] is left out during setup, where More cannot be reached.
+Future<void> showSpaceMenu(BuildContext context, {bool more = true}) {
+  final box = context.findRenderObject()! as RenderBox;
+  final from = box.localToGlobal(Offset.zero) & box.size;
+  // A button low on the screen has its menu above it.
+  final up = from.center.dy > MediaQuery.sizeOf(context).height / 2;
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black26,
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (context, animation, _) => CustomSingleChildLayout(
+      delegate: _Under(
+        from,
+        up: up,
+        keyboard: MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          alignment: up ? Alignment.bottomLeft : Alignment.topLeft,
+          scale: animation.drive(
+            Tween(
+              begin: 0.85,
+              end: 1.0,
+            ).chain(CurveTween(curve: Curves.easeOutCubic)),
+          ),
+          child: Material(
+            color: Theme.of(context).colorScheme.surface,
+            elevation: 12,
+            shadowColor: Colors.black38,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: _SpaceMenu(more: more),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Places the menu against the button and keeps it on the screen.
+class _Under extends SingleChildLayoutDelegate {
+  const _Under(this.from, {required this.up, required this.keyboard});
+
+  final Rect from;
+  final bool up;
+  final double keyboard;
+
+  static const _gap = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints box) => BoxConstraints(
+    maxWidth: box.maxWidth - 32 < 290 ? box.maxWidth - 32 : 290,
+    maxHeight:
+        (up ? from.top : box.maxHeight - keyboard - from.bottom) - 2 * _gap,
+  );
+
+  @override
+  Offset getPositionForChild(Size size, Size child) => Offset(
+    from.left.clamp(16, size.width - child.width - 16),
+    up ? from.top - _gap - child.height : from.bottom + _gap,
+  );
+
+  @override
+  bool shouldRelayout(_Under old) =>
+      old.from != from || old.up != up || old.keyboard != keyboard;
+}
+
+class _SpaceMenu extends ConsumerStatefulWidget {
+  const _SpaceMenu({required this.more});
+
+  final bool more;
+
+  @override
+  ConsumerState<_SpaceMenu> createState() => _SpaceMenuState();
+}
+
+class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
+  final _name = TextEditingController();
+  var _adding = false;
+  String? _error;
+
+  /// The Space being switched to, or '' while one is being created.
+  String? _busy;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _switch(String id) => _run(id, () async {
+    await ref.read(sessionControllerProvider.notifier).switchSpace(id);
+  });
+
+  Future<void> _create() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = AppLocalizations.of(context).spaceNameRequired);
+      return;
+    }
+    // Read now: the menu can be closed while the Space is being made.
+    final session = ref.read(sessionControllerProvider.notifier);
+    await _run('', () async {
+      final made = await ref.read(authRepositoryProvider).createSpace(name);
+      // Made even when the switch below fails: the list must show it.
+      if (mounted) {
+        ref.invalidate(spacesProvider);
+        _adding = false;
+      }
+      await session.switchSpace(made.id);
+    });
+  }
+
+  Future<void> _run(String busy, Future<void> Function() call) async {
+    if (_busy != null) return;
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final router = GoRouter.of(context);
+    setState(() {
+      _busy = busy;
+      _error = null;
+    });
+    try {
+      await call();
+      if (!mounted) return;
+      navigator.pop();
+      // The router sends a Space without setup on to setup.
+      router.go('/home');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = null;
+        _error = problemCode(e) == 'LIMIT_REACHED'
+            ? l10n.spaceLimit
+            : l10n.spaceSwitchFailed;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall!.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    final me = ref.watch(sessionControllerProvider).value;
+    final spaces = ref.watch(spacesProvider);
+    final list = spaces.value;
+
+    Widget row({
+      required String id,
+      required Widget leading,
+      required String title,
+      String? detail,
+      Widget? trailing,
+      bool selected = false,
+      VoidCallback? onTap,
+    }) => MergeSemantics(
+      child: Semantics(
+        identifier: id,
+        button: true,
+        selected: selected,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              spacing: 12,
+              children: [
+                leading,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.textTheme.titleMedium),
+                      if (detail != null) Text(detail, style: muted),
+                    ],
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Widget badge(Widget child, {bool filled = false}) => Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: filled ? colors.primary : colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: child,
+    );
+
+    const spinner = SizedBox.square(
+      dimension: 20,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    );
+
+    Widget letter(String of, {bool filled = false}) => badge(
+      Text(
+        of.characters.take(1).toString().toUpperCase(),
+        textScaler: TextScaler.noScaling,
+        style: theme.textTheme.titleMedium!.copyWith(
+          color: filled ? colors.onPrimary : colors.onSurface,
+        ),
+      ),
+      filled: filled,
+    );
+
+    final space = me?.spaceName ?? l10n.spaceMain;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row(
+            id: '${SemanticsIds.spaceItem}.${me?.id}',
+            leading: letter(me?.displayName ?? space, filled: true),
+            title: me?.displayName ?? space,
+            detail: me?.displayName == null ? null : space,
+            selected: true,
+            trailing: const Icon(Icons.check, size: 20),
+            onTap: () => Navigator.pop(context),
+          ),
+          if (list == null && spaces.isLoading)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: spinner),
+            )
+          else if (list == null) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(l10n.spaceLoadFailed, style: muted),
+            ),
+            Semantics(
+              identifier: SemanticsIds.spaceRetryButton,
+              child: TextButton(
+                onPressed: () => ref.invalidate(spacesProvider),
+                child: Text(l10n.moneyRetry),
+              ),
+            ),
+          ] else ...[
+            for (final s in list)
+              if (s.id != me?.id)
+                row(
+                  id: '${SemanticsIds.spaceItem}.${s.id}',
+                  leading: letter(s.name ?? l10n.spaceMain),
+                  title: s.name ?? l10n.spaceMain,
+                  detail: s.isOnboarded ? null : l10n.spaceSetup,
+                  trailing: _busy == s.id ? spinner : null,
+                  onTap: _busy != null ? null : () => _switch(s.id),
+                ),
+            if (!_adding && list.length < maxSpaces && !(me?.isDemo ?? true))
+              row(
+                id: SemanticsIds.spaceNewButton,
+                leading: badge(const Icon(Icons.add, size: 20)),
+                title: l10n.spaceNew,
+                onTap: () => setState(() => _adding = true),
+              ),
+          ],
+          if (_adding)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  Semantics(
+                    identifier: SemanticsIds.spaceNameInput,
+                    child: TextField(
+                      controller: _name,
+                      autofocus: true,
+                      maxLength: 40,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _create(),
+                      decoration: InputDecoration(
+                        labelText: l10n.spaceName,
+                        hintText: l10n.spaceNameHint,
+                        counterText: '',
+                      ),
+                    ),
+                  ),
+                  Semantics(
+                    identifier: SemanticsIds.spaceCreateButton,
+                    child: FilledButton(
+                      onPressed: _busy != null ? null : _create,
+                      child: _busy == '' ? spinner : Text(l10n.spaceCreate),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Semantics(
+                identifier: SemanticsIds.spaceErrorText,
+                liveRegion: true,
+                child: Text(_error!, style: TextStyle(color: colors.error)),
+              ),
+            ),
+          if (widget.more) ...[
+            const Divider(height: 17, indent: 16, endIndent: 16),
+            row(
+              id: SemanticsIds.spaceMoreButton,
+              leading: badge(const Icon(Icons.more_horiz, size: 20)),
+              title: l10n.spaceMore,
+              onTap: () {
+                final router = GoRouter.of(context);
+                Navigator.pop(context);
+                router.push('/more');
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

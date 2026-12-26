@@ -16,13 +16,48 @@ Status tiket dan PR ada di tabel di bawah dan di `docs/spec/16`; baris ini tidak
 | TKT-20 Wealth (backend) | Selesai (PR #30, dibawa ke `main` lewat PR dari `tkt-19-fx`): tabel `assets` (migrasi 00010), `internal/wealth` (nilai BR-30 dengan `math/big`, PnL dan PnL % satu desimal, batas 100 aset dan 50 untuk demo), `GET/POST /assets`, `PATCH /assets/{id}`, `POST /assets/{id}/archive`, `GET /wealth/summary` (net worth BR-32, alokasi, PnL, blok `fx` dengan `rate`, `rateDate`, `rateFetchedAt`, `stale`; 503 `FX_UNAVAILABLE` bila perlu kurs). Keputusan: D-80 (menunggu review owner; nomor bisa bentrok dengan cabang lain). Belum: layar Wealth di mobile masih data in-memori (sambungkan ke endpoint ini, lot = lembar / 100 hanya di UI, toggle IDR/USD, label "kurs per tanggal"), net worth di Home. |
 | TKT-20 Wealth (mobile) | Selesai (PR #35, dibawa ke `main` lewat PR dari `tkt-20-wealth`). Layar S50, S55, S56 membaca dan menulis lewat `WealthRepository` (klien Dart), rencana: `docs/superpowers/plans/2026-12-18-tkt-20-wealth-mobile.md`. Ada: daftar, buat, ubah dan arsip (konfirmasi) aset dan utang, ringkasan dari `GET /wealth/summary`, lot = lembar / 100 hanya di UI, toggle IDR/USD ke server, label "Kurs <tanggal>" dan peringatan kurs lama, `FX_UNAVAILABLE` yang bisa dipulihkan, `LIMIT_REACHED`, `VERSION_CONFLICT`. Demo dengan data contoh memakai repository dalam memori (tanpa panggilan server, D-75). Default sisi klien (menunggu review owner): harga IDR diketik rupiah penuh dengan titik sebagai pemisah ribuan hanya bila tiga digit mengikutinya, USD sampai empat desimal; harga beli opsional; kelas dan mata uang tidak bisa diubah di halaman ubah; tidak ada `Idempotency-Key` pada aset (D-80 butir 5), jadi simpan yang timeout lalu diulang bisa menggandakan. Belum: net worth di Home (belum ada slotnya), diagram alokasi (ringkasan sudah membawa `allocation`, mockup belum punya), `POST /onboarding/complete` tetap menolak `assets`, batas 50 aset demo di repository contoh. |
 
+## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
+
+Branch `tkt-52-worthful-ui` (dari `tkt-51-qa-fixes`). Keputusan: ADR-0028 s.d. 0049, D-96 s.d. D-124. Tab keempat kini Target; Tagihan dibuka dari Home, Ringkasan, dan Lainnya.
+
+Review baris demi baris yang menunggu owner:
+
+- Migrasi 00013 (`accounts.card_design`) dan 00014 (Space di tabel `users`, termasuk dua CHECK lama yang diganti).
+- `internal/auth`: `POST /auth/space` memakai refresh token, `GET/POST /spaces`, reset password dan hapus akun menjangkau Space.
+- `db/queries/reports.sql`: BR-49 (kategori) dan BR-50 (streak: hari input, bukan tanggal transaksi).
+- `internal/ledger/open.go`: pemindahan saldo ke Pocket pertama ditandai `source = SYSTEM`; hasil edit (`amends_id`) tidak dihitung streak.
+- `internal/wealth`: `CreateTx` dipisah dari `Create` supaya data contoh demo bisa menyimpan aset di transaksi yang sama.
+- ADR-0034 (flow baru, setelah owner mencoba PWA di iPhone): Mulai langsung ke setup, akun dipilih di langkah terakhir (`/setup/keep`), isian disimpan di memori sampai saat itu. `cardDesign` di `POST /onboarding/complete`. Tanpa akun = demo yang dihapus setelah 24 jam; mengubah demo jadi akun permanen butuh endpoint baru.
+- Web: splash digambar oleh `web/index.html` selama Flutter diunduh; pohon semantics hanya menyala dengan `?semantics` di alamat (untuk Playwright) atau saat pembaca layar memintanya.
+- ADR-0035: kartu tanpa gambar digambar seperti logam; sheet suara menampilkan kata yang terdengar. Di Android dialog sistem menutupi sheet selama mendengarkan.
+- ADR-0037: Welcome berakhir di logo, kartu bank asli di slide kedua, ikon Budget (`envelopes.icon`, daftar di `lib/core/design/budget_icons.dart`).
+- ADR-0038: data contoh demo kini lima bulan riwayat (`internal/onboarding/sample.go`). Menunggu review baris demi baris: `ledger.AccountTransferTx` (isi `AccountTransfer` yang dipindah), `EnteredAt` dan `created_at` di `InsertJournal`, `clock_timestamp()` di insert Budget, akun, dan aset.
+- ADR-0039: Wallet dan Home memakai kartu berlekuk (`core/design/joined_group.dart`), detail jadi sheet, tukar aset lewat `POST /assets/swap` (`internal/wealth/swap.go`, BR-51: menunggu review owner).
+- ADR-0040: jual aset ke Wallet lewat `POST /assets/{id}/sell`. Menunggu review baris demi baris: migrasi 00015 (tipe jurnal `ASSET_SALE`), `internal/wealth/sell.go` (urutan kunci: idempotency, user demo, akun, baris aset), `EntryTx` dan `reversible` di `internal/ledger`. Beli aset dari Wallet belum ada.
+- ADR-0041: target dibagi jadi rincian (`envelopes.target_parts`, migrasi 00016, menunggu review owner), tampilan tiket, bagikan sebagai gambar, dan tambah target dari satu kalimat atau suara (`lib/features/budgets/domain/quick_target.dart`). Rincian bisa ditandai sudah dibayar (D-114): dihitung selesai dan mengurangi kebutuhan per periode (`fillRequired`, menunggu review owner).
+- ADR-0042: Home memakai kartu kotak yang bisa dipilih (`features/home/presentation/home_tiles.dart`), kartu Wallet saling mengunci, filter ringkas, kartu member di Wallet, dan chart per akun (`accountId` di `/reports/categories` dan `/reports/cashflow`).
+- ADR-0043: halaman Tagihan satu bulan (`features/bills/presentation/{bills_screen,bill_thread,bill_calendar}.dart`; hitungan di `billsOfMonth`), kartu Tagihan di Home langsung membukanya, menu + bisa menambah tagihan, dan kategori di chart membuka transaksinya.
+- ADR-0046: halaman Tagihan kini kalender dengan tanda per tagihan dan "+2" (`bill_calendar.dart`, `bill_mark.dart`, `bill_sheets.dart`), sakelar bulan atau tahun, daftar atau kartu; detail, form, dan `/report` jadi sheet. Avatar di Home menurunkan menu Space (`space_menu.dart`), grup Wallet satu warna, dan satu ungu per tema (token diekspor ulang dari FigCraft). S121 dan S130 s.d. S132 di FigCraft masih tampilan sebelum ADR ini.
+- ADR-0047: sembunyikan nominal (`lib/app/hide_money.dart`, mata di samping total Home dan baris di Pengaturan). Nominal yang dimiliki dicetak lewat `formatMoney`, yang sedang diketik lewat `exactMoney`.
+- D-122: saat menandai dibayar dengan nominal berbeda, ada saklar untuk memperbarui nominal tagihan (`mark_paid_sheet.dart`).
+- ADR-0048: pencarian Aktivitas juga membaca institusi, Wallet, Pocket, Budget dan kategori (`ListJournals` di `ledger.sql`, parameter `qCategories`). Tanpa migrasi, tetapi API harus dinyalakan ulang supaya berlaku.
+- ADR-0049: skala huruf baru (28/24/20/18/15/14/12), aplikasi jadi kolom 430 px di jendela yang lebih lebar, navbar tidak ikut membesar, mata di samping total, Dana Bebas pindah ke Ringkasan, dan filter periode di Aktivitas (`flowProvider`, `categoryReportProvider` kini per rentang hari, `report/domain/span.dart`). Text style `Simpul/...` di FigCraft masih ukuran lama.
+- Selisih spec dan kode: draft offline (FR-TXN-13) belum ada di aplikasi.
+- FigCraft: halaman "15 Yang berubah (26 Des)" di `simpul-perbandingan.figcraft` (gitignored) menaruh layar lama di samping S118 s.d. S132, layar aplikasi per 26 Desember (hanya mode terang). Layar lama di halaman 1 tidak diubah.
+- ADR-0044: satu tombol Tambah di Wallet, kartu member lewat menu judul (`features/cards/presentation/member_cards.dart`; tumpukan biasa, bisa dikelompokkan per kategori: ADR-0045, migrasi 00017 menunggu review), satu baris filter dan pencarian di Activity, chart pemasukan dan transfer, detail transaksi satu halaman penuh. ADR-0043 poin 3 s.d. 6 (halaman Tagihan) dan pembaruan FigCraft belum dikerjakan.
+- Belum ada: ubah nama atau hapus Space, transfer antar Space, mata uang selain IDR dan USD (butuh sumber kurs dan ADR).
+
+Coba di iPhone (PWA, Wi-Fi yang sama dengan Mac): `flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=/api/v1 -o build/web-hp`, lalu nyalakan `api-hp` (127.0.0.1:8090) dan `web-hp` (5070) dari `.claude/launch.json`. `.claude/phone_server.py` menjawab HTTP dan HTTPS di port yang sama dan meneruskan `/api/` ke API, dan mengompres JS serta WASM; sertifikat HTTPS-nya buatan sendiri, jadi browser memberi peringatan sekali. Hanya untuk development. Jangan pakai port 5060: browser memblokirnya.
+
+Gambar kartu tidak ada di git (repo publik). Bangun ulang dengan `scripts/build-card-art.py`; tanpa itu kartu tampil polos.
+
 ## Belum selesai
 
 1. ~~Merge PR #10 setelah dicek owner.~~ Sudah di-merge.
 2. Review TKT-08 baris demi baris (daftar di bagian "TKT-08" di bawah) dan putuskan sisa field skema ADR-0020 (`accounts.card_skin`).
 3. Gambar kartu bank (ADR-0021): sesi lokal di Mac mengumpulkannya ke FigCraft dan `docs/design/figcraft/card-art/`; menyalin ke `apps/mobile/assets/cards/` plus `SOURCES.md` menunggu review owner. Repo harus tetap private selama gambar ada di repo.
 4. PR #4 design system ditutup tanpa merge (2026-12-15). Token Amethyst `#4A20D8` + netral Batu dari `docs/design/colors/` dibangun ulang saat design disetujui owner.
-5. Masih perlu ADR sebelum kode: input suara (voice entry).
+5. ~~Masih perlu ADR sebelum kode: input suara (voice entry).~~ ADR-0031.
 6. Logo: splash mockup masih placeholder `[LOGO]`. Minta owner, jangan dibuat sendiri.
    Splash beranimasi (benang digambar, diikat jadi simpul, lalu wordmark) memakai simpul layar Welcome, bukan logo; keyframe di FigCraft (`S01a` s.d. `S01c`, kiri `S01 Splash`). Splash kini bertahan minimal 1,7 dtk walau sesi cepat siap (`splashDuration`); owner boleh memendekkannya.
    Welcome kini pager lima slide (simpul, kartu, Budget dan Dana Bebas, catat tiga langkah, bukan bank) di atas panel aksi tetap (ADR-0023, Proposed): Monveo untuk pola, Worthful untuk teks. Mockup FigCraft: `S02b` (Welcome baru) dan `S00a` s.d. `S00d` (isi slide). Belum ada: input suara (butuh ADR), progress bar dan layar "all set" ala Worthful untuk setup (catatan untuk TKT-07).
@@ -57,7 +92,7 @@ Perlu keputusan owner atau ADR sebelum dibangun:
 
 Ditunda dengan sengaja (hasil review):
 
-- FR-REC-04: kartu tagihan jatuh tempo 7 hari di Home belum ada. Di daftar Tagihan, "Segera" memakai jendela 30 hari seperti mockup.
+- FR-REC-04: kartu tagihan jatuh tempo 7 hari di Home belum ada. (Sejak ADR-0043 daftar Tagihan dibagi per bulan.)
 - FR-REC-01: ubah, jeda, hapus, kategori dan catatan tagihan (endpoint sudah ada sejak TKT-16 backend, layar belum disambung); FR-REC-02 total ekuivalen bulanan; "Tandai diterima" belum membuka Alokasi pemasukan (TKT-15, TKT-16).
 - BR-41: batas 50 tagihan belum dipasang (kartu dan 100 aset sudah).
 - Aset: jenis Utang, mata uang kutipan, suku bunga dan tanggal jatuh tempo sudah tersambung di mobile (`tkt-20-wealth-mobile`).

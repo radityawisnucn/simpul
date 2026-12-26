@@ -1,0 +1,125 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/activity/presentation/spending_chart.dart';
+import 'package:simpul/features/overview/domain/daily_spending.dart';
+import 'package:simpul/features/overview/presentation/overview_screen.dart';
+import 'package:simpul/features/report/domain/category_report.dart';
+import 'package:simpul/features/report/domain/month_report.dart';
+import 'package:simpul/features/report/presentation/foreign_note.dart';
+
+import '../record/record_robot.dart';
+import '../record/server_fixture.dart';
+import '../support/pump_app.dart';
+
+final _month = (DateTime.now().year, DateTime.now().month);
+
+void main() {
+  test('the change compares the same days of the month before', () {
+    DailySpending of(List<int> days, List<int> before) =>
+        DailySpending(currency: 'IDR', days: days, before: before);
+    expect(of([100, 50], [100, 0, 900]).changeTenths, 500);
+    expect(of([50], [100, 900]).changeTenths, -500);
+    // Nothing to compare with is not "up by infinity".
+    expect(of([50], [0, 900]).changeTenths, isNull);
+    // The 31st against a month of 28 days.
+    expect(of(List.filled(31, 1), List.filled(28, 1)).changeTenths, 107);
+    expect(cumulative([5, 0, -2, 4]), [5, 5, 3, 7]);
+  });
+
+  testWidgets('each tile shows its figure and opens its page', (tester) async {
+    final (money, _) = await signedIn(tester);
+    money
+      ..daily = const DailySpending(
+        currency: 'IDR',
+        days: [100000, 50000],
+        before: [100000, 0, 900000],
+      )
+      ..categorySpending = const CategoryReport(
+        currency: 'IDR',
+        items: [
+          (code: 'transport', spentMinor: 100000),
+          (code: null, spentMinor: 50000),
+        ],
+      )
+      ..reports = {
+        _month: const MonthReport(
+          currency: 'IDR',
+          inflowMinor: 600000,
+          outflowMinor: 150000,
+        ),
+      };
+    await tapId(tester, SemanticsIds.homeOverviewButton);
+
+    expect(
+      textIn(SemanticsIds.overviewLeftTile, 'Sisa di Budget'),
+      findsWidgets,
+    );
+    expect(
+      textIn(SemanticsIds.overviewTrendTile, 'Rp 150.000'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('+50,0% dari '), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.overviewCategoryTile, 'Transportasi · 66,7%'),
+      findsOneWidget,
+    );
+    expect(textIn(SemanticsIds.overviewFlowTile, 'Rp 450.000'), findsOneWidget);
+    expect(find.text('75,0% pemasukan tersisa'), findsOneWidget);
+    // No goal and no bill: no empty tile for them.
+    expect(byId(SemanticsIds.overviewGoalsTile), findsNothing);
+    expect(byId(SemanticsIds.overviewBillsTile), findsNothing);
+
+    await tapId(tester, SemanticsIds.overviewStreakTile);
+    expect(byId(SemanticsIds.streakCountText), findsOneWidget);
+    await tapId(tester, SemanticsIds.streakBackButton);
+    // Reports open over the page and leave the user on it.
+    await tapId(tester, SemanticsIds.overviewFlowTile);
+    expect(byId(SemanticsIds.reportBackButton), findsOneWidget);
+    await tapId(tester, SemanticsIds.reportBackButton);
+    await tapId(tester, SemanticsIds.overviewCategoryTile);
+    expect(byId('${SemanticsIds.activitySliceItem}.0'), findsOneWidget);
+    await tapId(tester, SemanticsIds.overviewCategoryCloseButton);
+    await tapId(tester, SemanticsIds.overviewLeftTile);
+    await tapId(tester, SemanticsIds.homeBudgetsCloseButton);
+    expect(byId(SemanticsIds.overviewLeftTile), findsOneWidget);
+  });
+
+  testWidgets('a figure that fails to load says so and can be tried again', (
+    tester,
+  ) async {
+    final (money, container) = await signedIn(tester);
+    money
+      ..dailyError = StateError('down')
+      ..categoryError = StateError('down');
+    container
+      ..invalidate(dailySpendingProvider)
+      ..invalidate(categoryReportProvider);
+    await openPath(tester, '/overview');
+    expect(byId(SemanticsIds.overviewErrorText), findsOneWidget);
+    expect(byId(SemanticsIds.overviewLeftTile), findsOneWidget);
+
+    money
+      ..dailyError = null
+      ..categoryError = null;
+    await tapId(tester, SemanticsIds.overviewRetryButton);
+    expect(byId(SemanticsIds.overviewErrorText), findsNothing);
+    expect(byId(SemanticsIds.overviewTrendTile), findsOneWidget);
+  });
+
+  testWidgets('spending left out of the month before is said too', (
+    tester,
+  ) async {
+    final (money, container) = await signedIn(tester);
+    money.daily = const DailySpending(
+      currency: 'IDR',
+      days: [1000],
+      before: [2000],
+      excludedCount: 2,
+      foreignExcluded: true,
+    );
+    container.invalidate(dailySpendingProvider);
+    await openPath(tester, '/overview');
+
+    expect(tester.widget<ForeignNote>(find.byType(ForeignNote)).count, 2);
+  });
+}

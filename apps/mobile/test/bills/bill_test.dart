@@ -7,6 +7,7 @@ Bill _bill(
   BillKind kind = BillKind.expense,
   int amount = 1000,
   BillCycle cycle = BillCycle.monthly,
+  bool active = true,
 }) => Bill(
   id: id,
   name: id,
@@ -14,6 +15,7 @@ Bill _bill(
   amountMinor: amount,
   cycle: cycle,
   nextDue: due,
+  active: active,
 );
 
 void main() {
@@ -66,42 +68,78 @@ void main() {
     });
   });
 
-  group('groupBills', () {
+  group('billsOfMonth', () {
     final today = DateTime(2026, 12, 8);
+    final december = DateTime(2026, 12);
 
-    test('splits by due date and keeps income apart, each sorted', () {
-      final groups = groupBills([
-        _bill('later', DateTime(2027, 1, 10)),
-        _bill('soon2', DateTime(2026, 12, 18)),
-        _bill('late', DateTime(2026, 12, 5)),
-        _bill('soon1', DateTime(2026, 12, 9)),
-        _bill('pay', DateTime(2026, 12, 25), kind: BillKind.income),
-      ], today);
+    test('this month: overdue first, then what is still due in it', () {
+      final month = billsOfMonth(
+        [
+          _bill('jan', DateTime(2027, 1, 1)),
+          _bill('dec', DateTime(2026, 12, 31)),
+          _bill('late', DateTime(2026, 11, 28)),
+          _bill('pay', DateTime(2026, 12, 25), kind: BillKind.income),
+          _bill('off', DateTime(2026, 12, 9), active: false),
+        ],
+        december,
+        today,
+      );
 
-      expect(groups.overdue.map((b) => b.id), ['late']);
-      expect(groups.soon.map((b) => b.id), ['soon1', 'soon2']);
-      expect(groups.later.map((b) => b.id), ['later']);
-      expect(groups.income.map((b) => b.id), ['pay']);
+      expect(month.toPay.map((d) => d.bill.id), ['late', 'dec']);
+      expect(month.later.map((d) => d.bill.id), ['jan']);
+      expect(month.income.map((d) => d.bill.id), ['pay']);
+      expect(month.paused.map((d) => d.bill.id), ['off']);
     });
 
-    test('a bill due today is soon, not overdue', () {
-      final groups = groupBills([_bill('t', today)], today);
-      expect(groups.overdue, isEmpty);
-      expect(groups.soon.single.id, 't');
+    test('a weekly bill is one row that says how often', () {
+      final month = billsOfMonth(
+        [_bill('w', DateTime(2026, 12, 10), cycle: BillCycle.weekly)],
+        december,
+        today,
+      );
+      expect(month.toPay.single.times, 4);
+      expect(month.toPay.single.on, DateTime(2026, 12, 10));
     });
 
-    test('day 30 is still soon and day 31 is later', () {
-      final groups = groupBills([
-        _bill('d30', DateTime(2027, 1, 7)),
-        _bill('d31', DateTime(2027, 1, 8)),
-      ], today);
-      expect(groups.soon.single.id, 'd30');
-      expect(groups.later.single.id, 'd31');
+    test('a year counts a monthly bill in every month of it', () {
+      final year = billsIn(
+        [
+          _bill('m', DateTime(2026, 12, 9)),
+          _bill('y', DateTime(2027, 6, 1), cycle: BillCycle.yearly),
+        ],
+        DateTime(2027),
+        DateTime(2028),
+        today,
+      );
+      expect(
+        [for (final d in year.toPay) (d.bill.id, d.on.month, d.times)],
+        [('m', 1, 12), ('y', 6, 1)],
+      );
+    });
+
+    test('another month has only what falls due in it', () {
+      final month = billsOfMonth(
+        [
+          _bill('m', DateTime(2026, 12, 31)),
+          _bill('w', DateTime(2026, 12, 10), cycle: BillCycle.weekly),
+          _bill('q', DateTime(2026, 12, 9), cycle: BillCycle.quarterly),
+          _bill('off', DateTime(2026, 12, 9), active: false),
+        ],
+        DateTime(2027, 1),
+        today,
+      );
+
+      expect(
+        [for (final d in month.toPay) (d.bill.id, d.on.day, d.times)],
+        [('w', 7, 4), ('m', 31, 1)],
+      );
+      expect(month.later, isEmpty);
+      expect(month.paused, isEmpty);
     });
   });
 
   group('unpaidThisMonth', () {
-    test('sums expenses due this month or overdue, never income', () {
+    test('sums every date overdue or due this month, never income', () {
       final today = DateTime(2026, 12, 8);
       expect(
         unpaidThisMonth(
@@ -119,7 +157,26 @@ void main() {
           today,
           'IDR',
         ),
-        670,
+        // The late one is due again on the 28th.
+        1020,
+      );
+    });
+
+    test('counts every time a weekly bill is due in the month', () {
+      expect(
+        unpaidThisMonth(
+          [
+            _bill(
+              'w',
+              DateTime(2026, 12, 3),
+              amount: 10,
+              cycle: BillCycle.weekly,
+            ),
+          ],
+          DateTime(2026, 12, 8),
+          'IDR',
+        ),
+        50,
       );
     });
 

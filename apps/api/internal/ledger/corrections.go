@@ -410,9 +410,10 @@ func (s *Service) Adjust(ctx context.Context, userID uuid.UUID, key idempotency.
 	return res, nil
 }
 
-// reversible refuses what BR-06 excludes. MarkJournalReversed settles the race between two requests.
+// reversible refuses what BR-06 excludes, and an asset sale, whose mirror would not bring the units back
+// (ADR-0040). MarkJournalReversed settles the race between two requests.
 func reversible(j store.JournalEntry) error {
-	if j.Type == "REVERSAL" || j.Type == "OPENING_BALANCE" {
+	if j.Type == "REVERSAL" || j.Type == "OPENING_BALANCE" || j.Type == "ASSET_SALE" {
 		return ErrNotReversible
 	}
 	if j.ReversedAt != nil {

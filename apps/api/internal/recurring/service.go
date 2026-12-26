@@ -340,10 +340,10 @@ func CheckMonthlyBill(name string, amount int64, dueDay int) []auth.FieldError {
 }
 
 // CreateMonthlyBillTx adds an expense due every dueDay of the month, next on the first such day from today.
-func CreateMonthlyBillTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput, dueDay int, now time.Time) error {
+func CreateMonthlyBillTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput, dueDay int, now time.Time) (Item, error) {
 	cal, err := calendarAt(ctx, q, userID, now)
 	if err != nil {
-		return err
+		return Item{}, err
 	}
 	// The anchor is the latest month that has dueDay, so a short month now does not move the day for good.
 	anchor := time.Date(cal.today.Year(), cal.today.Month(), dueDay, 0, 0, 0, 0, time.UTC)
@@ -351,8 +351,7 @@ func CreateMonthlyBillTx(ctx context.Context, q *store.Queries, userID uuid.UUID
 		anchor = time.Date(cal.today.Year(), cal.today.Month()-time.Month(back), dueDay, 0, 0, 0, 0, time.UTC)
 	}
 	in.Kind, in.Cycle, in.AnchorDate = "EXPENSE", Monthly, anchor
-	_, err = create(ctx, q, userID, cal, in, FirstOnOrAfter(anchor, Monthly, cal.today))
-	return err
+	return create(ctx, q, userID, cal, in, FirstOnOrAfter(anchor, Monthly, cal.today))
 }
 
 func create(ctx context.Context, q *store.Queries, userID uuid.UUID, cal calendar, in CreateInput, nextDue time.Time) (Item, error) {

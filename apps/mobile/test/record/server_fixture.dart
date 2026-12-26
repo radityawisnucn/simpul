@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/core/speech.dart';
 import 'package:simpul/features/fx/data/fx_repository.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
+
+import 'package:simpul/features/wealth/data/wealth_repository.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_money_repository.dart';
@@ -103,6 +106,9 @@ Future<(FakeMoneyRepository, ProviderContainer)> signedIn(
   FxRepository? fx,
   List<JournalCategory> catalog = const [],
   Object? catalogError,
+  SpeechInput? speech,
+  WealthRepository? wealth,
+  List<String> art = const [],
 }) async {
   final money =
       FakeMoneyRepository((view ?? serverView).copyWith(activity: activity))
@@ -113,6 +119,9 @@ Future<(FakeMoneyRepository, ProviderContainer)> signedIn(
     FakeAuthRepository()..restored = fakeSession(),
     money: money,
     fx: fx,
+    speech: speech,
+    wealth: wealth,
+    art: art,
   );
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
@@ -122,13 +131,22 @@ Future<(FakeMoneyRepository, ProviderContainer)> signedIn(
   return (money, container);
 }
 
-bool canPress(WidgetTester tester, String id) =>
-    tester
-        .widget<FilledButton>(
-          find.descendant(of: byId(id), matching: find.byType(FilledButton)),
-        )
-        .onPressed !=
-    null;
+bool canPress(WidgetTester tester, String id) => tester
+    .widgetList(
+      find.descendant(
+        of: byId(id),
+        matching: find.byWidgetPredicate(
+          (w) => w is FilledButton || w is IconButton,
+        ),
+      ),
+    )
+    .any(
+      (w) => switch (w) {
+        FilledButton(:final onPressed) => onPressed != null,
+        IconButton(:final onPressed) => onPressed != null,
+        _ => false,
+      },
+    );
 
 /// Taps [id] without settling: a save in flight keeps a spinner going.
 Future<void> tapNow(WidgetTester tester, String id) async {

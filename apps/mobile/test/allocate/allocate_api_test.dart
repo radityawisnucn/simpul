@@ -184,7 +184,7 @@ void main() {
     await tapId(tester, SemanticsIds.allocateSaveButton);
 
     expect(errorText(tester), contains('Dana Bebas sudah tidak cukup'));
-    expect(_field(tester, 'e1'), '5000');
+    expect(_field(tester, 'e1'), '5.000');
   });
 
   testWidgets('only budgeted Pockets and Wallets without Pockets are offered', (
@@ -208,26 +208,25 @@ void main() {
     expect(money.calls.single.args['accountId'], 'p1');
   });
 
-  testWidgets('text that is not an amount blocks Save and says why', (
-    tester,
-  ) async {
+  testWidgets('only digits get in, grouped by thousands', (tester) async {
     await _open(tester);
     await _fill(tester, 'e1', '12a');
-
-    expect(canPress(tester, SemanticsIds.allocateSaveButton), isFalse);
-    expect(byId(SemanticsIds.allocateErrorText), findsOneWidget);
+    expect(_field(tester, 'e1'), '12');
 
     await _fill(tester, 'e1', '1200');
+    expect(_field(tester, 'e1'), '1.200');
     expect(canPress(tester, SemanticsIds.allocateSaveButton), isTrue);
     expect(byId(SemanticsIds.allocateErrorText), findsNothing);
   });
 
-  testWidgets('a number above the largest amount blocks Save', (tester) async {
+  testWidgets('a number above the largest amount does not get in', (
+    tester,
+  ) async {
     await _open(tester);
     await _fill(tester, 'e1', '9999999999999');
 
+    expect(_field(tester, 'e1'), isEmpty);
     expect(canPress(tester, SemanticsIds.allocateSaveButton), isFalse);
-    expect(byId(SemanticsIds.allocateErrorText), findsOneWidget);
   });
 
   testWidgets('INSUFFICIENT_FUNDS reloads the money', (tester) async {

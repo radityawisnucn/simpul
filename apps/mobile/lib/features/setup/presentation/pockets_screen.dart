@@ -3,14 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import 'amount_field.dart';
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_step.dart';
 import 'wallet_card.dart';
 import 'wallet_sheets.dart';
 
@@ -41,12 +41,11 @@ class PocketsScreen extends ConsumerWidget {
           (w) => w.pockets.every((p) => _nameError(l10n, w.pockets, p) == null),
         );
 
-    return SimpulPage(
+    return SetupStep(
+      step: 3,
       title: l10n.pocketsTitle,
-      subtitle: l10n.pocketsSubtitle,
       backId: SemanticsIds.setupBackButton,
       onBack: () => context.go('/setup/wallets'),
-      trailing: const StepRing(step: 3),
       actions: [
         Semantics(
           identifier: SemanticsIds.setupNextButton,
@@ -109,8 +108,9 @@ class _WalletPockets extends ConsumerWidget {
     final gap = ref.watch(
       setupControllerProvider.select((d) => d.pocketGap(wallet.id)),
     );
+    final label = '${wallet.institutionName} · ${wallet.name}';
     String money(int minor) =>
-        formatMoney(minor, wallet.currency, l10n.localeName);
+        exactMoney(minor, wallet.currency, l10n.localeName);
 
     return Material(
       color: colors.surface,
@@ -124,38 +124,51 @@ class _WalletPockets extends ConsumerWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
-              Semantics(
-                identifier:
-                    '${SemanticsIds.setupPocketSplitToggle}.${wallet.id}',
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: WalletSwatch(
+              Row(
+                spacing: 12,
+                children: [
+                  WalletSwatch(
                     institutionFor(wallet.institutionCode),
+                    design: wallet.design,
                   ),
-                  title: Text(
-                    '${wallet.institutionName} · ${wallet.name}',
-                    style: theme.textTheme.titleMedium,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: theme.textTheme.titleMedium),
+                        Text(money(wallet.balanceMinor), style: muted),
+                      ],
+                    ),
                   ),
-                  subtitle: Text(money(wallet.balanceMinor), style: muted),
-                  value: split,
-                  onChanged: (on) {
-                    if (!on) return _set(ref, const []);
-                    if (!_room(context, ref, 2)) return;
-                    _set(ref, [
-                      _pocket(
-                        ref,
-                        l10n.pocketDefaultDaily,
-                        wallet.balanceMinor,
+                  // Only the switch splits: a tap on the row does nothing.
+                  MergeSemantics(
+                    child: Semantics(
+                      identifier:
+                          '${SemanticsIds.setupPocketSplitToggle}.${wallet.id}',
+                      label: label,
+                      child: Switch(
+                        value: split,
+                        onChanged: (on) {
+                          if (!on) return _set(ref, const []);
+                          if (!_room(context, ref, 2)) return;
+                          _set(ref, [
+                            _pocket(
+                              ref,
+                              l10n.pocketDefaultDaily,
+                              wallet.balanceMinor,
+                            ),
+                            _pocket(ref, l10n.pocketDefaultSavings, 0),
+                          ]);
+                        },
                       ),
-                      _pocket(ref, l10n.pocketDefaultSavings, 0),
-                    ]);
-                  },
-                ),
+                    ),
+                  ),
+                ],
               ),
               if (!split)
                 Text(l10n.pocketsSingle, style: muted)
@@ -313,7 +326,7 @@ class _PocketRowState extends State<_PocketRow> {
         style: Theme.of(context).textTheme.titleMedium,
         error: parseMoney(_amount!.text, widget.currency) == null
             ? l10n.walletBalanceMax(
-                formatMoney(maxAmountMinor, widget.currency, l10n.localeName),
+                exactMoney(maxAmountMinor, widget.currency, l10n.localeName),
               )
             : null,
         onChanged: (_) => _changed(),

@@ -27,6 +27,17 @@ class _FakeRepo implements AuthRepository {
   Object? logoutError;
 
   @override
+  Future<List<Space>> spaces() => throw UnimplementedError();
+
+  @override
+  Future<Space> createSpace(String name) => throw UnimplementedError();
+
+  Completer<AuthSession> switched = Completer();
+
+  @override
+  Future<AuthSession> switchSpace(String id) => switched.future;
+
+  @override
   Future<void> logout() async {
     logouts++;
     if (logoutError != null) throw logoutError!;

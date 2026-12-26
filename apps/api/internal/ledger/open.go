@@ -40,7 +40,9 @@ func MoveToPocket(ctx context.Context, q *store.Queries, userID uuid.UUID, demo 
 	if wallet.BalanceMinor == 0 && len(cells) == 0 {
 		return pocket.BalanceMinor, nil
 	}
-	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "ACCOUNT_TRANSFER", OccurredAt: at})
+	// Nobody recorded this move, so it is no streak day (BR-50).
+	source := "SYSTEM"
+	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "ACCOUNT_TRANSFER", OccurredAt: at, Source: &source})
 	if err != nil {
 		return 0, err
 	}

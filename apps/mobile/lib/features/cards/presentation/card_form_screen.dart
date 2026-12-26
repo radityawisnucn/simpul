@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api_error.dart';
+import '../../../core/design/select_field.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -11,6 +12,7 @@ import '../domain/member_card.dart';
 import 'card_face.dart';
 import 'cards_controller.dart';
 import 'cards_messages.dart';
+import 'member_cards.dart' show cardCategoryLabel;
 
 /// S62: a new card with a live preview; with an [id], the same page edits that
 /// card (an edit is a page of its own, never a popup).
@@ -30,6 +32,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
   var _format = CodeFormat.code128;
   var _color = colorOfHex(cardPalette.first);
   CardDesign _design = CardDesign.rings;
+  var _category = CardCategory.other;
   // Errors show once the user has tried to save.
   var _submitted = false;
   var _sending = false;
@@ -56,6 +59,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
       _format = card.format;
       _color = card.color;
       _design = card.design;
+      _category = card.category;
     }
   }
 
@@ -110,6 +114,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           number: _number.text,
           format: _format,
           color: _color,
+          category: _category,
           note: _note.text,
         );
       } else {
@@ -119,6 +124,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           number: _number.text,
           format: _format,
           color: _color,
+          category: _category,
           note: _note.text,
         );
       }
@@ -273,6 +279,22 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
             error: _message(l10n, 'note', noteError),
             onChanged: (_) => _edited('note'),
           ),
+        ),
+        const SizedBox(height: 8),
+        SelectField<CardCategory>(
+          id: SemanticsIds.cardFormCategoryButton,
+          label: l10n.cardsCategory,
+          selected: _category,
+          onSelected: (c) => setState(() => _category = c),
+          options: [
+            for (final c in CardCategory.values)
+              (
+                value: c,
+                id: '${SemanticsIds.cardFormCategoryItem}.${c.name}',
+                label: cardCategoryLabel(l10n, c),
+                leading: null,
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         Semantics(

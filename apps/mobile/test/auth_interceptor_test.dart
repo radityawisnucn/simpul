@@ -62,6 +62,41 @@ void main() {
     },
   );
 
+  test('a request is not sent again as another user', () async {
+    // On the web the tabs share one cookie: a refresh can answer with the
+    // Space another tab switched to.
+    final (container, adapter, _) = await _signedIn();
+    adapter.reply = (r) async => r.path == '/auth/refresh'
+        ? FakeReply(200, {
+            ...sessionJson('a2', refresh: 'r3'),
+            'user': {...meJson(), 'id': '018f0000-0000-7000-8000-0000000000ff'},
+          })
+        : FakeReply.problem(401, 'UNAUTHENTICATED');
+
+    await expectLater(
+      _auth(
+        container,
+      ).createSpace(spaceCreate: SpaceCreate((b) => b..name = 'Usaha')),
+      throwsA(isA<DioException>()),
+    );
+    expect(adapter.to('/spaces'), hasLength(1));
+  });
+
+  test('a switch with a dead refresh token fails instead of waiting on '
+      'itself', () async {
+    final (container, adapter, _) = await _signedIn();
+    adapter.reply = (r) async => FakeReply.problem(401, 'UNAUTHENTICATED');
+
+    await expectLater(
+      container
+          .read(sessionControllerProvider.notifier)
+          .switchSpace('s1')
+          .timeout(const Duration(seconds: 2)),
+      throwsA(isA<DioException>()),
+    );
+    expect(adapter.to('/auth/refresh'), isEmpty);
+  });
+
   test('refresh failure leaves the error and signs out', () async {
     final (container, adapter, store) = await _signedIn();
     adapter.reply = (r) async => FakeReply.problem(401, 'UNAUTHENTICATED');

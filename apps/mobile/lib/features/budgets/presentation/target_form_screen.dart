@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/design/choice_row.dart';
 import '../../../core/design/row_card.dart';
+import '../../../core/design/select_field.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../allocate/domain/allocation.dart';
+import '../../money/data/money_repository.dart' show JournalOutcome;
 import '../../money_view/envelopes.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
@@ -18,13 +19,20 @@ import '../../record/presentation/accounts.dart';
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart' show freeFundsServerName;
+import '../../setup/presentation/amount_field.dart';
+import '../domain/goal_parts.dart';
+import '../domain/quick_target.dart';
 import '../domain/target_form.dart';
+import 'parts_editor.dart';
+import 'quick_target_field.dart';
 import 'target_date_picker.dart';
 
 String _keyOf(Account a) => a.pocket ?? a.walletId;
 
-/// "Target baru": a savings Budget with its target and date, funded with a
-/// first amount from the Free Funds of one Wallet (ADR-0018, FR-ENV-02).
+/// "Target baru", in a sheet: a savings Budget with its target and date, by
+/// hand or from one line typed or said (ADR-0041). A
+/// first amount from the Free Funds of one Wallet is optional (ADR-0018,
+/// FR-ENV-02).
 class TargetFormScreen extends ConsumerStatefulWidget {
   const TargetFormScreen({super.key});
 
@@ -38,6 +46,13 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
   final _target = TextEditingController();
   final _first = TextEditingController();
   DateTime? _date;
+  final _parts = <PartDraft>[];
+
+  /// The target follows the parts until the user types one.
+  var _follows = true;
+
+  /// The calendar is open in the sheet.
+  var _picking = false;
   String? _account;
   var _errors = <TargetError>{};
 
@@ -50,23 +65,59 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
     _name.dispose();
     _target.dispose();
     _first.dispose();
+    for (final r in _parts) {
+      r.dispose();
+    }
     super.dispose();
   }
 
-  void _close() => context.canPop() ? context.pop() : context.go('/budgets');
-
-  Future<void> _pickDate(DateTime today) async {
-    final picked = await pickTargetDate(context, today, initial: _date);
-    if (picked != null) {
-      setState(() {
-        _date = picked;
-        _errors = {};
-      });
-    }
+  /// Fills in what [line] settled and leaves the rest as it is.
+  void _fill(String line, String currency, DateTime today) {
+    final l10n = AppLocalizations.of(context);
+    final read = parseQuickTarget(
+      line,
+      today: today,
+      exponent: currency == 'USD' ? 2 : 0,
+    );
+    final old = [..._parts];
+    setState(() {
+      _errors = {};
+      if (read.name.isNotEmpty) _name.text = read.name;
+      if (read.targetMinor case final minor?) {
+        _target.text = amountText(minor, currency, l10n.localeName);
+        _follows = minor == partsTotal(read.parts);
+        _parts
+          ..clear()
+          ..addAll([
+            for (final p in read.parts)
+              PartDraft.of(p, currency, l10n.localeName),
+          ]);
+      }
+      if (read.date case final date?) {
+        _date = date;
+        _picking = false;
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final r in old) {
+        if (!_parts.contains(r)) r.dispose();
+      }
+    });
   }
 
+  void _partsChanged(String currency) => setState(() {
+    _errors = {};
+    if (!_follows) return;
+    final sum = partsTotal(partsOf(_parts, currency));
+    _target.text = sum == 0
+        ? ''
+        : amountText(sum, currency, AppLocalizations.of(context).localeName);
+  });
+
+  void _close() => context.canPop() ? context.pop() : context.go('/goals');
+
   Future<void> _save(
-    Account account,
+    Account? account,
     String currency,
     DateTime today,
     Set<String> taken, {
@@ -78,12 +129,13 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
       name: _name.text,
       targetMinor: parseMoney(_target.text, currency),
       targetDate: _date,
-      accountKey: _keyOf(account),
+      accountKey: account == null ? null : _keyOf(account),
       amountMinor: parseMoney(_first.text, currency),
+      parts: partsOf(_parts, currency),
     );
     final errors = form.validate(
       today: today,
-      freeFundsMinor: account.freeFundsMinor,
+      freeFundsMinor: account?.freeFundsMinor ?? 0,
       takenNames: taken,
     );
     if (errors.isNotEmpty) {
@@ -105,10 +157,12 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
                 name: name,
                 targetMinor: target,
                 targetDate: date,
+                parts: form.parts,
               );
         _created = (budget: form.budget, id: id);
+        if (amount == 0) return const JournalOutcome(overspent: false);
         return repo.allocate(
-          accountId: _keyOf(account),
+          accountId: _keyOf(account!),
           lines: [BudgetShare(budgetId: id, amountMinor: amount)],
           idempotencyKey: key,
           occurredAt: at,
@@ -117,21 +171,18 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
       if (outcome == null) return;
       _created = null;
     } else {
+      final from = account!;
       // The sample and a draft keep their money in memory.
       ref
           .read(journalProvider.notifier)
           .add(
             Entry(
               from: (
-                walletId: account.walletId,
-                pocket: account.pocket,
+                walletId: from.walletId,
+                pocket: from.pocket,
                 budget: null,
               ),
-              to: (
-                walletId: account.walletId,
-                pocket: account.pocket,
-                budget: name,
-              ),
+              to: (walletId: from.walletId, pocket: from.pocket, budget: name),
               amountMinor: amount,
               title: l10n.transferTitle(l10n.freeFunds, name),
               detail: l10n.transferNotSpent,
@@ -141,6 +192,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
                 limitMinor: target,
                 target: true,
                 targetDate: date,
+                parts: form.parts,
               ),
             ),
           );
@@ -166,12 +218,14 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
           compact: true,
           title: l10n.targetFormTitle,
           backId: SemanticsIds.targetBackButton,
+          backIcon: Icons.close,
           onBack: _close,
           actions: actions,
           children: children,
         );
 
-    if (accounts.isEmpty) {
+    // Money in memory hangs on a Wallet; the server takes a goal without one.
+    if (accounts.isEmpty && !server) {
       return page([
         Semantics(
           identifier: SemanticsIds.targetEmptyText,
@@ -182,9 +236,9 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
 
     final account =
         accounts.where((a) => _keyOf(a) == _account).firstOrNull ??
-        ([
-          ...accounts,
-        ]..sort((a, b) => b.freeFundsMinor.compareTo(a.freeFundsMinor))).first;
+        ([...accounts]
+              ..sort((a, b) => b.freeFundsMinor.compareTo(a.freeFundsMinor)))
+            .firstOrNull;
     final currency = view.currency;
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
     final taken = {
@@ -196,20 +250,25 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
       name: _name.text,
       targetMinor: parseMoney(_target.text, currency),
       targetDate: _date,
-      accountKey: _keyOf(account),
+      accountKey: account == null ? null : _keyOf(account),
       amountMinor: parseMoney(_first.text, currency),
+      parts: partsOf(_parts, currency),
     );
     final message = _errors.isEmpty
         ? null
         : switch (_errors.first) {
             TargetError.name => l10n.targetErrorName,
             TargetError.nameTaken => l10n.budgetNameTaken,
-            TargetError.target => l10n.targetErrorTarget(money(maxAmountMinor)),
+            TargetError.target => l10n.targetErrorTarget(
+              exactMoney(maxAmountMinor, currency, l10n.localeName),
+            ),
+            TargetError.parts => l10n.goalPartsIncomplete,
+            TargetError.partsOver => l10n.goalPartsOver,
             TargetError.date => l10n.targetErrorDate,
             TargetError.account => l10n.targetNoAccount,
             TargetError.amount => l10n.targetErrorAmount,
             TargetError.over => l10n.budgetOverFree(
-              money(account.freeFundsMinor),
+              money(account?.freeFundsMinor ?? 0),
             ),
           };
     void edited() => setState(() => _errors = {});
@@ -220,10 +279,11 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
           children: [
+            QuickTargetField(onLine: (line) => _fill(line, currency, today)),
             Semantics(
               identifier: SemanticsIds.targetNameInput,
               child: SimpulField(
-                label: l10n.budgetName,
+                label: l10n.fieldName,
                 controller: _name,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => edited(),
@@ -231,11 +291,14 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
             ),
             Semantics(
               identifier: SemanticsIds.targetAmountInput,
-              child: SimpulField(
+              child: MoneyField(
                 label: l10n.targetAmount,
                 controller: _target,
-                keyboardType: TextInputType.number,
-                onChanged: (_) => edited(),
+                currency: currency,
+                onChanged: (text) {
+                  _follows = text.isEmpty;
+                  edited();
+                },
               ),
             ),
             RowCard(
@@ -246,37 +309,72 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
                   value: _date == null
                       ? l10n.targetDatePick
                       : DateFormat.yMMMMd(l10n.localeName).format(_date!),
-                  onTap: () => _pickDate(today),
+                  onTap: () {
+                    FocusScope.of(context).unfocus();
+                    setState(() => _picking = !_picking);
+                  },
                 ),
               ],
             ),
-            _Label(l10n.targetWallet),
-            ChoiceRow<String>(
-              idPrefix: SemanticsIds.targetAccountItem,
-              selected: _keyOf(account),
-              onSelected: (key) => setState(() {
-                _account = key;
-                _errors = {};
-              }),
-              options: [
-                for (final a in accounts) (_keyOf(a), _keyOf(a), a.label),
-              ],
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _picking
+                  ? TargetCalendar(
+                      today: today,
+                      initial: _date,
+                      onChanged: (d) => setState(() {
+                        _date = d;
+                        _picking = false;
+                        _errors = {};
+                      }),
+                    )
+                  : const SizedBox(width: double.infinity),
             ),
-            Text(
-              '${l10n.freeFundsIn(account.label)}: ${money(account.freeFundsMinor)}',
-              style: theme.textTheme.bodySmall!.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            _Label(l10n.goalPartsTitle),
+            PartsEditor(
+              rows: _parts,
+              currency: currency,
+              onChanged: () => _partsChanged(currency),
+            ),
+            if (account != null) ...[
+              _Label(l10n.targetSetAside),
+              Semantics(
+                identifier: SemanticsIds.targetFirstInput,
+                child: MoneyField(
+                  label: l10n.targetFirst,
+                  controller: _first,
+                  currency: currency,
+                  onChanged: (_) => edited(),
+                ),
               ),
-            ),
-            Semantics(
-              identifier: SemanticsIds.targetFirstInput,
-              child: SimpulField(
-                label: l10n.targetFirst,
-                controller: _first,
-                keyboardType: TextInputType.number,
-                onChanged: (_) => edited(),
+              SelectField<String>(
+                id: SemanticsIds.targetAccountButton,
+                label: l10n.targetWallet,
+                selected: _keyOf(account),
+                onSelected: (key) => setState(() {
+                  _account = key;
+                  _errors = {};
+                }),
+                options: [
+                  for (final a in accounts)
+                    (
+                      value: _keyOf(a),
+                      id: '${SemanticsIds.targetAccountItem}.${_keyOf(a)}',
+                      label: a.label,
+                      leading: null,
+                    ),
+                ],
               ),
-            ),
+              Text(
+                '${l10n.freeFundsIn(account.label)}: '
+                '${money(account.freeFundsMinor)}',
+                style: theme.textTheme.bodySmall!.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
         ),
       ],

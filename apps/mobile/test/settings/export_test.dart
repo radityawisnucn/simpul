@@ -71,6 +71,7 @@ Future<(_Export, _Sharer)> _settings(
     await tester.pumpAndSettle();
   }
   await _tap(tester, SemanticsIds.homeAvatarButton);
+  await _tap(tester, SemanticsIds.spaceMoreButton);
   await _tap(tester, SemanticsIds.moreSettingsButton);
   return (export, sharer);
 }

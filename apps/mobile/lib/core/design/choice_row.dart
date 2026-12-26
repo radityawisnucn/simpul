@@ -30,10 +30,10 @@ class ChoiceRow<T> extends StatelessWidget {
               // 36 high on screen, 44 to the finger.
               style: TextButton.styleFrom(
                 backgroundColor: value == selected
-                    ? colors.primary
+                    ? colors.onSurface
                     : colors.surface,
                 foregroundColor: value == selected
-                    ? colors.onPrimary
+                    ? colors.surface
                     : colors.onSurface,
                 minimumSize: const Size(44, 36),
                 padding: const EdgeInsets.symmetric(horizontal: 12),

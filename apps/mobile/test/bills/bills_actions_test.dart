@@ -37,11 +37,10 @@ Future<void> _open(WidgetTester tester, FakeBillsRepository repo) async {
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
 }
 
-String _more(String id) => '${SemanticsIds.billsMoreButton}.$id';
+String _more(String id) => '${SemanticsIds.billsItem}.$id';
 
 void main() {
   testWidgets('the row menu pauses an item and it moves to Paused', (
@@ -69,7 +68,7 @@ void main() {
 
     expect(repo.bills.single.active, isTrue);
     expect(find.text('Dijeda'), findsNothing);
-    expect(find.text('Segera'), findsOneWidget);
+    expect(find.text('Belum dibayar'), findsOneWidget);
   });
 
   testWidgets('delete asks first and then removes the item', (tester) async {

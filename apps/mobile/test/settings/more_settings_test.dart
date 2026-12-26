@@ -28,6 +28,7 @@ Future<void> _more(
     overrides: [moneyViewProvider.overrideWithValue(sampleMoneyView)],
   );
   await _tap(tester, SemanticsIds.homeAvatarButton);
+  await _tap(tester, SemanticsIds.spaceMoreButton);
 }
 
 const _notice = 'Simpul bukan bank dan tidak memindahkan uangmu.';
@@ -50,7 +51,6 @@ void main() {
     await _more(tester);
 
     await _tap(tester, SemanticsIds.moreBillsButton);
-    expect(find.text('Tagihan'), findsOneWidget);
     expect(byId(SemanticsIds.billsEmptyText), findsOneWidget);
     await _tap(tester, SemanticsIds.billsBackButton);
 

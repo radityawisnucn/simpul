@@ -24,65 +24,41 @@ Bill _bill(
   active: active,
 );
 
-Future<void> _home(WidgetTester tester, List<Bill> bills) => pumpApp(
-  tester,
-  FakeAuthRepository()..restored = fakeSession(),
-  bills: FakeBillsRepository(bills: bills),
-  overrides: [
-    moneyViewProvider.overrideWithValue(sampleMoneyView),
-    billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
-  ],
-);
+Future<void> _home(WidgetTester tester, List<Bill> bills) async {
+  await pumpApp(
+    tester,
+    FakeAuthRepository()..restored = fakeSession(),
+    bills: FakeBillsRepository(bills: bills),
+    overrides: [
+      moneyViewProvider.overrideWithValue(sampleMoneyView),
+      billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
+    ],
+  );
+  final group = byId('${SemanticsIds.homeTile}.bills');
+  await tester.ensureVisible(group);
+  await tester.pumpAndSettle();
+}
 
-String _item(String id) => '${SemanticsIds.homeBillsItem}.$id';
+Finder _tile(String text) => textIn('${SemanticsIds.homeTile}.bills', text);
 
 void main() {
-  testWidgets('lists what is due within 7 days or overdue, soonest first', (
+  testWidgets('counts what is due within 7 days or late, and opens Bills', (
     tester,
   ) async {
     await _home(tester, [
       _bill('c', 7),
       _bill('d', 8),
-      _bill('b', 3),
       _bill('a', -2),
-      _bill('g', 1),
       _bill('gaji', 1, kind: BillKind.income),
       _bill('gym', 2, active: false),
     ]);
 
-    expect(byId(SemanticsIds.homeBillsCard), findsOneWidget);
-    expect(byId(_item('a')), findsOneWidget);
-    expect(byId(_item('g')), findsOneWidget);
-    expect(byId(_item('b')), findsOneWidget);
-    expect(byId(_item('c')), findsNothing, reason: 'three at most');
-    expect(byId(_item('d')), findsNothing, reason: 'eight days away');
-    expect(byId(_item('gaji')), findsNothing, reason: 'income');
-    expect(byId(_item('gym')), findsNothing, reason: 'paused');
-    expect(
-      tester.getTopLeft(byId(_item('a'))).dy,
-      lessThan(tester.getTopLeft(byId(_item('g'))).dy),
-    );
-  });
+    // Two of 100.000: not eight days away, not income, not paused.
+    expect(_tile('Rp 200.000'), findsOneWidget);
+    expect(_tile('a · 2 hari lewat'), findsOneWidget);
 
-  testWidgets('seven days away still counts', (tester) async {
-    await _home(tester, [_bill('c', 7)]);
-
-    expect(byId(_item('c')), findsOneWidget);
-  });
-
-  testWidgets('no card without a bill that is due', (tester) async {
-    await _home(tester, [_bill('d', 8)]);
-
-    expect(byId(SemanticsIds.homeBillsCard), findsNothing);
-  });
-
-  testWidgets('See all opens Bills', (tester) async {
-    await _home(tester, [_bill('a', -2)]);
-    await tester.ensureVisible(byId(SemanticsIds.homeBillsAllButton));
+    await tester.tap(byId('${SemanticsIds.homeTile}.bills'));
     await tester.pumpAndSettle();
-    await tester.tap(byId(SemanticsIds.homeBillsAllButton));
-    await tester.pumpAndSettle();
-
     expect(byId(SemanticsIds.billsAddButton), findsOneWidget);
   });
 }

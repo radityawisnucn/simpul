@@ -14,6 +14,8 @@ class _$MemberCardUpdate extends MemberCardUpdate {
   @override
   final MemberCardFormat? codeFormat;
   @override
+  final MemberCardCategory? category;
+  @override
   final String? color;
   @override
   final String? note;
@@ -30,6 +32,7 @@ class _$MemberCardUpdate extends MemberCardUpdate {
       {this.name,
       this.cardNumber,
       this.codeFormat,
+      this.category,
       this.color,
       this.note,
       this.isFavorite,
@@ -50,6 +53,7 @@ class _$MemberCardUpdate extends MemberCardUpdate {
         name == other.name &&
         cardNumber == other.cardNumber &&
         codeFormat == other.codeFormat &&
+        category == other.category &&
         color == other.color &&
         note == other.note &&
         isFavorite == other.isFavorite &&
@@ -62,6 +66,7 @@ class _$MemberCardUpdate extends MemberCardUpdate {
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, cardNumber.hashCode);
     _$hash = $jc(_$hash, codeFormat.hashCode);
+    _$hash = $jc(_$hash, category.hashCode);
     _$hash = $jc(_$hash, color.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jc(_$hash, isFavorite.hashCode);
@@ -76,6 +81,7 @@ class _$MemberCardUpdate extends MemberCardUpdate {
           ..add('name', name)
           ..add('cardNumber', cardNumber)
           ..add('codeFormat', codeFormat)
+          ..add('category', category)
           ..add('color', color)
           ..add('note', note)
           ..add('isFavorite', isFavorite)
@@ -100,6 +106,10 @@ class MemberCardUpdateBuilder
   MemberCardFormat? get codeFormat => _$this._codeFormat;
   set codeFormat(MemberCardFormat? codeFormat) =>
       _$this._codeFormat = codeFormat;
+
+  MemberCardCategory? _category;
+  MemberCardCategory? get category => _$this._category;
+  set category(MemberCardCategory? category) => _$this._category = category;
 
   String? _color;
   String? get color => _$this._color;
@@ -127,6 +137,7 @@ class MemberCardUpdateBuilder
       _name = $v.name;
       _cardNumber = $v.cardNumber;
       _codeFormat = $v.codeFormat;
+      _category = $v.category;
       _color = $v.color;
       _note = $v.note;
       _isFavorite = $v.isFavorite;
@@ -155,6 +166,7 @@ class MemberCardUpdateBuilder
           name: name,
           cardNumber: cardNumber,
           codeFormat: codeFormat,
+          category: category,
           color: color,
           note: note,
           isFavorite: isFavorite,

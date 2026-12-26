@@ -50,14 +50,13 @@ Future<void> _list(WidgetTester tester, FakeBillsRepository repo) async {
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
 }
 
 /// A server user on the edit form of the item.
 Future<void> _edit(WidgetTester tester, FakeBillsRepository repo) async {
   await _list(tester, repo);
-  await _tap(tester, '${SemanticsIds.billsMoreButton}.listrik');
+  await _tap(tester, '${SemanticsIds.billsItem}.listrik');
   await _tap(tester, SemanticsIds.billsEditAction);
 }
 
@@ -88,6 +87,7 @@ Future<ProviderContainer> _deepLink(
 Future<void> _receive(WidgetTester tester, FakeBillsRepository repo) async {
   await _list(tester, repo);
   await _tap(tester, '${SemanticsIds.billsItem}.listrik');
+  await _tap(tester, SemanticsIds.billsPayAction);
   await _tap(tester, SemanticsIds.billsPaySaveButton);
 }
 
@@ -108,7 +108,7 @@ void main() {
 
     expect(find.text('Ubah tagihan'), findsOneWidget);
     expect(_fieldText(tester, SemanticsIds.billFormNameInput), 'Listrik');
-    expect(_fieldText(tester, SemanticsIds.billFormAmountInput), '320000');
+    expect(_fieldText(tester, SemanticsIds.billFormAmountInput), '320.000');
     expect(
       byId('${SemanticsIds.billFormBudgetItem}.e1'),
       findsOneWidget,
@@ -274,7 +274,13 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill()])..gate = Completer();
     await _deepLink(tester, repo);
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CircularProgressIndicator && w.value == null,
+      ),
+      // The form's, and Bills' own under the sheet.
+      findsWidgets,
+    );
     expect(find.textContaining('sudah berubah atau dihapus'), findsNothing);
 
     repo.gate!.complete();

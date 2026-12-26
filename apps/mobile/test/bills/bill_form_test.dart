@@ -39,8 +39,7 @@ Future<void> _form(
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
   await _tap(tester, SemanticsIds.billsAddButton);
 }
 
@@ -186,5 +185,27 @@ void main() {
 
     expect(find.text('Tambah Wallet dulu, lalu buat tagihan.'), findsOneWidget);
     expect(repo.createCalls, 0);
+  });
+
+  testWidgets('switching to income moves nothing and keeps the sheet as tall', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _form(tester, FakeBillsRepository());
+    double top(String id) => tester.getTopLeft(byId(id)).dy;
+    final before = (
+      top(SemanticsIds.billFormBackButton),
+      top(SemanticsIds.billFormNameInput),
+      top(SemanticsIds.billFormStartButton),
+    );
+    await _tap(tester, '${SemanticsIds.billFormKindItem}.income');
+
+    expect((
+      top(SemanticsIds.billFormBackButton),
+      top(SemanticsIds.billFormNameInput),
+      top(SemanticsIds.billFormStartButton),
+    ), before);
   });
 }

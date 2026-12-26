@@ -177,6 +177,21 @@ func TestCompleteHTTP_SpecExample(t *testing.T) {
 	}
 }
 
+// ADR-0034: the skin picked during setup is the Wallet's from the start.
+func TestCompleteHTTP_CardDesign(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := registerUser(t, e, "skin@mail.com")
+	w := u.call(e, http.MethodPost, "/onboarding/complete", setupBody(
+		`{"clientRef":"w","type":"BANK","institutionCode":"bca","institutionName":"BCA","name":"Utama","currency":"IDR","isBudgeted":true,"cardDesign":"bca-kk-visa-black"}`, "", ""))
+	if w.Code != http.StatusCreated {
+		t.Fatalf("complete: %d %s", w.Code, w.Body)
+	}
+	id := decode(t, w)["accounts"].([]any)[0].(map[string]any)["id"].(string)
+	if got := decode(t, u.call(e, http.MethodGet, "/accounts/"+id, ""))["cardDesign"]; got != "bca-kk-visa-black" {
+		t.Errorf("cardDesign = %v", got)
+	}
+}
+
 func TestCompleteHTTP_IdempotencyKey(t *testing.T) {
 	e := newAuthEnv(t, true)
 	u := registerUser(t, e, "setup@mail.com")
@@ -326,6 +341,10 @@ func TestCompleteHTTP_FailuresSaveNothing(t *testing.T) {
 		{"31 budgets", setupBody(wallets(1), budgets(31), ""), http.StatusConflict, "LIMIT_REACHED", "", ""},
 		{"duplicate Wallet name", setupBody(wallet+`,`+strings.Replace(wallet, `"clientRef":"w"`, `"clientRef":"w2"`, 1), "", ""),
 			http.StatusConflict, "NAME_TAKEN", "", ""},
+		{"bad card design", setupBody(strings.Replace(wallet, `"clientRef":"w"`, `"clientRef":"w","cardDesign":"../Logo.png"`, 1), "", ""),
+			http.StatusBadRequest, "VALIDATION_FAILED", "accounts[0].cardDesign", "INVALID"},
+		{"card design on a Pocket", setupBody(strings.Replace(wallet, `100}`, `0}`, 1)+`,`+strings.Replace(pocket, `"name"`, `"cardDesign":"plain","name"`, 1), "", ""),
+			http.StatusBadRequest, "VALIDATION_FAILED", "accounts[1].cardDesign", "NOT_ALLOWED"},
 		{"over-allocation", setupBody(strings.Replace(wallet, `100}`, `0}`, 1)+`,`+pocket, env, `{"accountRef":"p","envelopeRef":"e","amountMinor":101}`),
 			http.StatusConflict, "INSUFFICIENT_FUNDS", "", ""},
 		{"budgeted Wallet in another currency", setupBody(strings.Replace(wallet, `"IDR"`, `"USD"`, 1), "", ""),
@@ -441,7 +460,7 @@ func TestSampleHTTP_DemoUser(t *testing.T) {
 	}
 	first := w.Body.String()
 	b := decode(t, w)
-	if b["isOnboarded"] != true || len(b["accounts"].([]any)) != 5 || len(b["envelopes"].([]any)) != 6 {
+	if b["isOnboarded"] != true || len(b["accounts"].([]any)) != 6 || len(b["envelopes"].([]any)) != 11 {
 		t.Fatalf("result = %v", b)
 	}
 	if w = u.callWithKey(e, key, http.MethodPost, "/onboarding/sample", ""); w.Code != http.StatusCreated || w.Body.String() != first {

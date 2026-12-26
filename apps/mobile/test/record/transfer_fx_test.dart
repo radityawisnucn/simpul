@@ -10,6 +10,7 @@ import '../support/fake_auth_repository.dart';
 import '../support/fake_fx_repository.dart';
 import '../support/pump_app.dart';
 import 'record_robot.dart';
+import 'server_fixture.dart' show canPress;
 
 /// The transfer form on the sample, with the Wallet in dollars (s4) as the
 /// target. The sample rate is Rp 16.250.
@@ -24,6 +25,8 @@ Future<ProviderContainer> _transfer(
   container.read(sampleDataProvider.notifier).use();
   await tester.pumpAndSettle();
   await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuManualItem);
+  await tapId(tester, SemanticsIds.addKindButton);
   await tapId(tester, '${SemanticsIds.addKindItem}.transfer');
   await tapId(tester, SemanticsIds.transferToAccountButton);
   await tapId(tester, '${SemanticsIds.addAccountOption}.s4');
@@ -31,15 +34,7 @@ Future<ProviderContainer> _transfer(
 }
 
 bool _canReview(WidgetTester tester) =>
-    tester
-        .widget<FilledButton>(
-          find.descendant(
-            of: byId(SemanticsIds.transferReviewButton),
-            matching: find.byType(FilledButton),
-          ),
-        )
-        .onPressed !=
-    null;
+    canPress(tester, SemanticsIds.transferReviewButton);
 
 void main() {
   testWidgets('a Wallet in dollars shows a second amount pre-filled', (
@@ -126,10 +121,10 @@ void main() {
     await type(tester, '325 000');
     await tapId(tester, SemanticsIds.transferReviewButton);
 
-    expect(find.text('Kamu terima US\$20,00'), findsOneWidget);
+    expect(find.text('US\$20,00'), findsNWidgets(2));
     expect(find.text('US\$270,00 sesudah'), findsOneWidget);
     expect(container.read(journalProvider), isEmpty);
-    await tapId(tester, SemanticsIds.transferConfirmButton);
+    await swipeId(tester, SemanticsIds.transferConfirmButton);
 
     final view = container.read(moneyViewProvider);
     expect(view.wallets.last.balanceMinor, 27000);

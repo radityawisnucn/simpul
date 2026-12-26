@@ -374,3 +374,39 @@ func TestUpdate_WaitsForTreeLock(t *testing.T) {
 		t.Error("Update did not complete after the lock was released")
 	}
 }
+
+func TestUpdate_CardDesign(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	uid := newUser(t, pool, false, "IDR")
+	w := mustWallet(t, svc, uid, "Tabungan", "BCA", "IDR")
+	if w.CardDesign != nil {
+		t.Fatalf("a new Wallet has a design: %v", *w.CardDesign)
+	}
+
+	got, err := svc.Update(ctx, uid, w.ID, account.UpdateInput{Version: 0, CardDesign: ptr("bca-kk-visa-black")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.CardDesign == nil || *got.CardDesign != "bca-kk-visa-black" {
+		t.Fatalf("design = %v", got.CardDesign)
+	}
+	got, err = svc.Update(ctx, uid, w.ID, account.UpdateInput{Version: 1, Name: ptr("Gaji")})
+	if err != nil || got.CardDesign == nil {
+		t.Fatalf("a rename dropped the design: %v %v", got.CardDesign, err)
+	}
+	// Empty goes back to the default.
+	got, err = svc.Update(ctx, uid, w.ID, account.UpdateInput{Version: 2, CardDesign: ptr("")})
+	if err != nil || got.CardDesign != nil {
+		t.Fatalf("cleared design = %v, err %v", got.CardDesign, err)
+	}
+	_, err = svc.Update(ctx, uid, w.ID, account.UpdateInput{Version: 3, CardDesign: ptr("../Logo.png")})
+	wantFields(t, err, auth.FieldError{Field: "cardDesign", Code: "INVALID"})
+
+	p, err := svc.Create(ctx, uid, account.CreateInput{Name: "Harian", ParentID: &w.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.Update(ctx, uid, p.ID, account.UpdateInput{Version: 0, CardDesign: ptr("bca-kk-amex")})
+	wantFields(t, err, auth.FieldError{Field: "cardDesign", Code: "NOT_ALLOWED"})
+}

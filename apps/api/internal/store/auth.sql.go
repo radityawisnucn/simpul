@@ -26,7 +26,7 @@ func (q *Queries) AllowPurge(ctx context.Context) error {
 const createGoogleUser = `-- name: CreateGoogleUser :one
 INSERT INTO users (email, google_sub, display_name)
 VALUES ($1, $2, $3)
-RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name
 `
 
 type CreateGoogleUserParams struct {
@@ -59,6 +59,8 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 		&i.DemoExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
 	)
 	return i, err
 }
@@ -94,7 +96,7 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, password_hash, display_name)
 VALUES ($1, $2, $3)
-RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name
 `
 
 type CreateUserParams struct {
@@ -127,6 +129,8 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.DemoExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
 	)
 	return i, err
 }
@@ -182,7 +186,7 @@ func (q *Queries) GetRefreshTokenForUpdate(ctx context.Context, tokenHash string
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at FROM users WHERE email = $1
+SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email *string) (User, error) {
@@ -209,12 +213,14 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email *string) (User, erro
 		&i.DemoExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
 	)
 	return i, err
 }
 
 const getUserByGoogleSub = `-- name: GetUserByGoogleSub :one
-SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at FROM users WHERE google_sub = $1
+SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name FROM users WHERE google_sub = $1
 `
 
 func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub *string) (User, error) {
@@ -241,6 +247,8 @@ func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub *string) (Us
 		&i.DemoExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
 	)
 	return i, err
 }
@@ -248,7 +256,7 @@ func (q *Queries) GetUserByGoogleSub(ctx context.Context, googleSub *string) (Us
 const linkGoogleSub = `-- name: LinkGoogleSub :one
 UPDATE users SET google_sub = $2, password_hash = NULL, updated_at = now()
 WHERE id = $1 AND google_sub IS NULL
-RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name
 `
 
 type LinkGoogleSubParams struct {
@@ -282,6 +290,8 @@ func (q *Queries) LinkGoogleSub(ctx context.Context, arg LinkGoogleSubParams) (U
 		&i.DemoExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
 	)
 	return i, err
 }
@@ -302,16 +312,18 @@ func (q *Queries) MarkRefreshRotated(ctx context.Context, arg MarkRefreshRotated
 }
 
 const revokeAllUserRefresh = `-- name: RevokeAllUserRefresh :exec
-UPDATE refresh_tokens SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL
+UPDATE refresh_tokens SET revoked_at = $1
+WHERE user_id IN (SELECT u.id FROM users u WHERE u.id = $2 OR u.owner_user_id = $2) AND revoked_at IS NULL
 `
 
 type RevokeAllUserRefreshParams struct {
-	UserID    uuid.UUID
 	RevokedAt *time.Time
+	UserID    uuid.UUID
 }
 
+// Also ends the sessions of the user's Spaces: they are opened from the same login.
 func (q *Queries) RevokeAllUserRefresh(ctx context.Context, arg RevokeAllUserRefreshParams) error {
-	_, err := q.db.Exec(ctx, revokeAllUserRefresh, arg.UserID, arg.RevokedAt)
+	_, err := q.db.Exec(ctx, revokeAllUserRefresh, arg.RevokedAt, arg.UserID)
 	return err
 }
 

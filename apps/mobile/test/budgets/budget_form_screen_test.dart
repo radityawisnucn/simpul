@@ -42,6 +42,7 @@ void main() {
     await enter(tester, SemanticsIds.budgetFormNameInput, ' Bensin ');
     await tapId(tester, '${SemanticsIds.budgetFormPeriodItem}.MONTHLY');
     await enter(tester, SemanticsIds.budgetFormLimitInput, '300000');
+    await tapId(tester, '${SemanticsIds.budgetFormIconItem}.local_gas_station');
     await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(money.createdBudgets, [
@@ -50,6 +51,7 @@ void main() {
         'kind': 'NEEDS',
         'period': 'MONTHLY',
         'limitMinor': 300000,
+        'icon': 'local_gas_station',
       },
     ]);
     expect(money.loads, greaterThan(loads));
@@ -80,6 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapId(tester, SemanticsIds.budgetsNewButton);
     await enter(tester, SemanticsIds.budgetFormNameInput, 'Bensin');
+    await enter(tester, SemanticsIds.budgetFormLimitInput, '300000');
     final loads = money.loads;
 
     money.createError = DioException.connectionTimeout(
@@ -103,6 +106,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapId(tester, SemanticsIds.budgetsNewButton);
     await enter(tester, SemanticsIds.budgetFormNameInput, 'Bensin');
+    await enter(tester, SemanticsIds.budgetFormLimitInput, '300000');
     await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(find.textContaining('batas jumlah Budget'), findsOneWidget);
@@ -116,6 +120,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapId(tester, SemanticsIds.budgetsNewButton);
     await enter(tester, SemanticsIds.budgetFormNameInput, '\u{1F697}' * 30);
+    await enter(tester, SemanticsIds.budgetFormLimitInput, '300000');
     await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(money.createdBudgets, hasLength(1));
@@ -140,8 +145,8 @@ void main() {
       ),
     );
 
-    final bar = tester.widget<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
+    final bar = tester.widget<CircularProgressIndicator>(
+      find.byType(CircularProgressIndicator),
     );
     expect(bar.value, 0);
   });

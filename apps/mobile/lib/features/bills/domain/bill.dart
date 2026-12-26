@@ -64,6 +64,9 @@ class Bill {
   );
 }
 
+/// An expense settled for [amountMinor], and the day it was paid.
+typedef Payment = ({Bill bill, int amountMinor, DateTime on});
+
 /// What the form sends to create an item.
 class BillInput {
   const BillInput({
@@ -123,13 +126,13 @@ class BillList {
   final List<Bill> bills;
   final int monthlyTotalMinor;
 
-  /// Expenses settled, with the day they were paid.
-  final List<({int amountMinor, DateTime on})> paid;
+  /// Expenses settled, in any currency.
+  final List<Payment> paid;
 
   /// An item in another currency is not in [monthlyTotalMinor].
   final bool excludesForeign;
 
-  /// The base currency of [monthlyTotalMinor] and [paid].
+  /// The base currency of [monthlyTotalMinor].
   final String currency;
 }
 
@@ -152,64 +155,90 @@ DateTime advanceDue(DateTime due, BillCycle cycle, [int? anchorDay]) {
   };
 }
 
-/// Expenses split by how close they are; income is kept apart.
-class BillGroups {
-  const BillGroups({
-    required this.overdue,
-    required this.soon,
-    required this.later,
-    required this.income,
-    this.paused = const [],
-  });
+/// A bill in a month: the first date it falls due there and how often.
+typedef MonthBill = ({Bill bill, DateTime on, int times});
 
-  final List<Bill> paused;
-  final List<Bill> overdue;
-  final List<Bill> soon;
-  final List<Bill> later;
-  final List<Bill> income;
-}
+typedef BillMonth = ({
+  List<MonthBill> toPay,
+  List<MonthBill> later,
+  List<MonthBill> income,
+  List<MonthBill> paused,
+});
 
-/// "Soon" reaches 30 days ahead; the mockup (S57) draws the line there.
-const soonDays = 30;
+BillMonth billsOfMonth(List<Bill> bills, DateTime month, DateTime today) =>
+    billsIn(
+      bills,
+      DateTime(month.year, month.month),
+      DateTime(month.year, month.month + 1),
+      today,
+    );
 
-BillGroups groupBills(List<Bill> bills, DateTime today) {
-  final sorted = [...bills]..sort((a, b) => a.nextDue.compareTo(b.nextDue));
-  final overdue = <Bill>[],
-      soon = <Bill>[],
-      later = <Bill>[],
-      income = <Bill>[],
-      paused = <Bill>[];
-  final edge = DateTime(today.year, today.month, today.day + soonDays);
-  for (final b in sorted) {
+/// The bills from [first] up to [end], soonest first. The time [today] is in
+/// also takes what is overdue, what comes after it and what is paused; another
+/// has only what falls due in it.
+BillMonth billsIn(
+  List<Bill> bills,
+  DateTime first,
+  DateTime end,
+  DateTime today,
+) {
+  final current = !today.isBefore(first) && today.isBefore(end);
+  final BillMonth out = (toPay: [], later: [], income: [], paused: []);
+  for (final b in bills) {
     if (!b.active) {
-      paused.add(b);
-    } else if (b.kind == BillKind.income) {
-      income.add(b);
-    } else if (b.nextDue.isBefore(today)) {
-      overdue.add(b);
-    } else if (b.nextDue.isAfter(edge)) {
-      later.add(b);
+      if (current) out.paused.add((bill: b, on: b.nextDue, times: 1));
+      continue;
+    }
+    DateTime? on;
+    var times = 0;
+    for (
+      var due = b.nextDue;
+      due.isBefore(end);
+      due = advanceDue(due, b.cycle, b.anchorDay ?? b.nextDue.day)
+    ) {
+      if (!current && due.isBefore(first)) continue;
+      on ??= due;
+      times++;
+    }
+    if (on == null && !current) continue;
+    final row = (bill: b, on: on ?? b.nextDue, times: on == null ? 1 : times);
+    if (b.kind == BillKind.income) {
+      out.income.add(row);
     } else {
-      soon.add(b);
+      (on == null ? out.later : out.toPay).add(row);
     }
   }
-  return BillGroups(
-    overdue: overdue,
-    soon: soon,
-    later: later,
-    income: income,
-    paused: paused,
-  );
+  for (final list in [out.toPay, out.later, out.income, out.paused]) {
+    list.sort((a, b) => a.on.compareTo(b.on));
+  }
+  return out;
 }
 
+/// What [rows] in [currency] come to, every due date counted.
+int sumOf(List<MonthBill> rows, String currency) => rows
+    .where((d) => d.bill.currency == currency)
+    .fold(0, (sum, d) => sum + d.bill.amountMinor * d.times);
+
 /// Expenses in [currency] still to pay this month, overdue ones included.
-int unpaidThisMonth(List<Bill> bills, DateTime today, String currency) => bills
-    .where(
-      (b) =>
-          b.active &&
-          b.currency == currency &&
-          b.kind == BillKind.expense &&
-          (b.nextDue.isBefore(today) ||
-              (b.nextDue.year == today.year && b.nextDue.month == today.month)),
-    )
-    .fold(0, (sum, b) => sum + b.amountMinor);
+int unpaidThisMonth(List<Bill> bills, DateTime today, String currency) =>
+    sumOf(billsOfMonth(bills, today, today).toPay, currency);
+
+/// One day a bill falls due.
+typedef Due = ({Bill bill, DateTime on});
+
+/// Every due date of the active [bills] inside the month of [month], oldest
+/// first. A bill counts from its next due date on: what was settled is past.
+List<Due> duesInMonth(List<Bill> bills, DateTime month) {
+  final first = DateTime(month.year, month.month);
+  final end = DateTime(month.year, month.month + 1);
+  final out = <Due>[];
+  for (final b in bills) {
+    if (!b.active) continue;
+    var on = b.nextDue;
+    while (on.isBefore(end)) {
+      if (!on.isBefore(first)) out.add((bill: b, on: on));
+      on = advanceDue(on, b.cycle, b.anchorDay ?? b.nextDue.day);
+    }
+  }
+  return out..sort((a, b) => a.on.compareTo(b.on));
+}

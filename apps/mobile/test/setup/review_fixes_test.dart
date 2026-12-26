@@ -4,7 +4,7 @@ import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
 import 'package:simpul/features/setup/presentation/setup_controller.dart';
-import 'package:simpul/features/setup/presentation/wallet_sheets.dart';
+import 'package:simpul/core/design/grouped_digits.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';

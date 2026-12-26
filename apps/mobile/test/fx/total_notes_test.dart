@@ -5,6 +5,8 @@ import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/wealth/domain/asset.dart' show FxStamp;
 
+import 'package:simpul/features/wealth/presentation/wealth_controller.dart';
+
 import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';
 
@@ -57,6 +59,10 @@ Future<void> _pump(WidgetTester tester, MoneyView view, {String? tab}) async {
     overrides: [
       moneyViewProvider.overrideWithValue(view),
       serverUserProvider.overrideWithValue(null),
+      // No summary: the Wallet tab shows the Wallets' own total.
+      wealthSummaryProvider.overrideWith(
+        (ref, currency) => throw problemError(500, 'X'),
+      ),
     ],
   );
   if (tab != null) {
@@ -79,7 +85,7 @@ void main() {
       'the Wallet tab',
       SemanticsIds.navWalletTab,
       SemanticsIds.walletTotalText,
-      SemanticsIds.walletRateText,
+      null,
       SemanticsIds.walletRateStaleText,
       SemanticsIds.walletTotalNoteText,
     ),
@@ -91,10 +97,12 @@ void main() {
         await _pump(tester, _view(fx: _stamp(), converted: 5062500), tab: tab);
 
         expect(textIn(total, 'Rp 5.062.500'), findsOneWidget);
-        expect(
-          textIn(rate, 'Kurs acuan 7 Des: 1 USD = Rp 16.250'),
-          findsOneWidget,
-        );
+        if (rate != null) {
+          expect(
+            textIn(rate, 'Kurs acuan 7 Des: 1 USD = Rp 16.250'),
+            findsOneWidget,
+          );
+        }
         expect(byId(stale), findsNothing);
         expect(byId(note), findsNothing);
       });
@@ -119,13 +127,13 @@ void main() {
 
         expect(textIn(total, 'Rp 1.000.000'), findsOneWidget);
         expect(byId(note), findsOneWidget);
-        expect(byId(rate), findsNothing);
+        if (rate != null) expect(byId(rate), findsNothing);
       });
 
       testWidgets('one currency shows no rate and no note', (tester) async {
         await _pump(tester, _view(wallets: const [_idr]), tab: tab);
 
-        expect(byId(rate), findsNothing);
+        if (rate != null) expect(byId(rate), findsNothing);
         expect(byId(note), findsNothing);
       });
     });

@@ -88,7 +88,10 @@ class _Tick extends StatelessWidget {
   }
 }
 
-/// Slide 1: three Wallet cards fan out, two example chips float in.
+/// The banks on the cards slide, back to front.
+const introBanks = ['mandiri', 'bni', 'bca'];
+
+/// Slide 1: three bank cards fan out, two example chips float in.
 class IntroCardsArt extends StatelessWidget {
   const IntroCardsArt({super.key, required this.t});
 
@@ -116,11 +119,7 @@ class IntroCardsArt extends StatelessWidget {
             offset: Offset(0, (1 - v) * 64),
             child: Transform.rotate(
               angle: angle * v,
-              child: WalletCard(
-                skin: _skin(code),
-                title: _skin(code).name,
-                minHeight: 146,
-              ),
+              child: WalletCard(skin: _skin(code), title: _skin(code).name),
             ),
           ),
         ),
@@ -160,9 +159,9 @@ class IntroCardsArt extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            card('bca', 8, 84, -0.157, 0),
-            card('jago', 88, 60, 0.122, 0.09),
-            card('gopay', 44, 128, 0, 0.18),
+            card(introBanks[0], 4, 44, -0.14, 0),
+            card(introBanks[1], 86, 92, 0.11, 0.09),
+            card(introBanks[2], 34, 146, -0.03, 0.18),
             Positioned(
               left: 0,
               top: 0,

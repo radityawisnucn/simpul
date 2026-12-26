@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/choice_row.dart';
-import '../../../core/design/simpul_page.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/calc.dart';
@@ -15,23 +14,42 @@ import '../../money/data/money_repository.dart';
 import '../domain/quick_entry.dart';
 import 'accounts.dart';
 import 'categories.dart';
+import 'entry_parts.dart';
 import 'journal_attempt.dart';
 import '../../tour/presentation/tour_hint.dart';
 import 'keypad.dart';
 
 /// S24 to S27 and S34: record spending or income.
 class RecordScreen extends ConsumerStatefulWidget {
-  const RecordScreen({super.key});
+  const RecordScreen({
+    super.key,
+    required this.kind,
+    required this.onKind,
+    this.line,
+  });
+
+  /// Spending or income; a transfer has its own form.
+  final EntryKind kind;
+  final ValueChanged<EntryKind> onKind;
+
+  /// A quick line (BR-47) that fills the form once.
+  final String? line;
 
   @override
   ConsumerState<RecordScreen> createState() => _RecordScreenState();
 }
 
+enum _Open { account, budget }
+
 class _RecordScreenState extends ConsumerState<RecordScreen>
     with JournalAttempt<RecordScreen> {
   final _note = TextEditingController();
-  final _quick = TextEditingController();
-  var _income = false;
+  late String? _line = widget.line;
+  bool get _income => widget.kind == EntryKind.income;
+
+  /// The choices shown in place of the keypad.
+  _Open? _open;
+  var _allCategories = false;
   var _keys = '';
 
   /// Null until picked: the last used account, else the first.
@@ -45,9 +63,17 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   int? _daysAgo;
 
   @override
+  void didUpdateWidget(RecordScreen old) {
+    super.didUpdateWidget(old);
+    if (old.kind != widget.kind) {
+      _category = null;
+      _open = null;
+    }
+  }
+
+  @override
   void dispose() {
     _note.dispose();
-    _quick.dispose();
     super.dispose();
   }
 
@@ -61,12 +87,13 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     final server = serverMode;
     final accounts = accountsOf(view);
     if (accounts.isEmpty) {
-      return SimpulPage(
-        compact: true,
-        title: l10n.navAdd,
-        backId: SemanticsIds.addBackButton,
-        onBack: _close,
-        children: [Text(l10n.walletsNone)],
+      return SheetBody(
+        header: SheetHeader(
+          closeId: SemanticsIds.addBackButton,
+          onClose: _close,
+          middle: Text(l10n.navAdd, style: theme.textTheme.titleMedium),
+        ),
+        children: [Text(l10n.walletsNone, textAlign: TextAlign.center)],
       );
     }
 
@@ -102,6 +129,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         formatMoney(minor, account.currency, l10n.localeName);
     final amount = evaluate(_keys);
     final value = amount ?? 0;
+    // Readable while amounts are hidden (ADR-0047).
+    final typed = exactMoney(value, account.currency, l10n.localeName);
 
     final note = _note.text.trim().isEmpty ? null : _note.text.trim();
     final title =
@@ -114,12 +143,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             : account.label);
     // Unknown categories (sample, or the catalog did not load): no chip.
     final user = ref.watch(serverUserProvider);
+    final catalog = user == null ? null : ref.watch(categoriesProvider(user));
     final options = [
-      for (final c
-          in (user == null
-                  ? null
-                  : ref.watch(categoriesProvider(user)).value) ??
-              const <JournalCategory>[])
+      for (final c in catalog?.value ?? const <JournalCategory>[])
         if (c.income == _income) c,
     ];
     final defaultId = _category != null
@@ -200,7 +226,15 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         if (r.daysAgo != null) {
           _daysAgo = r.daysAgo == 1 ? 1 : null;
         }
-        _quick.clear();
+      });
+    }
+
+    // Once the categories are known or known to be missing, so the line can
+    // name one.
+    if (_line case final line? when catalog == null || !catalog.isLoading) {
+      _line = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) fill(line);
       });
     }
 
@@ -244,161 +278,120 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       warning = null;
     }
 
-    Widget pick(String id, String label, VoidCallback onTap) => Semantics(
-      identifier: id,
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        iconAlignment: IconAlignment.end,
-        icon: const Icon(Icons.expand_more, size: 18),
-        label: Text(label),
-      ),
-    );
-
-    return SimpulPage(
-      compact: true,
-      title: l10n.navAdd,
-      backId: SemanticsIds.addBackButton,
-      onBack: _close,
-      actions: [
-        Semantics(
-          identifier: SemanticsIds.addSaveButton,
-          child: FilledButton(
-            onPressed: amount == null || error != null || sending
-                ? null
-                : () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    final router = GoRouter.of(context);
-                    var saved = l10n.addSaved(title, money(value));
-                    if (server) {
-                      final side = (
-                        place: place,
-                        account: account.label,
-                        budget: budget?.name,
-                        budgeted: account.budgeted,
-                      );
-                      final accountId = account.pocket ?? account.walletId;
-                      final outcome = await post(
-                        request,
-                        (at) => ActivityRecord(
-                          kind: _income
-                              ? ActivityKind.income
-                              : ActivityKind.expense,
-                          from: _income ? null : side,
-                          to: _income ? side : null,
-                          amountMinor: value,
-                          currency: account.currency,
-                          occurredAt: day(at),
-                          note: note,
-                        ),
-                        (repo, key, at) => _income
-                            ? repo.income(
-                                accountId: accountId,
-                                amountMinor: value,
-                                idempotencyKey: key,
-                                occurredAt: day(at),
-                                note: note,
-                                categoryId: category?.id,
-                              )
-                            : repo.expense(
-                                accountId: accountId,
-                                budgetId: budget?.key,
-                                amountMinor: value,
-                                idempotencyKey: key,
-                                occurredAt: day(at),
-                                note: note,
-                                categoryId: category?.id,
-                              ),
-                      );
-                      if (outcome == null) return;
-                      if (outcome.overspent) {
-                        saved = l10n.addSavedOverspent(
-                          title,
-                          money(value),
-                          budget?.name ?? l10n.freeFunds,
-                        );
-                      }
-                    } else {
-                      ref.read(journalProvider.notifier).add(entry);
-                    }
-                    // Money is in Free Funds now: offer to split it (S36).
-                    final allocate =
-                        _income &&
-                        account.budgeted &&
-                        account.budgets.isNotEmpty;
-                    final accountKey = account.pocket ?? account.walletId;
-                    if (mounted) _close();
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(saved),
-                        // With an action it would stay until tapped, over
-                        // the Save button of the next screen.
-                        persist: false,
-                        action: allocate
-                            ? SnackBarAction(
-                                label: l10n.allocateAction,
-                                onPressed: () => router.push(
-                                  '/allocate?account=$accountKey',
-                                ),
-                              )
-                            : null,
-                      ),
-                    );
-                  },
-            child: saveLabel(l10n.save),
+    Future<void> save() async {
+      final messenger = ScaffoldMessenger.of(context);
+      final router = GoRouter.of(context);
+      var saved = l10n.addSaved(title, typed);
+      if (server) {
+        final side = (
+          place: place,
+          account: account.label,
+          budget: budget?.name,
+          budgeted: account.budgeted,
+        );
+        final accountId = account.pocket ?? account.walletId;
+        final outcome = await post(
+          request,
+          (at) => ActivityRecord(
+            kind: _income ? ActivityKind.income : ActivityKind.expense,
+            from: _income ? null : side,
+            to: _income ? side : null,
+            amountMinor: value,
+            currency: account.currency,
+            occurredAt: day(at),
+            note: note,
           ),
-        ),
-      ],
-      children: [
-        Semantics(
-          identifier: SemanticsIds.addQuickInput,
-          child: TextField(
-            controller: _quick,
-            textInputAction: TextInputAction.done,
-            onSubmitted: fill,
-            decoration: InputDecoration(
-              labelText: l10n.addQuick,
-              helperText: l10n.addQuickHelp,
-              helperMaxLines: 2,
-              suffixIcon: Semantics(
-                identifier: SemanticsIds.addQuickFillButton,
-                child: IconButton(
-                  icon: const Icon(Icons.keyboard_return),
-                  tooltip: l10n.addQuickFill,
-                  onPressed: () => fill(_quick.text),
+          (repo, key, at) => _income
+              ? repo.income(
+                  accountId: accountId,
+                  amountMinor: value,
+                  idempotencyKey: key,
+                  occurredAt: day(at),
+                  note: note,
+                  categoryId: category?.id,
+                )
+              : repo.expense(
+                  accountId: accountId,
+                  budgetId: budget?.key,
+                  amountMinor: value,
+                  idempotencyKey: key,
+                  occurredAt: day(at),
+                  note: note,
+                  categoryId: category?.id,
                 ),
-              ),
-            ),
-          ),
+        );
+        if (outcome == null) return;
+        if (outcome.overspent) {
+          saved = l10n.addSavedOverspent(
+            title,
+            typed,
+            budget?.name ?? l10n.freeFunds,
+          );
+        }
+      } else {
+        ref.read(journalProvider.notifier).add(entry);
+      }
+      // Money is in Free Funds now: offer to split it (S36).
+      final allocate =
+          _income && account.budgeted && account.budgets.isNotEmpty;
+      final accountKey = account.pocket ?? account.walletId;
+      if (mounted) _close();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(saved),
+          // With an action it would stay until tapped, over
+          // the Save button of the next screen.
+          persist: false,
+          action: allocate
+              ? SnackBarAction(
+                  label: l10n.allocateAction,
+                  onPressed: () => router.push('/allocate?account=$accountKey'),
+                )
+              : null,
         ),
-        const SizedBox(height: 12),
-        Center(
-          child: ChoiceRow(
-            idPrefix: SemanticsIds.addKindItem,
-            selected: _income ? 'income' : 'expense',
-            onSelected: (kind) {
-              if (kind == 'transfer') {
-                context.pushReplacement('/transfer');
-                return;
-              }
-              setState(() {
-                _income = kind == 'income';
-                _category = null;
-              });
-            },
-            options: [
-              ('expense', 'expense', l10n.addExpense),
-              ('income', 'income', l10n.addIncome),
-              ('transfer', 'transfer', l10n.addTransfer),
-            ],
-          ),
+      );
+    }
+
+    void toggle(_Open which) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _open = _open == which ? null : which);
+    }
+
+    void picked(Place next) => setState(() {
+      _picked = next;
+      _category = null;
+      _open = null;
+    });
+
+    // The chosen category is always among the few on show.
+    const few = 5;
+    final shownCategories = _allCategories || options.length <= few
+        ? options
+        : [
+            ?category,
+            ...options.where((c) => c.id != category?.id),
+          ].take(few).toList();
+
+    return SheetBody(
+      header: SheetHeader(
+        closeId: SemanticsIds.addBackButton,
+        onClose: _close,
+        middle: KindPill(
+          kind: widget.kind,
+          onKind: sending ? null : widget.onKind,
         ),
-        const SizedBox(height: 16),
+        confirmId: SemanticsIds.addSaveButton,
+        confirmLabel: sending ? l10n.reviewSaving : l10n.save,
+        busy: sending,
+        onConfirm: amount == null || error != null || sending ? null : save,
+      ),
+      children: [
         Semantics(
           identifier: SemanticsIds.addAmountText,
           liveRegion: true,
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(money(value), style: theme.textTheme.displaySmall),
+            child: Text(typed, style: theme.textTheme.displayMedium),
           ),
         ),
         // The sum being typed, once there is one.
@@ -434,44 +427,45 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           ),
         ],
         ?failureText(request),
-        const SizedBox(height: 12),
+        Semantics(
+          identifier: SemanticsIds.addNoteInput,
+          child: TextField(
+            controller: _note,
+            maxLength: 140,
+            textAlign: TextAlign.center,
+            onChanged: (_) => setState(() {}),
+            // Bare text on the sheet: no box around it.
+            decoration: InputDecoration(
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              hintText: l10n.addNoteHint,
+              hintStyle: theme.textTheme.bodyLarge!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              counterText: '',
+            ),
+          ),
+        ),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 8,
           runSpacing: 8,
           children: [
-            pick(SemanticsIds.addAccountButton, account.label, () async {
-              final next = await pickAccount(context, view, l10n.navWallet);
-              if (next == null || !mounted) return;
-              setState(() {
-                _picked = (
-                  walletId: next.walletId,
-                  pocket: next.pocket,
-                  budget: null,
-                );
-                _category = null;
-              });
-            }),
+            PickPill(
+              id: SemanticsIds.addAccountButton,
+              label: account.label,
+              leading: accountSwatch(view, account),
+              open: _open == _Open.account,
+              onTap: () => toggle(_Open.account),
+            ),
             if (!_income && account.budgeted)
-              pick(
-                SemanticsIds.addBudgetButton,
-                budget?.name ?? l10n.freeFunds,
-                () async {
-                  final next = await pickBudget(
-                    context,
-                    account,
-                    budgets: budgets,
-                  );
-                  if (next == null || !mounted) return;
-                  setState(() {
-                    _picked = (
-                      walletId: account.walletId,
-                      pocket: account.pocket,
-                      budget: next.budget,
-                    );
-                    _category = null;
-                  });
-                },
+              PickPill(
+                id: SemanticsIds.addBudgetButton,
+                label: budget?.name ?? l10n.freeFunds,
+                open: _open == _Open.budget,
+                onTap: () => toggle(_Open.budget),
               ),
             if (_daysAgo == 1)
               Semantics(
@@ -483,36 +477,123 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                   onPressed: () => setState(() => _daysAgo = null),
                 ),
               ),
-            if (options.isNotEmpty)
-              pick(
-                SemanticsIds.addCategoryButton,
-                category == null
-                    ? l10n.addCategory
-                    : categoryName(l10n, category.code),
-                () async {
-                  final next = await pickCategory(context, options);
-                  if (next != null && mounted) setState(() => _category = next);
-                },
-              ),
           ],
         ),
-        const SizedBox(height: 8),
-        Semantics(
-          identifier: SemanticsIds.addNoteInput,
-          child: TextField(
-            controller: _note,
-            maxLength: 140,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: l10n.addNote,
-              counterText: '',
+        if (options.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              children: [
+                for (final c in shownCategories)
+                  _CategoryChip(
+                    id: '${SemanticsIds.addCategoryOption}.${c.code}',
+                    label: categoryName(l10n, c.code),
+                    selected: c.id == category?.id,
+                    // A second tap takes it off.
+                    onTap: () => setState(
+                      () =>
+                          _category = (id: c.id == category?.id ? null : c.id),
+                    ),
+                  ),
+                if (options.length > few)
+                  Semantics(
+                    identifier: SemanticsIds.addCategoryButton,
+                    expanded: _allCategories,
+                    child: TextButton.icon(
+                      iconAlignment: IconAlignment.end,
+                      icon: Icon(
+                        _allCategories ? Icons.expand_less : Icons.expand_more,
+                        size: 18,
+                      ),
+                      style: TextButton.styleFrom(
+                        textStyle: theme.textTheme.labelMedium,
+                      ),
+                      onPressed: () =>
+                          setState(() => _allCategories = !_allCategories),
+                      label: Text(l10n.addCategoryAll),
+                    ),
+                  ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 12),
         const TourHint(),
-        Keypad(onKey: (k) => setState(() => _keys = pressKey(_keys, k))),
+        PadSwitcher(
+          child: switch (_open) {
+            _Open.account => PickPanel(
+              key: const ValueKey(_Open.account),
+              title: l10n.navWallet,
+              options: accountOptions(l10n, view),
+              selected: (a) =>
+                  a.walletId == account.walletId && a.pocket == account.pocket,
+              onPick: (a) => picked((
+                walletId: a.walletId,
+                pocket: a.pocket,
+                budget: null,
+              )),
+              onClose: () => setState(() => _open = null),
+            ),
+            _Open.budget => PickPanel(
+              key: const ValueKey(_Open.budget),
+              title: l10n.addPickBudget(account.label),
+              options: budgetOptions(l10n, account, budgets: budgets),
+              selected: (b) => b.budget == budget?.key,
+              onPick: (b) => picked((
+                walletId: account.walletId,
+                pocket: account.pocket,
+                budget: b.budget,
+              )),
+              onClose: () => setState(() => _open = null),
+            ),
+            null => Keypad(
+              onKey: (k) => setState(() => _keys = pressKey(_keys, k)),
+            ),
+          },
+        ),
       ],
+    );
+  }
+}
+
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.id,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String id;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      identifier: id,
+      selected: selected,
+      child: TextButton(
+        // 36 high on screen, 44 to the finger.
+        style: TextButton.styleFrom(
+          backgroundColor: selected ? colors.onSurface : colors.surface,
+          foregroundColor: selected ? colors.surface : colors.onSurface,
+          minimumSize: const Size(44, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: const StadiumBorder(),
+          textStyle: Theme.of(context).textTheme.labelMedium,
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+        onPressed: onTap,
+        child: Text(label),
+      ),
     );
   }
 }

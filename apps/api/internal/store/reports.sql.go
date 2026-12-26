@@ -23,15 +23,18 @@ WHERE p.user_id = $2 AND p.currency = $3::text
   AND j.occurred_at >= $4::date::timestamp AT TIME ZONE $1::text
   AND j.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $1::text
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
+  AND ($6::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = $2 AND (a.id = $6::uuid OR a.parent_account_id = $6::uuid)))
 GROUP BY 1
 `
 
 type ListDailyFlowParams struct {
-	Timezone string
-	UserID   uuid.UUID
-	Currency string
-	FromDate pgtype.Date
-	ToDate   pgtype.Date
+	Timezone  string
+	UserID    uuid.UUID
+	Currency  string
+	FromDate  pgtype.Date
+	ToDate    pgtype.Date
+	AccountID *uuid.UUID
 }
 
 type ListDailyFlowRow struct {
@@ -50,6 +53,7 @@ func (q *Queries) ListDailyFlow(ctx context.Context, arg ListDailyFlowParams) ([
 		arg.Currency,
 		arg.FromDate,
 		arg.ToDate,
+		arg.AccountID,
 	)
 	if err != nil {
 		return nil, err
@@ -69,33 +73,97 @@ func (q *Queries) ListDailyFlow(ctx context.Context, arg ListDailyFlowParams) ([
 	return items, nil
 }
 
+const listFlowByCategory = `-- name: ListFlowByCategory :many
+SELECT COALESCE(c.code, '')::text AS category, (CASE WHEN $1::text = 'INCOME' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS amount_minor
+FROM postings p
+JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
+LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
+LEFT JOIN categories c ON c.id = COALESCE(o.category_id, j.category_id)
+WHERE p.user_id = $2 AND p.currency = $3::text
+  AND j.occurred_at >= $5::date::timestamp AT TIME ZONE $4::text
+  AND j.occurred_at < ($6::date + 1)::timestamp AT TIME ZONE $4::text
+  AND COALESCE(o.type, j.type) = $1::text
+  AND ($7::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = $2 AND (a.id = $7::uuid OR a.parent_account_id = $7::uuid)))
+GROUP BY 1
+`
+
+type ListFlowByCategoryParams struct {
+	FlowType  string
+	UserID    uuid.UUID
+	Currency  string
+	Timezone  string
+	FromDate  pgtype.Date
+	ToDate    pgtype.Date
+	AccountID *uuid.UUID
+}
+
+type ListFlowByCategoryRow struct {
+	Category    string
+	AmountMinor int64
+}
+
+// BR-49: EXPENSE or INCOME per category in one currency; a reversal counts under the category its original has now.
+func (q *Queries) ListFlowByCategory(ctx context.Context, arg ListFlowByCategoryParams) ([]ListFlowByCategoryRow, error) {
+	rows, err := q.db.Query(ctx, listFlowByCategory,
+		arg.FlowType,
+		arg.UserID,
+		arg.Currency,
+		arg.Timezone,
+		arg.FromDate,
+		arg.ToDate,
+		arg.AccountID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFlowByCategoryRow
+	for rows.Next() {
+		var i ListFlowByCategoryRow
+		if err := rows.Scan(&i.Category, &i.AmountMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listForeignFlow = `-- name: ListForeignFlow :many
 SELECT (j.occurred_at AT TIME ZONE $1::text)::date AS day, p.currency::text AS currency,
   (j.type IN ('INCOME', 'EXPENSE') AND j.reversed_at IS NULL)::boolean AS live,
+  COALESCE((SELECT c.code FROM categories c WHERE c.id = COALESCE(o.category_id, j.category_id)), '')::text AS category,
   COALESCE(sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'INCOME'), 0)::bigint AS inflow_minor,
   COALESCE(-sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'EXPENSE'), 0)::bigint AS outflow_minor
 FROM postings p
 JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
-LEFT JOIN LATERAL (SELECT oj.type FROM journal_entries oj WHERE oj.id = j.reversal_of AND oj.user_id = j.user_id) o ON true
+LEFT JOIN LATERAL (SELECT oj.type, oj.category_id FROM journal_entries oj WHERE oj.id = j.reversal_of AND oj.user_id = j.user_id) o ON true
 WHERE p.user_id = $2 AND p.currency <> $3::text
   AND j.occurred_at >= $4::date::timestamp AT TIME ZONE $1::text
   AND j.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $1::text
   AND COALESCE(o.type, j.type) IN ('INCOME', 'EXPENSE')
-GROUP BY j.id, p.currency
+  AND ($6::uuid IS NULL OR p.account_id IN (SELECT a.id FROM accounts a
+    WHERE a.user_id = $2 AND (a.id = $6::uuid OR a.parent_account_id = $6::uuid)))
+GROUP BY j.id, p.currency, o.category_id
 `
 
 type ListForeignFlowParams struct {
-	Timezone string
-	UserID   uuid.UUID
-	Currency string
-	FromDate pgtype.Date
-	ToDate   pgtype.Date
+	Timezone  string
+	UserID    uuid.UUID
+	Currency  string
+	FromDate  pgtype.Date
+	ToDate    pgtype.Date
+	AccountID *uuid.UUID
 }
 
 type ListForeignFlowRow struct {
 	Day          pgtype.Date
 	Currency     string
 	Live         bool
+	Category     string
 	InflowMinor  int64
 	OutflowMinor int64
 }
@@ -109,6 +177,7 @@ func (q *Queries) ListForeignFlow(ctx context.Context, arg ListForeignFlowParams
 		arg.Currency,
 		arg.FromDate,
 		arg.ToDate,
+		arg.AccountID,
 	)
 	if err != nil {
 		return nil, err
@@ -121,6 +190,7 @@ func (q *Queries) ListForeignFlow(ctx context.Context, arg ListForeignFlowParams
 			&i.Day,
 			&i.Currency,
 			&i.Live,
+			&i.Category,
 			&i.InflowMinor,
 			&i.OutflowMinor,
 		); err != nil {
@@ -165,6 +235,40 @@ func (q *Queries) ListNetWorthAccounts(ctx context.Context, userID uuid.UUID) ([
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRecordedDays = `-- name: ListRecordedDays :many
+SELECT DISTINCT (created_at AT TIME ZONE $1::text)::date AS day
+FROM journal_entries
+WHERE user_id = $2 AND source <> 'SYSTEM' AND amends_id IS NULL AND type NOT IN ('OPENING_BALANCE', 'ALLOCATION', 'REVERSAL')
+ORDER BY 1
+`
+
+type ListRecordedDaysParams struct {
+	Timezone string
+	UserID   uuid.UUID
+}
+
+// BR-50: the local days the user entered something, oldest first. created_at, not occurred_at: a backdated entry counts
+// on the day it was made. An edit is not a new entry (amends_id).
+func (q *Queries) ListRecordedDays(ctx context.Context, arg ListRecordedDaysParams) ([]pgtype.Date, error) {
+	rows, err := q.db.Query(ctx, listRecordedDays, arg.Timezone, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.Date
+	for rows.Next() {
+		var day pgtype.Date
+		if err := rows.Scan(&day); err != nil {
+			return nil, err
+		}
+		items = append(items, day)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -161,7 +161,6 @@ void main() {
 
     expect(money.loads, 1);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.250.000'), findsOneWidget);
-    expect(find.text('Dana Bebas Rp 400.000'), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navWalletTab);
     expect(byId('${SemanticsIds.walletCardItem}.a1'), findsOneWidget);
@@ -172,6 +171,7 @@ void main() {
     tester,
   ) async {
     await _signedIn(tester);
+    await _tap(tester, '${SemanticsIds.homeTile}.budgets');
     await _tap(tester, SemanticsIds.homeAllBudgetsButton);
 
     expect(byId('${SemanticsIds.budgetsItem}.Makan'), findsNothing);
@@ -210,12 +210,22 @@ void main() {
       splashDuration + const Duration(milliseconds: 500),
     );
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CircularProgressIndicator && w.value == null,
+      ),
+      findsOneWidget,
+    );
     expect(byId(SemanticsIds.homeTotalText), findsNothing);
 
     money.gate!.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CircularProgressIndicator && w.value == null,
+      ),
+      findsNothing,
+    );
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.250.000'), findsOneWidget);
   });
 
@@ -292,9 +302,11 @@ void main() {
 
   testWidgets('a Budget in two Pockets is one row on Home', (tester) async {
     await _signedIn(tester, _mapped());
+    await _tap(tester, '${SemanticsIds.homeTile}.budgets');
 
     expect(find.text('Makan'), findsOneWidget);
-    expect(find.text('Rp 700.000'), findsOneWidget);
+    // The row, and the sum of all rows above it.
+    expect(find.text('Rp 700.000'), findsNWidgets(2));
     expect(find.text('tersisa dari Rp 1.000.000'), findsOneWidget);
     expect(find.text('tersisa dari Rp 0'), findsNothing);
   });

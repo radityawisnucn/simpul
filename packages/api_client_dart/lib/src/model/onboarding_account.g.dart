@@ -20,6 +20,8 @@ class _$OnboardingAccount extends OnboardingAccount {
   @override
   final String name;
   @override
+  final String? cardDesign;
+  @override
   final Currency? currency;
   @override
   final bool? isBudgeted;
@@ -37,6 +39,7 @@ class _$OnboardingAccount extends OnboardingAccount {
       this.institutionCode,
       this.institutionName,
       required this.name,
+      this.cardDesign,
       this.currency,
       this.isBudgeted,
       this.openingBalanceMinor})
@@ -59,6 +62,7 @@ class _$OnboardingAccount extends OnboardingAccount {
         institutionCode == other.institutionCode &&
         institutionName == other.institutionName &&
         name == other.name &&
+        cardDesign == other.cardDesign &&
         currency == other.currency &&
         isBudgeted == other.isBudgeted &&
         openingBalanceMinor == other.openingBalanceMinor;
@@ -73,6 +77,7 @@ class _$OnboardingAccount extends OnboardingAccount {
     _$hash = $jc(_$hash, institutionCode.hashCode);
     _$hash = $jc(_$hash, institutionName.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
+    _$hash = $jc(_$hash, cardDesign.hashCode);
     _$hash = $jc(_$hash, currency.hashCode);
     _$hash = $jc(_$hash, isBudgeted.hashCode);
     _$hash = $jc(_$hash, openingBalanceMinor.hashCode);
@@ -89,6 +94,7 @@ class _$OnboardingAccount extends OnboardingAccount {
           ..add('institutionCode', institutionCode)
           ..add('institutionName', institutionName)
           ..add('name', name)
+          ..add('cardDesign', cardDesign)
           ..add('currency', currency)
           ..add('isBudgeted', isBudgeted)
           ..add('openingBalanceMinor', openingBalanceMinor))
@@ -126,6 +132,10 @@ class OnboardingAccountBuilder
   String? get name => _$this._name;
   set name(String? name) => _$this._name = name;
 
+  String? _cardDesign;
+  String? get cardDesign => _$this._cardDesign;
+  set cardDesign(String? cardDesign) => _$this._cardDesign = cardDesign;
+
   Currency? _currency;
   Currency? get currency => _$this._currency;
   set currency(Currency? currency) => _$this._currency = currency;
@@ -152,6 +162,7 @@ class OnboardingAccountBuilder
       _institutionCode = $v.institutionCode;
       _institutionName = $v.institutionName;
       _name = $v.name;
+      _cardDesign = $v.cardDesign;
       _currency = $v.currency;
       _isBudgeted = $v.isBudgeted;
       _openingBalanceMinor = $v.openingBalanceMinor;
@@ -184,6 +195,7 @@ class OnboardingAccountBuilder
           institutionName: institutionName,
           name: BuiltValueNullFieldError.checkNotNull(
               name, r'OnboardingAccount', 'name'),
+          cardDesign: cardDesign,
           currency: currency,
           isBudgeted: isBudgeted,
           openingBalanceMinor: openingBalanceMinor,

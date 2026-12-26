@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/auth/presentation/session_controller.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
@@ -37,27 +38,28 @@ Future<ProviderContainer> _bills(
   );
   if (sample) container.read(sampleDataProvider.notifier).use();
   await tester.pumpAndSettle();
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
   return container;
 }
 
 String _row(String id) => '${SemanticsIds.billsItem}.$id';
 
 void main() {
-  testWidgets('the sample shows every group and the month totals', (
+  testWidgets('the month shows what is left, paid, later and income', (
     tester,
   ) async {
     await _bills(tester);
 
-    expect(find.text('Terlambat'), findsOneWidget);
-    expect(find.text('Segera'), findsOneWidget);
+    expect(find.text('Belum dibayar'), findsOneWidget);
+    expect(byId('${SemanticsIds.billsPaidItem}.bpjs'), findsOneWidget);
     expect(find.text('Nanti'), findsOneWidget);
     expect(find.text('Pemasukan rutin'), findsOneWidget);
     expect(textIn(_row('internet'), '3 hari lewat'), findsOneWidget);
     expect(textIn(_row('listrik'), 'Besok'), findsOneWidget);
     expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 739.000'), findsOneWidget);
-    expect(textIn(SemanticsIds.billsPaidText, 'Rp 270.000'), findsOneWidget);
+    expect(textIn(SemanticsIds.billsPaidText, 'Rp 150.000'), findsOneWidget);
+    expect(find.text('dari Rp 889.000'), findsOneWidget);
+    expect(textIn(_row('listrik'), 'Tiap tanggal 9'), findsOneWidget);
   });
 
   testWidgets('marking a bill paid moves it one cycle on and counts it', (
@@ -66,12 +68,14 @@ void main() {
     await _bills(tester);
 
     await _tap(tester, _row('listrik'));
-    expect(find.text('Tandai dibayar'), findsOneWidget);
+    await _tap(tester, SemanticsIds.billsPayAction);
+    expect(byId(SemanticsIds.billsPayAmountInput), findsOneWidget);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 419.000'), findsOneWidget);
-    expect(textIn(SemanticsIds.billsPaidText, 'Rp 590.000'), findsOneWidget);
-    // 9 Dec plus one month is 32 days out: it leaves the soon window.
+    expect(textIn(SemanticsIds.billsPaidText, 'Rp 470.000'), findsOneWidget);
+    // Still listed as paid this month, and due again in the next.
+    expect(byId('${SemanticsIds.billsPaidItem}.listrik'), findsOneWidget);
     expect(
       find.descendant(of: byId(_row('listrik')), matching: find.text('9 Jan')),
       findsOneWidget,
@@ -82,10 +86,11 @@ void main() {
     await _bills(tester);
 
     await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await enter(tester, SemanticsIds.billsPayAmountInput, '300000');
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
-    expect(textIn(SemanticsIds.billsPaidText, 'Rp 570.000'), findsOneWidget);
+    expect(textIn(SemanticsIds.billsPaidText, 'Rp 450.000'), findsOneWidget);
   });
 
   testWidgets('a user without sample data starts empty and can add a bill', (
@@ -98,13 +103,22 @@ void main() {
 
     await _tap(tester, SemanticsIds.billFormSaveButton);
     expect(byId(SemanticsIds.billFormErrorText), findsOneWidget);
-    expect(container.read(billsProvider).value!.bills, isEmpty);
+    expect(
+      container
+          .read(billsProvider(container.read(sessionUserProvider)))
+          .value!
+          .bills,
+      isEmpty,
+    );
 
     await enter(tester, SemanticsIds.billFormNameInput, 'Listrik');
     await enter(tester, SemanticsIds.billFormAmountInput, '320000');
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
-    final bills = container.read(billsProvider).value!.bills;
+    final bills = container
+        .read(billsProvider(container.read(sessionUserProvider)))
+        .value!
+        .bills;
     expect(bills.single.name, 'Listrik');
     expect(bills.single.amountMinor, 320000);
     expect(find.text('Listrik'), findsOneWidget);
@@ -119,7 +133,13 @@ void main() {
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
     expect(byId(SemanticsIds.billFormErrorText), findsOneWidget);
-    expect(container.read(billsProvider).value!.bills, isEmpty);
+    expect(
+      container
+          .read(billsProvider(container.read(sessionUserProvider)))
+          .value!
+          .bills,
+      isEmpty,
+    );
   });
 
   testWidgets('only an expense can name a Budget', (tester) async {

@@ -3,44 +3,40 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/design/choice_row.dart';
-import '../../../core/design/simpul_page.dart';
+import '../../../core/design/pair_switch.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../spaces/presentation/space_menu.dart';
 import '../domain/setup_draft.dart';
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_step.dart';
 
-/// O02: base currency and payday (FR-ONB-02, 03).
+/// O02: payday, and the base currency in the corner (FR-ONB-02, 03).
 class IncomeScreen extends ConsumerWidget {
   const IncomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final draft = ref.watch(setupControllerProvider);
     final apply = ref.read(setupControllerProvider.notifier).apply;
-    final muted = theme.textTheme.bodySmall!.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final me = ref.watch(sessionControllerProvider).value;
+    final inSpace = me?.spaceName != null;
 
-    Widget section(String title, Widget child) => Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
-        children: [
-          Text(title, style: muted),
-          child,
-        ],
-      ),
-    );
-
-    return SimpulPage(
+    return SetupStep(
+      step: 1,
       title: l10n.setupIncomeTitle,
-      trailing: const StepRing(step: 1),
+      subtitle: l10n.setupIncomeHint,
+      backId: SemanticsIds.setupBackButton,
+      onBack: me == null ? () => context.go('/welcome') : null,
+      trailing: PairSwitch(
+        id: SemanticsIds.setupCurrencyButton,
+        label: l10n.setupCurrency,
+        options: const (('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')),
+        selected: draft.currency,
+        onChanged: (c) => apply((d) => d.withBaseCurrency(c)),
+      ),
       actions: [
         Semantics(
           identifier: SemanticsIds.setupNextButton,
@@ -48,165 +44,147 @@ class IncomeScreen extends ConsumerWidget {
             // A two-week cycle means nothing without a date (FR-ONB-03).
             onPressed:
                 draft.frequency == Frequency.biweekly &&
-                    draft.biweeklyDate == null
+                    !_upcoming(draft.biweeklyDate)
                 ? null
                 : () => context.go('/setup/wallets'),
             child: Text(l10n.next),
           ),
         ),
-        // Not in the mockup: without it a signed-in user cannot leave setup.
-        Semantics(
-          identifier: SemanticsIds.setupLogoutButton,
-          child: TextButton(
-            onPressed: () =>
-                ref.read(sessionControllerProvider.notifier).logout(),
-            child: Text(l10n.logout),
+        // A new Space starts here: the way back to the others.
+        if (inSpace)
+          Semantics(
+            identifier: SemanticsIds.setupSpaceButton,
+            child: Builder(
+              builder: (button) => TextButton(
+                onPressed: () => showSpaceMenu(button, more: false),
+                child: Text(l10n.spacesTitle),
+              ),
+            ),
           ),
-        ),
+        // Without it a signed-in user cannot leave setup.
+        if (me != null)
+          Semantics(
+            identifier: SemanticsIds.setupLogoutButton,
+            child: TextButton(
+              onPressed: () async {
+                ref.read(setupControllerProvider.notifier).drop();
+                await ref.read(sessionControllerProvider.notifier).logout();
+                // Setup is open to a signed-out user too.
+                if (context.mounted) context.go('/welcome');
+              },
+              child: Text(l10n.logout),
+            ),
+          ),
       ],
       children: [
-        section(
-          l10n.setupCurrency,
-          ChoiceRow(
-            idPrefix: SemanticsIds.setupCurrencyItem,
-            options: const [('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')],
-            selected: draft.currency,
-            onSelected: (c) => apply((d) => d.withBaseCurrency(c)),
+        for (final (f, id, label, child) in [
+          (
+            Frequency.monthly,
+            'monthly',
+            l10n.freqMonthly,
+            SetupDots(
+              idPrefix: SemanticsIds.setupDayItem,
+              labels: [for (var day = 1; day <= 31; day++) '$day'],
+              selected: draft.monthDay,
+              onSelected: (day) => apply((d) => d.copyWith(monthDay: day)),
+            ),
           ),
-        ),
-        section(
-          l10n.setupPayday,
-          ChoiceRow(
-            idPrefix: SemanticsIds.setupFrequencyItem,
-            options: [
-              (Frequency.monthly, 'monthly', l10n.freqMonthly),
-              (Frequency.biweekly, 'biweekly', l10n.freqBiweekly),
-              (Frequency.weekly, 'weekly', l10n.freqWeekly),
-              (Frequency.daily, 'daily', l10n.freqDaily),
-            ],
-            selected: draft.frequency,
-            onSelected: (f) => apply((d) => d.copyWith(frequency: f)),
+          (
+            Frequency.biweekly,
+            'biweekly',
+            l10n.freqBiweekly,
+            // Two weeks cannot be told from a weekday alone: ask for a date.
+            _NextPayday(
+              picked: draft.biweeklyDate,
+              onPicked: (date) => apply((d) => d.copyWith(biweeklyDate: date)),
+            ),
           ),
-        ),
-        ...switch (draft.frequency) {
-          Frequency.monthly => [
-            section(
-              l10n.setupMonthDay,
-              _DayGrid(
-                selected: draft.monthDay,
-                onSelected: (day) => apply((d) => d.copyWith(monthDay: day)),
-              ),
+          (
+            Frequency.weekly,
+            'weekly',
+            l10n.freqWeekly,
+            SetupDots(
+              idPrefix: SemanticsIds.setupWeekdayItem,
+              labels: [
+                for (var day = 1; day <= 7; day++)
+                  // 1 January 2024 was a Monday, DateTime's weekday 1.
+                  DateFormat.E(l10n.localeName).format(DateTime(2024, 1, day)),
+              ],
+              selected: draft.weekday,
+              onSelected: (day) => apply((d) => d.copyWith(weekday: day)),
             ),
-          ],
-          Frequency.weekly => [
-            section(
-              l10n.setupWeekday,
-              ChoiceRow(
-                idPrefix: SemanticsIds.setupWeekdayItem,
-                options: [
-                  for (var day = 1; day <= 7; day++)
-                    // 1 January 2024 was a Monday, DateTime's weekday 1.
-                    (
-                      day,
-                      '$day',
-                      DateFormat.E(
-                        l10n.localeName,
-                      ).format(DateTime(2024, 1, day)),
-                    ),
-                ],
-                selected: draft.weekday,
-                onSelected: (day) => apply((d) => d.copyWith(weekday: day)),
-              ),
-            ),
-          ],
-          // Two weeks cannot be told from a weekday alone: ask for a date.
-          Frequency.biweekly => [
-            section(
-              l10n.setupNextDate,
-              Semantics(
-                identifier: SemanticsIds.setupDateButton,
-                child: OutlinedButton(
-                  onPressed: () async {
-                    final today = DateUtils.dateOnly(DateTime.now());
-                    final first = today.subtract(const Duration(days: 13));
-                    final last = today.add(const Duration(days: 14));
-                    // A date picked weeks ago would be outside the range.
-                    var shown = draft.biweeklyDate ?? today;
-                    if (shown.isBefore(first) || shown.isAfter(last)) {
-                      shown = today;
-                    }
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate: shown,
-                      firstDate: first,
-                      lastDate: last,
-                    );
-                    if (date != null) {
-                      apply((d) => d.copyWith(biweeklyDate: date));
-                    }
-                  },
-                  child: Text(
-                    draft.biweeklyDate == null
-                        ? l10n.setupPickDate
-                        : MaterialLocalizations.of(
-                            context,
-                          ).formatMediumDate(draft.biweeklyDate!),
-                  ),
-                ),
-              ),
-            ),
-          ],
-          Frequency.daily => const [],
-        },
+          ),
+          (Frequency.daily, 'daily', l10n.freqDaily, null),
+        ])
+          SetupChoice(
+            id: '${SemanticsIds.setupFrequencyItem}.$id',
+            title: label,
+            selected: draft.frequency == f,
+            onTap: () => apply((d) => d.copyWith(frequency: f)),
+            child: child,
+          ),
       ],
     );
   }
 }
 
-class _DayGrid extends StatelessWidget {
-  const _DayGrid({required this.selected, required this.onSelected});
+/// Still ahead: a date picked days ago would send a payday in the past.
+bool _upcoming(DateTime? date) =>
+    date != null && !date.isBefore(DateUtils.dateOnly(DateTime.now()));
 
-  final int selected;
-  final ValueChanged<int> onSelected;
+/// The next two weeks, one of which holds the next payday.
+class _NextPayday extends StatelessWidget {
+  const _NextPayday({required this.picked, required this.onPicked});
+
+  final DateTime? picked;
+  final ValueChanged<DateTime> onPicked;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return GridView.count(
-      crossAxisCount: 7,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 6,
-      crossAxisSpacing: 6,
-      childAspectRatio: 1,
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final ink = theme.colorScheme.surface;
+    final now = DateTime.now();
+    final days = [
+      for (var i = 0; i < 14; i++) DateTime(now.year, now.month, now.day + i),
+    ];
+    final material = MaterialLocalizations.of(context);
+    final weekday = DateFormat.E(l10n.localeName);
+    final at = picked == null ? -1 : days.indexOf(picked!);
+    final muted = theme.textTheme.bodySmall!.copyWith(
+      color: ink.withValues(alpha: 0.75),
+    );
+    return Column(
       children: [
-        for (var day = 1; day <= 31; day++)
-          Semantics(
-            identifier: '${SemanticsIds.setupDayItem}.$day',
-            selected: day == selected,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                backgroundColor: day == selected
-                    ? colors.primary
-                    : colors.surface,
-                foregroundColor: day == selected
-                    ? colors.onPrimary
-                    : colors.onSurface,
-                minimumSize: Size.zero,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+        Text(
+          at < 0
+              ? l10n.setupNextDate
+              : '${l10n.setupNextDate} · ${material.formatMediumDate(days[at])}',
+          textAlign: TextAlign.center,
+          style: muted,
+        ),
+        const SizedBox(height: 10),
+        // Read out with each date below.
+        ExcludeSemantics(
+          child: Row(
+            children: [
+              for (final day in days.take(7))
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(weekday.format(day), style: muted),
+                  ),
                 ),
-                textStyle: Theme.of(context).textTheme.labelMedium,
-              ),
-              onPressed: () => onSelected(day),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                // Large text shrinks instead of being cut off.
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text('$day')),
-              ),
-            ),
+            ],
           ),
+        ),
+        SetupDots(
+          idPrefix: SemanticsIds.setupDateItem,
+          labels: [for (final day in days) '${day.day}'],
+          spoken: [for (final day in days) material.formatFullDate(day)],
+          selected: at + 1,
+          onSelected: (i) => onPicked(days[i - 1]),
+        ),
       ],
     );
   }

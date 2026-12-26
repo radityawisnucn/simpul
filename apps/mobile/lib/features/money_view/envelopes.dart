@@ -8,9 +8,11 @@ typedef Envelope = ({
   int limitMinor,
   bool target,
   DateTime? targetDate,
+  List<GoalPart> parts,
   int? requiredPerPeriodMinor,
   String? kind,
   String? period,
+  String? icon,
   List<({String label, int remainingMinor})> cells,
 });
 
@@ -48,9 +50,11 @@ List<Envelope> envelopesOf(MoneyView view) {
         target: value.any((c) => c.budget.target),
         // Envelope-level: every cell repeats it, so the first one is it.
         targetDate: value.first.budget.targetDate,
+        parts: value.first.budget.parts,
         requiredPerPeriodMinor: value.first.budget.requiredPerPeriodMinor,
         kind: value.first.budget.kind,
         period: value.first.budget.period,
+        icon: value.first.budget.icon,
         cells: [
           for (final c in value)
             if (c.label.isNotEmpty)

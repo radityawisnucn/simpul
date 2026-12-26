@@ -38,6 +38,13 @@ abstract interface class AuthRepository {
   /// session left to log out of.
   Future<void> deleteAccount({String? password, String? googleIdToken});
 
+  /// The Spaces of this login, the main one first (ADR-0030).
+  Future<List<Space>> spaces();
+  Future<Space> createSpace(String name);
+
+  /// Trades this session for one in the Space [id].
+  Future<AuthSession> switchSpace(String id);
+
   /// Refreshes with the stored token (Android) or the cookie (web).
   /// Null when there is no token or the API rejects it with 401.
   Future<AuthSession?> restore();
@@ -150,6 +157,29 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<List<Space>> spaces() async =>
+      (await _auth.listSpaces()).data!.items.toList();
+
+  @override
+  Future<Space> createSpace(String name) async => (await _auth.createSpace(
+    spaceCreate: SpaceCreate((b) => b..name = name),
+  )).data!;
+
+  @override
+  Future<AuthSession> switchSpace(String id) async {
+    final stored = await _store.read();
+    final response = await _auth.postAuthSpace(
+      xClient: _xClient,
+      spaceSwitchRequest: SpaceSwitchRequest(
+        (b) => b
+          ..spaceId = id
+          ..refreshToken = stored,
+      ),
+    );
+    return _keep(response.data!);
+  }
+
+  @override
   Future<AuthSession?> restore() async {
     final stored = await _store.read();
     if (!_platform.isWeb && stored == null) return null;
@@ -187,9 +217,11 @@ class ApiAuthRepository implements AuthRepository {
       : RefreshRequest((b) => b..refreshToken = refreshToken);
 
   Future<AuthSession> _keep(Session session) async {
-    _token.value = session.accessToken;
     final refresh = session.refreshToken;
     if (refresh != null) await _store.write(refresh);
+    _token
+      ..value = session.accessToken
+      ..userId = session.user.id;
     return AuthSession(accessToken: session.accessToken, user: session.user);
   }
 }

@@ -61,9 +61,21 @@ Future<FakeMoneyRepository> _openGoal(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a Budget takes another icon', (tester) async {
+    final (money, _) = await _open(tester);
+
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    await tapId(tester, SemanticsIds.budgetIconButton);
+    await tapId(tester, '${SemanticsIds.budgetIconItem}.local_cafe');
+
+    expect(money.calls.single.method, 'updateBudget');
+    expect(money.calls.single.args['icon'], 'local_cafe');
+  });
+
   testWidgets('a Budget is renamed', (tester) async {
     final (money, _) = await _open(tester);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetRenameButton);
     await _fill(tester, SemanticsIds.budgetNameInput, 'Makan siang');
     await tapId(tester, SemanticsIds.budgetDialogSaveButton);
@@ -83,6 +95,7 @@ void main() {
   testWidgets('an empty name sends nothing', (tester) async {
     final (money, _) = await _open(tester);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetRenameButton);
     await _fill(tester, SemanticsIds.budgetNameInput, ' ');
     await tapId(tester, SemanticsIds.budgetDialogSaveButton);
@@ -95,6 +108,7 @@ void main() {
     final (money, _) = await _open(tester);
     money.journalError = problemError(409, 'NAME_TAKEN');
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetRenameButton);
     await _fill(tester, SemanticsIds.budgetNameInput, 'Bensin');
     await tapId(tester, SemanticsIds.budgetDialogSaveButton);
@@ -105,6 +119,7 @@ void main() {
   testWidgets('the limit is changed', (tester) async {
     final (money, _) = await _open(tester);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetLimitButton);
     await _fill(tester, SemanticsIds.budgetLimitInput, '700000');
     await tapId(tester, SemanticsIds.budgetDialogSaveButton);
@@ -116,6 +131,7 @@ void main() {
   testWidgets('a savings goal changes its target, not a limit', (tester) async {
     final money = await _openGoal(tester);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     expect(byId(SemanticsIds.budgetLimitButton), findsNothing);
     await tapId(tester, SemanticsIds.budgetTargetButton);
     await _fill(tester, SemanticsIds.budgetLimitInput, '8000000');
@@ -128,11 +144,13 @@ void main() {
   testWidgets('removing a target asks first, then sends zero', (tester) async {
     final money = await _openGoal(tester);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetTargetRemoveButton);
     expect(find.text('Hapus target ini?'), findsOneWidget);
     await tapId(tester, SemanticsIds.budgetTargetRemoveCancelButton);
     expect(money.calls, isEmpty);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetTargetRemoveButton);
     await tapId(tester, SemanticsIds.budgetTargetRemoveConfirmButton);
 
@@ -145,16 +163,20 @@ void main() {
   testWidgets('a plain Budget has no target to remove', (tester) async {
     await _open(tester);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    expect(byId(SemanticsIds.budgetArchiveButton), findsOneWidget);
     expect(byId(SemanticsIds.budgetTargetRemoveButton), findsNothing);
   });
 
   testWidgets('archiving asks first, then archives and leaves', (tester) async {
     final (money, _) = await _open(tester);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetArchiveButton);
     await tapId(tester, SemanticsIds.budgetArchiveCancelButton);
     expect(money.calls, isEmpty);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetArchiveButton);
     await tapId(tester, SemanticsIds.budgetArchiveConfirmButton);
 
@@ -167,6 +189,7 @@ void main() {
     final (money, _) = await _open(tester);
     money.journalError = problemError(409, 'ENVELOPE_NOT_EMPTY');
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetArchiveButton);
     await tapId(tester, SemanticsIds.budgetArchiveConfirmButton);
 
@@ -188,6 +211,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(byId(SemanticsIds.budgetDetailBackButton), findsOneWidget);
-    expect(byId(SemanticsIds.budgetArchiveButton), findsNothing);
+    expect(byId(SemanticsIds.budgetEditButton), findsNothing);
   });
 }

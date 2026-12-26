@@ -487,13 +487,13 @@
       "$extensions": {
         "ai.storyteller.figcraft": {
           "modes": {
-            "Dark": "{Palet.amethyst.900}",
-            "Light": "{Palet.amethyst.100}"
+            "Dark": "{Palet.batu.800}",
+            "Light": "{Palet.batu.100}"
           }
         }
       },
       "$type": "color",
-      "$value": "{Palet.amethyst.100}"
+      "$value": "{Palet.batu.100}"
     },
     "danger": {
       "$extensions": {
@@ -571,13 +571,13 @@
       "$extensions": {
         "ai.storyteller.figcraft": {
           "modes": {
-            "Dark": "{Palet.amethyst.300}",
-            "Light": "{Palet.amethyst.400}"
+            "Dark": "{Palet.amethyst.400}",
+            "Light": "{Palet.amethyst.500}"
           }
         }
       },
       "$type": "color",
-      "$value": "{Palet.amethyst.400}"
+      "$value": "{Palet.amethyst.500}"
     },
     "navBar": {
       "$extensions": {
@@ -607,13 +607,13 @@
       "$extensions": {
         "ai.storyteller.figcraft": {
           "modes": {
-            "Dark": "{Palet.amethyst.200}",
-            "Light": "{Palet.amethyst.700}"
+            "Dark": "{Palet.batu.50}",
+            "Light": "{Palet.tinta}"
           }
         }
       },
       "$type": "color",
-      "$value": "{Palet.amethyst.700}"
+      "$value": "{Palet.tinta}"
     },
     "onFab": {
       "$extensions": {

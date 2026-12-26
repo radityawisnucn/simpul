@@ -60,10 +60,49 @@ Future<FakeMoneyRepository> _open(
     catalogError: catalogError,
   );
   await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuManualItem);
   return money;
 }
 
+/// The code of the category marked as chosen.
+String? _picked(WidgetTester tester) => _catalog
+    .map((c) => c.code)
+    .where(
+      (c) => byId('${SemanticsIds.addCategoryOption}.$c').evaluate().isNotEmpty,
+    )
+    .where((c) => isSelected(tester, '${SemanticsIds.addCategoryOption}.$c'))
+    .firstOrNull;
+
 void main() {
+  testWidgets('a long list shows a few, the chosen one first, then all', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      catalog: [
+        for (final code in [
+          'bills',
+          'shopping',
+          'health',
+          'entertainment',
+          'education',
+          'transport',
+          'food_drinks',
+        ])
+          (id: 'c-$code', code: code, income: false),
+      ],
+    );
+    String chip(String code) => '${SemanticsIds.addCategoryOption}.$code';
+    expect(byId(chip('education')), findsOneWidget);
+    expect(byId(chip('food_drinks')), findsNothing);
+
+    await tapId(tester, SemanticsIds.addCategoryButton);
+    await tapId(tester, chip('food_drinks'));
+    await tapId(tester, SemanticsIds.addCategoryButton);
+    expect(isSelected(tester, chip('food_drinks')), isTrue);
+    expect(byId(chip('education')), findsNothing);
+  });
+
   testWidgets('an expense takes the default category of its Budget', (
     tester,
   ) async {
@@ -71,10 +110,7 @@ void main() {
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
 
-    expect(
-      textIn(SemanticsIds.addCategoryButton, 'Makan & minum'),
-      findsOneWidget,
-    );
+    expect(_picked(tester), 'food_drinks');
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
@@ -87,7 +123,6 @@ void main() {
     final money = await _open(tester);
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
-    await tapId(tester, SemanticsIds.addCategoryButton);
 
     expect(find.text('Gaji'), findsNothing);
     await tapId(tester, '${SemanticsIds.addCategoryOption}.transport');
@@ -101,11 +136,10 @@ void main() {
     tester,
   ) async {
     final money = await _open(tester);
+    await tapId(tester, SemanticsIds.addKindButton);
     await tapId(tester, '${SemanticsIds.addKindItem}.income');
 
-    expect(byId(SemanticsIds.addCategoryButton), findsOneWidget);
-    expect(textIn(SemanticsIds.addCategoryButton, 'Kategori'), findsOneWidget);
-    await tapId(tester, SemanticsIds.addCategoryButton);
+    expect(_picked(tester), isNull);
     expect(find.text('Makan & minum'), findsNothing);
     await tapId(tester, '${SemanticsIds.addCategoryOption}.salary');
     await type(tester, '5 000');
@@ -136,7 +170,7 @@ void main() {
       ),
     );
 
-    expect(byId(SemanticsIds.addCategoryButton), findsNothing);
+    expect(find.text('Makan & minum'), findsNothing);
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
     expect(money.calls.single.args.containsKey('categoryId'), isFalse);
@@ -145,6 +179,7 @@ void main() {
   testWidgets('the catalog is read once for the session', (tester) async {
     final money = await _open(tester);
     await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addKindButton);
     await tapId(tester, '${SemanticsIds.addKindItem}.income');
 
     expect(money.catalogReads, 1);
@@ -156,19 +191,12 @@ void main() {
     final money = await _open(tester);
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
-    await tapId(tester, SemanticsIds.addCategoryButton);
     await tapId(tester, '${SemanticsIds.addCategoryOption}.groceries');
-    expect(
-      textIn(SemanticsIds.addCategoryButton, 'Belanja harian'),
-      findsOneWidget,
-    );
+    expect(_picked(tester), 'groceries');
 
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e2');
-    expect(
-      textIn(SemanticsIds.addCategoryButton, 'Transportasi'),
-      findsOneWidget,
-    );
+    expect(_picked(tester), 'transport');
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
@@ -179,46 +207,40 @@ void main() {
     await _open(tester);
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
-    await tapId(tester, SemanticsIds.addCategoryButton);
     await tapId(tester, '${SemanticsIds.addCategoryOption}.transport');
 
+    await tapId(tester, SemanticsIds.addKindButton);
+
     await tapId(tester, '${SemanticsIds.addKindItem}.income');
-    expect(textIn(SemanticsIds.addCategoryButton, 'Kategori'), findsOneWidget);
+    expect(_picked(tester), isNull);
 
     // Back on expense the Budget's default applies, not the old pick.
+    await tapId(tester, SemanticsIds.addKindButton);
     await tapId(tester, '${SemanticsIds.addKindItem}.expense');
-    expect(
-      textIn(SemanticsIds.addCategoryButton, 'Makan & minum'),
-      findsOneWidget,
-    );
+    expect(_picked(tester), 'food_drinks');
   });
 
   testWidgets('another Wallet starts the category over', (tester) async {
     await _open(tester);
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
-    await tapId(tester, SemanticsIds.addCategoryButton);
     await tapId(tester, '${SemanticsIds.addCategoryOption}.transport');
 
     await tapId(tester, SemanticsIds.addAccountButton);
     await tapId(tester, '${SemanticsIds.addAccountOption}.w2.p1');
 
-    expect(textIn(SemanticsIds.addCategoryButton, 'Kategori'), findsOneWidget);
+    expect(_picked(tester), isNull);
   });
 
   testWidgets('a prefilled category can be taken off', (tester) async {
     final money = await _open(tester);
     await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
-    expect(
-      textIn(SemanticsIds.addCategoryButton, 'Makan & minum'),
-      findsOneWidget,
-    );
+    expect(_picked(tester), 'food_drinks');
 
-    await tapId(tester, SemanticsIds.addCategoryButton);
-    await tapId(tester, '${SemanticsIds.addCategoryOption}.none');
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.food_drinks');
 
-    expect(textIn(SemanticsIds.addCategoryButton, 'Kategori'), findsOneWidget);
+    expect(_picked(tester), isNull);
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
     expect(money.calls.single.args.containsKey('categoryId'), isFalse);

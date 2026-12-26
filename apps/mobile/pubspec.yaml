@@ -31,6 +31,9 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  # Bank art is built locally and out of git (ADR-0029); the folder may hold only SOURCES.md.
+  assets:
+    - assets/cards/
   fonts:
     - family: PlusJakartaSans
       fonts:

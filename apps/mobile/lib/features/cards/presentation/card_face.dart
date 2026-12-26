@@ -269,9 +269,12 @@ typedef StackedCard = ({String id, MemberCard card, VoidCallback onTap});
 
 /// Cards on top of each other; the last one lies in front, at full height.
 class CardStack extends StatelessWidget {
-  const CardStack({super.key, required this.cards});
+  const CardStack({super.key, required this.cards, this.frontHeight = 180});
 
   final List<StackedCard> cards;
+
+  /// Of the last one, which lies whole.
+  final double frontHeight;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -308,7 +311,7 @@ class CardStack extends StatelessWidget {
                 CardFace(
                   data: faceOf(item.card),
                   stacked: i > 0,
-                  minHeight: front ? 180 : 64,
+                  minHeight: front ? frontHeight : 64,
                   radius: radius,
                 ),
                 // On top of the face, so focus and ripple show.

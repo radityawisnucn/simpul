@@ -55,13 +55,12 @@ class _PocketDetailScreenState extends ConsumerState<PocketDetailScreen>
       compact: true,
       title: '${w.name} · ${p.name}',
       backId: SemanticsIds.pocketBackButton,
-      onBack: () => context.go(back),
+      onBack: () => context.canPop() ? context.pop() : context.go(back),
       children: [
         RowCard(
           children: [
             IconRow(
               icon: Icons.account_balance_wallet_outlined,
-              color: tileColor(context, 0),
               amount: money(p.balanceMinor),
               children: [
                 Text(p.name, style: theme.textTheme.titleMedium),
