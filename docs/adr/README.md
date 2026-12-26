@@ -52,3 +52,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0045](0045-member-cards-as-a-stack-with-optional-groups.md) | Member cards as a stack, groups if wanted | D-119 |
 | [0046](0046-bills-calendar-report-sheets-space-menu-one-purple.md) | Bills as a calendar of marks, report sheets, a Space menu, one purple | D-120 |
 | [0047](0047-hide-amounts.md) | Hide amounts | D-121 |
+| [0048](0048-search-beyond-the-note.md) | Search beyond the note | D-123 |
