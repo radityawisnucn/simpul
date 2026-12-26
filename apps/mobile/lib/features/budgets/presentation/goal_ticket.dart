@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/rolling_text.dart';
+import '../../../core/design/ticket_deck.dart';
 import '../../../core/design/tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/envelopes.dart';
@@ -60,9 +59,6 @@ class GoalTicket extends StatelessWidget {
   /// A tap opens the goal: the arrow says so.
   final bool opens;
 
-  static double stubHeight(BuildContext context) =>
-      64 * math.max(1, MediaQuery.textScalerOf(context).scale(1));
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -73,7 +69,7 @@ class GoalTicket extends StatelessWidget {
     final saved = t.remainingMinor + adding;
     final covered = t.coveredMinor + adding;
     final percent = targetProgressPercent(covered, t.limitMinor);
-    final stub = stubHeight(context);
+    final stub = ticketStubHeight(context);
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
 
     final art = Center(
@@ -86,7 +82,7 @@ class GoalTicket extends StatelessWidget {
       ),
     );
     return ClipPath(
-      clipper: _TicketClipper(stub),
+      clipper: TicketClipper(stub),
       child: ColoredBox(
         color: color,
         child: Column(
@@ -254,30 +250,6 @@ class GoalTicket extends StatelessWidget {
 
   Widget _maybeExpanded(Widget child) =>
       picture ? child : Expanded(child: child);
-}
-
-/// Round corners, and a bite out of each side where the stub tears off.
-class _TicketClipper extends CustomClipper<Path> {
-  const _TicketClipper(this.stub);
-
-  final double stub;
-
-  @override
-  Path getClip(Size size) {
-    final y = size.height - stub;
-    return Path.combine(
-      PathOperation.difference,
-      Path()..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(32)),
-      ),
-      Path()
-        ..addOval(Rect.fromCircle(center: Offset(0, y), radius: 11))
-        ..addOval(Rect.fromCircle(center: Offset(size.width, y), radius: 11)),
-    );
-  }
-
-  @override
-  bool shouldReclip(_TicketClipper old) => old.stub != stub;
 }
 
 /// The code on the stub: as many of its bars are lit as the goal is far.

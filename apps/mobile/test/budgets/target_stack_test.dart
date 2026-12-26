@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/ticket_deck.dart' show orbitOffset;
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/budgets/domain/slide_amount.dart';
-import 'package:simpul/features/budgets/presentation/target_orbit.dart';
 import 'package:simpul/features/budgets/presentation/target_saver.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 

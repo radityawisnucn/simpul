@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/color_stack.dart';
 import '../../../core/design/rolling_text.dart';
+import '../../../core/design/ticket_deck.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/envelopes.dart';
@@ -15,117 +15,6 @@ import '../../setup/domain/money.dart';
 import '../domain/goal_parts.dart';
 import '../domain/target_progress.dart';
 import 'target_saver.dart';
-
-/// Where item [i] of [count] lies from the front at [at], the short way
-/// round: 0 is the front, -1 the one before it.
-double orbitOffset(int i, double at, int count) {
-  final d = (i - at) % count;
-  return d > count / 2 ? d - count : d;
-}
-
-/// Turns [count] items past a front place by dragging along [axis], and stops
-/// with one of them in front.
-class OrbitTurn extends StatefulWidget {
-  const OrbitTurn({
-    super.key,
-    required this.count,
-    required this.axis,
-    required this.step,
-    required this.front,
-    required this.onFront,
-    required this.builder,
-  });
-
-  final int count;
-  final Axis axis;
-
-  /// How far a drag goes for one item.
-  final double step;
-  final int front;
-  final ValueChanged<int> onFront;
-  final Widget Function(BuildContext, double at, ValueChanged<int> go) builder;
-
-  @override
-  State<OrbitTurn> createState() => OrbitTurnState();
-}
-
-class OrbitTurnState extends State<OrbitTurn>
-    with SingleTickerProviderStateMixin {
-  late final _at = AnimationController.unbounded(
-    vsync: this,
-    value: widget.front.toDouble(),
-  )..addListener(_moved);
-
-  /// The last front reported.
-  late var _front = widget.front;
-
-  @override
-  void dispose() {
-    _at.dispose();
-    super.dispose();
-  }
-
-  void _moved() {
-    final front = _at.value.round() % widget.count;
-    if (front == _front) return;
-    _front = front;
-    HapticFeedback.selectionClick();
-    widget.onFront(front);
-  }
-
-  void _settle(double to) {
-    final still = MediaQuery.disableAnimationsOf(context);
-    if (still) {
-      _at.value = to;
-    } else {
-      _at.animateTo(
-        to,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
-
-  /// Turns to item [i], the short way round.
-  void go(int i) {
-    final at = _at.value.roundToDouble();
-    _settle(at + orbitOffset(i, at, widget.count));
-  }
-
-  void _drag(DragUpdateDetails d) => _at.value -= d.primaryDelta! / widget.step;
-
-  void _end(DragEndDetails d) {
-    // A flick goes on for a bit, three items at most.
-    final on = -(d.primaryVelocity ?? 0) / widget.step * 0.16;
-    _settle((_at.value + on.clamp(-3.0, 3.0)).roundToDouble());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final across = widget.axis == Axis.horizontal;
-    void stop(DragDownDetails _) => _at.stop();
-    // A touch that never became a drag: back on an item, unless it was a tap
-    // that already sent it to another.
-    void cancel() {
-      if (!_at.isAnimating) _settle(_at.value.roundToDouble());
-    }
-
-    return GestureDetector(
-      onHorizontalDragDown: across ? stop : null,
-      onHorizontalDragUpdate: across ? _drag : null,
-      onHorizontalDragEnd: across ? _end : null,
-      onHorizontalDragCancel: across ? cancel : null,
-      onVerticalDragDown: across ? null : stop,
-      onVerticalDragUpdate: across ? null : _drag,
-      onVerticalDragEnd: across ? null : _end,
-      onVerticalDragCancel: across ? null : cancel,
-      child: AnimatedBuilder(
-        animation: _at,
-        builder: (context, _) => widget.builder(context, _at.value, go),
-      ),
-    );
-  }
-}
 
 void _new(BuildContext context) => context.push('/targets/new');
 

@@ -30,20 +30,23 @@ Future<FakeMoneyRepository> _detail(
   return money;
 }
 
-void main() {
-  testWidgets('a Wallet is added from the Wallet tab', (tester) async {
-    final (money, _) = await signedIn(tester);
-    await tapId(tester, SemanticsIds.navWalletTab);
+/// Add, a Wallet, at the bank [code].
+Future<void> _addAt(WidgetTester tester, String code) async {
+  await tapId(tester, SemanticsIds.navWalletTab);
+  await tapId(tester, SemanticsIds.walletAddButton);
+  await tapId(tester, '${SemanticsIds.walletAddItem}.wallet');
+  await tapId(tester, '${SemanticsIds.setupInstitutionItem}.$code');
+}
 
-    await tapId(tester, SemanticsIds.walletAddButton);
-    expect(canPress(tester, SemanticsIds.walletFormSaveButton), isFalse);
-    await tapId(tester, SemanticsIds.walletFormInstitutionButton);
-    await tapId(tester, '${SemanticsIds.walletInstitutionItem}.bca');
-    expect(canPress(tester, SemanticsIds.walletFormSaveButton), isFalse);
-    await _fill(tester, SemanticsIds.walletFormNameInput, 'Utama');
-    await _fill(tester, SemanticsIds.walletFormBalanceInput, '500000');
-    expect(canPress(tester, SemanticsIds.walletFormSaveButton), isTrue);
-    await tapId(tester, SemanticsIds.walletFormSaveButton);
+void main() {
+  testWidgets('a Wallet is added with the sheets of setup', (tester) async {
+    final (money, _) = await signedIn(tester);
+    await _addAt(tester, 'bca');
+    // Over the tab bar, not under it.
+    expect(byId(SemanticsIds.navHomeTab).hitTestable(), findsNothing);
+    await _fill(tester, SemanticsIds.setupWalletNameInput, 'Utama');
+    await _fill(tester, SemanticsIds.setupWalletBalanceInput, '500000');
+    await tapId(tester, SemanticsIds.setupWalletSaveButton);
 
     expect(money.calls.single.method, 'createWallet');
     expect(money.calls.single.args, {
@@ -54,39 +57,31 @@ void main() {
       'budgeted': true,
       'openingMinor': 500000,
     });
-    expect(byId(SemanticsIds.walletFormSaveButton), findsNothing);
+    expect(byId(SemanticsIds.setupWalletSaveButton), findsNothing);
+    expect(byId(SemanticsIds.walletAddButton), findsOneWidget);
   });
 
-  testWidgets('a Wallet with no opening balance sends zero', (tester) async {
+  testWidgets('back leads to the banks; no opening balance sends zero', (
+    tester,
+  ) async {
     final (money, _) = await signedIn(tester);
-    await tapId(tester, SemanticsIds.navWalletTab);
-    await tapId(tester, SemanticsIds.walletAddButton);
-    await tapId(tester, SemanticsIds.walletFormInstitutionButton);
-    await tapId(tester, '${SemanticsIds.walletInstitutionItem}.cash');
-    await _fill(tester, SemanticsIds.walletFormNameInput, 'Dompet');
-    await tapId(tester, SemanticsIds.walletFormSaveButton);
+    await _addAt(tester, 'bca');
+    await tapId(tester, SemanticsIds.setupSheetBackButton);
+    await tapId(tester, '${SemanticsIds.setupInstitutionItem}.cash');
+    await _fill(tester, SemanticsIds.setupWalletNameInput, 'Laci');
+    await tapId(tester, SemanticsIds.setupWalletSaveButton);
 
     expect(money.calls.single.args['openingMinor'], 0);
     expect(money.calls.single.args['type'], 'CASH');
   });
 
-  testWidgets('the balance names its currency and groups the thousands', (
-    tester,
-  ) async {
+  testWidgets('a Wallet in dollars takes no Budgets', (tester) async {
     final (money, _) = await signedIn(tester);
-    await tapId(tester, SemanticsIds.navWalletTab);
-    await tapId(tester, SemanticsIds.walletAddButton);
-    await tapId(tester, SemanticsIds.walletFormInstitutionButton);
-    await tapId(tester, '${SemanticsIds.walletInstitutionItem}.bca');
-    await _fill(tester, SemanticsIds.walletFormNameInput, 'Tabungan USD');
-    await _fill(tester, SemanticsIds.walletFormBalanceInput, '1250');
-    expect(find.text('1.250'), findsOneWidget);
-    expect(find.text('Rp'), findsOneWidget);
-
-    await tapId(tester, SemanticsIds.walletFormCurrencyButton);
-    await tapId(tester, '${SemanticsIds.walletFormCurrencyItem}.USD');
-    expect(find.text(r'US$'), findsOneWidget);
-    await tapId(tester, SemanticsIds.walletFormSaveButton);
+    await _addAt(tester, 'bca');
+    await _fill(tester, SemanticsIds.setupWalletNameInput, 'Tabungan USD');
+    await _fill(tester, SemanticsIds.setupWalletBalanceInput, '1250');
+    await tapId(tester, SemanticsIds.setupWalletCurrencyButton);
+    await tapId(tester, SemanticsIds.setupWalletSaveButton);
 
     final args = money.calls.single.args;
     expect(args['currency'], 'USD');
@@ -95,18 +90,25 @@ void main() {
     expect(args['budgeted'], isFalse);
   });
 
+  testWidgets('a name in use at the bank is refused before it is sent', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    await _addAt(tester, 'jago');
+    await _fill(tester, SemanticsIds.setupWalletNameInput, 'utama');
+    await tapId(tester, SemanticsIds.setupWalletSaveButton);
+    expect(money.calls, isEmpty);
+    expect(byId(SemanticsIds.setupWalletSaveButton), findsOneWidget);
+  });
+
   testWidgets('the Wallet limit says so and the form stays', (tester) async {
     final (money, _) = await signedIn(tester);
     money.journalError = problemError(409, 'LIMIT_REACHED');
-    await tapId(tester, SemanticsIds.navWalletTab);
-    await tapId(tester, SemanticsIds.walletAddButton);
-    await tapId(tester, SemanticsIds.walletFormInstitutionButton);
-    await tapId(tester, '${SemanticsIds.walletInstitutionItem}.bca');
-    await _fill(tester, SemanticsIds.walletFormNameInput, 'Utama');
-    await tapId(tester, SemanticsIds.walletFormSaveButton);
+    await _addAt(tester, 'bca');
+    await tapId(tester, SemanticsIds.setupWalletSaveButton);
 
     expect(errorText(tester), 'Batas jumlah Wallet tercapai.');
-    expect(byId(SemanticsIds.walletFormSaveButton), findsOneWidget);
+    expect(byId(SemanticsIds.setupWalletSaveButton), findsOneWidget);
   });
 
   testWidgets('the sample cannot add a Wallet', (tester) async {

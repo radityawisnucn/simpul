@@ -10,6 +10,8 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../../money_view/money_view_provider.dart';
+import '../../record/presentation/journal_attempt.dart';
 import '../../wallet/presentation/card_edit_sheet.dart';
 import 'amount_field.dart';
 import 'card_art.dart';
@@ -28,6 +30,8 @@ String _typeLabel(AppLocalizations l10n, WalletType type) => switch (type) {
 Future<T?> showSetupSheet<T>(BuildContext context, Widget child) =>
     showModalBottomSheet<T>(
       context: context,
+      // Above the tab bar when opened from a tab.
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -40,13 +44,15 @@ Future<Institution?> showInstitutionSheet(BuildContext context) =>
     showSetupSheet(context, const _InstitutionSheet());
 
 /// O03c: adds a Wallet, or edits [wallet]. True when the user went back.
+/// [toServer]: setup is long done, so it is created at once (ADR-0044).
 Future<bool?> showWalletSheet(
   BuildContext context, {
   required Institution institution,
   SetupWallet? wallet,
+  bool toServer = false,
 }) => showSetupSheet(
   context,
-  _WalletSheet(institution: institution, wallet: wallet),
+  _WalletSheet(institution: institution, wallet: wallet, toServer: toServer),
 );
 
 /// Grab bar, header and scrolling content that stays above the keyboard.
@@ -315,7 +321,13 @@ class SetupInput extends StatelessWidget {
 }
 
 class _WalletSheet extends ConsumerStatefulWidget {
-  const _WalletSheet({required this.institution, this.wallet});
+  const _WalletSheet({
+    required this.institution,
+    this.wallet,
+    this.toServer = false,
+  });
+
+  final bool toServer;
 
   final Institution institution;
   final SetupWallet? wallet;
@@ -324,7 +336,10 @@ class _WalletSheet extends ConsumerStatefulWidget {
   ConsumerState<_WalletSheet> createState() => _WalletSheetState();
 }
 
-class _WalletSheetState extends ConsumerState<_WalletSheet> {
+class _WalletSheetState extends ConsumerState<_WalletSheet>
+    with JournalAttempt<_WalletSheet> {
+  Object? _request;
+
   late var _type = widget.wallet?.type ?? widget.institution.type;
   late var _currency = widget.wallet?.currency ?? widget.institution.currency;
   late var _design = widget.wallet?.design;
@@ -385,6 +400,36 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
     setState(() => _design = look.design.isEmpty ? null : look.design);
   }
 
+  Future<void> _create(
+    String code,
+    String institutionName,
+    String name,
+    int balance,
+  ) async {
+    // Only money in the base currency takes Budgets (BR-11).
+    final budgeted =
+        _budgeted && _currency == ref.read(moneyViewProvider).currency;
+    final (type, currency, design) = (_type, _currency, _design);
+    final request = (code, name, balance, type, currency, budgeted, design);
+    setState(() => _request = request);
+    final done = await post(
+      request,
+      null,
+      (repo, key, _) => repo.createWallet(
+        name: name,
+        type: type.name.toUpperCase(),
+        institutionCode: code,
+        institutionName: institutionName,
+        currency: currency,
+        budgeted: budgeted,
+        openingMinor: balance,
+        design: design,
+        idempotencyKey: key,
+      ),
+    );
+    if (done != null && mounted) Navigator.pop(context);
+  }
+
   void _save() {
     final l10n = AppLocalizations.of(context);
     final draft = ref.read(setupControllerProvider);
@@ -394,12 +439,21 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
     final institutionName = old?.institutionName ?? widget.institution.name;
     final name = _name.text.trim();
     final balance = parseMoney(_balance.text, _currency);
-    final taken = draft.wallets.any(
-      (w) =>
-          w.id != old?.id &&
-          w.institutionCode == code &&
-          w.name.toLowerCase() == name.toLowerCase(),
-    );
+    final taken = widget.toServer
+        ? ref
+              .read(moneyViewProvider)
+              .wallets
+              .any(
+                (w) =>
+                    w.institutionCode == code &&
+                    w.name.toLowerCase() == name.toLowerCase(),
+              )
+        : draft.wallets.any(
+            (w) =>
+                w.id != old?.id &&
+                w.institutionCode == code &&
+                w.name.toLowerCase() == name.toLowerCase(),
+          );
     setState(() {
       _nameError = name.isEmpty
           ? l10n.fieldRequired
@@ -413,6 +467,10 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
           : null;
     });
     if (_nameError != null || balance == null) return;
+    if (widget.toServer) {
+      _create(code, institutionName, name, balance);
+      return;
+    }
     final wallet = SetupWallet(
       id: old?.id ?? controller.newId(),
       name: name,
@@ -436,7 +494,9 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final base = ref.watch(setupControllerProvider.select((d) => d.currency));
+    final base = widget.toServer
+        ? ref.watch(moneyViewProvider.select((v) => v.currency))
+        : ref.watch(setupControllerProvider.select((d) => d.currency));
     final wallet = widget.wallet;
     final title = wallet?.institutionName ?? widget.institution.name;
     final muted = theme.textTheme.bodySmall!.copyWith(
@@ -564,11 +624,12 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
             ),
           ),
         ),
+        ?(_request == null ? null : failureText(_request!)),
         Semantics(
           identifier: SemanticsIds.setupWalletSaveButton,
           child: FilledButton(
-            onPressed: _save,
-            child: Text(wallet == null ? l10n.walletsAdd : l10n.save),
+            onPressed: sending ? null : _save,
+            child: saveLabel(wallet == null ? l10n.walletsAdd : l10n.save),
           ),
         ),
         if (wallet != null)

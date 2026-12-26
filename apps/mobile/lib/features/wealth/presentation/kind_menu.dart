@@ -94,7 +94,13 @@ class KindMenu extends ConsumerWidget {
     required this.title,
     required this.style,
     required this.held,
+    this.other,
   });
+
+  /// Under a line, something that is no kind of money: a tap on it, and on a
+  /// kind again.
+  final ({String label, String detail, bool on, ValueChanged<bool> onPick})?
+  other;
 
   /// Semantics identifier; the entries are `<id>.<preset>`, the boxes in the
   /// sheet `<id>.<kind>`.
@@ -110,19 +116,23 @@ class KindMenu extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final now = KindPreset.of(ref.watch(hiddenKindsProvider(screen)), held);
+    final aside = other;
+    bool picked(KindPreset? p) =>
+        aside != null && aside.on ? p == null : p == now;
     // With one of the two there is nothing to choose between.
     final both = held.any((k) => k.isWallet) && held.any((k) => k.isInvestment);
 
-    PopupMenuItem<KindPreset> entry(
-      KindPreset p,
+    PopupMenuItem<KindPreset?> entry(
+      KindPreset? p,
       String label, [
       String? detail,
     ]) => PopupMenuItem(
       value: p,
+      onTap: p == null ? () => aside!.onPick(true) : null,
       height: 60,
       child: Semantics(
-        identifier: '$id.${p.name}',
-        selected: p == now,
+        identifier: '$id.${p?.name ?? 'other'}',
+        selected: picked(p),
         child: Row(
           spacing: 12,
           children: [
@@ -142,7 +152,7 @@ class KindMenu extends ConsumerWidget {
                 ],
               ),
             ),
-            if (p == now) const Icon(Icons.check, size: 20),
+            if (picked(p)) const Icon(Icons.check, size: 20),
           ],
         ),
       ),
@@ -155,28 +165,36 @@ class KindMenu extends ConsumerWidget {
         spacing: 4,
         children: [
           Flexible(child: Text(title, style: style)),
-          if (held.length > 1)
+          if (held.length > 1 || aside != null)
             Icon(Icons.expand_more, color: colors.onSurfaceVariant),
         ],
       ),
     );
-    if (held.length < 2) return Semantics(identifier: id, child: label);
+    if (held.length < 2 && aside == null) {
+      return Semantics(identifier: id, child: label);
+    }
     return Semantics(
       identifier: id,
       hint: l10n.kindsHint,
-      child: PopupMenuButton<KindPreset>(
+      child: PopupMenuButton<KindPreset?>(
         tooltip: l10n.kindsHint,
         position: PopupMenuPosition.under,
         color: colors.surface,
         shape: menuShape,
         borderRadius: BorderRadius.circular(12),
         constraints: const BoxConstraints(minWidth: 240, maxWidth: 300),
-        onSelected: (p) => p == KindPreset.custom
-            ? showSimpulSheet<void>(
-                context,
-                (_) => _KindsSheet(id: id, screen: screen, held: held),
-              )
-            : ref.read(hiddenKindsProvider(screen).notifier).set(p.hidden),
+        // The entry aside has no value: it acts by its own tap.
+        onSelected: (p) {
+          if (aside != null && aside.on) aside.onPick(false);
+          if (p == KindPreset.custom) {
+            showSimpulSheet<void>(
+              context,
+              (_) => _KindsSheet(id: id, screen: screen, held: held),
+            );
+          } else {
+            ref.read(hiddenKindsProvider(screen).notifier).set(p!.hidden);
+          }
+        },
         itemBuilder: (context) => [
           entry(KindPreset.all, l10n.kindsAll),
           if (both) ...[
@@ -187,7 +205,12 @@ class KindMenu extends ConsumerWidget {
               l10n.kindsInvestmentsDetail,
             ),
           ],
-          entry(KindPreset.custom, l10n.kindsCustom, l10n.kindsCustomDetail),
+          if (held.length > 1)
+            entry(KindPreset.custom, l10n.kindsCustom, l10n.kindsCustomDetail),
+          if (aside != null) ...[
+            const PopupMenuDivider(),
+            entry(null, aside.label, aside.detail),
+          ],
         ],
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),

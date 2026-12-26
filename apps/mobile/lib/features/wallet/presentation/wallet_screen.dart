@@ -20,13 +20,26 @@ import '../../wealth/presentation/kind_menu.dart';
 import '../../wealth/presentation/net_worth.dart';
 import '../../wealth/presentation/wealth_controller.dart';
 import '../../wealth/presentation/wealth_widgets.dart';
-import '../../cards/domain/member_card.dart';
-import '../../cards/presentation/card_face.dart';
-import '../../cards/presentation/cards_controller.dart';
+import '../../cards/presentation/member_deck.dart';
+import 'add_sheet.dart';
 import 'card_group.dart';
 
+/// Whether Wallet shows the member cards instead of the money.
+class MemberView extends Notifier<bool> {
+  @override
+  bool build() {
+    ref.watch(sessionUserProvider);
+    return false;
+  }
+
+  void show(bool on) => state = on;
+}
+
+final memberViewProvider = NotifierProvider<MemberView, bool>(MemberView.new);
+
 /// S90: one total, then the money in Wallets and each asset class as joined
-/// cards, one open at a time (ADR-0036, ADR-0039). The title picks what shows.
+/// cards, one open at a time (ADR-0036, ADR-0039). The title picks what
+/// shows, member cards too (ADR-0044).
 class WalletScreen extends ConsumerWidget {
   const WalletScreen({super.key});
 
@@ -85,6 +98,8 @@ class WalletScreen extends ConsumerWidget {
     final fx = s == null ? view.fx : s.fx;
     final empty = wallets.isEmpty && (s == null || s.investmentsMinor == 0);
 
+    final members = ref.watch(memberViewProvider);
+
     return SimpulPage(
       children: [
         Row(
@@ -98,101 +113,96 @@ class WalletScreen extends ConsumerWidget {
                   child: KindMenu(
                     id: SemanticsIds.walletKindsButton,
                     screen: kinds,
-                    title: l10n.navWallet,
+                    title: members ? l10n.moreCards : l10n.navWallet,
+                    other: (
+                      label: l10n.moreCards,
+                      detail: l10n.memberMenuDetail,
+                      on: members,
+                      onPick: ref.read(memberViewProvider.notifier).show,
+                    ),
                     style: theme.textTheme.headlineMedium!,
                     held: held,
                   ),
                 ),
               ),
             ),
-            if (server && !empty)
+            if (server && !empty && !members)
               const DisplayCurrencyToggle(
                 idPrefix: SemanticsIds.walletCurrencyItem,
               ),
           ],
         ),
         const SizedBox(height: 16),
-        if (!empty) ...[
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  s == null ? l10n.wealthRowWallets : l10n.walletAssetsTotal,
-                  style: muted,
-                ),
-              ),
+        if (members)
+          const MemberDeck()
+        else ...[
+          if (!empty) ...[
+            Text(
+              s == null ? l10n.wealthRowWallets : l10n.walletAssetsTotal,
+              style: muted,
+            ),
+            if (total != null)
               Semantics(
-                identifier: SemanticsIds.walletNetButton,
-                child: IconButton(
-                  icon: const Icon(Icons.chevron_right, size: 20),
-                  tooltip: l10n.walletSeeAssets,
-                  color: colors.onSurfaceVariant,
-                  onPressed: () => context.go('/wallet/assets'),
-                ),
-              ),
-            ],
-          ),
-          if (total != null)
-            Semantics(
-              identifier: SemanticsIds.walletTotalText,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: AmountText(
-                  total,
-                  style: theme.textTheme.headlineLarge!.copyWith(
-                    color: colors.onSurface,
+                identifier: SemanticsIds.walletTotalText,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AmountText(
+                    total,
+                    style: theme.textTheme.headlineLarge!.copyWith(
+                      color: colors.onSurface,
+                    ),
                   ),
                 ),
               ),
-            ),
-          if (kindsNote(l10n, hidden, held) case final note?)
-            Text(note, style: muted),
-        ],
-        if (summary.isLoading && s == null)
-          Semantics(
-            label: l10n.wealthLoading,
-            child: const LinearProgressIndicator(),
-          ),
-        if (summary.hasError && !summary.isLoading)
-          SummaryProblem(
-            error: summary.error!,
-            textId: SemanticsIds.walletSummaryErrorText,
-            retryId: SemanticsIds.walletSummaryRetryButton,
-            baseId: SemanticsIds.walletSummaryBaseButton,
-          ),
-        if (fx != null && fx.stale)
-          StaleRateNote(
-            text: l10n.fxStale(DateFormat.MMMd(locale).format(fx.rateDate)),
-            id: SemanticsIds.walletRateStaleText,
-          ),
-        if (s == null && view.totalLeavesOutForeign)
-          Semantics(
-            identifier: SemanticsIds.walletTotalNoteText,
-            child: Text(l10n.fxTotalPartial, style: muted),
-          ),
-        const SizedBox(height: 20),
-        if (wallets.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 20),
-            child: Text(l10n.walletsNone, style: theme.textTheme.bodyLarge),
-          ),
-        _Groups(
-          wallets: [
-            for (final w in wallets)
-              if (!hidden.contains(kindOfWallet(w))) w,
+            if (kindsNote(l10n, hidden, held) case final note?)
+              Text(note, style: muted),
           ],
-          hidden: hidden,
-          totals: totals,
-          summary: s,
-        ),
-        if (server) const _AddWallet(),
+          if (summary.isLoading && s == null)
+            Semantics(
+              label: l10n.wealthLoading,
+              child: const LinearProgressIndicator(),
+            ),
+          if (summary.hasError && !summary.isLoading)
+            SummaryProblem(
+              error: summary.error!,
+              textId: SemanticsIds.walletSummaryErrorText,
+              retryId: SemanticsIds.walletSummaryRetryButton,
+              baseId: SemanticsIds.walletSummaryBaseButton,
+            ),
+          if (fx != null && fx.stale)
+            StaleRateNote(
+              text: l10n.fxStale(DateFormat.MMMd(locale).format(fx.rateDate)),
+              id: SemanticsIds.walletRateStaleText,
+            ),
+          if (s == null && view.totalLeavesOutForeign)
+            Semantics(
+              identifier: SemanticsIds.walletTotalNoteText,
+              child: Text(l10n.fxTotalPartial, style: muted),
+            ),
+          const SizedBox(height: 20),
+          if (wallets.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: Text(l10n.walletsNone, style: theme.textTheme.bodyLarge),
+            ),
+          _Groups(
+            wallets: [
+              for (final w in wallets)
+                if (!hidden.contains(kindOfWallet(w))) w,
+            ],
+            hidden: hidden,
+            totals: totals,
+            summary: s,
+          ),
+          if (server) const _AddWallet(),
+        ],
       ],
     );
   }
 }
 
-/// The outline of one more card: where a new Wallet goes.
+/// The outline of one more card: the one way to add something (ADR-0044).
 class _AddWallet extends StatelessWidget {
   const _AddWallet();
 
@@ -213,7 +223,7 @@ class _AddWallet extends StatelessWidget {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(28),
-          onTap: () => context.push('/wallets/new'),
+          onTap: () => showAddSheet(context),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 32, 16, 20),
             child: Row(
@@ -223,7 +233,7 @@ class _AddWallet extends StatelessWidget {
                 const Icon(Icons.add, size: 22),
                 Flexible(
                   child: Text(
-                    l10n.walletsAdd,
+                    l10n.walletGroupAdd,
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
@@ -293,7 +303,6 @@ class _Groups extends ConsumerStatefulWidget {
 
 class _GroupsState extends ConsumerState<_Groups> {
   static const _money = 'money';
-  static const _member = 'member';
 
   /// The group the user opened or closed; null until they do.
   String? _picked;
@@ -324,13 +333,6 @@ class _GroupsState extends ConsumerState<_Groups> {
     final open =
         _picked ??
         (widget.wallets.isNotEmpty ? _money : groups.firstOrNull?.$1.name);
-    // Member cards hold no money: they go with the Wallets, not with a filter
-    // that shows investments alone.
-    final cards = widget.hidden.isEmpty || widget.wallets.isNotEmpty
-        ? ref.watch(cardsProvider)
-        : null;
-    final members = cards?.value?.cards ?? const <MemberCard>[];
-    final server = ref.watch(serverUserProvider) != null;
     void toggle(String key) => setState(() => _picked = open == key ? '' : key);
 
     return Column(
@@ -346,15 +348,6 @@ class _GroupsState extends ConsumerState<_Groups> {
             open == klass.name,
             () => toggle(klass.name),
             first: widget.wallets.isEmpty && klass == groups.first.$1,
-          ),
-        if (cards != null && (members.isNotEmpty || server))
-          _members(
-            l10n,
-            members,
-            cards.hasError && !cards.hasValue,
-            open == _member,
-            () => toggle(_member),
-            first: widget.wallets.isEmpty && groups.isEmpty,
           ),
         if (assets.hasError && !assets.isLoading)
           WealthNotice(
@@ -581,61 +574,4 @@ class _GroupsState extends ConsumerState<_Groups> {
       ),
     );
   }
-
-  /// The cards of shops, gyms and the like (ADR-0042). No money in them, so
-  /// no figure.
-  Widget _members(
-    AppLocalizations l10n,
-    List<MemberCard> cards,
-    bool failed,
-    bool open,
-    VoidCallback onToggle, {
-    required bool first,
-  }) => JoinedGroup(
-    key: const ValueKey(_member),
-    first: first,
-    id: SemanticsIds.walletMemberGroupButton,
-    icon: Icons.card_membership,
-    label: l10n.moreCards,
-    corner: failed ? '' : l10n.walletGroupCards(cards.length),
-    note: failed
-        ? l10n.cardsLoadFailed
-        : cards.isEmpty
-        ? l10n.cardsEmptyBody
-        : cards.map((c) => c.name).join(', '),
-    amount: null,
-    open: open,
-    onToggle: onToggle,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        if (cards.isNotEmpty)
-          CardStack(
-            cards: [
-              for (final c in cards)
-                (
-                  id: '${SemanticsIds.walletMemberItem}.${c.id}',
-                  card: c,
-                  onTap: () => context.push('/cards/${c.id}'),
-                ),
-            ],
-          ),
-        _actions([
-          (
-            SemanticsIds.walletMemberAllButton,
-            Icons.view_agenda_outlined,
-            l10n.seeAll,
-            () => context.push('/cards'),
-          ),
-          (
-            SemanticsIds.walletMemberAddButton,
-            Icons.add,
-            l10n.walletGroupAdd,
-            () => context.push('/cards/new'),
-          ),
-        ]),
-      ],
-    ),
-  );
 }

@@ -51,7 +51,7 @@ Future<ProviderContainer> _wealth(
   }
   if (at == null) {
     await _tap(tester, SemanticsIds.navWalletTab);
-    await _tap(tester, SemanticsIds.walletNetButton);
+    await openPath(tester, '/wallet/assets');
   } else {
     container.read(routerProvider).go(at);
     await tester.pumpAndSettle();
@@ -199,7 +199,7 @@ void main() {
       await _tap(tester, SemanticsIds.wealthFormArchiveConfirmButton);
       // The form and the detail under it are both gone.
       expect(byId(SemanticsIds.assetValueText), findsNothing);
-      await _tap(tester, SemanticsIds.walletNetButton);
+      await openPath(tester, '/wallet/assets');
       expect(byId(_row('gold')), findsNothing);
       expect(
         textIn(SemanticsIds.wealthInvestmentsText, 'Rp 8.990.000'),
