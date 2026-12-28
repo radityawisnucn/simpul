@@ -1024,7 +1024,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get reportRatioTitle => 'Rasio pengeluaran';
+  String get reportRatioTitle => 'Pembagian uang';
 
   @override
   String get reportRatioPeriod => 'Periode penghasilan ini';
@@ -1053,7 +1053,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get reportRatioEmpty =>
-      'Belum ada pengeluaran di periode penghasilan ini.';
+      'Belum ada pengeluaran atau tabungan di periode penghasilan ini.';
 
   @override
   String get reportTrendTitle => 'Enam bulan terakhir';

@@ -233,7 +233,7 @@ void main() {
     await tapId(tester, SemanticsIds.moreReportButton);
 
     expect(
-      find.text('Belum ada pengeluaran di periode penghasilan ini.'),
+      find.text('Belum ada pengeluaran atau tabungan di periode penghasilan ini.'),
       findsOneWidget,
     );
     expect(byId(SemanticsIds.reportRatioNeedsText), findsNothing);

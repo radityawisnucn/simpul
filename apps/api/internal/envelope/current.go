@@ -72,8 +72,9 @@ func (s *Service) Current(ctx context.Context, userID uuid.UUID) (Current, error
 		}
 	}
 	for _, c := range freeFunds {
-		if c.isPocket && saving[c.AccountID] && !spending[c.AccountID] {
-			continue // a Pocket for saving (BR-46)
+		// A Pocket for saving adds nothing (BR-46); what it is short of still counts.
+		if c.isPocket && c.Balance.AmountMinor > 0 && saving[c.AccountID] && !spending[c.AccountID] {
+			continue
 		}
 		pool += c.Balance.AmountMinor
 	}

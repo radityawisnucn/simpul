@@ -127,6 +127,11 @@ func TestCurrent_SavingPocketIsNotMoneyToSpend(t *testing.T) {
 	want("a goal beside a NEEDS cell is kept", 10_170_000, 9_810_000)
 	fill(saving, fun, 90_000)
 	want("so is one beside a WANTS cell", 10_080_000, 10_260_000)
+	w.exec(t, `UPDATE account_envelope_balances SET balance_minor = CASE WHEN envelope_id = $2 THEN 0 ELSE -100000 END
+		WHERE account_id = $1 AND envelope_id <> $3`, saving, fun, goal)
+	if c := w.current(t); c.SafeToSpendPerDayMinor != (9_000_000+720_000+90_000-100_000)/9 {
+		t.Errorf("Free Funds below zero in a saving Pocket: safe to spend %d", c.SafeToSpendPerDayMinor)
+	}
 }
 
 // Another user's money and Budgets never show.

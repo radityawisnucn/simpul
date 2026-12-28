@@ -1823,7 +1823,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportRatioTitle.
   ///
   /// In en, this message translates to:
-  /// **'Spending ratio'**
+  /// **'How the money is split'**
   String get reportRatioTitle;
 
   /// No description provided for @reportRatioPeriod.
@@ -1871,7 +1871,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportRatioEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No spending yet in this income period.'**
+  /// **'No spending or saving yet in this income period.'**
   String get reportRatioEmpty;
 
   /// No description provided for @reportTrendTitle.

@@ -1070,7 +1070,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reportRatioTitle => 'Spending ratio';
+  String get reportRatioTitle => 'How the money is split';
 
   @override
   String get reportRatioPeriod => 'This income period';
@@ -1098,7 +1098,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportRatioUnassigned => 'Without a Budget kind';
 
   @override
-  String get reportRatioEmpty => 'No spending yet in this income period.';
+  String get reportRatioEmpty =>
+      'No spending or saving yet in this income period.';
 
   @override
   String get reportTrendTitle => 'Last six months';
