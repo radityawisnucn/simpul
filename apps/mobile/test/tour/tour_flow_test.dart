@@ -130,9 +130,7 @@ void main() {
     await tapId(tester, SemanticsIds.tourSkipButton);
 
     await tapId(tester, SemanticsIds.homeAvatarButton);
-
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreSettingsButton);
+    await tapId(tester, SemanticsIds.spaceSettingsButton);
     await tapId(tester, SemanticsIds.settingsTourButton);
 
     expect(find.text('LANGKAH 1 DARI 4'), findsOneWidget);

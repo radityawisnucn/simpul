@@ -39,9 +39,7 @@ Future<FakeMoneyRepository> _report(
       outflowMinor: 2500000,
     ),
   };
-  await tapId(tester, SemanticsIds.homeAvatarButton);
-  await tapId(tester, SemanticsIds.spaceMoreButton);
-  await tapId(tester, SemanticsIds.moreReportButton);
+  await openPath(tester, '/report');
   return money;
 }
 
@@ -90,9 +88,7 @@ void main() {
   testWidgets('a failure says so and retry loads again', (tester) async {
     final (money, _) = await signedIn(tester);
     money.reportError = DioException(requestOptions: RequestOptions());
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
     expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
 
     money
@@ -136,9 +132,7 @@ void main() {
 
   testWidgets('a month with nothing says so', (tester) async {
     final (money, _) = await signedIn(tester);
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(money.reportAsked, [_thisMonth]);
     expect(find.text('Tidak ada pemasukan atau pengeluaran.'), findsOneWidget);
@@ -154,9 +148,7 @@ void main() {
         foreignExcluded: true,
       ),
     };
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(
       find.text(
@@ -190,9 +182,7 @@ void main() {
         RatioKind(EnvelopeKind.SAVINGS, 0, 33, 20),
       ],
     );
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(
       textIn(SemanticsIds.reportRatioNeedsText, '66,7% · target 50%'),
@@ -225,9 +215,7 @@ void main() {
   ) async {
     final (money, _) = await signedIn(tester);
     money.ratio = ratio(needs: 0, wants: 0, savings: 0);
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(
       find.text('Belum ada pengeluaran di periode penghasilan ini.'),
@@ -241,9 +229,7 @@ void main() {
   ) async {
     final (money, _) = await signedIn(tester);
     money.ratioError = DioException(requestOptions: RequestOptions());
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
     expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
@@ -310,9 +296,7 @@ void main() {
         for (final m in trend().months) MonthFlow(m.year, m.month, 0, 0),
       ],
     );
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(
       find.text('Tidak ada pemasukan atau pengeluaran dalam enam bulan ini.'),
@@ -331,9 +315,7 @@ void main() {
   ) async {
     final (money, _) = await signedIn(tester);
     money.trendError = DioException(requestOptions: RequestOptions());
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(byId(SemanticsIds.reportInflowText), findsOneWidget);
     expect(byId(SemanticsIds.reportTrendRetryButton), findsOneWidget);
@@ -365,9 +347,7 @@ void main() {
         excludedCount: 3,
       ),
     };
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(
       find.text(
@@ -388,9 +368,7 @@ void main() {
       excludedCount: 2,
       kinds: ratio().kinds,
     );
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(
       find.text(
@@ -435,9 +413,7 @@ void main() {
             approximated: approximated,
           ),
         };
-        await tapId(tester, SemanticsIds.homeAvatarButton);
-        await tapId(tester, SemanticsIds.spaceMoreButton);
-        await tapId(tester, SemanticsIds.moreReportButton);
+        await openPath(tester, '/report');
 
         expectNotes(1);
       });
@@ -452,9 +428,7 @@ void main() {
           approximated: approximated,
           kinds: ratio().kinds,
         );
-        await tapId(tester, SemanticsIds.homeAvatarButton);
-        await tapId(tester, SemanticsIds.spaceMoreButton);
-        await tapId(tester, SemanticsIds.moreReportButton);
+        await openPath(tester, '/report');
 
         expectNotes(1);
       });
@@ -467,9 +441,7 @@ void main() {
         approximated: true,
         months: trend().months,
       );
-      await tapId(tester, SemanticsIds.homeAvatarButton);
-      await tapId(tester, SemanticsIds.spaceMoreButton);
-      await tapId(tester, SemanticsIds.moreReportButton);
+      await openPath(tester, '/report');
 
       expect(find.text(approx), findsOneWidget);
     });
@@ -483,9 +455,7 @@ void main() {
         approximated: true,
         months: const [],
       );
-      await tapId(tester, SemanticsIds.homeAvatarButton);
-      await tapId(tester, SemanticsIds.spaceMoreButton);
-      await tapId(tester, SemanticsIds.moreReportButton);
+      await openPath(tester, '/report');
 
       expect(find.text(approx), findsOneWidget);
     });
@@ -493,9 +463,7 @@ void main() {
     testWidgets('trend card is quiet when exact', (tester) async {
       final (money, _) = await signedIn(tester);
       money.trend = trend();
-      await tapId(tester, SemanticsIds.homeAvatarButton);
-      await tapId(tester, SemanticsIds.spaceMoreButton);
-      await tapId(tester, SemanticsIds.moreReportButton);
+      await openPath(tester, '/report');
 
       expect(find.text(approx), findsNothing);
     });
@@ -514,9 +482,7 @@ void main() {
       tester.element(find.byType(MaterialApp)),
     ).read(sampleDataProvider.notifier).use();
     await tester.pumpAndSettle();
-    await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.spaceMoreButton);
-    await tapId(tester, SemanticsIds.moreReportButton);
+    await openPath(tester, '/report');
 
     expect(money.reportAsked, isEmpty);
     expect(money.ratioAsked, 0);

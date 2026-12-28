@@ -22,8 +22,8 @@ final spacesProvider = FutureProvider.autoDispose<List<Space>>((ref) {
 const maxSpaces = 5;
 
 /// Drops down from the button of [context]: who is signed in and in which
-/// Space, the others, a new one, and the way to More (ADR-0030, ADR-0046).
-/// [more] is left out during setup, where More cannot be reached.
+/// Space, the others, a new one, and the pages without a tab (ADR-0065).
+/// [more] is off during setup, where those pages cannot be reached.
 Future<void> showSpaceMenu(BuildContext context, {bool more = true}) {
   final box = context.findRenderObject()! as RenderBox;
   final from = box.localToGlobal(Offset.zero) & box.size;
@@ -39,7 +39,9 @@ Future<void> showSpaceMenu(BuildContext context, {bool more = true}) {
       delegate: _Under(
         from,
         up: up,
-        keyboard: MediaQuery.viewInsetsOf(context).bottom,
+        bottom:
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom,
       ),
       child: FadeTransition(
         opacity: animation,
@@ -67,11 +69,13 @@ Future<void> showSpaceMenu(BuildContext context, {bool more = true}) {
 
 /// Places the menu against the button and keeps it on the screen.
 class _Under extends SingleChildLayoutDelegate {
-  const _Under(this.from, {required this.up, required this.keyboard});
+  const _Under(this.from, {required this.up, required this.bottom});
 
   final Rect from;
   final bool up;
-  final double keyboard;
+
+  /// Taken by the keyboard or the system.
+  final double bottom;
 
   static const _gap = 8.0;
 
@@ -79,7 +83,7 @@ class _Under extends SingleChildLayoutDelegate {
   BoxConstraints getConstraintsForChild(BoxConstraints box) => BoxConstraints(
     maxWidth: box.maxWidth - 32 < 290 ? box.maxWidth - 32 : 290,
     maxHeight:
-        (up ? from.top : box.maxHeight - keyboard - from.bottom) - 2 * _gap,
+        (up ? from.top : box.maxHeight - bottom - from.bottom) - 2 * _gap,
   );
 
   @override
@@ -90,7 +94,7 @@ class _Under extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_Under old) =>
-      old.from != from || old.up != up || old.keyboard != keyboard;
+      old.from != from || old.up != up || old.bottom != bottom;
 }
 
 class _SpaceMenu extends ConsumerStatefulWidget {
@@ -450,16 +454,42 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
             ),
           if (widget.more) ...[
             const Divider(height: 17, indent: 16, endIndent: 16),
-            row(
-              id: SemanticsIds.spaceMoreButton,
-              leading: badge(const Icon(Icons.more_horiz, size: 20)),
-              title: l10n.spaceMore,
-              onTap: () {
-                final router = GoRouter.of(context);
-                Navigator.pop(context);
-                router.push('/more');
-              },
-            ),
+            for (final (id, icon, title, path) in [
+              (
+                SemanticsIds.spaceOverviewButton,
+                Icons.dashboard_outlined,
+                l10n.overviewTitle,
+                '/overview',
+              ),
+              (
+                SemanticsIds.spaceBillsButton,
+                Icons.receipt_long_outlined,
+                l10n.navBills,
+                '/bills',
+              ),
+              (
+                SemanticsIds.spaceCardsButton,
+                Icons.card_membership,
+                l10n.moreCards,
+                '/cards',
+              ),
+              (
+                SemanticsIds.spaceSettingsButton,
+                Icons.settings_outlined,
+                l10n.settings,
+                '/settings',
+              ),
+            ])
+              row(
+                id: id,
+                leading: badge(Icon(icon, size: 20)),
+                title: title,
+                onTap: () {
+                  final router = GoRouter.of(context);
+                  Navigator.pop(context);
+                  router.push(path);
+                },
+              ),
           ],
         ],
       ),

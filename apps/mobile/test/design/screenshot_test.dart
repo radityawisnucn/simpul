@@ -200,8 +200,7 @@ void main() {
       FakeAuthRepository()..restored = fakeSession(displayName: 'Rani'),
     );
     await tap(tester, SemanticsIds.homeAvatarButton);
-    await tap(tester, SemanticsIds.spaceMoreButton);
-    await tap(tester, SemanticsIds.moreSettingsButton);
+    await tap(tester, SemanticsIds.spaceSettingsButton);
   }
 
   /// The tour at step [at], started the way Settings does.
@@ -237,30 +236,26 @@ void main() {
       await tap(t, SemanticsIds.navWalletTab);
       await tap(t, '${SemanticsIds.walletCardItem}.s1');
     },
-    's23_more': (t) async {
+    's23_menu': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
-      await tap(t, SemanticsIds.spaceMoreButton);
     },
     's57_bills': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
-      await tap(t, SemanticsIds.spaceMoreButton);
-      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, SemanticsIds.spaceBillsButton);
     },
     's58_mark_paid': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
-      await tap(t, SemanticsIds.spaceMoreButton);
-      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, SemanticsIds.spaceBillsButton);
       await tap(t, '${SemanticsIds.billsItem}.listrik');
       await tap(t, SemanticsIds.billsPayAction);
     },
     's59_bill_form': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
-      await tap(t, SemanticsIds.spaceMoreButton);
-      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, SemanticsIds.spaceBillsButton);
       await tap(t, SemanticsIds.billsAddButton);
     },
     't01_tour_record': (t) => tour(t, 0),

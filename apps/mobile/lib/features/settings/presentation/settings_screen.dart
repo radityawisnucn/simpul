@@ -48,6 +48,8 @@ class SettingsScreen extends ConsumerWidget {
         RowCard(
           children: [
             NavRow(label: l10n.settingsProfile, value: me?.displayName ?? ''),
+            if (me?.email case final email? when email.isNotEmpty)
+              NavRow(label: l10n.fieldEmail, value: email),
             NavRow(
               id: SemanticsIds.settingsLanguageButton,
               label: l10n.settingsLanguage,

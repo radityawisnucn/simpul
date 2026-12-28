@@ -10,9 +10,7 @@ import 'support/pump_app.dart';
 Future<void> _openSettings(WidgetTester tester) async {
   await tester.tap(byId(SemanticsIds.homeAvatarButton));
   await tester.pumpAndSettle();
-  await tester.tap(byId(SemanticsIds.spaceMoreButton));
-  await tester.pumpAndSettle();
-  await tester.tap(byId(SemanticsIds.moreSettingsButton));
+  await tester.tap(byId(SemanticsIds.spaceSettingsButton));
   await tester.pumpAndSettle();
 }
 
@@ -140,6 +138,7 @@ void main() {
     await pumpApp(tester, repo);
     await _openSettings(tester);
 
+    await tester.ensureVisible(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.pumpAndSettle();
     expect(find.text('Hapus akun?'), findsOneWidget);
@@ -161,6 +160,7 @@ void main() {
     await pumpApp(tester, repo);
     await _openSettings(tester);
 
+    await tester.ensureVisible(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.pumpAndSettle();
     await enter(tester, SemanticsIds.homeDeletePasswordInput, 'my password!');
@@ -183,6 +183,7 @@ void main() {
     await pumpApp(tester, repo);
     await _openSettings(tester);
 
+    await tester.ensureVisible(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.pumpAndSettle();
     await enter(tester, SemanticsIds.homeDeletePasswordInput, 'wrong one');
@@ -196,8 +197,6 @@ void main() {
     await tester.tap(byId(SemanticsIds.homeDeleteCancelButton));
     await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.settingsBackButton));
-    await tester.pumpAndSettle();
-    await tester.tap(byId(SemanticsIds.moreBackButton));
     await tester.pumpAndSettle();
     expect(byId(SemanticsIds.homeGreetingText), findsOneWidget);
   });
@@ -220,6 +219,7 @@ void main() {
     );
     await _openSettings(tester);
 
+    await tester.ensureVisible(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.tap(byId(SemanticsIds.homeDeleteAccountButton));
     await tester.pumpAndSettle();
     expect(byId(SemanticsIds.homeDeletePasswordInput), findsNothing);

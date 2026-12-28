@@ -1232,12 +1232,6 @@ abstract class AppLocalizations {
   /// **'Sample data'**
   String get sampleData;
 
-  /// No description provided for @navMore.
-  ///
-  /// In en, this message translates to:
-  /// **'More'**
-  String get navMore;
-
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:
@@ -1292,23 +1286,11 @@ abstract class AppLocalizations {
   /// **'target {amount}'**
   String budgetTarget(String amount);
 
-  /// No description provided for @moreBills.
-  ///
-  /// In en, this message translates to:
-  /// **'Bills and recurring'**
-  String get moreBills;
-
   /// No description provided for @moreCards.
   ///
   /// In en, this message translates to:
   /// **'Member cards'**
   String get moreCards;
-
-  /// No description provided for @noMoneyMoves.
-  ///
-  /// In en, this message translates to:
-  /// **'Simpul is not a bank and does not move your money.'**
-  String get noMoneyMoves;
 
   /// No description provided for @settingsYou.
   ///
@@ -4513,12 +4495,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create Space'**
   String get spaceCreate;
-
-  /// No description provided for @spaceMore.
-  ///
-  /// In en, this message translates to:
-  /// **'More'**
-  String get spaceMore;
 
   /// No description provided for @spaceLoadFailed.
   ///

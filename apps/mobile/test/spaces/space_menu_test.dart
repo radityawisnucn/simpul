@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
@@ -180,12 +181,49 @@ void main() {
       ..spacesError = StateError('down');
     await pumpApp(tester, repo);
     await tapId(tester, SemanticsIds.homeAvatarButton);
-    expect(byId(SemanticsIds.spaceMoreButton), findsOneWidget);
+    expect(byId(SemanticsIds.spaceSettingsButton), findsOneWidget);
 
     repo
       ..spacesError = null
       ..spaceList = [_space(_main.id, null)];
     await tapId(tester, SemanticsIds.spaceRetryButton);
     expect(byId(_item(_main.id)), findsOneWidget);
+  });
+
+  testWidgets('the menu scrolls to its last row when the screen is low', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _open(tester, extra: 4);
+    expect(
+      tester.getRect(byId(SemanticsIds.spaceSettingsButton)).top,
+      greaterThan(480),
+    );
+
+    await tapId(tester, SemanticsIds.spaceSettingsButton);
+    expect(byId(SemanticsIds.settingsLanguageButton), findsOneWidget);
+  });
+
+  testWidgets('during setup the menu holds only Spaces', (tester) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository()
+        ..restored = _in('s0', 'Toko', ready: false)
+        ..spaceList = [_space(_main.id, null), _space('s0', 'Toko')],
+    );
+    await tapId(tester, SemanticsIds.setupSpaceButton);
+    expect(byId(_item(_main.id)), findsOneWidget);
+    for (final id in [
+      SemanticsIds.spaceOverviewButton,
+      SemanticsIds.spaceBillsButton,
+      SemanticsIds.spaceCardsButton,
+      SemanticsIds.spaceSettingsButton,
+    ]) {
+      expect(byId(id), findsNothing, reason: id);
+    }
   });
 }
