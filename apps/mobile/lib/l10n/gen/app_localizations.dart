@@ -4322,29 +4322,11 @@ abstract class AppLocalizations {
   /// **'Quick add'**
   String get addMenuQuick;
 
-  /// No description provided for @addMenuManual.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual add'**
-  String get addMenuManual;
-
-  /// No description provided for @addMenuAsset.
-  ///
-  /// In en, this message translates to:
-  /// **'Add asset'**
-  String get addMenuAsset;
-
   /// No description provided for @addMenuVoice.
   ///
   /// In en, this message translates to:
   /// **'Voice'**
   String get addMenuVoice;
-
-  /// No description provided for @addMenuClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Close menu'**
-  String get addMenuClose;
 
   /// No description provided for @quickHint.
   ///

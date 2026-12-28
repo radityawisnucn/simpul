@@ -18,7 +18,6 @@ Future<ProviderContainer> _add(WidgetTester tester) async {
   container.read(sampleDataProvider.notifier).use();
   await tester.pumpAndSettle();
   await tapId(tester, SemanticsIds.navAddButton);
-  await tapId(tester, SemanticsIds.addMenuManualItem);
   return container;
 }
 
@@ -59,7 +58,6 @@ void main() {
 
     await tapId(tester, SemanticsIds.navAddButton);
 
-    await tapId(tester, SemanticsIds.addMenuManualItem);
     expect(textIn(SemanticsIds.addBudgetButton, 'Makan'), findsOneWidget);
   });
 

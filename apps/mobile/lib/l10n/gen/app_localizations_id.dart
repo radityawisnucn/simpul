@@ -2456,16 +2456,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get addMenuQuick => 'Catat cepat';
 
   @override
-  String get addMenuManual => 'Catat manual';
-
-  @override
-  String get addMenuAsset => 'Tambah aset';
-
-  @override
   String get addMenuVoice => 'Suara';
-
-  @override
-  String get addMenuClose => 'Tutup menu';
 
   @override
   String get quickHint => 'Tulis seperti mengirim pesan.';
