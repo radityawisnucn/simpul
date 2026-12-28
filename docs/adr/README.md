@@ -66,3 +66,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0059](0059-a-wallet-is-picked-from-a-panel.md) | A Wallet is picked from a panel in the sheet | D-134 |
 | [0060](0060-the-streak-is-a-sheet-in-two-sizes.md) | The streak is a sheet in two sizes | D-135 |
 | [0061](0061-a-sample-space-and-spaces-in-a-demo.md) | A sample Space, Spaces in a demo, and a base currency asked only when needed | D-136 |
+| [0062](0062-one-sheet-that-swaps-what-is-in-it.md) | One sheet that swaps what is in it | D-137 |
