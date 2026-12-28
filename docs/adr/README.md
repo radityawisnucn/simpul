@@ -70,3 +70,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0063](0063-one-figure-left-in-budgets-and-a-fuller-entry-form.md) | One figure for what is left in Budgets, and a fuller entry form | D-138 |
 | [0064](0064-undo-after-saving-and-covering-an-overspent-budget.md) | Undo after saving, and covering an overspent Budget | D-139 |
 | [0065](0065-one-way-in-one-way-to-save-and-savings-that-count.md) | One way in, one way to save, and savings that count | D-140 |
+| [0066](0066-a-native-iphone-build-for-the-owner.md) | A native iPhone build for the owner | D-141 |
