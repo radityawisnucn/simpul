@@ -718,9 +718,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sampleData => 'Sample data';
 
   @override
-  String get navMore => 'More';
-
-  @override
   String get settings => 'Settings';
 
   @override
@@ -751,14 +748,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get moreBills => 'Bills and recurring';
-
-  @override
   String get moreCards => 'Member cards';
-
-  @override
-  String get noMoneyMoves =>
-      'Simpul is not a bank and does not move your money.';
 
   @override
   String get settingsYou => 'You';
@@ -2624,6 +2614,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsDayHint => 'Tap another day to pick a span';
 
   @override
+  String get homeMenuOpen => 'Open the menu';
+
+  @override
   String get spacesTitle => 'Switch Space';
 
   @override
@@ -2640,9 +2633,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceCreate => 'Create Space';
-
-  @override
-  String get spaceMore => 'More';
 
   @override
   String get spaceLoadFailed =>

@@ -68,8 +68,7 @@ void main() {
       overrides: [moneyViewProvider.overrideWithValue(sampleMoneyView)],
     );
     await _tap(tester, SemanticsIds.homeAvatarButton);
-    await _tap(tester, SemanticsIds.spaceMoreButton);
-    await tester.tap(byId(SemanticsIds.moreBillsButton));
+    await tester.tap(byId(SemanticsIds.spaceBillsButton));
     await tester.pump();
     await tester.pump();
 

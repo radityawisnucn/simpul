@@ -141,7 +141,6 @@ class _HeroState extends ConsumerState<_Hero> {
     final text = theme.textTheme;
     final dark = theme.brightness == Brightness.dark;
     final colors = theme.colorScheme;
-    final ink = colors.onSurface;
     final sub = colors.onSurfaceVariant;
     final money = ref.watch(homeMoneyProvider).format(l10n.localeName);
     final free = view.freeFundsMinor;
@@ -171,6 +170,11 @@ class _HeroState extends ConsumerState<_Hero> {
       ),
     );
 
+    final menu = _MenuButton(name: name, space: space);
+    // A label beside the avatar gets a line of its own when it needs one. A
+    // greeting does not: it is left out instead.
+    final stacked = largeText(context) && (space != null || view.sample);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: ClipRRect(
@@ -199,58 +203,27 @@ class _HeroState extends ConsumerState<_Hero> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (stacked)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: menu,
+                    ),
                   Row(
                     spacing: 8,
                     children: [
-                      Semantics(
-                        identifier: SemanticsIds.homeAvatarButton,
-                        child: Builder(
-                          builder: (button) => IconButton(
-                            tooltip: l10n.spacesTitle,
-                            onPressed: () => showSpaceMenu(button),
-                            style: IconButton.styleFrom(
-                              backgroundColor: colors.primary,
-                              fixedSize: const Size.square(44),
-                            ),
-                            icon: Text(
-                              name.characters.take(1).toString().toUpperCase(),
-                              textScaler: TextScaler.noScaling,
-                              style: text.titleMedium!.copyWith(
-                                color: colors.onPrimary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      // One of the two: the switch needs the room.
                       Expanded(
-                        child: space == null
-                            ? Semantics(
-                                identifier: SemanticsIds.homeGreetingText,
-                                // Not a stump of a word on the smallest phones.
-                                child: LayoutBuilder(
-                                  builder: (context, box) => box.maxWidth < 48
-                                      ? const SizedBox.shrink()
-                                      : Text(
-                                          l10n.homeGreeting(name),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: text.titleMedium!.copyWith(
-                                            color: ink,
-                                          ),
-                                        ),
-                                ),
-                              )
+                        // The avatar and the mark on top of a half of the room.
+                        flex: view.sample && !stacked ? 2 : 1,
+                        child: stacked
+                            ? const SizedBox.shrink()
                             : Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: Semantics(
-                                  identifier: SemanticsIds.homeSpaceText,
-                                  child: HomeChip(space),
-                                ),
+                                child: menu,
                               ),
                       ),
                       if (view.sample)
                         Flexible(
+                          flex: stacked ? 4 : 1,
                           child: Align(
                             alignment: Alignment.centerRight,
                             child: HomeChip(l10n.sampleData),
@@ -337,6 +310,86 @@ class _HeroState extends ConsumerState<_Hero> {
                   card,
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The avatar with the greeting, or the Space on screen, and a mark that says
+/// it opens: one button (ADR-0065).
+class _MenuButton extends StatelessWidget {
+  const _MenuButton({required this.name, required this.space});
+
+  final String name;
+  final String? space;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final style = theme.textTheme.titleMedium!;
+    return MergeSemantics(
+      child: Semantics(
+        identifier: SemanticsIds.homeAvatarButton,
+        button: true,
+        label: l10n.homeMenuOpen,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () => showSpaceMenu(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    margin: const EdgeInsets.all(2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      name.characters.take(1).toString().toUpperCase(),
+                      textScaler: TextScaler.noScaling,
+                      style: style.copyWith(color: colors.onPrimary),
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    // One of the two: the switch needs the room.
+                    child: space == null
+                        // Not a stump of a word where there is little room.
+                        ? LayoutBuilder(
+                            builder: (context, box) =>
+                                box.maxWidth <
+                                    MediaQuery.textScalerOf(context).scale(48)
+                                ? const SizedBox.shrink()
+                                : WholeWords(
+                                    l10n.homeGreeting(name),
+                                    maxLines: 2,
+                                    style: style.copyWith(
+                                      color: colors.onSurface,
+                                    ),
+                                  ),
+                          )
+                        : HomeChip(space!),
+                  ),
+                ),
+                Icon(
+                  Icons.expand_more,
+                  size: 20,
+                  color: colors.onSurfaceVariant,
+                ),
+              ],
             ),
           ),
         ),

@@ -10,6 +10,7 @@ import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/wallet_card.dart';
 import '../../wealth/domain/asset.dart' show WealthSummary;
+import 'home_blocks.dart';
 
 /// Card choice for all Wallets together.
 const totalCard = 'total';
@@ -153,6 +154,20 @@ class WalletRow extends StatelessWidget {
       l10n.localeName,
     );
 
+    final stacked = largeText(context);
+    final side = stacked
+        ? AlignmentDirectional.centerStart
+        : AlignmentDirectional.centerEnd;
+    final figure = FittedBox(
+      fit: BoxFit.scaleDown,
+      // The whole of the Wallets follows the switch.
+      child: SmoothChange(
+        amount,
+        alignment: side,
+        child: Text(amount, style: theme.textTheme.titleMedium),
+      ),
+    );
+
     return Row(
       spacing: 12,
       children: [
@@ -161,7 +176,7 @@ class WalletRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: theme.textTheme.titleMedium),
+              WholeWords(title, style: theme.textTheme.titleMedium!),
               if (detail != null)
                 Text(
                   detail,
@@ -169,21 +184,15 @@ class WalletRow extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+              if (stacked) figure,
             ],
           ),
         ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 120),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            // The whole of the Wallets follows the switch.
-            child: SmoothChange(
-              amount,
-              alignment: Alignment.centerRight,
-              child: Text(amount, style: theme.textTheme.titleMedium),
-            ),
+        if (!stacked)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 120),
+            child: figure,
           ),
-        ),
         ?trailing,
       ],
     );

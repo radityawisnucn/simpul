@@ -31,7 +31,6 @@ import '../features/report/presentation/report_screen.dart';
 import '../features/overview/presentation/overview_screen.dart';
 import '../features/record/presentation/entry_parts.dart';
 import '../features/record/presentation/entry_sheet.dart';
-import '../features/settings/presentation/more_screen.dart';
 import '../features/settings/presentation/password_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/setup/domain/setup_draft.dart';
@@ -379,7 +378,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/wealth/assets',
         redirect: (context, state) => '/wallet/assets',
       ),
-      GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
+      // Links from before its rows moved into the menu of the avatar (ADR-0065).
+      GoRoute(path: '/more', redirect: (context, state) => '/home'),
       GoRoute(
         path: '/journal/:id',
         pageBuilder: (context, state) => _sheet(

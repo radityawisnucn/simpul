@@ -42,7 +42,6 @@ abstract final class SemanticsIds {
   static const registerErrorText = 'register.error.text';
   static const registerGoogleButton = 'register.google.button';
 
-  static const homeGreetingText = 'home.greeting.text';
   static const homeLogoutButton = 'home.logout.button';
   static const homeNewPasswordInput = 'home.newPassword.input';
   static const homeSetPasswordButton = 'home.setPassword.button';
@@ -74,12 +73,6 @@ abstract final class SemanticsIds {
   static const homeManageWalletsButton = 'home.manageWallets.button';
   static const homeRecordButton = 'home.record.button';
 
-  static const moreBackButton = 'more.back.button';
-  static const moreWalletButton = 'more.wallet.button';
-  static const moreBillsButton = 'more.bills.button';
-  static const moreReportButton = 'more.report.button';
-  static const moreCardsButton = 'more.cards.button';
-  static const moreSettingsButton = 'more.settings.button';
   static const settingsBackButton = 'settings.back.button';
   static const settingsSoundSwitch = 'settings.sound.switch';
   static const settingsHideSwitch = 'settings.hide.switch';
@@ -238,7 +231,6 @@ abstract final class SemanticsIds {
   static const navActivityTab = 'nav.activity.tab';
   static const navGoalsTab = 'nav.goals.tab';
   static const homeOverviewButton = 'home.overview.button';
-  static const moreOverviewButton = 'more.overview.button';
   static const overviewBackButton = 'overview.back.button';
   static const overviewLeftTile = 'overview.left.button';
   static const overviewTrendTile = 'overview.trend.button';
@@ -467,8 +459,10 @@ abstract final class SemanticsIds {
   static const spaceSampleCancelButton = 'spaces.sample_cancel.button';
   static const spaceErrorText = 'spaces.error.text';
   static const spaceRetryButton = 'spaces.retry.button';
-  static const spaceMoreButton = 'spaces.more.button';
-  static const homeSpaceText = 'home.space.text';
+  static const spaceOverviewButton = 'spaces.overview.button';
+  static const spaceBillsButton = 'spaces.bills.button';
+  static const spaceCardsButton = 'spaces.cards.button';
+  static const spaceSettingsButton = 'spaces.settings.button';
   static const activityFilterButton = 'activity.filter.button';
   static const activityChartButton = 'activity.chart.button';
   static const activityFoldButton = 'activity.chartFold.button';
@@ -691,5 +685,7 @@ abstract final class SemanticsIds {
   static const homePeriodApplyButton = 'home.periodApply.button';
   static const homePeriodCloseButton = 'home.periodClose.button';
   static const homePeriodRetryButton = 'home.periodRetry.button';
+  // Items end in .<budget key>.
+  static const homeBudgetItem = 'home.budget.item';
   static const homeBudgetsCloseButton = 'home.budgetsClose.button';
 }

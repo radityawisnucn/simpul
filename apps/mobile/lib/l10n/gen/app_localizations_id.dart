@@ -676,9 +676,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get sampleData => 'Data contoh';
 
   @override
-  String get navMore => 'Lainnya';
-
-  @override
   String get settings => 'Pengaturan';
 
   @override
@@ -708,13 +705,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get moreBills => 'Tagihan dan rutin';
-
-  @override
   String get moreCards => 'Kartu member';
-
-  @override
-  String get noMoneyMoves => 'Simpul bukan bank dan tidak memindahkan uangmu.';
 
   @override
   String get settingsYou => 'Kamu';
@@ -2550,6 +2541,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsDayHint => 'Ketuk tanggal lain untuk memilih rentang';
 
   @override
+  String get homeMenuOpen => 'Buka menu';
+
+  @override
   String get spacesTitle => 'Pindah Space';
 
   @override
@@ -2566,9 +2560,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get spaceCreate => 'Buat Space';
-
-  @override
-  String get spaceMore => 'Lainnya';
 
   @override
   String get spaceLoadFailed =>

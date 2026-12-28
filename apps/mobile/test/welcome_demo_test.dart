@@ -31,7 +31,7 @@ void main() {
 
     await _tapDemo(tester);
 
-    final greeting = find.bySemanticsIdentifier(SemanticsIds.homeGreetingText);
+    final greeting = find.bySemanticsIdentifier(SemanticsIds.homeAvatarButton);
     expect(
       find.descendant(of: greeting, matching: find.text('Halo, Demo')),
       findsOneWidget,

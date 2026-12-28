@@ -29,7 +29,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sent, 'google-id-token');
-    expect(textIn(SemanticsIds.homeGreetingText, 'Halo, Rina'), findsOneWidget);
+    expect(textIn(SemanticsIds.homeAvatarButton, 'Halo, Rina'), findsOneWidget);
   });
 
   testWidgets('google button hidden without client id', (tester) async {
@@ -106,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calls, 2);
-    expect(textIn(SemanticsIds.homeGreetingText, 'Halo, Rina'), findsOneWidget);
+    expect(textIn(SemanticsIds.homeAvatarButton, 'Halo, Rina'), findsOneWidget);
   });
 
   testWidgets('an error on the token stream shows the message', (tester) async {
