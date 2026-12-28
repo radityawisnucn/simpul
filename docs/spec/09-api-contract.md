@@ -35,7 +35,9 @@
 | POST /auth/password/change | change or set password | user | no |
 | GET /auth/me | profile | user | no |
 | POST /auth/space | switch to another Space; spends the refresh token, answers with a session | refresh token | no |
-| GET /spaces, POST /spaces | list and add Spaces (five at most; 403 for a demo) | user | no |
+| GET /spaces, POST /spaces | list and add Spaces (five at most, the sample one not counted; a Space of a demo is a demo) | user | no |
+| POST /spaces/sample | a Space filled with the sample data, or the one there is (ADR-0061) | user | yes |
+| DELETE /spaces/{id} | remove the sample Space; any other is 403 SPACE_RESTRICTED | user | no |
 | PATCH /me | display name, locale, timezone, income frequency and anchor (ratio and show ratio card are not patchable yet) | user | no |
 | DELETE /me | delete account (password or fresh Google token in body) | user | no |
 | GET /onboarding/catalog | institutions, currencies and categories (presets and asset classes arrive with their tickets) | user | no |

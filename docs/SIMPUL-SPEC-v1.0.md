@@ -125,7 +125,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
 | FR-ONB-01 | GET /onboarding/catalog returns: institution catalog, envelope presets, recurring presets, asset classes, supported currencies. | M | B |
-| FR-ONB-02 | Step 1: language (auto-detected id or en), base currency (IDR or USD, default from locale), timezone (IANA, from the device). | M | A P |
+| FR-ONB-02 | Language (auto-detected id or en) and timezone (IANA, from the device). The base currency (IDR or USD) is the currency of the Wallets; only with Wallets in both does the Wallets step ask which one Budgets use (ADR-0061). | M | A P |
 | FR-ONB-03 | Step 2: income frequency (DAILY, WEEKLY, BIWEEKLY, MONTHLY) and the date of the next or last payday (income anchor). DAILY needs no anchor. | M | A P |
 | FR-ONB-04 | Step 3: add Wallets (ADR-0018, ADR-0020). Each has a type (Bank, E-wallet, Cash), an institution picked from card art or monograms, a name, an opening balance and a card design; a preview card follows the input and several Wallets can be added in a row. At least one Wallet is required. Assets are not part of onboarding (ADR-0018 R3). | M | A P |
 | FR-ONB-05 | Currency and the budgeted flag of each Wallet are pre-filled from the catalog and can be changed (for example Bybit: USD, tracking). A tracking Wallet skips budgets (step 5). | M | A P |
@@ -137,7 +137,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-ONB-11 | Route guard on the server (403 ONBOARDING_REQUIRED on every domain endpoint) and on the client. | M | B A P |
 | FR-ONB-12 | The wizard draft survives app backgrounding, signing in and an expired session. It lives in memory, so a PWA reload loses it (ADR-0034). | S | A P |
 | FR-ONB-13 | Limits: 1 to 40 accounts (Pockets count, D-69), 0 to 30 envelopes, opening balance 0 to 999,999,999,999 minor units. | M | B A P |
-| FR-ONB-14 | A demo user chooses "Use sample data" or "Start empty". Sample data is five months of a lived-in account (ADR-0038): journals with categories, Budgets, targets, bills, investments and member cards. It is created through the ledger in one transaction, marks the user onboarded and opens Home. Not offered to registered users. Requires Idempotency-Key. | M | B A P |
+| FR-ONB-14 | A demo user chooses "Use sample data" or "Start empty". Sample data is five months of a lived-in account (ADR-0038): journals with categories, Budgets, targets, bills, investments and member cards. Somebody signed in gets the same data in a Space of its own, which can be removed (ADR-0061). It is created through the ledger in one transaction, marks the user onboarded and opens Home. Requires Idempotency-Key. | M | B A P |
 | FR-ONB-15 | Product tour of three steps on the user's own data after onboarding, or after a demo user takes sample data: record an expense, Budgets and their deadlines, Bills and "Paid". Every step can be skipped, the tour can be replayed from Settings, it never creates a journal by itself, and a step with nothing to show is left out (ADR-0018 R4). A fourth step about savings targets follows the Budgets step for a user who has a target (D-91). Whether it was seen is stored on the device only. | S | A P |
 | FR-ONB-16 | Before a demo starts, a sheet states that a demo is stored on the Simpul server, deleted after 24 hours (FR-AUTH-09) and cannot be turned into a permanent account (BR-42). | S | A P |
 | FR-ONB-18 | Get started opens setup without an account. The draft stays in memory; after the review the user creates an account, logs in or goes on without one, and only then is it sent (ADR-0034). An account that is already set up opens as it is and the draft is dropped. | M | A P |
@@ -623,7 +623,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (setup, no account needed; ADR-0034), Try without account, "Already have an account? Log in", and a language switch on top|
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
-| SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; base currency is a small switch on Setup 2 (ADR-0032) |
+| SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; the base currency follows the Wallets and is asked on the Wallets step only when there are two (ADR-0061) |
 | SCR-M06 | Setup 2 Payday | four large pills; the picked one opens its days, weekdays or date inside |
 | SCR-M07 | Setup 3 Add Wallets | four common Wallets at once, institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
 | SCR-M08 | Setup 4 Pockets (optional) | each Wallet with its own Pocket switch, balance split, Skip |
@@ -1596,9 +1596,11 @@ CREATE TABLE users (
   -- ADR-0030: a Space is a row owned by the row that holds the login
   owner_user_id     uuid REFERENCES users(id) ON DELETE CASCADE,
   space_name        varchar(40),
+  is_sample         boolean NOT NULL DEFAULT false,  -- the Space with sample data (ADR-0061)
+  CONSTRAINT users_sample_is_space CHECK (NOT is_sample OR owner_user_id IS NOT NULL),
   CONSTRAINT users_space_named CHECK ((owner_user_id IS NULL) = (space_name IS NULL)),
   CONSTRAINT users_space_no_login CHECK (owner_user_id IS NULL
-    OR (email IS NULL AND password_hash IS NULL AND google_sub IS NULL AND role = 'USER' AND NOT is_demo)),
+    OR (email IS NULL AND password_hash IS NULL AND google_sub IS NULL AND role = 'USER')),
   CONSTRAINT users_email_required CHECK (is_demo OR owner_user_id IS NOT NULL OR email IS NOT NULL),
   CONSTRAINT users_login_required
     CHECK (is_demo OR owner_user_id IS NOT NULL OR password_hash IS NOT NULL OR google_sub IS NOT NULL),
@@ -1610,6 +1612,7 @@ CREATE TABLE users (
 );
 CREATE INDEX ix_users_demo_expiry ON users (demo_expires_at) WHERE is_demo;
 CREATE INDEX ix_users_owner ON users (owner_user_id) WHERE owner_user_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_users_sample ON users (owner_user_id) WHERE is_sample;
 
 CREATE TABLE refresh_tokens (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1979,7 +1982,9 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | POST /auth/password/change | change or set password | user | no |
 | GET /auth/me | profile | user | no |
 | POST /auth/space | switch to another Space; spends the refresh token, answers with a session | refresh token | no |
-| GET /spaces, POST /spaces | list and add Spaces (five at most; 403 for a demo) | user | no |
+| GET /spaces, POST /spaces | list and add Spaces (five at most, the sample one not counted; a Space of a demo is a demo) | user | no |
+| POST /spaces/sample | a Space filled with the sample data, or the one there is (ADR-0061) | user | yes |
+| DELETE /spaces/{id} | remove the sample Space; any other is 403 SPACE_RESTRICTED | user | no |
 | PATCH /me | display name, locale, timezone, income frequency and anchor (ratio and show ratio card are not patchable yet) | user | no |
 | DELETE /me | delete account (password or fresh Google token in body) | user | no |
 | GET /onboarding/catalog | institutions, currencies and categories (presets and asset classes arrive with their tickets) | user | no |
@@ -2997,6 +3002,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-133 | Owner, 2026-12-26: the streak flame must carry Simpul's identity, made from the logo and animated, with micro-interactions and a sound for going up a level. Implementer: the thread of the knot drawn out into three tongues, played once per level on the streak page, a flicker that comes to rest, a touch that stirs it, a plucked sound made in the repo and a switch for it in Settings. | owner, implementer | ADR-0058 |
 | D-134 | Owner, 2026-12-26, with two pictures: a Wallet is chosen from a panel inside the sheet, not from a dropdown, except on Home. Implementer: card, name and balance per row, grouped by bank, e-wallet and cash, right under what was tapped; also in goals, allocating and selling an asset. | owner, implementer | ADR-0059 |
 | D-135 | Owner, 2026-12-26, with two pictures: the streak is a sheet that opens small and fills the screen when pulled up. Implementer: dates in circles, milestones 7, 30, 100 and 365, the knot flame kept; no "no spending" days and no reminder, which the app cannot do yet. | owner, implementer | ADR-0060 |
+| D-136 | Owner, 2026-12-28: no currency switch on payday, Spaces must work, sample data for somebody signed in, a member card is added in a sheet. Implementer, migration 00018 pending review: a Space of a demo is a demo; the sample is a removable Space outside the limit of five; the base currency follows the Wallets and is asked only when there are two. | owner, implementer | ADR-0061 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

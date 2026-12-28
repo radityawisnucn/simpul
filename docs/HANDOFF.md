@@ -33,6 +33,7 @@ Tumpukan PR kecil, masing-masing dengan PR sebelumnya sebagai base. Merge dari a
 | 9 | `tkt-52-knot-flame` | 0058 (D-133) | Api streak dari simpul logo (`knot_flame.dart`), naik level dengan getar dan suara (`core/sound.dart`, `scripts/make-streak-sound.py`), sakelar Suara di Pengaturan |
 | 10 | `tkt-52-wallet-panel` | 0059 (D-134) | Wallet dipilih dari panel di dalam sheet (`PickPanel`, `WalletField` di `entry_parts.dart`), bukan dropdown; Home tetap |
 | 11 | `tkt-52-streak-sheet` | 0060 (D-135) | Streak jadi sheet dua ukuran (`streak_sheet.dart`): ringkas, lalu penuh saat ditarik ke atas |
+| 12 | `tkt-52-spaces-sample` | 0061 (D-136) | Space bisa dibuat juga dari demo, Space "Contoh" berisi data contoh yang bisa dihapus (migrasi 00018), mata uang Budget mengikuti Wallet, form kartu member jadi sheet |
 
 Untuk tampilan baru: muat pertama memakai `Loading`, bukan spinner; nominal yang mengikuti sakelar IDR/USD memakai `AmountText(smooth: true)` atau `SmoothChange`.
 

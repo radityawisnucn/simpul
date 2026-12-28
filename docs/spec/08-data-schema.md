@@ -59,9 +59,11 @@ CREATE TABLE users (
   -- ADR-0030: a Space is a row owned by the row that holds the login
   owner_user_id     uuid REFERENCES users(id) ON DELETE CASCADE,
   space_name        varchar(40),
+  is_sample         boolean NOT NULL DEFAULT false,  -- the Space with sample data (ADR-0061)
+  CONSTRAINT users_sample_is_space CHECK (NOT is_sample OR owner_user_id IS NOT NULL),
   CONSTRAINT users_space_named CHECK ((owner_user_id IS NULL) = (space_name IS NULL)),
   CONSTRAINT users_space_no_login CHECK (owner_user_id IS NULL
-    OR (email IS NULL AND password_hash IS NULL AND google_sub IS NULL AND role = 'USER' AND NOT is_demo)),
+    OR (email IS NULL AND password_hash IS NULL AND google_sub IS NULL AND role = 'USER')),
   CONSTRAINT users_email_required CHECK (is_demo OR owner_user_id IS NOT NULL OR email IS NOT NULL),
   CONSTRAINT users_login_required
     CHECK (is_demo OR owner_user_id IS NOT NULL OR password_hash IS NOT NULL OR google_sub IS NOT NULL),
@@ -73,6 +75,7 @@ CREATE TABLE users (
 );
 CREATE INDEX ix_users_demo_expiry ON users (demo_expires_at) WHERE is_demo;
 CREATE INDEX ix_users_owner ON users (owner_user_id) WHERE owner_user_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_users_sample ON users (owner_user_id) WHERE is_sample;
 
 CREATE TABLE refresh_tokens (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),

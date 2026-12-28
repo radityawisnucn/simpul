@@ -142,7 +142,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (setup, no account needed; ADR-0034), Try without account, "Already have an account? Log in", and a language switch on top|
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
-| SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; base currency is a small switch on Setup 2 (ADR-0032) |
+| SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; the base currency follows the Wallets and is asked on the Wallets step only when there are two (ADR-0061) |
 | SCR-M06 | Setup 2 Payday | four large pills; the picked one opens its days, weekdays or date inside |
 | SCR-M07 | Setup 3 Add Wallets | four common Wallets at once, institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
 | SCR-M08 | Setup 4 Pockets (optional) | each Wallet with its own Pocket switch, balance split, Skip |
