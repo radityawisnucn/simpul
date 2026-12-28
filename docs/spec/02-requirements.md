@@ -111,7 +111,7 @@
 | FR-BUD-02 | Periods are computed from (frequency, anchor, timezone, today); nothing is stored and no reset job exists. | M | B |
 | FR-BUD-03 | End-of-period projection: "expected money left until payday" (BR-31). | S | B A P |
 | FR-BUD-04 | SAVINGS envelope with target date shows the required contribution per income period (BR-29). | S | B A P |
-| FR-BUD-05 | Ratio card: share of period spending by kind against the user's target ratio (default 50/30/20, editable in steps of 5, total 100). Can be hidden. | C | B A P |
+| FR-BUD-05 | Ratio card: spending on NEEDS and WANTS and money set aside in SAVINGS this period (BR-39), as shares against the user's target ratio (default 50/30/20, editable in steps of 5, total 100). Can be hidden. | C | B A P |
 | FR-BUD-06 | ~~Streaks~~ over budget periods (BR-38), cut from v1.0 (D-66). The recording streak is FR-RPT-06. | - | - |
 | FR-BUD-07 | GET /budget/current returns safe to spend per day (BR-46). Limit bars mark the elapsed share of the window. | M | B A P |
 
