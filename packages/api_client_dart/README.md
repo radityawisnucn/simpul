@@ -126,7 +126,7 @@ Class | Method | HTTP request | Description
 [*RecurringApi*](doc/RecurringApi.md) | [**updateRecurringItem**](doc/RecurringApi.md#updaterecurringitem) | **PATCH** /recurring-items/{id} | Edit, pause or resume a recurring item
 [*ReportsApi*](doc/ReportsApi.md) | [**getReportCashflow**](doc/ReportsApi.md#getreportcashflow) | **GET** /reports/cashflow | Inflow and outflow per day, week or month
 [*ReportsApi*](doc/ReportsApi.md) | [**getReportCategories**](doc/ReportsApi.md#getreportcategories) | **GET** /reports/categories | Spending per category
-[*ReportsApi*](doc/ReportsApi.md) | [**getReportRatio**](doc/ReportsApi.md#getreportratio) | **GET** /reports/ratio | Spending by Budget kind against the target ratio
+[*ReportsApi*](doc/ReportsApi.md) | [**getReportRatio**](doc/ReportsApi.md#getreportratio) | **GET** /reports/ratio | Spending and saving by Budget kind against the target ratio
 [*ReportsApi*](doc/ReportsApi.md) | [**getReportStreak**](doc/ReportsApi.md#getreportstreak) | **GET** /reports/streak | Days in a row with something recorded
 [*ReportsApi*](doc/ReportsApi.md) | [**getReportSummary**](doc/ReportsApi.md#getreportsummary) | **GET** /reports/summary | Net worth and the inflow and outflow of the current income period
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running

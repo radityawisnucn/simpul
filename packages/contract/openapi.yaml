@@ -2322,9 +2322,9 @@ paths:
     get:
       tags: [reports]
       operationId: getReportRatio
-      summary: Spending by Budget kind against the target ratio
+      summary: Spending and saving by Budget kind against the target ratio
       description: |
-        BR-39. Spending of the current income period on NEEDS, WANTS and SAVINGS Budgets, voided spending netted out. `shareTenths` is the kind's part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with no spending every share is 0. Spending from Free Funds or a tracking account is `unassignedMinor` and no part of the shares. `targetPercent` is the user's ratio. The data comes whatever the `showRatioCard` setting says: it only hides the card on the client. Foreign-currency spending is converted as in the summary and counts as unassigned.
+        BR-39. Spending of the current income period on NEEDS and WANTS Budgets, voided spending netted out, and what was set aside in SAVINGS Budgets: the net moved into them, expenses from them left out, never below zero. `shareTenths` is the kind's part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with nothing spent or set aside every share is 0. Spending from Free Funds or a tracking account is `unassignedMinor` and no part of the shares. `targetPercent` is the user's ratio. The data comes whatever the `showRatioCard` setting says: it only hides the card on the client. Foreign-currency spending is converted as in the summary and counts as unassigned.
       security:
         - bearerAuth: []
       x-requires-onboarded: true
@@ -3203,7 +3203,7 @@ components:
         safeToSpendPerDayMinor:
           type: integer
           format: int64
-          description: Free Funds and the positive NEEDS and WANTS cells over the days left, today included (BR-46).
+          description: Free Funds and the positive NEEDS and WANTS cells over the days left, today included, without the Free Funds of a Pocket that holds money for a goal and none for NEEDS or WANTS (BR-46).
         projection:
           $ref: "#/components/schemas/BudgetProjection"
         envelopes:
@@ -3371,6 +3371,7 @@ components:
         spentMinor:
           type: integer
           format: int64
+          description: Spent on NEEDS and WANTS; on SAVINGS what was set aside (BR-39).
         shareTenths:
           type: integer
           format: int64
