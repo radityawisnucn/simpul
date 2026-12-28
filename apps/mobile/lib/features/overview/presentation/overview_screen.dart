@@ -29,7 +29,7 @@ import '../../report/presentation/report_screen.dart' show monthReportProvider;
 import '../../report/presentation/trend_card.dart' show Month;
 import '../../setup/domain/money.dart';
 import '../../streak/presentation/streak_provider.dart';
-import '../../wealth/domain/asset.dart' show formatPercent;
+import '../../wealth/domain/asset.dart' show formatPercent, shareTenths;
 import '../../wealth/presentation/wealth_controller.dart';
 import '../domain/daily_spending.dart';
 import 'overview_tiles.dart';

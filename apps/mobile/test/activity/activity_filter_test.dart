@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/wealth/domain/asset.dart' show shareTenths;
 import 'package:simpul/features/activity/presentation/day_groups.dart';
 import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';

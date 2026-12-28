@@ -21,7 +21,7 @@ import '../../report/domain/month_report.dart';
 import '../../report/domain/span.dart';
 import '../../report/presentation/foreign_note.dart';
 import '../../setup/domain/money.dart';
-import '../../wealth/domain/asset.dart' show formatPercent;
+import '../../wealth/domain/asset.dart' show formatPercent, shareTenths;
 import '../../money/data/money_mapper.dart' show activityOf;
 import 'account_history.dart';
 import 'category_sheet.dart';
