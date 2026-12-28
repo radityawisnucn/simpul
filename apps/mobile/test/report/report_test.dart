@@ -110,6 +110,30 @@ void main() {
     expect(textIn(SemanticsIds.reportInflowText, 'Rp 10'), findsOneWidget);
   });
 
+  for (final path in ['/report', '/wallet/class/money']) {
+    testWidgets('$path holds large amounts at twice the text size', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 640)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final (money, _) = await signedIn(tester);
+      final now = DateTime.now();
+      money.reports = {
+        (now.year, now.month): const MonthReport(
+          currency: 'IDR',
+          inflowMinor: 987654321000,
+          outflowMinor: 123456789000,
+        ),
+      };
+      await openPath(tester, path);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('a month with nothing says so', (tester) async {
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.homeAvatarButton);

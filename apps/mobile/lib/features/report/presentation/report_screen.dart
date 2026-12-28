@@ -74,15 +74,20 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 
     Widget line(String label, String id, String amount) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: theme.textTheme.bodyLarge),
-          Semantics(
-            identifier: id,
-            child: Text(amount, style: theme.textTheme.titleMedium),
-          ),
-        ],
+      child: SizedBox(
+        width: double.infinity,
+        // Under each other once they no longer fit side by side.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            Text(label, style: theme.textTheme.bodyLarge),
+            Semantics(
+              identifier: id,
+              child: Text(amount, style: theme.textTheme.titleMedium),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -104,13 +109,16 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               )
             else
               const SizedBox(width: 48),
-            Semantics(
-              header: true,
-              child: Text(
-                DateFormat.yMMMM(
-                  l10n.localeName,
-                ).format(DateTime(_month.$1, _month.$2)),
-                style: theme.textTheme.titleMedium,
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  textAlign: TextAlign.center,
+                  DateFormat.yMMMM(
+                    l10n.localeName,
+                  ).format(DateTime(_month.$1, _month.$2)),
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
             ),
             if (server)
