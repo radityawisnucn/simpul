@@ -12,8 +12,12 @@ abstract interface class PlatformCapabilities {
   /// app is told of no inset (ADR-0034).
   double get unreportedBottomInset;
 
-  factory PlatformCapabilities.current() =>
-      kIsWeb ? const WebCapabilities() : const AndroidCapabilities();
+  factory PlatformCapabilities.current() {
+    if (kIsWeb) return const WebCapabilities();
+    return defaultTargetPlatform == TargetPlatform.iOS
+        ? const IosCapabilities()
+        : const AndroidCapabilities();
+  }
 }
 
 class WebCapabilities implements PlatformCapabilities {
@@ -41,6 +45,21 @@ class AndroidCapabilities implements PlatformCapabilities {
   bool get hasBiometrics => true;
   @override
   bool get hasLocalNotifications => true;
+  @override
+  double get unreportedBottomInset => 0;
+}
+
+/// The owner's own iPhone (ADR-0066): nothing native backs these yet.
+class IosCapabilities implements PlatformCapabilities {
+  const IosCapabilities();
+  @override
+  bool get isWeb => false;
+  @override
+  bool get canSetBrightness => false;
+  @override
+  bool get hasBiometrics => false;
+  @override
+  bool get hasLocalNotifications => false;
   @override
   double get unreportedBottomInset => 0;
 }

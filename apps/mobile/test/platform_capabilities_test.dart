@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/platform_capabilities.dart';
 
@@ -17,5 +18,17 @@ void main() {
     expect(caps.canSetBrightness, isTrue);
     expect(caps.hasBiometrics, isTrue);
     expect(caps.hasLocalNotifications, isTrue);
+  });
+
+  test('the iPhone build claims nothing that has no native code behind it', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    final caps = PlatformCapabilities.current();
+    expect(caps.isWeb, isFalse);
+    expect(caps.canSetBrightness, isFalse);
+    expect(caps.hasBiometrics, isFalse);
+    expect(caps.hasLocalNotifications, isFalse);
+    expect(caps.unreportedBottomInset, 0);
   });
 }
