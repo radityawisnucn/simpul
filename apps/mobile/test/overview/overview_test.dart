@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/loading.dart';
+import 'package:simpul/core/design/tokens.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/overview/domain/daily_spending.dart';
 import 'package:simpul/features/overview/presentation/overview_screen.dart';
+import 'package:simpul/features/overview/presentation/overview_tiles.dart';
 import 'package:simpul/features/report/domain/category_report.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
 import 'package:simpul/features/report/presentation/foreign_note.dart';
@@ -168,5 +171,57 @@ void main() {
     await openPath(tester, '/overview');
 
     expect(tester.widget<ForeignNote>(find.byType(ForeignNote)).count, 2);
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'every tile has the surface of a card, ${dark ? 'dark' : 'light'}',
+      (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = dark
+            ? Brightness.dark
+            : Brightness.light;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final (money, _) = await signedIn(tester);
+        money
+          ..daily = const DailySpending(
+            currency: 'IDR',
+            days: [1000],
+            before: [2000],
+          )
+          ..categorySpending = const CategoryReport(
+            currency: 'IDR',
+            items: [(code: 'transport', spentMinor: 1000)],
+          )
+          ..reports = {
+            _month: const MonthReport(
+              currency: 'IDR',
+              inflowMinor: 6000,
+              outflowMinor: 1000,
+            ),
+          };
+        await openPath(tester, '/overview');
+
+        final tiles = find.byType(OverviewTile);
+        expect(tiles, findsAtLeast(4));
+        for (var i = 0; i < tiles.evaluate().length; i++) {
+          final card = tester.widget<Material>(
+            find
+                .descendant(of: tiles.at(i), matching: find.byType(Material))
+                .first,
+          );
+          expect(card.color, dark ? WarnaDark.surface : Warna.surface);
+        }
+      },
+    );
+  }
+
+  testWidgets('the report is named after the tile that opens it', (
+    tester,
+  ) async {
+    await signedIn(tester);
+    await openPath(tester, '/report');
+    expect(byId(SemanticsIds.reportNextButton), findsOneWidget);
+    expect(find.text('Arus uang'), findsOneWidget);
+    expect(find.text('Laporan'), findsNothing);
   });
 }

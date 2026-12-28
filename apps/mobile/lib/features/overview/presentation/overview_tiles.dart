@@ -2,17 +2,17 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/design/row_card.dart';
 import '../../../core/design/tokens.dart';
 import '../../report/domain/category_report.dart';
 
-/// A softly tinted card that opens the page behind its figure.
+/// A card that opens the page behind its figure.
 class OverviewTile extends StatelessWidget {
   const OverviewTile({
     super.key,
     required this.id,
     required this.title,
     required this.onTap,
-    this.tint,
     this.trailing,
     this.children = const [],
   });
@@ -20,24 +20,17 @@ class OverviewTile extends StatelessWidget {
   final String id;
   final String title;
   final VoidCallback onTap;
-  final Color? tint;
   final String? trailing;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final surface = theme.colorScheme.surface;
     return MergeSemantics(
       child: Semantics(
         identifier: id,
         button: true,
-        child: Material(
-          color: tint == null
-              ? surface
-              : Color.alphaBlend(tint!.withValues(alpha: 0.1), surface),
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
+        child: SimpulCard(
           child: InkWell(
             onTap: onTap,
             child: Padding(
