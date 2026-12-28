@@ -979,9 +979,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get moreReport => 'Laporan';
-
-  @override
   String get reportInflow => 'Masuk';
 
   @override

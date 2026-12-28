@@ -331,7 +331,6 @@
   "activityVoided": "Voided",
   "activityWas": "Was {amount}",
   "@activityWas": {"placeholders": {"amount": {"type": "String"}}},
-  "moreReport": "Report",
   "reportInflow": "In",
   "reportOutflow": "Out",
   "reportNet": "Net",

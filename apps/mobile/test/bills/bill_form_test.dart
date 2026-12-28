@@ -98,6 +98,30 @@ void main() {
     );
   });
 
+  testWidgets('a bill saved from the entry form closes that form too', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo);
+    await openPath(tester, '/home');
+    for (final save in [false, true]) {
+      await _tap(tester, SemanticsIds.navAddButton);
+      await _tap(tester, SemanticsIds.addKindButton);
+      await _tap(tester, '${SemanticsIds.addKindItem}.bill');
+      if (save) {
+        await _fillIn(tester);
+        await _tap(tester, SemanticsIds.billFormSaveButton);
+        expect(repo.createCalls, 1);
+        expect(find.byType(BottomSheet), findsNothing);
+      } else {
+        // Without saving, the arrow goes back to the entry.
+        await _tap(tester, SemanticsIds.billFormBackButton);
+        expect(byId(SemanticsIds.addSaveButton), findsOneWidget);
+        await _tap(tester, SemanticsIds.addBackButton);
+      }
+    }
+  });
+
   testWidgets('a Budget goes with an expense on a budgeted account only', (
     tester,
   ) async {

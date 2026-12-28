@@ -281,7 +281,6 @@
   "activityVoided": "Dibatalkan",
   "activityWas": "Semula {amount}",
   "@activityWas": {"placeholders": {"amount": {"type": "String"}}},
-  "moreReport": "Laporan",
   "reportInflow": "Masuk",
   "reportOutflow": "Keluar",
   "reportNet": "Selisih",

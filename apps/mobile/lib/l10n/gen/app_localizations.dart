@@ -1748,12 +1748,6 @@ abstract class AppLocalizations {
   /// **'Was {amount}'**
   String activityWas(String amount);
 
-  /// No description provided for @moreReport.
-  ///
-  /// In en, this message translates to:
-  /// **'Report'**
-  String get moreReport;
-
   /// No description provided for @reportInflow.
   ///
   /// In en, this message translates to:

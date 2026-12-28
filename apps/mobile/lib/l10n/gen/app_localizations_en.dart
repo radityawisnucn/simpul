@@ -1022,9 +1022,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get moreReport => 'Report';
-
-  @override
   String get reportInflow => 'In';
 
   @override

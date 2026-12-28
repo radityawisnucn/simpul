@@ -38,6 +38,12 @@ class KindPill extends StatelessWidget {
       EntryKind.income => l10n.addIncome,
       EntryKind.transfer => l10n.addTransfer,
     };
+    // Saved there, nothing is left to do here.
+    Future<void> open(String path) async {
+      final saved = await context.push<bool>(path);
+      if ((saved ?? false) && context.mounted) context.pop();
+    }
+
     PopupMenuItem<VoidCallback> item(
       String id,
       IconData icon,
@@ -78,13 +84,13 @@ class KindPill extends StatelessWidget {
             'bill',
             Icons.event_repeat,
             l10n.billsAdd,
-            () => context.push('/bills/new'),
+            () => open('/bills/new'),
           ),
           item(
             'asset',
             Icons.show_chart,
             l10n.wealthAddAsset,
-            () => context.push('/wallet/assets/new'),
+            () => open('/wallet/assets/new'),
           ),
         ],
         child: Container(

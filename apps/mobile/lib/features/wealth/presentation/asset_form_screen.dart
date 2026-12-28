@@ -73,8 +73,9 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
 
   bool get _editing => widget.assetId != null;
 
-  void _leave() =>
-      context.canPop() ? context.pop() : context.go('/wallet/assets');
+  /// [saved] tells whoever opened the form that it is done.
+  void _leave({bool saved = false}) =>
+      context.canPop() ? context.pop(saved) : context.go('/wallet/assets');
 
   /// Puts the saved values in the fields, once.
   void _seedFrom(Asset a) {
@@ -123,7 +124,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     });
     try {
       await call();
-      if (mounted) (done ?? _leave)();
+      if (mounted) done == null ? _leave(saved: true) : done();
     } catch (e) {
       // Whatever failed, the button comes back; nothing is logged.
       if (mounted) setState(() => _failure = e);

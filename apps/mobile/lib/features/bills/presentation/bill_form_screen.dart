@@ -68,7 +68,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     super.dispose();
   }
 
-  void _close() => context.canPop() ? context.pop() : context.go('/bills');
+  /// [saved] tells whoever opened the form that it is done.
+  void _close({bool saved = false}) =>
+      context.canPop() ? context.pop(saved) : context.go('/bills');
 
   /// Every Budget the server takes, not only the ones the account holds money
   /// of (BR-03).
@@ -135,7 +137,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           ),
         );
       }
-      if (mounted) _close();
+      if (mounted) _close(saved: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
