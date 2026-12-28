@@ -76,6 +76,13 @@ final _movedProvider = FutureProvider.autoDispose
 /// The type of transaction Activity shows (ADR-0044).
 enum FlowKind { all, expense, income, transfer }
 
+/// [part] of [whole] in tenths of a percent, rounded half up.
+int shareTenths(int part, int whole) =>
+    // BigInt: a month in rupiah times 1000 can pass 2^53 on web.
+    ((BigInt.from(part) * BigInt.from(2000) + BigInt.from(whole)) ~/
+            (BigInt.from(whole) * BigInt.two))
+        .toInt();
+
 /// Four hues checked for colour blindness and contrast on the card surface;
 /// the rest together is grey. Every part also has its name beside it.
 const _light = [
@@ -507,10 +514,8 @@ class _RingCardState extends State<RingCard> {
     final hues = chartHues(theme.brightness);
     String money(int minor) =>
         formatMoney(minor, widget.currency, l10n.localeName);
-    // Tenths of a percent in BigInt: a month in rupiah times 1000 can pass
-    // 2^53 on web.
     String percent(int minor) => formatPercent(
-      (BigInt.from(minor) * BigInt.from(1000) ~/ BigInt.from(total)).toInt(),
+      shareTenths(minor, total),
       l10n.localeName,
       signed: false,
     );

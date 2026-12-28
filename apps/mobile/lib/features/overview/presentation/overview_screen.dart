@@ -62,8 +62,8 @@ class OverviewScreen extends ConsumerWidget {
     final today = DateTime(now.year, now.month, now.day);
     String money(int minor, [String? currency]) =>
         formatMoney(minor, currency ?? view.currency, locale);
-    String percent(double part) =>
-        formatPercent((part * 1000).round(), locale, signed: false);
+    String percent(int part, int whole) =>
+        formatPercent(shareTenths(part, whole), locale, signed: false);
 
     final envelopes = envelopesOf(view);
     final limits = envelopes.where((e) => !e.target).toList();
@@ -158,7 +158,7 @@ class OverviewScreen extends ConsumerWidget {
                 money(slices.first.minor, report?.value?.currency),
                 note:
                     '${name(slices.first)} · '
-                    '${percent(slices.first.minor / total)}',
+                    '${percent(slices.first.minor, total)}',
               ),
               const SizedBox(height: 10),
               if (slices.length > 1)
@@ -188,7 +188,7 @@ class OverviewScreen extends ConsumerWidget {
                 money(flow.netMinor, flow.currency),
                 note: flow.inflowMinor > 0 && flow.netMinor >= 0
                     ? l10n.overviewSaved(
-                        percent(flow.netMinor / flow.inflowMinor),
+                        percent(flow.netMinor, flow.inflowMinor),
                       )
                     : l10n.overviewNet,
               ),

@@ -31,6 +31,15 @@ ActivityRecord _record(ActivityKind kind, String note) => ActivityRecord(
 final _month = (DateTime.now().year, DateTime.now().month);
 
 void main() {
+  test('a share is rounded half up, on whole numbers', () {
+    expect(shareTenths(1576000, 5274692), 299);
+    expect(shareTenths(1, 2000), 1);
+    expect(shareTenths(1, 2001), 0);
+    expect(shareTenths(5, 5), 1000);
+    // Times 1000 this passes 2^53, where doubles stop being exact.
+    expect(shareTenths(999999999999999, 2000000000000000), 500);
+  });
+
   test('slices keep the four largest and add up the rest', () {
     final s = slicesOf([
       (label: 'a', minor: 1),
@@ -156,5 +165,26 @@ void main() {
     money.categoryError = null;
     await tapId(tester, SemanticsIds.activityChartRetryButton);
     expect(find.text('Belum ada pengeluaran di periode ini.'), findsOneWidget);
+  });
+
+  testWidgets('the chart rounds a share as Overview does', (tester) async {
+    final (money, _) = await signedIn(tester);
+    money.categorySpending = const CategoryReport(
+      currency: 'IDR',
+      items: [
+        (code: 'transport', spentMinor: 1576000),
+        (code: 'food_drinks', spentMinor: 1500000),
+        (code: 'shopping', spentMinor: 1300000),
+        (code: null, spentMinor: 898692),
+      ],
+    );
+    await tapId(tester, SemanticsIds.navActivityTab);
+    expect(find.text('29,9%'), findsOneWidget);
+
+    await openPath(tester, '/overview');
+    expect(
+      textIn(SemanticsIds.overviewCategoryTile, 'Transportasi · 29,9%'),
+      findsOneWidget,
+    );
   });
 }
