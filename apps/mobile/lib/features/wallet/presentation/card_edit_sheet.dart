@@ -150,15 +150,21 @@ class _CardEditState extends ConsumerState<_CardEdit> {
         closeId: SemanticsIds.cardEditCloseButton,
         onClose: () => Navigator.pop(context),
         middle: Text(l10n.cardEditTitle, style: theme.textTheme.titleMedium),
-        confirmId: SemanticsIds.cardEditSaveButton,
-        confirmLabel: l10n.save,
-        onConfirm: !changed
-            ? null
-            : () => Navigator.pop<CardLook>(context, (
-                design: _design ?? '',
-                // Null keeps the colour; the brand's goes back to unset.
-                color: _color == widget.color ? null : _color ?? unsetCardColor,
-              )),
+      ),
+      foot: Semantics(
+        identifier: SemanticsIds.cardEditSaveButton,
+        child: FilledButton(
+          onPressed: !changed
+              ? null
+              : () => Navigator.pop<CardLook>(context, (
+                  design: _design ?? '',
+                  // Null keeps the colour; the brand's goes back to unset.
+                  color: _color == widget.color
+                      ? null
+                      : _color ?? unsetCardColor,
+                )),
+          child: Text(l10n.save),
+        ),
       ),
       children: [
         Padding(

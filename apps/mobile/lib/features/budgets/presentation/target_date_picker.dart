@@ -72,9 +72,13 @@ class _DateSheetState extends State<_DateSheet> {
           l10n.targetDate,
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        confirmId: SemanticsIds.targetDateSaveButton,
-        confirmLabel: l10n.targetDateSave,
-        onConfirm: () => Navigator.pop(context, _date),
+      ),
+      foot: Semantics(
+        identifier: SemanticsIds.targetDateSaveButton,
+        child: FilledButton(
+          onPressed: () => Navigator.pop(context, _date),
+          child: Text(l10n.targetDateSave),
+        ),
       ),
       children: [
         TargetCalendar(
