@@ -14,8 +14,8 @@ import 'cards_controller.dart';
 import 'cards_messages.dart';
 import 'member_cards.dart' show cardCategoryLabel;
 
-/// S62: a new card with a live preview; with an [id], the same page edits that
-/// card (an edit is a page of its own, never a popup).
+/// S62: a new card with a live preview, in a sheet; with an [id], the same
+/// form edits that card (ADR-0061).
 class CardFormScreen extends ConsumerStatefulWidget {
   const CardFormScreen({super.key, this.id});
 

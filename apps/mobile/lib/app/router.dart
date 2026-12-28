@@ -441,7 +441,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Before ':id', or "new" would be read as a card.
           GoRoute(
             path: 'new',
-            builder: (context, state) => const CardFormScreen(),
+            pageBuilder: (context, state) => _sheet(
+              state,
+              const CardFormScreen(),
+              under: '/cards',
+              full: true,
+            ),
           ),
           GoRoute(
             path: ':id',
@@ -455,8 +460,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'edit',
-                builder: (context, state) =>
-                    CardFormScreen(id: state.pathParameters['id']),
+                pageBuilder: (context, state) => _sheet(
+                  state,
+                  CardFormScreen(id: state.pathParameters['id']),
+                  under: '/cards',
+                  full: true,
+                ),
               ),
             ],
           ),

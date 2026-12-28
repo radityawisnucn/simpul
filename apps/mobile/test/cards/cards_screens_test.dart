@@ -9,6 +9,7 @@ import 'package:simpul/app/router.dart';
 import 'package:simpul/core/platform_capabilities.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
+import 'package:simpul/features/cards/presentation/cards_screen.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
 import '../support/fake_auth_repository.dart';
@@ -259,6 +260,9 @@ void main() {
       await _cards(tester, sample: true);
       await _tap(tester, SemanticsIds.cardsAddButton);
       expect(find.text('Kartu baru'), findsOneWidget);
+      // A sheet over the cards, not a page of its own (ADR-0061).
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(CardsScreen), findsOneWidget);
       await _tap(tester, SemanticsIds.cardFormCloseButton);
       expect(byId(_item('s1')), findsOneWidget);
       await _tap(tester, SemanticsIds.cardsBackButton);
