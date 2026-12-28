@@ -40,7 +40,7 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 		case errors.Is(err, auth.ErrDemoRestricted):
 			writeProblem(c, http.StatusForbidden, "DEMO_RESTRICTED", "not available in the demo")
 		case errors.Is(err, auth.ErrSpaceRestricted):
-			writeProblem(c, http.StatusForbidden, "SPACE_RESTRICTED", "switch to the main Space first")
+			writeProblem(c, http.StatusForbidden, "SPACE_RESTRICTED", "not possible for this Space")
 		case errors.Is(err, auth.ErrSpaceNotFound):
 			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "space not found")
 		case errors.Is(err, auth.ErrSpaceLimit):

@@ -318,7 +318,8 @@ paths:
       summary: Add an empty Space
       description: |
         A Space has its own Wallets, Budgets, bills and history, and runs its own onboarding after the first switch.
-        Five Spaces at most, the main one included (409 LIMIT_REACHED). Demo users answer 403 DEMO_RESTRICTED.
+        Five Spaces at most, the main one included and the sample one not (409 LIMIT_REACHED). A Space of a demo user is a
+        demo too: it has the demo limits (BR-41) and expires with the login.
       security:
         - bearerAuth: []
       parameters:
@@ -346,6 +347,69 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+  /spaces/sample:
+    post:
+      tags: [auth]
+      operationId: createSampleSpace
+      summary: Add a Space filled with sample data (ADR-0061)
+      description: |
+        Makes a Space with the data of `/onboarding/sample`, already onboarded, in one transaction. The other Spaces are
+        not touched. There is no body. A login has one sample Space at most: when there is one, the answer is that one.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: The sample Space
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Space"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+  /spaces/{spaceId}:
+    delete:
+      tags: [auth]
+      operationId: deleteSpace
+      summary: Remove the sample Space
+      description: |
+        Deletes the sample Space with everything in it. Any other Space of the login, and the Space the session is in,
+        is 403 SPACE_RESTRICTED; another id is 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Removed
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /auth/logout:
     post:
@@ -3829,7 +3893,7 @@ components:
           description: Android only. Web sends the cookie instead.
     Space:
       type: object
-      required: [id, name, isOnboarded]
+      required: [id, name, isOnboarded, isSample]
       properties:
         id:
           type: string
@@ -3840,6 +3904,9 @@ components:
           description: Null for the main Space, the one that holds the login.
         isOnboarded:
           type: boolean
+        isSample:
+          type: boolean
+          description: True for the Space with sample data, the only kind that can be removed.
     SpaceList:
       type: object
       required: [items]

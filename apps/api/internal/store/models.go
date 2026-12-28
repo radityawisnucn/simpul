@@ -227,4 +227,5 @@ type User struct {
 	UpdatedAt       time.Time
 	OwnerUserID     *uuid.UUID
 	SpaceName       *string
+	IsSample        bool
 }

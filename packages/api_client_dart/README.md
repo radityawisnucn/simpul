@@ -80,8 +80,10 @@ Class | Method | HTTP request | Description
 [*AllocationsApi*](doc/AllocationsApi.md) | [**createAllocation**](doc/AllocationsApi.md#createallocation) | **POST** /allocations | Allocate Free Funds of one account to Budgets
 [*AllocationsApi*](doc/AllocationsApi.md) | [**getAllocationShortfalls**](doc/AllocationsApi.md#getallocationshortfalls) | **GET** /allocations/shortfalls | Suggested amounts for the Budgets of an account (Fill shortfalls)
 [*AllocationsApi*](doc/AllocationsApi.md) | [**getLastAllocation**](doc/AllocationsApi.md#getlastallocation) | **GET** /allocations/last | The last allocation of an account (Repeat last)
+[*AuthApi*](doc/AuthApi.md) | [**createSampleSpace**](doc/AuthApi.md#createsamplespace) | **POST** /spaces/sample | Add a Space filled with sample data (ADR-0061)
 [*AuthApi*](doc/AuthApi.md) | [**createSpace**](doc/AuthApi.md#createspace) | **POST** /spaces | Add an empty Space
 [*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
+[*AuthApi*](doc/AuthApi.md) | [**deleteSpace**](doc/AuthApi.md#deletespace) | **DELETE** /spaces/{spaceId} | Remove the sample Space
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
 [*AuthApi*](doc/AuthApi.md) | [**listSpaces**](doc/AuthApi.md#listspaces) | **GET** /spaces | Spaces of the signed-in login, the main one first
 [*AuthApi*](doc/AuthApi.md) | [**patchMe**](doc/AuthApi.md#patchme) | **PATCH** /me | Change profile fields

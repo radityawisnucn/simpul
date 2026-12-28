@@ -7,22 +7,26 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
 const createSpace = `-- name: CreateSpace :one
-INSERT INTO users (owner_user_id, space_name, display_name, locale, timezone)
-VALUES ($1::uuid, $2::text, $3, $4, $5)
-RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name
+INSERT INTO users (owner_user_id, space_name, display_name, locale, timezone, is_demo, demo_expires_at, is_sample)
+VALUES ($1::uuid, $2::text, $3, $4, $5, $6, $7, $8)
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name, is_sample
 `
 
 type CreateSpaceParams struct {
-	MainID      uuid.UUID
-	SpaceName   string
-	DisplayName string
-	Locale      string
-	Timezone    string
+	MainID        uuid.UUID
+	SpaceName     string
+	DisplayName   string
+	Locale        string
+	Timezone      string
+	IsDemo        bool
+	DemoExpiresAt *time.Time
+	IsSample      bool
 }
 
 func (q *Queries) CreateSpace(ctx context.Context, arg CreateSpaceParams) (User, error) {
@@ -32,6 +36,9 @@ func (q *Queries) CreateSpace(ctx context.Context, arg CreateSpaceParams) (User,
 		arg.DisplayName,
 		arg.Locale,
 		arg.Timezone,
+		arg.IsDemo,
+		arg.DemoExpiresAt,
+		arg.IsSample,
 	)
 	var i User
 	err := row.Scan(
@@ -57,12 +64,13 @@ func (q *Queries) CreateSpace(ctx context.Context, arg CreateSpaceParams) (User,
 		&i.UpdatedAt,
 		&i.OwnerUserID,
 		&i.SpaceName,
+		&i.IsSample,
 	)
 	return i, err
 }
 
 const getSpace = `-- name: GetSpace :one
-SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name FROM users WHERE id = $1 AND (id = $2::uuid OR owner_user_id = $2::uuid)
+SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name, is_sample FROM users WHERE id = $1 AND (id = $2::uuid OR owner_user_id = $2::uuid)
 `
 
 type GetSpaceParams struct {
@@ -97,12 +105,13 @@ func (q *Queries) GetSpace(ctx context.Context, arg GetSpaceParams) (User, error
 		&i.UpdatedAt,
 		&i.OwnerUserID,
 		&i.SpaceName,
+		&i.IsSample,
 	)
 	return i, err
 }
 
 const listSpaces = `-- name: ListSpaces :many
-SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name FROM users WHERE id = $1::uuid OR owner_user_id = $1::uuid
+SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name, is_sample FROM users WHERE id = $1::uuid OR owner_user_id = $1::uuid
 ORDER BY owner_user_id NULLS FIRST, created_at, id
 `
 
@@ -139,6 +148,7 @@ func (q *Queries) ListSpaces(ctx context.Context, mainID uuid.UUID) ([]User, err
 			&i.UpdatedAt,
 			&i.OwnerUserID,
 			&i.SpaceName,
+			&i.IsSample,
 		); err != nil {
 			return nil, err
 		}

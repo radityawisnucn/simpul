@@ -18,6 +18,7 @@ type AuthService interface {
 	SwitchSpace(ctx context.Context, raw string, to uuid.UUID, c auth.Client, ua string) (auth.Session, error)
 	Spaces(ctx context.Context, userID uuid.UUID) ([]auth.Space, error)
 	CreateSpace(ctx context.Context, userID uuid.UUID, name string) (auth.Space, error)
+	DeleteSpace(ctx context.Context, userID, id uuid.UUID) error
 	Me(ctx context.Context, userID uuid.UUID) (auth.Profile, error)
 	UpdateProfile(ctx context.Context, userID uuid.UUID, in auth.ProfileUpdate) (auth.Profile, error)
 	GoogleSignIn(ctx context.Context, idToken string, c auth.Client, ua string) (auth.Session, error)

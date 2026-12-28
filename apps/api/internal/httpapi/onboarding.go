@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/catalog"
 	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
@@ -47,6 +48,7 @@ func (s *server) GetOnboardingCatalog(ctx context.Context, _ GetOnboardingCatalo
 type OnboardingService interface {
 	Complete(ctx context.Context, userID uuid.UUID, key idempotency.Key, in onboarding.Input) (onboarding.Result, error)
 	Sample(ctx context.Context, userID uuid.UUID, key idempotency.Key) (onboarding.Result, error)
+	SampleSpace(ctx context.Context, userID uuid.UUID, key idempotency.Key) (auth.Space, error)
 }
 
 func (s *server) CompleteOnboarding(ctx context.Context, req CompleteOnboardingRequestObject) (CompleteOnboardingResponseObject, error) {

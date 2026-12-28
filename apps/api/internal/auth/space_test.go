@@ -9,6 +9,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
+	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
 func (f *fixture) space(t *testing.T, userID uuid.UUID, name string) auth.Space {
@@ -59,13 +61,99 @@ func TestCreateSpace_Rejects(t *testing.T) {
 	if _, err := f.svc.CreateSpace(ctx, me.ID, "Lebih"); !errors.Is(err, auth.ErrSpaceLimit) {
 		t.Fatalf("limit: %v", err)
 	}
+}
+
+// A Space of a demo is a demo: same limits, same expiry.
+func TestCreateSpace_InADemo(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	expires := f.now.Add(time.Hour)
 	var demo uuid.UUID
 	if err := f.pool.QueryRow(ctx, `INSERT INTO users (display_name, role, is_demo, demo_expires_at)
-		VALUES ('Demo', 'DEMO', true, $1) RETURNING id`, f.now.Add(time.Hour)).Scan(&demo); err != nil {
+		VALUES ('Demo', 'DEMO', true, $1) RETURNING id`, expires).Scan(&demo); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.CreateSpace(ctx, demo, "Usaha"); !errors.Is(err, auth.ErrDemoRestricted) {
-		t.Fatalf("demo: %v", err)
+	made := f.space(t, demo, "Usaha")
+	p, err := f.svc.Me(ctx, made.ID)
+	if err != nil || !p.IsDemo || p.DemoExpiresAt == nil || !p.DemoExpiresAt.Equal(expires) {
+		t.Fatalf("space of a demo: %+v %v", p, err)
+	}
+	if got, err := f.svc.Spaces(ctx, made.ID); err != nil || len(got) != 2 || got[0].ID != demo {
+		t.Fatalf("spaces: %+v %v", got, err)
+	}
+}
+
+func (f *fixture) sample(t *testing.T, userID uuid.UUID) auth.Space {
+	t.Helper()
+	var sp auth.Space
+	err := platform.WithTx(context.Background(), f.pool, func(q *store.Queries) error {
+		var made bool
+		var err error
+		if sp, made, err = auth.CreateSampleSpaceTx(context.Background(), q, userID); err == nil && !made {
+			t.Error("there was a sample Space already")
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sp
+}
+
+func TestSampleSpace_IsOneAndApartFromTheLimit(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	me := f.register(t, "a@mail.com", auth.ClientAndroid).User
+	sp := f.sample(t, me.ID)
+	if !sp.IsSample || sp.Name == nil || *sp.Name != "Contoh" {
+		t.Fatalf("sample: %+v", sp)
+	}
+	err := platform.WithTx(ctx, f.pool, func(q *store.Queries) error {
+		again, made, err := auth.CreateSampleSpaceTx(ctx, q, me.ID)
+		if made || again.ID != sp.ID {
+			t.Errorf("second sample: %+v, made %v", again, made)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i < auth.LimitSpaces; i++ {
+		f.space(t, me.ID, string(rune('A'+i)))
+	}
+	if _, err := f.svc.CreateSpace(ctx, me.ID, "Lebih"); !errors.Is(err, auth.ErrSpaceLimit) {
+		t.Fatalf("limit: %v", err)
+	}
+}
+
+func TestDeleteSpace_OnlyTheSample(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	me := f.register(t, "a@mail.com", auth.ClientAndroid).User
+	other := f.register(t, "b@mail.com", auth.ClientAndroid).User
+	usaha, sample, theirs := f.space(t, me.ID, "Usaha"), f.sample(t, me.ID), f.sample(t, other.ID)
+	for what, c := range map[string]struct {
+		from, id uuid.UUID
+		want     error
+	}{
+		"the main Space":      {me.ID, me.ID, auth.ErrSpaceRestricted},
+		"a Space with money":  {me.ID, usaha.ID, auth.ErrSpaceRestricted},
+		"the Space it is in":  {sample.ID, sample.ID, auth.ErrSpaceRestricted},
+		"somebody else's":     {me.ID, theirs.ID, auth.ErrSpaceNotFound},
+		"no Space of anybody": {me.ID, uuid.New(), auth.ErrSpaceNotFound},
+	} {
+		if err := f.svc.DeleteSpace(ctx, c.from, c.id); !errors.Is(err, c.want) {
+			t.Errorf("%s: %v, want %v", what, err, c.want)
+		}
+	}
+	if err := f.svc.DeleteSpace(ctx, usaha.ID, sample.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.DeleteSpace(ctx, me.ID, sample.ID); !errors.Is(err, auth.ErrSpaceNotFound) {
+		t.Fatalf("twice: %v", err)
+	}
+	if got, err := f.svc.Spaces(ctx, me.ID); err != nil || len(got) != 2 {
+		t.Fatalf("left: %+v %v", got, err)
 	}
 }
 
