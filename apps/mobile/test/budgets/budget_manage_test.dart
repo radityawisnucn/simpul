@@ -60,7 +60,78 @@ Future<FakeMoneyRepository> _openGoal(WidgetTester tester) async {
   return money;
 }
 
+/// In the detail of a Budget that is 80.000 short in Jago, where Free Funds
+/// hold [free].
+Future<FakeMoneyRepository> _openShort(WidgetTester tester, int free) async {
+  const short = BudgetView(
+    id: 'e1',
+    name: 'Makan',
+    remainingMinor: -80000,
+    limitMinor: 300000,
+  );
+  final (money, container) = await signedIn(tester);
+  money.view = serverView.copyWith(
+    budgetSpent: {'e1': 450000},
+    budgets: [short],
+    wallets: [
+      serverView.wallets.first.copyWith(
+        balanceMinor: 500000,
+        freeFundsMinor: free,
+        pockets: const [],
+        budgets: [short],
+      ),
+    ],
+  );
+  container.invalidate(serverMoneyProvider);
+  await tester.pumpAndSettle();
+  container.read(routerProvider).go('/budgets/e1');
+  await tester.pumpAndSettle();
+  return money;
+}
+
 void main() {
+  const cover = '${SemanticsIds.budgetCoverButton}.a1';
+
+  testWidgets('an overspent Budget is covered from Free Funds there', (
+    tester,
+  ) async {
+    final money = await _openShort(tester, 200000);
+    // As the server counts it, not the limit less what is left.
+    expect(find.text('Rp 450.000'), findsOneWidget);
+    expect(textIn(cover, 'Tutup Rp 80.000 dari Dana Bebas'), findsOneWidget);
+    await tapId(tester, cover);
+
+    final call = money.calls.single;
+    expect(call.method, 'transferBudgets');
+    expect(call.args['accountId'], 'a1');
+    expect(call.args['fromBudgetId'], 'ff');
+    expect(call.args['toBudgetId'], 'e1');
+    expect(call.args['amountMinor'], 80000);
+    expect(byId(SemanticsIds.savedUndoButton), findsOneWidget);
+  });
+
+  testWidgets('it takes no more than Free Funds hold', (tester) async {
+    final money = await _openShort(tester, 30000);
+    expect(
+      find.text('Jago · Utama kurang Rp 80.000. Dana Bebas di sana Rp 30.000.'),
+      findsOneWidget,
+    );
+    await tapId(tester, cover);
+    expect(money.calls.single.args['amountMinor'], 30000);
+  });
+
+  testWidgets('with no Free Funds it leads to a transfer', (tester) async {
+    final money = await _openShort(tester, 0);
+    await tapId(tester, cover);
+    expect(byId(SemanticsIds.transferReviewButton), findsOneWidget);
+    expect(money.calls, isEmpty);
+  });
+
+  testWidgets('a Budget with money left offers no cover', (tester) async {
+    await _open(tester);
+    expect(byId(cover), findsNothing);
+  });
+
   testWidgets('a Budget takes another icon', (tester) async {
     final (money, _) = await _open(tester);
 

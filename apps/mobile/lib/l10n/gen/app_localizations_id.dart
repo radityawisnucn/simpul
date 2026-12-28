@@ -796,6 +796,46 @@ class AppLocalizationsId extends AppLocalizations {
   String get addBadAmount => 'Jumlah ini tidak bisa dihitung.';
 
   @override
+  String get savedUndo => 'Urungkan';
+
+  @override
+  String get savedUndone => 'Sudah diurungkan.';
+
+  @override
+  String get savedUndoRefused =>
+      'Tidak bisa diurungkan. Uangnya sudah dipakai atau transaksinya sudah berubah.';
+
+  @override
+  String get savedUndoFailed =>
+      'Belum bisa diurungkan. Periksa koneksimu, lalu coba lagi.';
+
+  @override
+  String get budgetCoverOpen => 'Tutup kekurangan';
+
+  @override
+  String budgetShort(String account, String amount) {
+    return '$account kurang $amount.';
+  }
+
+  @override
+  String budgetShortFree(String account, String amount, String free) {
+    return '$account kurang $amount. Dana Bebas di sana $free.';
+  }
+
+  @override
+  String budgetCover(String amount) {
+    return 'Tutup $amount dari Dana Bebas';
+  }
+
+  @override
+  String get budgetCoverTransfer => 'Transfer dulu ke Wallet ini';
+
+  @override
+  String budgetCovered(String amount, String name) {
+    return '$amount dari Dana Bebas masuk ke $name.';
+  }
+
+  @override
   String addSaved(String title, String amount) {
     return '$title $amount disimpan';
   }

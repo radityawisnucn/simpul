@@ -237,6 +237,22 @@ void main() {
     expect(money.calls.single.args['budgetId'], 'e2');
   });
 
+  testWidgets('the Budget of the last entry stays without its category', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.food_drinks');
+    await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
+    expect(_picked(tester), 'food_drinks');
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.food_drinks');
+    expect(_picked(tester), isNull);
+    expect(textIn(SemanticsIds.addBudgetButton, 'Makan'), findsOneWidget);
+  });
+
   testWidgets('an expense of another day is saved on that day', (tester) async {
     final money = await _open(tester);
     final now = DateTime.now();

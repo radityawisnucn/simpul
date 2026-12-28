@@ -345,6 +345,10 @@ abstract final class SemanticsIds {
   static const addNoteInput = 'add.note.input';
   static const addQuickInput = 'add.quick.input';
   static const addQuickFillButton = 'add.quickFill.button';
+  static const savedUndoButton = 'saved.undo.button';
+  static const savedNextButton = 'saved.next.button';
+  // Ends in .<account id>.
+  static const budgetCoverButton = 'budgetDetail.cover.button';
   static const addDayButton = 'add.day.button';
   static const addDayItem = 'add.day.item';
   static const addAmountText = 'add.amount.text';

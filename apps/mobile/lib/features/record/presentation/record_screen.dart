@@ -21,6 +21,7 @@ import 'entry_parts.dart';
 import 'journal_attempt.dart';
 import '../../tour/presentation/tour_hint.dart';
 import 'keypad.dart';
+import 'saved_message.dart';
 
 /// S24 to S27 and S34: record spending or income.
 class RecordScreen extends ConsumerStatefulWidget {
@@ -67,6 +68,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
   /// The user chose the Budget, so a category no longer does.
   var _budgetPicked = false;
+
+  /// The Budget came with a category, and goes with it.
+  var _budgetBrought = false;
 
   @override
   void didUpdateWidget(RecordScreen old) {
@@ -315,9 +319,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     }
 
     Future<void> save() async {
-      final messenger = ScaffoldMessenger.of(context);
+      final message = SavedMessage.of(context);
       final router = GoRouter.of(context);
       var saved = l10n.addSaved(title, typed);
+      JournalOutcome? outcome;
       if (server) {
         final side = (
           place: place,
@@ -326,7 +331,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           budgeted: account.budgeted,
         );
         final accountId = account.pocket ?? account.walletId;
-        final outcome = await post(
+        outcome = await post(
           request,
           (at) => ActivityRecord(
             kind: _income ? ActivityKind.income : ActivityKind.expense,
@@ -372,19 +377,21 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           _income && account.budgeted && account.budgets.isNotEmpty;
       final accountKey = account.pocket ?? account.walletId;
       if (mounted) _close();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(saved),
-          // With an action it would stay until tapped, over
-          // the Save button of the next screen.
-          persist: false,
-          action: allocate
-              ? SnackBarAction(
-                  label: l10n.allocateAction,
-                  onPressed: () => router.push('/allocate?account=$accountKey'),
-                )
-              : null,
-        ),
+      message.show(
+        saved,
+        journalId: outcome?.journalId,
+        next: allocate
+            ? (
+                label: l10n.allocateAction,
+                onTap: () => router.push('/allocate?account=$accountKey'),
+              )
+            : (outcome?.overspent ?? false) && budget != null
+            ? (
+                label: l10n.budgetCoverOpen,
+                onTap: () =>
+                    router.go('/budgets/${Uri.encodeComponent(budget.key)}'),
+              )
+            : null,
       );
     }
 
@@ -403,7 +410,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     // until the user picks one.
     void categorise(String id) => setState(() {
       final next = id == category?.id ? null : id;
-      if (!_income && account.budgeted && !_budgetPicked) {
+      if (!_income &&
+          account.budgeted &&
+          !_budgetPicked &&
+          (next != null || _budgetBrought)) {
+        _budgetBrought = next != null;
         _picked = (
           walletId: account.walletId,
           pocket: account.pocket,

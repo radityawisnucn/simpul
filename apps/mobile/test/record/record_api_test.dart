@@ -424,7 +424,7 @@ void main() {
     await type(tester, '100 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
-    await tester.tap(find.widgetWithText(SnackBarAction, 'Alokasikan'));
+    await tester.tap(byId(SemanticsIds.savedNextButton));
     await tester.pumpAndSettle();
 
     expect(find.text('Bagikan pemasukan'), findsOneWidget);
@@ -438,7 +438,7 @@ void main() {
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
-    expect(find.byType(SnackBarAction), findsNothing);
+    expect(byId(SemanticsIds.savedNextButton), findsNothing);
   });
 
   testWidgets('sample mode posts nothing to the API', (tester) async {

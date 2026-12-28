@@ -397,7 +397,11 @@ class FakeMoneyRepository implements MoneyRepository {
     calls.add((method: method, args: args, key: key, at: at));
     await journalGate?.future;
     if (journalError case final e?) throw e;
-    return JournalOutcome(overspent: overspent, fxDeviation: fxDeviation);
+    return JournalOutcome(
+      overspent: overspent,
+      fxDeviation: fxDeviation,
+      journalId: 'j-${calls.length}',
+    );
   }
 
   @override

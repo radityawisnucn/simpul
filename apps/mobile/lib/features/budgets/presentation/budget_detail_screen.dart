@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,7 +18,9 @@ import '../../home/presentation/home_blocks.dart';
 import '../../money/data/money_repository.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
+import '../../record/presentation/accounts.dart';
 import '../../record/presentation/journal_attempt.dart';
+import '../../record/presentation/saved_message.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
 import '../../setup/presentation/amount_field.dart';
@@ -246,6 +250,35 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
     ), (repo) => repo.updateBudget(e.key, targetDate: date));
   }
 
+  /// Moves what [minor] says from Free Funds of [account] into the Budget.
+  Future<void> _cover(Envelope e, Account account, int minor) async {
+    final l10n = AppLocalizations.of(context);
+    final view = ref.read(moneyViewProvider);
+    final message = SavedMessage.of(context);
+    final accountId = account.pocket ?? account.walletId;
+    final request = _request = ('cover', accountId, minor);
+    final done = await post(
+      request,
+      null,
+      (repo, key, at) => repo.transferBudgets(
+        accountId: accountId,
+        fromBudgetId: view.freeFundsId!,
+        toBudgetId: e.key,
+        amountMinor: minor,
+        idempotencyKey: key,
+        occurredAt: at,
+      ),
+    );
+    if (done == null) return;
+    message.show(
+      l10n.budgetCovered(
+        exactMoney(minor, view.currency, l10n.localeName),
+        e.name,
+      ),
+      journalId: done.journalId,
+    );
+  }
+
   Future<void> _archive() async {
     final l10n = AppLocalizations.of(context);
     final sure = await confirmDialog(
@@ -442,12 +475,25 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                     ),
                     NavRow(
                       label: l10n.spent,
-                      value: money(e.limitMinor - e.remainingMinor),
+                      value: money(
+                        view.budgetSpent[e.key] ??
+                            e.limitMinor - e.remainingMinor,
+                      ),
                     ),
                     NavRow(label: l10n.budgetLimit, value: money(e.limitMinor)),
                   ],
                 ],
               ),
+              if (serverMode && view.freeFundsId != null)
+                for (final a in accountsOf(view))
+                  for (final b in a.budgets)
+                    if (b.key == e.key && b.remainingMinor < 0)
+                      _Shortfall(
+                        account: a,
+                        missingMinor: -b.remainingMinor,
+                        busy: sending,
+                        onCover: (minor) => _cover(e, a, minor),
+                      ),
               if (e.target) ...[
                 const SizedBox(height: 12),
                 GoalPartsList(
@@ -474,6 +520,66 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                 TransactionCard(history),
               ],
             ],
+    );
+  }
+}
+
+/// What the Budget is short of in one account, and the button that takes it
+/// from the Free Funds there (ADR-0064).
+class _Shortfall extends StatelessWidget {
+  const _Shortfall({
+    required this.account,
+    required this.missingMinor,
+    required this.busy,
+    required this.onCover,
+  });
+
+  final Account account;
+  final int missingMinor;
+  final bool busy;
+  final ValueChanged<int> onCover;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    String money(int minor) =>
+        formatMoney(minor, account.currency, l10n.localeName);
+    final free = math.max(account.freeFundsMinor, 0);
+    final cover = math.min(missingMinor, free);
+    final id = account.pocket ?? account.walletId;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Text(
+            cover == missingMinor
+                ? l10n.budgetShort(account.label, money(missingMinor))
+                : l10n.budgetShortFree(
+                    account.label,
+                    money(missingMinor),
+                    money(free),
+                  ),
+            style: theme.textTheme.bodyMedium!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Semantics(
+            identifier: '${SemanticsIds.budgetCoverButton}.$id',
+            child: cover == 0
+                ? OutlinedButton(
+                    onPressed: () => context.push('/transfer'),
+                    child: Text(l10n.budgetCoverTransfer),
+                  )
+                : FilledButton(
+                    onPressed: busy ? null : () => onCover(cover),
+                    child: Text(l10n.budgetCover(money(cover))),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

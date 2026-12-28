@@ -1436,6 +1436,66 @@ abstract class AppLocalizations {
   /// **'This amount cannot be calculated.'**
   String get addBadAmount;
 
+  /// No description provided for @savedUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get savedUndo;
+
+  /// No description provided for @savedUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone.'**
+  String get savedUndone;
+
+  /// No description provided for @savedUndoRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone. The money is already used or the entry has changed.'**
+  String get savedUndoRefused;
+
+  /// No description provided for @savedUndoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not undo. Check your connection and try again.'**
+  String get savedUndoFailed;
+
+  /// No description provided for @budgetCoverOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover it'**
+  String get budgetCoverOpen;
+
+  /// No description provided for @budgetShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} is short {amount}.'**
+  String budgetShort(String account, String amount);
+
+  /// No description provided for @budgetShortFree.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} is short {amount}. Free Funds there: {free}.'**
+  String budgetShortFree(String account, String amount, String free);
+
+  /// No description provided for @budgetCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover {amount} from Free Funds'**
+  String budgetCover(String amount);
+
+  /// No description provided for @budgetCoverTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer to this Wallet first'**
+  String get budgetCoverTransfer;
+
+  /// No description provided for @budgetCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} from Free Funds went to {name}.'**
+  String budgetCovered(String amount, String name);
+
   /// No description provided for @addSaved.
   ///
   /// In en, this message translates to:

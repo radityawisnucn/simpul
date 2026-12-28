@@ -20,6 +20,7 @@ import 'accounts.dart';
 import 'entry_parts.dart';
 import 'journal_attempt.dart';
 import 'keypad.dart';
+import 'saved_message.dart';
 
 /// S37, S38 and S40: move money between Budgets or Wallets. Both sides stay on
 /// screen: the keypad gives way to what the move does and a swipe that sends it.
@@ -334,19 +335,14 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
     final activeKeys = fx && _typingIn ? _inKeys ?? '' : _keys;
 
     Future<void> send() async {
-      final messenger = ScaffoldMessenger.of(context);
+      final message = SavedMessage.of(context);
+      JournalOutcome? outcome;
       final value = amount!;
       var saved = fx
           ? l10n.transferFxSaved(typed(value), moneyIn(amountIn!))
           : l10n.addSaved(l10n.addTransfer, typed(value));
       if (server) {
-        final outcome = await _post(
-          view,
-          from,
-          to,
-          value,
-          fx ? amountIn : null,
-        );
+        outcome = await _post(view, from, to, value, fx ? amountIn : null);
         if (outcome == null) return;
         // The server judges against the rate of the day.
         if (outcome.fxDeviation && !deviation) {
@@ -363,7 +359,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         ref.read(journalProvider.notifier).add(entry);
       }
       if (mounted) _close();
-      messenger.showSnackBar(SnackBar(content: Text(saved)));
+      message.show(saved, journalId: outcome?.journalId);
     }
 
     Widget pick(_Open which, String id, String label, [Widget? leading]) =>

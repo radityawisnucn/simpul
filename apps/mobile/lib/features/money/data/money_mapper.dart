@@ -88,6 +88,10 @@ MoneyView moneyViewOf({
     freeFundsMinor: freeFunds?.total.amountMinor ?? 0,
     freeFundsId: freeFunds?.id,
     spentMinor: summary?.periodOutflowMinor ?? 0,
+    budgetSpent: {
+      for (final e in current?.envelopes ?? const <BudgetEnvelope>[])
+        e.id: e.spentMinor,
+    },
     incomeMinor: summary?.periodInflowMinor ?? 0,
     plannedIncomeMinor:
         (summary?.periodInflowMinor ?? 0) +

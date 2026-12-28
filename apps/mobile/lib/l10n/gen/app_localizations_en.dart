@@ -840,6 +840,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addBadAmount => 'This amount cannot be calculated.';
 
   @override
+  String get savedUndo => 'Undo';
+
+  @override
+  String get savedUndone => 'Undone.';
+
+  @override
+  String get savedUndoRefused =>
+      'This cannot be undone. The money is already used or the entry has changed.';
+
+  @override
+  String get savedUndoFailed =>
+      'Could not undo. Check your connection and try again.';
+
+  @override
+  String get budgetCoverOpen => 'Cover it';
+
+  @override
+  String budgetShort(String account, String amount) {
+    return '$account is short $amount.';
+  }
+
+  @override
+  String budgetShortFree(String account, String amount, String free) {
+    return '$account is short $amount. Free Funds there: $free.';
+  }
+
+  @override
+  String budgetCover(String amount) {
+    return 'Cover $amount from Free Funds';
+  }
+
+  @override
+  String get budgetCoverTransfer => 'Transfer to this Wallet first';
+
+  @override
+  String budgetCovered(String amount, String name) {
+    return '$amount from Free Funds went to $name.';
+  }
+
+  @override
   String addSaved(String title, String amount) {
     return '$title $amount saved';
   }

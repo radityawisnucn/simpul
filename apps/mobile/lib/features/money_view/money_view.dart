@@ -223,6 +223,7 @@ class MoneyView {
     required this.freeFundsMinor,
     this.freeFundsId,
     this.spentMinor = 0,
+    this.budgetSpent = const {},
     this.incomeMinor = 0,
     this.plannedIncomeMinor = 0,
     this.safePerDayMinor,
@@ -256,6 +257,10 @@ class MoneyView {
   /// the sample and a draft).
   final String? freeFundsId;
   final int spentMinor;
+
+  /// Spent on each Budget in its window, by id, from the server (BR-24): not
+  /// the limit less what is left, once money moved in from elsewhere.
+  final Map<String, int> budgetSpent;
   final int incomeMinor;
   final int plannedIncomeMinor;
 
@@ -320,6 +325,7 @@ class MoneyView {
     List<BudgetView>? budgets,
     int? freeFundsMinor,
     int? spentMinor,
+    Map<String, int>? budgetSpent,
     int? incomeMinor,
     DateTime? periodStart,
     DateTime? periodEnd,
@@ -334,6 +340,7 @@ class MoneyView {
     freeFundsMinor: freeFundsMinor ?? this.freeFundsMinor,
     freeFundsId: freeFundsId,
     spentMinor: spentMinor ?? this.spentMinor,
+    budgetSpent: budgetSpent ?? this.budgetSpent,
     incomeMinor: incomeMinor ?? this.incomeMinor,
     plannedIncomeMinor: plannedIncomeMinor,
     safePerDayMinor: dropSafePerDay ? null : safePerDayMinor,
