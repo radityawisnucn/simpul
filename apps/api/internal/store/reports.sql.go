@@ -277,7 +277,7 @@ func (q *Queries) ListRecordedDays(ctx context.Context, arg ListRecordedDaysPara
 }
 
 const listSpentByKind = `-- name: ListSpentByKind :many
-SELECT e.kind AS kind, (-sum(p.amount_minor))::bigint AS spent_minor
+SELECT e.kind AS kind, (CASE WHEN e.kind = 'SAVINGS' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS spent_minor
 FROM postings p
 JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
 LEFT JOIN LATERAL (SELECT oj.type FROM journal_entries oj WHERE oj.id = j.reversal_of AND oj.user_id = j.user_id) o ON true
@@ -285,7 +285,7 @@ LEFT JOIN envelopes e ON e.id = p.envelope_id AND e.user_id = p.user_id
 WHERE p.user_id = $1 AND p.currency = $2::text
   AND j.occurred_at >= $4::date::timestamp AT TIME ZONE $3::text
   AND j.occurred_at < ($5::date + 1)::timestamp AT TIME ZONE $3::text
-  AND COALESCE(o.type, j.type) = 'EXPENSE'
+  AND (COALESCE(o.type, j.type) = 'EXPENSE') = (e.kind IS DISTINCT FROM 'SAVINGS')
 GROUP BY 1
 `
 
@@ -302,7 +302,9 @@ type ListSpentByKindRow struct {
 	SpentMinor int64
 }
 
-// BR-39: a NULL kind is Free Funds or a tracking account: "Unassigned".
+// BR-39: a NULL kind is Free Funds or a tracking account: "Unassigned". NEEDS, WANTS and NULL are the net spending;
+// SAVINGS is what was set aside, the net of every posting but expenses and their reversals (told apart as in BR-24).
+// No account filter, for the reason at ListNetSince: only budgeted accounts post to an envelope.
 func (q *Queries) ListSpentByKind(ctx context.Context, arg ListSpentByKindParams) ([]ListSpentByKindRow, error) {
 	rows, err := q.db.Query(ctx, listSpentByKind,
 		arg.UserID,
