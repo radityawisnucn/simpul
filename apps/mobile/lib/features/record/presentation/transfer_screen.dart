@@ -155,7 +155,8 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         header: SheetHeader(
           closeId: SemanticsIds.addBackButton,
           onClose: _close,
-          middle: Text(l10n.addTransfer, style: theme.textTheme.titleMedium),
+          // Without a Wallet a bill or an asset can still be added.
+          middle: KindPill(kind: EntryKind.transfer, onKind: widget.onKind),
         ),
         children: [Text(l10n.walletsNone, textAlign: TextAlign.center)],
       );
@@ -450,7 +451,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       ),
     );
 
-    /// In place of the keypad: what the move does, then the swipe.
+    /// In place of the keypad: what the move does.
     Widget summary() {
       // A side changed since can make the move impossible: no figures then.
       final after = error == null
@@ -460,7 +461,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         formatMoney(cellOf(after, p), a.currency, l10n.localeName),
       );
       return Column(
-        key: const ValueKey('summary'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           line(
@@ -480,14 +480,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           const Divider(height: 17),
           line(l10n.transferTotal, typed(amount ?? 0), strong: true),
           Text(l10n.transferNotSpent, style: muted),
-          ?failureText((from, to, amount, fx ? amountIn : null)),
-          const SizedBox(height: 16),
-          SwipeToConfirm(
-            id: SemanticsIds.transferConfirmButton,
-            label: sending ? l10n.reviewSaving : l10n.transferSwipe,
-            busy: sending,
-            onConfirm: amount == null || error != null ? null : send,
-          ),
         ],
       );
     }
@@ -512,14 +504,38 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           kind: EntryKind.transfer,
           onKind: sending ? null : widget.onKind,
         ),
-        confirmId: _reviewing ? null : SemanticsIds.transferReviewButton,
-        confirmLabel: l10n.transferReview,
-        onConfirm: amount == null || error != null
-            ? null
-            : () => setState(() {
-                _open = null;
-                _reviewing = true;
-              }),
+      ),
+      foot: PadSwitcher(
+        child: SizedBox(
+          key: ValueKey(_reviewing && _open == null),
+          width: double.infinity,
+          child: _reviewing && _open == null
+              ? Column(
+                  spacing: 8,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ?failureText((from, to, amount, fx ? amountIn : null)),
+                    SwipeToConfirm(
+                      id: SemanticsIds.transferConfirmButton,
+                      label: sending ? l10n.reviewSaving : l10n.transferSwipe,
+                      busy: sending,
+                      onConfirm: amount == null || error != null ? null : send,
+                    ),
+                  ],
+                )
+              : Semantics(
+                  identifier: SemanticsIds.transferReviewButton,
+                  child: FilledButton(
+                    onPressed: amount != null && error == null
+                        ? () => setState(() {
+                            _open = null;
+                            _reviewing = true;
+                          })
+                        : null,
+                    child: Text(l10n.transferReview),
+                  ),
+                ),
+        ),
       ),
       bottom: PadSwitcher(
         child: switch (_open) {
@@ -541,7 +557,10 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             onPick: (b) => choose(placeOf(sideAccount, b.budget)),
             onClose: close,
           ),
-          null when _reviewing => summary(),
+          null when _reviewing => InSight(
+            key: const ValueKey('summary'),
+            child: summary(),
+          ),
           null => Keypad(
             onKey: (k) => setState(() {
               if (fx && _typingIn) {
@@ -609,7 +628,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               ),
             ),
           ),
-        const SizedBox(height: 8),
       ],
     );
   }
