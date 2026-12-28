@@ -125,7 +125,8 @@ Widget accountSwatch(MoneyView view, Account a) {
   );
 }
 
-/// The Budgets of [account]; a null key is Dana Bebas.
+/// The Budgets of [account]: those with money first, goals apart (ADR-0065). A
+/// null key is Dana Bebas.
 List<PickOption<({String? budget})>> budgetOptions(
   AppLocalizations l10n,
   Account account, {
@@ -133,6 +134,7 @@ List<PickOption<({String? budget})>> budgetOptions(
 }) {
   String money(int minor) =>
       formatMoney(minor, account.currency, l10n.localeName);
+  final all = budgets ?? account.budgets;
   return [
     (
       id: '${SemanticsIds.addBudgetOption}.free',
@@ -142,13 +144,18 @@ List<PickOption<({String? budget})>> budgetOptions(
       group: null,
       result: (budget: null),
     ),
-    for (final b in budgets ?? account.budgets)
+    for (final b in [
+      // An overspent one is in use here too.
+      ...all.where((b) => !b.target && b.remainingMinor != 0),
+      ...all.where((b) => !b.target && b.remainingMinor == 0),
+      ...all.where((b) => b.target),
+    ])
       (
         id: '${SemanticsIds.addBudgetOption}.${b.key}',
         label: b.name,
         value: money(b.remainingMinor),
         leading: null,
-        group: null,
+        group: b.target ? l10n.targetsTitle : null,
         result: (budget: b.key),
       ),
   ];

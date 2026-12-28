@@ -6,12 +6,8 @@ import '../core/design/loading.dart';
 import '../core/design/nav_bar.dart';
 import '../core/design/simpul_page.dart';
 import '../core/semantics_ids.dart';
-import '../core/speech.dart';
 import '../features/money_view/money_view_provider.dart';
-import '../features/record/presentation/quick_sheet.dart';
-import '../features/record/presentation/voice_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
-import 'add_menu.dart';
 
 /// The four tabs under the bead bar; Add opens above them. Until the
 /// server's money has loaded once, the tabs wait or offer a retry.
@@ -117,7 +113,7 @@ class TabShell extends ConsumerWidget {
             selected: selected,
             onTap: (i) {
               if (i == SimpulNavBar.addIndex) {
-                _add(context, ref);
+                context.push('/add');
                 return;
               }
               final branch = i > SimpulNavBar.addIndex ? i - 1 : i;
@@ -184,33 +180,6 @@ class _TabMotionState extends State<_TabMotion>
       child: RepaintBoundary(child: widget.child),
     ),
   );
-}
-
-Future<void> _add(BuildContext context, WidgetRef ref) async {
-  final voice = await ref.read(speechAvailableProvider.future);
-  if (!context.mounted) return;
-  final choice = await showAddMenu(context, voice: voice);
-  if (choice == null || !context.mounted) return;
-  switch (choice) {
-    case AddChoice.manual:
-      context.push('/add');
-    case AddChoice.asset:
-      context.push('/wallet/assets/new');
-    case AddChoice.bill:
-      context.push('/bills/new');
-    case AddChoice.quick:
-      await _addLine(context, showQuickSheet);
-    case AddChoice.voice:
-      await _addLine(context, showVoiceSheet);
-  }
-}
-
-Future<void> _addLine(
-  BuildContext context,
-  Future<String?> Function(BuildContext) ask,
-) async {
-  final line = await ask(context);
-  if (line != null && context.mounted) context.push('/add', extra: line);
 }
 
 /// The shape of a tab before the money has loaded once.

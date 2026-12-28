@@ -7,6 +7,7 @@ import '../../../core/design/range_calendar.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
+import '../../../core/speech.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/calc.dart';
 import '../../money_view/journal.dart';
@@ -21,7 +22,9 @@ import 'entry_parts.dart';
 import 'journal_attempt.dart';
 import '../../tour/presentation/tour_hint.dart';
 import 'keypad.dart';
+import 'quick_sheet.dart';
 import 'saved_message.dart';
+import 'voice_sheet.dart';
 
 /// S24 to S27 and S34: record spending or income.
 class RecordScreen extends ConsumerStatefulWidget {
@@ -36,7 +39,7 @@ class RecordScreen extends ConsumerStatefulWidget {
   final EntryKind kind;
   final ValueChanged<EntryKind> onKind;
 
-  /// A quick line (BR-47) that fills the form once.
+  /// A quick line (BR-47) to start from.
   final String? line;
 
   @override
@@ -48,6 +51,8 @@ enum _Open { account, budget, day }
 class _RecordScreenState extends ConsumerState<RecordScreen>
     with JournalAttempt<RecordScreen> {
   final _note = TextEditingController();
+
+  /// A quick line that still has to fill the form.
   late String? _line = widget.line;
   bool get _income => widget.kind == EntryKind.income;
 
@@ -89,6 +94,12 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
   void _close() => context.canPop() ? context.pop() : context.go('/home');
 
+  Future<void> _ask(Future<String?> Function(BuildContext) sheet) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final line = await sheet(context);
+    if (line != null && mounted) setState(() => _line = line);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -101,7 +112,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         header: SheetHeader(
           closeId: SemanticsIds.addBackButton,
           onClose: _close,
-          middle: Text(l10n.navAdd, style: theme.textTheme.titleMedium),
+          // Without a Wallet a bill or an asset can still be added.
+          middle: KindPill(kind: widget.kind, onKind: widget.onKind),
         ),
         children: [Text(l10n.walletsNone, textAlign: TextAlign.center)],
       );
@@ -452,10 +464,13 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           kind: widget.kind,
           onKind: sending ? null : widget.onKind,
         ),
-        confirmId: SemanticsIds.addSaveButton,
-        confirmLabel: sending ? l10n.reviewSaving : l10n.save,
-        busy: sending,
-        onConfirm: amount == null || error != null || sending ? null : save,
+      ),
+      foot: Semantics(
+        identifier: SemanticsIds.addSaveButton,
+        child: FilledButton(
+          onPressed: amount == null || error != null || sending ? null : save,
+          child: saveLabel(l10n.save),
+        ),
       ),
       bottom: PadSwitcher(
         child: _open != null
@@ -504,26 +519,48 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           ),
         ],
         ?failureText(request),
-        Semantics(
-          identifier: SemanticsIds.addNoteInput,
-          child: TextField(
-            controller: _note,
-            maxLength: 140,
-            textAlign: TextAlign.center,
-            onChanged: (_) => setState(() {}),
-            // Bare text on the sheet: no box around it.
-            decoration: InputDecoration(
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              hintText: l10n.addNoteHint,
-              hintStyle: theme.textTheme.bodyLarge!.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              counterText: '',
+        Row(
+          children: [
+            _LineButton(
+              id: SemanticsIds.addQuickButton,
+              icon: Icons.short_text,
+              label: l10n.addMenuQuick,
+              onTap: sending ? null : () => _ask(showQuickSheet),
             ),
-          ),
+            Expanded(
+              child: Semantics(
+                identifier: SemanticsIds.addNoteInput,
+                child: TextField(
+                  controller: _note,
+                  maxLength: 140,
+                  textAlign: TextAlign.center,
+                  onChanged: (_) => setState(() {}),
+                  // Bare text on the sheet: no box around it.
+                  decoration: InputDecoration(
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    hintText: l10n.addNoteHint,
+                    hintStyle: theme.textTheme.bodyLarge!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    counterText: '',
+                  ),
+                ),
+              ),
+            ),
+            if (ref.watch(speechAvailableProvider).value ?? false)
+              _LineButton(
+                id: SemanticsIds.addVoiceButton,
+                icon: Icons.mic_none,
+                label: l10n.voiceStart,
+                onTap: sending ? null : () => _ask(showVoiceSheet),
+              )
+            else
+              // Keeps the note in the middle.
+              const SizedBox(width: 44),
+          ],
         ),
         Wrap(
           alignment: WrapAlignment.center,
@@ -656,6 +693,39 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         const SizedBox(height: 12),
         const TourHint(),
       ],
+    );
+  }
+}
+
+/// Beside the note: another way to fill the form.
+class _LineButton extends StatelessWidget {
+  const _LineButton({
+    required this.id,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String id;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      identifier: id,
+      child: IconButton.filled(
+        icon: Icon(icon, size: 20),
+        tooltip: label,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(44),
+          backgroundColor: colors.surface,
+          foregroundColor: colors.onSurface,
+        ),
+        onPressed: onTap,
+      ),
     );
   }
 }

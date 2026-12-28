@@ -2519,16 +2519,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMenuQuick => 'Quick add';
 
   @override
-  String get addMenuManual => 'Manual add';
-
-  @override
-  String get addMenuAsset => 'Add asset';
-
-  @override
   String get addMenuVoice => 'Voice';
-
-  @override
-  String get addMenuClose => 'Close menu';
 
   @override
   String get quickHint => 'Type it the way you would text it.';

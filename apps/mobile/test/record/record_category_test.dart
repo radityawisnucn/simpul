@@ -62,7 +62,6 @@ Future<FakeMoneyRepository> _open(
     catalogError: catalogError,
   );
   await tapId(tester, SemanticsIds.navAddButton);
-  await tapId(tester, SemanticsIds.addMenuManualItem);
   return money;
 }
 
@@ -246,7 +245,6 @@ void main() {
     await tapId(tester, SemanticsIds.addSaveButton);
 
     await tapId(tester, SemanticsIds.navAddButton);
-    await tapId(tester, SemanticsIds.addMenuManualItem);
     expect(_picked(tester), 'food_drinks');
     await tapId(tester, '${SemanticsIds.addCategoryOption}.food_drinks');
     expect(_picked(tester), isNull);

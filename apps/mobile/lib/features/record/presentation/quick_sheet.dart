@@ -4,9 +4,9 @@ import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
-/// Resolves to the line the user typed, or null when closed.
+/// Resolves to the line the user typed for the form below, or null when closed.
 Future<String?> showQuickSheet(BuildContext context) =>
-    showSimpulSheet<String>(context, (_) => const _QuickSheet());
+    showSimpulSheet<String>(context, (_) => const _QuickSheet(), answers: true);
 
 class _QuickSheet extends StatefulWidget {
   const _QuickSheet();

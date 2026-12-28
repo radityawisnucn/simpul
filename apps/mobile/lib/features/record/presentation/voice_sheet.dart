@@ -12,7 +12,7 @@ import 'voice_dots.dart';
 /// Listens at once. Resolves to the line that was said, corrected if need be,
 /// or null when closed.
 Future<String?> showVoiceSheet(BuildContext context) =>
-    showSimpulSheet<String>(context, (_) => const _VoiceSheet());
+    showSimpulSheet<String>(context, (_) => const _VoiceSheet(), answers: true);
 
 class _VoiceSheet extends ConsumerStatefulWidget {
   const _VoiceSheet();

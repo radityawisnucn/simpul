@@ -205,6 +205,27 @@ void main() {
     expect((sent.hour, sent.minute), (_at.hour, _at.minute));
   });
 
+  testWidgets('Save is in sight on a small phone with large text', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(320, 640)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await _open(tester, _expense, edit: false);
+    expect(byId(SemanticsIds.journalEditSaveButton), findsNothing);
+    await tapId(tester, SemanticsIds.journalEditButton);
+
+    // Nothing left to confirm in the head.
+    expect(byId(SemanticsIds.journalEditButton), findsNothing);
+    final save = tester.getRect(byId(SemanticsIds.journalEditSaveButton));
+    expect(save.width, 288);
+    expect(save.bottom, lessThanOrEqualTo(640));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('an income has a Wallet and no Budget', (tester) async {
     final money = await _open(tester, _income);
 

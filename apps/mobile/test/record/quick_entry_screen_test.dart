@@ -117,7 +117,7 @@ void main() {
   ) async {
     await signedIn(tester, view: _view);
     await tapId(tester, SemanticsIds.navAddButton);
-    await tapId(tester, SemanticsIds.addMenuQuickItem);
+    await tapId(tester, SemanticsIds.addQuickButton);
     // Nothing typed yet: nothing to send.
     await tapId(tester, SemanticsIds.addQuickFillButton);
     expect(byId(SemanticsIds.addQuickInput), findsOneWidget);
@@ -137,10 +137,10 @@ void main() {
       speech: FakeSpeech(line: 'kopi 25 ribu'),
     );
     await tapId(tester, SemanticsIds.navAddButton);
-    await tapId(tester, SemanticsIds.addMenuVoiceItem);
+    await tapId(tester, SemanticsIds.addVoiceButton);
 
     expect(find.text('kopi 25 ribu'), findsOneWidget);
-    expect(byId(SemanticsIds.addAmountText), findsNothing);
+    expect(find.text('Rp 25.000'), findsNothing);
     await tapId(tester, SemanticsIds.addQuickFillButton);
     expect(textIn(SemanticsIds.addAmountText, 'Rp 25.000'), findsOneWidget);
     expect(money.calls, isEmpty);
@@ -151,7 +151,7 @@ void main() {
   ) async {
     await signedIn(tester, view: _view, speech: FakeSpeech(fails: true));
     await tapId(tester, SemanticsIds.navAddButton);
-    await tapId(tester, SemanticsIds.addMenuVoiceItem);
+    await tapId(tester, SemanticsIds.addVoiceButton);
 
     expect(
       textIn(
@@ -165,13 +165,65 @@ void main() {
     expect(textIn(SemanticsIds.addAmountText, 'Rp 5.000'), findsOneWidget);
   });
 
-  testWidgets('without a recogniser the menu has no voice row', (tester) async {
+  testWidgets('without a recogniser there is no voice button', (tester) async {
     await signedIn(tester, view: _view, speech: FakeSpeech(exists: false));
     await tapId(tester, SemanticsIds.navAddButton);
 
-    expect(byId(SemanticsIds.addMenuVoiceItem), findsNothing);
-    await tapId(tester, SemanticsIds.addMenuAssetItem);
-    expect(find.text('Aset baru'), findsOneWidget);
+    expect(byId(SemanticsIds.addQuickButton), findsOneWidget);
+    expect(byId(SemanticsIds.addVoiceButton), findsNothing);
+  });
+
+  testWidgets('the buttons beside the note are 44 wide and high', (
+    tester,
+  ) async {
+    await signedIn(tester, view: _view);
+    await tapId(tester, SemanticsIds.navAddButton);
+    for (final id in [
+      SemanticsIds.addQuickButton,
+      SemanticsIds.addVoiceButton,
+    ]) {
+      final size = tester.getSize(byId(id));
+      expect(size.width, greaterThanOrEqualTo(44), reason: id);
+      expect(size.height, greaterThanOrEqualTo(44), reason: id);
+    }
+  });
+
+  testWidgets('swiping the line away goes back to the form as it was', (
+    tester,
+  ) async {
+    await signedIn(tester, view: _view);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await type(tester, '25 000');
+    for (final id in [
+      SemanticsIds.addQuickButton,
+      SemanticsIds.addVoiceButton,
+    ]) {
+      await tapId(tester, id);
+      await tester.fling(
+        byId(SemanticsIds.quickBackButton),
+        const Offset(0, 500),
+        2000,
+      );
+      await tester.pumpAndSettle();
+      expect(byId(SemanticsIds.quickBackButton), findsNothing, reason: id);
+      expect(textIn(SemanticsIds.addAmountText, 'Rp 25.000'), findsOneWidget);
+    }
+  });
+
+  testWidgets('a line fills what it names and leaves the rest', (tester) async {
+    await signedIn(tester, view: _view);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await type(tester, '25 000');
+    await tapId(tester, SemanticsIds.addQuickButton);
+    await enter(tester, SemanticsIds.addQuickInput, 'kopi gopay');
+    await tapId(tester, SemanticsIds.addQuickFillButton);
+
+    expect(textIn(SemanticsIds.addAmountText, 'Rp 25.000'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.addAccountButton, 'Gopay · Dompet'),
+      findsOneWidget,
+    );
+    expect(_note(tester), 'kopi');
   });
 
   testWidgets('what was typed is still there after a look at Transfer', (
@@ -179,7 +231,7 @@ void main() {
   ) async {
     await signedIn(tester, view: _view);
     await tapId(tester, SemanticsIds.navAddButton);
-    await tapId(tester, SemanticsIds.addMenuQuickItem);
+    await tapId(tester, SemanticsIds.addQuickButton);
     await enter(tester, SemanticsIds.addQuickInput, 'kopi 25 ribu');
     await tapId(tester, SemanticsIds.addQuickFillButton);
     await enter(tester, SemanticsIds.addNoteInput, 'kopi susu');
@@ -187,6 +239,7 @@ void main() {
     await tapId(tester, SemanticsIds.addKindButton);
     await tapId(tester, '${SemanticsIds.addKindItem}.transfer');
     expect(byId(SemanticsIds.addNoteInput), findsNothing);
+    expect(byId(SemanticsIds.addQuickButton), findsNothing);
     await tapId(tester, SemanticsIds.addKindButton);
     await tapId(tester, '${SemanticsIds.addKindItem}.expense');
 
@@ -199,7 +252,7 @@ void main() {
     await signedIn(tester, view: _view, speech: speech);
     await tapId(tester, SemanticsIds.navAddButton);
     // The dots rain while it listens, so nothing settles.
-    await tester.tap(byId(SemanticsIds.addMenuVoiceItem));
+    await tester.tap(byId(SemanticsIds.addVoiceButton));
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
@@ -223,7 +276,7 @@ void main() {
       }
     }
 
-    await tester.tap(byId(SemanticsIds.addMenuVoiceItem));
+    await tester.tap(byId(SemanticsIds.addVoiceButton));
     await frames();
     expect(
       textIn(SemanticsIds.quickVoiceStateText, 'Mendengarkan'),

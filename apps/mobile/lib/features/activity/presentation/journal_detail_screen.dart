@@ -497,25 +497,26 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
             style: theme.textTheme.titleMedium,
           ),
         ),
-        confirmId: !open
-            ? null
-            : draft == null
+        confirmId: open && draft == null
             ? SemanticsIds.journalEditButton
-            : SemanticsIds.journalEditSaveButton,
-        confirmIcon: draft == null ? Icons.edit_outlined : Icons.check,
-        confirmQuiet: draft == null,
-        confirmLabel: draft == null
-            ? l10n.journalEdit
-            : sending
-            ? l10n.reviewSaving
-            : l10n.save,
+            : null,
+        confirmIcon: Icons.edit_outlined,
+        confirmQuiet: true,
+        confirmLabel: l10n.journalEdit,
         busy: sending,
-        onConfirm: sending || amount == null || amount <= 0 || same
-            ? null
-            : draft == null
-            ? () => _unlock(j, seed)
-            : save,
+        onConfirm: sending ? null : () => _unlock(j, seed),
       ),
+      foot: draft == null
+          ? null
+          : Semantics(
+              identifier: SemanticsIds.journalEditSaveButton,
+              child: FilledButton(
+                onPressed: sending || amount == null || amount <= 0 || same
+                    ? null
+                    : save,
+                child: saveLabel(l10n.save),
+              ),
+            ),
       bottom: !open
           ? const SizedBox.shrink()
           : PadSwitcher(

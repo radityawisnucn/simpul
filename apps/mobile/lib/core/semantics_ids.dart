@@ -269,11 +269,6 @@ abstract final class SemanticsIds {
   static const loadingSlowText = 'loading.slow.text';
   static const loadingRetryButton = 'loading.retry.button';
   static const billsBackButton = 'bills.back.button';
-  static const addMenuQuickItem = 'addMenu.quick.item';
-  static const addMenuManualItem = 'addMenu.manual.item';
-  static const addMenuAssetItem = 'addMenu.asset.item';
-  static const addMenuBillItem = 'addMenu.bill.item';
-  static const addMenuVoiceItem = 'addMenu.voice.item';
   static const quickBackButton = 'quick.back.button';
   // Items end in .1 to .3.
   static const quickExampleItem = 'quick.example.item';
@@ -335,6 +330,8 @@ abstract final class SemanticsIds {
   static const addBudgetButton = 'add.budget.button';
   static const addCategoryButton = 'add.category.button';
   static const addNoteInput = 'add.note.input';
+  static const addQuickButton = 'add.quick.button';
+  static const addVoiceButton = 'add.voice.button';
   static const addQuickInput = 'add.quick.input';
   static const addQuickFillButton = 'add.quickFill.button';
   static const savedUndoButton = 'saved.undo.button';

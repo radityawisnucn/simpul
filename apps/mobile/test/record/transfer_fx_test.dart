@@ -25,7 +25,6 @@ Future<ProviderContainer> _transfer(
   container.read(sampleDataProvider.notifier).use();
   await tester.pumpAndSettle();
   await tapId(tester, SemanticsIds.navAddButton);
-  await tapId(tester, SemanticsIds.addMenuManualItem);
   await tapId(tester, SemanticsIds.addKindButton);
   await tapId(tester, '${SemanticsIds.addKindItem}.transfer');
   await tapId(tester, SemanticsIds.transferToAccountButton);

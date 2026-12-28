@@ -19,7 +19,6 @@ void main() {
 
     await _tap(tester, SemanticsIds.navAddButton);
 
-    await _tap(tester, SemanticsIds.addMenuManualItem);
     expect(byId(SemanticsIds.addBackButton), findsOneWidget);
     await _tap(tester, SemanticsIds.addBackButton);
     expect(byId(SemanticsIds.goalsEmptyText), findsOneWidget);
@@ -28,14 +27,27 @@ void main() {
     expect(byId(SemanticsIds.goalsEmptyText), findsNothing);
   });
 
-  testWidgets('a recurring bill can be added from the menu', (tester) async {
-    await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
+  for (final (kind, field) in [
+    ('bill', SemanticsIds.billFormNameInput),
+    ('asset', SemanticsIds.wealthFormNameInput),
+  ]) {
+    testWidgets('the form leads to a new $kind, also without a Wallet', (
+      tester,
+    ) async {
+      await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
 
-    await _tap(tester, SemanticsIds.navAddButton);
-    await _tap(tester, SemanticsIds.addMenuBillItem);
+      await _tap(tester, SemanticsIds.navAddButton);
+      await _tap(tester, SemanticsIds.addKindButton);
+      await _tap(tester, '${SemanticsIds.addKindItem}.$kind');
+      expect(byId(field), findsOneWidget);
 
-    expect(byId(SemanticsIds.billFormNameInput), findsOneWidget);
-  });
+      // One step back, to what was being recorded.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(byId(field), findsNothing);
+      expect(byId(SemanticsIds.addKindButton), findsOneWidget);
+    });
+  }
 
   testWidgets('the bead slides to the tab that was picked', (tester) async {
     await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
