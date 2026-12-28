@@ -1850,6 +1850,12 @@ abstract class AppLocalizations {
   /// **'Savings'**
   String get reportRatioSavings;
 
+  /// No description provided for @reportRatioSetAside.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} set aside'**
+  String reportRatioSetAside(String amount);
+
   /// No description provided for @reportRatioShare.
   ///
   /// In en, this message translates to:

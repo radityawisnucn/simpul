@@ -349,6 +349,8 @@
   "reportRatioNeeds": "Needs",
   "reportRatioWants": "Wants",
   "reportRatioSavings": "Savings",
+  "reportRatioSetAside": "{amount} set aside",
+  "@reportRatioSetAside": {"placeholders": {"amount": {"type": "String"}}},
   "reportRatioShare": "{share} · target {target}%",
   "@reportRatioShare": {"placeholders": {"share": {"type": "String"}, "target": {"type": "int"}}},
   "reportRatioUnassigned": "Without a Budget kind",

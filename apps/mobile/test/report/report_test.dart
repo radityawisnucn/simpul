@@ -187,7 +187,7 @@ void main() {
       kinds: [
         RatioKind(EnvelopeKind.NEEDS, 600000, 667, 50),
         RatioKind(EnvelopeKind.WANTS, 300000, 300, 30),
-        RatioKind(EnvelopeKind.SAVINGS, 0, 33, 20),
+        RatioKind(EnvelopeKind.SAVINGS, 33000, 33, 20),
       ],
     );
     await tapId(tester, SemanticsIds.homeAvatarButton);
@@ -210,6 +210,9 @@ void main() {
       textIn(SemanticsIds.reportRatioUnassignedText, 'Rp 40.000'),
       findsOneWidget,
     );
+    // Savings are set aside, not spent (BR-39).
+    expect(find.text('Rp 600.000'), findsOneWidget);
+    expect(find.text('Rp 33.000 disisihkan'), findsOneWidget);
   });
 
   testWidgets('the ratio card ignores the month arrows', (tester) async {

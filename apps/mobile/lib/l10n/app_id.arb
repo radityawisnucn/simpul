@@ -299,6 +299,8 @@
   "reportRatioNeeds": "Kebutuhan",
   "reportRatioWants": "Keinginan",
   "reportRatioSavings": "Tabungan",
+  "reportRatioSetAside": "{amount} disisihkan",
+  "@reportRatioSetAside": {"placeholders": {"amount": {"type": "String"}}},
   "reportRatioShare": "{share} · target {target}%",
   "@reportRatioShare": {"placeholders": {"share": {"type": "String"}, "target": {"type": "int"}}},
   "reportRatioUnassigned": "Tanpa jenis Budget",

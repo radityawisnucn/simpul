@@ -1085,6 +1085,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportRatioSavings => 'Savings';
 
   @override
+  String reportRatioSetAside(String amount) {
+    return '$amount set aside';
+  }
+
+  @override
   String reportRatioShare(String share, int target) {
     return '$share · target $target%';
   }

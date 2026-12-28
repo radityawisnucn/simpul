@@ -1039,6 +1039,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get reportRatioSavings => 'Tabungan';
 
   @override
+  String reportRatioSetAside(String amount) {
+    return '$amount disisihkan';
+  }
+
+  @override
   String reportRatioShare(String share, int target) {
     return '$share · target $target%';
   }
