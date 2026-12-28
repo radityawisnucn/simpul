@@ -153,23 +153,40 @@ void main() {
     expect(find.byType(PocketsScreen), findsOneWidget);
   });
 
-  testWidgets('a wallet outside the base currency is tracking only', (
+  testWidgets('dollars alone take Budgets; beside rupiah one question asks', (
     tester,
   ) async {
     await _open(tester);
     await _pick(tester, 'bca');
+    await _tap(tester, SemanticsIds.setupWalletCurrencyButton);
     expect(_budgetSwitch(tester).value, isTrue);
+    await enter(tester, SemanticsIds.setupWalletBalanceInput, '12,50');
+    await _save(tester);
+    final dollars = _draft(tester).wallets.single;
+    expect((dollars.currency, dollars.balanceMinor), ('USD', 1250));
+    expect(_draft(tester).currency, 'USD');
+    expect(byId(SemanticsIds.setupCurrencyButton), findsNothing);
 
+    await _add(tester, 'gopay', balance: '1000');
+    expect(_draft(tester).currency, 'IDR');
+    expect(_draft(tester).isBudgeted(dollars), isFalse);
+    expect(find.text('Mata uang Budget'), findsOneWidget);
+    expect(
+      find.text('Wallet USD tetap tercatat, tapi tidak dibagi ke Budget.'),
+      findsOneWidget,
+    );
+    await _tap(tester, SemanticsIds.setupCurrencyButton);
+    expect(_draft(tester).currency, 'USD');
+    expect(_draft(tester).isBudgeted(dollars), isTrue);
+  });
+
+  testWidgets('a dollar Wallet beside rupiah only tracks', (tester) async {
+    await _open(tester);
+    await _add(tester, 'gopay', balance: '1000');
+    await _pick(tester, 'bca');
     await _tap(tester, SemanticsIds.setupWalletCurrencyButton);
     expect(_budgetSwitch(tester).value, isFalse);
     expect(_budgetSwitch(tester).onChanged, isNull);
-    await enter(tester, SemanticsIds.setupWalletBalanceInput, '12,50');
-    await _save(tester);
-
-    final wallet = _draft(tester).wallets.single;
-    expect(wallet.currency, 'USD');
-    expect(_draft(tester).isBudgeted(wallet), isFalse);
-    expect(wallet.balanceMinor, 1250);
   });
 
   testWidgets('switching from USD to IDR drops the cents, not the point', (

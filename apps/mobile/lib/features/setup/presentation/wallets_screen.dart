@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/notched_card.dart';
+import '../../../core/design/pair_switch.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
@@ -119,6 +120,10 @@ class WalletsScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
+              if (draft.currencies.length > 1) ...[
+                _BudgetCurrency(draft: draft),
+                const SizedBox(height: 16),
+              ],
               WalletStack(
                 cards: [
                   for (final wallet in wallets)
@@ -148,6 +153,58 @@ class WalletsScreen extends ConsumerWidget {
                 onPressed: () => _add(context, ref),
               ),
             ],
+    );
+  }
+}
+
+/// Asked only of somebody with rupiah and dollars: Budgets use one currency.
+class _BudgetCurrency extends ConsumerWidget {
+  const _BudgetCurrency({required this.draft});
+
+  final SetupDraft draft;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final other = draft.currency == 'IDR' ? 'USD' : 'IDR';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(l10n.setupCurrency, style: theme.textTheme.titleSmall),
+                  Text(
+                    l10n.setupCurrencyHint(other),
+                    style: theme.textTheme.bodySmall!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            PairSwitch(
+              id: SemanticsIds.setupCurrencyButton,
+              label: l10n.setupCurrency,
+              options: const (('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')),
+              selected: draft.currency,
+              onChanged: (c) => ref
+                  .read(setupControllerProvider.notifier)
+                  .apply((d) => d.withBaseCurrency(c)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

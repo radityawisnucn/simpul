@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/design/pair_switch.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -12,7 +11,7 @@ import '../domain/setup_draft.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
 
-/// O02: payday, and the base currency in the corner (FR-ONB-02, 03).
+/// O02: payday (FR-ONB-03).
 class IncomeScreen extends ConsumerWidget {
   const IncomeScreen({super.key});
 
@@ -22,7 +21,6 @@ class IncomeScreen extends ConsumerWidget {
     final draft = ref.watch(setupControllerProvider);
     final apply = ref.read(setupControllerProvider.notifier).apply;
     final me = ref.watch(sessionControllerProvider).value;
-    final inSpace = me?.spaceName != null;
 
     return SetupStep(
       step: 1,
@@ -30,13 +28,6 @@ class IncomeScreen extends ConsumerWidget {
       subtitle: l10n.setupIncomeHint,
       backId: SemanticsIds.setupBackButton,
       onBack: me == null ? () => context.go('/welcome') : null,
-      trailing: PairSwitch(
-        id: SemanticsIds.setupCurrencyButton,
-        label: l10n.setupCurrency,
-        options: const (('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')),
-        selected: draft.currency,
-        onChanged: (c) => apply((d) => d.withBaseCurrency(c)),
-      ),
       actions: [
         Semantics(
           identifier: SemanticsIds.setupNextButton,
@@ -50,8 +41,8 @@ class IncomeScreen extends ConsumerWidget {
             child: Text(l10n.next),
           ),
         ),
-        // A new Space starts here: the way back to the others.
-        if (inSpace)
+        // The way back from a new Space, and to the sample data.
+        if (me != null)
           Semantics(
             identifier: SemanticsIds.setupSpaceButton,
             child: Builder(

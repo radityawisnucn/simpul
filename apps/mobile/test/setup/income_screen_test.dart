@@ -30,16 +30,14 @@ void main() {
     expect(find.text('Kapan kamu gajian?'), findsOneWidget);
   });
 
-  testWidgets('currency, frequency and payday are kept in the draft', (
-    tester,
-  ) async {
+  testWidgets('frequency and payday are kept in the draft', (tester) async {
     await pumpApp(tester, _newUser());
     expect(_draft(tester).monthDay, 25);
 
     await _tap(tester, '${SemanticsIds.setupDayItem}.28');
-    await _tap(tester, SemanticsIds.setupCurrencyButton);
     expect(_draft(tester).monthDay, 28);
-    expect(_draft(tester).currency, 'USD');
+    // Payday does not ask for a currency.
+    expect(byId(SemanticsIds.setupCurrencyButton), findsNothing);
 
     // Weekly asks for a weekday, daily for nothing.
     await _tap(tester, '${SemanticsIds.setupFrequencyItem}.weekly');

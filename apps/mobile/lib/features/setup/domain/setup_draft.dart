@@ -120,7 +120,7 @@ class SetupBudget {
 
 class SetupDraft {
   const SetupDraft({
-    this.currency = 'IDR',
+    this.pickedCurrency = 'IDR',
     this.frequency = Frequency.monthly,
     this.monthDay = 25,
     this.weekday = DateTime.monday,
@@ -129,7 +129,8 @@ class SetupDraft {
     this.budgets = const [],
   });
 
-  final String currency;
+  /// The answer that counts only while the Wallets are in both currencies.
+  final String pickedCurrency;
   final Frequency frequency;
   final int monthDay;
   final int weekday;
@@ -138,7 +139,7 @@ class SetupDraft {
   final List<SetupBudget> budgets;
 
   SetupDraft copyWith({
-    String? currency,
+    String? pickedCurrency,
     Frequency? frequency,
     int? monthDay,
     int? weekday,
@@ -146,7 +147,7 @@ class SetupDraft {
     List<SetupWallet>? wallets,
     List<SetupBudget>? budgets,
   }) => SetupDraft(
-    currency: currency ?? this.currency,
+    pickedCurrency: pickedCurrency ?? this.pickedCurrency,
     frequency: frequency ?? this.frequency,
     monthDay: monthDay ?? this.monthDay,
     weekday: weekday ?? this.weekday,
@@ -154,6 +155,13 @@ class SetupDraft {
     wallets: wallets ?? this.wallets,
     budgets: budgets ?? this.budgets,
   );
+
+  Set<String> get currencies => {for (final w in wallets) w.currency};
+
+  /// What Budgets are kept in: the currency of the Wallets, and the user's
+  /// pick when there are two (ADR-0061).
+  String get currency =>
+      currencies.length == 1 ? currencies.single : pickedCurrency;
 
   List<SetupLeaf> get leaves => [
     for (final w in wallets)
@@ -260,7 +268,7 @@ class SetupDraft {
     );
   }
 
-  SetupDraft withBaseCurrency(String base) => copyWith(currency: base);
+  SetupDraft withBaseCurrency(String base) => copyWith(pickedCurrency: base);
 
   static List<String> _leafIds(SetupWallet w) =>
       w.pockets.isEmpty ? [w.id] : [for (final p in w.pockets) p.id];

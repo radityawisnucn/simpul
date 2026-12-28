@@ -496,7 +496,17 @@ class _WalletSheetState extends ConsumerState<_WalletSheet>
     final theme = Theme.of(context);
     final base = widget.toServer
         ? ref.watch(moneyViewProvider.select((v) => v.currency))
-        : ref.watch(setupControllerProvider.select((d) => d.currency));
+        : ref.watch(
+            setupControllerProvider.select(
+              // As it will be with this Wallet in this currency.
+              (d) =>
+                  d.wallets.any(
+                    (w) => w.id != widget.wallet?.id && w.currency != _currency,
+                  )
+                  ? d.pickedCurrency
+                  : _currency,
+            ),
+          );
     final wallet = widget.wallet;
     final title = wallet?.institutionName ?? widget.institution.name;
     final muted = theme.textTheme.bodySmall!.copyWith(

@@ -85,12 +85,24 @@ void main() {
   });
 
   test('switching the base currency away and back loses nothing', () {
-    var draft = _two().withBaseCurrency('USD');
-    expect(draft.budgetLeaves, isEmpty);
+    var draft = _two().saveWallet(
+      const SetupWallet(
+        id: 'usd',
+        name: 'Dolar',
+        institutionCode: 'other',
+        institutionName: 'Wise',
+        type: WalletType.bank,
+        currency: 'USD',
+        budgeted: true,
+        balanceMinor: 100,
+      ),
+    );
+    draft = draft.withBaseCurrency('USD');
+    expect(draft.budgetLeaves.map((l) => l.id), ['usd']);
     expect(draft.activeBudgets, isEmpty);
 
     draft = draft.withBaseCurrency('IDR');
-    expect(draft.budgetLeaves, hasLength(1));
+    expect(draft.budgetLeaves.map((l) => l.id), ['w1']);
     expect(draft.activeBudgets, hasLength(2));
   });
 

@@ -80,16 +80,22 @@ void main() {
     expect(draft.removeWallet('w1').budgets, isEmpty);
   });
 
-  test('a budgeted wallet must use the base currency', () {
-    var draft = const SetupDraft().saveWallet(_wallet(currency: 'USD'));
-    expect(draft.isBudgeted(draft.wallets.single), isFalse);
+  test('Budgets use the currency of the Wallets, or the pick of two', () {
+    expect(const SetupDraft().currency, 'IDR');
+    final dollars = _wallet(currency: 'USD');
+    var draft = const SetupDraft().saveWallet(dollars);
+    expect(draft.currency, 'USD');
+    expect(draft.isBudgeted(draft.wallets.single), isTrue);
 
-    draft = const SetupDraft()
-        .saveWallet(_wallet())
-        .saveBudget(_budget('w1', 100))
-        .withBaseCurrency('USD');
-    expect(draft.isBudgeted(draft.wallets.single), isFalse);
+    draft = draft.saveWallet(_wallet(id: 'w2')).saveBudget(_budget('w2', 100));
+    expect(draft.currency, 'IDR');
+    expect(draft.isBudgeted(dollars), isFalse);
+
+    draft = draft.withBaseCurrency('USD');
+    expect(draft.isBudgeted(dollars), isTrue);
     expect(draft.activeBudgets, isEmpty);
+    // The pick stops counting with the second currency.
+    expect(draft.removeWallet('w1').currency, 'IDR');
   });
 
   test('tracking wallets are leaves without budgets', () {
