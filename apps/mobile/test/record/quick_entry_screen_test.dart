@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 
@@ -34,6 +35,9 @@ String _note(WidgetTester tester) => tester
     .controller!
     .text;
 
+String _dayItem(DateTime d) =>
+    '${SemanticsIds.addDayItem}.${DateFormat('yyyy-MM-dd').format(d)}';
+
 void main() {
   testWidgets('one line fills the form and saves nothing', (tester) async {
     final (money, _) = await signedIn(tester, view: _view);
@@ -44,7 +48,7 @@ void main() {
       textIn(SemanticsIds.addAccountButton, 'Gopay · Dompet'),
       findsOneWidget,
     );
-    expect(textIn(SemanticsIds.addDayChip, 'Kemarin'), findsOneWidget);
+    expect(textIn(SemanticsIds.addDayButton, 'Kemarin'), findsOneWidget);
     expect(_note(tester), 'kopi');
     expect(money.calls, isEmpty);
 
@@ -81,11 +85,12 @@ void main() {
     expect(_note(tester), isEmpty);
   });
 
-  testWidgets('the day chip returns to today', (tester) async {
+  testWidgets('a day the line named can be changed', (tester) async {
     await signedIn(tester, view: _view);
     await quickAdd(tester, 'kopi kemarin');
-    await tapId(tester, SemanticsIds.addDayChip);
-    expect(byId(SemanticsIds.addDayChip), findsNothing);
+    await tapId(tester, SemanticsIds.addDayButton);
+    await tapId(tester, _dayItem(DateTime.now()));
+    expect(textIn(SemanticsIds.addDayButton, 'Hari ini'), findsOneWidget);
   });
 
   testWidgets('a line can name a category once the catalog is there', (

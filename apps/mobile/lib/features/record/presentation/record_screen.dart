@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/design/range_calendar.dart';
 import '../../../core/design/sheet.dart';
+import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/calc.dart';
@@ -39,7 +42,7 @@ class RecordScreen extends ConsumerStatefulWidget {
   ConsumerState<RecordScreen> createState() => _RecordScreenState();
 }
 
-enum _Open { account, budget }
+enum _Open { account, budget, day }
 
 class _RecordScreenState extends ConsumerState<RecordScreen>
     with JournalAttempt<RecordScreen> {
@@ -59,8 +62,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   /// "none". Starts over with the Wallet, the Budget and income or expense.
   ({String? id})? _category;
 
-  /// 1 when a quick line said "yesterday"; null is today. Server mode only.
-  int? _daysAgo;
+  /// The day it happened; null is today. Server mode only.
+  DateTime? _day;
+
+  /// The user chose the Budget, so a category no longer does.
+  var _budgetPicked = false;
 
   @override
   void didUpdateWidget(RecordScreen old) {
@@ -152,7 +158,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         ? _category!.id
         : (_income ? null : budget?.defaultCategoryId);
     final category = options.where((c) => c.id == defaultId).firstOrNull;
-    final request = (_income, place, value, note, category?.id, _daysAgo);
+    final request = (_income, place, value, note, category?.id, _day);
     // checkEntry only knows the cells an account holds; a new cell is no
     // reason to refuse, and the balance check is the same without it.
     final held = account.budgets.any((b) => b.key == budget?.key);
@@ -171,9 +177,25 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     final error = checkEntry(view, entry);
 
     // A day back keeps the time of day, so a retry sends the same instant.
-    DateTime day(DateTime at) => _daysAgo == 1
-        ? DateTime(at.year, at.month, at.day - 1, at.hour, at.minute, at.second)
-        : at;
+    DateTime day(DateTime at) => switch (_day) {
+      null => at,
+      final d => DateTime(
+        d.year,
+        d.month,
+        d.day,
+        at.hour,
+        at.minute,
+        at.second,
+      ),
+    };
+
+    // The Budget kept in [a] for a category, the fullest when there are more.
+    String? budgetFor(Account a, String? category) => category == null
+        ? null
+        : (a.budgets.where((b) => b.defaultCategoryId == category).toList()
+                ..sort((x, y) => y.remainingMinor.compareTo(x.remainingMinor)))
+              .firstOrNull
+              ?.key;
 
     // BR-47: fills the form from one line; fields it does not name stay.
     void fill(String text) {
@@ -219,12 +241,26 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             budget: next,
           );
           if (next != budget?.key) _category = null;
+          if (next != null && next == key) _budgetPicked = true;
         }
-        if (r.category != null) _category = (id: options[r.category!].id);
+        if (r.category != null) {
+          final id = options[r.category!].id;
+          if (!_income && !_budgetPicked) {
+            _picked = (
+              walletId: target.walletId,
+              pocket: target.pocket,
+              budget: budgetFor(target, id),
+            );
+          }
+          _category = (id: id);
+        }
         if (r.amountMinor != null) _keys = '${r.amountMinor}';
         if (r.note.isNotEmpty) _note.text = r.note;
         if (r.daysAgo != null) {
-          _daysAgo = r.daysAgo == 1 ? 1 : null;
+          final now = DateTime.now();
+          _day = r.daysAgo == 0
+              ? null
+              : DateTime(now.year, now.month, now.day - r.daysAgo!);
         }
       });
     }
@@ -363,6 +399,31 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       _open = null;
     });
 
+    // A second tap takes the category off. Its Budget comes and goes with it
+    // until the user picks one.
+    void categorise(String id) => setState(() {
+      final next = id == category?.id ? null : id;
+      if (!_income && account.budgeted && !_budgetPicked) {
+        _picked = (
+          walletId: account.walletId,
+          pocket: account.pocket,
+          budget: budgetFor(account, next),
+        );
+      }
+      _category = (id: next);
+    });
+
+    final today = DateUtils.dateOnly(DateTime.now());
+    final on = _day ?? today;
+    final dayLabel = switch (today.difference(on).inHours) {
+      < 12 => l10n.activityToday,
+      < 36 => l10n.activityYesterday,
+      _ => DateFormat(
+        on.year == today.year ? 'd MMM' : 'd MMM y',
+        l10n.localeName,
+      ).format(on),
+    };
+
     // The chosen category is always among the few on show.
     const few = 5;
     final shownCategories = _allCategories || options.length <= few
@@ -472,15 +533,13 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 open: _open == _Open.budget,
                 onTap: () => toggle(_Open.budget),
               ),
-            if (_daysAgo == 1)
-              Semantics(
-                identifier: SemanticsIds.addDayChip,
-                child: ActionChip(
-                  avatar: const Icon(Icons.close, size: 16),
-                  label: Text(l10n.addYesterday),
-                  tooltip: l10n.addDayToday,
-                  onPressed: () => setState(() => _daysAgo = null),
-                ),
+            // The sample keeps no dates.
+            if (server)
+              PickPill(
+                id: SemanticsIds.addDayButton,
+                label: dayLabel,
+                open: _open == _Open.day,
+                onTap: () => toggle(_Open.day),
               ),
           ],
         ),
@@ -495,11 +554,14 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 selected: (a) =>
                     a.walletId == account.walletId &&
                     a.pocket == account.pocket,
-                onPick: (a) => picked((
-                  walletId: a.walletId,
-                  pocket: a.pocket,
-                  budget: null,
-                )),
+                onPick: (a) {
+                  _budgetPicked = false;
+                  picked((
+                    walletId: a.walletId,
+                    pocket: a.pocket,
+                    budget: null,
+                  ));
+                },
               ),
             ),
             _Open.budget => Padding(
@@ -508,11 +570,34 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
               child: PickPanel(
                 options: budgetOptions(l10n, account, budgets: budgets),
                 selected: (b) => b.budget == budget?.key,
-                onPick: (b) => picked((
-                  walletId: account.walletId,
-                  pocket: account.pocket,
-                  budget: b.budget,
-                )),
+                onPick: (b) {
+                  _budgetPicked = true;
+                  picked((
+                    walletId: account.walletId,
+                    pocket: account.pocket,
+                    budget: b.budget,
+                  ));
+                },
+              ),
+            ),
+            _Open.day => Padding(
+              key: const ValueKey(_Open.day),
+              padding: const EdgeInsets.only(top: 12),
+              child: SimpulCard(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                  child: DayCalendar(
+                    idPrefix: SemanticsIds.addDayItem,
+                    day: on,
+                    // As far back as the server takes it (BR-05).
+                    first: DateTime(today.year - 5, today.month, today.day + 1),
+                    last: today,
+                    onPick: (d) => setState(() {
+                      _day = d == today ? null : d;
+                      _open = null;
+                    }),
+                  ),
+                ),
               ),
             ),
             null => const SizedBox(width: double.infinity),
@@ -533,11 +618,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     id: '${SemanticsIds.addCategoryOption}.${c.code}',
                     label: categoryName(l10n, c.code),
                     selected: c.id == category?.id,
-                    // A second tap takes it off.
-                    onTap: () => setState(
-                      () =>
-                          _category = (id: c.id == category?.id ? null : c.id),
-                    ),
+                    onTap: () => categorise(c.id),
                   ),
                 if (options.length > few)
                   Semantics(
