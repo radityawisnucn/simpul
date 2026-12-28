@@ -54,6 +54,7 @@ class SimpulPage extends StatelessWidget {
     final sheet = InSheet.of(context);
     final sheetTitle = sheet != null && backIcon == Icons.close;
     final middle = centered || sheetTitle;
+    final icon = sheetTitle && sheet.step ? Icons.chevron_left : backIcon;
     final header = title == null && onBack == null && trailing == null
         ? null
         : Padding(
@@ -68,8 +69,8 @@ class SimpulPage extends StatelessWidget {
                     Semantics(
                       identifier: backId,
                       child: IconButton.filled(
-                        icon: Icon(backIcon),
-                        tooltip: backIcon == Icons.close
+                        icon: Icon(icon),
+                        tooltip: icon == Icons.close
                             ? AppLocalizations.of(context).close
                             : AppLocalizations.of(context).back,
                         style: IconButton.styleFrom(

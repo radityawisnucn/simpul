@@ -75,11 +75,13 @@ SheetPage<void> _sheet(
   Widget child, {
   String under = '/home',
   bool full = false,
+  bool answers = false,
 }) => SheetPage(
   key: state.pageKey,
   location: state.uri.toString(),
   under: under,
   full: full,
+  answers: answers,
   child: child,
 );
 
@@ -398,8 +400,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Not under /budgets, where the segment is a Budget's key.
       GoRoute(
         path: '/envelopes/new',
-        pageBuilder: (context, state) =>
-            _sheet(state, const BudgetFormScreen(), under: '/budgets'),
+        pageBuilder: (context, state) => _sheet(
+          state,
+          const BudgetFormScreen(),
+          under: '/budgets',
+          answers: true,
+        ),
       ),
       GoRoute(
         path: '/targets/new',

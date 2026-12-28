@@ -721,7 +721,7 @@ void main() {
       expect(await repo.list(), hasLength(1));
     });
 
-    testWidgets('editing a card happens on its own page, prefilled', (
+    testWidgets('editing a card swaps the sheet for the form, prefilled', (
       tester,
     ) async {
       final repo = FakeCardsRepository([
@@ -743,6 +743,22 @@ void main() {
       expect((await repo.list()).single.name, 'Alfamidi');
       expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
       expect(find.text('Alfamidi'), findsWidgets);
+    });
+
+    testWidgets('one swipe on the edit form leads back to the cards', (
+      tester,
+    ) async {
+      await _cards(tester, repo: FakeCardsRepository([_card('a', 'Alfamart')]));
+      await _tap(tester, _item('a'));
+      await _tap(tester, SemanticsIds.cardDetailMenuButton);
+      await _tap(tester, SemanticsIds.cardDetailEditItem);
+      await tester.fling(find.text('Ubah kartu'), const Offset(0, 500), 2000);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+      // The cards are there and work again.
+      await _tap(tester, _item('a'));
+      expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
     });
 
     testWidgets('editing a card from another client keeps its QR format', (

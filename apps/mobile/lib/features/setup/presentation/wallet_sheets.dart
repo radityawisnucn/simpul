@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/pair_switch.dart';
-import '../../../core/design/simpul_page.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
@@ -28,16 +28,7 @@ String _typeLabel(AppLocalizations l10n, WalletType type) => switch (type) {
 };
 
 Future<T?> showSetupSheet<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
-      context: context,
-      // Above the tab bar when opened from a tab.
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
-      builder: (context) => child,
-    );
+    showSimpulSheet<T>(context, (_) => child);
 
 /// O03b: the chosen institution, or null when closed.
 Future<Institution?> showInstitutionSheet(BuildContext context) =>
@@ -55,7 +46,7 @@ Future<bool?> showWalletSheet(
   _WalletSheet(institution: institution, wallet: wallet, toServer: toServer),
 );
 
-/// Grab bar, header and scrolling content that stays above the keyboard.
+/// Header and scrolling content that stays above the keyboard.
 class SetupSheet extends StatelessWidget {
   const SetupSheet({
     super.key,
@@ -76,22 +67,12 @@ class SetupSheet extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 14,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
               Row(
                 spacing: 8,
                 children: [

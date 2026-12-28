@@ -43,6 +43,7 @@ Future<CardLook?> showCardEditSheet(
     color: color,
     colors: colors,
   ),
+  answers: true,
 );
 
 class _CardEdit extends ConsumerStatefulWidget {

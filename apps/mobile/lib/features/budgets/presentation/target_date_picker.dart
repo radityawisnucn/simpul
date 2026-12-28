@@ -43,6 +43,7 @@ Future<DateTime?> pickTargetDate(
 }) => showSimpulSheet<DateTime>(
   context,
   (_) => _DateSheet(today: today, initial: initial),
+  answers: true,
 );
 
 class _DateSheet extends StatefulWidget {
