@@ -108,7 +108,6 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
     return SimpulPage(
       title: card.name,
       backId: SemanticsIds.cardDetailBackButton,
-      backIcon: Icons.close,
       onBack: _close,
       trailing: Semantics(
         identifier: SemanticsIds.cardDetailMenuButton,

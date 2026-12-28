@@ -205,7 +205,6 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     if (editing && bill == null) {
       return SimpulPage(
         title: l10n.billsEditTitle,
-        backIcon: Icons.close,
         backId: SemanticsIds.billFormBackButton,
         onBack: _close,
         children: [
@@ -250,7 +249,6 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
 
     return SimpulPage(
       title: editing ? l10n.billsEditTitle : l10n.billsFormTitle,
-      backIcon: Icons.close,
       backId: SemanticsIds.billFormBackButton,
       onBack: _close,
       actions: [

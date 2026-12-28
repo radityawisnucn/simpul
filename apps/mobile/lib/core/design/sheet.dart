@@ -402,6 +402,7 @@ class SheetBody extends StatelessWidget {
     required this.header,
     required this.children,
     this.bottom,
+    this.foot,
   });
 
   final Widget header;
@@ -409,6 +410,9 @@ class SheetBody extends StatelessWidget {
 
   /// Stays at the bottom of the sheet, which then never gets shorter.
   final Widget? bottom;
+
+  /// Under what scrolls, always in sight: the button that saves (ADR-0065).
+  final Widget? foot;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -450,6 +454,8 @@ class SheetBody extends StatelessWidget {
                   ),
                 ),
         ),
+        if (foot != null)
+          Padding(padding: const EdgeInsets.fromLTRB(0, 8, 0, 16), child: foot),
       ],
     ),
   );

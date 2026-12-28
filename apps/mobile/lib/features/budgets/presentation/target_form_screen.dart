@@ -217,7 +217,6 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
         SimpulPage(
           title: l10n.targetFormTitle,
           backId: SemanticsIds.targetBackButton,
-          backIcon: Icons.close,
           onBack: _close,
           actions: actions,
           children: children,

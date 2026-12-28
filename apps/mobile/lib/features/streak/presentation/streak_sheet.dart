@@ -484,8 +484,10 @@ class _Head extends SliverPersistentHeaderDelegate {
                     radius: 28,
                     child: SizedBox(
                       width: 88,
-                      height: 28,
-                      child: Center(
+                      height: 44,
+                      child: Align(
+                        // Drawn where every handle is; the finger gets more.
+                        alignment: const Alignment(0, -0.4),
                         child: Container(
                           width: 32,
                           height: 4,

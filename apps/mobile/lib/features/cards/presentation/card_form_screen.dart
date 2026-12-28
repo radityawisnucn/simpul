@@ -174,7 +174,6 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
     return SimpulPage(
       title: editing ? l10n.cardsEditTitle : l10n.cardsNewTitle,
       backId: SemanticsIds.cardFormCloseButton,
-      backIcon: Icons.close,
       onBack: _close,
       actions: [
         if (_failure case final e?)

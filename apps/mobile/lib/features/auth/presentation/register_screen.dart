@@ -84,7 +84,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return SimpulPage(
       title: l10n.registerTitle,
       backId: SemanticsIds.registerBackButton,
-      backIcon: Icons.close,
       onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
       actions: [
         Semantics(

@@ -52,9 +52,14 @@ class SimpulPage extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final sheet = InSheet.of(context);
-    final sheetTitle = sheet != null && backIcon == Icons.close;
+    // Every sheet has the same head: close or back, and the title in the middle.
+    final sheetTitle = sheet != null;
     final middle = centered || sheetTitle;
-    final icon = sheetTitle && sheet.step ? Icons.chevron_left : backIcon;
+    final icon = !sheetTitle
+        ? backIcon
+        : sheet.step
+        ? Icons.chevron_left
+        : Icons.close;
     final header = title == null && onBack == null && trailing == null
         ? null
         : Padding(
