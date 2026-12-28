@@ -318,7 +318,7 @@ class OverviewScreen extends ConsumerWidget {
       onBack: () => context.canPop() ? context.pop() : context.go('/home'),
       children: [
         _LeftTile(
-          left: limits.fold(0, (sum, e) => sum + math.max(e.remainingMinor, 0)),
+          left: leftInBudgets(view),
           spent: view.spentMinor,
           hasBudgets: limits.isNotEmpty,
           free: view.freeFundsMinor,
@@ -514,7 +514,11 @@ class _LeftTile extends StatelessWidget {
                 ? () => showBudgetsSheet(context, null)
                 : () => context.push('/budgets'),
             child: FilledPart(
-              part: hasBudgets && all > 0 ? spent / all : 0,
+              part: !hasBudgets || spent <= 0
+                  ? 0
+                  : all > spent
+                  ? spent / all
+                  : 1,
               child: (ink) => SizedBox(
                 width: double.infinity,
                 child: Padding(

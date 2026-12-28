@@ -127,7 +127,7 @@ final homeTilePickProvider = NotifierProvider<HomeTilePick, List<HomeTile>>(
 );
 
 String _tileName(AppLocalizations l10n, HomeTile t) => switch (t) {
-  HomeTile.budgets => l10n.budgetsByCategory,
+  HomeTile.budgets => l10n.homeTileBudgets,
   HomeTile.bills => l10n.homeBillsTitle,
   HomeTile.goals => l10n.targetsTitle,
   HomeTile.investments => l10n.kindsInvestments,
@@ -144,7 +144,6 @@ IconData _tileIcon(HomeTile t) => switch (t) {
 
 /// On the tile itself there is room for one word.
 String _shortName(AppLocalizations l10n, HomeTile t) => switch (t) {
-  HomeTile.budgets => l10n.homeTileBudgets,
   HomeTile.cards => l10n.homeTileCards,
   _ => _tileName(l10n, t),
 };
@@ -453,7 +452,9 @@ Future<void> showBudgetsSheet(BuildContext context, WalletView? card) {
         closeId: SemanticsIds.homeBudgetsCloseButton,
         onClose: () => Navigator.pop(context),
         middle: Text(
-          l10n.budgetsByCategory,
+          card == null
+              ? l10n.homeTileBudgets
+              : l10n.homeBudgetsIn(card.institutionName),
           style: Theme.of(context).textTheme.titleMedium,
         ),
       ),
@@ -518,6 +519,8 @@ class _BudgetsTile extends ConsumerWidget {
           ? l10n.homeBudgetsNoneHere
           : percent == null
           ? place
+          : card == null
+          ? l10n.homeBudgetsUsed(l10n.percent(percent))
           : l10n.homeBudgetsUsedOn(l10n.percent(percent), place),
       onTap: rows.isEmpty
           ? () => context.push('/budgets')

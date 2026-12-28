@@ -41,7 +41,7 @@ class BudgetListScreen extends ConsumerWidget {
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                money(envelopes.fold(0, (sum, e) => sum + e.remainingMinor)),
+                money(leftInBudgets(view)),
                 style: theme.textTheme.headlineLarge,
               ),
             ),

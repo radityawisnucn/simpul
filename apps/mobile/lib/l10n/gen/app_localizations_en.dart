@@ -681,9 +681,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get budgetsByCategory => 'Budget by category';
-
-  @override
   String budgetLeftOf(String amount) {
     return 'left of $amount';
   }
@@ -798,12 +795,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addQuickFill => 'Fill the form';
-
-  @override
-  String get addYesterday => 'Yesterday';
-
-  @override
-  String get addDayToday => 'Back to today';
 
   @override
   String addBudgetLeft(String budget, String account, String amount) {
@@ -3345,7 +3336,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeBudgetsUsedOn(String percent, String place) {
-    return '$percent used · $place';
+    return '$place only · $percent used';
+  }
+
+  @override
+  String homeBudgetsUsed(String percent) {
+    return '$percent used';
+  }
+
+  @override
+  String homeBudgetsIn(String place) {
+    return 'Budgets in $place';
   }
 
   @override

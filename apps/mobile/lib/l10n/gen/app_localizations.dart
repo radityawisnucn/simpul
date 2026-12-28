@@ -1172,12 +1172,6 @@ abstract class AppLocalizations {
   /// **'{value}%'**
   String percent(int value);
 
-  /// No description provided for @budgetsByCategory.
-  ///
-  /// In en, this message translates to:
-  /// **'Budget by category'**
-  String get budgetsByCategory;
-
   /// No description provided for @budgetLeftOf.
   ///
   /// In en, this message translates to:
@@ -1387,18 +1381,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fill the form'**
   String get addQuickFill;
-
-  /// No description provided for @addYesterday.
-  ///
-  /// In en, this message translates to:
-  /// **'Yesterday'**
-  String get addYesterday;
-
-  /// No description provided for @addDayToday.
-  ///
-  /// In en, this message translates to:
-  /// **'Back to today'**
-  String get addDayToday;
 
   /// No description provided for @addBudgetLeft.
   ///
@@ -5645,8 +5627,20 @@ abstract class AppLocalizations {
   /// No description provided for @homeBudgetsUsedOn.
   ///
   /// In en, this message translates to:
-  /// **'{percent} used · {place}'**
+  /// **'{place} only · {percent} used'**
   String homeBudgetsUsedOn(String percent, String place);
+
+  /// No description provided for @homeBudgetsUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} used'**
+  String homeBudgetsUsed(String percent);
+
+  /// No description provided for @homeBudgetsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets in {place}'**
+  String homeBudgetsIn(String place);
 
   /// No description provided for @homeBillsNone.
   ///

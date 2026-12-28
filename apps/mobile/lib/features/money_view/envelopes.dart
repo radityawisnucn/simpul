@@ -16,6 +16,12 @@ typedef Envelope = ({
   List<({String label, int remainingMinor})> cells,
 });
 
+/// What all Budgets for spending hold together, less what is overspent: the
+/// one figure for "left in Budgets" (ADR-0063).
+int leftInBudgets(MoneyView view) => envelopesOf(
+  view,
+).where((e) => !e.target).fold(0, (sum, e) => sum + e.remainingMinor);
+
 /// One per Budget in the base currency, summed over its cells (BR-26).
 /// Grouped by [BudgetView.key]: the server id, so two Budgets that share a
 /// name stay apart; the sample has no ids and groups by name.

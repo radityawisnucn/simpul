@@ -639,9 +639,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get budgetsByCategory => 'Budget per kategori';
-
-  @override
   String budgetLeftOf(String amount) {
     return 'tersisa dari $amount';
   }
@@ -754,12 +751,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get addQuickFill => 'Isi form';
-
-  @override
-  String get addYesterday => 'Kemarin';
-
-  @override
-  String get addDayToday => 'Kembali ke hari ini';
 
   @override
   String addBudgetLeft(String budget, String account, String amount) {
@@ -3224,7 +3215,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String homeBudgetsUsedOn(String percent, String place) {
-    return '$percent terpakai · $place';
+    return 'Hanya $place · $percent terpakai';
+  }
+
+  @override
+  String homeBudgetsUsed(String percent) {
+    return '$percent terpakai';
+  }
+
+  @override
+  String homeBudgetsIn(String place) {
+    return 'Budget di $place';
   }
 
   @override

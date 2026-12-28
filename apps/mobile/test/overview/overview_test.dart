@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/overview/domain/daily_spending.dart';
 import 'package:simpul/features/overview/presentation/overview_screen.dart';
@@ -85,6 +86,42 @@ void main() {
     await tapId(tester, SemanticsIds.overviewLeftTile);
     await tapId(tester, SemanticsIds.homeBudgetsCloseButton);
     expect(byId(SemanticsIds.overviewLeftTile), findsOneWidget);
+  });
+
+  testWidgets('left in Budgets is one figure, less what is overspent', (
+    tester,
+  ) async {
+    const over = BudgetView(
+      id: 'e9',
+      name: 'Hiburan',
+      remainingMinor: -500000,
+      limitMinor: 100000,
+    );
+    final jago = serverView.wallets.first;
+    await signedIn(
+      tester,
+      view: serverView.copyWith(
+        budgets: [...serverView.budgets, over],
+        wallets: [
+          jago.copyWith(
+            balanceMinor: jago.balanceMinor,
+            freeFundsMinor: jago.freeFundsMinor,
+            pockets: jago.pockets,
+            budgets: [...jago.budgets, over],
+          ),
+          ...serverView.wallets.skip(1),
+        ],
+      ),
+    );
+    // 300.000 on each of two Wallets, less 500.000.
+    await openPath(tester, '/budgets');
+    expect(textIn(SemanticsIds.budgetsTotalText, 'Rp 100.000'), findsOneWidget);
+    await openPath(tester, '/overview');
+    // The tile draws its words twice, once for each ink.
+    expect(textIn(SemanticsIds.overviewLeftTile, 'Rp 100.000'), findsWidgets);
+    // Home speaks of one Wallet, and says so.
+    await openPath(tester, '/home');
+    expect(find.textContaining('Hanya Jago'), findsOneWidget);
   });
 
   testWidgets('a figure that fails to load says so and can be tried again', (
