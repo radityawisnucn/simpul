@@ -85,6 +85,50 @@ func TestCurrent(t *testing.T) {
 	}
 }
 
+// BR-46: the Free Funds of a Pocket that only saves are not money to spend; the total still shows them.
+func TestCurrent_SavingPocketIsNotMoneyToSpend(t *testing.T) {
+	w := newWorld(t) // 10,000,000 in Free Funds of a Wallet without Pockets
+	ctx := context.Background()
+	food := w.budget(t, "Makan", "NONE", 0)
+	fun := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Hiburan", Kind: "WANTS"}).ID
+	goal := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{Name: "Darurat", Kind: "SAVINGS"}).ID
+	bank := wallet(t, w.pool, w.uid, "Bank")
+	pocket := func(name string) uuid.UUID {
+		a, err := account.NewService(w.pool).Create(ctx, w.uid, account.CreateInput{Name: name, ParentID: &bank})
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.income(t, a.ID, 900_000, "2026-12-02T09:00:00+08:00")
+		return a.ID
+	}
+	fill := func(acc, to uuid.UUID, amount int64) {
+		if _, err := w.ledger.AllocateJournal(ctx, w.uid, idempotency.Key{}, ledger.AllocateInput{
+			AccountID: acc, OccurredAt: w.now, Lines: []ledger.AllocationLine{{EnvelopeID: to, AmountMinor: amount}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := func(step string, freeFunds, pool int64) {
+		t.Helper()
+		c := w.current(t)
+		if c.FreeFundsTotalMinor != freeFunds || c.SafeToSpendPerDayMinor != pool/9 || c.ExpectedLeftMinor != 11_800_000 {
+			t.Errorf("%s: free funds %d, safe to spend %d, expected left %d; want %d, %d, 11800000",
+				step, c.FreeFundsTotalMinor, c.SafeToSpendPerDayMinor, c.ExpectedLeftMinor, freeFunds, pool/9)
+		}
+	}
+	saving, daily := pocket("Tabungan"), pocket("Harian")
+
+	want("Pockets without a goal are kept", 11_800_000, 11_800_000)
+	fill(w.account, goal, 1_000_000)
+	want("a Wallet without Pockets is kept", 10_800_000, 10_800_000)
+	fill(saving, goal, 450_000)
+	want("a saving Pocket is left out", 10_350_000, 9_900_000)
+	fill(daily, goal, 90_000)
+	fill(daily, food, 90_000)
+	want("a goal beside a NEEDS cell is kept", 10_170_000, 9_810_000)
+	fill(saving, fun, 90_000)
+	want("so is one beside a WANTS cell", 10_080_000, 10_260_000)
+}
+
 // Another user's money and Budgets never show.
 func TestCurrent_OnlyOwnData(t *testing.T) {
 	w := newWorld(t)
