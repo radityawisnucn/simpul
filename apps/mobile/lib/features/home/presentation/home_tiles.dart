@@ -442,7 +442,7 @@ class _Tile extends StatelessWidget {
 }
 
 /// What each spending Budget still holds, on [card] or on every Wallet, with a
-/// way to all of them.
+/// way to each and to all of them.
 Future<void> showBudgetsSheet(BuildContext context, WalletView? card) {
   final router = GoRouter.of(context);
   return showSimpulSheet<void>(context, (context) {
@@ -465,7 +465,19 @@ Future<void> showBudgetsSheet(BuildContext context, WalletView? card) {
             return RowCard(
               children: [
                 for (final b in budgetsOn(ref.watch(moneyViewProvider), card))
-                  BudgetRow(b, money),
+                  MergeSemantics(
+                    child: Semantics(
+                      identifier: '${SemanticsIds.homeBudgetItem}.${b.id}',
+                      button: true,
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.pop(context);
+                          router.go('/budgets/${Uri.encodeComponent(b.id!)}');
+                        },
+                        child: BudgetRow(b, money),
+                      ),
+                    ),
+                  ),
               ],
             );
           },

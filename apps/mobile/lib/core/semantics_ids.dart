@@ -684,5 +684,7 @@ abstract final class SemanticsIds {
   static const homePeriodApplyButton = 'home.periodApply.button';
   static const homePeriodCloseButton = 'home.periodClose.button';
   static const homePeriodRetryButton = 'home.periodRetry.button';
+  // Items end in .<budget key>.
+  static const homeBudgetItem = 'home.budget.item';
   static const homeBudgetsCloseButton = 'home.budgetsClose.button';
 }
