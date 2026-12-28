@@ -62,8 +62,8 @@ class OverviewScreen extends ConsumerWidget {
     final today = DateTime(now.year, now.month, now.day);
     String money(int minor, [String? currency]) =>
         formatMoney(minor, currency ?? view.currency, locale);
-    String percent(double part) =>
-        formatPercent((part * 1000).round(), locale, signed: false);
+    String percent(int part, int whole) =>
+        formatPercent(shareTenths(part, whole), locale, signed: false);
 
     final envelopes = envelopesOf(view);
     final limits = envelopes.where((e) => !e.target).toList();
@@ -131,7 +131,6 @@ class OverviewScreen extends ConsumerWidget {
         OverviewTile(
           id: SemanticsIds.overviewFreeTile,
           title: l10n.freeFunds,
-          tint: hues[0],
           onTap: () =>
               free > 0 ? context.push('/allocate') : context.go('/wallet'),
           children: [
@@ -153,14 +152,13 @@ class OverviewScreen extends ConsumerWidget {
           return OverviewTile(
             id: SemanticsIds.overviewCategoryTile,
             title: l10n.overviewCategory,
-            tint: hues[1],
             onTap: () => _showSpending(context),
             children: [
               TileFigure(
                 money(slices.first.minor, report?.value?.currency),
                 note:
                     '${name(slices.first)} · '
-                    '${percent(slices.first.minor / total)}',
+                    '${percent(slices.first.minor, total)}',
               ),
               const SizedBox(height: 10),
               if (slices.length > 1)
@@ -184,14 +182,13 @@ class OverviewScreen extends ConsumerWidget {
           return OverviewTile(
             id: SemanticsIds.overviewFlowTile,
             title: l10n.overviewFlow,
-            tint: hues[3],
             onTap: () => context.push('/report'),
             children: [
               TileFigure(
                 money(flow.netMinor, flow.currency),
                 note: flow.inflowMinor > 0 && flow.netMinor >= 0
                     ? l10n.overviewSaved(
-                        percent(flow.netMinor / flow.inflowMinor),
+                        percent(flow.netMinor, flow.inflowMinor),
                       )
                     : l10n.overviewNet,
               ),
@@ -220,7 +217,6 @@ class OverviewScreen extends ConsumerWidget {
           return OverviewTile(
             id: SemanticsIds.overviewGoalsTile,
             title: l10n.targetsTitle,
-            tint: hues[0],
             onTap: () => context.go('/goals'),
             children: [
               TileFigure(
@@ -244,7 +240,6 @@ class OverviewScreen extends ConsumerWidget {
           return OverviewTile(
             id: SemanticsIds.overviewBillsTile,
             title: l10n.navBills,
-            tint: hues[2],
             onTap: () => context.push('/bills'),
             children: [
               TileFigure(
@@ -255,7 +250,11 @@ class OverviewScreen extends ConsumerWidget {
               Row(
                 spacing: 8,
                 children: [
-                  BillMark(name: next.name, color: hues[2], size: 24),
+                  BillMark(
+                    name: next.name,
+                    color: theme.colorScheme.outline,
+                    size: 24,
+                  ),
                   Flexible(
                     child: Text(next.name, style: theme.textTheme.titleSmall),
                   ),
@@ -371,7 +370,6 @@ class OverviewScreen extends ConsumerWidget {
           OverviewTile(
             id: SemanticsIds.overviewTrendTile,
             title: l10n.overviewTrend,
-            tint: hues[0],
             trailing: switch (d.changeTenths) {
               final int c => l10n.overviewChange(
                 formatPercent(c, locale),

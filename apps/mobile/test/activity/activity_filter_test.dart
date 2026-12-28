@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/activity/presentation/day_groups.dart';
 import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/report/domain/category_report.dart';
@@ -9,6 +14,8 @@ import 'package:simpul/features/report/domain/month_report.dart';
 
 import '../record/record_robot.dart';
 import '../record/server_fixture.dart';
+import '../support/fake_auth_repository.dart';
+import '../support/fake_money_repository.dart';
 import '../support/pump_app.dart';
 
 const _makan = (
@@ -30,7 +37,40 @@ ActivityRecord _record(ActivityKind kind, String note) => ActivityRecord(
 
 final _month = (DateTime.now().year, DateTime.now().month);
 
+const _spending = CategoryReport(
+  currency: 'IDR',
+  items: [
+    (code: 'food_drinks', spentMinor: 300000),
+    (code: null, spentMinor: 100000),
+  ],
+);
+
+const _sliceId = '${SemanticsIds.activitySliceItem}.0';
+final _slice = byId(_sliceId);
+
+/// Whether the header of the chart says it is open.
+bool? _open(WidgetTester tester) => tester
+    .widgetList<Semantics>(find.byType(Semantics))
+    .firstWhere(
+      (s) => s.properties.identifier == SemanticsIds.activityFoldButton,
+    )
+    .properties
+    .expanded;
+
 void main() {
+  // A device that has seen the tour, which would cover the page.
+  final device = {'tour_seen_${fakeSession().user.id}': '1'};
+  setUp(() => FlutterSecureStorage.setMockInitialValues({...device}));
+
+  test('a share is rounded half up, on whole numbers', () {
+    expect(shareTenths(1576000, 5274692), 299);
+    expect(shareTenths(1, 2000), 1);
+    expect(shareTenths(1, 2001), 0);
+    expect(shareTenths(5, 5), 1000);
+    // Times 1000 this passes 2^53, where doubles stop being exact.
+    expect(shareTenths(999999999999999, 2000000000000000), 500);
+  });
+
   test('slices keep the four largest and add up the rest', () {
     final s = slicesOf([
       (label: 'a', minor: 1),
@@ -156,5 +196,144 @@ void main() {
     money.categoryError = null;
     await tapId(tester, SemanticsIds.activityChartRetryButton);
     expect(find.text('Belum ada pengeluaran di periode ini.'), findsOneWidget);
+  });
+
+  testWidgets('the chart rounds a share as Overview does', (tester) async {
+    final (money, _) = await signedIn(tester);
+    money.categorySpending = const CategoryReport(
+      currency: 'IDR',
+      items: [
+        (code: 'transport', spentMinor: 1576000),
+        (code: 'food_drinks', spentMinor: 1500000),
+        (code: 'shopping', spentMinor: 1300000),
+        (code: null, spentMinor: 898692),
+      ],
+    );
+    await tapId(tester, SemanticsIds.navActivityTab);
+    expect(find.text('29,9%'), findsOneWidget);
+
+    await openPath(tester, '/overview');
+    expect(
+      textIn(SemanticsIds.overviewCategoryTile, 'Transportasi · 29,9%'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the chart folds to its title and total, and stays folded', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester);
+    money.categorySpending = _spending;
+    await tapId(tester, SemanticsIds.navActivityTab);
+    expect(_slice, findsOneWidget);
+    expect(_open(tester), isTrue);
+    expect(
+      tester.getSize(byId(SemanticsIds.activityFoldButton)).height,
+      greaterThanOrEqualTo(44),
+    );
+
+    await tapId(tester, SemanticsIds.activityFoldButton);
+    expect(_slice, findsNothing);
+    expect(_open(tester), isFalse);
+    expect(
+      find.descendant(
+        of: byId(SemanticsIds.activityFoldButton),
+        matching: find.textContaining('Pengeluaran '),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      textIn(SemanticsIds.activityFoldButton, 'Rp 400.000'),
+      findsOneWidget,
+    );
+
+    // The app opened again on the same device.
+    await tester.pumpWidget(const SizedBox());
+    final (again, _) = await signedIn(tester);
+    again.categorySpending = _spending;
+    await tapId(tester, SemanticsIds.navActivityTab);
+    expect(_slice, findsNothing);
+
+    await tapId(tester, SemanticsIds.activityFoldButton);
+    expect(_slice, findsOneWidget);
+    await tapId(tester, _sliceId);
+    expect(byId(SemanticsIds.categoryTotalText), findsOneWidget);
+  });
+
+  testWidgets('without animations the chart folds in one frame', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final (money, _) = await signedIn(tester);
+    money.categorySpending = _spending;
+    await tapId(tester, SemanticsIds.navActivityTab);
+    await tester.ensureVisible(byId(SemanticsIds.activityFoldButton));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(SemanticsIds.activityFoldButton));
+    await tester.pump();
+    await tester.pump();
+    final folded = tester.getSize(find.byType(SpendingChart)).height;
+    final list = tester.getTopLeft(find.byType(DayGroups)).dy;
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(SpendingChart)).height, folded);
+    expect(tester.getTopLeft(find.byType(DayGroups)).dy, list);
+  });
+
+  testWidgets('folded, a chart that fails says so and opens to a retry', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({
+      ...device,
+      'chart_folded': 'true',
+    });
+    final (money, _) = await signedIn(tester);
+    money.categoryError = DioException(requestOptions: RequestOptions());
+    await tapId(tester, SemanticsIds.navActivityTab);
+    expect(
+      textIn(SemanticsIds.activityFoldButton, 'Grafik gagal dimuat.'),
+      findsOneWidget,
+    );
+    expect(byId(SemanticsIds.activityChartRetryButton), findsNothing);
+
+    await tapId(tester, SemanticsIds.activityFoldButton);
+    money
+      ..categoryError = null
+      ..categorySpending = _spending;
+    await tapId(tester, SemanticsIds.activityChartRetryButton);
+    expect(_slice, findsOneWidget);
+  });
+
+  testWidgets('a chart still loading can be folded', (tester) async {
+    final waiting = Completer<CategoryReport>();
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      money: FakeMoneyRepository(serverView),
+      overrides: [
+        categoryReportProvider.overrideWith((ref, of) => waiting.future),
+      ],
+    );
+    await tester.tap(byId(SemanticsIds.navActivityTab));
+    await tester.pump(const Duration(seconds: 1));
+    final skeleton = find.descendant(
+      of: find.byType(SpendingChart),
+      matching: find.byType(Loading),
+    );
+    expect(skeleton, findsOneWidget);
+
+    await tester.tap(byId(SemanticsIds.activityFoldButton));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(skeleton, findsNothing);
+    expect(textIn(SemanticsIds.activityFoldButton, '…'), findsOneWidget);
+
+    waiting.complete(_spending);
+    await tester.pumpAndSettle();
+    expect(
+      textIn(SemanticsIds.activityFoldButton, 'Rp 400.000'),
+      findsOneWidget,
+    );
   });
 }

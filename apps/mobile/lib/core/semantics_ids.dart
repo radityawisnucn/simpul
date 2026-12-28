@@ -471,6 +471,7 @@ abstract final class SemanticsIds {
   static const homeSpaceText = 'home.space.text';
   static const activityFilterButton = 'activity.filter.button';
   static const activityChartButton = 'activity.chart.button';
+  static const activityFoldButton = 'activity.chartFold.button';
   // Items end in .all, .expense, .income or .transfer.
   static const activityKindItem = 'activity.kind.item';
   static const activitySearchInput = 'activity.search.input';

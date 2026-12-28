@@ -92,7 +92,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     );
 
     return SimpulPage(
-      title: l10n.moreReport,
+      title: l10n.overviewFlow,
       backId: SemanticsIds.reportBackButton,
       onBack: context.canPop() ? () => context.pop() : null,
       children: [
