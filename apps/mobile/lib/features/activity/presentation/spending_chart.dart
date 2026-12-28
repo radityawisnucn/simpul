@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../app/locale_controller.dart' show localeStorageProvider;
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
@@ -100,6 +101,50 @@ const _dark = [
 
 List<Color> chartHues(Brightness b) => b == Brightness.dark ? _dark : _light;
 
+/// Whether the chart in Activity is folded away (ADR-0065), kept on the device.
+class ChartFolded extends Notifier<bool> {
+  static const _key = 'chart_folded';
+  var _touched = false;
+
+  @override
+  bool build() {
+    _load();
+    return false;
+  }
+
+  Future<void> _load() async {
+    try {
+      final saved = await ref.read(localeStorageProvider).read(key: _key);
+      if (saved == null || _touched || !ref.mounted) return;
+      state = true;
+    } on Object {
+      // Unreadable storage: open, as on a new device.
+    }
+  }
+
+  Future<void> toggle() async {
+    _touched = true;
+    state = !state;
+    try {
+      final storage = ref.read(localeStorageProvider);
+      if (state) {
+        await storage.write(key: _key, value: 'true');
+      } else {
+        await storage.delete(key: _key);
+      }
+    } on Object {
+      // The choice still holds for this session.
+    }
+  }
+}
+
+final chartFoldedProvider = NotifierProvider<ChartFolded, bool>(
+  ChartFolded.new,
+);
+
+/// How a chart's card folds.
+typedef Fold = ({bool open, VoidCallback onToggle});
+
 /// Spending or income by category, or transfers by where they went, as a ring:
 /// of one account or all of them, over [span] or this month. Above it, what
 /// went out and what came in, which also pick what the ring shows (ADR-0049).
@@ -111,7 +156,11 @@ class SpendingChart extends ConsumerWidget {
     required this.onKind,
     this.span,
     this.when,
+    this.folds = false,
   });
+
+  /// The header folds the ring away.
+  final bool folds;
 
   final String? account;
 
@@ -133,6 +182,17 @@ class SpendingChart extends ConsumerWidget {
     final days = span ?? monthSpan(now.year, now.month);
     final name = when ?? DateFormat.MMMM(l10n.localeName).format(now);
     final income = kind == FlowKind.income;
+    final title = switch (kind) {
+      FlowKind.income => l10n.activityEarnedIn(name),
+      FlowKind.transfer => l10n.activityMovedIn(name),
+      _ => l10n.activitySpentIn(name),
+    };
+    final Fold? fold = folds
+        ? (
+            open: !ref.watch(chartFoldedProvider),
+            onToggle: ref.read(chartFoldedProvider.notifier).toggle,
+          )
+        : null;
     String money(int minor, String currency) =>
         formatMoney(minor, currency, l10n.localeName);
 
@@ -150,11 +210,8 @@ class SpendingChart extends ConsumerWidget {
       Future<void> Function(Slice)? onOpen,
       int? spent,
     }) => RingCard(
-      title: switch (kind) {
-        FlowKind.income => l10n.activityEarnedIn(name),
-        FlowKind.transfer => l10n.activityMovedIn(name),
-        _ => l10n.activitySpentIn(name),
-      },
+      title: title,
+      fold: fold,
       slices: slices,
       currency: currency,
       note: average(spent, currency),
@@ -204,6 +261,8 @@ class SpendingChart extends ConsumerWidget {
       chart = items == null
           ? _waiting(
               l10n,
+              title,
+              fold,
               moved,
               () => ref.invalidate(_movedProvider((days, account))),
             )
@@ -221,6 +280,8 @@ class SpendingChart extends ConsumerWidget {
       chart = r == null
           ? _waiting(
               l10n,
+              title,
+              fold,
               report,
               () => ref.invalidate(categoryReportProvider(key)),
             )
@@ -255,18 +316,20 @@ class SpendingChart extends ConsumerWidget {
   /// A ring to come, or what failed with a retry.
   Widget _waiting(
     AppLocalizations l10n,
+    String title,
+    Fold? fold,
     AsyncValue<Object> load,
     VoidCallback retry,
-  ) => SimpulCard(
+  ) => _ChartCard(
+    title: title,
+    total: load.isLoading ? '…' : l10n.activityChartFailed,
+    fold: fold,
     child: load.isLoading
         ? Loading(
             onRetry: retry,
-            child: const Padding(
-              padding: EdgeInsets.all(16),
-              child: Column(
-                spacing: 16,
-                children: [Bone.circle(168), Bone(), Bone(), Bone()],
-              ),
+            child: const Column(
+              spacing: 16,
+              children: [Bone.circle(168), Bone(), Bone(), Bone()],
             ),
           )
         : SizedBox(
@@ -454,6 +517,112 @@ class _MovesSheet extends StatelessWidget {
   }
 }
 
+/// Grows and shrinks with [child], at once when animations are off.
+class SmoothSize extends StatelessWidget {
+  const SmoothSize({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      // AnimatedSize asserts in layout when its duration is zero.
+      MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+}
+
+/// The card of a chart under its title. With [fold] the title is a button that
+/// leaves only itself and [total].
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({
+    required this.title,
+    required this.total,
+    required this.fold,
+    required this.child,
+  });
+
+  final String title;
+
+  /// Said beside the title while folded; open, the ring says it.
+  final String total;
+  final Fold? fold;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final fold = this.fold;
+    final name = Text(title, style: theme.textTheme.titleMedium);
+    final body = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: child,
+    );
+    if (fold == null) {
+      return SimpulCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Semantics(header: true, child: name),
+            ),
+            body,
+          ],
+        ),
+      );
+    }
+    return SimpulCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MergeSemantics(
+            child: Semantics(
+              identifier: SemanticsIds.activityFoldButton,
+              button: true,
+              expanded: fold.open,
+              child: InkWell(
+                onTap: fold.onToggle,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 8,
+                          children: [
+                            name,
+                            if (!fold.open)
+                              Text(total, style: theme.textTheme.titleMedium),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        fold.open ? Icons.expand_less : Icons.expand_more,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SmoothSize(
+            child: fold.open ? body : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The ring and its legend. A tap on the ring shows that part in the middle; a
 /// tap on a row opens what is behind it, or does the same when nothing is.
 class RingCard extends StatefulWidget {
@@ -466,7 +635,11 @@ class RingCard extends StatefulWidget {
     required this.empty,
     this.note,
     this.onOpen,
+    this.fold,
   });
+
+  /// Null is a card that always shows its ring.
+  final Fold? fold;
 
   final String title;
   final List<Slice> slices;
@@ -528,159 +701,154 @@ class _RingCardState extends State<RingCard> {
       color: colors.onSurfaceVariant,
     );
 
-    return SimpulCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(widget.title, style: theme.textTheme.titleMedium),
-            ),
-            const SizedBox(height: 16),
-            if (slices.isEmpty)
-              Text(widget.empty, style: muted)
-            else ...[
-              Center(
-                child: ExcludeSemantics(
-                  child: SizedBox.square(
-                    dimension: 208,
-                    child: TweenAnimationBuilder(
-                      tween: Tween(begin: 0.0, end: 1.0),
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 650),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, t, child) => GestureDetector(
-                        onTapUp: (d) {
-                          final i = ringHit(d.localPosition, 208, [
-                            for (final s in slices) s.minor / total,
-                          ]);
-                          if (i != null) _pick(i);
-                        },
-                        child: CustomPaint(
-                          painter: _Ring(
-                            shares: [for (final s in slices) s.minor / total],
-                            colors: [
-                              for (var i = 0; i < slices.length; i++) hue(i),
-                            ],
-                            picked: _picked,
-                            t: t,
-                          ),
-                          child: child,
+    return _ChartCard(
+      title: widget.title,
+      total: money(total),
+      fold: widget.fold,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (slices.isEmpty)
+            Text(widget.empty, style: muted)
+          else ...[
+            Center(
+              child: ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: 208,
+                  child: TweenAnimationBuilder(
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 650),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, child) => GestureDetector(
+                      onTapUp: (d) {
+                        final i = ringHit(d.localPosition, 208, [
+                          for (final s in slices) s.minor / total,
+                        ]);
+                        if (i != null) _pick(i);
+                      },
+                      child: CustomPaint(
+                        painter: _Ring(
+                          shares: [for (final s in slices) s.minor / total],
+                          colors: [
+                            for (var i = 0; i < slices.length; i++) hue(i),
+                          ],
+                          picked: _picked,
+                          t: t,
                         ),
+                        child: child,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(40),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 180),
-                          child: Column(
-                            key: ValueKey(_picked),
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              FittedBox(
-                                child: Text(
-                                  money(picked?.minor ?? total),
-                                  textScaler: TextScaler.noScaling,
-                                  style: theme.textTheme.titleLarge,
-                                ),
-                              ),
-                              Text(
-                                picked == null
-                                    ? widget.note ?? l10n.billsTotal
-                                    : name(picked),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(40),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: Column(
+                          key: ValueKey(_picked),
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            FittedBox(
+                              child: Text(
+                                money(picked?.minor ?? total),
                                 textScaler: TextScaler.noScaling,
-                                overflow: TextOverflow.ellipsis,
-                                style: muted,
+                                style: theme.textTheme.titleLarge,
                               ),
-                            ],
-                          ),
+                            ),
+                            Text(
+                              picked == null
+                                  ? widget.note ?? l10n.billsTotal
+                                  : name(picked),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              textScaler: TextScaler.noScaling,
+                              overflow: TextOverflow.ellipsis,
+                              style: muted,
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              for (final (i, s) in slices.indexed)
-                Semantics(
-                  identifier: '${widget.sliceId}.$i',
-                  button: true,
-                  selected: i == _picked,
-                  label: l10n.activitySlice(
-                    money(s.minor),
-                    name(s),
-                    percent(s.minor),
-                  ),
-                  excludeSemantics: true,
+            ),
+            const SizedBox(height: 16),
+            for (final (i, s) in slices.indexed)
+              Semantics(
+                identifier: '${widget.sliceId}.$i',
+                button: true,
+                selected: i == _picked,
+                label: l10n.activitySlice(
+                  money(s.minor),
+                  name(s),
+                  percent(s.minor),
+                ),
+                excludeSemantics: true,
+                onTap: () => _row(i),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
                   onTap: () => _row(i),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => _row(i),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        color: i == _picked ? colors.secondaryContainer : null,
-                      ),
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: hue(i),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      color: i == _picked ? colors.secondaryContainer : null,
+                    ),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: hue(i),
+                            borderRadius: BorderRadius.circular(4),
                           ),
-                          Expanded(
-                            flex: 5,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 5),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    name(s),
-                                    style: theme.textTheme.bodyMedium,
-                                  ),
-                                  Text(percent(s.minor), style: muted),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 4,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: Text(
-                                money(s.minor),
-                                style: theme.textTheme.bodyMedium!.copyWith(
-                                  fontWeight: FontWeight.w600,
+                        ),
+                        Expanded(
+                          flex: 5,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name(s),
+                                  style: theme.textTheme.bodyMedium,
                                 ),
+                                Text(percent(s.minor), style: muted),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 4,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              money(s.minor),
+                              style: theme.textTheme.bodyMedium!.copyWith(
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                          if (widget.onOpen != null)
-                            Icon(
-                              Icons.chevron_right,
-                              size: 18,
-                              color: colors.onSurfaceVariant,
-                            ),
-                        ],
-                      ),
+                        ),
+                        if (widget.onOpen != null)
+                          Icon(
+                            Icons.chevron_right,
+                            size: 18,
+                            color: colors.onSurfaceVariant,
+                          ),
+                      ],
                     ),
                   ),
                 ),
-            ],
+              ),
           ],
-        ),
+        ],
       ),
     );
   }

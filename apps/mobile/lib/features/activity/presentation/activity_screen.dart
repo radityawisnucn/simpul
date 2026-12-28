@@ -393,10 +393,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ],
           ),
         ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
+        SmoothSize(
           child: _searching
               ? const SizedBox(width: double.infinity)
               : Padding(
@@ -409,6 +406,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     onKind: (k) => setState(() => _kind = k),
                     span: span,
                     when: when,
+                    folds: true,
                   ),
                 ),
         ),
