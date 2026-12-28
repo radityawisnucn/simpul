@@ -312,7 +312,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | NFR-SEC-01 | OWASP ASVS level 1. Argon2id password hashing. TLS only (Cloudflare edge). Secrets only in environment. |
 | NFR-SEC-02 | Every query is scoped by the authenticated user id; cross-user access returns 404. |
 | NFR-A11Y-01 | Touch targets at least 44 by 44; text scales with system font size up to 200% without clipping; color is never the only signal; every interactive widget has a semantics label and identifier. |
-| NFR-COMPAT-01 | Android API 26 and above. iOS Safari 16.4 and above as a home-screen PWA. Desktop: latest Chrome, Edge, Safari, Firefox. |
+| NFR-COMPAT-01 | Android API 26 and above. iOS Safari 16.4 and above as a home-screen PWA. The owner's own native iPhone build: iOS 15 and above (ADR-0066). Desktop: latest Chrome, Edge, Safari, Firefox. |
 | NFR-I18N-01 | UI in Indonesian and English, auto-detected from the device, switchable in Settings. Amounts formatted per locale (id-ID: Rp 1.250.000; en: Rp1,250,000 and $1,250.00). Timestamps stored in UTC, shown in the user's timezone. |
 | NFR-DATA-01 | Money is an integer count of minor units everywhere (database BIGINT, Go int64, Dart int). Quantities, unit prices and FX rates are decimals (PostgreSQL NUMERIC, Go decimal type, API string, Dart Decimal). Binary floating point for money, prices, quantities or rates is forbidden and enforced by lint rule and review checklist. |
 | NFR-OBS-01 | Structured JSON logs with requestId. No passwords, tokens, OTPs, card numbers or emails in logs. |
@@ -873,7 +873,7 @@ flowchart LR
 | D-05 | Database | PostgreSQL 16 | Constraints, row locks, NUMERIC, window functions | MySQL |
 | D-06 | Decimal type | shopspring/decimal in Go (pgx adapter), Decimal string in API, `decimal` package in Dart | No binary floats for prices, quantities, rates | float64 |
 | D-07 | Mobile | Flutter 3 stable, iOS-first design (Apple HIG), Riverpod, go_router, dio, freezed, drift, intl (ARB), local_auth, flutter_local_notifications, screen_brightness, qr_flutter, barcode_widget | One codebase for Android, iOS (PWA) and browser demo | SwiftUI (no Android, no browser demo) |
-| D-08 | iOS distribution | PWA (Flutter web build, manifest, service worker) installed via Safari Add to Home Screen | No paid Apple Developer Program; works for friends and visitors | TestFlight (US$99/yr), AltStore |
+| D-08 | iOS distribution | PWA (Flutter web build, manifest, service worker) installed via Safari Add to Home Screen | No paid Apple Developer Program; works for friends and visitors. The owner's own iPhone can also run a native build (ADR-0066) | TestFlight (US$99/yr), AltStore |
 | D-09 | Android distribution | Signed APK on GitHub Releases | Free, no store review | Play Store |
 | D-10 | Contract | OpenAPI 3.0 file written first in `packages/contract`; Go server interfaces via oapi-codegen; Dart client via openapi-generator (dart-dio); oasdiff breaking-change check in CI | One source of truth, generated both ends | Code-first |
 | D-11 | Auth | HS256 JWT access token (15 min) + opaque refresh token (256 bit, stored as SHA-256 hash, rotating, family revocation). Android: tokens in body, stored in flutter_secure_storage. Web: refresh token in httpOnly Secure SameSite=Strict cookie, path /api/v1/auth, set by api.simpul.my.id; access token in memory only. | Short-lived stateless access, revocable refresh, no tokens in localStorage | Long-lived JWT, localStorage |
@@ -2552,12 +2552,12 @@ Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)
 
 ### 12.7 Platform capability matrix
 
-| Capability | Android APK | PWA (iOS, desktop) |
-| --- | --- | --- |
-| Screen brightness on card detail | yes | no, show hint |
-| Offline cards | yes (Keystore-backed secure storage) | yes, while the app is open (IndexedDB, AES-GCM, non-extractable key; ADR-0025) |
-| Secure token storage | flutter_secure_storage | refresh cookie + memory |
-| Install | APK from GitHub Releases | Add to Home Screen / browser install |
+| Capability | Android APK | PWA (iOS, desktop) | iPhone build (owner only, ADR-0066) |
+| --- | --- | --- | --- |
+| Screen brightness on card detail | yes | no, show hint | no, show hint |
+| Offline cards | yes (Keystore-backed secure storage) | yes, while the app is open (IndexedDB, AES-GCM, non-extractable key; ADR-0025) | yes (Keychain-backed secure storage) |
+| Secure token storage | flutter_secure_storage | refresh cookie + memory | flutter_secure_storage |
+| Install | APK from GitHub Releases | Add to Home Screen / browser install | cable from the Mac, 7 days with a free Apple ID |
 
 All checks go through one `PlatformCapabilities` provider; UI code never checks `kIsWeb` directly.
 
@@ -2669,7 +2669,7 @@ PR: lint, format, unit, integration, concurrency, property, contract checks gree
 
 | Env | Where | Purpose |
 | --- | --- | --- |
-| local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome; no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
+| local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome, the owner's iPhone over a cable (ADR-0066); no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
 | test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml` | automated tests |
 | staging | homelab compose project `simpul-staging` (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.simpul.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
 | production | homelab compose project `simpul-prod` at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
@@ -3007,6 +3007,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-138 | Owner, 2026-12-28: fix numbers 1 to 3 of UX audit 002. Implementer: left in Budgets is one sum less what is overspent; a date in the entry form; a category picks its Budget until the user picks one. | owner, implementer | ADR-0063 |
 | D-139 | Owner, 2026-12-28: fix numbers 5 to 7 of UX audit 002. Implementer: undo for seven seconds after saving; an overspent Budget is covered from Free Funds of the same Wallet; Report wraps at large text. | owner, implementer | ADR-0064 |
 | D-140 | Owner, 2026-12-28: go on with everything left of UX audit 002. Implementer: Add opens the form, save at the foot of every sheet, one sheet header, pages directly in the avatar menu, Report only from Overview, BR-39 counts what is set aside, BR-46 leaves out Pockets for saving (both rules pending review). | owner, implementer | ADR-0065 |
+| D-141 | Owner, 2026-12-28: keep the native iPhone build in the repository. Implementer: for the owner's own phone only, iOS 15 and above, signing team outside git, `X-Client: android`, no CI job; the PWA stays the way in for friends (D-08). | owner, implementer | ADR-0066 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

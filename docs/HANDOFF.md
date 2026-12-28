@@ -34,6 +34,7 @@ Tumpukan PR kecil, masing-masing dengan PR sebelumnya sebagai base. Merge dari a
 | 10 | `tkt-52-wallet-panel` | 0059 (D-134) | Wallet dipilih dari panel di dalam sheet (`PickPanel`, `WalletField` di `entry_parts.dart`), bukan dropdown; Home tetap |
 | 11 | `tkt-52-streak-sheet` | 0060 (D-135) | Streak jadi sheet dua ukuran (`streak_sheet.dart`): ringkas, lalu penuh saat ditarik ke atas |
 | 12 | `tkt-52-spaces-sample` | 0061 (D-136), 0062 (D-137), 0063 (D-138), 0064 (D-139), 0065 (D-140) | Space bisa dibuat juga dari demo, Space "Contoh" berisi data contoh yang bisa dihapus (migrasi 00018), mata uang Budget mengikuti Wallet, form kartu member jadi sheet; sheet yang dibuka dari sheet lain bertukar isi di tempat (`_SheetRoute` di `core/design/sheet.dart`); satu angka sisa Budget (`leftInBudgets`), tanggal di form catat, kategori memilih Budget; "Urungkan" setelah menyimpan (`saved_message.dart`), tutup Budget minus dari Dana Bebas; + langsung ke form, Simpan di kaki sheet (`SheetBody.foot`), menu avatar menggantikan Lainnya, Laporan hanya dari Ringkasan; audit UX di `docs/design/audit/audit-002-2026-12-28.md`, semua nomor selesai; aturan BR-39 dan BR-46 yang baru menunggu review baris per baris |
+| 13 | `tkt-52-ios-app` | 0066 (D-141) | Folder `ios/` untuk iPhone owner: ikon simpul, izin jaringan lokal, iOS 15; `IosCapabilities` |
 
 Untuk tampilan baru: muat pertama memakai `Loading`, bukan spinner; nominal yang mengikuti sakelar IDR/USD memakai `AmountText(smooth: true)` atau `SmoothChange`.
 
@@ -72,6 +73,14 @@ Review baris demi baris yang menunggu owner:
 - Belum ada: ubah nama atau hapus Space, transfer antar Space, mata uang selain IDR dan USD (butuh sumber kurs dan ADR).
 
 Coba di iPhone (PWA, Wi-Fi yang sama dengan Mac): `flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=/api/v1 -o build/web-hp`, lalu nyalakan `api-hp` (127.0.0.1:8090) dan `web-hp` (5070) dari `.claude/launch.json`. `.claude/phone_server.py` menjawab HTTP dan HTTPS di port yang sama dan meneruskan `/api/` ke API, dan mengompres JS serta WASM; sertifikat HTTPS-nya buatan sendiri, jadi browser memberi peringatan sekali. Hanya untuk development. Jangan pakai port 5060: browser memblokirnya.
+
+Pasang di iPhone owner lewat kabel (ADR-0066), dari `apps/mobile`:
+
+1. Sekali saja: `echo 'DEVELOPMENT_TEAM = <id tim>' > ios/Flutter/Signing.xcconfig` (di-gitignore; id tim ada di Xcode > Settings > Accounts).
+2. `flutter run --release --dart-define=API_BASE_URL=http://<nama Mac>.local:5070/api/v1`, dengan `api-hp` dan `web-hp` menyala.
+3. Di iPhone: percayai akunnya di General > VPN & Device Management, lalu izinkan Local Network. Tanpa izin itu app terbuka tetapi tidak tersambung ke API.
+
+Dengan Apple ID gratis pasangannya habis setelah 7 hari. Saat memasang, Mac harus bisa menghubungi server Apple; kalau Xcode gagal login dengan kode -1001, coba jaringan lain (hotspot). Selama Xcode terbuka ia menyalin beberapa GB data debug dari iPhone ke `~/Library/Developer/Xcode/iOS DeviceSupport`.
 
 Gambar kartu tidak ada di git (repo publik). Bangun ulang dengan `scripts/build-card-art.py`; tanpa itu kartu tampil polos.
 

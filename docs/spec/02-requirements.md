@@ -212,7 +212,7 @@
 | NFR-SEC-01 | OWASP ASVS level 1. Argon2id password hashing. TLS only (Cloudflare edge). Secrets only in environment. |
 | NFR-SEC-02 | Every query is scoped by the authenticated user id; cross-user access returns 404. |
 | NFR-A11Y-01 | Touch targets at least 44 by 44; text scales with system font size up to 200% without clipping; color is never the only signal; every interactive widget has a semantics label and identifier. |
-| NFR-COMPAT-01 | Android API 26 and above. iOS Safari 16.4 and above as a home-screen PWA. Desktop: latest Chrome, Edge, Safari, Firefox. |
+| NFR-COMPAT-01 | Android API 26 and above. iOS Safari 16.4 and above as a home-screen PWA. The owner's own native iPhone build: iOS 15 and above (ADR-0066). Desktop: latest Chrome, Edge, Safari, Firefox. |
 | NFR-I18N-01 | UI in Indonesian and English, auto-detected from the device, switchable in Settings. Amounts formatted per locale (id-ID: Rp 1.250.000; en: Rp1,250,000 and $1,250.00). Timestamps stored in UTC, shown in the user's timezone. |
 | NFR-DATA-01 | Money is an integer count of minor units everywhere (database BIGINT, Go int64, Dart int). Quantities, unit prices and FX rates are decimals (PostgreSQL NUMERIC, Go decimal type, API string, Dart Decimal). Binary floating point for money, prices, quantities or rates is forbidden and enforced by lint rule and review checklist. |
 | NFR-OBS-01 | Structured JSON logs with requestId. No passwords, tokens, OTPs, card numbers or emails in logs. |
