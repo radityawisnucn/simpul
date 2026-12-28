@@ -3004,6 +3004,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-135 | Owner, 2026-12-26, with two pictures: the streak is a sheet that opens small and fills the screen when pulled up. Implementer: dates in circles, milestones 7, 30, 100 and 365, the knot flame kept; no "no spending" days and no reminder, which the app cannot do yet. | owner, implementer | ADR-0060 |
 | D-136 | Owner, 2026-12-28: no currency switch on payday, Spaces must work, sample data for somebody signed in, a member card is added in a sheet. Implementer, migration 00018 pending review: a Space of a demo is a demo; the sample is a removable Space outside the limit of five; the base currency follows the Wallets and is asked only when there are two. | owner, implementer | ADR-0061 |
 | D-137 | Owner, 2026-12-28: a sheet opened from a sheet takes its place, smoothly, and one swipe down closes it all. Implementer: the arrow and saving go back one step; a picker inside a form goes back to the form when swiped. | owner, implementer | ADR-0062 |
+| D-138 | Owner, 2026-12-28: fix numbers 1 to 3 of UX audit 002. Implementer: left in Budgets is one sum less what is overspent; a date in the entry form; a category picks its Budget until the user picks one. | owner, implementer | ADR-0063 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

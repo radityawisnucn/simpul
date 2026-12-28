@@ -67,3 +67,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0060](0060-the-streak-is-a-sheet-in-two-sizes.md) | The streak is a sheet in two sizes | D-135 |
 | [0061](0061-a-sample-space-and-spaces-in-a-demo.md) | A sample Space, Spaces in a demo, and a base currency asked only when needed | D-136 |
 | [0062](0062-one-sheet-that-swaps-what-is-in-it.md) | One sheet that swaps what is in it | D-137 |
+| [0063](0063-one-figure-left-in-budgets-and-a-fuller-entry-form.md) | One figure for what is left in Budgets, and a fuller entry form | D-138 |
