@@ -69,3 +69,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0062](0062-one-sheet-that-swaps-what-is-in-it.md) | One sheet that swaps what is in it | D-137 |
 | [0063](0063-one-figure-left-in-budgets-and-a-fuller-entry-form.md) | One figure for what is left in Budgets, and a fuller entry form | D-138 |
 | [0064](0064-undo-after-saving-and-covering-an-overspent-budget.md) | Undo after saving, and covering an overspent Budget | D-139 |
+| [0065](0065-one-way-in-one-way-to-save-and-savings-that-count.md) | One way in, one way to save, and savings that count | D-140 |

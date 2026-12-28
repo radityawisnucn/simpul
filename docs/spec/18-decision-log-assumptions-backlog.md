@@ -118,6 +118,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-137 | Owner, 2026-12-28: a sheet opened from a sheet takes its place, smoothly, and one swipe down closes it all. Implementer: the arrow and saving go back one step; a picker inside a form goes back to the form when swiped. | owner, implementer | ADR-0062 |
 | D-138 | Owner, 2026-12-28: fix numbers 1 to 3 of UX audit 002. Implementer: left in Budgets is one sum less what is overspent; a date in the entry form; a category picks its Budget until the user picks one. | owner, implementer | ADR-0063 |
 | D-139 | Owner, 2026-12-28: fix numbers 5 to 7 of UX audit 002. Implementer: undo for seven seconds after saving; an overspent Budget is covered from Free Funds of the same Wallet; Report wraps at large text. | owner, implementer | ADR-0064 |
+| D-140 | Owner, 2026-12-28: go on with everything left of UX audit 002. Implementer: Add opens the form, save at the foot of every sheet, one sheet header, pages directly in the avatar menu, Report only from Overview, BR-39 counts what is set aside, BR-46 leaves out Pockets for saving (both rules pending review). | owner, implementer | ADR-0065 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
