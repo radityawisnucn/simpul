@@ -385,6 +385,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         busy: sending,
         onConfirm: amount == null || error != null || sending ? null : save,
       ),
+      bottom: PadSwitcher(
+        child: _open != null
+            ? const SizedBox(width: double.infinity)
+            : Keypad(onKey: (k) => setState(() => _keys = pressKey(_keys, k))),
+      ),
       children: [
         Semantics(
           identifier: SemanticsIds.addAmountText,
@@ -558,13 +563,6 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         ],
         const SizedBox(height: 12),
         const TourHint(),
-        PadSwitcher(
-          child: _open != null
-              ? const SizedBox(width: double.infinity)
-              : Keypad(
-                  onKey: (k) => setState(() => _keys = pressKey(_keys, k)),
-                ),
-        ),
       ],
     );
   }

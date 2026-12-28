@@ -525,6 +525,38 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
                 _reviewing = true;
               }),
       ),
+      bottom: PadSwitcher(
+        child: switch (_open) {
+          _Open.fromAccount || _Open.toAccount => PickPanel(
+            key: ValueKey(_open),
+            title: isFrom ? l10n.transferFrom : l10n.transferTo,
+            options: accountOptions(l10n, view),
+            selected: (a) =>
+                a.walletId == sideAccount.walletId &&
+                a.pocket == sideAccount.pocket,
+            onPick: (a) => choose(placeOf(a, sidePlace.budget)),
+            onClose: close,
+          ),
+          _Open.fromBudget || _Open.toBudget => PickPanel(
+            key: ValueKey(_open),
+            title: l10n.addPickBudget(sideAccount.label),
+            options: budgetOptions(l10n, sideAccount),
+            selected: (b) => b.budget == sidePlace.budget,
+            onPick: (b) => choose(placeOf(sideAccount, b.budget)),
+            onClose: close,
+          ),
+          null when _reviewing => summary(),
+          null => Keypad(
+            onKey: (k) => setState(() {
+              if (fx && _typingIn) {
+                _inKeys = pressKey(_inKeys ?? '', k);
+              } else {
+                _keys = pressKey(_keys, k);
+              }
+            }),
+          ),
+        },
+      ),
       children: [
         MovePair(
           turnId: SemanticsIds.transferSwapButton,
@@ -582,38 +614,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             ),
           ),
         const SizedBox(height: 8),
-        PadSwitcher(
-          child: switch (_open) {
-            _Open.fromAccount || _Open.toAccount => PickPanel(
-              key: ValueKey(_open),
-              title: isFrom ? l10n.transferFrom : l10n.transferTo,
-              options: accountOptions(l10n, view),
-              selected: (a) =>
-                  a.walletId == sideAccount.walletId &&
-                  a.pocket == sideAccount.pocket,
-              onPick: (a) => choose(placeOf(a, sidePlace.budget)),
-              onClose: close,
-            ),
-            _Open.fromBudget || _Open.toBudget => PickPanel(
-              key: ValueKey(_open),
-              title: l10n.addPickBudget(sideAccount.label),
-              options: budgetOptions(l10n, sideAccount),
-              selected: (b) => b.budget == sidePlace.budget,
-              onPick: (b) => choose(placeOf(sideAccount, b.budget)),
-              onClose: close,
-            ),
-            null when _reviewing => summary(),
-            null => Keypad(
-              onKey: (k) => setState(() {
-                if (fx && _typingIn) {
-                  _inKeys = pressKey(_inKeys ?? '', k);
-                } else {
-                  _keys = pressKey(_keys, k);
-                }
-              }),
-            ),
-          },
-        ),
       ],
     );
   }
