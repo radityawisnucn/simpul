@@ -772,6 +772,7 @@
   "billsDayClear": "Tampilkan semua",
   "billsDayHint": "Ketuk tanggal lain untuk memilih rentang",
   "@billsDayCount": {"placeholders": {"date": {"type": "String"}, "count": {"type": "int"}}},
+  "homeMenuOpen": "Buka menu",
   "spacesTitle": "Pindah Space",
   "spaceMain": "Utama",
   "spaceNew": "Space baru",

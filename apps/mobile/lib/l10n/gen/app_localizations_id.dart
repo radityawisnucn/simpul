@@ -2536,6 +2536,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsDayHint => 'Ketuk tanggal lain untuk memilih rentang';
 
   @override
+  String get homeMenuOpen => 'Buka menu';
+
+  @override
   String get spacesTitle => 'Pindah Space';
 
   @override

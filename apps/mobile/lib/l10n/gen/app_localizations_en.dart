@@ -2608,6 +2608,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsDayHint => 'Tap another day to pick a span';
 
   @override
+  String get homeMenuOpen => 'Open the menu';
+
+  @override
   String get spacesTitle => 'Switch Space';
 
   @override

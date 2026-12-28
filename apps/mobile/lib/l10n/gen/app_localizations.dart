@@ -4460,6 +4460,12 @@ abstract class AppLocalizations {
   /// **'Tap another day to pick a span'**
   String get billsDayHint;
 
+  /// No description provided for @homeMenuOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu'**
+  String get homeMenuOpen;
+
   /// No description provided for @spacesTitle.
   ///
   /// In en, this message translates to:

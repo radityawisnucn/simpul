@@ -836,6 +836,7 @@
   "billsDayClear": "Show all",
   "billsDayHint": "Tap another day to pick a span",
   "@billsDayCount": {"placeholders": {"date": {"type": "String"}, "count": {"type": "int"}}},
+  "homeMenuOpen": "Open the menu",
   "spacesTitle": "Switch Space",
   "spaceMain": "Main",
   "spaceNew": "New Space",

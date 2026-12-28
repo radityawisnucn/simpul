@@ -42,7 +42,6 @@ abstract final class SemanticsIds {
   static const registerErrorText = 'register.error.text';
   static const registerGoogleButton = 'register.google.button';
 
-  static const homeGreetingText = 'home.greeting.text';
   static const homeLogoutButton = 'home.logout.button';
   static const homeNewPasswordInput = 'home.newPassword.input';
   static const homeSetPasswordButton = 'home.setPassword.button';
@@ -464,7 +463,6 @@ abstract final class SemanticsIds {
   static const spaceBillsButton = 'spaces.bills.button';
   static const spaceCardsButton = 'spaces.cards.button';
   static const spaceSettingsButton = 'spaces.settings.button';
-  static const homeSpaceText = 'home.space.text';
   static const activityFilterButton = 'activity.filter.button';
   static const activityChartButton = 'activity.chart.button';
   // Items end in .all, .expense, .income or .transfer.

@@ -25,7 +25,7 @@ void main() {
     final repo = FakeAuthRepository()
       ..restored = fakeSession(displayName: 'Rina');
     await pumpApp(tester, repo);
-    expect(textIn(SemanticsIds.homeGreetingText, 'Halo, Rina'), findsOneWidget);
+    expect(textIn(SemanticsIds.homeAvatarButton, 'Halo, Rina'), findsOneWidget);
 
     await _openSettings(tester);
     await tester.tap(byId(SemanticsIds.homeLogoutButton));
@@ -196,9 +196,11 @@ void main() {
     );
     await tester.tap(byId(SemanticsIds.homeDeleteCancelButton));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(byId(SemanticsIds.settingsBackButton));
+    await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.settingsBackButton));
     await tester.pumpAndSettle();
-    expect(byId(SemanticsIds.homeGreetingText), findsOneWidget);
+    expect(byId(SemanticsIds.homeAvatarButton), findsOneWidget);
   });
 
   testWidgets('google-only user deletes with a fresh Google token', (

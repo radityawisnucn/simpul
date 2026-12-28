@@ -66,7 +66,7 @@ void main() {
 
     expect(asked, ['s0']);
     expect(byId(_item('s0')), findsNothing);
-    expect(textIn(SemanticsIds.homeSpaceText, 'Usaha 0'), findsOneWidget);
+    expect(textIn(SemanticsIds.homeAvatarButton, 'Usaha 0'), findsOneWidget);
   });
 
   testWidgets('a new Space is made, opened, and starts with setup', (
@@ -141,7 +141,7 @@ void main() {
       await tapId(tester, SemanticsIds.spaceSampleButton);
       expect(repo.sampleKeys, hasLength(2));
       expect(repo.sampleKeys.toSet(), hasLength(1));
-      expect(textIn(SemanticsIds.homeSpaceText, 'Contoh'), findsOneWidget);
+      expect(textIn(SemanticsIds.homeAvatarButton, 'Contoh'), findsOneWidget);
     },
   );
 
@@ -205,7 +205,7 @@ void main() {
     );
 
     await tapId(tester, SemanticsIds.spaceSettingsButton);
-    expect(byId(SemanticsIds.settingsLanguageButton), findsOneWidget);
+    expect(byId(SemanticsIds.settingsBackButton), findsOneWidget);
   });
 
   testWidgets('during setup the menu holds only Spaces', (tester) async {
