@@ -134,7 +134,7 @@ flowchart TD
 
 ### 5.7 Screen inventory (Flutter, shared by Android and PWA)
 
-Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · Wallet (accounts as cards) · Add · Activity (Aktivitas) · Target**, with Add always in the center. No text labels; every button carries an accessible label. The active tab is an Amethyst circle with a white icon. The Home avatar opens the Space sheet; its last row opens More (Lainnya). The + opens a menu of four (quick, manual, asset, voice), each a sheet over the current tab. Assets are reached from Wallet; Bills from Home, Overview and More (D-96).
+Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · Wallet (accounts as cards) · Add · Activity (Aktivitas) · Target**, with Add always in the center. No text labels; every button carries an accessible label. The active tab is an Amethyst circle with a white icon. The Home avatar opens a menu with the Spaces, Overview, Bills, Member cards and Settings. The + opens the entry form at once; a typed line and voice are in it, and its kind menu leads to a new bill or asset (ADR-0065). Assets are also reached from Wallet; Bills from Home, Overview and the avatar menu.
 
 | ID | Screen | Notes |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M30 | Cards wallet | stacked cards, favorites first |
 | SCR-M31 | Card detail | large code, brightness behaviour |
 | SCR-M32 | Add / edit card | number, format, color, live preview |
-| SCR-M33 | More | opened from the Home avatar: Accounts, Bills, Cards, Settings (with CSV export) |
+| SCR-M33 | Avatar menu | opened from the Home avatar: the Spaces, then Overview, Bills, Member cards, Settings (with CSV export) (ADR-0065) |
 | SCR-M34 | Settings | profile, language, sounds, income frequency and payday, timezone, ratio, reference rate info, export CSV, password, logout, delete account, notice |
 | SCR-M35 | ~~PIN lock~~ | cut from v1.0 (D-66) |
 | SCR-M37 | Targets (tab) | colour bands, one open at a time, slide to save |
@@ -186,14 +186,14 @@ The money screens read the server for an onboarded user, including a demo user w
 | --- | --- | --- |
 | `/setup/start` | sample data or empty start | demo users only |
 | `/home`, `/wallet`, `/activity`, `/goals` | the four tabs | `/wealth` redirects to `/wallet` |
-| `/streak`, `/overview` | Streak, Overview | from Home; Overview also from More |
+| `/streak`, `/overview` | Streak, Overview | from Home; Overview also from the avatar menu |
 | `/wallet/:id` | one Wallet with its Pockets and Budgets | unknown id goes to `/wallet` |
 | `/add` | record spending or income | opens above the tabs |
 | `/transfer` | move money between Budgets or Wallets, review, confirm | reached from `/add` |
 | `/budgets`, `/budgets/:name` | every Budget, then one | from Home, "Lihat semua" |
-| `/more` | More, from the Home avatar | |
-| `/bills` | Bills of a month or a year; `/bills/new` and `/bills/:id/edit` are sheets | from Home, Overview and More |
-| `/cards` | member cards | from More |
+| `/more` | old links; goes to `/home` (ADR-0065) | |
+| `/bills` | Bills of a month or a year; `/bills/new` and `/bills/:id/edit` are sheets | from Home, Overview and the avatar menu |
+| `/cards` | member cards | from the avatar menu |
 | `/settings` | Settings: log out, delete account | demo users cannot delete (BR-42) |
 | `/settings/password` | change or set a password | demo users are redirected to `/settings` |
 

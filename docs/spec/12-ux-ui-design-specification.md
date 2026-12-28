@@ -17,7 +17,7 @@
 
 ### 12.2 Key screen specifications
 
-**Home (SCR-M12), top to bottom:** avatar (opens More); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; recent transactions with "See all" to Activity.
+**Home (SCR-M12), top to bottom:** avatar (opens a menu: Spaces, Overview, Bills, Member cards, Settings); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; recent transactions with "See all" to Activity.
 
 **Add transaction (SCR-M19):** segmented Income / Expense; large amount with a custom calculator keypad (no system keyboard); account and envelope chips preset to the last used, opening bottom sheets with balances; "+" chips for category (prefilled from the envelope), date (Today default) and note; a quick text line that fills the form (BR-47); Save disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent; offline, "Keep as draft" replaces Save.
 
