@@ -346,20 +346,37 @@ class _MenuButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ExcludeSemantics(
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    margin: const EdgeInsets.all(2),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: colors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      name.characters.take(1).toString().toUpperCase(),
-                      textScaler: TextScaler.noScaling,
-                      style: style.copyWith(color: colors.onPrimary),
-                    ),
+                  // On the avatar: beside the name it would take its room.
+                  child: Stack(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        margin: const EdgeInsets.all(2),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          name.characters.take(1).toString().toUpperCase(),
+                          textScaler: TextScaler.noScaling,
+                          style: style.copyWith(color: colors.onPrimary),
+                        ),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.expand_more,
+                          size: 18,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Flexible(
@@ -383,11 +400,6 @@ class _MenuButton extends StatelessWidget {
                           )
                         : HomeChip(space!),
                   ),
-                ),
-                Icon(
-                  Icons.expand_more,
-                  size: 20,
-                  color: colors.onSurfaceVariant,
                 ),
               ],
             ),
