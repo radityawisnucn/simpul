@@ -294,12 +294,7 @@ const classColors = {
 /// Part [minor] of [all] as "33,6%"; null when there is no whole to be part of.
 String? shareOf(int minor, int all, String locale) => all <= 0 || minor < 0
     ? null
-    : formatPercent(
-        // BigInt: a rupiah total times 1000 can pass 2^53 on web.
-        (BigInt.from(minor) * BigInt.from(1000) ~/ BigInt.from(all)).toInt(),
-        locale,
-        signed: false,
-      );
+    : formatPercent(shareTenths(minor, all), locale, signed: false);
 
 /// The plain card of an asset, in the colour of its class. A holding is no
 /// bank card: no chip.

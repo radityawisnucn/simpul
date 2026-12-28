@@ -200,6 +200,13 @@ List<(AssetClass, List<Asset>)> groupAssets(
       ),
 ];
 
+/// [part] of [whole] in tenths of a percent, rounded half up.
+int shareTenths(int part, int whole) =>
+    // BigInt: a month in rupiah times 1000 can pass 2^53 on web.
+    ((BigInt.from(part) * BigInt.from(2000) + BigInt.from(whole)) ~/
+            (BigInt.from(whole) * BigInt.two))
+        .toInt();
+
 /// "+3,2%": [tenths] is tenths of a percent, so it prints without floating point.
 String formatPercent(int tenths, String locale, {bool signed = true}) {
   final mark = locale.startsWith('id') ? ',' : '.';
