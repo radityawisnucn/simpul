@@ -149,18 +149,11 @@ abstract final class KnotPaths {
         ' 50.4L3.7 47.9L5.4 45.4L7.5 43L9.9 40.7L12.6 38.6L15.6 36.7L18.7 35L22'
         '.1 33.5L25.7 32.3L29.4 31.3L33.2 30.6L37.1 30.1L41 30Z',
   );
-}
-
-class _KnotPainter extends CustomPainter {
-  _KnotPainter(this.colors, this.t) : super(repaint: t);
-
-  final ColorScheme colors;
-  final Animation<double> t;
 
   /// The knot's path is short straight lines, which show at the logo's size:
   /// the same points joined by curves.
-  static final Path _round = () {
-    final line = svgPath(KnotPaths.knot.$2).computeMetrics().first;
+  static final Path round = () {
+    final line = svgPath(knot.$2).computeMetrics().first;
     const count = 48;
     Offset at(int i) =>
         line.getTangentForOffset(line.length * (i % count) / count)!.position;
@@ -172,6 +165,13 @@ class _KnotPainter extends CustomPainter {
     }
     return path..close();
   }();
+}
+
+class _KnotPainter extends CustomPainter {
+  _KnotPainter(this.colors, this.t) : super(repaint: t);
+
+  final ColorScheme colors;
+  final Animation<double> t;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -219,7 +219,7 @@ class _KnotPainter extends CustomPainter {
       ..translate(at.dx, at.dy)
       ..scale(1 + 1.6 * grown);
     final line = stroke(colors.primary, 4 + 5 * grown);
-    for (final m in _round.shift(-middle).computeMetrics()) {
+    for (final m in KnotPaths.round.shift(-middle).computeMetrics()) {
       canvas.drawPath(m.extractPath(0, m.length * tied), line);
     }
     canvas.restore();
