@@ -563,8 +563,14 @@ abstract class AppLocalizations {
   /// No description provided for @setupCurrency.
   ///
   /// In en, this message translates to:
-  /// **'Main currency'**
+  /// **'Budget currency'**
   String get setupCurrency;
+
+  /// No description provided for @setupCurrencyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{other} Wallets are still tracked, but not split into Budgets.'**
+  String setupCurrencyHint(String other);
 
   /// No description provided for @freqMonthly.
   ///
@@ -4489,6 +4495,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You have reached the limit of 5 Spaces.'**
   String get spaceLimit;
+
+  /// No description provided for @spaceSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Try with sample data'**
+  String get spaceSample;
+
+  /// No description provided for @spaceSampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A separate Space. Your money stays as it is.'**
+  String get spaceSampleHint;
+
+  /// No description provided for @spaceSampleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The sample data could not be made. Check your connection and try again.'**
+  String get spaceSampleFailed;
+
+  /// No description provided for @spaceSampleRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the sample data?'**
+  String get spaceSampleRemoveTitle;
+
+  /// No description provided for @spaceSampleRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The sample Space and everything in it is deleted. Your other Spaces stay.'**
+  String get spaceSampleRemoveBody;
+
+  /// No description provided for @spaceSampleRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get spaceSampleRemoveConfirm;
+
+  /// No description provided for @spaceSampleRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The sample data was not removed. Check your connection and try again.'**
+  String get spaceSampleRemoveFailed;
 
   /// No description provided for @spaceNameRequired.
   ///

@@ -35,9 +35,11 @@ String? authRedirect({
     if (location == '/setup/keep' || keeping && !inSetup) {
       return '/setup/review';
     }
-    // A demo user first picks sample data or an empty start.
-    if (!inSetup) return me.isDemo ? '/setup/start' : '/setup/income';
-    return location == '/setup/start' && !me.isDemo ? '/setup/income' : null;
+    // A demo user first picks sample data or an empty start; a Space they add
+    // later is one they want to fill in themselves.
+    final asks = me.isDemo && me.spaceName == null;
+    if (!inSetup) return asks ? '/setup/start' : '/setup/income';
+    return location == '/setup/start' && !asks ? '/setup/income' : null;
   }
   return inSetup || location == '/' || _signedOutRoutes.contains(location)
       ? '/home'

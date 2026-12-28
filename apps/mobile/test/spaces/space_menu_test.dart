@@ -10,11 +10,17 @@ import '../support/pump_app.dart';
 
 final _main = fakeMe();
 
-Space _space(String id, String? name, {bool ready = true}) => Space(
+Space _space(
+  String id,
+  String? name, {
+  bool ready = true,
+  bool sample = false,
+}) => Space(
   (b) => b
     ..id = id
     ..name = name
-    ..isOnboarded = ready,
+    ..isOnboarded = ready
+    ..isSample = sample,
 );
 
 AuthSession _in(String id, String? name, {bool ready = true}) => AuthSession(
@@ -90,15 +96,82 @@ void main() {
     expect(byId(_item('s0')), findsOneWidget);
   });
 
-  testWidgets('five Spaces, or a demo, cannot add another', (tester) async {
+  testWidgets('at five Spaces the menu says why there is no new one', (
+    tester,
+  ) async {
     await _open(tester, extra: 4);
     expect(byId(_item('s3')), findsOneWidget);
     expect(byId(SemanticsIds.spaceNewButton), findsNothing);
+    expect(find.text('Batas 5 Space sudah tercapai.'), findsOneWidget);
+    expect(byId(SemanticsIds.spaceSampleButton), findsOneWidget);
   });
 
-  testWidgets('a demo cannot add a Space', (tester) async {
-    await _open(tester, isDemo: true, extra: 0);
-    expect(byId(SemanticsIds.spaceNewButton), findsNothing);
+  testWidgets('a demo adds a Space and sets it up, with no second choice', (
+    tester,
+  ) async {
+    final repo = await _open(tester, isDemo: true, extra: 0);
+    repo.onSwitch = (id) async => AuthSession(
+      accessToken: 'b',
+      user: _in(id, 'Toko', ready: false).user.rebuild((b) => b.isDemo = true),
+    );
+    await tapId(tester, SemanticsIds.spaceNewButton);
+    await enter(tester, SemanticsIds.spaceNameInput, 'Toko');
+    await tapId(tester, SemanticsIds.spaceCreateButton);
+
+    expect(repo.createdSpaces, ['Toko']);
+    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+    expect(byId(SemanticsIds.setupSpaceButton), findsOneWidget);
+  });
+
+  testWidgets(
+    'sample data opens in a Space of its own; a retry keeps the key',
+    (tester) async {
+      final repo = await _open(tester);
+      repo
+        ..sampleError = StateError('down')
+        ..onSwitch = (id) async => _in(id, 'Contoh');
+      await tapId(tester, SemanticsIds.spaceSampleButton);
+      expect(
+        find.textContaining('Data contoh belum bisa dibuat.'),
+        findsOneWidget,
+      );
+
+      repo.sampleError = null;
+      await tapId(tester, SemanticsIds.spaceSampleButton);
+      expect(repo.sampleKeys, hasLength(2));
+      expect(repo.sampleKeys.toSet(), hasLength(1));
+      expect(textIn(SemanticsIds.homeSpaceText, 'Contoh'), findsOneWidget);
+    },
+  );
+
+  testWidgets('removing the sample from inside it goes to the main Space', (
+    tester,
+  ) async {
+    final repo = FakeAuthRepository()
+      ..restored = _in('sample', 'Contoh')
+      ..spaceList = [
+        _space(_main.id, null),
+        _space('sample', 'Contoh', sample: true),
+      ];
+    final asked = <String>[];
+    repo.onSwitch = (id) async {
+      asked.add(id);
+      expect(repo.deletedSpaces, isEmpty);
+      return _in(id, null);
+    };
+    await pumpApp(tester, repo);
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    expect(byId(SemanticsIds.spaceSampleButton), findsNothing);
+
+    await tapId(tester, SemanticsIds.spaceSampleRemoveButton);
+    await tapId(tester, SemanticsIds.spaceSampleCancelButton);
+    expect(repo.deletedSpaces, isEmpty);
+    await tapId(tester, SemanticsIds.spaceSampleRemoveButton);
+    await tapId(tester, SemanticsIds.spaceSampleConfirmButton);
+
+    expect(asked, [_main.id]);
+    expect(repo.deletedSpaces, ['sample']);
+    expect(byId(SemanticsIds.homeAvatarButton), findsOneWidget);
   });
 
   testWidgets('a list that fails can be asked again', (tester) async {

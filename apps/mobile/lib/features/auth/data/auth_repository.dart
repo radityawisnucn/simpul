@@ -42,6 +42,12 @@ abstract interface class AuthRepository {
   Future<List<Space>> spaces();
   Future<Space> createSpace(String name);
 
+  /// The Space with sample data, made if there is none (ADR-0061).
+  Future<Space> createSampleSpace({required String idempotencyKey});
+
+  /// Removes the sample Space [id]; the server refuses any other.
+  Future<void> deleteSpace(String id);
+
   /// Trades this session for one in the Space [id].
   Future<AuthSession> switchSpace(String id);
 
@@ -164,6 +170,13 @@ class ApiAuthRepository implements AuthRepository {
   Future<Space> createSpace(String name) async => (await _auth.createSpace(
     spaceCreate: SpaceCreate((b) => b..name = name),
   )).data!;
+
+  @override
+  Future<Space> createSampleSpace({required String idempotencyKey}) async =>
+      (await _auth.createSampleSpace(idempotencyKey: idempotencyKey)).data!;
+
+  @override
+  Future<void> deleteSpace(String id) => _auth.deleteSpace(spaceId: id);
 
   @override
   Future<AuthSession> switchSpace(String id) async {

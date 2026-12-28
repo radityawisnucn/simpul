@@ -32,6 +32,13 @@ class _FakeRepo implements AuthRepository {
   @override
   Future<Space> createSpace(String name) => throw UnimplementedError();
 
+  @override
+  Future<Space> createSampleSpace({required String idempotencyKey}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deleteSpace(String id) => throw UnimplementedError();
+
   Completer<AuthSession> switched = Completer();
 
   @override

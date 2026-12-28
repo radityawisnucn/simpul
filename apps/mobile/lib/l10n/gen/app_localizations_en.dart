@@ -269,7 +269,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupIncomeTitle => 'When do you get paid?';
 
   @override
-  String get setupCurrency => 'Main currency';
+  String get setupCurrency => 'Budget currency';
+
+  @override
+  String setupCurrencyHint(String other) {
+    return '$other Wallets are still tracked, but not split into Budgets.';
+  }
 
   @override
   String get freqMonthly => 'Once a month';
@@ -2612,6 +2617,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceLimit => 'You have reached the limit of 5 Spaces.';
+
+  @override
+  String get spaceSample => 'Try with sample data';
+
+  @override
+  String get spaceSampleHint => 'A separate Space. Your money stays as it is.';
+
+  @override
+  String get spaceSampleFailed =>
+      'The sample data could not be made. Check your connection and try again.';
+
+  @override
+  String get spaceSampleRemoveTitle => 'Remove the sample data?';
+
+  @override
+  String get spaceSampleRemoveBody =>
+      'The sample Space and everything in it is deleted. Your other Spaces stay.';
+
+  @override
+  String get spaceSampleRemoveConfirm => 'Remove';
+
+  @override
+  String get spaceSampleRemoveFailed =>
+      'The sample data was not removed. Check your connection and try again.';
 
   @override
   String get spaceNameRequired => 'Enter a name for the Space.';

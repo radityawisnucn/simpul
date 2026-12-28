@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart' show Space;
 
-import '../../../core/design/loading.dart';
 import '../../../core/api_error.dart';
+import '../../../core/design/confirm_dialog.dart';
+import '../../../core/design/loading.dart';
+import '../../../core/idempotency_key.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/data/auth_repository.dart';
@@ -16,7 +18,7 @@ final spacesProvider = FutureProvider.autoDispose<List<Space>>((ref) {
   return ref.watch(authRepositoryProvider).spaces();
 }, retry: (_, _) => null);
 
-/// As many as the server allows, the main one included.
+/// As many as the server allows, the main one included and the sample not.
 const maxSpaces = 5;
 
 /// Drops down from the button of [context]: who is signed in and in which
@@ -105,8 +107,13 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
   var _adding = false;
   String? _error;
 
-  /// The Space being switched to, or '' while one is being created.
+  /// The Space being switched to or removed, '' while one is being created
+  /// and [_sampling] while the sample is.
   String? _busy;
+  static const _sampling = 'sample';
+
+  // One key serves every retry: a lost answer must not write twice.
+  final _sampleKey = newIdempotencyKey();
 
   @override
   void dispose() {
@@ -137,7 +144,54 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
     });
   }
 
-  Future<void> _run(String busy, Future<void> Function() call) async {
+  Future<void> _openSample() {
+    final session = ref.read(sessionControllerProvider.notifier);
+    final l10n = AppLocalizations.of(context);
+    var made = false;
+    return _run(_sampling, () async {
+      final sample = await ref
+          .read(authRepositoryProvider)
+          .createSampleSpace(idempotencyKey: _sampleKey);
+      made = true;
+      if (mounted) ref.invalidate(spacesProvider);
+      await session.switchSpace(sample.id);
+    }, failed: () => made ? l10n.spaceSwitchFailed : l10n.spaceSampleFailed);
+  }
+
+  Future<void> _removeSample(String id, String mainId) async {
+    final l10n = AppLocalizations.of(context);
+    if (_busy != null) return;
+    final sure = await confirmDialog(
+      context,
+      title: l10n.spaceSampleRemoveTitle,
+      body: l10n.spaceSampleRemoveBody,
+      confirmLabel: l10n.spaceSampleRemoveConfirm,
+      confirmId: SemanticsIds.spaceSampleConfirmButton,
+      cancelId: SemanticsIds.spaceSampleCancelButton,
+    );
+    if (!sure || !mounted) return;
+    final session = ref.read(sessionControllerProvider.notifier);
+    final repo = ref.read(authRepositoryProvider);
+    final inside = ref.read(sessionControllerProvider).value?.id == id;
+    await _run(
+      id,
+      () async {
+        // The server does not remove the Space a session is in.
+        if (inside) await session.switchSpace(mainId);
+        await repo.deleteSpace(id);
+        if (mounted) ref.invalidate(spacesProvider);
+      },
+      failed: () => l10n.spaceSampleRemoveFailed,
+      leave: inside,
+    );
+  }
+
+  Future<void> _run(
+    String busy,
+    Future<void> Function() call, {
+    String Function()? failed,
+    bool leave = true,
+  }) async {
     if (_busy != null) return;
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
@@ -149,6 +203,10 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
     try {
       await call();
       if (!mounted) return;
+      if (!leave) {
+        setState(() => _busy = null);
+        return;
+      }
       navigator.pop();
       // The router sends a Space without setup on to setup.
       router.go('/home');
@@ -158,7 +216,7 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
         _busy = null;
         _error = problemCode(e) == 'LIMIT_REACHED'
             ? l10n.spaceLimit
-            : l10n.spaceSwitchFailed;
+            : failed?.call() ?? l10n.spaceSwitchFailed;
       });
     }
   }
@@ -240,6 +298,30 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
       filled: filled,
     );
 
+    final sample = list?.where((s) => s.isSample).firstOrNull;
+    final own = list?.where((s) => !s.isSample).length ?? 0;
+
+    /// The row of the sample Space ends in the button that removes it.
+    Widget removable(String? id, Widget child) =>
+        sample == null || id != sample.id
+        ? child
+        : Row(
+            children: [
+              Expanded(child: child),
+              Semantics(
+                identifier: SemanticsIds.spaceSampleRemoveButton,
+                child: IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  tooltip: l10n.spaceSampleRemoveTitle,
+                  onPressed: _busy != null
+                      ? null
+                      : () => _removeSample(sample.id, list!.first.id),
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+          );
+
     final space = me?.spaceName ?? l10n.spaceMain;
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -247,14 +329,17 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          row(
-            id: '${SemanticsIds.spaceItem}.${me?.id}',
-            leading: letter(me?.displayName ?? space, filled: true),
-            title: me?.displayName ?? space,
-            detail: me?.displayName == null ? null : space,
-            selected: true,
-            trailing: const Icon(Icons.check, size: 20),
-            onTap: () => Navigator.pop(context),
+          removable(
+            me?.id,
+            row(
+              id: '${SemanticsIds.spaceItem}.${me?.id}',
+              leading: letter(me?.displayName ?? space, filled: true),
+              title: me?.displayName ?? space,
+              detail: me?.displayName == null ? null : space,
+              selected: true,
+              trailing: const Icon(Icons.check, size: 20),
+              onTap: () => Navigator.pop(context),
+            ),
           ),
           if (list == null && spaces.isLoading)
             Loading(
@@ -285,20 +370,41 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
           ] else ...[
             for (final s in list)
               if (s.id != me?.id)
-                row(
-                  id: '${SemanticsIds.spaceItem}.${s.id}',
-                  leading: letter(s.name ?? l10n.spaceMain),
-                  title: s.name ?? l10n.spaceMain,
-                  detail: s.isOnboarded ? null : l10n.spaceSetup,
-                  trailing: _busy == s.id ? spinner : null,
-                  onTap: _busy != null ? null : () => _switch(s.id),
+                removable(
+                  s.id,
+                  row(
+                    id: '${SemanticsIds.spaceItem}.${s.id}',
+                    leading: letter(s.name ?? l10n.spaceMain),
+                    title: s.name ?? l10n.spaceMain,
+                    detail: s.isOnboarded ? null : l10n.spaceSetup,
+                    trailing: _busy == s.id ? spinner : null,
+                    onTap: _busy != null ? null : () => _switch(s.id),
+                  ),
                 ),
-            if (!_adding && list.length < maxSpaces && !(me?.isDemo ?? true))
+            if (own >= maxSpaces)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Text(l10n.spaceLimit, style: muted),
+              )
+            else if (!_adding)
               row(
                 id: SemanticsIds.spaceNewButton,
                 leading: badge(const Icon(Icons.add, size: 20)),
                 title: l10n.spaceNew,
-                onTap: () => setState(() => _adding = true),
+                onTap: _busy != null
+                    ? null
+                    : () => setState(() => _adding = true),
+              ),
+            if (sample == null && !_adding)
+              row(
+                id: SemanticsIds.spaceSampleButton,
+                leading: badge(
+                  const Icon(Icons.auto_stories_outlined, size: 20),
+                ),
+                title: l10n.spaceSample,
+                detail: l10n.spaceSampleHint,
+                trailing: _busy == _sampling ? spinner : null,
+                onTap: _busy != null ? null : _openSample,
               ),
           ],
           if (_adding)

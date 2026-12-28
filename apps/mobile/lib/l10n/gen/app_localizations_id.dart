@@ -258,7 +258,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get setupIncomeTitle => 'Kapan kamu gajian?';
 
   @override
-  String get setupCurrency => 'Mata uang utama';
+  String get setupCurrency => 'Mata uang Budget';
+
+  @override
+  String setupCurrencyHint(String other) {
+    return 'Wallet $other tetap tercatat, tapi tidak dibagi ke Budget.';
+  }
 
   @override
   String get freqMonthly => 'Sebulan sekali';
@@ -2539,6 +2544,30 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get spaceLimit => 'Batas 5 Space sudah tercapai.';
+
+  @override
+  String get spaceSample => 'Coba dengan data contoh';
+
+  @override
+  String get spaceSampleHint => 'Space terpisah. Uangmu tidak berubah.';
+
+  @override
+  String get spaceSampleFailed =>
+      'Data contoh belum bisa dibuat. Periksa koneksimu, lalu coba lagi.';
+
+  @override
+  String get spaceSampleRemoveTitle => 'Hapus data contoh?';
+
+  @override
+  String get spaceSampleRemoveBody =>
+      'Space contoh dan semua isinya dihapus. Space lain tetap ada.';
+
+  @override
+  String get spaceSampleRemoveConfirm => 'Hapus';
+
+  @override
+  String get spaceSampleRemoveFailed =>
+      'Data contoh belum terhapus. Periksa koneksimu, lalu coba lagi.';
 
   @override
   String get spaceNameRequired => 'Isi nama Space.';

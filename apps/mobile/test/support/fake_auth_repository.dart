@@ -167,10 +167,39 @@ class FakeAuthRepository implements AuthRepository {
       (b) => b
         ..id = 'space-$name'
         ..name = name
-        ..isOnboarded = false,
+        ..isOnboarded = false
+        ..isSample = false,
     );
     spaceList = [...spaceList, made];
     return made;
+  }
+
+  final sampleKeys = <String>[];
+  Object? sampleError;
+  final deletedSpaces = <String>[];
+
+  @override
+  Future<Space> createSampleSpace({required String idempotencyKey}) async {
+    sampleKeys.add(idempotencyKey);
+    if (sampleError case final e?) throw e;
+    final made = Space(
+      (b) => b
+        ..id = 'sample'
+        ..name = 'Contoh'
+        ..isOnboarded = true
+        ..isSample = true,
+    );
+    spaceList = [...spaceList, made];
+    return made;
+  }
+
+  @override
+  Future<void> deleteSpace(String id) async {
+    deletedSpaces.add(id);
+    spaceList = [
+      for (final s in spaceList)
+        if (s.id != id) s,
+    ];
   }
 
   @override

@@ -456,6 +456,10 @@ abstract final class SemanticsIds {
   static const spaceNewButton = 'spaces.new.button';
   static const spaceNameInput = 'spaces.name.input';
   static const spaceCreateButton = 'spaces.create.button';
+  static const spaceSampleButton = 'spaces.sample.button';
+  static const spaceSampleRemoveButton = 'spaces.sample_remove.button';
+  static const spaceSampleConfirmButton = 'spaces.sample_confirm.button';
+  static const spaceSampleCancelButton = 'spaces.sample_cancel.button';
   static const spaceErrorText = 'spaces.error.text';
   static const spaceRetryButton = 'spaces.retry.button';
   static const spaceMoreButton = 'spaces.more.button';
