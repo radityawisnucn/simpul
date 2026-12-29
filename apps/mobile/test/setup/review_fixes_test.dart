@@ -148,7 +148,10 @@ void main() {
   testWidgets('a two-week payday needs a date before continuing', (
     tester,
   ) async {
-    final container = await _open(tester, '/setup/income');
+    final container = await _open(tester, '/setup/choose');
+    container.read(setupControllerProvider.notifier).apply((_) => _two());
+    container.read(routerProvider).go('/setup/income');
+    await tester.pumpAndSettle();
     await tester.tap(byId('${SemanticsIds.setupFrequencyItem}.biweekly'));
     await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.setupNextButton));
@@ -161,7 +164,7 @@ void main() {
     tester,
   ) async {
     final container = await _open(tester, '/setup/nope');
-    expect(_location(container), '/setup/income');
+    expect(_location(container), '/setup/choose');
 
     container
         .read(setupControllerProvider.notifier)

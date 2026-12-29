@@ -28,7 +28,7 @@ class _DemoStartScreenState extends ConsumerState<DemoStartScreen> {
   final _key = newIdempotencyKey();
 
   Future<void> _next() async {
-    if (!_sample) return context.go('/setup/income');
+    if (!_sample) return context.go('/setup/choose');
     if (_sending) return;
     setState(() {
       _sending = true;

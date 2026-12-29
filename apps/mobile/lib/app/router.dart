@@ -34,7 +34,10 @@ import '../features/record/presentation/entry_sheet.dart';
 import '../features/settings/presentation/password_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/setup/domain/setup_draft.dart';
+import '../features/setup/domain/setup_path.dart';
 import '../features/setup/presentation/budgets_screen.dart';
+import '../features/setup/presentation/choose_screen.dart';
+import '../features/setup/presentation/list_steps.dart';
 import '../features/setup/presentation/demo_start_screen.dart';
 import '../features/setup/presentation/done_screen.dart';
 import '../features/setup/presentation/income_screen.dart';
@@ -59,16 +62,6 @@ import '../features/welcome/presentation/welcome_screen.dart';
 import 'auth_redirect.dart';
 import 'tab_shell.dart';
 
-const _setupSteps = {
-  '/setup/income',
-  '/setup/wallets',
-  '/setup/pockets',
-  '/setup/budgets',
-  '/setup/review',
-  '/setup/keep',
-  '/setup/done',
-};
-
 SheetPage<void> _sheet(
   GoRouterState state,
   Widget child, {
@@ -90,11 +83,16 @@ final _groups = {'money', for (final c in AssetClass.values) c.name};
 /// Sends a setup deep link or reload to a step the draft can support.
 String? _setupGate(String location, SetupDraft draft) {
   if (!location.startsWith('/setup') || location == '/setup/start') return null;
-  if (!_setupSteps.contains(location)) return '/setup/income';
-  final step = _setupSteps.toList().indexOf(location);
+  final steps = [
+    for (final (path, _) in setupSteps) path,
+    '/setup/keep',
+    '/setup/done',
+  ];
+  final step = steps.indexOf(location);
+  if (step < 0) return steps.first;
   if (step >= 2 && draft.wallets.isEmpty) return '/setup/wallets';
   if (step >= 3 && !draft.pocketsBalanced) return '/setup/pockets';
-  if (step >= 4 && !draft.budgetsFit) return '/setup/budgets';
+  if (step >= 5 && !draft.budgetsFit) return '/setup/budgets';
   return null;
 }
 
@@ -155,6 +153,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/',
         builder: (context, state) => SplashScreen(
           played: ref.read(platformCapabilitiesProvider).isWeb,
+          ready: () => !ref.read(sessionControllerProvider).isLoading,
           onDone: () {
             if (!done.isCompleted) done.complete();
           },
@@ -189,6 +188,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) =>
             setupPage(state, const DemoStartScreen()),
       ),
+      GoRoute(
+        path: '/setup/choose',
+        pageBuilder: (context, state) => setupPage(state, const ChooseScreen()),
+      ),
+      for (final (path, screen) in const [
+        ('/setup/goals', GoalsStep()),
+        ('/setup/bills', BillsStep()),
+        ('/setup/assets', AssetsStep()),
+        ('/setup/cards', CardsStep()),
+      ])
+        GoRoute(
+          path: path,
+          pageBuilder: (context, state) => setupPage(state, screen),
+        ),
       GoRoute(
         path: '/setup/income',
         pageBuilder: (context, state) => setupPage(state, const IncomeScreen()),

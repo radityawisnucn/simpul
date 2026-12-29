@@ -5,9 +5,8 @@ import 'package:intl/intl.dart';
 
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../auth/presentation/session_controller.dart';
-import '../../spaces/presentation/space_menu.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
 
@@ -15,19 +14,21 @@ import 'setup_step.dart';
 class IncomeScreen extends ConsumerWidget {
   const IncomeScreen({super.key});
 
+  static const path = '/setup/income';
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final draft = ref.watch(setupControllerProvider);
     final apply = ref.read(setupControllerProvider.notifier).apply;
-    final me = ref.watch(sessionControllerProvider).value;
+    final picks = draft.picks;
 
     return SetupStep(
-      step: 1,
+      step: stepCount(path, picks),
       title: l10n.setupIncomeTitle,
       subtitle: l10n.setupIncomeHint,
       backId: SemanticsIds.setupBackButton,
-      onBack: me == null ? () => context.go('/welcome') : null,
+      onBack: () => context.go(stepBefore(path, picks)),
       actions: [
         Semantics(
           identifier: SemanticsIds.setupNextButton,
@@ -37,35 +38,13 @@ class IncomeScreen extends ConsumerWidget {
                 draft.frequency == Frequency.biweekly &&
                     !_upcoming(draft.biweeklyDate)
                 ? null
-                : () => context.go('/setup/wallets'),
+                : () => context.go(stepAfter(path, picks)),
             child: Text(l10n.next),
           ),
         ),
-        // The way back from a new Space, and to the sample data.
-        if (me != null)
-          Semantics(
-            identifier: SemanticsIds.setupSpaceButton,
-            child: Builder(
-              builder: (button) => TextButton(
-                onPressed: () => showSpaceMenu(button, more: false),
-                child: Text(l10n.spacesTitle),
-              ),
-            ),
-          ),
-        // Without it a signed-in user cannot leave setup.
-        if (me != null)
-          Semantics(
-            identifier: SemanticsIds.setupLogoutButton,
-            child: TextButton(
-              onPressed: () async {
-                ref.read(setupControllerProvider.notifier).drop();
-                await ref.read(sessionControllerProvider.notifier).logout();
-                // Setup is open to a signed-out user too.
-                if (context.mounted) context.go('/welcome');
-              },
-              child: Text(l10n.logout),
-            ),
-          ),
+        SetupSkip(
+          onPressed: () => context.go(stepAfter(path, picks, past: true)),
+        ),
       ],
       children: [
         for (final (f, id, label, child) in [

@@ -148,7 +148,7 @@ void main() {
     await _tap(tester, SemanticsIds.demoStartEmptyItem);
     await _tap(tester, SemanticsIds.demoStartNextButton);
 
-    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+    expect(byId('${SemanticsIds.setupPickItem}.goals'), findsOneWidget);
   });
 
   testWidgets('the demo user can log out from the choice', (tester) async {

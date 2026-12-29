@@ -120,7 +120,7 @@ void main() {
     await tapId(tester, SemanticsIds.spaceCreateButton);
 
     expect(repo.createdSpaces, ['Toko']);
-    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+    expect(byId('${SemanticsIds.setupPickItem}.goals'), findsOneWidget);
     expect(byId(SemanticsIds.setupSpaceButton), findsOneWidget);
   });
 

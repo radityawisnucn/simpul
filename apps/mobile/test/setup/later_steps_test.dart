@@ -158,7 +158,7 @@ void main() {
     expect(_canContinue(tester), isTrue);
 
     await _tap(tester, SemanticsIds.setupNextButton);
-    expect(find.text('Untuk apa uangnya?'), findsOneWidget);
+    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
   });
 
   testWidgets('pocket names are required and unique in the wallet', (

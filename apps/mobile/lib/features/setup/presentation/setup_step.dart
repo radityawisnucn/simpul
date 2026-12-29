@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/simpul_page.dart';
+import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
 /// One setup screen, one question: a centred title and one dark button
-/// (ADR-0032). [step] is only read out, not drawn.
+/// (ADR-0032). [step], which one of how many, is only read out, not drawn.
 class SetupStep extends StatelessWidget {
   const SetupStep({
     super.key,
@@ -19,7 +20,7 @@ class SetupStep extends StatelessWidget {
     this.trailing,
   });
 
-  final int? step;
+  final (int, int)? step;
   final String title;
   final String? subtitle;
   final String? backId;
@@ -34,7 +35,7 @@ class SetupStep extends StatelessWidget {
     return SimpulPage(
       centered: true,
       title: title,
-      titleHint: step == null ? null : l10n.setupStep(step!),
+      titleHint: step == null ? null : l10n.setupStep(step!.$1, step!.$2),
       subtitle: subtitle,
       backId: backId,
       onBack: onBack,
@@ -75,6 +76,22 @@ Page<void> setupPage(GoRouterState state, Widget child) => CustomTransitionPage(
   },
   child: child,
 );
+
+/// Goes on without the step.
+class SetupSkip extends StatelessWidget {
+  const SetupSkip({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    identifier: SemanticsIds.setupSkipButton,
+    child: TextButton(
+      onPressed: onPressed,
+      child: Text(AppLocalizations.of(context).setupSkip),
+    ),
+  );
+}
 
 /// A large answer. Picking it turns it dark and opens its [child] inside.
 class SetupChoice extends StatelessWidget {

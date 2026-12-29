@@ -8,6 +8,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
 import 'amount_field.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
@@ -42,7 +43,7 @@ class PocketsScreen extends ConsumerWidget {
         );
 
     return SetupStep(
-      step: 3,
+      step: stepCount('/setup/pockets', draft.picks),
       title: l10n.pocketsTitle,
       backId: SemanticsIds.setupBackButton,
       onBack: () => context.go('/setup/wallets'),
@@ -50,7 +51,9 @@ class PocketsScreen extends ConsumerWidget {
         Semantics(
           identifier: SemanticsIds.setupNextButton,
           child: FilledButton(
-            onPressed: valid ? () => context.go('/setup/budgets') : null,
+            onPressed: valid
+                ? () => context.go(stepAfter('/setup/pockets', draft.picks))
+                : null,
             child: Text(l10n.next),
           ),
         ),

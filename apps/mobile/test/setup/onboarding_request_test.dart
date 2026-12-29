@@ -337,4 +337,24 @@ void main() {
       throwsA(isA<DioException>()),
     );
   });
+
+  test('a goal is a savings Budget with a target and no money', () {
+    final draft = _draft
+        .copyWith(picks: {SetupPick.wallets, SetupPick.goals})
+        .saveGoal(
+          const SetupGoal(id: 'g1', name: 'Liburan', targetMinor: 5000000),
+        );
+    final request = buildCompleteRequest(
+      draft,
+      locale: 'id',
+      now: DateTime(2026, 12, 29),
+    );
+    // Budgets were not picked: theirs wait.
+    final goal = request.envelopes.single;
+    expect(goal.kind, EnvelopeKind.SAVINGS);
+    expect((goal.name, goal.targetMinor), ('Liburan', 5000000));
+    expect(goal.budgetPeriod, isNull);
+    expect(request.allocations, isEmpty);
+    expect(request.recurringItems ?? const [], isEmpty);
+  });
 }

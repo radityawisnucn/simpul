@@ -9,6 +9,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
 import 'wallet_card.dart';
@@ -59,11 +60,11 @@ class WalletsScreen extends ConsumerWidget {
         exactMoney(minor, currency, l10n.localeName);
 
     return SetupStep(
-      step: 2,
+      step: stepCount('/setup/wallets', draft.picks),
       title: l10n.walletsTitle,
       subtitle: wallets.isEmpty ? l10n.walletsSubtitle : null,
       backId: SemanticsIds.setupBackButton,
-      onBack: () => context.go('/setup/income'),
+      onBack: () => context.go('/setup/choose'),
       actions: [
         wallets.isEmpty
             ? Semantics(

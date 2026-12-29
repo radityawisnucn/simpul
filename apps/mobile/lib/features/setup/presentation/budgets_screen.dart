@@ -9,6 +9,7 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
 import 'amount_field.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
@@ -68,6 +69,8 @@ List<_Preset> _presets(AppLocalizations l10n) => [
 class BudgetsScreen extends ConsumerStatefulWidget {
   const BudgetsScreen({super.key});
 
+  static const path = '/setup/budgets';
+
   @override
   ConsumerState<BudgetsScreen> createState() => _BudgetsScreenState();
 }
@@ -84,7 +87,14 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     final leaves = draft.budgetLeaves;
     final leaf =
         leaves.where((l) => l.id == _leafId).firstOrNull ?? leaves.firstOrNull;
-    final presets = _presets(l10n);
+    // Bills have a step of their own when they were picked.
+    final presets = [
+      for (final p in _presets(l10n))
+        if (p.kind != BudgetKind.bill ||
+            !draft.picks.contains(SetupPick.bills) ||
+            draft.activeBudgets.any((b) => b.name == p.name))
+          p,
+    ];
     final mine = [
       for (final b in draft.activeBudgets)
         if (b.leafId == leaf?.id) b,
@@ -92,8 +102,10 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     final next = Semantics(
       identifier: SemanticsIds.setupNextButton,
       child: FilledButton(
-        onPressed: draft.budgetsFit ? () => context.go('/setup/review') : null,
-        child: Text(l10n.next),
+        onPressed: draft.budgetsFit
+            ? () => context.go(stepAfter(BudgetsScreen.path, draft.picks))
+            : null,
+        child: Text(draft.activeBudgets.isEmpty ? l10n.setupSkip : l10n.next),
       ),
     );
 
@@ -101,10 +113,10 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       required List<Widget> children,
       required List<Widget> actions,
     }) => SetupStep(
-      step: 4,
+      step: stepCount(BudgetsScreen.path, draft.picks),
       title: l10n.budgetsTitle,
       backId: SemanticsIds.setupBackButton,
-      onBack: () => context.go('/setup/pockets'),
+      onBack: () => context.go(stepBefore(BudgetsScreen.path, draft.picks)),
       actions: actions,
       children: children,
     );
@@ -421,6 +433,7 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
           freeFundsServerName,
           for (final b in draft.budgets)
             if (b.leafId == leaf.id && b.id != old?.id) b.name,
+          for (final g in draft.goals) g.name,
         ].any((n) => n.toLowerCase() == name.toLowerCase());
     setState(() {
       _nameError = name.isEmpty

@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/motion.dart';
+import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
 import '../../welcome/presentation/welcome_controller.dart';
 import '../domain/setup_draft.dart';
+import 'keep_art.dart';
 import 'setup_controller.dart';
-import 'setup_step.dart';
 
 enum _Keep { account, login, anonymous }
 
@@ -22,11 +24,15 @@ class KeepScreen extends ConsumerStatefulWidget {
 }
 
 class _KeepScreenState extends ConsumerState<KeepScreen> {
-  var _keep = _Keep.account;
+  /// The one tapped last, for its message.
+  _Keep? _keep;
 
-  void _next() {
+  void _pick(_Keep keep, {required bool fits}) {
+    setState(() => _keep = keep);
+    // A demo that cannot take the draft would strand it: say so instead.
+    if (keep == _Keep.anonymous && !fits) return;
     ref.read(setupControllerProvider.notifier).keeping = true;
-    switch (_keep) {
+    switch (keep) {
       case _Keep.account:
         context.push('/register');
       case _Keep.login:
@@ -39,54 +45,78 @@ class _KeepScreenState extends ConsumerState<KeepScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final state = ref.watch(welcomeControllerProvider);
-    // A demo that cannot take the draft would strand it: say so before.
-    final tooMuch =
-        _keep == _Keep.anonymous &&
-        !ref.watch(setupControllerProvider).fitsDemo;
-    return SetupStep(
-      title: l10n.keepTitle,
+    final draft = ref.watch(setupControllerProvider);
+    final fits = draft.fitsDemo;
+    final tooMuch = _keep == _Keep.anonymous && !fits;
+    final busy = state.isLoading;
+
+    return SimpulPage(
+      centered: true,
       backId: SemanticsIds.setupBackButton,
       onBack: () => context.go('/setup/review'),
-      actions: [
+      children: [
+        KeepArt(draft: draft),
+        const SizedBox(height: 24),
         Semantics(
-          identifier: SemanticsIds.setupNextButton,
-          child: FilledButton(
-            onPressed: state.isLoading || tooMuch ? null : _next,
-            child: Text(l10n.next),
+          header: true,
+          child: Text.rich(
+            TextSpan(
+              text: '${l10n.keepHeadline} ',
+              children: [
+                TextSpan(
+                  text: l10n.keepHeadlineAccent,
+                  style: TextStyle(color: colors.primary),
+                ),
+              ],
+            ),
+            style: theme.textTheme.headlineLarge,
           ),
         ),
-      ],
-      children: [
-        for (final (keep, id, title, hint) in [
+        const SizedBox(height: 6),
+        Text(
+          l10n.keepTitle,
+          style: theme.textTheme.bodyLarge!.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 20),
+        for (final (keep, id, icon, title, hint) in [
           (
             _Keep.account,
             SemanticsIds.setupKeepAccountItem,
+            Icons.person_add_alt_1_outlined,
             l10n.keepAccount,
             l10n.keepAccountHint,
           ),
           (
             _Keep.login,
             SemanticsIds.setupKeepLoginItem,
+            Icons.login,
             l10n.login,
             l10n.keepLoginHint,
           ),
           (
             _Keep.anonymous,
             SemanticsIds.setupKeepAnonymousItem,
+            Icons.hourglass_bottom,
             l10n.keepAnonymous,
             l10n.keepAnonymousHint,
           ),
         ])
-          SetupChoice(
+          _KeepCard(
             id: id,
+            icon: icon,
             title: title,
             hint: hint,
-            selected: _keep == keep,
-            onTap: () => setState(() => _keep = keep),
+            // The one that keeps everything stands out.
+            main: keep == _Keep.account,
+            busy: busy && keep == _Keep.anonymous,
+            onTap: busy ? null : () => _pick(keep, fits: fits),
           ),
-        if (tooMuch || state.hasError && _keep == _Keep.anonymous) ...[
-          const SizedBox(height: 16),
+        if (tooMuch || state.hasError && _keep == _Keep.anonymous)
           Semantics(
             identifier: SemanticsIds.setupKeepErrorText,
             liveRegion: true,
@@ -95,11 +125,100 @@ class _KeepScreenState extends ConsumerState<KeepScreen> {
                   ? l10n.keepDemoLimit(demoMaxAccounts, demoMaxBudgets)
                   : demoMessage(l10n, state.error!),
               textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: TextStyle(color: colors.error),
             ),
           ),
-        ],
       ],
+    );
+  }
+}
+
+/// One way on, as wide as the screen; a tap takes it.
+class _KeepCard extends StatelessWidget {
+  const _KeepCard({
+    required this.id,
+    required this.icon,
+    required this.title,
+    required this.hint,
+    required this.main,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final String id;
+  final IconData icon;
+  final String title;
+  final String hint;
+  final bool main;
+  final bool busy;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final ink = main ? colors.surface : colors.onSurface;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: MergeSemantics(
+        child: Semantics(
+          identifier: id,
+          button: true,
+          enabled: onTap != null,
+          child: PressScale(
+            child: Material(
+              color: main ? colors.onSurface : colors.surface,
+              borderRadius: BorderRadius.circular(28),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    spacing: 16,
+                    children: [
+                      SizedBox.square(
+                        dimension: 24,
+                        child: busy
+                            ? CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: ink,
+                              )
+                            : Icon(icon, color: ink),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 2,
+                          children: [
+                            Text(
+                              title,
+                              style: theme.textTheme.titleMedium!.copyWith(
+                                color: ink,
+                              ),
+                            ),
+                            Text(
+                              hint,
+                              style: theme.textTheme.bodySmall!.copyWith(
+                                color: main
+                                    ? colors.surface.withValues(alpha: 0.75)
+                                    : colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

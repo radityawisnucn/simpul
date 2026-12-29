@@ -54,7 +54,7 @@ void main() {
     for (final location in ['/', '/home', '/welcome', '/login']) {
       expect(
         authRedirect(session: session, location: location),
-        '/setup/income',
+        '/setup/choose',
       );
     }
     expect(authRedirect(session: session, location: '/setup/wallets'), isNull);
@@ -77,13 +77,13 @@ void main() {
       expect(authRedirect(session: demo, location: location), '/setup/start');
     }
     expect(authRedirect(session: demo, location: '/setup/start'), isNull);
-    expect(authRedirect(session: demo, location: '/setup/income'), isNull);
+    expect(authRedirect(session: demo, location: '/setup/choose'), isNull);
     expect(
       authRedirect(
         session: AsyncData(fakeMe(isOnboarded: false)),
         location: '/setup/start',
       ),
-      '/setup/income',
+      '/setup/choose',
     );
   });
 

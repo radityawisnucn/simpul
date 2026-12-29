@@ -64,7 +64,7 @@ Future<void> _tap(WidgetTester tester, String id) async {
 SetupDraft get _draft => _container.read(setupControllerProvider);
 
 Future<void> _register(WidgetTester tester) async {
-  await _tap(tester, SemanticsIds.setupNextButton);
+  await _tap(tester, SemanticsIds.setupKeepAccountItem);
   await enter(tester, SemanticsIds.registerNameInput, 'Raka');
   await enter(tester, SemanticsIds.registerEmailInput, 'raka@example.com');
   await enter(tester, SemanticsIds.registerPasswordInput, 'sandi-panjang-1');
@@ -110,7 +110,6 @@ void main() {
     );
     await _open(tester, auth);
     await _tap(tester, SemanticsIds.setupKeepAnonymousItem);
-    await _tap(tester, SemanticsIds.setupNextButton);
 
     expect(auth.demoCalls, 1);
     expect(find.byType(DoneScreen), findsOneWidget);
@@ -128,7 +127,6 @@ void main() {
       ),
     );
     await _tap(tester, SemanticsIds.setupKeepLoginItem);
-    await _tap(tester, SemanticsIds.setupNextButton);
     await enter(tester, SemanticsIds.loginEmailInput, 'raka@example.com');
     await enter(tester, SemanticsIds.loginPasswordInput, 'sandi-panjang-1');
     await _tap(tester, SemanticsIds.loginSubmitButton);
@@ -168,7 +166,6 @@ void main() {
       FakeAuthRepository(() => throw problemError(429, 'RATE_LIMITED')),
     );
     await _tap(tester, SemanticsIds.setupKeepAnonymousItem);
-    await _tap(tester, SemanticsIds.setupNextButton);
     expect(byId(SemanticsIds.setupKeepErrorText), findsOneWidget);
     expect(_draft.wallets, hasLength(1));
   });
@@ -217,7 +214,6 @@ void main() {
       ),
     );
     await _tap(tester, SemanticsIds.setupKeepLoginItem);
-    await _tap(tester, SemanticsIds.setupNextButton);
     // Where the reset screen ends up.
     await openPath(tester, '/login?reset=done');
     await enter(tester, SemanticsIds.loginEmailInput, 'raka@example.com');
@@ -285,7 +281,6 @@ void main() {
         );
     await _tap(tester, SemanticsIds.setupKeepAnonymousItem);
     expect(byId(SemanticsIds.setupKeepErrorText), findsOneWidget);
-    await _tap(tester, SemanticsIds.setupNextButton);
     expect(auth.demoCalls, 0);
   });
 

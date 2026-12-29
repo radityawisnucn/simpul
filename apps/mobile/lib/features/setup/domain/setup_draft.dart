@@ -1,6 +1,15 @@
 /// The onboarding draft and its rules. It lives in memory until TKT-07 sends it.
 library;
 
+import 'dart:ui' show Color;
+
+import '../../cards/domain/member_card.dart' show CardCategory, CodeFormat;
+import '../../wealth/domain/asset.dart' show AssetInput;
+
+/// What the first screen offers to set up, in the order it is asked
+/// (ADR-0069). Wallets are always on.
+enum SetupPick { wallets, budgets, goals, bills, assets, cards }
+
 enum Frequency { daily, weekly, biweekly, monthly }
 
 enum WalletType { bank, ewallet, cash }
@@ -118,8 +127,55 @@ class SetupBudget {
   final String? icon;
 }
 
+/// A goal: something to save up to. Nothing is put in it during setup.
+class SetupGoal {
+  const SetupGoal({
+    required this.id,
+    required this.name,
+    required this.targetMinor,
+    this.icon,
+  });
+
+  final String id;
+  final String name;
+  final int targetMinor;
+
+  /// A key of `budgetIcons`; null follows the name.
+  final String? icon;
+}
+
+/// A monthly expense, paid on [dueDay] from [leafId].
+class SetupBill {
+  const SetupBill({
+    required this.id,
+    required this.name,
+    required this.amountMinor,
+    required this.dueDay,
+    required this.leafId,
+  });
+
+  final String id;
+  final String name;
+  final int amountMinor;
+  final int dueDay;
+  final String leafId;
+}
+
+typedef SetupAsset = ({String id, AssetInput input});
+
+typedef SetupCard = ({
+  String id,
+  String name,
+  String number,
+  CodeFormat format,
+  Color color,
+  CardCategory category,
+  String? note,
+});
+
 class SetupDraft {
   const SetupDraft({
+    this.picks = const {SetupPick.wallets, SetupPick.budgets},
     this.pickedCurrency = 'IDR',
     this.frequency = Frequency.monthly,
     this.monthDay = 25,
@@ -127,7 +183,14 @@ class SetupDraft {
     this.biweeklyDate,
     this.wallets = const [],
     this.budgets = const [],
+    this.goals = const [],
+    this.bills = const [],
+    this.assets = const [],
+    this.cards = const [],
   });
+
+  /// What to set up. What was filled in for something else waits, unused.
+  final Set<SetupPick> picks;
 
   /// The answer that counts only while the Wallets are in both currencies.
   final String pickedCurrency;
@@ -137,8 +200,13 @@ class SetupDraft {
   final DateTime? biweeklyDate;
   final List<SetupWallet> wallets;
   final List<SetupBudget> budgets;
+  final List<SetupGoal> goals;
+  final List<SetupBill> bills;
+  final List<SetupAsset> assets;
+  final List<SetupCard> cards;
 
   SetupDraft copyWith({
+    Set<SetupPick>? picks,
     String? pickedCurrency,
     Frequency? frequency,
     int? monthDay,
@@ -146,7 +214,12 @@ class SetupDraft {
     DateTime? biweeklyDate,
     List<SetupWallet>? wallets,
     List<SetupBudget>? budgets,
+    List<SetupGoal>? goals,
+    List<SetupBill>? bills,
+    List<SetupAsset>? assets,
+    List<SetupCard>? cards,
   }) => SetupDraft(
+    picks: picks ?? this.picks,
     pickedCurrency: pickedCurrency ?? this.pickedCurrency,
     frequency: frequency ?? this.frequency,
     monthDay: monthDay ?? this.monthDay,
@@ -154,6 +227,10 @@ class SetupDraft {
     biweeklyDate: biweeklyDate ?? this.biweeklyDate,
     wallets: wallets ?? this.wallets,
     budgets: budgets ?? this.budgets,
+    goals: goals ?? this.goals,
+    bills: bills ?? this.bills,
+    assets: assets ?? this.assets,
+    cards: cards ?? this.cards,
   );
 
   Set<String> get currencies => {for (final w in wallets) w.currency};
@@ -182,12 +259,46 @@ class SetupDraft {
 
   /// Budgets that count: those of a tracking wallet wait, unused.
   List<SetupBudget> get activeBudgets {
+    if (!picks.contains(SetupPick.budgets)) return const [];
     final ids = {for (final l in budgetLeaves) l.id};
     return [
       for (final b in budgets)
         if (ids.contains(b.leafId)) b,
     ];
   }
+
+  List<T> _if<T>(SetupPick pick, List<T> all) =>
+      picks.contains(pick) ? all : const [];
+
+  List<SetupGoal> get activeGoals => _if(SetupPick.goals, goals);
+  List<SetupBill> get activeBills => _if(SetupPick.bills, bills);
+  List<SetupAsset> get activeAssets => _if(SetupPick.assets, assets);
+  List<SetupCard> get activeCards => _if(SetupPick.cards, cards);
+
+  /// Where [bill] is paid from; the first place once its own is gone.
+  SetupLeaf? leafOf(SetupBill bill) =>
+      leaves.where((l) => l.id == bill.leafId).firstOrNull ??
+      leaves.firstOrNull;
+
+  /// A Budget and a goal cannot share a name: both are Budgets to the server.
+  bool nameTaken(String name, {String? excluding}) => [
+    for (final b in budgets)
+      if (b.id != excluding) b.name,
+    for (final g in goals)
+      if (g.id != excluding) g.name,
+  ].any((n) => n.toLowerCase() == name.toLowerCase());
+
+  SetupDraft saveGoal(SetupGoal goal) =>
+      copyWith(goals: _put(goals, goal, (g) => g.id));
+
+  SetupDraft saveBill(SetupBill bill) =>
+      copyWith(bills: _put(bills, bill, (b) => b.id));
+
+  /// In the place of the one it replaces, else at the end.
+  static List<T> _put<T>(List<T> all, T one, String Function(T) id) =>
+      all.any((x) => id(x) == id(one))
+      ? [for (final x in all) id(x) == id(one) ? one : x]
+      : [...all, one];
 
   /// False once a balance no longer covers what was budgeted from it.
   bool get budgetsFit => budgetLeaves.every((l) => freeFunds(l.id) >= 0);
@@ -207,7 +318,8 @@ class SetupDraft {
 
   bool get fitsDemo =>
       accountCount <= demoMaxAccounts &&
-      {for (final b in activeBudgets) b.name.toLowerCase()}.length <=
+      {for (final b in activeBudgets) b.name.toLowerCase()}.length +
+              activeGoals.length <=
           demoMaxBudgets;
 
   int totalMinor(String currency) => wallets
@@ -223,9 +335,10 @@ class SetupDraft {
   bool get pocketsBalanced =>
       wallets.every((w) => w.pockets.isEmpty || pocketGap(w.id) == 0);
 
-  int _budgeted(String leafId, {String? excluding}) => budgets
-      .where((b) => b.leafId == leafId && b.id != excluding)
-      .fold(0, (sum, b) => sum + b.amountMinor);
+  int _budgeted(String leafId, {String? excluding}) =>
+      _if(SetupPick.budgets, budgets)
+          .where((b) => b.leafId == leafId && b.id != excluding)
+          .fold(0, (sum, b) => sum + b.amountMinor);
 
   int freeFunds(String leafId) =>
       leaves.firstWhere((l) => l.id == leafId).amountMinor - _budgeted(leafId);

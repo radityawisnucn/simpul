@@ -38,8 +38,8 @@ String? authRedirect({
     // A demo user first picks sample data or an empty start; a Space they add
     // later is one they want to fill in themselves.
     final asks = me.isDemo && me.spaceName == null;
-    if (!inSetup) return asks ? '/setup/start' : '/setup/income';
-    return location == '/setup/start' && !asks ? '/setup/income' : null;
+    if (!inSetup) return asks ? '/setup/start' : '/setup/choose';
+    return location == '/setup/start' && !asks ? '/setup/choose' : null;
   }
   return inSetup || location == '/' || _signedOutRoutes.contains(location)
       ? '/home'

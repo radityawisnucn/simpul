@@ -6,6 +6,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../domain/money.dart';
 import 'setup_controller.dart';
+import 'setup_extras.dart';
 import 'setup_step.dart';
 
 /// O07: what was set up, then Home.
@@ -19,6 +20,7 @@ class DoneScreen extends ConsumerWidget {
     final colors = theme.colorScheme;
     // Not watched: the draft goes as this screen leaves.
     final draft = ref.read(setupControllerProvider);
+    final extras = ref.watch(setupExtrasProvider);
     String total(Iterable<String> currencies, int Function(String) minor) => [
       for (final c in currencies) exactMoney(minor(c), c, l10n.localeName),
     ].join(', ');
@@ -39,7 +41,18 @@ class DoneScreen extends ConsumerWidget {
         l10n.donePockets(draft.accountCount - draft.wallets.length),
       if (draft.activeBudgets.isNotEmpty)
         l10n.doneBudgets(draft.activeBudgets.length),
+      if (draft.activeGoals.isNotEmpty)
+        l10n.doneExtras(draft.activeGoals.length, l10n.targetsTitle),
       if (budgetLeaves.isNotEmpty) l10n.freeFundsAmount(free),
+      // What failed is told below, not here.
+      if (extras.unsaved == 0) ...[
+        for (final (count, name) in [
+          (draft.activeBills.length, l10n.setupPickBills),
+          (draft.activeAssets.length, l10n.setupPickAssets),
+          (draft.activeCards.length, l10n.moreCards),
+        ])
+          if (count > 0) l10n.doneExtras(count, name),
+      ],
     ];
 
     return SetupStep(
@@ -48,8 +61,11 @@ class DoneScreen extends ConsumerWidget {
         Semantics(
           identifier: SemanticsIds.setupDoneHomeButton,
           child: FilledButton(
-            onPressed: () =>
-                ref.read(sessionControllerProvider.notifier).setupFinished(),
+            onPressed: extras.sending
+                ? null
+                : () => ref
+                      .read(sessionControllerProvider.notifier)
+                      .setupFinished(),
             child: Text(l10n.doneHome),
           ),
         ),
@@ -77,6 +93,27 @@ class DoneScreen extends ConsumerWidget {
               ),
             ),
           ),
+        if (extras.unsaved > 0) ...[
+          const SizedBox(height: 6),
+          Semantics(
+            identifier: SemanticsIds.setupDoneUnsavedText,
+            liveRegion: true,
+            child: Text(
+              l10n.doneUnsaved(extras.unsaved),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.error),
+            ),
+          ),
+          Semantics(
+            identifier: SemanticsIds.setupDoneRetryButton,
+            child: TextButton(
+              onPressed: extras.sending
+                  ? null
+                  : ref.read(setupExtrasProvider.notifier).retry,
+              child: Text(extras.sending ? l10n.reviewSaving : l10n.moneyRetry),
+            ),
+          ),
+        ],
       ],
     );
   }

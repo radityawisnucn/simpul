@@ -90,7 +90,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.welcomeStartButton));
     await tester.pumpAndSettle();
-    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+    expect(byId('${SemanticsIds.setupPickItem}.goals'), findsOneWidget);
     expect(byId(SemanticsIds.setupLogoutButton), findsNothing);
 
     await tester.tap(byId(SemanticsIds.setupBackButton));

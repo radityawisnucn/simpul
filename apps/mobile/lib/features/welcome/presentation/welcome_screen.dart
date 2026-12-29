@@ -402,7 +402,7 @@ class _Actions extends ConsumerWidget {
           Semantics(
             identifier: SemanticsIds.welcomeStartButton,
             child: FilledButton(
-              onPressed: () => context.go('/setup/income'),
+              onPressed: () => context.go('/setup/choose'),
               child: Text(l10n.welcomeStart),
             ),
           ),

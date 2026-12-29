@@ -8,8 +8,9 @@ abstract interface class OnboardingRepository {
   /// Sends the whole draft at once. The server saves all of it or none, so a
   /// retry with the same [idempotencyKey] after a timeout cannot create twice.
   /// [now] fixes the clock the body is built from, so a retry sends the same
-  /// body. Failures are the generated client's `DioException`.
-  Future<void> complete(
+  /// body. Failures are the generated client's `DioException`. Answers with
+  /// the server's id of each Wallet and Pocket of the draft.
+  Future<Map<String, String>> complete(
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
@@ -28,16 +29,17 @@ class ApiOnboardingRepository implements OnboardingRepository {
   final SimpulApi _api;
 
   @override
-  Future<void> complete(
+  Future<Map<String, String>> complete(
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
     required DateTime now,
   }) async {
-    await _api.getOnboardingApi().completeOnboarding(
+    final answer = await _api.getOnboardingApi().completeOnboarding(
       idempotencyKey: idempotencyKey,
       onboardingComplete: buildCompleteRequest(draft, locale: locale, now: now),
     );
+    return {for (final a in answer.data!.accounts) a.clientRef: a.id};
   }
 
   @override
@@ -116,6 +118,15 @@ OnboardingComplete buildCompleteRequest(
       ])
       ..envelopes.addAll([
         for (final group in byName.values) _envelope(group, period),
+        for (final g in draft.activeGoals)
+          OnboardingEnvelope(
+            (e) => e
+              ..clientRef = g.id
+              ..name = g.name
+              ..icon = g.icon
+              ..kind = EnvelopeKind.SAVINGS
+              ..targetMinor = g.targetMinor,
+          ),
       ])
       ..allocations.addAll([
         for (final group in byName.values)
