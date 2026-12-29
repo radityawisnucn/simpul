@@ -17,9 +17,9 @@
 
 ### 12.2 Key screen specifications
 
-**Home (SCR-M12), top to bottom:** avatar (opens a menu: Spaces, Overview, Bills, Member cards, Settings); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; recent transactions with "See all" to Activity.
+**Home (SCR-M12), top to bottom:** avatar (opens a menu: Spaces, Overview, Bills, Member cards, Settings); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; the transactions of the last seven days, a card per day, with "See all" to Activity.
 
-**Add transaction (SCR-M19):** segmented Income / Expense; large amount with a custom calculator keypad (no system keyboard); account and envelope chips preset to the last used, opening bottom sheets with balances; "+" chips for category (prefilled from the envelope), date (Today default) and note; a quick text line that fills the form (BR-47); Save disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent; offline, "Keep as draft" replaces Save.
+**Add transaction (SCR-M19):** the same form records and changes (ADR-0067). A card with the amount opens the calculator as a sheet on top (no system keyboard); under it rows of one height for note, Wallet, Budget, category (prefilled from the envelope) and date (today by default), preset to the last used, each opening its choices under itself; beside the note a quick text line that fills the form (BR-47) and voice; the tick at the top right is off, with the reason under the amount, when the account balance is insufficient; the same line warns when the cell will be overspent.
 
 **Transfer (SCR-M20):** segmented "Between envelopes" / "Between accounts"; FX section appears automatically when currencies differ, showing reference rate, editable "you receive" amount, implied rate and deviation; review bottom sheet before confirm.
 

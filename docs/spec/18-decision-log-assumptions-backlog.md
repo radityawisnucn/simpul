@@ -120,6 +120,9 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-139 | Owner, 2026-12-28: fix numbers 5 to 7 of UX audit 002. Implementer: undo for seven seconds after saving; an overspent Budget is covered from Free Funds of the same Wallet; Report wraps at large text. | owner, implementer | ADR-0064 |
 | D-140 | Owner, 2026-12-28: go on with everything left of UX audit 002. Implementer: Add opens the form, save at the foot of every sheet, one sheet header, pages directly in the avatar menu, Report only from Overview, BR-39 counts what is set aside, BR-46 leaves out Pockets for saving (both rules pending review). | owner, implementer | ADR-0065 |
 | D-141 | Owner, 2026-12-28: keep the native iPhone build in the repository. Implementer: for the owner's own phone only, iOS 15 and above, signing team outside git, `X-Client: android`, no CI job; the PWA stays the way in for friends (D-08). | owner, implementer | ADR-0066 |
+| D-142 | Owner, 2026-12-29: no jumps on Home, its period carried to Activity, seven recent days, endless scrolling, one form to add and to change, the calculator as a layer, a tick to save, no blank screen after a Space. Implementer: the pace, 50 per page, what reloads keep, the fallback screen. | owner, implementer | ADR-0067 |
+| D-143 | Owner, 2026-12-29: the splash is cards that turn, become one and turn into the logo, to be skipped when the app is ready. Implementer: the drawing, a tap skips, 2 s in the app and 1.5 s on the web. | owner, implementer | ADR-0068 |
+| D-144 | Owner, 2026-12-29: setup asks first what to set up (Wallets, Budgets, Goals, Bills, Assets, Member cards, in that order, each after Wallets to be skipped) and ends on a picture with three cards. Implementer: payday only with Budgets, a goal starts empty, bills, assets and cards are sent after the setup with a retry, "Income" on Home. | owner, implementer | ADR-0069 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

@@ -26,7 +26,7 @@
 | --- | --- | --- | --- |
 | FR-ONB-01 | GET /onboarding/catalog returns: institution catalog, envelope presets, recurring presets, asset classes, supported currencies. | M | B |
 | FR-ONB-02 | Language (auto-detected id or en) and timezone (IANA, from the device). The base currency (IDR or USD) is the currency of the Wallets; only with Wallets in both does the Wallets step ask which one Budgets use (ADR-0061). | M | A P |
-| FR-ONB-03 | Step 2: income frequency (DAILY, WEEKLY, BIWEEKLY, MONTHLY) and the date of the next or last payday (income anchor). DAILY needs no anchor. | M | A P |
+| FR-ONB-03 | Asked before Budgets, and only when Budgets are set up; otherwise monthly on the 25th until changed (ADR-0069): income frequency (DAILY, WEEKLY, BIWEEKLY, MONTHLY) and the date of the next or last payday (income anchor). DAILY needs no anchor. | M | A P |
 | FR-ONB-04 | Step 3: add Wallets (ADR-0018, ADR-0020). Each has a type (Bank, E-wallet, Cash), an institution picked from card art or monograms, a name, an opening balance and a card design; a preview card follows the input and several Wallets can be added in a row. At least one Wallet is required. Assets are not part of onboarding (ADR-0018 R3). | M | A P |
 | FR-ONB-05 | Currency and the budgeted flag of each Wallet are pre-filled from the catalog and can be changed (for example Bybit: USD, tracking). A tracking Wallet skips budgets (step 5). | M | A P |
 | FR-ONB-06 | Step 4 (optional, skippable): split a Wallet's opening balance into Pockets (ADR-0020). A Pocket takes currency and budgeted flag from its Wallet; Pocket balances add up to the Wallet balance. | M | A P |
@@ -42,6 +42,8 @@
 | FR-ONB-16 | Before a demo starts, a sheet states that a demo is stored on the Simpul server, deleted after 24 hours (FR-AUTH-09) and cannot be turned into a permanent account (BR-42). | S | A P |
 | FR-ONB-18 | Get started opens setup without an account. The draft stays in memory; after the review the user creates an account, logs in or goes on without one, and only then is it sent (ADR-0034). An account that is already set up opens as it is and the draft is dropped. | M | A P |
 | FR-ONB-17 | Welcome shows five slides (the knot, all money in one place, Budgets and Dana Bebas, recording in three steps (amount, Wallet, Budget), a tracker not a bank) above a fixed panel: Get started, Try without an account, "Already have an account? Log in". A language switch sits above the slides (ADR-0034). The knot ends as the logo alone and the cards slide shows bank cards (ADR-0037). Each drawing plays once; reduce motion shows end states (ADR-0023). | S | A P |
+| FR-ONB-19 | Setup starts by asking what to set up: Wallets (always), Budgets, Goals, Bills, Assets, Member cards. The steps follow in that order, only those picked, and each after Wallets can be skipped (ADR-0069). | M | A P |
+| FR-ONB-20 | Goals go with POST /onboarding/complete as SAVINGS envelopes with a target. Bills (monthly, no envelope), assets and member cards are sent right after it through their own endpoints; a failure keeps the setup, is counted on the done screen and can be tried again without sending twice (ADR-0069). | M | A P |
 
 **ACC (accounts)**
 

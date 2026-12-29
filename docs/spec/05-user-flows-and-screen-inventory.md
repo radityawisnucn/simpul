@@ -138,17 +138,18 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 | ID | Screen | Notes |
 | --- | --- | --- |
-| SCR-M01 | Splash | the four welcome threads are drawn and tied into the knot, then the wordmark (logo when the owner supplies one); 1.7 s intro, shown at least that long while the session is checked; no looping animation; reduce motion shows the end frame at once |
+| SCR-M01 | Splash | cards go round, become one card and tie into the knot, then the wordmark; 2 s in the app, 1.5 s on the web page before Flutter; played on every cold start, a tap skips it once the session is known; reduce motion only fades the logo in (ADR-0068) |
 | SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (setup, no account needed; ADR-0034), Try without account, "Already have an account? Log in", and a language switch on top|
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
 | SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; the base currency follows the Wallets and is asked on the Wallets step only when there are two (ADR-0061) |
-| SCR-M06 | Setup 2 Payday | four large pills; the picked one opens its days, weekdays or date inside |
+| SCR-M06 | Setup: what to set up, and Payday | first a card per choice, two to a row (FR-ONB-19); payday comes before Budgets: four large pills, the picked one opens its days, weekdays or date inside |
 | SCR-M07 | Setup 3 Add Wallets | four common Wallets at once, institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
 | SCR-M08 | Setup 4 Pockets (optional) | each Wallet with its own Pocket switch, balance split, Skip |
 | SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
-| SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
-| SCR-M11 | Setup 7 Done | what was set up, line by line, then Home and the tour |
+| SCR-M09b | Setup Goals, Bills, Assets, Member cards | suggestions while empty, then what was added; Skip; assets and member cards use the forms of the app (ADR-0069) |
+| SCR-M10 | Setup Review, and how to keep it | tree Total aset > Wallet > Pocket > Budget, then goals, bills, assets and member cards; without a session a picture with the user's own Wallets, a line, and three cards: create an account, log in, go on without one |
+| SCR-M11 | Setup Done | what was set up, line by line, what is not saved yet with a retry, then Home and the tour |
 | SCR-M12 | Home | avatar (drops the Space menu down), streak, the IDR/USD switch, the total with the eye that hides amounts (a tap on it in USD tells the rate), net worth with the Overview button, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
@@ -156,17 +157,17 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M16 | Accounts | grouped by institution with subtotals, tracking section, archived toggle |
 | SCR-M17 | Account detail | balance, cells, history with running balance, Adjust balance, Archive |
 | SCR-M18 | Create / edit account | institution, type, name, currency, budgeted, color, opening balance |
-| SCR-M19 | Add transaction | Income or Expense segment, calculator keypad, account and envelope chips (last used), "+" chips for category, date, note; quick text line |
+| SCR-M19 | Add transaction | a pill for the kind (also Transfer, Bill, Asset), the amount on a card that opens the calculator on top, rows for note (with quick line and voice), Wallet, Budget, category and date; a tick at the top right saves (ADR-0067) |
 | SCR-M20 | Transfer | Between envelopes or Between accounts, FX fields, review bottom sheet |
 | SCR-M21 | Result | success or failure, new balances, warnings |
-| SCR-M22 | Transaction detail | one sheet: amount, note, category, Wallet, Budget, date; one button unlocks them in place and saves; Void at the bottom, asked in the sheet (ADR-0050) |
+| SCR-M22 | Transaction detail | one sheet: amount, note, Wallet, Budget, category, date; the pencil opens the form of SCR-M19 filled with it; Void at the bottom, asked in the sheet (ADR-0050, ADR-0067) |
 | SCR-M23 | Allocate income | account, Free Funds available, rows per envelope, Repeat last, Fill shortfalls |
 | SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
 | SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
 | SCR-M27 | Bills & recurring | a month or a year: what is left, a calendar with a mark per bill, and a list or cards of the month or of the days picked (ADR-0046, ADR-0051) |
 | SCR-M28 | Add / edit recurring | kind, name, amount, account, cycle, envelope, anchor date; a sheet at full height (ADR-0053) |
-| SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day, one filter menu |
+| SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day that loads on while scrolling, one row of filters; opens on the period picked on Home (ADR-0067) |
 | SCR-M30 | Cards wallet | stacked cards, favorites first |
 | SCR-M31 | Card detail | large code, brightness behaviour |
 | SCR-M32 | Add / edit card | number, format, color, live preview |
