@@ -200,6 +200,7 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
     final router = GoRouter.of(context);
+    final menu = ModalRoute.of(context)!;
     setState(() {
       _busy = busy;
       _error = null;
@@ -211,7 +212,11 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
         setState(() => _busy = null);
         return;
       }
-      navigator.pop();
+      // Setup and Home are different pages: the router may have replaced the
+      // one under the menu by now, menu included. A pop would then take the
+      // new page, the last one, and leave the app blank.
+      if (!menu.isActive) return;
+      menu.isCurrent ? navigator.pop() : navigator.removeRoute(menu);
       // The router sends a Space without setup on to setup.
       router.go('/home');
     } catch (e) {
