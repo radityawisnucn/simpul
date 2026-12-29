@@ -320,6 +320,9 @@ class FakeMoneyRepository implements MoneyRepository {
   Map<String, HistoryPage> history = {};
   Object? historyError;
 
+  /// Failures of single pages, by cursor.
+  final pageErrors = <String, Object>{};
+
   /// Holds the answer of [accountHistory] while set.
   Completer<void>? historyGate;
   final historyAsked = <(String?, String?)>[];
@@ -368,7 +371,7 @@ class FakeMoneyRepository implements MoneyRepository {
       return (items: spanJournals, nextCursor: null);
     }
     await historyGate?.future;
-    if (historyError case final e?) throw e;
+    if (historyError ?? pageErrors[cursor] case final e?) throw e;
     return history[cursor ?? ''] ??
         (items: <JournalListItem>[], nextCursor: null);
   }

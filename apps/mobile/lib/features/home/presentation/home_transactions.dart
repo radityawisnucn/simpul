@@ -3,24 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
-import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../activity/presentation/day_groups.dart';
 import '../../activity/presentation/session_transactions.dart';
 import '../../money/data/money_mapper.dart' show activityOf;
 import '../../money/data/money_repository.dart';
-import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../report/domain/span.dart';
-import 'home_blocks.dart';
-import 'home_flow.dart';
 
-/// Rows on Home; the rest is on Activity.
-const homeRows = 5;
+/// Days of transactions on Home, today included; the rest is on Activity.
+const homeRecentDays = 7;
 
-/// The newest journals of the days picked.
-final spanJournalsProvider = FutureProvider.autoDispose
+/// The journals of those days, for when the newest page does not reach back
+/// that far.
+/// shortcut: one page of 100; page on when a week holds more.
+final recentJournalsProvider = FutureProvider.autoDispose
     .family<List<JournalListItem>, Span>((ref, span) async {
       final user = ref.watch(serverUserProvider);
       if (user != null) {
@@ -28,12 +27,12 @@ final spanJournalsProvider = FutureProvider.autoDispose
       }
       final page = await ref
           .watch(moneyRepositoryProvider)
-          .accountHistory(null, from: span.$1, to: span.$2, limit: homeRows);
+          .accountHistory(null, from: span.$1, to: span.$2, limit: 100);
       return page.items;
     }, retry: (_, _) => null);
 
-/// The latest transactions of the period on Home, or of the days picked there
-/// (ADR-0042).
+/// The transactions of the last seven days, a card per day as on Activity.
+/// They stay the last seven days whatever the filter above counts.
 class HomeTransactions extends ConsumerWidget {
   const HomeTransactions({super.key});
 
@@ -50,25 +49,22 @@ class HomeTransactions extends ConsumerWidget {
       );
     }
 
-    final span = view.periodStart == null ? null : ref.watch(homeSpanProvider);
-    final picked = span == null ? null : ref.watch(spanJournalsProvider(span));
-    final List<TransactionView>? rows;
-    if (picked != null) {
-      rows = picked.value == null
-          ? null
-          : sessionTransactions(activityOf(picked.value!, view), l10n);
-    } else {
-      // The first page is the newest: enough for the period of today.
-      final now = DateTime.now();
-      final start = view.periodStart;
-      final days = start == null
-          ? null
-          : DateTime(now.year, now.month, now.day).difference(start).inDays;
-      rows = [
-        for (final t in all)
-          if (days == null || t.daysAgo <= days) t,
-      ];
-    }
+    final now = DateTime.now();
+    final span = (
+      DateTime(now.year, now.month, now.day - homeRecentDays + 1),
+      DateTime(now.year, now.month, now.day),
+    );
+    final short =
+        view.activityCursor != null &&
+        all.every((t) => t.daysAgo < homeRecentDays);
+    final asked = short ? ref.watch(recentJournalsProvider(span)) : null;
+    // What is here already shows while the older days load.
+    final rows = asked?.value == null
+        ? [
+            for (final t in all)
+              if (t.daysAgo < homeRecentDays) t,
+          ]
+        : sessionTransactions(activityOf(asked!.value!, view), l10n);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,42 +93,14 @@ class HomeTransactions extends ConsumerWidget {
             ),
           ],
         ),
-        if (rows == null && picked!.hasError && !picked.isLoading)
-          SimpulCard(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Text(
-                    l10n.homeTransactionsFailed,
-                    textAlign: TextAlign.center,
-                  ),
-                  Semantics(
-                    identifier: SemanticsIds.homeTransactionsRetryButton,
-                    child: TextButton(
-                      onPressed: () =>
-                          ref.invalidate(spanJournalsProvider(span!)),
-                      child: Text(l10n.moneyRetry),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else if (rows == null)
-          Loading(
-            key: ValueKey(span),
-            onRetry: () => ref.invalidate(spanJournalsProvider(span!)),
-            child: const SkeletonRows(3),
-          )
-        else if (rows.isEmpty)
+        if (rows.isEmpty)
           SimpulCard(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Semantics(
                 identifier: SemanticsIds.homeNoTransactionsText,
                 child: Text(
-                  l10n.homeNoTransactionsThen,
+                  l10n.homeNoTransactionsThen(homeRecentDays),
                   style: theme.textTheme.bodyMedium!.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -141,7 +109,17 @@ class HomeTransactions extends ConsumerWidget {
             ),
           )
         else
-          TransactionCard(rows.take(homeRows).toList()),
+          DayGroups(rows, currency: view.currency),
+        if (asked != null && asked.hasError && !asked.isLoading) ...[
+          Text(l10n.homeTransactionsFailed, textAlign: TextAlign.center),
+          Semantics(
+            identifier: SemanticsIds.homeTransactionsRetryButton,
+            child: TextButton(
+              onPressed: () => ref.invalidate(recentJournalsProvider(span)),
+              child: Text(l10n.moneyRetry),
+            ),
+          ),
+        ],
       ],
     );
   }

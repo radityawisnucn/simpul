@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/locale_controller.dart' show localeStorageProvider;
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/motion.dart';
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/ring_icon.dart';
 import '../../../core/design/row_card.dart';
@@ -149,7 +150,10 @@ String _shortName(AppLocalizations l10n, HomeTile t) => switch (t) {
 };
 
 /// The tiles side by side, two to a screen, and a dashed plus to pick others.
-class HomeTiles extends ConsumerWidget {
+/// The sheet that picks them covers this row, so it changes when the sheet
+/// goes: what was added grows in, what was taken off shrinks away, and the
+/// rest slides over.
+class HomeTiles extends ConsumerStatefulWidget {
   const HomeTiles({super.key, required this.view, required this.card});
 
   final MoneyView view;
@@ -157,14 +161,57 @@ class HomeTiles extends ConsumerWidget {
   /// The active Wallet, null for all of them.
   final WalletView? card;
 
+  @override
+  ConsumerState<HomeTiles> createState() => _HomeTilesState();
+}
+
+class _HomeTilesState extends ConsumerState<HomeTiles> {
   static const _plus = 48.0;
   static const _gap = 10.0;
 
+  /// What shows while the sheet is open.
+  List<HomeTile>? _held;
+  var _coming = const <HomeTile>{};
+  var _going = const <HomeTile>{};
+
+  /// The tiles with the ones in [_going] still in their old places.
+  var _row = const <HomeTile>[];
+
+  Future<void> _pick() async {
+    final before = ref.read(homeTilePickProvider);
+    setState(() => _held = before);
+    await showSimpulSheet<void>(context, (_) => const _PickSheet());
+    if (!mounted) return;
+    final after = ref.read(homeTilePickProvider);
+    final row = [...after];
+    for (final (i, t) in before.indexed) {
+      if (after.contains(t)) continue;
+      row.insert(i == 0 ? 0 : row.indexOf(before[i - 1]) + 1, t);
+    }
+    final still = MediaQuery.disableAnimationsOf(context);
+    setState(() {
+      _held = null;
+      _row = row;
+      _coming = still ? const {} : after.toSet().difference(before.toSet());
+      _going = still ? const {} : before.toSet().difference(after.toSet());
+    });
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final picked = ref.watch(homeTilePickProvider);
+    final theme = Theme.of(context);
+    final HomeTiles(:view, :card) = widget;
+    final kept = ref.watch(homeTilePickProvider);
+    final picked = _held ?? kept;
+    final tiles = _held == null && _going.isNotEmpty ? _row : picked;
+    final scaler = MediaQuery.textScalerOf(context);
+    final figure = theme.textTheme.titleLarge!;
+    // As high as a tile, so the last one to go takes no height with it.
+    final height =
+        88 +
+        scaler.scale(32) +
+        (scaler.scale(figure.fontSize!) * figure.height!).ceilToDouble();
     return LayoutBuilder(
       builder: (context, box) {
         final width = math.max(
@@ -177,40 +224,55 @@ class HomeTiles extends ConsumerWidget {
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: _gap,
               children: [
-                for (final t in picked)
-                  SizedBox(
-                    width: width,
-                    child: switch (t) {
-                      HomeTile.budgets => _BudgetsTile(view: view, card: card),
-                      HomeTile.bills => const _BillsTile(),
-                      HomeTile.goals => _GoalsTile(view: view),
-                      HomeTile.investments => const _InvestmentsTile(),
-                      HomeTile.cards => const _CardsTile(),
-                    },
+                for (final t in tiles)
+                  _Slot(
+                    key: ValueKey(t),
+                    grows: _coming.contains(t),
+                    gone: _held == null && _going.contains(t),
+                    onGone: () =>
+                        setState(() => _going = {..._going}..remove(t)),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: _gap),
+                      child: SizedBox(
+                        width: width,
+                        child: switch (t) {
+                          HomeTile.budgets => _BudgetsTile(
+                            view: view,
+                            card: card,
+                          ),
+                          HomeTile.bills => const _BillsTile(),
+                          HomeTile.goals => _GoalsTile(view: view),
+                          HomeTile.investments => const _InvestmentsTile(),
+                          HomeTile.cards => const _CardsTile(),
+                        },
+                      ),
+                    ),
                   ),
                 Semantics(
                   identifier: SemanticsIds.homeTilesAddButton,
                   button: true,
                   label: l10n.homeTilesPick,
-                  child: CustomPaint(
-                    foregroundPainter: DashedPainter(
-                      colors.outline,
-                      radius: 24,
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(24),
-                      onTap: () => showSimpulSheet<void>(
-                        context,
-                        (_) => const _PickSheet(),
+                  child: PressScale(
+                    child: CustomPaint(
+                      foregroundPainter: DashedPainter(
+                        theme.colorScheme.outline,
+                        radius: 24,
                       ),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: picked.isEmpty ? box.maxWidth - 32 : _plus,
-                          minHeight: 120,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(24),
+                        onTap: _pick,
+                        child: AnimatedContainer(
+                          duration: motionOf(context),
+                          curve: motionCurve,
+                          constraints: BoxConstraints(
+                            minWidth: picked.isEmpty
+                                ? box.maxWidth - 32
+                                : _plus,
+                            minHeight: height,
+                          ),
+                          child: const Icon(Icons.add, size: 22),
                         ),
-                        child: const Icon(Icons.add, size: 22),
                       ),
                     ),
                   ),
@@ -222,6 +284,38 @@ class HomeTiles extends ConsumerWidget {
       },
     );
   }
+}
+
+/// The place of one tile: opens or closes sideways while the tile fades.
+class _Slot extends StatelessWidget {
+  const _Slot({
+    super.key,
+    required this.grows,
+    required this.gone,
+    required this.onGone,
+    required this.child,
+  });
+
+  final bool grows;
+  final bool gone;
+  final VoidCallback onGone;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    tween: Tween(begin: grows ? 0.0 : 1.0, end: gone ? 0.0 : 1.0),
+    duration: motionOf(context),
+    curve: motionCurve,
+    onEnd: gone ? onGone : null,
+    builder: (context, t, child) => ClipRect(
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        widthFactor: t,
+        child: Opacity(opacity: t, child: child),
+      ),
+    ),
+    child: child,
+  );
 }
 
 /// Every tile with its icon, a switch and a handle. A row stays where it is
@@ -364,74 +458,76 @@ class _Tile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: MergeSemantics(
-        child: Semantics(
-          identifier: '${SemanticsIds.homeTile}.${tile.name}',
-          button: true,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    spacing: 8,
-                    children: [
-                      SizedBox.square(
-                        dimension: 40,
-                        child: FittedBox(
-                          child: RingIcon(
-                            _tileIcon(tile),
-                            value: ring,
-                            alert: alert,
+    return PressScale(
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: MergeSemantics(
+          child: Semantics(
+            identifier: '${SemanticsIds.homeTile}.${tile.name}',
+            button: true,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      spacing: 8,
+                      children: [
+                        SizedBox.square(
+                          dimension: 40,
+                          child: FittedBox(
+                            child: RingIcon(
+                              _tileIcon(tile),
+                              value: ring,
+                              alert: alert,
+                            ),
                           ),
                         ),
-                      ),
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            _shortName(l10n, tile),
-                            style: theme.textTheme.titleSmall,
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              _shortName(l10n, tile),
+                              style: theme.textTheme.titleSmall,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const Spacer(),
-                  FitLine(
-                    style: theme.textTheme.titleLarge!,
-                    child: AmountText(
-                      amount ?? '…',
-                      smooth: true,
-                      style: theme.textTheme.titleLarge!.copyWith(
-                        color: colors.onSurface,
-                      ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  // Room for both lines, so a longer amount in it moves nothing.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: MediaQuery.textScalerOf(context).scale(32),
-                    ),
-                    child: Text(
-                      note,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall!.copyWith(
-                        color: alert ? colors.error : colors.onSurfaceVariant,
+                    const SizedBox(height: 16),
+                    const Spacer(),
+                    FitLine(
+                      style: theme.textTheme.titleLarge!,
+                      child: AmountText(
+                        amount ?? '…',
+                        smooth: true,
+                        style: theme.textTheme.titleLarge!.copyWith(
+                          color: colors.onSurface,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    // Room for both lines, so a longer amount in it moves nothing.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: MediaQuery.textScalerOf(context).scale(32),
+                      ),
+                      child: Text(
+                        note,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          color: alert ? colors.error : colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

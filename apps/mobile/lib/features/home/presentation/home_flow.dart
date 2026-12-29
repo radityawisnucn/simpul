@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/fit_line.dart';
+import '../../../core/design/menu_pill.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/row_card.dart';
+import '../../../core/design/select_field.dart' show MenuRow, menuShape;
 import '../../../core/design/sheet.dart';
 import '../../../core/design/smooth_change.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../activity/presentation/activity_period.dart';
 import '../../activity/presentation/spending_chart.dart' show flowProvider;
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view_provider.dart';
@@ -30,33 +34,59 @@ class HomeSpan extends Notifier<Span?> {
 
 final homeSpanProvider = NotifierProvider<HomeSpan, Span?>(HomeSpan.new);
 
-/// Asks for a span of days: shortcuts and a calendar. Gives a record because
-/// [period] itself is a null span; null when dismissed.
-Future<(Span?,)?> pickSpan(
+/// How far back the days picked on Home may go.
+const homeMonthsBack = 3;
+
+/// Asks for a span of days on a calendar, from [first] to [last]; null when
+/// dismissed.
+Future<Span?> pickSpan(
   BuildContext context, {
-  required Span period,
   required Span current,
-}) => showSimpulSheet<(Span?,)>(
+  required DateTime last,
+  DateTime? first,
+}) => showSimpulSheet<Span>(
   context,
-  (_) => _PeriodSheet(period: period, start: current.$1, end: current.$2),
+  (_) => _PeriodSheet(current: current, first: first, last: last),
 );
+
+/// What the filter of Home offers; [custom] asks for the days.
+enum _Preset { period, week, month, lastMonth, custom }
 
 /// Spent and money in, over the income period or the days picked.
 class HomeFlowCard extends ConsumerWidget {
   const HomeFlowCard({super.key});
 
-  Future<void> _pick(BuildContext context, WidgetRef ref, Span current) async {
-    final picked = await pickSpan(
-      context,
-      period: _periodOf(ref),
-      current: current,
-    );
-    if (picked != null) ref.read(homeSpanProvider.notifier).pick(picked.$1);
-  }
-
-  static Span _periodOf(WidgetRef ref) {
-    final view = ref.read(moneyViewProvider);
-    return (view.periodStart!, view.periodEnd!);
+  /// Activity follows, so it opens on the days Home is on.
+  Future<void> _pick(
+    BuildContext context,
+    WidgetRef ref,
+    _Preset preset,
+    Span period,
+    Span days,
+  ) async {
+    var span = days;
+    if (preset == _Preset.custom) {
+      final today = DateUtils.dateOnly(DateTime.now());
+      final picked = await pickSpan(
+        context,
+        current: days,
+        first: monthsBefore(today, homeMonthsBack),
+        // The period can end ahead of today; other days ahead hold nothing.
+        last: period.$2.isAfter(today) ? period.$2 : today,
+      );
+      if (picked == null) return;
+      span = picked;
+    }
+    ref.read(homeSpanProvider.notifier).pick(span == period ? null : span);
+    final activity = ref.read(activityPeriodProvider.notifier);
+    switch (preset) {
+      case _Preset.week:
+        activity.pick(ActivityPeriod.week);
+      case _Preset.month:
+        activity.pick(ActivityPeriod.month);
+      case _Preset.period || _Preset.lastMonth || _Preset.custom:
+        activity.pick(ActivityPeriod.custom, span);
+    }
   }
 
   @override
@@ -83,53 +113,75 @@ class HomeFlowCard extends ConsumerWidget {
         ? view.approximated
         : report?.approximated ?? false;
 
-    Widget label() {
+    Widget filter() {
       final day = DateFormat.MMMd(l10n.localeName);
-      final (from, to) = span ?? (view.periodStart!, view.periodEnd!);
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Semantics(
-          identifier: SemanticsIds.homePeriodButton,
-          button: true,
-          hint: l10n.homePeriodPick,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: ref.watch(serverUserProvider) == null
-                ? null
-                : () => _pick(context, ref, (from, to)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    Icon(
-                      Icons.calendar_today_outlined,
-                      size: 16,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    Flexible(
-                      child: Semantics(
-                        container: true,
-                        identifier: SemanticsIds.homePeriodText,
-                        child: Text(
-                          l10n.homePeriod(day.format(from), day.format(to)),
-                          style: muted,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.expand_more,
-                      size: 18,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      String dates(Span s) => '${day.format(s.$1)} – ${day.format(s.$2)}';
+      final period = (view.periodStart!, view.periodEnd!);
+      final now = DateTime.now();
+      final today = DateUtils.dateOnly(now);
+      final days = <_Preset, Span>{
+        _Preset.period: period,
+        _Preset.week: (DateTime(now.year, now.month, now.day - 6), today),
+        _Preset.month: (DateTime(now.year, now.month), today),
+        _Preset.lastMonth: monthSpan(now.year, now.month - 1),
+      };
+      final current = span ?? period;
+      final picked =
+          days.entries.where((e) => e.value == current).firstOrNull?.key ??
+          _Preset.custom;
+      String name(_Preset p) => switch (p) {
+        _Preset.period => l10n.periodCurrent,
+        _Preset.week => l10n.periodWeek,
+        _Preset.month => l10n.periodMonth,
+        _Preset.lastMonth => l10n.periodLastMonth,
+        _Preset.custom => l10n.periodCustom,
+      };
+      final pill = MenuPill(
+        icon: Icons.calendar_today_outlined,
+        label: Semantics(
+          container: true,
+          identifier: SemanticsIds.homePeriodText,
+          child: Text(
+            picked == _Preset.custom
+                ? dates(current)
+                : '${name(picked)} · ${dates(current)}',
+            style: theme.textTheme.labelLarge,
           ),
+        ),
+      );
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ref.watch(serverUserProvider) == null
+              ? pill
+              : Semantics(
+                  identifier: SemanticsIds.homePeriodButton,
+                  child: PressScale(
+                    child: PopupMenuButton<_Preset>(
+                      tooltip: l10n.homePeriodPick,
+                      popUpAnimationStyle: menuMotionOf(context),
+                      position: PopupMenuPosition.under,
+                      color: theme.colorScheme.surface,
+                      shape: menuShape,
+                      borderRadius: BorderRadius.circular(22),
+                      onSelected: (p) =>
+                          _pick(context, ref, p, period, days[p] ?? current),
+                      itemBuilder: (context) => [
+                        for (final p in _Preset.values)
+                          PopupMenuItem(
+                            value: p,
+                            child: MenuRow(
+                              id: '${SemanticsIds.homePeriodPresetItem}.${p.name}',
+                              label: name(p),
+                              selected: p == picked,
+                            ),
+                          ),
+                      ],
+                      child: pill,
+                    ),
+                  ),
+                ),
         ),
       );
     }
@@ -137,7 +189,7 @@ class HomeFlowCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (dated) label(),
+        if (dated) filter(),
         SimpulCard(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -171,9 +223,7 @@ class HomeFlowCard extends ConsumerWidget {
                         const VerticalDivider(width: 24),
                         Expanded(
                           child: _Flow(
-                            label: span == null
-                                ? l10n.incomeThisMonth
-                                : l10n.activityIncomeTotal,
+                            label: l10n.activityIncomeTotal,
                             amount: income == null ? '…' : money(income),
                             part: income ?? 0,
                             // The plan is for the whole period.
@@ -273,50 +323,37 @@ class _Flow extends StatelessWidget {
   }
 }
 
-/// Shortcuts and a calendar for the days Home counts. Pops with the span, in
-/// a record because "this period" is a null span.
+/// A calendar for the days Home or Activity counts, as tall in every month.
 class _PeriodSheet extends StatefulWidget {
   const _PeriodSheet({
-    required this.period,
-    required this.start,
-    required this.end,
+    required this.current,
+    required this.first,
+    required this.last,
   });
 
-  final Span period;
-  final DateTime start;
-  final DateTime end;
+  final Span current;
+  final DateTime? first;
+  final DateTime last;
 
   @override
   State<_PeriodSheet> createState() => _PeriodSheetState();
 }
 
 class _PeriodSheetState extends State<_PeriodSheet> {
-  late var _start = widget.start;
-  late DateTime? _end = widget.end;
+  // The days shown before may lie outside what can be picked here.
+  late var _start = _within(widget.current.$1);
+  late DateTime? _end = _within(widget.current.$2);
+
+  DateTime _within(DateTime day) {
+    final first = widget.first;
+    if (first != null && day.isBefore(first)) return first;
+    return day.isAfter(widget.last) ? widget.last : day;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    // The period can end ahead of today; other days ahead hold nothing.
-    final last = widget.period.$2.isAfter(today) ? widget.period.$2 : today;
-    final presets = <(String, String, Span)>[
-      ('period', l10n.periodCurrent, widget.period),
-      (
-        'week',
-        l10n.periodWeek,
-        (DateTime(now.year, now.month, now.day - 6), today),
-      ),
-      ('month', l10n.periodMonth, (DateTime(now.year, now.month), today)),
-      (
-        'lastMonth',
-        l10n.periodLastMonth,
-        (DateTime(now.year, now.month - 1), DateTime(now.year, now.month, 0)),
-      ),
-    ];
     final end = _end;
     final day = DateFormat.yMMMd(l10n.localeName);
     // The report covers a year at most.
@@ -329,36 +366,6 @@ class _PeriodSheetState extends State<_PeriodSheet> {
         middle: Text(l10n.homePeriodPick, style: theme.textTheme.titleMedium),
       ),
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (id, label, span) in presets)
-              Semantics(
-                identifier: '${SemanticsIds.homePeriodPresetItem}.$id',
-                selected: _start == span.$1 && end == span.$2,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    backgroundColor: _start == span.$1 && end == span.$2
-                        ? colors.onSurface
-                        : colors.surface,
-                    foregroundColor: _start == span.$1 && end == span.$2
-                        ? colors.surface
-                        : colors.onSurface,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    shape: const StadiumBorder(),
-                    textStyle: theme.textTheme.labelMedium,
-                  ),
-                  onPressed: () => setState(() {
-                    _start = span.$1;
-                    _end = span.$2;
-                  }),
-                  child: Text(label),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
         SimpulCard(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
@@ -366,7 +373,9 @@ class _PeriodSheetState extends State<_PeriodSheet> {
               idPrefix: SemanticsIds.homePeriodDay,
               start: _start,
               end: end,
-              last: last,
+              first: widget.first,
+              last: widget.last,
+              steady: true,
               onChanged: (start, end) => setState(() {
                 _start = start;
                 _end = end;
@@ -375,23 +384,22 @@ class _PeriodSheetState extends State<_PeriodSheet> {
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          end == null
-              ? '${day.format(_start)} – ${l10n.periodPickEnd}'
-              : '${day.format(_start)} – ${day.format(end)}',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium,
+        FitLine(
+          style: theme.textTheme.bodyMedium!,
+          alignment: Alignment.center,
+          child: Text(
+            end == null
+                ? '${day.format(_start)} – ${l10n.periodPickEnd}'
+                : '${day.format(_start)} – ${day.format(end)}',
+            style: theme.textTheme.bodyMedium,
+          ),
         ),
         const SizedBox(height: 12),
         Semantics(
           identifier: SemanticsIds.homePeriodApplyButton,
           child: FilledButton(
             onPressed: fits
-                ? () => Navigator.pop<(Span?,)>(context, (
-                    _start == widget.period.$1 && end == widget.period.$2
-                        ? null
-                        : (_start, end),
-                  ))
+                ? () => Navigator.pop<Span>(context, (_start, end))
                 : null,
             child: Text(l10n.periodApply),
           ),

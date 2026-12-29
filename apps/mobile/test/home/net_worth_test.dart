@@ -97,6 +97,34 @@ void main() {
       expect(repo.summariesAsked, ['IDR']);
     });
 
+    testWidgets('no filter changes the size of the card', (tester) async {
+      await _pump(
+        tester,
+        wealth: FakeWealthRepository(
+          summaries: {'IDR': _idr(), 'USD': _usd()},
+          assets: [
+            Asset(
+              id: 'emas',
+              version: 1,
+              klass: AssetClass.gold,
+              name: 'Emas',
+              quantity: '1',
+              currentPrice: '1940000',
+              currency: 'IDR',
+              priceUpdatedAt: DateTime(2026, 12, 7),
+              valueMinor: 1940000,
+            ),
+          ],
+        ),
+      );
+      final size = tester.getSize(find.byType(NetWorthCard));
+      for (final kinds in ['investments', 'cash', 'all']) {
+        await _tap(tester, SemanticsIds.homeNetKindsButton);
+        await _tap(tester, '${SemanticsIds.homeNetKindsButton}.$kinds');
+        expect(tester.getSize(find.byType(NetWorthCard)), size, reason: kinds);
+      }
+    });
+
     testWidgets(
       'the USD chip converts net worth and the total; a tap tells the rate',
       (tester) async {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/select_field.dart';
 import '../../../core/design/smooth_change.dart';
 import '../../../core/design/tokens.dart';
@@ -75,42 +76,50 @@ class ActiveCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) => Semantics(
         identifier: SemanticsIds.homeActiveCardButton,
-        child: Material(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(18),
-          child: PopupMenuButton<String>(
-            tooltip: l10n.switchCard,
-            initialValue: current,
-            position: PopupMenuPosition.under,
-            offset: const Offset(0, 6),
+        child: PressScale(
+          child: Material(
             color: colors.surface,
-            shape: menuShape,
             borderRadius: BorderRadius.circular(18),
-            constraints: BoxConstraints(
-              minWidth: box.maxWidth,
-              maxWidth: box.maxWidth,
-              maxHeight: 400,
-            ),
-            onSelected: onPick,
-            itemBuilder: (context) => [
-              option(totalCard, null),
-              for (final w in view.wallets) option(w.id, w),
-              const PopupMenuDivider(),
-              PopupMenuItem(
-                value: manageWallets,
-                child: Semantics(
-                  identifier: SemanticsIds.homeManageWalletsButton,
-                  child: Text(l10n.manageWallets),
-                ),
+            child: PopupMenuButton<String>(
+              popUpAnimationStyle: menuMotionOf(context),
+              tooltip: l10n.switchCard,
+              initialValue: current,
+              position: PopupMenuPosition.under,
+              offset: const Offset(0, 6),
+              color: colors.surface,
+              shape: menuShape,
+              borderRadius: BorderRadius.circular(18),
+              constraints: BoxConstraints(
+                minWidth: box.maxWidth,
+                maxWidth: box.maxWidth,
+                maxHeight: 400,
               ),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: WalletRow(
-                view: view,
-                wallet: walletOf(view, selected),
-                converted: converted,
-                trailing: const Icon(Icons.expand_more),
+              onSelected: onPick,
+              itemBuilder: (context) => [
+                option(totalCard, null),
+                for (final w in view.wallets) option(w.id, w),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: manageWallets,
+                  child: Semantics(
+                    identifier: SemanticsIds.homeManageWalletsButton,
+                    child: Text(l10n.manageWallets),
+                  ),
+                ),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: AnimatedSwitcher(
+                  duration: motionOf(context),
+                  switchInCurve: motionCurve,
+                  child: WalletRow(
+                    key: ValueKey(current),
+                    view: view,
+                    wallet: walletOf(view, selected),
+                    converted: converted,
+                    trailing: const Icon(Icons.expand_more),
+                  ),
+                ),
               ),
             ),
           ),

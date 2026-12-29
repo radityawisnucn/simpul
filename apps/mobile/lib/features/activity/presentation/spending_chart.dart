@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
 import '../../../app/locale_controller.dart' show localeStorageProvider;
+import '../../../core/design/motion.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
@@ -508,25 +509,6 @@ class _MovesSheet extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Grows and shrinks with [child], at once when animations are off.
-class SmoothSize extends StatelessWidget {
-  const SmoothSize({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) =>
-      // AnimatedSize asserts in layout when its duration is zero.
-      MediaQuery.disableAnimationsOf(context)
-      ? child
-      : AnimatedSize(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: child,
-        );
 }
 
 /// The card of a chart under its title. With [fold] the title is a button that
