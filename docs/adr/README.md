@@ -71,3 +71,6 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0064](0064-undo-after-saving-and-covering-an-overspent-budget.md) | Undo after saving, and covering an overspent Budget | D-139 |
 | [0065](0065-one-way-in-one-way-to-save-and-savings-that-count.md) | One way in, one way to save, and savings that count | D-140 |
 | [0066](0066-a-native-iphone-build-for-the-owner.md) | A native iPhone build for the owner | D-141 |
+| [0067](0067-calmer-home-endless-activity-one-entry-form.md) | A Home that does not jump, an endless Activity, one form to add and to change | D-142 |
+| [0068](0068-the-splash-is-cards-that-become-the-knot.md) | The splash is cards that become the knot | D-143 |
+| [0069](0069-setup-starts-with-a-choice.md) | Setup starts with a choice, and ends on one screen with three ways on | D-144 |
