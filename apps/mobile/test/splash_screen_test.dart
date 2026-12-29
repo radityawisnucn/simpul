@@ -11,6 +11,7 @@ Widget _splash({
   bool reduceMotion = false,
   bool played = false,
   VoidCallback? onDone,
+  bool Function()? ready,
 }) => MaterialApp(
   theme: simpulTheme(Brightness.light),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -19,7 +20,7 @@ Widget _splash({
     data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
     child: child!,
   ),
-  home: SplashScreen(onDone: onDone ?? () {}, played: played),
+  home: SplashScreen(onDone: onDone ?? () {}, played: played, ready: ready),
 );
 
 double _wordmarkOpacity(WidgetTester tester) => tester
@@ -56,16 +57,31 @@ void main() {
     await pumpFrames(tester, const Duration(milliseconds: 1000));
     expect(done, 0);
 
-    await pumpFrames(tester, const Duration(milliseconds: 1000));
+    await pumpFrames(tester, const Duration(milliseconds: 1100));
     expect(done, 1);
   });
 
-  testWidgets('reduce motion shows the finished splash and says so at once', (
+  testWidgets('reduce motion only fades the finished logo in', (tester) async {
+    var done = 0;
+    await tester.pumpWidget(_splash(reduceMotion: true, onDone: () => done++));
+    expect(_wordmarkOpacity(tester), 1, reason: 'nothing moves');
+    expect(done, 0);
+    await pumpFrames(tester, splashFade + const Duration(milliseconds: 50));
+    expect(done, 1);
+  });
+
+  testWidgets('a tap skips the rest, but not before the app is ready', (
     tester,
   ) async {
     var done = 0;
-    await tester.pumpWidget(_splash(reduceMotion: true, onDone: () => done++));
-    expect(_wordmarkOpacity(tester), 1);
+    var ready = false;
+    await tester.pumpWidget(_splash(onDone: () => done++, ready: () => ready));
+    await pumpFrames(tester, const Duration(milliseconds: 200));
+    await tester.tap(find.byType(SplashScreen));
+    await pumpFrames(tester, const Duration(milliseconds: 100));
+    expect(done, 0);
+    ready = true;
+    await pumpFrames(tester, const Duration(milliseconds: 50));
     expect(done, 1);
   });
 
@@ -139,7 +155,7 @@ void main() {
     expect(find.text(_welcome), findsOneWidget);
   });
 
-  testWidgets('reduce motion also skips the minimum splash time', (
+  testWidgets('reduce motion also skips most of the minimum splash time', (
     tester,
   ) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -147,7 +163,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
     await tester.pumpWidget(appUnderTest(FakeAuthRepository()));
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text(_welcome), findsOneWidget);
