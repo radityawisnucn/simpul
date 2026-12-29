@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/sheet.dart';
-import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../core/speech.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -18,10 +17,12 @@ import '../../money/data/money_repository.dart';
 import '../domain/quick_entry.dart';
 import 'accounts.dart';
 import 'categories.dart';
+import 'entry_edit.dart';
+import 'entry_form.dart';
 import 'entry_parts.dart';
 import 'journal_attempt.dart';
+import '../../tour/presentation/tour_controller.dart';
 import '../../tour/presentation/tour_hint.dart';
-import 'keypad.dart';
 import 'quick_sheet.dart';
 import 'saved_message.dart';
 import 'voice_sheet.dart';
@@ -33,6 +34,7 @@ class RecordScreen extends ConsumerStatefulWidget {
     required this.kind,
     required this.onKind,
     this.line,
+    this.edit,
   });
 
   /// Spending or income; a transfer has its own form.
@@ -42,40 +44,82 @@ class RecordScreen extends ConsumerStatefulWidget {
   /// A quick line (BR-47) to start from.
   final String? line;
 
+  /// Changes this journal instead of recording one; its kind stays.
+  final EntryEdit? edit;
+
   @override
   ConsumerState<RecordScreen> createState() => _RecordScreenState();
 }
 
-enum _Open { account, budget, day }
+enum _Open { account, budget, category, day }
 
 class _RecordScreenState extends ConsumerState<RecordScreen>
-    with JournalAttempt<RecordScreen> {
-  final _note = TextEditingController();
+    with JournalAttempt<RecordScreen>, JournalEditing<RecordScreen> {
+  late final _note = TextEditingController(text: widget.edit?.journal.note);
 
   /// A quick line that still has to fill the form.
   late String? _line = widget.line;
   bool get _income => widget.kind == EntryKind.income;
 
-  /// The choices shown in place of the keypad.
+  /// The row whose choices are shown.
   _Open? _open;
-  var _allCategories = false;
-  var _keys = '';
+  late var _keys = widget.edit?.amountMinor.toString() ?? '';
 
   /// Null until picked: the last used account, else the first.
-  Place? _picked;
+  late Place? _picked = widget.edit?.seed.from ?? widget.edit?.seed.to;
 
   /// The category picked: null follows the Budget's default, a null id is
   /// "none". Starts over with the Wallet, the Budget and income or expense.
-  ({String? id})? _category;
+  late ({String? id})? _category = widget.edit == null
+      ? null
+      : (id: widget.edit!.journal.categoryId);
 
-  /// The day it happened; null is today. Server mode only.
+  /// The day it happened; null is today, or the journal's own. Server mode
+  /// only.
   DateTime? _day;
 
-  /// The user chose the Budget, so a category no longer does.
-  var _budgetPicked = false;
+  /// The user chose the Budget, so a category no longer does. A journal's was
+  /// chosen when it was recorded.
+  late var _budgetPicked = widget.edit != null;
 
   /// The Budget came with a category, and goes with it.
   var _budgetBrought = false;
+
+  Animation<double>? _arriving;
+
+  /// Opens the calculator on the Wallet of the last build.
+  VoidCallback? _calculate;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A new entry starts with its amount: the calculator comes up once the
+    // sheet is there. The tour explains the sheet first.
+    if (_arriving != null || widget.line != null || widget.edit != null) return;
+    _arriving = ModalRoute.of(context)?.animation;
+    if (_arriving?.isCompleted ?? true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _arrived());
+    } else {
+      _arriving!.addStatusListener(_onArriving);
+    }
+  }
+
+  void _onArriving(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _arriving!.removeStatusListener(_onArriving);
+    _arrived();
+  }
+
+  void _arrived() {
+    if (!mounted ||
+        _calculate == null ||
+        _keys.isNotEmpty ||
+        !(ModalRoute.of(context)?.isCurrent ?? false) ||
+        (ref.read(tourProvider)?.recording ?? false)) {
+      return;
+    }
+    _calculate!();
+  }
 
   @override
   void didUpdateWidget(RecordScreen old) {
@@ -88,6 +132,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
   @override
   void dispose() {
+    _arriving?.removeStatusListener(_onArriving);
     _note.dispose();
     super.dispose();
   }
@@ -104,7 +149,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final view = ref.watch(moneyViewProvider);
+    final edit = widget.edit;
+    final all = ref.watch(moneyViewProvider);
+    final view = edit?.narrowed(all) ?? all;
     final server = serverMode;
     final accounts = accountsOf(view);
     if (accounts.isEmpty) {
@@ -174,7 +221,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         ? _category!.id
         : (_income ? null : budget?.defaultCategoryId);
     final category = options.where((c) => c.id == defaultId).firstOrNull;
-    final request = (_income, place, value, note, category?.id, _day);
+    final request = edit != null
+        ? editRequest
+        : (_income, place, value, note, category?.id, _day);
     // checkEntry only knows the cells an account holds; a new cell is no
     // reason to refuse, and the balance check is the same without it.
     final held = account.budgets.any((b) => b.key == budget?.key);
@@ -307,6 +356,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     final String? warning;
     if (amount == null) {
       warning = l10n.addBadAmount;
+    } else if (edit != null) {
+      // The balances already hold this journal: only the server can tell.
+      warning = null;
     } else if (error == EntryError.insufficient) {
       warning = l10n.addShort(
         account.label,
@@ -330,6 +382,26 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       warning = null;
     }
 
+    Future<void> change() async {
+      final corrected = await saveEdit(
+        edit!,
+        view: view,
+        from: _income ? null : place,
+        to: _income ? place : null,
+        amount: value,
+        at: _day == null ? edit.at : onDay(_day!, edit.at),
+        note: note ?? '',
+        category: category?.id == edit.journal.categoryId ? null : category?.id,
+        cell: _income
+            ? ''
+            : account.budgeted
+            ? budget?.name ?? l10n.freeFunds
+            : account.label,
+      );
+      // The journal in this sheet is history now; its correction is another.
+      if (corrected && mounted) _close();
+    }
+
     Future<void> save() async {
       final message = SavedMessage.of(context);
       final router = GoRouter.of(context);
@@ -344,7 +416,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         );
         final accountId = account.pocket ?? account.walletId;
         outcome = await post(
-          request,
+          request!,
           (at) => ActivityRecord(
             kind: _income ? ActivityKind.income : ActivityKind.expense,
             from: _income ? null : side,
@@ -414,14 +486,16 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
     void picked(Place next) => setState(() {
       _picked = next;
-      _category = null;
+      // The journal's own category outlives a correction of its Budget.
+      if (edit == null) _category = null;
       _open = null;
     });
 
     // A second tap takes the category off. Its Budget comes and goes with it
     // until the user picks one.
-    void categorise(String id) => setState(() {
-      final next = id == category?.id ? null : id;
+    void categorise(String? id) => setState(() {
+      _open = null;
+      final next = id == category?.id && edit == null ? null : id;
       if (!_income &&
           account.budgeted &&
           !_budgetPicked &&
@@ -436,8 +510,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       _category = (id: next);
     });
 
-    final today = DateUtils.dateOnly(DateTime.now());
-    final on = _day ?? today;
+    final now = DateTime.now();
+    final today = DateUtils.dateOnly(now);
+    final own = edit == null ? today : DateUtils.dateOnly(edit.at);
+    final on = _day ?? own;
     final dayLabel = switch (today.difference(on).inHours) {
       < 12 => l10n.activityToday,
       < 36 => l10n.activityYesterday,
@@ -447,251 +523,175 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       ).format(on),
     };
 
-    // The chosen category is always among the few on show.
-    const few = 5;
-    final shownCategories = _allCategories || options.length <= few
-        ? options
-        : [
-            ?category,
-            ...options.where((c) => c.id != category?.id),
-          ].take(few).toList();
+    _calculate = () {
+      setState(() => _open = null);
+      showCalculator(
+        context,
+        title: l10n.calcTitle,
+        keys: _keys,
+        format: (minor) => exactMoney(minor, account.currency, l10n.localeName),
+        onChanged: (keys) {
+          if (mounted) setState(() => _keys = keys);
+        },
+      );
+    };
 
+    Widget row(
+      _Open which,
+      String id,
+      String label,
+      String value,
+      Widget Function() panel, [
+      Widget? leading,
+    ]) => EntryRow(
+      id: id,
+      label: label,
+      value: value,
+      leading: leading,
+      onTap: sending ? null : () => toggle(which),
+      panel: _open == which ? panel() : null,
+    );
+
+    final can = edit == null
+        ? amount != null && error == null
+        : amount != null && amount > 0;
     return SheetBody(
       header: SheetHeader(
         closeId: SemanticsIds.addBackButton,
         onClose: _close,
-        middle: KindPill(
-          kind: widget.kind,
-          onKind: sending ? null : widget.onKind,
-        ),
-      ),
-      foot: Semantics(
-        identifier: SemanticsIds.addSaveButton,
-        child: FilledButton(
-          onPressed: amount == null || error != null || sending ? null : save,
-          child: saveLabel(l10n.save),
-        ),
-      ),
-      bottom: PadSwitcher(
-        child: _open != null
-            ? const SizedBox(width: double.infinity)
-            : Keypad(onKey: (k) => setState(() => _keys = pressKey(_keys, k))),
-      ),
-      children: [
-        Semantics(
-          identifier: SemanticsIds.addAmountText,
-          liveRegion: true,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(typed, style: theme.textTheme.displayMedium),
-          ),
-        ),
-        // The sum being typed, once there is one.
-        if (RegExp('[+−×÷]').hasMatch(_keys))
-          Text(
-            _keys,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium,
-          ),
-        Semantics(
-          identifier: SemanticsIds.addHintText,
-          child: Text(
-            hint,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall!.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        if (warning != null) ...[
-          const SizedBox(height: 8),
-          Semantics(
-            identifier: SemanticsIds.addWarningText,
-            liveRegion: true,
-            child: Text(
-              warning,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium!.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-        ?failureText(request),
-        Row(
-          children: [
-            _LineButton(
-              id: SemanticsIds.addQuickButton,
-              icon: Icons.short_text,
-              label: l10n.addMenuQuick,
-              onTap: sending ? null : () => _ask(showQuickSheet),
-            ),
-            Expanded(
-              child: Semantics(
-                identifier: SemanticsIds.addNoteInput,
-                child: TextField(
-                  controller: _note,
-                  maxLength: 140,
-                  textAlign: TextAlign.center,
-                  onChanged: (_) => setState(() {}),
-                  // Bare text on the sheet: no box around it.
-                  decoration: InputDecoration(
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    hintText: l10n.addNoteHint,
-                    hintStyle: theme.textTheme.bodyLarge!.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    counterText: '',
-                  ),
-                ),
-              ),
-            ),
-            if (ref.watch(speechAvailableProvider).value ?? false)
-              _LineButton(
-                id: SemanticsIds.addVoiceButton,
-                icon: Icons.mic_none,
-                label: l10n.voiceStart,
-                onTap: sending ? null : () => _ask(showVoiceSheet),
+        middle: edit != null
+            ? Text(
+                journalTypeName(l10n, edit.journal.type),
+                style: theme.textTheme.titleMedium,
               )
-            else
-              // Keeps the note in the middle.
-              const SizedBox(width: 44),
-          ],
-        ),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            PickPill(
-              id: SemanticsIds.addAccountButton,
-              label: account.label,
-              leading: accountSwatch(view, account),
-              open: _open == _Open.account,
-              onTap: () => toggle(_Open.account),
+            : KindPill(
+                kind: widget.kind,
+                onKind: sending ? null : widget.onKind,
+              ),
+        confirmId: SemanticsIds.addSaveButton,
+        confirmLabel: sending ? l10n.reviewSaving : l10n.save,
+        busy: sending,
+        onConfirm: !can || sending ? null : (edit == null ? save : change),
+      ),
+      // As high as a transfer (ADR-0062), and never lower than it has been.
+      bottom: const SizedBox.shrink(),
+      children: [
+        const TourHint(),
+        EntryForm(
+          amount: typed,
+          hint: hint,
+          warning: warning,
+          onAmount: sending ? null : _calculate,
+          rows: [
+            NoteRow(
+              controller: _note,
+              enabled: !sending,
+              onChanged: (_) => setState(() {}),
+              buttons: [
+                if (edit == null) ...[
+                  _LineButton(
+                    id: SemanticsIds.addQuickButton,
+                    icon: Icons.bolt,
+                    label: l10n.addMenuQuick,
+                    onTap: sending ? null : () => _ask(showQuickSheet),
+                  ),
+                  if (ref.watch(speechAvailableProvider).value ?? false)
+                    _LineButton(
+                      id: SemanticsIds.addVoiceButton,
+                      icon: Icons.mic_none,
+                      label: l10n.voiceStart,
+                      onTap: sending ? null : () => _ask(showVoiceSheet),
+                    ),
+                ],
+              ],
             ),
-            if (!_income && account.budgeted)
-              PickPill(
-                id: SemanticsIds.addBudgetButton,
-                label: budget?.name ?? l10n.freeFunds,
-                open: _open == _Open.budget,
-                onTap: () => toggle(_Open.budget),
-              ),
-            // The sample keeps no dates.
-            if (server)
-              PickPill(
-                id: SemanticsIds.addDayButton,
-                label: dayLabel,
-                open: _open == _Open.day,
-                onTap: () => toggle(_Open.day),
-              ),
-          ],
-        ),
-        // Under what opened it; the keypad below makes room (ADR-0059).
-        PadSwitcher(
-          child: switch (_open) {
-            _Open.account => Padding(
-              key: const ValueKey(_Open.account),
-              padding: const EdgeInsets.only(top: 12),
-              child: PickPanel(
+            row(
+              _Open.account,
+              SemanticsIds.addAccountButton,
+              l10n.navWallet,
+              account.label,
+              () => PickPanel(
                 options: accountOptions(l10n, view),
                 selected: (a) =>
                     a.walletId == account.walletId &&
                     a.pocket == account.pocket,
                 onPick: (a) {
-                  _budgetPicked = false;
+                  _budgetPicked = edit != null;
+                  final keeps =
+                      edit != null &&
+                      budgetsOn(view, a).any((b) => b.key == budget?.key);
                   picked((
                     walletId: a.walletId,
                     pocket: a.pocket,
-                    budget: null,
+                    budget: keeps ? budget?.key : null,
                   ));
                 },
               ),
+              accountSwatch(view, account),
             ),
-            _Open.budget => Padding(
-              key: const ValueKey(_Open.budget),
-              padding: const EdgeInsets.only(top: 12),
-              child: PickPanel(
-                options: budgetOptions(l10n, account, budgets: budgets),
-                selected: (b) => b.budget == budget?.key,
-                onPick: (b) {
-                  _budgetPicked = true;
-                  picked((
-                    walletId: account.walletId,
-                    pocket: account.pocket,
-                    budget: b.budget,
-                  ));
-                },
+            if (!_income && account.budgeted)
+              row(
+                _Open.budget,
+                SemanticsIds.addBudgetButton,
+                l10n.billsBudget,
+                budget?.name ?? l10n.freeFunds,
+                () => PickPanel(
+                  options: budgetOptions(l10n, account, budgets: budgets),
+                  selected: (b) => b.budget == budget?.key,
+                  onPick: (b) {
+                    _budgetPicked = true;
+                    picked((
+                      walletId: account.walletId,
+                      pocket: account.pocket,
+                      budget: b.budget,
+                    ));
+                  },
+                ),
               ),
-            ),
-            _Open.day => Padding(
-              key: const ValueKey(_Open.day),
-              padding: const EdgeInsets.only(top: 12),
-              child: SimpulCard(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+            if (options.isNotEmpty)
+              row(
+                _Open.category,
+                SemanticsIds.addCategoryButton,
+                l10n.cardsCategory,
+                category == null
+                    ? l10n.billsNoChoice
+                    : categoryName(l10n, category.code),
+                () => PickPanel<({String? id})>(
+                  options: categoryOptions(
+                    l10n,
+                    options,
+                    // A journal's category can be changed, not removed.
+                    none: edit?.journal.categoryId == null,
+                  ),
+                  selected: (c) => c.id == category?.id,
+                  onPick: (c) => categorise(c.id),
+                ),
+              ),
+            // The sample keeps no dates.
+            if (server)
+              row(
+                _Open.day,
+                SemanticsIds.addDayButton,
+                l10n.billsDate,
+                dayLabel,
+                () => Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
                   child: DayCalendar(
                     idPrefix: SemanticsIds.addDayItem,
                     day: on,
                     // As far back as the server takes it (BR-05).
-                    first: DateTime(today.year - 5, today.month, today.day + 1),
+                    first: edit?.firstDay(now) ?? firstEntryDay(now),
                     last: today,
                     onPick: (d) => setState(() {
-                      _day = d == today ? null : d;
+                      _day = d == own ? null : d;
                       _open = null;
                     }),
                   ),
                 ),
               ),
-            ),
-            null => const SizedBox(width: double.infinity),
-          },
+          ],
         ),
-        if (options.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 6,
-              children: [
-                for (final c in shownCategories)
-                  _CategoryChip(
-                    id: '${SemanticsIds.addCategoryOption}.${c.code}',
-                    label: categoryName(l10n, c.code),
-                    selected: c.id == category?.id,
-                    onTap: () => categorise(c.id),
-                  ),
-                if (options.length > few)
-                  Semantics(
-                    identifier: SemanticsIds.addCategoryButton,
-                    expanded: _allCategories,
-                    child: TextButton.icon(
-                      iconAlignment: IconAlignment.end,
-                      icon: Icon(
-                        _allCategories ? Icons.expand_less : Icons.expand_more,
-                        size: 18,
-                      ),
-                      style: TextButton.styleFrom(
-                        textStyle: theme.textTheme.labelMedium,
-                      ),
-                      onPressed: () =>
-                          setState(() => _allCategories = !_allCategories),
-                      label: Text(l10n.addCategoryAll),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        const TourHint(),
+        if (request != null) ?failureText(request),
       ],
     );
   }
@@ -721,47 +721,10 @@ class _LineButton extends StatelessWidget {
         tooltip: label,
         style: IconButton.styleFrom(
           fixedSize: const Size.square(44),
-          backgroundColor: colors.surface,
+          backgroundColor: colors.secondaryContainer,
           foregroundColor: colors.onSurface,
         ),
         onPressed: onTap,
-      ),
-    );
-  }
-}
-
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.id,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String id;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Semantics(
-      identifier: id,
-      selected: selected,
-      child: TextButton(
-        // 36 high on screen, 44 to the finger.
-        style: TextButton.styleFrom(
-          backgroundColor: selected ? colors.onSurface : colors.surface,
-          foregroundColor: selected ? colors.surface : colors.onSurface,
-          minimumSize: const Size(44, 36),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: const StadiumBorder(),
-          textStyle: Theme.of(context).textTheme.labelMedium,
-          tapTargetSize: MaterialTapTargetSize.padded,
-        ),
-        onPressed: onTap,
-        child: Text(label),
       ),
     );
   }

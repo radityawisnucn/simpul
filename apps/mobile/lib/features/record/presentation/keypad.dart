@@ -59,22 +59,29 @@ class Keypad extends StatelessWidget {
         child: TextButton(
           onPressed: () => onKey(k),
           style: TextButton.styleFrom(
-            minimumSize: const Size(44, 48),
-            foregroundColor: _operators.contains(k)
-                ? theme.colorScheme.onSurfaceVariant
-                : theme.colorScheme.onSurface,
-            textStyle: theme.textTheme.titleLarge,
+            minimumSize: const Size(44, 60),
+            backgroundColor: _operators.contains(k)
+                ? theme.colorScheme.secondaryContainer
+                : theme.colorScheme.surface,
+            foregroundColor: theme.colorScheme.onSurface,
+            textStyle: theme.textTheme.headlineSmall,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
           ),
           child: k == 'back'
-              ? const Icon(Icons.backspace_outlined, size: 20)
-              : Text(k),
+              ? const Icon(Icons.backspace_outlined, size: 24)
+              : FittedBox(fit: BoxFit.scaleDown, child: Text(k)),
         ),
       ),
     );
 
     return Column(
+      spacing: 6,
       children: [
-        for (final row in _rows) Row(children: [for (final k in row) key(k)]),
+        for (final row in _rows)
+          Row(spacing: 6, children: [for (final k in row) key(k)]),
       ],
     );
   }

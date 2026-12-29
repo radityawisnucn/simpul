@@ -58,8 +58,7 @@ void main() {
     await signedIn(tester);
     await tapId(tester, SemanticsIds.homeHideButton);
     await openPath(tester, '/add');
-    await tapId(tester, '${SemanticsIds.addKeyItem}.2');
-    await tapId(tester, '${SemanticsIds.addKeyItem}.5');
+    await type(tester, '25');
 
     expect(find.text('Rp 25'), findsOneWidget);
     expect(find.textContaining('Rp ••••'), findsWidgets);

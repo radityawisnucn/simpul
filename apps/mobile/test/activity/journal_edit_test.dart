@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:simpul/core/design/range_calendar.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
@@ -75,11 +76,10 @@ String _text(WidgetTester tester, String id) => tester
     .widget<Text>(
       find.descendant(of: byId(id), matching: find.byType(Text)).first,
     )
-    .textSpan!
-    .toPlainText();
+    .data!;
 
 Future<void> _save(WidgetTester tester) =>
-    tapId(tester, SemanticsIds.journalEditSaveButton);
+    tapId(tester, SemanticsIds.addSaveButton);
 
 final _expense = _detail('EXPENSE', [postingJson('a1', 'e1', -25000)]);
 final _income = _detail('INCOME', [postingJson('a1', 'ff', 25000)]);
@@ -116,10 +116,10 @@ void main() {
       _detail('EXPENSE', [postingJson('a1', 'e1', -25000)], at: old),
     );
 
-    await tapId(tester, SemanticsIds.journalEditDateButton);
+    await tapId(tester, SemanticsIds.addDayButton);
 
     final day = DateFormat('yyyy-MM-dd').format(old);
-    expect(byId('${SemanticsIds.journalEditDayItem}.$day'), findsOneWidget);
+    expect(byId('${SemanticsIds.addDayItem}.$day'), findsOneWidget);
     expect(find.byType(DatePickerDialog), findsNothing);
     expect(money.calls, isEmpty);
   });
@@ -132,9 +132,12 @@ void main() {
       _detail('EXPENSE', [postingJson('zz', 'e1', -25000)]),
     );
 
+    // The day is there to read, and nothing opens the calculator.
+    await tapId(tester, SemanticsIds.addDayButton);
+    await tapId(tester, SemanticsIds.addAmountText);
+    expect(find.byType(DayCalendar), findsNothing);
     expect(byId('${SemanticsIds.addKeyItem}.1'), findsNothing);
-    expect(byId(SemanticsIds.journalEditDateButton), findsNothing);
-    await enter(tester, SemanticsIds.journalNoteInput, 'Teh');
+    await enter(tester, SemanticsIds.addNoteInput, 'Teh');
     await _save(tester);
     expect(money.updates.single.note, 'Teh');
     expect(money.calls, isEmpty);
@@ -145,10 +148,10 @@ void main() {
   ) async {
     final money = await _open(tester, _expense);
 
-    expect(_text(tester, SemanticsIds.journalEditAmountText), 'Rp 25.000');
+    expect(_text(tester, SemanticsIds.addAmountText), 'Rp 25.000');
     expect(find.text('Jago · Utama'), findsOneWidget);
     expect(find.text('Makan'), findsWidgets);
-    await enter(tester, SemanticsIds.journalNoteInput, 'Es kopi');
+    await enter(tester, SemanticsIds.addNoteInput, 'Es kopi');
     await type(tester, '0');
     await _save(tester);
 
@@ -173,13 +176,10 @@ void main() {
   testWidgets('a changed amount, Budget and Wallet are sent', (tester) async {
     final money = await _open(tester, _expense);
 
-    for (var i = 0; i < 5; i++) {
-      await tapId(tester, '${SemanticsIds.addKeyItem}.back');
-    }
-    await type(tester, '4 000');
-    await tapId(tester, SemanticsIds.journalEditFromBudgetButton);
+    await type(tester, 'back back back back back 4 000');
+    await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.free');
-    await tapId(tester, SemanticsIds.journalEditFromAccountButton);
+    await tapId(tester, SemanticsIds.addAccountButton);
     await tapId(tester, '${SemanticsIds.addAccountOption}.w2.p1');
     await _save(tester);
 
@@ -193,11 +193,11 @@ void main() {
     final money = await _open(tester, _expense);
     final day = _at.day == 10 ? 11 : 10;
 
-    await tapId(tester, SemanticsIds.journalEditDateButton);
+    await tapId(tester, SemanticsIds.addDayButton);
     final picked = DateFormat(
       'yyyy-MM-dd',
     ).format(DateTime(_at.year, _at.month, day));
-    await tapId(tester, '${SemanticsIds.journalEditDayItem}.$picked');
+    await tapId(tester, '${SemanticsIds.addDayItem}.$picked');
     await _save(tester);
 
     final sent = money.calls.single.at.toLocal();
@@ -208,20 +208,22 @@ void main() {
   testWidgets('Save is in sight on a small phone with large text', (
     tester,
   ) async {
+    await _open(tester, _expense, edit: false);
     tester.view
       ..physicalSize = const Size(320, 640)
       ..devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await _open(tester, _expense, edit: false);
-    expect(byId(SemanticsIds.journalEditSaveButton), findsNothing);
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.addSaveButton), findsNothing);
     await tapId(tester, SemanticsIds.journalEditButton);
 
-    // Nothing left to confirm in the head.
+    // The tick stands where the pencil was.
     expect(byId(SemanticsIds.journalEditButton), findsNothing);
-    final save = tester.getRect(byId(SemanticsIds.journalEditSaveButton));
-    expect(save.width, 288);
+    final save = tester.getRect(byId(SemanticsIds.addSaveButton));
+    // 44 to the eye, 48 to the finger.
+    expect(save.size, const Size.square(48));
     expect(save.bottom, lessThanOrEqualTo(640));
     expect(tester.takeException(), isNull);
   });
@@ -229,8 +231,8 @@ void main() {
   testWidgets('an income has a Wallet and no Budget', (tester) async {
     final money = await _open(tester, _income);
 
-    expect(byId(SemanticsIds.journalEditFromBudgetButton), findsNothing);
-    await tapId(tester, SemanticsIds.journalEditToAccountButton);
+    expect(byId(SemanticsIds.addBudgetButton), findsNothing);
+    await tapId(tester, SemanticsIds.addAccountButton);
     await tapId(tester, '${SemanticsIds.addAccountOption}.w2.p2');
     await _save(tester);
 
@@ -246,9 +248,9 @@ void main() {
 
     expect(find.text('Makan'), findsWidgets);
     expect(find.text('Dana Bebas'), findsOneWidget);
-    await tapId(tester, SemanticsIds.journalEditFromBudgetButton);
+    await tapId(tester, SemanticsIds.transferFromBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.free');
-    await tapId(tester, SemanticsIds.journalEditToBudgetButton);
+    await tapId(tester, SemanticsIds.transferToBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
     await _save(tester);
 
@@ -262,17 +264,17 @@ void main() {
   testWidgets('a Budget transfer cannot end where it starts', (tester) async {
     await _open(tester, _budgets);
 
-    await tapId(tester, SemanticsIds.journalEditFromBudgetButton);
+    await tapId(tester, SemanticsIds.transferFromBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.free');
 
-    expect(canPress(tester, SemanticsIds.journalEditSaveButton), isFalse);
+    expect(canPress(tester, SemanticsIds.addSaveButton), isFalse);
     expect(find.text(_l10n.transferSame), findsOneWidget);
   });
 
   testWidgets('a Wallet transfer sends both sides', (tester) async {
     final money = await _open(tester, _wallets, view: fxServerView);
 
-    await tapId(tester, SemanticsIds.journalEditToAccountButton);
+    await tapId(tester, SemanticsIds.transferToAccountButton);
     // Only Wallets in the journal's currency are offered.
     expect(byId('${SemanticsIds.addAccountOption}.usd1'), findsNothing);
     await tapId(tester, '${SemanticsIds.addAccountOption}.t1');
@@ -316,7 +318,7 @@ void main() {
         ],
       ),
     );
-    await tapId(tester, SemanticsIds.journalEditFromBudgetButton);
+    await tapId(tester, SemanticsIds.addBudgetButton);
     await tapId(tester, '${SemanticsIds.addBudgetOption}.e9');
     await _save(tester);
     expect(money.calls.single.args['budgetId'], 'e9');
@@ -340,7 +342,7 @@ void main() {
         await _save(tester);
 
         expect(errorText(tester), message);
-        expect(byId(SemanticsIds.journalEditSaveButton), findsOneWidget);
+        expect(byId(SemanticsIds.addSaveButton), findsOneWidget);
       });
     }
 

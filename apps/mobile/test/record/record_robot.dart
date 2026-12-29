@@ -4,23 +4,58 @@ import 'package:simpul/core/semantics_ids.dart';
 
 import '../support/pump_app.dart';
 
+/// The calculator lies over a new entry until it is told to go.
+Future<void> closeCalculator(WidgetTester tester) async {
+  final done = byId(SemanticsIds.calcDoneButton);
+  if (done.evaluate().isEmpty) return;
+  await tester.tap(done);
+  await tester.pumpAndSettle();
+}
+
 Future<void> tapId(WidgetTester tester, String id) async {
   // A field just typed in scrolls itself into view first.
   await tester.pumpAndSettle();
+  if (!id.startsWith('calc.') && !id.startsWith(SemanticsIds.addKeyItem)) {
+    await closeCalculator(tester);
+  }
   await tester.ensureVisible(byId(id));
   await tester.pumpAndSettle();
   await tester.tap(byId(id));
   await tester.pumpAndSettle();
 }
 
-/// Presses keypad keys given apart by spaces, e.g. `25 000 + 5 000`.
+/// A screen that holds a whole list: rows further down are not built yet.
+void tallScreen(WidgetTester tester, {double height = 2400}) {
+  tester.view.physicalSize = Size(800, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+/// Presses calculator keys given apart by spaces, e.g. `25 000 + 5 000`, and
+/// closes it. Opens it on the amount when it is not there yet.
 Future<void> type(WidgetTester tester, String keys) async {
+  await tester.pumpAndSettle();
+  if (byId(SemanticsIds.calcDoneButton).evaluate().isEmpty) {
+    await tapId(
+      tester,
+      byId(SemanticsIds.addAmountText).evaluate().isNotEmpty
+          ? SemanticsIds.addAmountText
+          : SemanticsIds.transferAmountOutButton,
+    );
+  }
   for (final word in keys.split(' ')) {
-    final each = word == '000' ? [word] : word.split('');
+    final each = word == '000' || word == 'back' ? [word] : word.split('');
     for (final key in each) {
       await tapId(tester, '${SemanticsIds.addKeyItem}.$key');
     }
   }
+  await tapId(tester, SemanticsIds.calcDoneButton);
+}
+
+/// Opens the row [button] and picks [option] from what it offers.
+Future<void> pickId(WidgetTester tester, String button, String option) async {
+  await tapId(tester, button);
+  await tapId(tester, option);
 }
 
 /// Drags the knob of the swipe tagged [id] to its end.

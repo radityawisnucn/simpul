@@ -107,8 +107,8 @@ void main() {
     await quickAdd(tester, 'transportasi 10rb');
 
     expect(
-      isSelected(tester, '${SemanticsIds.addCategoryOption}.transport'),
-      isTrue,
+      textIn(SemanticsIds.addCategoryButton, 'Transportasi'),
+      findsOneWidget,
     );
   });
 
@@ -251,6 +251,7 @@ void main() {
     final speech = FakeSpeech(waits: true);
     await signedIn(tester, view: _view, speech: speech);
     await tapId(tester, SemanticsIds.navAddButton);
+    await closeCalculator(tester);
     // The dots rain while it listens, so nothing settles.
     await tester.tap(byId(SemanticsIds.addVoiceButton));
     for (var i = 0; i < 5; i++) {
@@ -269,6 +270,7 @@ void main() {
     final speech = FakeSpeech(waits: true, line: 'kopi 25 ribu');
     await signedIn(tester, view: _view, speech: speech);
     await tapId(tester, SemanticsIds.navAddButton);
+    await closeCalculator(tester);
     // The dots rain while it listens, so nothing settles.
     Future<void> frames() async {
       for (var i = 0; i < 5; i++) {

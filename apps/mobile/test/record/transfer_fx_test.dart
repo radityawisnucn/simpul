@@ -79,7 +79,7 @@ void main() {
 
     // Changing what is sent leaves what the user typed alone.
     await tapId(tester, SemanticsIds.transferAmountOutButton);
-    await tapId(tester, '${SemanticsIds.addKeyItem}.back');
+    await type(tester, 'back');
     expect(
       textIn(SemanticsIds.transferAmountOutButton, 'Rp 32.500'),
       findsOneWidget,

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:simpul_api/simpul_api.dart' show JournalDetailTypeEnum;
 
+import '../../../core/design/range_calendar.dart';
+import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/design/swipe_to_confirm.dart';
 import '../../../core/semantics_ids.dart';
@@ -17,41 +21,53 @@ import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../wealth/presentation/wealth_widgets.dart' show rateText;
 import 'accounts.dart';
+import 'entry_edit.dart';
+import 'entry_form.dart';
 import 'entry_parts.dart';
 import 'journal_attempt.dart';
-import 'keypad.dart';
 import 'saved_message.dart';
 
 /// S37, S38 and S40: move money between Budgets or Wallets. Both sides stay on
 /// screen: the keypad gives way to what the move does and a swipe that sends it.
 class TransferScreen extends ConsumerStatefulWidget {
-  const TransferScreen({super.key, required this.onKind});
+  const TransferScreen({super.key, required this.onKind, this.edit});
 
   final ValueChanged<EntryKind> onKind;
+
+  /// Changes this journal instead of recording one.
+  final EntryEdit? edit;
 
   @override
   ConsumerState<TransferScreen> createState() => _TransferScreenState();
 }
 
-enum _Open { fromAccount, fromBudget, toAccount, toBudget }
+enum _Open { fromAccount, fromBudget, toAccount, toBudget, day }
 
 class _TransferScreenState extends ConsumerState<TransferScreen>
-    with JournalAttempt<TransferScreen> {
-  var _keys = '';
+    with JournalAttempt<TransferScreen>, JournalEditing<TransferScreen> {
+  late var _keys = widget.edit?.amountMinor.toString() ?? '';
+
+  /// Only a transfer being changed shows its note and its day.
+  late final _note = TextEditingController(text: widget.edit?.journal.note);
+  DateTime? _day;
 
   /// What arrives, typed; null follows the reference rate (FR-TRF-03).
   String? _inKeys;
 
-  /// The keypad types the amount received, not the one sent.
-  var _typingIn = false;
   var _reviewing = false;
 
   /// The choices shown in place of the keypad.
   _Open? _open;
 
   /// Null until picked.
-  Place? _from;
-  Place? _to;
+  late Place? _from = widget.edit?.seed.from;
+  late Place? _to = widget.edit?.seed.to;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
 
   void _close() => context.canPop() ? context.pop() : context.go('/home');
 
@@ -147,8 +163,13 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final view = ref.watch(moneyViewProvider);
+    final edit = widget.edit;
+    final all = ref.watch(moneyViewProvider);
+    final view = edit?.narrowed(all) ?? all;
     final server = serverMode;
+    // A Budget transfer stays in one Wallet, whatever it becomes.
+    final budgetsOnly =
+        edit?.journal.type == JournalDetailTypeEnum.ENVELOPE_TRANSFER;
     final accounts = accountsOf(view);
     if (accounts.isEmpty) {
       return SheetBody(
@@ -169,10 +190,13 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             )
             .firstOrNull ??
         fallback;
+    // A journal can be moved to a Budget the account holds nothing of (BR-03).
+    List<BudgetView> budgetsIn(Account a) =>
+        edit == null ? a.budgets : budgetsOn(view, a);
     Place placeOf(Account a, String? budget) => (
       walletId: a.walletId,
       pocket: a.pocket,
-      budget: a.budgeted && a.budgets.any((b) => b.key == budget)
+      budget: a.budgeted && budgetsIn(a).any((b) => b.key == budget)
           ? budget
           : null,
     );
@@ -201,7 +225,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         exactMoney(minor, target.currency, l10n.localeName);
     String budgetName(Account a, Place p) => p.budget == null
         ? l10n.freeFunds
-        : a.budgets.firstWhere((b) => b.key == p.budget).name;
+        : budgetsIn(a).firstWhere((b) => b.key == p.budget).name;
     String cellName(Account a, Place p) =>
         a.budgeted ? budgetName(a, p) : a.label;
     final sameAccount =
@@ -244,7 +268,13 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           : l10n.transferTitle(source.label, target.label),
       detail: l10n.transferNotSpent,
     );
-    final error = checkEntry(view, entry);
+    // The balances already hold a journal being changed: only the server can
+    // tell whether there is enough.
+    final error = edit == null
+        ? checkEntry(view, entry)
+        : from == to
+        ? EntryError.samePlace
+        : null;
     final warning = amount == null || (fx && amountIn == null)
         ? l10n.addBadAmount
         : amount == 0
@@ -272,7 +302,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       if (!a.budgeted) return a.balanceMinor;
       return p.budget == null
           ? a.freeFundsMinor
-          : a.budgets.firstWhere((b) => b.key == p.budget).remainingMinor;
+          : budgetsIn(a).firstWhere((b) => b.key == p.budget).remainingMinor;
     }
 
     /// The rate in use, the reference one, and what to do about them.
@@ -329,11 +359,9 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
     ValueChanged<Place> picked(Place was, void Function(Place) set) => (p) {
       if (p.walletId != was.walletId || p.pocket != was.pocket) {
         _inKeys = null;
-        _typingIn = false;
       }
       set(p);
     };
-    final activeKeys = fx && _typingIn ? _inKeys ?? '' : _keys;
 
     Future<void> send() async {
       final message = SavedMessage.of(context);
@@ -381,7 +409,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       required (_Open, String) pickBudget,
       required int? minor,
       required String amountId,
-      required bool typing,
       required VoidCallback onAmount,
     }) {
       String shown(int m) => formatMoney(m, account.currency, l10n.localeName);
@@ -400,16 +427,34 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             : null,
         amount: exactMoney(minor ?? 0, account.currency, l10n.localeName),
         amountId: amountId,
-        typing: typing,
+        typing: false,
         onAmount: onAmount,
       );
     }
 
-    void type({required bool received}) => setState(() {
-      _typingIn = received;
-      _reviewing = false;
-      _open = null;
-    });
+    void type({required bool received}) {
+      setState(() {
+        _reviewing = false;
+        _open = null;
+      });
+      showCalculator(
+        context,
+        title: received ? l10n.transferTo : l10n.calcTitle,
+        keys: received ? _inKeys ?? '' : _keys,
+        format: received ? moneyIn : typed,
+        onChanged: (keys) {
+          if (!mounted) return;
+          setState(() {
+            if (!received) {
+              _keys = keys;
+            } else if (keys.isNotEmpty || _inKeys != null) {
+              // Untouched, it still follows the reference rate.
+              _inKeys = keys;
+            }
+          });
+        },
+      );
+    }
 
     /// What was the target becomes the source, with the amount it got.
     void swap() => setState(() {
@@ -421,7 +466,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             : '$amountIn';
       }
       _inKeys = null;
-      _typingIn = false;
       _open = null;
       _from = to;
       _to = from;
@@ -495,64 +539,103 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       setSide(p);
       _open = null;
     });
+    void chooseAccount(Account a) {
+      choose(placeOf(a, sidePlace.budget));
+      if (!budgetsOnly) return;
+      setState(() {
+        isFrom ? _to = placeOf(a, to.budget) : _from = placeOf(a, from.budget);
+      });
+    }
+
+    final at = _day == null || edit == null ? edit?.at : onDay(_day!, edit.at);
+    Future<void> change() async {
+      final corrected = await saveEdit(
+        edit!,
+        view: view,
+        from: from,
+        to: to,
+        amount: amount!,
+        at: at!,
+        note: _note.text.trim(),
+        category: null,
+        cell: cellName(source, from),
+      );
+      // The journal in this sheet is history now; its correction is another.
+      if (corrected && mounted) _close();
+    }
 
     return SheetBody(
-      header: SheetHeader(
-        closeId: SemanticsIds.addBackButton,
-        onClose: _close,
-        middle: KindPill(
-          kind: EntryKind.transfer,
-          onKind: sending ? null : widget.onKind,
-        ),
-      ),
-      foot: PadSwitcher(
-        child: SizedBox(
-          key: ValueKey(_reviewing && _open == null),
-          width: double.infinity,
-          child: _reviewing && _open == null
-              ? Column(
-                  spacing: 8,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ?failureText((from, to, amount, fx ? amountIn : null)),
-                    SwipeToConfirm(
-                      id: SemanticsIds.transferConfirmButton,
-                      label: sending ? l10n.reviewSaving : l10n.transferSwipe,
-                      busy: sending,
-                      onConfirm: amount == null || error != null ? null : send,
-                    ),
-                  ],
-                )
-              : Semantics(
-                  identifier: SemanticsIds.transferReviewButton,
-                  child: FilledButton(
-                    onPressed: amount != null && error == null
-                        ? () => setState(() {
-                            _open = null;
-                            _reviewing = true;
-                          })
-                        : null,
-                    child: Text(l10n.transferReview),
-                  ),
+      header: edit != null
+          ? SheetHeader(
+              closeId: SemanticsIds.addBackButton,
+              onClose: _close,
+              middle: Text(
+                journalTypeName(l10n, edit.journal.type),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              confirmId: SemanticsIds.addSaveButton,
+              confirmLabel: sending ? l10n.reviewSaving : l10n.save,
+              busy: sending,
+              onConfirm:
+                  amount == null || amount <= 0 || error != null || sending
+                  ? null
+                  : change,
+            )
+          : SheetHeader(
+              closeId: SemanticsIds.addBackButton,
+              onClose: _close,
+              middle: KindPill(
+                kind: EntryKind.transfer,
+                onKind: sending ? null : widget.onKind,
+              ),
+              // First what it does, then the swipe that does it.
+              confirmId: _reviewing && _open == null
+                  ? null
+                  : SemanticsIds.transferReviewButton,
+              confirmLabel: l10n.transferReview,
+              onConfirm: amount != null && error == null
+                  ? () => setState(() {
+                      _open = null;
+                      _reviewing = true;
+                    })
+                  : null,
+            ),
+      foot: _reviewing && _open == null
+          ? Column(
+              spacing: 8,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ?failureText((from, to, amount, fx ? amountIn : null)),
+                SwipeToConfirm(
+                  id: SemanticsIds.transferConfirmButton,
+                  label: sending ? l10n.reviewSaving : l10n.transferSwipe,
+                  busy: sending,
+                  onConfirm: amount == null || error != null ? null : send,
                 ),
-        ),
-      ),
+              ],
+            )
+          : null,
       bottom: PadSwitcher(
         child: switch (_open) {
           _Open.fromAccount || _Open.toAccount => PickPanel(
             key: ValueKey(_open),
             title: isFrom ? l10n.transferFrom : l10n.transferTo,
-            options: accountOptions(l10n, view),
+            options: accountOptions(l10n, view, budgetedOnly: budgetsOnly),
             selected: (a) =>
                 a.walletId == sideAccount.walletId &&
                 a.pocket == sideAccount.pocket,
-            onPick: (a) => choose(placeOf(a, sidePlace.budget)),
+            onPick: chooseAccount,
             onClose: close,
           ),
           _Open.fromBudget || _Open.toBudget => PickPanel(
             key: ValueKey(_open),
             title: l10n.addPickBudget(sideAccount.label),
-            options: budgetOptions(l10n, sideAccount),
+            options: budgetOptions(
+              l10n,
+              sideAccount,
+              budgets: budgetsIn(sideAccount),
+            ),
             selected: (b) => b.budget == sidePlace.budget,
             onPick: (b) => choose(placeOf(sideAccount, b.budget)),
             onClose: close,
@@ -561,15 +644,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             key: const ValueKey('summary'),
             child: summary(),
           ),
-          null => Keypad(
-            onKey: (k) => setState(() {
-              if (fx && _typingIn) {
-                _inKeys = pressKey(_inKeys ?? '', k);
-              } else {
-                _keys = pressKey(_keys, k);
-              }
-            }),
-          ),
+          null || _Open.day => const SizedBox(width: double.infinity),
         },
       ),
       children: [
@@ -593,7 +668,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               amountId: fx
                   ? SemanticsIds.transferAmountOutButton
                   : SemanticsIds.addAmountText,
-              typing: !_reviewing && !(fx && _typingIn),
               onAmount: () => type(received: false),
             ),
             side(
@@ -607,14 +681,11 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               pickBudget: (_Open.toBudget, SemanticsIds.transferToBudgetButton),
               minor: fx ? amountIn : amount,
               amountId: SemanticsIds.transferAmountInButton,
-              typing: !_reviewing && fx && _typingIn,
               onAmount: () => type(received: fx),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        if (!_reviewing && RegExp('[+−×÷]').hasMatch(activeKeys))
-          Text(activeKeys, textAlign: TextAlign.center),
+        const SizedBox(height: entryGap),
         if (fx) ...rateLines(editable: !_reviewing),
         if (warning != null)
           Semantics(
@@ -623,11 +694,46 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             child: Text(
               warning,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium!.copyWith(
+              style: theme.textTheme.bodySmall!.copyWith(
+                color: theme.colorScheme.error,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
+        if (edit != null) ...[
+          if (warning != null) const SizedBox(height: entryGap),
+          RowCard(
+            children: [
+              NoteRow(controller: _note, enabled: !sending),
+              EntryRow(
+                id: SemanticsIds.addDayButton,
+                label: l10n.billsDate,
+                value: DateFormat.yMMMMd(l10n.localeName).add_Hm().format(at!),
+                onTap: sending
+                    ? null
+                    : () => setState(
+                        () => _open = _open == _Open.day ? null : _Open.day,
+                      ),
+                panel: _open != _Open.day
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                        child: DayCalendar(
+                          idPrefix: SemanticsIds.addDayItem,
+                          day: at,
+                          first: edit.firstDay(DateTime.now()),
+                          last: DateUtils.dateOnly(DateTime.now()),
+                          onPick: (d) => setState(() {
+                            _day = d == DateUtils.dateOnly(edit.at) ? null : d;
+                            _open = null;
+                          }),
+                        ),
+                      ),
+              ),
+            ],
+          ),
+          if (editRequest case final r?) ?failureText(r),
+        ],
       ],
     );
   }

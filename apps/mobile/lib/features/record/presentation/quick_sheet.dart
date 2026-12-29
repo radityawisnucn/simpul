@@ -50,6 +50,7 @@ class _QuickSheetState extends State<_QuickSheet> {
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 8,
+          runSpacing: 8,
           children: [
             for (final (i, text) in [
               l10n.quickExample1,
@@ -61,7 +62,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                 child: TextButton(
                   style: TextButton.styleFrom(
                     backgroundColor: colors.surface,
-                    minimumSize: const Size(44, 36),
+                    minimumSize: const Size(44, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: const StadiumBorder(),
                     textStyle: theme.textTheme.labelMedium,

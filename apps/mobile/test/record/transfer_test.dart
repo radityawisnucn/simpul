@@ -126,6 +126,13 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await _transfer(tester);
+    // The square glyphs of the test font put "Tukar" over its middle.
+    await tester.ensureVisible(byId(SemanticsIds.addAmountText));
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getTopRight(byId(SemanticsIds.addAmountText)) +
+          const Offset(-8, 8),
+    );
     await type(tester, '100 000');
     await tapId(tester, SemanticsIds.transferReviewButton);
 

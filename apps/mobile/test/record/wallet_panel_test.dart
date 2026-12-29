@@ -23,16 +23,20 @@ void main() {
     expect(find.text('Tunai'), findsNWidgets(2));
     expect(find.text('E-wallet'), findsNothing);
     expect(find.byType(PopupMenuItem<Object>), findsNothing);
-    // The last of the pills, which wrap in the wide test font.
-    final pill = tester.getRect(byId(SemanticsIds.addBudgetButton));
+    // Between its row and the next.
+    double top(Finder f) => tester.getTopLeft(f).dy;
     expect(
-      tester.getTopLeft(find.text('Bank')).dy,
-      inInclusiveRange(pill.bottom, pill.bottom + 40),
+      top(find.text('Bank')),
+      greaterThan(
+        tester.getBottomLeft(byId(SemanticsIds.addAccountButton)).dy - 1,
+      ),
     );
-    // The keypad makes room and comes back.
-    expect(byId('${SemanticsIds.addKeyItem}.5'), findsNothing);
+    expect(
+      top(find.text('Bank')),
+      lessThan(top(byId(SemanticsIds.addBudgetButton))),
+    );
     await tapId(tester, SemanticsIds.addAccountButton);
-    expect(byId('${SemanticsIds.addKeyItem}.5'), findsOneWidget);
+    expect(find.text('Bank'), findsNothing);
   });
 
   testWidgets('a choice is a card, a name and its balance under it', (

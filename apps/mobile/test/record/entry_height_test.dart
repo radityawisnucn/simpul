@@ -13,7 +13,7 @@ void main() {
     (Size(320, 640), 1.0),
     (Size(320, 640), 2.0),
   ]) {
-    testWidgets('spending, income and transfer are one height, with the button '
+    testWidgets('spending, income and transfer are one height, with the tick '
         'at one place in sight, at $size and text x$scale', (tester) async {
       tester.view
         ..physicalSize = size
@@ -23,10 +23,9 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await signedIn(tester);
       await tapId(tester, SemanticsIds.navAddButton);
+      await closeCalculator(tester);
 
       Rect sheet() => tester.getRect(find.byType(BottomSheet));
-      double keys() =>
-          tester.getBottomLeft(byId('${SemanticsIds.addKeyItem}.0')).dy;
       Rect button(EntryKind kind) => tester.getRect(
         byId(
           kind == EntryKind.transfer
@@ -34,10 +33,11 @@ void main() {
               : SemanticsIds.addSaveButton,
         ),
       );
-      final (first, pad) = (sheet(), keys());
+      final first = sheet();
       final save = button(EntryKind.expense);
       expect(save.bottom, lessThanOrEqualTo(size.height));
-      expect(save.width, first.width - 32);
+      // 44 to the eye, 48 to the finger.
+      expect(save.size, const Size.square(48));
       for (final kind in [
         EntryKind.transfer,
         EntryKind.income,
@@ -46,9 +46,9 @@ void main() {
       ]) {
         await tapId(tester, SemanticsIds.addKindButton);
         await tapId(tester, '${SemanticsIds.addKindItem}.${kind.name}');
+        await closeCalculator(tester);
         expect(sheet(), first, reason: kind.name);
         expect(button(kind), save, reason: kind.name);
-        if (size.height > 800) expect(keys(), closeTo(pad, 1));
       }
       expect(tester.takeException(), isNull);
     });
@@ -63,12 +63,6 @@ void main() {
     final (money, _) = await signedIn(tester);
     await openPath(tester, '/transfer');
     await type(tester, '25 000');
-    // As the sheet opens: at the top.
-    await tester.drag(
-      find.byType(SingleChildScrollView).last,
-      const Offset(0, 600),
-    );
-    await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.transferReviewButton));
     await tester.pumpAndSettle();
 

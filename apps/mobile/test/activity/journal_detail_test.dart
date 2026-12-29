@@ -129,21 +129,18 @@ void main() {
     );
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('Makan & minum'), findsOneWidget);
-    expect(byId(SemanticsIds.journalNoteInput), findsNothing);
+    expect(byId(SemanticsIds.addNoteInput), findsNothing);
     // Locked, a row does nothing.
-    await tapId(tester, SemanticsIds.journalEditFromBudgetButton);
+    await tapId(tester, SemanticsIds.addBudgetButton);
     expect(byId('${SemanticsIds.addBudgetOption}.free'), findsNothing);
 
     double gap(String a, String b) =>
         tester.getTopLeft(byId(b)).dy - tester.getTopLeft(byId(a)).dy;
-    const rows = (
-      SemanticsIds.journalEditAmountText,
-      SemanticsIds.journalEditDateButton,
-    );
+    const rows = (SemanticsIds.addAmountText, SemanticsIds.addDayButton);
     final before = gap(rows.$1, rows.$2);
     await tapId(tester, SemanticsIds.journalEditButton);
     expect(gap(rows.$1, rows.$2), before);
-    expect(byId(SemanticsIds.journalNoteInput), findsOneWidget);
+    expect(byId(SemanticsIds.addNoteInput), findsOneWidget);
     expect(byId(SemanticsIds.journalVoidButton), findsNothing);
     expect(find.byType(Dialog), findsNothing);
   });
@@ -154,12 +151,12 @@ void main() {
     final money = await _open(tester);
 
     await tapId(tester, SemanticsIds.journalEditButton);
-    await _fill(tester, SemanticsIds.journalNoteInput, 'Es kopi');
-    await tapId(tester, SemanticsIds.journalEditCategoryButton);
+    await _fill(tester, SemanticsIds.addNoteInput, 'Es kopi');
+    await tapId(tester, SemanticsIds.addCategoryButton);
     // Only the categories of its kind.
     expect(byId('${SemanticsIds.addCategoryOption}.salary'), findsNothing);
     await tapId(tester, '${SemanticsIds.addCategoryOption}.groceries');
-    await tapId(tester, SemanticsIds.journalEditSaveButton);
+    await tapId(tester, SemanticsIds.addSaveButton);
 
     expect(money.updates, [(id: 'j1', note: 'Es kopi', categoryId: 'c2')]);
     expect(money.calls, isEmpty);
@@ -172,7 +169,7 @@ void main() {
   testWidgets('a tick without changes only locks', (tester) async {
     final money = await _open(tester);
     await tapId(tester, SemanticsIds.journalEditButton);
-    await tapId(tester, SemanticsIds.journalEditSaveButton);
+    await tapId(tester, SemanticsIds.addSaveButton);
     expect(money.updates, isEmpty);
     expect(money.calls, isEmpty);
     expect(byId(SemanticsIds.journalEditButton), findsOneWidget);
@@ -183,12 +180,12 @@ void main() {
   ) async {
     final money = await _open(tester);
     await tapId(tester, SemanticsIds.journalEditButton);
-    await _fill(tester, SemanticsIds.journalNoteInput, 'Es kopi');
+    await _fill(tester, SemanticsIds.addNoteInput, 'Es kopi');
     money.journalError = problemError(503, 'UNAVAILABLE');
-    await tapId(tester, SemanticsIds.journalEditSaveButton);
+    await tapId(tester, SemanticsIds.addSaveButton);
     expect(errorText(tester), 'Gagal terhubung ke server. Coba lagi.');
     expect(find.text('Es kopi'), findsOneWidget);
-    expect(byId(SemanticsIds.journalEditSaveButton), findsOneWidget);
+    expect(byId(SemanticsIds.addSaveButton), findsOneWidget);
   });
 
   testWidgets('voiding is asked for at the bottom of the sheet', (
@@ -212,16 +209,17 @@ void main() {
   });
 
   testWidgets('the sheet fits a small phone with large text', (tester) async {
+    await _open(tester);
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await _open(tester);
+    await tester.pumpAndSettle();
     await tapId(tester, SemanticsIds.journalVoidButton);
     await tapId(tester, SemanticsIds.journalVoidCancelButton);
     await tapId(tester, SemanticsIds.journalEditButton);
-    await tapId(tester, SemanticsIds.journalEditDateButton);
+    await tapId(tester, SemanticsIds.addDayButton);
     expect(tester.takeException(), isNull);
   });
 

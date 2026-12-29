@@ -65,7 +65,7 @@ void main() {
     await _add(tester);
     await type(tester, '1 000 + 2 000');
     expect(textIn(SemanticsIds.addAmountText, 'Rp 3.000'), findsOneWidget);
-    await tapId(tester, '${SemanticsIds.addKeyItem}.back');
+    await type(tester, 'back');
     expect(textIn(SemanticsIds.addAmountText, 'Rp 1.200'), findsOneWidget);
   });
 

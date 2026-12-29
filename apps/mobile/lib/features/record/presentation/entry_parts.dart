@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/menu_pill.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/select_field.dart';
 import '../../../core/design/tokens.dart';
@@ -67,49 +69,39 @@ class KindPill extends StatelessWidget {
     );
     return Semantics(
       identifier: SemanticsIds.addKindButton,
-      child: PopupMenuButton<VoidCallback>(
-        enabled: onKind != null,
-        tooltip: l10n.addKind,
-        position: PopupMenuPosition.under,
-        color: colors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        onSelected: (go) => go(),
-        itemBuilder: (context) => [
-          for (final k in EntryKind.values)
-            item(k.name, _icons[k]!, name(k), () {
-              if (k != kind) onKind?.call(k);
-            }, selected: k == kind),
-          const PopupMenuDivider(),
-          item(
-            'bill',
-            Icons.event_repeat,
-            l10n.billsAdd,
-            () => open('/bills/new'),
+      child: PressScale(
+        child: PopupMenuButton<VoidCallback>(
+          popUpAnimationStyle: menuMotionOf(context),
+          enabled: onKind != null,
+          tooltip: l10n.addKind,
+          position: PopupMenuPosition.under,
+          color: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
           ),
-          item(
-            'asset',
-            Icons.show_chart,
-            l10n.wealthAddAsset,
-            () => open('/wallet/assets/new'),
-          ),
-        ],
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: ShapeDecoration(
-            shape: const StadiumBorder(),
-            color: colors.surface,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 6,
-            children: [
-              Icon(_icons[kind], size: 18, color: colors.onSurface),
-              Flexible(
-                child: Text(name(kind), style: theme.textTheme.titleMedium),
-              ),
-              Icon(Icons.unfold_more, size: 18, color: colors.onSurfaceVariant),
-            ],
+          onSelected: (go) => go(),
+          itemBuilder: (context) => [
+            for (final k in EntryKind.values)
+              item(k.name, _icons[k]!, name(k), () {
+                if (k != kind) onKind?.call(k);
+              }, selected: k == kind),
+            const PopupMenuDivider(),
+            item(
+              'bill',
+              Icons.event_repeat,
+              l10n.billsAdd,
+              () => open('/bills/new'),
+            ),
+            item(
+              'asset',
+              Icons.show_chart,
+              l10n.wealthAddAsset,
+              () => open('/wallet/assets/new'),
+            ),
+          ],
+          child: MenuPill(
+            icon: _icons[kind]!,
+            label: Text(name(kind), style: theme.textTheme.titleMedium),
           ),
         ),
       ),
@@ -412,14 +404,8 @@ class PadSwitcher extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-    duration: const Duration(milliseconds: 220),
-    curve: Curves.easeOutCubic,
-    alignment: Alignment.topCenter,
-    child: AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
-      child: child,
-    ),
+  Widget build(BuildContext context) => SmoothSize(
+    child: AnimatedSwitcher(duration: motionOf(context), child: child),
   );
 }
 
@@ -434,19 +420,31 @@ class InSight extends StatefulWidget {
   State<InSight> createState() => _InSightState();
 }
 
-class _InSightState extends State<InSight> {
+class _InSightState extends State<InSight> with SingleTickerProviderStateMixin {
+  /// As long as the place it opens in takes to grow: the page can only scroll
+  /// as far as that has come, so it goes along.
+  late final _grow = AnimationController(vsync: this, duration: motionTime)
+    ..addListener(_show);
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      Scrollable.ensureVisible(
-        context,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
+      _show();
+      if (!MediaQuery.disableAnimationsOf(context)) _grow.forward();
     });
+  }
+
+  void _show() => Scrollable.ensureVisible(
+    context,
+    alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+  );
+
+  @override
+  void dispose() {
+    _grow.dispose();
+    super.dispose();
   }
 
   @override
