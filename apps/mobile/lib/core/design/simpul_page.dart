@@ -170,7 +170,7 @@ class SimpulPage extends StatelessWidget {
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [?header, fields],
+          children: [if (sheet == null) ?header, fields],
         ),
         foot,
       ],
@@ -180,7 +180,14 @@ class SimpulPage extends StatelessWidget {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: KeepHeightScroll(child: content),
+        // The head stays: closing and saving are always within reach.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?header,
+            Flexible(child: KeepHeightScroll(child: content)),
+          ],
+        ),
       );
     }
     return Scaffold(

@@ -186,6 +186,24 @@ abstract final class SemanticsIds {
   static const setupWeekdayItem = 'setup.weekday.item';
   static const setupDateItem = 'setup.date.item';
   static const setupWalletQuickItem = 'setup.walletQuick.item';
+  static const crashText = 'app.crash.text';
+  static const crashReloadButton = 'app.crashReload.button';
+  static const calcAmountText = 'calc.amount.text';
+  static const calcCloseButton = 'calc.close.button';
+  static const calcDoneButton = 'calc.done.button';
+  static const setupPickItem = 'setup.pick.item';
+  static const setupSkipButton = 'setup.skip.button';
+  static const setupIdeaItem = 'setup.idea.item';
+  static const setupItem = 'setup.entry.item';
+  static const setupItemRemoveButton = 'setup.entryRemove.button';
+  static const setupItemAddButton = 'setup.entryAdd.button';
+  static const setupItemNameInput = 'setup.entryName.input';
+  static const setupItemAmountInput = 'setup.entryAmount.input';
+  static const setupItemDayInput = 'setup.entryDay.input';
+  static const setupItemLeafItem = 'setup.entryPlace.item';
+  static const setupItemSaveButton = 'setup.entrySave.button';
+  static const setupDoneUnsavedText = 'setup.doneUnsaved.text';
+  static const setupDoneRetryButton = 'setup.doneRetry.button';
   static const setupSpaceButton = 'setup.space.button';
   static const setupWalletAddButton = 'setup.walletAdd.button';
   static const setupWalletMoreButton = 'setup.walletMore.button';
@@ -292,17 +310,6 @@ abstract final class SemanticsIds {
   static const journalVoidConfirmButton = 'journal.voidConfirm.button';
   static const journalVoidCancelButton = 'journal.voidCancel.button';
   static const journalRetryButton = 'journal.retry.button';
-  static const journalNoteInput = 'journal.note.input';
-  static const journalEditSaveButton = 'journalEdit.save.button';
-  static const journalEditCategoryButton = 'journalEdit.category.button';
-  // Items end in .yyyy-MM-dd, .prev or .next.
-  static const journalEditDayItem = 'journalEdit.day.item';
-  static const journalEditDateButton = 'journalEdit.date.button';
-  static const journalEditAmountText = 'journalEdit.amount.text';
-  static const journalEditFromAccountButton = 'journalEdit.fromAccount.button';
-  static const journalEditFromBudgetButton = 'journalEdit.fromBudget.button';
-  static const journalEditToAccountButton = 'journalEdit.toAccount.button';
-  static const journalEditToBudgetButton = 'journalEdit.toBudget.button';
 
   static const reportBackButton = 'report.back.button';
   static const reportPrevButton = 'report.prev.button';

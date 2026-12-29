@@ -25,7 +25,7 @@ class _SmoothChangeState extends State<SmoothChange>
     with SingleTickerProviderStateMixin {
   late final _clock = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 320),
+    duration: const Duration(milliseconds: 300),
     value: 1,
   );
   // Barely together: two amounts on one line are neither.

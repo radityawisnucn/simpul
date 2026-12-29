@@ -38,9 +38,11 @@ _SheetRoute<T> _route<T>(
   bool full = false,
   bool handle = true,
   bool answers = false,
+  bool stacks = false,
 }) => _SheetRoute<T>(
   settings: settings,
   answers: answers,
+  stacks: stacks,
   content: (context) =>
       full ? SizedBox.expand(child: builder(context)) : builder(context),
   full: full,
@@ -58,6 +60,7 @@ class _SheetRoute<T> extends ModalBottomSheetRoute<T> {
     required bool full,
     required this.handle,
     required this.answers,
+    required this.stacks,
     super.settings,
     super.backgroundColor,
     super.barrierLabel,
@@ -92,6 +95,9 @@ class _SheetRoute<T> extends ModalBottomSheetRoute<T> {
 
   /// Fills in something for the sheet below: a swipe goes back to that one.
   final bool answers;
+
+  /// Lies on the sheet below, which stays in sight (ADR-0067).
+  final bool stacks;
 
   /// The sheet this one took the place of.
   _SheetRoute<Object?>? _under;
@@ -151,7 +157,7 @@ class _SheetRoute<T> extends ModalBottomSheetRoute<T> {
     super.didChangePrevious(previousRoute);
     if (_known) return;
     _known = true;
-    if (previousRoute is! _SheetRoute) return;
+    if (stacks || previousRoute is! _SheetRoute) return;
     _under = previousRoute;
     _measure();
     _tell();
@@ -465,11 +471,14 @@ class SheetBody extends StatelessWidget {
 /// opens part of the way and can be pulled up to the top. [answers] is for one
 /// that fills in something for the sheet it is opened from: a swipe down goes
 /// back there instead of closing both, or what was typed would be lost.
+/// [stacks] is for a tool such as the calculator, which lies on top of the
+/// sheet it works for instead of taking its place.
 Future<T?> showSimpulSheet<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool tall = false,
   bool answers = false,
+  bool stacks = false,
 }) => Navigator.of(context, rootNavigator: true).push(
   _route<T>(
     context,
@@ -484,6 +493,7 @@ Future<T?> showSimpulSheet<T>(
           )
         : builder,
     answers: answers,
+    stacks: stacks,
   ),
 );
 
@@ -556,34 +566,67 @@ class SheetHeader extends StatelessWidget {
         if (confirmId == null)
           const SizedBox(width: 44)
         else
-          Semantics(
-            identifier: confirmId,
-            child: IconButton.filled(
-              icon: busy
-                  ? SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: colors.onSurface,
-                      ),
-                    )
-                  : Icon(confirmIcon),
-              tooltip: confirmLabel,
-              style: IconButton.styleFrom(
-                fixedSize: const Size.square(44),
-                backgroundColor: confirmQuiet
-                    ? colors.surface
-                    : colors.onSurface,
-                foregroundColor: confirmQuiet
-                    ? colors.onSurface
-                    : colors.surface,
-                disabledBackgroundColor: colors.surface,
-                disabledForegroundColor: colors.onSurfaceVariant,
-              ),
-              onPressed: onConfirm,
-            ),
+          ConfirmButton(
+            id: confirmId!,
+            label: confirmLabel,
+            busy: busy,
+            icon: confirmIcon,
+            quiet: confirmQuiet,
+            onPressed: onConfirm,
           ),
       ],
+    );
+  }
+}
+
+/// The round tick at the top right that saves what a sheet is about.
+class ConfirmButton extends StatelessWidget {
+  const ConfirmButton({
+    super.key,
+    required this.id,
+    required this.label,
+    required this.onPressed,
+    this.busy = false,
+    this.icon = Icons.check,
+    this.quiet = false,
+  });
+
+  final String id;
+
+  /// Read out and shown on a long press: there is only the icon to see.
+  final String? label;
+
+  /// Null while there is nothing to save.
+  final VoidCallback? onPressed;
+  final bool busy;
+  final IconData icon;
+  final bool quiet;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      identifier: id,
+      child: IconButton.filled(
+        icon: busy
+            ? SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: colors.onSurface,
+                ),
+              )
+            : Icon(icon),
+        tooltip: label,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(44),
+          backgroundColor: quiet ? colors.surface : colors.onSurface,
+          foregroundColor: quiet ? colors.onSurface : colors.surface,
+          disabledBackgroundColor: colors.surface,
+          disabledForegroundColor: colors.onSurfaceVariant,
+        ),
+        onPressed: onPressed,
+      ),
     );
   }
 }

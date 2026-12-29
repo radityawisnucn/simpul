@@ -551,8 +551,8 @@ abstract class AppLocalizations {
   /// No description provided for @setupStep.
   ///
   /// In en, this message translates to:
-  /// **'Step {step} of 5'**
-  String setupStep(int step);
+  /// **'Step {step} of {total}'**
+  String setupStep(int step, int total);
 
   /// No description provided for @setupIncomeTitle.
   ///
@@ -1142,18 +1142,6 @@ abstract class AppLocalizations {
   /// **'Spent'**
   String get spent;
 
-  /// No description provided for @incomeThisMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Money in this month'**
-  String get incomeThisMonth;
-
-  /// No description provided for @homePeriod.
-  ///
-  /// In en, this message translates to:
-  /// **'Period {start} – {end}'**
-  String homePeriod(String start, String end);
-
   /// No description provided for @ofIncome.
   ///
   /// In en, this message translates to:
@@ -1705,12 +1693,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Balance {amount}'**
   String activityBalance(String amount);
-
-  /// No description provided for @activityMore.
-  ///
-  /// In en, this message translates to:
-  /// **'Load more'**
-  String get activityMore;
 
   /// No description provided for @activityAllocation.
   ///
@@ -5681,8 +5663,8 @@ abstract class AppLocalizations {
   /// No description provided for @homeNoTransactionsThen.
   ///
   /// In en, this message translates to:
-  /// **'No transactions in this period.'**
-  String get homeNoTransactionsThen;
+  /// **'No transactions in the last {days} days.'**
+  String homeNoTransactionsThen(int days);
 
   /// No description provided for @homeTransactionsFailed.
   ///
@@ -6013,6 +5995,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Asset sale'**
   String get journalTypeSale;
+
+  /// No description provided for @crashText.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on this screen. Your data is safe.'**
+  String get crashText;
+
+  /// No description provided for @crashReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get crashReload;
+
+  /// No description provided for @calcDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this amount'**
+  String get calcDone;
+
+  /// No description provided for @calcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get calcTitle;
+
+  /// No description provided for @setupChooseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want'**
+  String get setupChooseTitle;
+
+  /// No description provided for @setupChooseTitleRest.
+  ///
+  /// In en, this message translates to:
+  /// **'to set up first?'**
+  String get setupChooseTitleRest;
+
+  /// No description provided for @setupChooseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add the rest in the app at any time.'**
+  String get setupChooseHint;
+
+  /// No description provided for @setupPickWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets'**
+  String get setupPickWallets;
+
+  /// No description provided for @setupPickWalletsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank, e-wallet, cash. Always set up.'**
+  String get setupPickWalletsHint;
+
+  /// No description provided for @setupPickBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get setupPickBudgets;
+
+  /// No description provided for @setupPickBudgetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Payday and what you may spend.'**
+  String get setupPickBudgetsHint;
+
+  /// No description provided for @setupPickGoalsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What you are saving for.'**
+  String get setupPickGoalsHint;
+
+  /// No description provided for @setupPickBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get setupPickBills;
+
+  /// No description provided for @setupPickBillsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What you pay every month.'**
+  String get setupPickBillsHint;
+
+  /// No description provided for @setupPickAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get setupPickAssets;
+
+  /// No description provided for @setupPickAssetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold, stocks, deposits.'**
+  String get setupPickAssetsHint;
+
+  /// No description provided for @setupPickCardsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The codes you show at the till.'**
+  String get setupPickCardsHint;
+
+  /// No description provided for @setupSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get setupSkip;
+
+  /// No description provided for @setupItemName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get setupItemName;
+
+  /// No description provided for @setupItemRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String setupItemRemove(String name);
+
+  /// No description provided for @setupGoalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you saving for?'**
+  String get setupGoalsTitle;
+
+  /// No description provided for @setupGoalsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A name and an amount will do. Put money in it later.'**
+  String get setupGoalsHint;
+
+  /// No description provided for @setupGoalsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a goal'**
+  String get setupGoalsAdd;
+
+  /// No description provided for @setupGoalTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to reach'**
+  String get setupGoalTarget;
+
+  /// No description provided for @setupGoalEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency fund'**
+  String get setupGoalEmergency;
+
+  /// No description provided for @setupGoalHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday'**
+  String get setupGoalHoliday;
+
+  /// No description provided for @setupGoalGadget.
+  ///
+  /// In en, this message translates to:
+  /// **'Gadget'**
+  String get setupGoalGadget;
+
+  /// No description provided for @setupBillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you pay every month?'**
+  String get setupBillsTitle;
+
+  /// No description provided for @setupBillsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Simpul shows them before they are due.'**
+  String get setupBillsHint;
+
+  /// No description provided for @setupBillsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a bill'**
+  String get setupBillsAdd;
+
+  /// No description provided for @setupBillPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Electricity'**
+  String get setupBillPower;
+
+  /// No description provided for @setupBillRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get setupBillRent;
+
+  /// No description provided for @setupBillPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone credit'**
+  String get setupBillPhone;
+
+  /// No description provided for @setupAssetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you own assets outside your Wallets?'**
+  String get setupAssetsTitle;
+
+  /// No description provided for @setupAssetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They count towards your net worth.'**
+  String get setupAssetsHint;
+
+  /// No description provided for @setupAssetsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an asset'**
+  String get setupAssetsAdd;
+
+  /// No description provided for @setupCardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which member cards do you carry?'**
+  String get setupCardsTitle;
+
+  /// No description provided for @setupCardsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the number, then show the code on your phone.'**
+  String get setupCardsHint;
+
+  /// No description provided for @setupCardsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a member card'**
+  String get setupCardsAdd;
+
+  /// No description provided for @doneExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} {what}'**
+  String doneExtras(int count, String what);
+
+  /// No description provided for @doneUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries are not saved yet. Your Wallets and Budgets are safe.'**
+  String doneUnsaved(int count);
+
+  /// No description provided for @keepHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'All your money, in one'**
+  String get keepHeadline;
+
+  /// No description provided for @keepHeadlineAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'knot.'**
+  String get keepHeadlineAccent;
+
+  /// No description provided for @setupBillDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month on day {day}'**
+  String setupBillDay(int day);
 }
 
 class _AppLocalizationsDelegate

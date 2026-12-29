@@ -250,8 +250,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get hintName => 'Nama panggilan';
 
   @override
-  String setupStep(int step) {
-    return 'Langkah $step dari 5';
+  String setupStep(int step, int total) {
+    return 'Langkah $step dari $total';
   }
 
   @override
@@ -620,14 +620,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get spent => 'Terpakai';
 
   @override
-  String get incomeThisMonth => 'Masuk bulan ini';
-
-  @override
-  String homePeriod(String start, String end) {
-    return 'Periode $start – $end';
-  }
-
-  @override
   String get ofIncome => 'dari pemasukan';
 
   @override
@@ -954,9 +946,6 @@ class AppLocalizationsId extends AppLocalizations {
   String activityBalance(String amount) {
     return 'Saldo $amount';
   }
-
-  @override
-  String get activityMore => 'Muat lebih banyak';
 
   @override
   String get activityAllocation => 'Alokasi ke Budget';
@@ -3261,7 +3250,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeGoalsNone => 'Belum ada target';
 
   @override
-  String get homeNoTransactionsThen => 'Tidak ada transaksi di periode ini.';
+  String homeNoTransactionsThen(int days) {
+    return 'Tidak ada transaksi $days hari terakhir.';
+  }
 
   @override
   String get homeTransactionsFailed => 'Transaksi periode ini gagal dimuat.';
@@ -3449,4 +3440,147 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get journalTypeSale => 'Penjualan aset';
+
+  @override
+  String get crashText => 'Ada yang salah di layar ini. Datamu aman.';
+
+  @override
+  String get crashReload => 'Muat ulang';
+
+  @override
+  String get calcDone => 'Pakai angka ini';
+
+  @override
+  String get calcTitle => 'Jumlah';
+
+  @override
+  String get setupChooseTitle => 'Mau siapkan apa';
+
+  @override
+  String get setupChooseTitleRest => 'dari awal?';
+
+  @override
+  String get setupChooseHint =>
+      'Yang tidak dipilih bisa ditambah kapan saja di aplikasi.';
+
+  @override
+  String get setupPickWallets => 'Wallet';
+
+  @override
+  String get setupPickWalletsHint =>
+      'Rekening, e-wallet, tunai. Selalu disiapkan.';
+
+  @override
+  String get setupPickBudgets => 'Budget';
+
+  @override
+  String get setupPickBudgetsHint => 'Gajian dan jatah belanja.';
+
+  @override
+  String get setupPickGoalsHint => 'Hal yang ingin kamu tabung.';
+
+  @override
+  String get setupPickBills => 'Tagihan';
+
+  @override
+  String get setupPickBillsHint => 'Yang dibayar tiap bulan.';
+
+  @override
+  String get setupPickAssets => 'Aset';
+
+  @override
+  String get setupPickAssetsHint => 'Emas, saham, deposito.';
+
+  @override
+  String get setupPickCardsHint => 'Kode yang ditunjukkan di kasir.';
+
+  @override
+  String get setupSkip => 'Lewati';
+
+  @override
+  String get setupItemName => 'Nama';
+
+  @override
+  String setupItemRemove(String name) {
+    return 'Hapus $name';
+  }
+
+  @override
+  String get setupGoalsTitle => 'Mau menabung untuk apa?';
+
+  @override
+  String get setupGoalsHint =>
+      'Cukup nama dan jumlahnya. Uangnya bisa diisi nanti.';
+
+  @override
+  String get setupGoalsAdd => 'Tambah target';
+
+  @override
+  String get setupGoalTarget => 'Jumlah yang dituju';
+
+  @override
+  String get setupGoalEmergency => 'Dana darurat';
+
+  @override
+  String get setupGoalHoliday => 'Liburan';
+
+  @override
+  String get setupGoalGadget => 'Gadget';
+
+  @override
+  String get setupBillsTitle => 'Apa yang kamu bayar tiap bulan?';
+
+  @override
+  String get setupBillsHint => 'Simpul menampilkannya sebelum jatuh tempo.';
+
+  @override
+  String get setupBillsAdd => 'Tambah tagihan';
+
+  @override
+  String get setupBillPower => 'Listrik';
+
+  @override
+  String get setupBillRent => 'Kos';
+
+  @override
+  String get setupBillPhone => 'Pulsa';
+
+  @override
+  String get setupAssetsTitle => 'Punya aset di luar Wallet?';
+
+  @override
+  String get setupAssetsHint => 'Nilainya ikut dihitung di kekayaan bersih.';
+
+  @override
+  String get setupAssetsAdd => 'Tambah aset';
+
+  @override
+  String get setupCardsTitle => 'Kartu member apa yang kamu bawa?';
+
+  @override
+  String get setupCardsHint => 'Isi nomornya, lalu tunjukkan kodenya dari HP.';
+
+  @override
+  String get setupCardsAdd => 'Tambah kartu member';
+
+  @override
+  String doneExtras(int count, String what) {
+    return '$count $what';
+  }
+
+  @override
+  String doneUnsaved(int count) {
+    return '$count isian belum tersimpan. Wallet dan Budget kamu sudah aman.';
+  }
+
+  @override
+  String get keepHeadline => 'Semua uangmu, jadi satu';
+
+  @override
+  String get keepHeadlineAccent => 'simpul.';
+
+  @override
+  String setupBillDay(int day) {
+    return 'Tiap tanggal $day';
+  }
 }

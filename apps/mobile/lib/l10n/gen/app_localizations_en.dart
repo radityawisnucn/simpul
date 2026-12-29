@@ -261,8 +261,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hintName => 'Nickname';
 
   @override
-  String setupStep(int step) {
-    return 'Step $step of 5';
+  String setupStep(int step, int total) {
+    return 'Step $step of $total';
   }
 
   @override
@@ -662,14 +662,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spent => 'Spent';
 
   @override
-  String get incomeThisMonth => 'Money in this month';
-
-  @override
-  String homePeriod(String start, String end) {
-    return 'Period $start – $end';
-  }
-
-  @override
   String get ofIncome => 'of income';
 
   @override
@@ -997,9 +989,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String activityBalance(String amount) {
     return 'Balance $amount';
   }
-
-  @override
-  String get activityMore => 'Load more';
 
   @override
   String get activityAllocation => 'Allocated to Budgets';
@@ -3382,7 +3371,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeGoalsNone => 'No goals yet';
 
   @override
-  String get homeNoTransactionsThen => 'No transactions in this period.';
+  String homeNoTransactionsThen(int days) {
+    return 'No transactions in the last $days days.';
+  }
 
   @override
   String get homeTransactionsFailed =>
@@ -3582,4 +3573,147 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get journalTypeSale => 'Asset sale';
+
+  @override
+  String get crashText =>
+      'Something went wrong on this screen. Your data is safe.';
+
+  @override
+  String get crashReload => 'Reload';
+
+  @override
+  String get calcDone => 'Use this amount';
+
+  @override
+  String get calcTitle => 'Amount';
+
+  @override
+  String get setupChooseTitle => 'What do you want';
+
+  @override
+  String get setupChooseTitleRest => 'to set up first?';
+
+  @override
+  String get setupChooseHint => 'You can add the rest in the app at any time.';
+
+  @override
+  String get setupPickWallets => 'Wallets';
+
+  @override
+  String get setupPickWalletsHint => 'Bank, e-wallet, cash. Always set up.';
+
+  @override
+  String get setupPickBudgets => 'Budgets';
+
+  @override
+  String get setupPickBudgetsHint => 'Payday and what you may spend.';
+
+  @override
+  String get setupPickGoalsHint => 'What you are saving for.';
+
+  @override
+  String get setupPickBills => 'Bills';
+
+  @override
+  String get setupPickBillsHint => 'What you pay every month.';
+
+  @override
+  String get setupPickAssets => 'Assets';
+
+  @override
+  String get setupPickAssetsHint => 'Gold, stocks, deposits.';
+
+  @override
+  String get setupPickCardsHint => 'The codes you show at the till.';
+
+  @override
+  String get setupSkip => 'Skip';
+
+  @override
+  String get setupItemName => 'Name';
+
+  @override
+  String setupItemRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get setupGoalsTitle => 'What are you saving for?';
+
+  @override
+  String get setupGoalsHint =>
+      'A name and an amount will do. Put money in it later.';
+
+  @override
+  String get setupGoalsAdd => 'Add a goal';
+
+  @override
+  String get setupGoalTarget => 'Amount to reach';
+
+  @override
+  String get setupGoalEmergency => 'Emergency fund';
+
+  @override
+  String get setupGoalHoliday => 'Holiday';
+
+  @override
+  String get setupGoalGadget => 'Gadget';
+
+  @override
+  String get setupBillsTitle => 'What do you pay every month?';
+
+  @override
+  String get setupBillsHint => 'Simpul shows them before they are due.';
+
+  @override
+  String get setupBillsAdd => 'Add a bill';
+
+  @override
+  String get setupBillPower => 'Electricity';
+
+  @override
+  String get setupBillRent => 'Rent';
+
+  @override
+  String get setupBillPhone => 'Phone credit';
+
+  @override
+  String get setupAssetsTitle => 'Do you own assets outside your Wallets?';
+
+  @override
+  String get setupAssetsHint => 'They count towards your net worth.';
+
+  @override
+  String get setupAssetsAdd => 'Add an asset';
+
+  @override
+  String get setupCardsTitle => 'Which member cards do you carry?';
+
+  @override
+  String get setupCardsHint =>
+      'Enter the number, then show the code on your phone.';
+
+  @override
+  String get setupCardsAdd => 'Add a member card';
+
+  @override
+  String doneExtras(int count, String what) {
+    return '$count $what';
+  }
+
+  @override
+  String doneUnsaved(int count) {
+    return '$count entries are not saved yet. Your Wallets and Budgets are safe.';
+  }
+
+  @override
+  String get keepHeadline => 'All your money, in one';
+
+  @override
+  String get keepHeadlineAccent => 'knot.';
+
+  @override
+  String setupBillDay(int day) {
+    return 'Every month on day $day';
+  }
 }
