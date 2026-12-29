@@ -8,6 +8,7 @@ import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/grouped_digits.dart';
 import '../../../core/design/simpul_field.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/semantics_ids.dart';
@@ -27,9 +28,13 @@ const _maxNote = 140;
 /// S56: adds a holding, or with [assetId] edits one. The type and the currency
 /// are fixed once saved, so the edit page shows them and does not ask.
 class AssetFormScreen extends ConsumerStatefulWidget {
-  const AssetFormScreen({super.key, this.assetId});
+  const AssetFormScreen({super.key, this.assetId, this.onInput});
 
   final String? assetId;
+
+  /// Takes what was filled in instead of saving it: setup has no account yet
+  /// (ADR-0069).
+  final ValueChanged<AssetInput>? onInput;
 
   @override
   ConsumerState<AssetFormScreen> createState() => _AssetFormScreenState();
@@ -323,37 +328,24 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       title: _editing ? l10n.wealthEditTitle : l10n.wealthNewTitle,
       backId: SemanticsIds.wealthFormBackButton,
       onBack: _leave,
+      trailing: ConfirmButton(
+        id: SemanticsIds.wealthFormSaveButton,
+        label: _sending ? l10n.reviewSaving : l10n.wealthSave,
+        busy: _sending,
+        // Saving waits until every required field holds a valid value.
+        onPressed: valid && !_sending
+            ? () => _save(
+                asset: asset,
+                klass: klass,
+                currency: currency,
+                quantity: amount ? null : quantity,
+                buy: buy,
+                now: now,
+                interest: interest,
+              )
+            : null,
+      ),
       actions: [
-        Semantics(
-          identifier: SemanticsIds.wealthFormSaveButton,
-          child: FilledButton(
-            // Saving waits until every required field holds a valid value.
-            onPressed: valid && !_sending
-                ? () => _save(
-                    asset: asset,
-                    klass: klass,
-                    currency: currency,
-                    quantity: amount ? null : quantity,
-                    buy: buy,
-                    now: now,
-                    interest: interest,
-                  )
-                : null,
-            child: _sending
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 10,
-                    children: [
-                      const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      Text(l10n.reviewSaving),
-                    ],
-                  )
-                : Text(l10n.wealthSave),
-          ),
-        ),
         if (asset case final saved?)
           Semantics(
             identifier: SemanticsIds.wealthFormArchiveButton,
@@ -368,6 +360,21 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
           ),
       ],
       children: [
+        // Under the tick that failed.
+        if (message != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Semantics(
+              identifier: SemanticsIds.wealthFormErrorText,
+              liveRegion: true,
+              child: Text(
+                message,
+                style: theme.textTheme.bodyMedium!.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+          ),
         WealthHero(
           label: l10n.wealthEstimate,
           value: exactMoney(preview(now), currency, locale),
@@ -528,20 +535,6 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
             ),
           ],
         ),
-        if (message != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Semantics(
-              identifier: SemanticsIds.wealthFormErrorText,
-              liveRegion: true,
-              child: Text(
-                message,
-                style: theme.textTheme.bodyMedium!.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ),
-          ),
         const SizedBox(height: 16),
       ],
     );
@@ -587,24 +580,24 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     final symbol = _symbol.text.trim().toUpperCase();
     final amount = klass == AssetClass.deposit || klass == AssetClass.debt;
     if (asset == null) {
-      return _run(
-        () => controller.create(
-          AssetInput(
-            klass: klass,
-            name: _name.text.trim(),
-            symbol: symbol.isEmpty || amount || klass == AssetClass.gold
-                ? null
-                : symbol,
-            quantity: quantity,
-            avgBuyPrice: buy,
-            currentPrice: now,
-            currency: currency,
-            maturityDate: amount ? _maturity : null,
-            interestRatePct: amount ? interest : null,
-            note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-          ),
-        ),
+      final input = AssetInput(
+        klass: klass,
+        name: _name.text.trim(),
+        symbol: symbol.isEmpty || amount || klass == AssetClass.gold
+            ? null
+            : symbol,
+        quantity: quantity,
+        avgBuyPrice: buy,
+        currentPrice: now,
+        currency: currency,
+        maturityDate: amount ? _maturity : null,
+        interestRatePct: amount ? interest : null,
+        note: _note.text.trim().isEmpty ? null : _note.text.trim(),
       );
+      return _run(() async {
+        final take = widget.onInput;
+        take == null ? await controller.create(input) : take(input);
+      });
     }
     // The version from the list now: a conflict reloads it under the form.
     final latest =

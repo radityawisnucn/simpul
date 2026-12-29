@@ -17,9 +17,23 @@ import 'member_cards.dart' show cardCategoryLabel;
 /// S62: a new card with a live preview, in a sheet; with an [id], the same
 /// form edits that card (ADR-0061).
 class CardFormScreen extends ConsumerStatefulWidget {
-  const CardFormScreen({super.key, this.id});
+  const CardFormScreen({super.key, this.id, this.onInput});
 
   final String? id;
+
+  /// Takes what was filled in instead of saving it: setup has no account yet
+  /// (ADR-0069).
+  final ValueChanged<
+    ({
+      String name,
+      String number,
+      CodeFormat format,
+      Color color,
+      CardCategory category,
+      String? note,
+    })
+  >?
+  onInput;
 
   @override
   ConsumerState<CardFormScreen> createState() => _CardFormScreenState();
@@ -99,6 +113,18 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
     if (invalid) {
       setState(() => _submitted = true);
       return;
+    }
+    if (widget.onInput case final take?) {
+      final note = _note.text.trim();
+      take((
+        name: _name.text.trim(),
+        number: _number.text.trim(),
+        format: _format,
+        color: _color,
+        category: _category,
+        note: note.isEmpty ? null : note,
+      ));
+      return _close();
     }
     setState(() {
       _sending = true;

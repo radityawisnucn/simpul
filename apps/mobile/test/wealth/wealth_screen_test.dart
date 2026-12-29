@@ -470,10 +470,10 @@ void main() {
 
     bool saveEnabled(WidgetTester tester) =>
         tester
-            .widget<FilledButton>(
+            .widget<IconButton>(
               find.descendant(
                 of: byId(SemanticsIds.wealthFormSaveButton),
-                matching: find.byType(FilledButton),
+                matching: find.byType(IconButton),
               ),
             )
             .onPressed !=

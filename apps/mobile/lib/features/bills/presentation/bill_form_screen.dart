@@ -8,6 +8,7 @@ import '../../../core/design/loading.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/select_field.dart';
 import '../../../core/design/simpul_field.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -253,28 +254,29 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       title: editing ? l10n.billsEditTitle : l10n.billsFormTitle,
       backId: SemanticsIds.billFormBackButton,
       onBack: _close,
-      actions: [
+      trailing: ConfirmButton(
+        id: SemanticsIds.billFormSaveButton,
+        label: _sending ? l10n.reviewSaving : l10n.billsSaveBill,
+        busy: _sending,
+        onPressed: _sending
+            ? null
+            : () => _save(l10n, currency, today, account),
+      ),
+      children: [
+        // Under the tick that failed.
         if (_error != null)
-          Semantics(
-            identifier: SemanticsIds.billFormErrorText,
-            liveRegion: true,
-            child: Text(
-              _error!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: theme.colorScheme.error),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Semantics(
+              identifier: SemanticsIds.billFormErrorText,
+              liveRegion: true,
+              child: Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
             ),
           ),
-        Semantics(
-          identifier: SemanticsIds.billFormSaveButton,
-          child: FilledButton(
-            onPressed: _sending
-                ? null
-                : () => _save(l10n, currency, today, account),
-            child: Text(_sending ? l10n.reviewSaving : l10n.billsSaveBill),
-          ),
-        ),
-      ],
-      children: [
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(

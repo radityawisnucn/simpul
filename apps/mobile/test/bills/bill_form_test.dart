@@ -106,6 +106,7 @@ void main() {
     await openPath(tester, '/home');
     for (final save in [false, true]) {
       await _tap(tester, SemanticsIds.navAddButton);
+      await _tap(tester, SemanticsIds.calcDoneButton);
       await _tap(tester, SemanticsIds.addKindButton);
       await _tap(tester, '${SemanticsIds.addKindItem}.bill');
       if (save) {
