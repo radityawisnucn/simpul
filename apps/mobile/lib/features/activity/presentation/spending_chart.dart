@@ -724,6 +724,8 @@ class _RingCardState extends State<RingCard> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             FittedBox(
+                              // A short amount is no larger than a long one.
+                              fit: BoxFit.scaleDown,
                               child: Text(
                                 money(picked?.minor ?? total),
                                 textScaler: TextScaler.noScaling,
@@ -878,6 +880,12 @@ class _Ring extends CustomPainter {
         ..color = picked == null || picked == i
             ? colors[i]
             : colors[i].withValues(alpha: 0.35);
+      // An outline that goes all the way round is empty: a circle instead, as
+      // thick as the parts are.
+      if (sweep > 2 * math.pi - 0.001) {
+        canvas.drawCircle(rect.center, radius, paint..strokeWidth = _stroke);
+        return;
+      }
       // Drawn as a filled band with small rounded corners.
       final length = math.max(sweep - 2 * inset, 0.004);
       final start = sweep > 2 * inset ? from + inset : from + sweep / 2;
