@@ -103,7 +103,77 @@ GRAB Grab
 SPY SPDR S&P 500
 VOO Vanguard S&P 500
 VTI Vanguard Total Market
-QQQ Invesco QQQ, nasdaq 100''';
+QQQ Invesco QQQ, nasdaq 100
+ABBV AbbVie
+ABNB Airbnb
+ABT Abbott Laboratories
+ACN Accenture
+AMAT Applied Materials
+AMGN Amgen
+AXP American Express, amex
+BIDU Baidu
+BKNG Booking Holdings
+BLK BlackRock
+C Citigroup
+CAT Caterpillar
+CMCSA Comcast
+CRWD CrowdStrike
+CSCO Cisco
+CVX Chevron
+DDOG Datadog
+DE Deere & Company, john deere
+DELL Dell Technologies, dell
+F Ford Motor
+FDX FedEx
+GE GE Aerospace
+GM General Motors
+GS Goldman Sachs
+HD Home Depot
+HOOD Robinhood
+HPQ HP Inc
+INTU Intuit
+JD JD.com
+LMT Lockheed Martin
+LOW Lowe's, lowes
+LULU Lululemon
+MRK Merck
+MRNA Moderna
+MRVL Marvell Technology, marvell
+MS Morgan Stanley
+MU Micron Technology, micron
+NET Cloudflare
+NIO NIO
+NOW ServiceNow
+NVO Novo Nordisk
+PANW Palo Alto Networks
+PDD PDD Holdings, temu, pinduoduo
+PG Procter & Gamble
+PINS Pinterest
+RBLX Roblox
+RDDT Reddit
+RIVN Rivian
+SCHW Charles Schwab
+SMCI Super Micro Computer
+SNAP Snap Inc, snapchat
+SNOW Snowflake
+SOFI SoFi Technologies
+SONY Sony Group
+T AT&T, att
+TGT Target Corporation
+TM Toyota Motor
+TMUS T-Mobile US
+TXN Texas Instruments
+UNH UnitedHealth
+UPS United Parcel Service
+VZ Verizon
+WFC Wells Fargo
+ZM Zoom Communications
+IVV iShares Core S&P 500
+SCHD Schwab US Dividend Equity
+SOXX iShares Semiconductor
+ARKK ARK Innovation
+VT Vanguard Total World
+VXUS Vanguard Total International''';
 
 const _idx = '''
 BBCA Bank Central Asia, bca
@@ -155,7 +225,76 @@ INTP Indocement
 JSMR Jasa Marga
 BSDE Bumi Serpong Damai
 CTRA Ciputra Development, ciputra
-PWON Pakuwon Jati''';
+PWON Pakuwon Jati
+ADMR Alamtri Minerals, adaro minerals
+AGRO Bank Raya
+BBHI Allo Bank
+BDMN Bank Danamon, danamon
+BJBR Bank BJB, bjb
+BJTM Bank Jatim
+BNGA Bank CIMB Niaga, cimb niaga, cimb
+BNII Maybank Indonesia, maybank
+BNLI Bank Permata, permata
+BTPN Bank SMBC Indonesia, smbc
+BTPS Bank BTPN Syariah, btpn syariah
+MEGA Bank Mega
+NISP OCBC Indonesia, ocbc
+PNBN Bank Panin, panin
+BUMI Bumi Resources
+BRMS Bumi Resources Minerals
+BYAN Bayan Resources
+HRUM Harum Energy
+INDY Indika Energy
+ESSA ESSA Industries
+NCKL Trimegah Bangun Persada, harita nickel
+MBMA Merdeka Battery Materials
+RAJA Rukun Raharja
+PTRO Petrosea
+DSSA Dian Swastatika Sentosa
+ENRG Energi Mega Persada
+ELSA Elnusa
+CMRY Cimory
+ULTJ Ultrajaya, ultra milk
+ROTI Nippon Indosari Corpindo, sari roti
+MLBI Multi Bintang Indonesia
+STTP Siantar Top
+GOOD Garudafood
+CLEO Sariguna Primatirta
+WIIM Wismilak Inti Makmur, wismilak
+AVIA Avia Avian, avian
+TSPC Tempo Scan Pacific
+KAEF Kimia Farma
+MIKA Mitra Keluarga
+HEAL Medikaloka Hermina, hermina
+SILO Siloam Hospitals, siloam
+ERAA Erajaya Swasembada, erajaya
+MAPA MAP Aktif Adiperkasa
+LPPF Matahari Department Store, matahari
+RALS Ramayana Lestari Sentosa, ramayana
+MIDI Midi Utama Indonesia, alfamidi
+SCMA Surya Citra Media, sctv
+MNCN Media Nusantara Citra
+TOWR Sarana Menara Nusantara
+TBIG Tower Bersama
+MTEL Dayamitra Telekomunikasi, mitratel
+WIFI Solusi Sinergi Digital
+GIAA Garuda Indonesia, garuda
+BIRD Blue Bird, bluebird
+SMDR Samudera Indonesia
+WIKA Wijaya Karya
+PTPP Pembangunan Perumahan
+ADHI Adhi Karya
+SMRA Summarecon Agung, summarecon
+PANI Pantai Indah Kapuk Dua, pik 2
+SSIA Surya Semesta Internusa
+AUTO Astra Otoparts
+GJTL Gajah Tunggal
+SRTG Saratoga Investama Sedaya, saratoga
+AALI Astra Agro Lestari
+LSIP PP London Sumatra, lonsum
+TAPG Triputra Agro Persada
+INKP Indah Kiat Pulp & Paper, indah kiat
+TKIM Tjiwi Kimia''';
 
 /// Whole words, apart by commas; the first line that matches wins, so a
 /// deposit at BCA is a deposit and shares of Antam are shares.
@@ -211,6 +350,9 @@ final List<_Entry> _all = [
 String _words(String text) =>
     text.toLowerCase().replaceAll(RegExp('[^a-z0-9.]+'), ' ').trim();
 
+/// Every one the app knows by name.
+Iterable<KnownAsset> get knownAssets => _all.map((e) => e.asset);
+
 /// The coins that can follow the market.
 final followedCoins = {
   for (final line in _coins.split('\n')) line.split(' ').first,
@@ -227,19 +369,37 @@ String? followedSymbol(AssetClass klass, String symbol) => switch (klass) {
 /// Symbols that are words too: only in capitals are they meant as a symbol.
 const _alsoWords = {
   'arm',
+  'auto',
+  'bird',
   'buka',
+  'bumi',
+  'cat',
   'coin',
   'cost',
   'cuan',
   'dis',
   'dot',
+  'good',
+  'heal',
+  'hood',
   'link',
+  'low',
+  'mega',
   'meta',
+  'midi',
   'near',
+  'net',
+  'now',
+  'pins',
+  'raja',
+  'roti',
   'shop',
+  'snap',
+  'snow',
   'spot',
   'ton',
   'uni',
+  'wifi',
 };
 
 /// What [text] speaks of, or null when it could be anything.
