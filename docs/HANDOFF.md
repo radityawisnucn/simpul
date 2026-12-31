@@ -11,7 +11,7 @@ Dicek dengan `gh` dan git pada 2026-12-22. Rincian per tiket ada di spec 16, kep
 | Spec | v1.0 frozen dengan update v1.1. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated, `make spec`). |
 | ADR | `docs/adr/`, nomor 0001 s.d. 0027 (tanpa 0014, yang hanya ada di branch `tkt-00-design-system`). 0023 masih Proposed. 0025 Accepted hanya untuk bagian PWA; bagian Android masih menunggu review. |
 | Kode di `main` | PR sampai #67 sudah di-merge (kecuali #4, ditutup tanpa merge): backend sampai TKT-24 (TKT-23 dipotong, D-66), layar mobile, TKT-31 s.d. TKT-43 dan TKT-45 s.d. TKT-47. TKT-22 baru sebagian (ikon menunggu logo). Migrasi terakhir 00012. |
-| PR terbuka | #68 (TKT-48), #69 (TKT-49), #70 dan #71 (TKT-02D bagian tanpa server), #72 (docs ini). Tidak ada issue terbuka (#22 dan #23 sudah ditutup). |
+| PR terbuka | (2026-12-31) Langsung di atas `main`: #68 (TKT-48), #69 (TKT-49), #70 lalu #71 (TKT-02D bagian tanpa server), #72 (docs ini), #73 (TKT-51). Di atas #73 ada tumpukan TKT-52: #74 s.d. #89, masing-masing memakai PR sebelumnya sebagai base; merge dari bawah ke atas. Tidak ada issue terbuka. |
 | Belum dikerjakan | TKT-22 sisa (ikon, uji iOS Safari), TKT-02D (deploy), TKT-25 (rilis APK; `build.gradle.kts` masih memakai signing `debug`), lalu TKT-26 s.d. TKT-30. |
 | Design | UI Flutter mengikuti mockup FigCraft (ADR-0022, D-74). File mockup lokal dan di-gitignore. Gambar referensi di `docs/design/references/` tidak di-commit (hanya dua file teks yang ter-track). |
 | Hosting | Ditunda ke TKT-02D sebelum beta (D-54). Jangan kerjakan homelab/VPS/Cloudflare/domain sampai owner membukanya. |

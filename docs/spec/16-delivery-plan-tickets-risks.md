@@ -76,6 +76,9 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-47 | PWA offline copy of member cards | 21 | mobile web: AES-GCM copy in IndexedDB with a non-extractable key (ADR-0025, FR-CRD-02). Done (#67). Not run on a real iOS Safari | M |
 | TKT-48 | Drop unreachable sample paths | 31, 42 | mobile: remove the in-memory Bills, Wealth and Cards repositories no user can reach, 429 message on Bills. PR #68, open | S |
 | TKT-49 | Tidy review debts | 35 to 42 | mobile: shared picker button and choose dialog, own Pocket ids and Budget labels, a disabled edit action with a reason when a Wallet or Budget is archived. PR #69, open | S |
+| TKT-50 | Docs housekeeping | - | docs: plan to beta, rows of TKT-35 to 52, status in HANDOFF. PR #72, open | S |
+| TKT-51 | Bugs from a local walk through the app | 32, 45 | five serious bugs, among them TKT-32 and TKT-45 that never reached `main`; bills from setup are saved. PR #73, open, on `main` | M |
+| TKT-52 | UI after Worthful and the owner's feedback rounds | 51 | mobile and API: a stack of PRs, each on the one before: #74, #75 to #85, #86 (migrations to 00018), #87 (iPhone), #88 (ADR-0067 to 0074, migration 00019), #89 (ADR-0075, 0076). All open, checks pass; merge from #73 up. Waiting for the owner: the review line by line of the migrations and of `internal/auth`, and voice on a real phone | L |
 
 Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any order.
 
