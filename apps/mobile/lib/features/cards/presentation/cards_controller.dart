@@ -28,6 +28,9 @@ bool _unreachable(Object e) =>
 /// and throws what it throws; the list changes only after it succeeded.
 class CardsController extends AsyncNotifier<CardsState> {
   late CardsRepository _repo;
+
+  /// Counts the loads: only the newest one may set the list or the copy.
+  var _asked = 0;
   String? _user;
 
   @override
@@ -39,9 +42,10 @@ class CardsController extends AsyncNotifier<CardsState> {
 
   Future<CardsState> _load() async {
     final user = _user;
+    final asked = ++_asked;
     try {
       final cards = await _repo.list();
-      if (user != null) await _remember(user, cards);
+      if (user != null && asked == _asked) await _remember(user, cards);
       return CardsState(cards);
     } catch (e) {
       if (user != null && _unreachable(e)) {
@@ -82,7 +86,10 @@ class CardsController extends AsyncNotifier<CardsState> {
   Future<void> refresh() async {
     final before = state.value;
     if (before == null) state = const AsyncLoading();
-    final next = await AsyncValue.guard(_load);
+    final load = _load();
+    final asked = _asked;
+    final next = await AsyncValue.guard(() => load);
+    if (!ref.mounted || asked != _asked) return;
     final error = next.error;
     state = before != null && error != null && _unreachable(error)
         ? AsyncData(CardsState(before.cards, offline: true))

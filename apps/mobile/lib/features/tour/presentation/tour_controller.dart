@@ -90,7 +90,9 @@ class TourController extends Notifier<TourState?> {
     // The Bills step needs to know whether there are bills; the overlay
     // calls this again when they arrive.
     final user = ref.read(sessionUserProvider);
-    if (ref.read(billsProvider(user)).isLoading) return;
+    // So it does after a load that failed and is tried again.
+    final bills = ref.read(billsProvider(user));
+    if (bills.isLoading || bills.hasError && !bills.hasValue) return;
     final steps = _steps();
     if (steps.isEmpty) return;
     _decidedFor = me.id;

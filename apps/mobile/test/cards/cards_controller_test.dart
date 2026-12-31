@@ -414,6 +414,20 @@ void main() {
     });
   });
 
+  test('an answer that comes late does not replace a newer one', () async {
+    final s = await _setup(remote: [_card('a')]);
+    await s.container.read(cardsProvider.future);
+    final cards = s.container.read(cardsProvider.notifier);
+    final slow = s.repo.gate = Completer<void>();
+    final first = cards.refresh();
+    s.repo.gate = null;
+    await cards.refresh();
+    s.repo.failures['list'] = _offline();
+    slow.complete();
+    await first;
+    expect(s.container.read(cardsProvider).requireValue.offline, isFalse);
+  });
+
   test('logging out wipes the saved copy', () async {
     final s = await _setup(
       remote: [_card('a')],

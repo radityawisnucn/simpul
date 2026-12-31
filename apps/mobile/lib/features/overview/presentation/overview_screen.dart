@@ -91,7 +91,10 @@ class OverviewScreen extends ConsumerWidget {
           );
     final days = daily?.value;
     final loads = [?daily, ?report, ?flowLoad];
-    final failed = loads.any(
+    final user = ref.watch(sessionUserProvider);
+    final billsLoad = ref.watch(billsProvider(user));
+    // Its tile is left out while it loads; a failure is not "no bills".
+    final failed = [...loads, billsLoad].any(
       // Asked again, it still holds the last error.
       (l) => l.hasError && !l.hasValue && !l.isLoading,
     );
@@ -102,6 +105,7 @@ class OverviewScreen extends ConsumerWidget {
         categoryReportProvider((monthSpan(month.$1, month.$2), null, false)),
       );
       ref.invalidate(monthReportProvider(month));
+      if (billsLoad.hasError) ref.invalidate(billsProvider(user));
     }
 
     final slices = slicesOf([
@@ -120,9 +124,7 @@ class OverviewScreen extends ConsumerWidget {
     final net = server
         ? ref.watch(wealthSummaryProvider(view.currency)).value
         : null;
-    final bills =
-        ref.watch(billsProvider(ref.watch(sessionUserProvider))).value?.bills ??
-        const <Bill>[];
+    final bills = billsLoad.value?.bills ?? const <Bill>[];
     final streak = ref.watch(streakProvider(month)).value;
 
     final free = view.freeFundsMinor;
