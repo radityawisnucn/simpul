@@ -4163,32 +4163,38 @@ abstract class AppLocalizations {
   /// No description provided for @quickHint.
   ///
   /// In en, this message translates to:
-  /// **'Type it the way you would text it.'**
+  /// **'Type or say it the way you would text it.'**
   String get quickHint;
 
-  /// No description provided for @quickExample1.
+  /// No description provided for @quickFull.
   ///
   /// In en, this message translates to:
-  /// **'coffee 25k'**
-  String get quickExample1;
+  /// **'Coffee 25k x 4 with {wallet}{budget} yesterday'**
+  String quickFull(String wallet, String budget);
 
-  /// No description provided for @quickExample2.
+  /// No description provided for @quickFullBudget.
   ///
   /// In en, this message translates to:
-  /// **'grab 32,500 yesterday'**
-  String get quickExample2;
+  /// **' budget {name}'**
+  String quickFullBudget(String name);
 
-  /// No description provided for @quickExample3.
+  /// No description provided for @quickParts.
   ///
   /// In en, this message translates to:
-  /// **'lunch 45k bca'**
-  String get quickExample3;
+  /// **'Note, price, times or divided by, Wallet, Budget, day. In any order.'**
+  String get quickParts;
 
-  /// No description provided for @voiceHint.
+  /// No description provided for @quickTry.
   ///
   /// In en, this message translates to:
-  /// **'Say what you paid for and how much.'**
-  String get voiceHint;
+  /// **'Try this example'**
+  String get quickTry;
+
+  /// No description provided for @quickKeypad.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the keypad'**
+  String get quickKeypad;
 
   /// No description provided for @voicePrivacy.
   ///

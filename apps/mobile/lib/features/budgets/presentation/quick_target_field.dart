@@ -39,9 +39,7 @@ class _QuickTargetFieldState extends ConsumerState<QuickTargetField> {
   Future<void> _listen() async {
     final before = _line.text;
     FocusScope.of(context).unfocus();
-    final tag = AppLocalizations.of(context).localeName == 'id'
-        ? 'id-ID'
-        : 'en-US';
+    final languages = speechLanguages(AppLocalizations.of(context).localeName);
     setState(() {
       _listening = true;
       _failed = false;
@@ -50,12 +48,12 @@ class _QuickTargetFieldState extends ConsumerState<QuickTargetField> {
     String? said;
     var failed = false;
     try {
-      said = await _speech.listen(
-        tag,
+      said = (await _speech.listen(
+        languages,
         onHeard: (words) {
           if (mounted && _listening) _line.text = words;
         },
-      );
+      )).firstOrNull;
     } on SpeechFailed {
       failed = true;
     }

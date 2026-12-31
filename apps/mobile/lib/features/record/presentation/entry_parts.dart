@@ -15,6 +15,10 @@ import 'accounts.dart';
 /// What the entry sheet records.
 enum EntryKind { expense, income, transfer }
 
+/// How the form is filled: on the keypad, from a line that is typed, or one
+/// that is said. It is one form all the same (ADR-0075).
+enum EntryWay { manual, quick, voice }
+
 /// The pill in the head of the entry sheet; a small menu opens under it. A bill
 /// and an asset have a form of their own, in the same sheet (ADR-0065).
 class KindPill extends StatelessWidget {

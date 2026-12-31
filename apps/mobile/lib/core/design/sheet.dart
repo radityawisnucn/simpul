@@ -534,8 +534,7 @@ class _Pulled extends InheritedWidget {
   bool updateShouldNotify(_Pulled old) => old.scroll != scroll;
 }
 
-/// The content of a sheet that opens [height] high, or as high as what is in it
-/// needs (ADR-0075), and can be pulled up until
+/// The content of a sheet that opens [height] high and can be pulled up until
 /// it fills the screen, by its handle, its head or its content (ADR-0072). For
 /// a route without a handle of its own.
 class PullSheet extends StatefulWidget {
@@ -552,23 +551,6 @@ class _PullSheetState extends State<PullSheet> {
   final _pull = DraggableScrollableController();
   var _room = 1.0;
   var _small = 1.0;
-
-  /// What the content needs beyond [PullSheet.height], until a finger is on
-  /// the sheet: from then on it stays as it is.
-  var _more = 0.0;
-  var _held = false;
-
-  bool _measure(ScrollMetricsNotification n) {
-    final short = n.metrics.maxScrollExtent;
-    if (!_held &&
-        n.metrics.axis == Axis.vertical &&
-        short > 0 &&
-        _small < 1 &&
-        MediaQuery.viewInsetsOf(context).bottom == 0) {
-      setState(() => _more += short);
-    }
-    return false;
-  }
 
   @override
   void dispose() {
@@ -616,7 +598,7 @@ class _PullSheetState extends State<PullSheet> {
     return LayoutBuilder(
       builder: (context, box) {
         _room = box.maxHeight;
-        _small = ((widget.height + _more) / _room).clamp(0.4, 1.0);
+        _small = (widget.height / _room).clamp(0.4, 1.0);
         final pulls = _small < 1;
         return DraggableScrollableSheet(
           controller: _pull,
@@ -657,15 +639,7 @@ class _PullSheetState extends State<PullSheet> {
                     ),
                   ),
                 ),
-                Expanded(
-                  child: Listener(
-                    onPointerDown: (_) => _held = true,
-                    child: NotificationListener<ScrollMetricsNotification>(
-                      onNotification: _measure,
-                      child: widget.child,
-                    ),
-                  ),
-                ),
+                Expanded(child: widget.child),
               ],
             ),
           ),
@@ -688,11 +662,7 @@ class PullPart extends StatelessWidget {
     return _Pulled(
       scroll: shown ? pulled?.scroll : null,
       onPull: pulled?.onPull,
-      // What is hidden does not make the sheet higher.
-      child: NotificationListener<ScrollMetricsNotification>(
-        onNotification: (_) => !shown,
-        child: child,
-      ),
+      child: child,
     );
   }
 }

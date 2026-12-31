@@ -47,20 +47,22 @@ class WebSpeech implements SpeechInput {
   Future<bool> available() async => _constructor != null;
 
   @override
-  Future<String?> listen(
-    String languageTag, {
+  Future<List<String>> listen(
+    List<String> languages, {
+    List<String> names = const [],
     void Function(String words)? onHeard,
   }) {
     final constructor = _constructor;
     if (constructor == null) throw const SpeechFailed();
-    final done = Completer<String?>();
+    final done = Completer<List<String>>();
     String? heard;
     void end() {
-      if (!done.isCompleted) done.complete(heard);
+      if (!done.isCompleted) done.complete([?heard]);
     }
 
     final recognition = _Recognition(constructor.callAsConstructor<JSObject>())
-      ..lang = languageTag
+      // The browser reads one language only.
+      ..lang = languages.first
       ..interimResults = true
       ..onresult = (_ResultEvent e) {
         if (done.isCompleted) return;

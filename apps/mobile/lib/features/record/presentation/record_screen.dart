@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,10 +17,12 @@ import '../../../core/speech.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/calc.dart';
 import '../../money_view/journal.dart';
+import '../../money_view/money_view.dart' show BudgetView;
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../wealth/domain/asset.dart';
 import '../../money/data/money_repository.dart';
+import '../domain/category_guess.dart';
 import '../domain/quick_entry.dart';
 import 'accounts.dart';
 import 'categories.dart';
@@ -27,9 +31,8 @@ import 'entry_form.dart';
 import 'entry_parts.dart';
 import 'journal_attempt.dart';
 import '../../tour/presentation/tour_hint.dart';
-import 'quick_sheet.dart';
+import 'quick_line.dart';
 import 'saved_message.dart';
-import 'voice_sheet.dart';
 
 /// S24 to S27 and S34: record spending or income.
 class RecordScreen extends ConsumerStatefulWidget {
@@ -37,6 +40,7 @@ class RecordScreen extends ConsumerStatefulWidget {
     super.key,
     required this.kind,
     required this.onKind,
+    this.way = EntryWay.manual,
     this.line,
     this.edit,
   });
@@ -45,7 +49,10 @@ class RecordScreen extends ConsumerStatefulWidget {
   final EntryKind kind;
   final ValueChanged<EntryKind> onKind;
 
-  /// A quick line (BR-47) to start from.
+  /// What takes the place of the keypad at first.
+  final EntryWay way;
+
+  /// A line that fills the form to begin with, without showing itself.
   final String? line;
 
   /// Changes this journal instead of recording one; its kind stays.
@@ -57,12 +64,43 @@ class RecordScreen extends ConsumerStatefulWidget {
 
 enum _Open { account, budget, day }
 
+/// What the form holds without the quick line: every letter of the line starts
+/// from here, so a word taken out of it is out of the form too.
+typedef _Before = ({
+  String keys,
+  String note,
+  Place? picked,
+  ({String? id})? category,
+  DateTime? day,
+  bool budgetPicked,
+  EntryKind kind,
+});
+
 class _RecordScreenState extends ConsumerState<RecordScreen>
     with JournalAttempt<RecordScreen>, JournalEditing<RecordScreen> {
   late final _note = TextEditingController(text: widget.edit?.journal.note);
 
-  /// A quick line that still has to fill the form.
-  late String? _line = widget.line;
+  late final _line = QuickLineController()..text = widget.line ?? '';
+  final _lineFocus = FocusNode();
+
+  /// The quick line is in the place of the keypad (BR-47).
+  late var _lining = widget.way != EntryWay.manual;
+  _Before? _before;
+
+  /// The line has to be read again, once the form shows the kind or knows the
+  /// categories it names.
+  late var _reread = widget.line != null;
+
+  /// The user chose spending or income, so the line no longer does.
+  var _kindPicked = false;
+
+  /// Reads a line with the names on screen; set by every build.
+  late QuickEntry Function(String line) _read;
+
+  late final _speech = ref.read(speechProvider);
+  var _listening = false;
+  var _heard = false;
+  var _failed = false;
   bool get _income => widget.kind == EntryKind.income;
 
   /// The choices shown in place of the keypad.
@@ -100,17 +138,108 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   }
 
   @override
+  void initState() {
+    super.initState();
+    _lineFocus.addListener(() {
+      if (_lineFocus.hasFocus && _heard) setState(() => _heard = false);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.way == EntryWay.quick) _lineFocus.requestFocus();
+      if (widget.way == EntryWay.voice) _listen();
+    });
+  }
+
+  @override
   void dispose() {
+    if (_listening) _speech.stop();
     _note.dispose();
+    _line.dispose();
+    _lineFocus.dispose();
     super.dispose();
   }
 
   void _close() => context.canPop() ? context.pop() : context.go('/home');
 
-  Future<void> _ask(Future<String?> Function(BuildContext) sheet) async {
+  _Before _now() => (
+    keys: _keys,
+    note: _note.text,
+    picked: _picked,
+    category: _category,
+    day: _day,
+    budgetPicked: _budgetPicked,
+    kind: widget.kind,
+  );
+
+  /// The keypad and the line take each other's place.
+  void _swap() {
+    if (_listening) _speech.stop();
+    setState(() {
+      _open = null;
+      _lining = !_lining;
+      _failed = _heard = false;
+      // What the line filled in stays, and the next one starts from it.
+      _before = null;
+      _line.clear();
+    });
+    _lining ? _lineFocus.requestFocus() : _lineFocus.unfocus();
+  }
+
+  /// Something was changed by hand: the line goes on from there.
+  void _byHand() {
+    if (_before != null) _before = _now();
+  }
+
+  void _typed(String _) => setState(() => _reread = true);
+
+  Future<void> _listen() async {
+    if (_listening) return _speech.finish();
     FocusManager.instance.primaryFocus?.unfocus();
-    final line = await sheet(context);
-    if (line != null && mounted) setState(() => _line = line);
+    final l10n = AppLocalizations.of(context);
+    final view = ref.read(moneyViewProvider);
+    setState(() {
+      _lining = true;
+      _open = null;
+      _listening = true;
+      _heard = _failed = false;
+      _line.clear();
+      _reread = true;
+    });
+    var said = const <String>[];
+    var failed = false;
+    try {
+      said = await _speech.listen(
+        speechLanguages(l10n.localeName, currency: view.currency),
+        names: {
+          for (final w in view.wallets) ...[w.institutionName, w.name],
+          for (final b in view.budgets) b.name,
+          ...spokenNames,
+        }.toList(),
+        onHeard: (words) {
+          if (!mounted || !_listening) return;
+          _line.text = words;
+          setState(() => _reread = true);
+        },
+      );
+    } on SpeechFailed {
+      failed = true;
+    }
+    if (!mounted) return;
+    // The reading that says the most; the recogniser's own order otherwise.
+    final readings = [
+      for (final words in said)
+        if (words.trim() case final line when line.isNotEmpty)
+          (line, _read(line).fields),
+    ];
+    setState(() {
+      _listening = false;
+      _failed = failed;
+      _heard = readings.isNotEmpty;
+      if (readings.isNotEmpty) {
+        _line.text = readings.reduce((a, b) => b.$2 > a.$2 ? b : a).$1;
+      }
+      _reread = true;
+    });
   }
 
   @override
@@ -142,20 +271,31 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       final e = ref.watch(journalProvider).lastOrNull;
       last = e?.from ?? e?.to;
     }
-    final wanted = _picked ?? last;
-    final account =
-        accounts
-            .where(
-              (a) =>
-                  a.walletId == wanted?.walletId && a.pocket == wanted?.pocket,
-            )
-            .firstOrNull ??
-        accounts.first;
     // The server takes a Budget the account holds nothing of yet (BR-03).
-    final budgets = server ? budgetsOn(view, account) : account.budgets;
-    final budget = _income || !account.budgeted
-        ? null
-        : budgets.where((b) => b.key == wanted?.budget).firstOrNull;
+    List<BudgetView> offeredBy(Account a) =>
+        server ? budgetsOn(view, a) : a.budgets;
+    (Account, BudgetView?) placeOf(Place? wanted) {
+      final account =
+          accounts
+              .where(
+                (a) =>
+                    a.walletId == wanted?.walletId &&
+                    a.pocket == wanted?.pocket,
+              )
+              .firstOrNull ??
+          accounts.first;
+      return (
+        account,
+        _income || !account.budgeted
+            ? null
+            : offeredBy(
+                account,
+              ).where((b) => b.key == wanted?.budget).firstOrNull,
+      );
+    }
+
+    final (account, budget) = placeOf(_picked ?? last);
+    final budgets = offeredBy(account);
     final place = (
       walletId: account.walletId,
       pocket: account.pocket,
@@ -236,82 +376,151 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       return null;
     }
 
-    // BR-47: fills the form from one line; fields it does not name stay.
-    void fill(String text) {
-      final names = [
-        for (final a in accounts)
+    // The names a line can use. The account on the form comes first: it is
+    // the one meant among the Pockets of a Wallet.
+    final inOrder = [
+      account,
+      for (final a in accounts)
+        if (a != account) a,
+    ];
+    final english = lookupAppLocalizations(const Locale('en'));
+    final indonesian = lookupAppLocalizations(const Locale('id'));
+    _read = (line) => parseQuickEntry(
+      line,
+      accounts: [
+        for (final a in inOrder)
           () {
             final w = view.wallets.firstWhere((w) => w.id == a.walletId);
             final p = w.pockets.where((p) => p.key == a.pocket).firstOrNull;
-            return QuickCandidate([
-              w.institutionName,
-              w.name,
-              ?p?.name,
-            ], exponent: exponentOf(a.currency));
+            return QuickCandidate(
+              [
+                w.institutionName,
+                // "Bank Jago" is called Jago.
+                w.institutionName.replaceFirst(RegExp(r'^Bank\s+'), ''),
+                w.name,
+                ?p?.name,
+              ],
+              exponent: exponentOf(a.currency),
+              group: a.walletId,
+            );
           }(),
-      ];
-      final r = parseQuickEntry(
-        text,
-        accounts: names,
-        budgets: [
-          for (final b in view.budgets) QuickCandidate([b.name]),
-        ],
-        categories: [
-          for (final c in options) QuickCandidate([categoryName(l10n, c.code)]),
-        ],
-        fallbackExponent: exponentOf(account.currency),
-        dates: server,
-      );
-      final target = r.account == null ? account : accounts[r.account!];
-      final key = r.budget == null ? null : view.budgets[r.budget!].key;
-      final offered = server ? budgetsOn(view, target) : target.budgets;
+      ],
+      budgets: [
+        for (final b in view.budgets) QuickCandidate([b.name]),
+      ],
+      // In either language, whatever the app speaks.
+      categories: [
+        for (final c in options)
+          QuickCandidate([
+            categoryName(indonesian, c.code),
+            categoryName(english, c.code),
+          ]),
+      ],
+      fallbackExponent: exponentOf(account.currency),
+      dates: server,
+    );
+
+    // BR-47: fills the form from the line; what it does not name stays as it
+    // was before the line.
+    void fill() {
+      final text = _line.text;
+      final before = _before ??= _now();
+      final kind = _kindPicked || !soundsLikeIncome(text)
+          ? before.kind
+          : EntryKind.income;
+      if (kind != widget.kind) {
+        _reread = true;
+        widget.onKind(kind);
+        return;
+      }
+      final r = _read(text);
       setState(() {
+        _keys = before.keys;
+        _picked = before.picked;
+        _category = before.category;
+        _day = before.day;
+        _budgetPicked = before.budgetPicked;
+        _note.text = before.note;
+
+        final (from, held) = placeOf(_picked ?? last);
+        final target = r.account == null ? from : inOrder[r.account!];
+        final key = r.budget == null ? null : view.budgets[r.budget!].key;
         if (r.account != null || key != null) {
-          bool has(String? k) => !_income && offered.any((b) => b.key == k);
+          bool has(String? k) =>
+              !_income && offeredBy(target).any((b) => b.key == k);
           // The Budget named, else the one chosen if the account offers it.
           final next = has(key)
               ? key
-              : has(budget?.key)
-              ? budget?.key
+              : has(held?.key)
+              ? held?.key
               : null;
           _picked = (
             walletId: target.walletId,
             pocket: target.pocket,
             budget: next,
           );
-          if (next != budget?.key) _category = null;
+          if (next != held?.key) _category = null;
           if (next != null && next == key) _budgetPicked = true;
         }
-        if (r.category != null) {
-          final id = options[r.category!].id;
-          if (!_income && !_budgetPicked) {
+        // Named, or known from the shop: "grab" is a ride. A guess gives way
+        // to the category of a Budget that was picked.
+        final guess = guessCategory(text);
+        final id = r.category != null
+            ? options[r.category!].id
+            : guess == null || _budgetPicked || _category != null
+            ? null
+            : (options.where((c) => c.code == guess).firstOrNull ??
+                      options
+                          .where((c) => c.code == wholeOf(guess))
+                          .firstOrNull)
+                  ?.id;
+        if (id != null) {
+          final fits = budgetFor(target, id);
+          if (!_income &&
+              !_budgetPicked &&
+              (fits != null || r.category != null)) {
             _picked = (
               walletId: target.walletId,
               pocket: target.pocket,
-              budget: budgetFor(target, id),
+              budget: fits,
             );
           }
           _category = (id: id);
         }
-        if (r.amountMinor != null) _keys = '${r.amountMinor}';
+        if (r.amountMinor != null) _keys = r.sum ?? '${r.amountMinor}';
         if (r.note.isNotEmpty) _note.text = r.note;
-        if (r.daysAgo != null) {
+        if (r.daysAgo case final ago?) {
           final now = DateTime.now();
-          _day = r.daysAgo == 0
-              ? null
-              : DateTime(now.year, now.month, now.day - r.daysAgo!);
+          _day = ago == 0 ? null : DateTime(now.year, now.month, now.day - ago);
+          // As far back as the server takes it (BR-05).
+          if (_day?.isBefore(firstEntryDay(now)) ?? false) _day = before.day;
+        }
+        if (_lining) {
+          _line.mark(r.marks);
+        } else {
+          _line.clear();
+          _before = null;
         }
       });
     }
 
     // Once the categories are known or known to be missing, so the line can
     // name one.
-    if (_line case final line? when catalog == null || !catalog.isLoading) {
-      _line = null;
+    if (_reread && (catalog == null || !catalog.isLoading)) {
+      _reread = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) fill(line);
+        if (mounted) fill();
       });
     }
+
+    // Everything a line can hold, in names that are on this phone.
+    final example = l10n.quickFull(
+      view.wallets.firstWhere((w) => w.id == account.walletId).institutionName,
+      switch (offeredBy(account).where((b) => !b.target).firstOrNull) {
+        final b? when !_income => l10n.quickFullBudget(b.name),
+        _ => '',
+      },
+    );
 
     final hint = _income
         ? (account.budgeted
@@ -463,6 +672,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       // The journal's own category outlives a correction of its Budget.
       if (edit == null) _category = null;
       _open = null;
+      _byHand();
     });
 
     // A second tap takes the category off. Its Budget comes and goes with it
@@ -483,7 +693,27 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         );
       }
       _category = (id: next);
+      _byHand();
     });
+
+    // Picked here it holds, whatever the line says.
+    void kindPicked(EntryKind kind) {
+      _kindPicked = true;
+      if (_before case final b? when kind != EntryKind.transfer) {
+        _before = (
+          keys: b.keys,
+          note: b.note,
+          picked: b.picked,
+          category: null,
+          day: b.day,
+          budgetPicked: b.budgetPicked,
+          kind: kind,
+        );
+      }
+      if (kind != EntryKind.transfer && _line.text.isNotEmpty) _reread = true;
+      if (_listening) _speech.stop();
+      widget.onKind(kind);
+    }
 
     final now = DateTime.now();
     final today = DateUtils.dateOnly(now);
@@ -530,17 +760,14 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 journalTypeName(l10n, edit.journal.type),
                 style: theme.textTheme.titleMedium,
               )
-            : KindPill(
-                kind: widget.kind,
-                onKind: sending ? null : widget.onKind,
-              ),
+            : KindPill(kind: widget.kind, onKind: sending ? null : kindPicked),
         confirmId: SemanticsIds.addSaveButton,
         confirmLabel: sending ? l10n.reviewSaving : l10n.save,
         busy: sending,
         onConfirm: !can || sending ? null : (edit == null ? save : change),
       ),
       bottom: PadSwitcher(
-        child: _open != null
+        child: _open != null || _lining
             ? const SizedBox(width: double.infinity)
             : Keypad(
                 itemId: SemanticsIds.addKeyItem,
@@ -548,6 +775,27 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 onKey: (k) => setState(() => _keys = pressKey(_keys, k)),
               ),
       ),
+      foot: !_lining
+          ? null
+          : Padding(
+              // Over the home indicator, while no keyboard covers it.
+              padding: EdgeInsets.only(
+                bottom: math.max(0, MediaQuery.paddingOf(context).bottom - 16),
+              ),
+              child: QuickLine(
+                controller: _line,
+                focus: _lineFocus,
+                example: example,
+                exampleMarks: _read(example).marks,
+                voice: ref.watch(speechAvailableProvider).value ?? false,
+                listening: _listening,
+                heard: _heard,
+                failed: _failed,
+                enabled: !sending,
+                onChanged: _typed,
+                onMic: _listen,
+              ),
+            ),
       children: [
         // Under the tick: other ways to fill the form.
         Stack(
@@ -594,16 +842,18 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                   children: [
                     _LineButton(
                       id: SemanticsIds.addQuickButton,
-                      icon: Icons.bolt,
-                      label: l10n.addMenuQuick,
-                      onTap: sending ? null : () => _ask(showQuickSheet),
+                      icon: _lining ? Icons.dialpad : Icons.bolt,
+                      label: _lining ? l10n.quickKeypad : l10n.addMenuQuick,
+                      onTap: sending ? null : _swap,
                     ),
-                    if (ref.watch(speechAvailableProvider).value ?? false)
+                    // The line has one of its own.
+                    if (!_lining &&
+                        (ref.watch(speechAvailableProvider).value ?? false))
                       _LineButton(
                         id: SemanticsIds.addVoiceButton,
                         icon: Icons.mic,
                         label: l10n.voiceStart,
-                        onTap: sending ? null : () => _ask(showVoiceSheet),
+                        onTap: sending ? null : _listen,
                       ),
                   ],
                 ),
@@ -631,7 +881,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         NoteField(
           controller: _note,
           enabled: !sending,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => setState(_byHand),
         ),
         Wrap(
           alignment: WrapAlignment.center,
@@ -717,6 +967,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     onPick: (d) => setState(() {
                       _day = d == own ? null : d;
                       _open = null;
+                      _byHand();
                     }),
                   ),
                 ),

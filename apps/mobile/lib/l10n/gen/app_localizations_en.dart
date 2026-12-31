@@ -2500,19 +2500,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMenuVoice => 'Add by voice';
 
   @override
-  String get quickHint => 'Type it the way you would text it.';
+  String get quickHint => 'Type or say it the way you would text it.';
 
   @override
-  String get quickExample1 => 'coffee 25k';
+  String quickFull(String wallet, String budget) {
+    return 'Coffee 25k x 4 with $wallet$budget yesterday';
+  }
 
   @override
-  String get quickExample2 => 'grab 32,500 yesterday';
+  String quickFullBudget(String name) {
+    return ' budget $name';
+  }
 
   @override
-  String get quickExample3 => 'lunch 45k bca';
+  String get quickParts =>
+      'Note, price, times or divided by, Wallet, Budget, day. In any order.';
 
   @override
-  String get voiceHint => 'Say what you paid for and how much.';
+  String get quickTry => 'Try this example';
+
+  @override
+  String get quickKeypad => 'Back to the keypad';
 
   @override
   String get voicePrivacy =>

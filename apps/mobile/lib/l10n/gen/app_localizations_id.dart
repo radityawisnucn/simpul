@@ -2434,19 +2434,27 @@ class AppLocalizationsId extends AppLocalizations {
   String get addMenuVoice => 'Catat dengan suara';
 
   @override
-  String get quickHint => 'Tulis seperti mengirim pesan.';
+  String get quickHint => 'Tulis atau sebutkan seperti mengirim pesan.';
 
   @override
-  String get quickExample1 => 'kopi 25rb';
+  String quickFull(String wallet, String budget) {
+    return 'Kopi 25rb x 4 pakai $wallet$budget kemarin';
+  }
 
   @override
-  String get quickExample2 => 'grab 32.500 kemarin';
+  String quickFullBudget(String name) {
+    return ' budget $name';
+  }
 
   @override
-  String get quickExample3 => 'makan 45rb bca';
+  String get quickParts =>
+      'Catatan, harga, kali atau bagi, Wallet, Budget, tanggal. Urutannya bebas.';
 
   @override
-  String get voiceHint => 'Sebutkan apa yang kamu bayar dan berapa.';
+  String get quickTry => 'Coba contoh ini';
+
+  @override
+  String get quickKeypad => 'Kembali ke keypad';
 
   @override
   String get voicePrivacy =>

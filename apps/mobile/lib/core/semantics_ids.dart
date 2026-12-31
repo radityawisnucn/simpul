@@ -273,10 +273,8 @@ abstract final class SemanticsIds {
   static const loadingSlowText = 'loading.slow.text';
   static const loadingRetryButton = 'loading.retry.button';
   static const billsBackButton = 'bills.back.button';
-  static const quickBackButton = 'quick.back.button';
   // Items end in .1 to .3.
   static const quickExampleItem = 'quick.example.item';
-  static const quickVoiceStateText = 'quick.voiceState.text';
   static const quickMicButton = 'quick.mic.button';
   static const quickVoiceErrorText = 'quick.voiceError.text';
   static const addKindButton = 'add.kind.button';
@@ -331,7 +329,6 @@ abstract final class SemanticsIds {
   static const addQuickButton = 'add.quick.button';
   static const addVoiceButton = 'add.voice.button';
   static const addQuickInput = 'add.quick.input';
-  static const addQuickFillButton = 'add.quickFill.button';
   static const savedUndoButton = 'saved.undo.button';
   static const savedNextButton = 'saved.next.button';
   // Ends in .<account id>.

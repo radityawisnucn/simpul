@@ -24,15 +24,20 @@ class ChannelSpeech implements SpeechInput {
   }
 
   @override
-  Future<String?> listen(
-    String languageTag, {
+  Future<List<String>> listen(
+    List<String> languages, {
+    List<String> names = const [],
     void Function(String words)? onHeard,
   }) async {
     channel.setMethodCallHandler((call) async {
       if (call.method == 'heard') onHeard?.call(call.arguments as String);
     });
     try {
-      return await channel.invokeMethod<String>('listen', languageTag);
+      return await channel.invokeListMethod<String>('listen', {
+            'languages': languages,
+            'names': names,
+          }) ??
+          const [];
     } on PlatformException {
       throw const SpeechFailed();
     } on MissingPluginException {
