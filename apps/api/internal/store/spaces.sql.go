@@ -69,6 +69,23 @@ func (q *Queries) CreateSpace(ctx context.Context, arg CreateSpaceParams) (User,
 	return i, err
 }
 
+const extendDemo = `-- name: ExtendDemo :exec
+UPDATE users SET demo_expires_at = $1
+WHERE is_demo AND demo_expires_at < $1 AND COALESCE(owner_user_id, id) =
+  (SELECT COALESCE(u.owner_user_id, u.id) FROM users u WHERE u.id = $2)
+`
+
+type ExtendDemoParams struct {
+	Until *time.Time
+	ID    uuid.UUID
+}
+
+// A demo that was set up lives on: every Space of the login @id belongs to.
+func (q *Queries) ExtendDemo(ctx context.Context, arg ExtendDemoParams) error {
+	_, err := q.db.Exec(ctx, extendDemo, arg.Until, arg.ID)
+	return err
+}
+
 const getSpace = `-- name: GetSpace :one
 SELECT id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name, is_sample FROM users WHERE id = $1 AND (id = $2::uuid OR owner_user_id = $2::uuid)
 `
@@ -108,6 +125,76 @@ func (q *Queries) GetSpace(ctx context.Context, arg GetSpaceParams) (User, error
 		&i.IsSample,
 	)
 	return i, err
+}
+
+const giveDemoLogin = `-- name: GiveDemoLogin :one
+UPDATE users SET email = $1, password_hash = $2, google_sub = $3, display_name = $4,
+  role = 'USER', is_demo = false, demo_expires_at = NULL, updated_at = now()
+WHERE id = $5 AND is_demo
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name, is_sample
+`
+
+type GiveDemoLoginParams struct {
+	Email        *string
+	PasswordHash *string
+	GoogleSub    *string
+	DisplayName  string
+	ID           uuid.UUID
+}
+
+// The demo becomes the account: the row and everything keyed on it stay.
+func (q *Queries) GiveDemoLogin(ctx context.Context, arg GiveDemoLoginParams) (User, error) {
+	row := q.db.QueryRow(ctx, giveDemoLogin,
+		arg.Email,
+		arg.PasswordHash,
+		arg.GoogleSub,
+		arg.DisplayName,
+		arg.ID,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.GoogleSub,
+		&i.DisplayName,
+		&i.Role,
+		&i.Locale,
+		&i.BaseCurrency,
+		&i.Timezone,
+		&i.IncomeFrequency,
+		&i.IncomeAnchor,
+		&i.RatioNeeds,
+		&i.RatioWants,
+		&i.RatioSavings,
+		&i.ShowRatioCard,
+		&i.IsOnboarded,
+		&i.IsDemo,
+		&i.DemoExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
+		&i.IsSample,
+	)
+	return i, err
+}
+
+const keepDemoSpaces = `-- name: KeepDemoSpaces :exec
+UPDATE users SET owner_user_id = $1::uuid, display_name = $2, is_demo = false, demo_expires_at = NULL, updated_at = now()
+WHERE owner_user_id = $3::uuid AND is_demo
+`
+
+type KeepDemoSpacesParams struct {
+	ToID        uuid.UUID
+	DisplayName string
+	FromID      uuid.UUID
+}
+
+// The Spaces of a demo stay for good with the login @to_id, which may be the demo's own row (ADR-0072).
+func (q *Queries) KeepDemoSpaces(ctx context.Context, arg KeepDemoSpacesParams) error {
+	_, err := q.db.Exec(ctx, keepDemoSpaces, arg.ToID, arg.DisplayName, arg.FromID)
+	return err
 }
 
 const listSpaces = `-- name: ListSpaces :many
@@ -158,4 +245,54 @@ func (q *Queries) ListSpaces(ctx context.Context, mainID uuid.UUID) ([]User, err
 		return nil, err
 	}
 	return items, nil
+}
+
+const turnDemoIntoSpace = `-- name: TurnDemoIntoSpace :one
+UPDATE users SET owner_user_id = $1::uuid, space_name = $2::text, display_name = $3,
+  role = 'USER', is_demo = false, demo_expires_at = NULL, updated_at = now()
+WHERE id = $4 AND is_demo
+RETURNING id, email, password_hash, google_sub, display_name, role, locale, base_currency, timezone, income_frequency, income_anchor, ratio_needs, ratio_wants, ratio_savings, show_ratio_card, is_onboarded, is_demo, demo_expires_at, created_at, updated_at, owner_user_id, space_name, is_sample
+`
+
+type TurnDemoIntoSpaceParams struct {
+	ToID        uuid.UUID
+	SpaceName   string
+	DisplayName string
+	ID          uuid.UUID
+}
+
+func (q *Queries) TurnDemoIntoSpace(ctx context.Context, arg TurnDemoIntoSpaceParams) (User, error) {
+	row := q.db.QueryRow(ctx, turnDemoIntoSpace,
+		arg.ToID,
+		arg.SpaceName,
+		arg.DisplayName,
+		arg.ID,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.GoogleSub,
+		&i.DisplayName,
+		&i.Role,
+		&i.Locale,
+		&i.BaseCurrency,
+		&i.Timezone,
+		&i.IncomeFrequency,
+		&i.IncomeAnchor,
+		&i.RatioNeeds,
+		&i.RatioWants,
+		&i.RatioSavings,
+		&i.ShowRatioCard,
+		&i.IsOnboarded,
+		&i.IsDemo,
+		&i.DemoExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerUserID,
+		&i.SpaceName,
+		&i.IsSample,
+	)
+	return i, err
 }

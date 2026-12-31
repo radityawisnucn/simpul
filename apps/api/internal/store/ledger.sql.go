@@ -345,8 +345,8 @@ WITH visible AS NOT MATERIALIZED (
     AND ($4::text IS NULL OR v.type = $4::text)
     -- BR-49, as ListFlowByCategory counts it: a reversal under the category its original has now.
     AND ($5::text[] IS NULL OR (
-      SELECT t.type = $6::text AND COALESCE(c.code, 'none') = ANY($5::text[])
-      FROM journal_entries t LEFT JOIN categories c ON c.id = t.category_id
+      SELECT t.type = $6::text AND (COALESCE(c.code, 'none') = ANY($5::text[]) OR pc.code = ANY($5::text[]))
+      FROM journal_entries t LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN categories pc ON pc.id = c.parent_id
       WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = $1))
     AND ($7::date IS NULL OR v.occurred_at >=
       $7::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = $1))
@@ -362,9 +362,9 @@ WITH visible AS NOT MATERIALIZED (
         WHERE p.user_id = $1 AND p.journal_id = v.id
           AND strpos(lower(concat_ws(' ', w.name, a.institution_name, a.name, e.name)), lower($9::text)) > 0)
       OR EXISTS (
-        SELECT 1 FROM journal_entries t JOIN categories c ON c.id = t.category_id
+        SELECT 1 FROM journal_entries t JOIN categories c ON c.id = t.category_id LEFT JOIN categories pc ON pc.id = c.parent_id
         WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = $1
-          AND c.code = ANY($10::text[])))
+          AND (c.code = ANY($10::text[]) OR pc.code = ANY($10::text[]))))
     AND ($11::timestamptz IS NULL
       OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < ($11::timestamptz,
         $12::timestamptz, $13::boolean, $14::uuid))

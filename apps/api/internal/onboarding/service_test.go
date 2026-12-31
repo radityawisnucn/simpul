@@ -418,3 +418,47 @@ func TestComplete_BillFieldErrors(t *testing.T) {
 		}
 	}
 }
+
+// What a demo user filled in themselves stays as long as a session; the sample does not (ADR-0072).
+func TestComplete_KeepsADemoLonger(t *testing.T) {
+	pool := testdb.New(t)
+	svc := onboarding.NewService(pool)
+	days := func(id uuid.UUID) int {
+		return count(t, pool, `SELECT round(extract(epoch FROM demo_expires_at - now()) / 86400)::int FROM users WHERE id = $1`, id)
+	}
+	own, sample := newDemo(t, pool), newDemo(t, pool)
+	if _, err := svc.Complete(context.Background(), own, key(t), input()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Sample(context.Background(), sample, key(t)); err != nil {
+		t.Fatal(err)
+	}
+	if a, b := days(own), days(sample); a != 30 || b != 1 {
+		t.Fatalf("days left: own %d, sample %d", a, b)
+	}
+}
+
+// ADR-0073: a Budget of the wizard names its category by code.
+func TestComplete_BudgetCategory(t *testing.T) {
+	pool := testdb.New(t)
+	svc := onboarding.NewService(pool)
+	uid := newUser(t, pool)
+	for code, want := range map[string]string{"nope": "UNKNOWN", "salary": "WRONG_TYPE"} {
+		in := input()
+		in.Envelopes[0].CategoryCode = ptr(code)
+		_, err := svc.Complete(context.Background(), uid, key(t), in)
+		var ve *auth.ValidationError
+		if !errors.As(err, &ve) || len(ve.Fields) != 1 || ve.Fields[0] != (auth.FieldError{Field: "envelopes[0].categoryCode", Code: want}) {
+			t.Errorf("%s: err = %v", code, err)
+		}
+	}
+	in := input()
+	in.Envelopes[0].CategoryCode = ptr("food_drinks.coffee_snacks")
+	res, err := svc.Complete(context.Background(), uid, key(t), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM envelopes e JOIN categories c ON c.id = e.default_category_id WHERE e.id = $1 AND c.code = 'food_drinks.coffee_snacks'`, res.Envelopes[0].ID); n != 1 {
+		t.Error("the Budget has no default category")
+	}
+}

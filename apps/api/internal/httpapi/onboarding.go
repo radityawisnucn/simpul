@@ -33,6 +33,9 @@ func (s *server) GetOnboardingCatalog(ctx context.Context, _ GetOnboardingCatalo
 	categories := make([]CatalogCategory, len(cats))
 	for i, c := range cats {
 		categories[i] = CatalogCategory{Id: c.ID, Code: c.Code, Type: CatalogCategoryType(c.Type), Icon: c.Icon}
+		if c.Parent != "" {
+			categories[i].Parent = &c.Parent
+		}
 	}
 	src := s.deps.Catalog.Institutions()
 	out := make([]CatalogInstitution, len(src))
@@ -91,7 +94,10 @@ func (s *server) CompleteOnboarding(ctx context.Context, req CompleteOnboardingR
 		if e.BudgetPeriod != nil {
 			ci.Period = string(*e.BudgetPeriod)
 		}
-		in.Envelopes[i] = onboarding.EnvelopeInput{ClientRef: e.ClientRef, Envelope: ci}
+		if parts := partsOf(e.TargetParts); parts != nil {
+			ci.TargetParts = *parts
+		}
+		in.Envelopes[i] = onboarding.EnvelopeInput{ClientRef: e.ClientRef, CategoryCode: e.CategoryCode, Envelope: ci}
 	}
 	for i, a := range b.Allocations {
 		in.Allocations[i] = onboarding.Allocation{AccountRef: a.AccountRef, EnvelopeRef: a.EnvelopeRef, AmountMinor: a.AmountMinor}
