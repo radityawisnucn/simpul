@@ -40,6 +40,14 @@ Tumpukan PR kecil, masing-masing dengan PR sebelumnya sebagai base. Merge dari a
 
 Untuk tampilan baru: muat pertama memakai `Loading`, bukan spinner; nominal yang mengikuti sakelar IDR/USD memakai `AmountText(smooth: true)` atau `SmoothChange`.
 
+Review bot (Sourcery) di PR #68 sampai #81 diperiksa pada 2026-12-31 terhadap `tkt-52-entry-voice`; yang nyata diperbaiki di sana. Sengaja tidak diubah:
+
+- Tagihan yang dibayar dua kali dalam sebulan hanya menampilkan pembayaran terakhir di kalender, dengan nominal tagihan sekarang: server hanya menyimpan pembayaran terakhir (ADR-0074). Perlu perubahan API.
+- Tile Tagihan di Home tetap teks, tanpa ikon layanan.
+- Halaman tanpa tombol kembali memakai ukuran judul yang sama (ADR-0054).
+- Nominal lama yang memudar boleh sesaat melewati tepi barisnya, juga saat pindah Space milik orang yang sama (ADR-0056).
+- Form kartu yang masih terbuka setelah logout gagal menyimpan dan menampilkan galat; tidak ada data yang hilang.
+
 Menunggu owner: risiko merek dagang ikon layanan (ADR-0052). Belum dicoba di HP sungguhan: geser tanggal, animasi, dan pembaca layar.
 
 ## UI baru ala Worthful, Space, suara, streak, ringkasan (2026-12-25)
