@@ -405,7 +405,9 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
           for (final d in dues.values)
             if (d.bill.kind == BillKind.expense)
               (d.bill.currency, d.bill.amountMinor * d.times),
-          for (final p in done) (p.bill.currency, p.amountMinor),
+          for (final p in done)
+            if (p.bill.kind == BillKind.expense)
+              (p.bill.currency, p.amountMinor),
         ];
         final times = dues.values.fold(done.length, (n, d) => n + d.times);
         final sum =
