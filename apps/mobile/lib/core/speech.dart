@@ -36,7 +36,7 @@ class SpeechFailed implements Exception {
 /// Both languages people mix here. Indonesian goes first for whoever keeps
 /// rupiah, also with the app in English: its recogniser knows English shop
 /// names, the English one no Indonesian.
-List<String> speechLanguages(String localeName, {String currency = 'IDR'}) =>
+List<String> speechLanguages(String localeName, {required String currency}) =>
     localeName == 'id' || currency == 'IDR'
     ? const ['id-ID', 'en-US']
     : const ['en-US', 'id-ID'];

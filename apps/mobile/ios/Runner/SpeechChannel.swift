@@ -20,6 +20,9 @@ final class SpeechChannel {
   private var readings: [String] = []
   private var heard: [String] = []
 
+  /// A language could not be read, which is not the same as silence.
+  private var broke = false
+
   /// What was recorded, for the languages after the first.
   private let sound = Recording()
 
@@ -61,6 +64,7 @@ final class SpeechChannel {
     self.result = result
     readings = []
     heard = []
+    broke = false
     sound.clear()
     turn += 1
     let turn = self.turn
@@ -129,7 +133,11 @@ final class SpeechChannel {
           self.wait(2)
         }
         // Nothing said ends in an error too; so does a finish after the words.
-        if error != nil { self.next() }
+        if let error = error as NSError? {
+          // 1110: Apple's "no speech detected".
+          self.broke = self.heard.isEmpty && error.code != 1110
+          self.next()
+        }
       }
     }
   }
@@ -154,7 +162,9 @@ final class SpeechChannel {
     turn += 1
     let turn = self.turn
     // Nothing was said in the first: nothing to read again.
-    guard !readings.isEmpty, !languages.isEmpty else { return end(readings) }
+    guard !readings.isEmpty || broke, !languages.isEmpty else {
+      return readings.isEmpty && broke ? fail("unread") : end(readings)
+    }
     guard let recogniser = recogniser(languages.removeFirst()) else { return next() }
     let request = ask(recogniser)
     request.shouldReportPartialResults = false
