@@ -81,3 +81,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0074](0074-the-name-says-what-it-is-and-the-splash-ends-in-welcome.md) | The name says what it is, and the splash ends in Welcome | D-149 |
 | [0075](0075-a-line-fills-the-form-it-stands-under-and-pages-that-show-they-load.md) | A line fills the form it stands under, and pages that show they load | D-150 |
 | [0076](0076-what-was-said-is-read-in-both-languages.md) | What was said is read in both languages | D-151 |
+| [0077](0077-rclone-for-backup-upload.md) | rclone to upload database backups to R2 | D-152 |

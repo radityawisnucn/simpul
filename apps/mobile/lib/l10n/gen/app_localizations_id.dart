@@ -12,6 +12,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get appTitle => 'Simpul';
 
   @override
+  String get stagingBanner => 'STAGING';
+
+  @override
   String get welcomeTryDemo => 'Coba data contoh';
 
   @override
@@ -375,9 +378,6 @@ class AppLocalizationsId extends AppLocalizations {
   String pocketNumbered(int number) {
     return 'Pocket $number';
   }
-
-  @override
-  String get pocketName => 'Nama Pocket';
 
   @override
   String get pocketAmount => 'Isi pocket';
@@ -1132,6 +1132,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get walletFormInstitution => 'Bank atau dompet';
 
   @override
+  String get pocketName => 'Nama Pocket';
+
+  @override
   String get walletRename => 'Ubah nama';
 
   @override
@@ -1258,6 +1261,24 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get budgetPeriodNone => 'Tanpa batas';
+
+  @override
+  String get budgetKindNeeds => 'Kebutuhan';
+
+  @override
+  String get budgetKindWants => 'Keinginan';
+
+  @override
+  String get budgetKindSavings => 'Tabungan';
+
+  @override
+  String get budgetPeriodDaily => 'Harian';
+
+  @override
+  String get budgetPeriodWeekly => 'Mingguan';
+
+  @override
+  String get budgetPeriodMonthly => 'Bulanan';
 
   @override
   String get budgetTargetRemove => 'Hapus target';

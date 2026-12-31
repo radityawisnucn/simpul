@@ -9,6 +9,7 @@ import '../features/money_view/money_view_provider.dart';
 import '../features/tour/presentation/tour_overlay.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'hide_money.dart';
+import 'config.dart';
 import 'locale_controller.dart';
 import 'router.dart';
 import 'theme_mode.dart';
@@ -27,6 +28,7 @@ class SimpulApp extends ConsumerWidget {
     ref.listen(moneyLoadProvider, (_, _) {});
     ref.watch(resumeRefreshProvider);
     ref.listen(hideMoneyProvider, (_, _) => rebuildAll(context));
+    final staging = ref.watch(stagingBuildProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       locale: locale ?? ref.watch(effectiveLocaleProvider),
@@ -36,12 +38,21 @@ class SimpulApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => PhoneFrame(
-        bottomInset: ref
-            .watch(platformCapabilitiesProvider)
-            .unreportedBottomInset,
-        child: MoneyPad(child: TourOverlay(child: child!)),
-      ),
+      builder: (context, child) {
+        final app = PhoneFrame(
+          bottomInset: ref
+              .watch(platformCapabilitiesProvider)
+              .unreportedBottomInset,
+          child: MoneyPad(child: TourOverlay(child: child!)),
+        );
+        if (!staging) return app;
+        // Spec 15.1. Top start: debug builds put their own ribbon at top end.
+        return Banner(
+          message: AppLocalizations.of(context).stagingBanner,
+          location: BannerLocation.topStart,
+          child: app,
+        );
+      },
     );
   }
 }

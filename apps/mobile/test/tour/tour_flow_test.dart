@@ -24,7 +24,26 @@ Future<ProviderContainer> _app(
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(),
-    overrides: [tourStoreProvider.overrideWithValue(store)],
+    // The sample user has one recurring item, so the Bills step shows.
+    bills: sample
+        ? FakeBillsRepository(
+            bills: [
+              Bill(
+                id: 'listrik',
+                name: 'Listrik',
+                kind: BillKind.expense,
+                amountMinor: 320000,
+                cycle: BillCycle.monthly,
+                nextDue: DateTime(2026, 12, 9),
+                monthlyEquivalentMinor: 320000,
+              ),
+            ],
+          )
+        : null,
+    overrides: [
+      tourStoreProvider.overrideWithValue(store),
+      if (sample) billsEnabledProvider.overrideWithValue(true),
+    ],
   );
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),

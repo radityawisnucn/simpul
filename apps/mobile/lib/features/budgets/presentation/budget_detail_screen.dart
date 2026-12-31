@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/design/drop_menu.dart';
 import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/choose_dialog.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/select_field.dart';
@@ -28,7 +29,6 @@ import '../../setup/presentation/amount_field.dart';
 import '../domain/goal_parts.dart';
 import '../domain/target_progress.dart';
 import '../../../core/design/color_stack.dart';
-import 'budget_choice_dialog.dart';
 import 'budget_form_screen.dart';
 import 'goal_parts_list.dart';
 import 'target_date_picker.dart';
@@ -112,9 +112,9 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       context,
       title: l10n.budgetKindTitle,
       options: [
-        ('NEEDS', 'NEEDS', l10n.reportRatioNeeds),
-        ('WANTS', 'WANTS', l10n.reportRatioWants),
-        ('SAVINGS', 'SAVINGS', l10n.reportRatioSavings),
+        ChoiceOption('NEEDS', l10n.budgetKindNeeds),
+        ChoiceOption('WANTS', l10n.budgetKindWants),
+        ChoiceOption('SAVINGS', l10n.budgetKindSavings),
       ],
       selected: e.kind,
       idPrefix: SemanticsIds.budgetKindOption,

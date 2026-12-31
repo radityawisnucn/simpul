@@ -16,6 +16,7 @@ import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
 import '../../setup/domain/institutions.dart';
@@ -893,7 +894,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
       final text = switch (problemCode(e)) {
         'RECURRING_PAUSED' => l10n.billsErrorPaused,
         'VERSION_CONFLICT' || 'ARCHIVED' || 'NOT_FOUND' => l10n.billsErrorGone,
-        _ => l10n.errorGeneric,
+        _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
       };
       ScaffoldMessenger.of(
         context,

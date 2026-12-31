@@ -12,6 +12,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Simpul';
 
   @override
+  String get stagingBanner => 'STAGING';
+
+  @override
   String get welcomeTryDemo => 'Try sample data';
 
   @override
@@ -392,9 +395,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String pocketNumbered(int number) {
     return 'Pocket $number';
   }
-
-  @override
-  String get pocketName => 'Pocket name';
 
   @override
   String get pocketAmount => 'Amount in pocket';
@@ -1175,6 +1175,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletFormInstitution => 'Bank or e-wallet';
 
   @override
+  String get pocketName => 'Pocket name';
+
+  @override
   String get walletRename => 'Rename';
 
   @override
@@ -1301,6 +1304,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetPeriodNone => 'No limit';
+
+  @override
+  String get budgetKindNeeds => 'Needs';
+
+  @override
+  String get budgetKindWants => 'Wants';
+
+  @override
+  String get budgetKindSavings => 'Savings';
+
+  @override
+  String get budgetPeriodDaily => 'Daily';
+
+  @override
+  String get budgetPeriodWeekly => 'Weekly';
+
+  @override
+  String get budgetPeriodMonthly => 'Monthly';
 
   @override
   String get budgetTargetRemove => 'Remove target';

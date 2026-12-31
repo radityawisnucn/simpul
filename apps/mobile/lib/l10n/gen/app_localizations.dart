@@ -104,6 +104,12 @@ abstract class AppLocalizations {
   /// **'Simpul'**
   String get appTitle;
 
+  /// No description provided for @stagingBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'STAGING'**
+  String get stagingBanner;
+
   /// No description provided for @welcomeTryDemo.
   ///
   /// In en, this message translates to:
@@ -769,12 +775,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pocket {number}'**
   String pocketNumbered(int number);
-
-  /// No description provided for @pocketName.
-  ///
-  /// In en, this message translates to:
-  /// **'Pocket name'**
-  String get pocketName;
 
   /// No description provided for @pocketAmount.
   ///
@@ -1892,6 +1892,12 @@ abstract class AppLocalizations {
   /// **'Bank or e-wallet'**
   String get walletFormInstitution;
 
+  /// No description provided for @pocketName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket name'**
+  String get pocketName;
+
   /// No description provided for @walletRename.
   ///
   /// In en, this message translates to:
@@ -2119,6 +2125,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No limit'**
   String get budgetPeriodNone;
+
+  /// No description provided for @budgetKindNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs'**
+  String get budgetKindNeeds;
+
+  /// No description provided for @budgetKindWants.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants'**
+  String get budgetKindWants;
+
+  /// No description provided for @budgetKindSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get budgetKindSavings;
+
+  /// No description provided for @budgetPeriodDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get budgetPeriodDaily;
+
+  /// No description provided for @budgetPeriodWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get budgetPeriodWeekly;
+
+  /// No description provided for @budgetPeriodMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get budgetPeriodMonthly;
 
   /// No description provided for @budgetTargetRemove.
   ///
