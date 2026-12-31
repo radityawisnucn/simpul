@@ -40,8 +40,11 @@ class Asset {
     this.costMinor,
     this.pnlMinor,
     this.pnlPct,
+    this.followsMarket = false,
   });
 
+  /// The server keeps [currentPrice] up to date (ADR-0073).
+  final bool followsMarket;
   final String id;
 
   /// Sent back on every update; a stale one is a 409.
@@ -61,7 +64,7 @@ class Asset {
   final String? interestRatePct;
   final String? note;
 
-  /// The day the user last filled in the current price (FR-WLT-06).
+  /// When the current price was last filled in (FR-WLT-06).
   final DateTime priceUpdatedAt;
 
   final int valueMinor;
@@ -95,8 +98,10 @@ class AssetInput {
     this.maturityDate,
     this.interestRatePct,
     this.note,
+    this.followsMarket = false,
   });
 
+  final bool followsMarket;
   final AssetClass klass;
   final String name;
   final String? symbol;
@@ -122,8 +127,10 @@ class AssetPatch {
     this.maturityDate,
     this.interestRatePct,
     this.note,
+    this.followsMarket,
   });
 
+  final bool? followsMarket;
   final String? name;
   final String? symbol;
   final String? quantity;

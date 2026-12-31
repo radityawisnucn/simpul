@@ -76,6 +76,8 @@ class ApiBillsRepository implements BillsRepository {
           ..amountMinor = i.amountMinor
           ..accountId = i.accountId
           ..envelopeId = i.budgetId
+          ..categoryId = i.categoryId
+          ..note = i.note
           ..cycle = apiCycleOf(i.cycle)
           ..anchorDate = api.Date(
             i.anchorDate.year,
@@ -97,6 +99,8 @@ class ApiBillsRepository implements BillsRepository {
           ..name = e.name
           ..amountMinor = e.amountMinor
           ..envelopeId = e.budgetId
+          ..categoryId = e.categoryId
+          ..note = e.note
           ..cycle = apiCycleOf(e.cycle)
           ..anchorDate = a == null ? null : api.Date(a.year, a.month, a.day),
       ),

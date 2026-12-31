@@ -76,7 +76,8 @@ class ApiWealthRepository implements WealthRepository {
           ..quoteCurrency = api.Currency.valueOf(i.currency)
           ..maturityDate = _date(i.maturityDate)
           ..interestRatePct = i.interestRatePct
-          ..note = i.note,
+          ..note = i.note
+          ..followsMarket = i.followsMarket ? true : null,
       ),
     );
     return assetOf(response.data!);
@@ -96,7 +97,8 @@ class ApiWealthRepository implements WealthRepository {
           ..currentPrice = p.currentPrice
           ..maturityDate = _date(p.maturityDate)
           ..interestRatePct = p.interestRatePct
-          ..note = p.note,
+          ..note = p.note
+          ..followsMarket = p.followsMarket,
       ),
     );
     return assetOf(response.data!);
