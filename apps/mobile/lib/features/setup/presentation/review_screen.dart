@@ -17,6 +17,7 @@ import 'setup_controller.dart';
 import 'setup_extras.dart';
 import 'setup_step.dart';
 import 'wallet_card.dart';
+import 'wallets_screen.dart' show walletsFromReview;
 
 /// O06: the whole structure before saving it (FR-ONB-13).
 class ReviewScreen extends ConsumerStatefulWidget {
@@ -28,14 +29,17 @@ class ReviewScreen extends ConsumerStatefulWidget {
 
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   bool _sending = false;
+
+  /// The user has just said how to keep it: Home is next, not another page.
+  var _keeping = false;
   Object? _error;
 
   @override
   void initState() {
     super.initState();
     // Just signed in to keep the draft: send it without another tap.
-    final keeping = ref.read(setupControllerProvider.notifier).takeKeeping();
-    if (keeping && ref.read(sessionControllerProvider).value != null) {
+    _keeping = ref.read(setupControllerProvider.notifier).takeKeeping();
+    if (_keeping && ref.read(sessionControllerProvider).value != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _save();
       });
@@ -80,6 +84,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
     await extras.send(draft, accounts);
     if (!mounted) return;
+    if (_keeping && ref.read(setupExtrasProvider).unsaved == 0) {
+      return ref.read(sessionControllerProvider.notifier).setupFinished();
+    }
     context.go('/setup/done');
   }
 
@@ -205,7 +212,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         Semantics(
           identifier: SemanticsIds.setupReviewAddWalletButton,
           child: TextButton(
-            onPressed: () => context.go('/setup/wallets'),
+            onPressed: () => context.go(walletsFromReview),
             child: Text(l10n.walletsAddMore),
           ),
         ),

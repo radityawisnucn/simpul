@@ -123,9 +123,17 @@ OnboardingComplete buildCompleteRequest(
             (e) => e
               ..clientRef = g.id
               ..name = g.name
-              ..icon = g.icon
               ..kind = EnvelopeKind.SAVINGS
-              ..targetMinor = g.targetMinor,
+              ..targetMinor = g.targetMinor
+              ..targetDate = g.date?.toDate()
+              ..targetParts.addAll([
+                for (final p in g.parts)
+                  GoalPart(
+                    (b) => b
+                      ..name = p.name
+                      ..amountMinor = p.amountMinor,
+                  ),
+              ]),
           ),
       ])
       ..allocations.addAll([
@@ -164,6 +172,7 @@ OnboardingEnvelope _envelope(List<SetupBudget> group, BudgetPeriod period) {
       ..clientRef = first.id
       ..name = first.name
       ..icon = group.map((b) => b.icon).nonNulls.firstOrNull
+      ..categoryCode = group.map((b) => b.category).nonNulls.firstOrNull
       ..kind = switch (first.kind) {
         BudgetKind.saving => EnvelopeKind.SAVINGS,
         BudgetKind.bill => EnvelopeKind.NEEDS,

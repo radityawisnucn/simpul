@@ -12,99 +12,204 @@ import '../domain/money.dart';
 import '../domain/setup_draft.dart';
 import 'wallet_card.dart';
 
-/// The picture over the last step (ADR-0069): the app with what was just
-/// filled in, and cards, a knot and a coin floating around it. Decorative; all
-/// of it can be read on the review.
+/// The ground of the pictures of Welcome and of the last step: rounded, in the
+/// colours of the brand, with the knot large in a corner. [children] are placed
+/// on 360 by 340 and scaled; some of the top and bottom is cut off.
+class ArtPanel extends StatelessWidget {
+  const ArtPanel({
+    super.key,
+    required this.children,
+    this.from = Palet.amethyst400,
+    this.to = Palet.amethyst200,
+    this.right = false,
+  });
+
+  final List<Widget> children;
+  final Color from;
+  final Color to;
+
+  /// The large knot is in the right corner.
+  final bool right;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(36),
+    child: AspectRatio(
+      aspectRatio: 1.16,
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: 360,
+          height: 340,
+          child: MediaQuery.withNoTextScaling(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [from, to],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: right ? null : -46,
+                  right: right ? -46 : null,
+                  bottom: -52,
+                  child: _Knot(size: 210, color: Color.lerp(from, to, 0.5)!),
+                ),
+                ...children,
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The picture over Welcome and over the last step of setup (ADR-0069,
+/// ADR-0072): the logo, the app that comes up with [draft] in it, and cards
+/// that land around it. Decorative; on the last step all of
+/// it can be read on the review.
 class KeepArt extends StatelessWidget {
-  const KeepArt({super.key, required this.draft});
+  const KeepArt({
+    super.key,
+    required this.draft,
+    this.t = kAlwaysCompleteAnimation,
+    this.logo,
+  });
+
+  /// Set when the logo flies in from the splash (ADR-0074): it marks where to,
+  /// and the picture draws its own from [landed] on.
+  final GlobalKey? logo;
+  static const landed = 0.36;
 
   final SetupDraft draft;
+
+  /// 0 to 1; without it the picture is as it ends.
+  final Animation<double> t;
+
+  static double _part(double v, double from, double to, Curve curve) =>
+      curve.transform(((v - from) / (to - from)).clamp(0.0, 1.0));
+
+  /// [child] settles in between [from] and [to].
+  Widget _lands(double from, double to, Widget child) => AnimatedBuilder(
+    animation: t,
+    builder: (context, child) {
+      final v = _part(t.value, from, to, Curves.easeOutBack);
+      return Opacity(
+        opacity: v.clamp(0, 1),
+        child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
+      );
+    },
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(36),
-        child: AspectRatio(
-          aspectRatio: 1.06,
-          // Drawn at one size and scaled: the pieces keep their places.
-          child: FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: 360,
-              height: 340,
-              child: MediaQuery.withNoTextScaling(
-                child: Stack(
-                  clipBehavior: Clip.none,
+      child: ArtPanel(
+        children: [
+          // The logo, in the middle first, then over to make room
+          // for the name.
+          Positioned(
+            left: 150,
+            top: 27,
+            child: SizedBox(key: logo, width: 60, height: 50),
+          ),
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: t,
+              builder: (context, name) {
+                final aside = _part(
+                  t.value,
+                  landed + 0.04,
+                  landed + 0.18,
+                  Curves.easeInOutCubic,
+                );
+                final here = logo == null
+                    ? _part(t.value, 0, 0.15, Curves.easeOut)
+                    : t.value < landed
+                    ? 0.0
+                    : 1.0;
+                return Stack(
                   children: [
-                    const Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Palet.amethyst400, Palet.amethyst200],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const Positioned(
-                      left: -46,
-                      bottom: -52,
-                      child: _Knot(size: 210, color: Palet.amethyst300),
-                    ),
-                    Positioned(
-                      top: 22,
-                      left: 0,
-                      right: 0,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: 10,
-                        children: [
-                          const _Knot(size: 30, color: Palet.putih),
-                          Text(
-                            l10n.appTitle,
-                            style: Theme.of(context).textTheme.headlineSmall!
-                                .copyWith(color: Palet.putih),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      top: 80,
-                      left: 60,
-                      right: 60,
-                      bottom: -40,
-                      child: _Phone(draft: draft),
-                    ),
-                    for (final (art, x, y, turn, zoom) in const [
-                      (CardArt.member, 52.0, 250.0, -0.2, 1.05),
-                      (CardArt.asset, 306.0, 226.0, 0.16, 0.95),
-                      (CardArt.goal, 46.0, 116.0, 0.14, 0.72),
-                    ])
-                      Positioned(
-                        left: x,
-                        top: y,
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: here,
                         child: CustomPaint(
-                          painter: _CardPainter(art, colors, turn, zoom),
+                          painter: KnotPainter(
+                            Palet.putih,
+                            at: Offset(180 - 54 * aside, 52 - 8 * aside),
+                            width: 60 - 16 * aside,
+                          ),
                         ),
                       ),
-                    const Positioned(
-                      right: 24,
-                      top: 62,
-                      child: CustomPaint(
-                        size: Size.square(72),
-                        painter: _Sticker(),
-                      ),
+                    ),
+                    Positioned(
+                      left: 156,
+                      top: 28,
+                      child: Opacity(opacity: aside, child: name),
                     ),
                   ],
-                ),
+                );
+              },
+              child: Text(
+                l10n.appTitle,
+                style: Theme.of(
+                  context,
+                ).textTheme.headlineSmall!.copyWith(color: Palet.putih),
               ),
             ),
           ),
-        ),
+          Positioned(
+            top: 88,
+            left: 60,
+            right: 60,
+            bottom: -48,
+            child: AnimatedBuilder(
+              animation: t,
+              builder: (context, child) => FractionalTranslation(
+                translation: Offset(
+                  0,
+                  1 - _part(t.value, 0.4, 0.78, Curves.easeOutCubic),
+                ),
+                child: child,
+              ),
+              child: _Phone(draft: draft),
+            ),
+          ),
+          for (final (i, (art, x, y, turn, zoom)) in const [
+            (CardArt.goal, 46.0, 124.0, 0.14, 0.72),
+            (CardArt.member, 52.0, 256.0, -0.2, 1.05),
+            (CardArt.asset, 306.0, 232.0, 0.16, 0.95),
+          ].indexed)
+            Positioned(
+              left: x,
+              top: y,
+              child: _lands(
+                0.6 + 0.08 * i,
+                0.8 + 0.08 * i,
+                CustomPaint(painter: StickerCard(art, colors, turn, zoom)),
+              ),
+            ),
+          Positioned(
+            right: 24,
+            top: 70,
+            child: _lands(
+              0.8,
+              1,
+              const CustomPaint(size: Size.square(72), painter: _Sticker()),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -119,7 +224,7 @@ class _Knot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _KnotPainter(color));
+      CustomPaint(size: Size.square(size), painter: KnotPainter(color));
 }
 
 void _paintKnot(Canvas canvas, Offset middle, double width, Color color) {
@@ -139,21 +244,30 @@ void _paintKnot(Canvas canvas, Offset middle, double width, Color color) {
     ..restore();
 }
 
-class _KnotPainter extends CustomPainter {
-  const _KnotPainter(this.color);
+/// The logo around [at] and [width] wide; as large as it can be without them.
+class KnotPainter extends CustomPainter {
+  const KnotPainter(this.color, {this.at, this.width});
 
   final Color color;
+  final Offset? at;
+  final double? width;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      _paintKnot(canvas, size.center(Offset.zero), size.width, color);
+  void paint(Canvas canvas, Size size) => _paintKnot(
+    canvas,
+    at ?? size.center(Offset.zero),
+    width ?? size.width,
+    color,
+  );
 
   @override
-  bool shouldRepaint(_KnotPainter old) => old.color != color;
+  bool shouldRepaint(KnotPainter old) =>
+      old.color != color || old.at != at || old.width != width;
 }
 
-class _CardPainter extends CustomPainter {
-  const _CardPainter(this.art, this.colors, this.turn, this.zoom);
+/// A [CardArt] with a white rim, turned and scaled.
+class StickerCard extends CustomPainter {
+  const StickerCard(this.art, this.colors, this.turn, this.zoom);
 
   final CardArt art;
   final ColorScheme colors;
@@ -183,8 +297,7 @@ class _CardPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CardPainter old) =>
-      old.art != art || old.colors != colors;
+  bool shouldRepaint(StickerCard old) => old.art != art || old.colors != colors;
 }
 
 /// A scalloped badge with the knot on it.

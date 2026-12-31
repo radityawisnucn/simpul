@@ -4,6 +4,7 @@ library;
 import 'dart:ui' show Color;
 
 import '../../cards/domain/member_card.dart' show CardCategory, CodeFormat;
+import '../../money_view/money_view.dart' show GoalPart;
 import '../../wealth/domain/asset.dart' show AssetInput;
 
 /// What the first screen offers to set up, in the order it is asked
@@ -109,6 +110,7 @@ class SetupBudget {
     this.dueDay,
     this.wants = false,
     this.icon,
+    this.category,
   });
 
   final String id;
@@ -125,6 +127,9 @@ class SetupBudget {
 
   /// A key of `budgetIcons`; null follows the name.
   final String? icon;
+
+  /// Code of the category its spending takes (ADR-0073).
+  final String? category;
 }
 
 /// A goal: something to save up to. Nothing is put in it during setup.
@@ -133,15 +138,19 @@ class SetupGoal {
     required this.id,
     required this.name,
     required this.targetMinor,
-    this.icon,
+    this.date,
+    this.parts = const [],
   });
 
   final String id;
   final String name;
   final int targetMinor;
 
-  /// A key of `budgetIcons`; null follows the name.
-  final String? icon;
+  /// When it should be there.
+  final DateTime? date;
+
+  /// What it is made of (BR-53); empty without a plan.
+  final List<GoalPart> parts;
 }
 
 /// A monthly expense, paid on [dueDay] from [leafId].
@@ -326,14 +335,10 @@ class SetupDraft {
       .where((w) => w.currency == currency)
       .fold(0, (sum, w) => sum + w.balanceMinor);
 
-  /// What a split Wallet still has to hand out (negative: too much).
-  int pocketGap(String walletId) {
-    final w = wallets.firstWhere((w) => w.id == walletId);
-    return w.balanceMinor - w.pockets.fold(0, (sum, p) => sum + p.amountMinor);
-  }
-
-  bool get pocketsBalanced =>
-      wallets.every((w) => w.pockets.isEmpty || pocketGap(w.id) == 0);
+  /// No other Pocket holds more than its Wallet has.
+  bool get pocketsBalanced => wallets.every(
+    (w) => w.pockets.isEmpty || w.pockets.first.amountMinor >= 0,
+  );
 
   int _budgeted(String leafId, {String? excluding}) =>
       _if(SetupPick.budgets, budgets)
@@ -353,7 +358,8 @@ class SetupDraft {
 
   /// Adds or replaces a Wallet. Budgets follow its money into new Pockets
   /// and back; nothing is dropped behind the user's back.
-  SetupDraft saveWallet(SetupWallet wallet) {
+  SetupDraft saveWallet(SetupWallet saved) {
+    final wallet = _daily(saved);
     final old = wallets.where((w) => w.id == wallet.id).firstOrNull;
     final next = copyWith(
       wallets: old == null
@@ -362,6 +368,24 @@ class SetupDraft {
     );
     if (old == null) return next;
     return next._moveBudgets(_leafIds(old), _leafIds(wallet));
+  }
+
+  /// The first Pocket holds what the others leave (ADR-0073): below zero when
+  /// they take more than there is.
+  static SetupWallet _daily(SetupWallet w) {
+    if (w.pockets.isEmpty) return w;
+    final [first, ...rest] = w.pockets;
+    return w.copyWith(
+      pockets: [
+        SetupPocket(
+          id: first.id,
+          name: first.name,
+          amountMinor:
+              w.balanceMinor - rest.fold(0, (sum, p) => sum + p.amountMinor),
+        ),
+        ...rest,
+      ],
+    );
   }
 
   SetupDraft removeWallet(String id) {
@@ -405,6 +429,7 @@ class SetupDraft {
         dueDay: same?.dueDay ?? b.dueDay,
         wants: (same?.wants ?? false) || b.wants,
         icon: same?.icon ?? b.icon,
+        category: same?.category ?? b.category,
       );
     }
     return copyWith(budgets: [...merged.values]);

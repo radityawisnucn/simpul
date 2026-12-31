@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../bills/data/bills_repository.dart';
 import '../../bills/domain/bill.dart';
+import '../../bills/domain/bill_guess.dart';
 import '../../cards/data/cards_repository.dart';
 import '../../money/data/money_repository.dart';
 import '../../wealth/data/wealth_repository.dart';
@@ -89,6 +90,9 @@ class SetupExtras extends Notifier<ExtrasState> {
       if (activeBills.isNotEmpty && _accounts.isEmpty) {
         _accounts = await _accountsByName();
       }
+      final categories = activeBills.isEmpty
+          ? const <String, String>{}
+          : await _categories();
       await group(
         activeBills,
         (b) => b.id,
@@ -105,6 +109,7 @@ class SetupExtras extends Notifier<ExtrasState> {
               cycle: BillCycle.monthly,
               anchorDate: firstDue(b.dueDay, DateTime.now()),
               currency: leaf.wallet.currency,
+              categoryId: categories[guessBill(b.name)?.category],
             ),
           );
         },
@@ -134,6 +139,18 @@ class SetupExtras extends Notifier<ExtrasState> {
       // Counted below, whatever it was.
     }
     state = (unsaved: left(), sending: false);
+  }
+
+  /// The ids of the categories by code; without them the bills go without.
+  Future<Map<String, String>> _categories() async {
+    try {
+      return {
+        for (final c in await ref.read(moneyRepositoryProvider).categories())
+          if (!c.income) c.code: c.id,
+      };
+    } on Object {
+      return const {};
+    }
   }
 
   /// The ids of the draft's places when the answer that named them was lost.

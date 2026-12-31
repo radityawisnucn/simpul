@@ -1,29 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/big_button.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/account_choices.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../domain/money.dart';
 import 'setup_controller.dart';
 import 'setup_extras.dart';
-import 'setup_step.dart';
+import 'keep_screen.dart' show LastStep;
 
-/// O07: what was set up, then Home.
+/// O07: what was set up, then Home. For a Space that was saved in a session
+/// that was there already; the first one ends on [KeepScreen].
 class DoneScreen extends ConsumerWidget {
   const DoneScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
     // Not watched: the draft goes as this screen leaves.
     final draft = ref.read(setupControllerProvider);
     final extras = ref.watch(setupExtrasProvider);
     String total(Iterable<String> currencies, int Function(String) minor) => [
       for (final c in currencies) exactMoney(minor(c), c, l10n.localeName),
     ].join(', ');
+
+    void home() => ref.read(sessionControllerProvider.notifier).setupFinished();
 
     final budgetLeaves = draft.budgetLeaves;
     final free = total(
@@ -55,46 +59,11 @@ class DoneScreen extends ConsumerWidget {
       ],
     ];
 
-    return SetupStep(
-      title: l10n.doneTitle,
-      actions: [
-        Semantics(
-          identifier: SemanticsIds.setupDoneHomeButton,
-          child: FilledButton(
-            onPressed: extras.sending
-                ? null
-                : () => ref
-                      .read(sessionControllerProvider.notifier)
-                      .setupFinished(),
-            child: Text(l10n.doneHome),
-          ),
-        ),
-      ],
+    return LastStep(
+      draft: draft,
+      text: lines.join(' · '),
       children: [
-        for (final (i, line) in lines.indexed)
-          _Reveal(
-            delay: i,
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              constraints: const BoxConstraints(minHeight: 64),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                spacing: 14,
-                children: [
-                  Icon(Icons.check_circle, color: colors.onSurface),
-                  Expanded(
-                    child: Text(line, style: theme.textTheme.titleMedium),
-                  ),
-                ],
-              ),
-            ),
-          ),
         if (extras.unsaved > 0) ...[
-          const SizedBox(height: 6),
           Semantics(
             identifier: SemanticsIds.setupDoneUnsavedText,
             liveRegion: true,
@@ -113,35 +82,20 @@ class DoneScreen extends ConsumerWidget {
               child: Text(extras.sending ? l10n.reviewSaving : l10n.moneyRetry),
             ),
           ),
+          const SizedBox(height: 10),
         ],
+        // Without an account it is asked again here, for a new Space too.
+        if (ref.watch(sessionControllerProvider).value?.isDemo ?? false)
+          AccountChoices(onAnonymous: extras.sending ? null : home)
+        else
+          BigButton(
+            id: SemanticsIds.setupDoneHomeButton,
+            label: l10n.doneHome,
+            main: true,
+            busy: extras.sending,
+            onTap: extras.sending ? null : home,
+          ),
       ],
-    );
-  }
-}
-
-/// The lines land one after another; the button never waits for them.
-class _Reveal extends StatelessWidget {
-  const _Reveal({required this.delay, required this.child});
-
-  final int delay;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
-    final wait = 300 + delay * 260;
-    return TweenAnimationBuilder(
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: Duration(milliseconds: wait + 360),
-      curve: Interval(wait / (wait + 360), 1, curve: Curves.easeOutCubic),
-      builder: (context, v, child) => Opacity(
-        opacity: v,
-        child: Transform.translate(
-          offset: Offset(0, 16 * (1 - v)),
-          child: child,
-        ),
-      ),
-      child: child,
     );
   }
 }

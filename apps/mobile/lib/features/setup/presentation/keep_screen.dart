@@ -2,17 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/motion.dart';
+import '../../../core/design/accented.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/account_choices.dart';
 import '../../auth/presentation/auth_messages.dart';
 import '../../welcome/presentation/welcome_controller.dart';
 import '../domain/setup_draft.dart';
 import 'keep_art.dart';
 import 'setup_controller.dart';
-
-enum _Keep { account, login, anonymous }
 
 /// The last step before Home for someone without a session: how to keep what
 /// was filled in. Signing in leads the router on to save it (ADR-0034).
@@ -24,108 +23,45 @@ class KeepScreen extends ConsumerStatefulWidget {
 }
 
 class _KeepScreenState extends ConsumerState<KeepScreen> {
-  /// The one tapped last, for its message.
-  _Keep? _keep;
+  var _anonymous = false;
 
-  void _pick(_Keep keep, {required bool fits}) {
-    setState(() => _keep = keep);
+  void _keep() => ref.read(setupControllerProvider.notifier).keeping = true;
+
+  void _goOn({required bool fits}) {
+    setState(() => _anonymous = true);
     // A demo that cannot take the draft would strand it: say so instead.
-    if (keep == _Keep.anonymous && !fits) return;
-    ref.read(setupControllerProvider.notifier).keeping = true;
-    switch (keep) {
-      case _Keep.account:
-        context.push('/register');
-      case _Keep.login:
-        context.push('/login');
-      case _Keep.anonymous:
-        ref.read(welcomeControllerProvider.notifier).startDemo();
-    }
+    if (!fits) return;
+    _keep();
+    ref.read(welcomeControllerProvider.notifier).startDemo();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final state = ref.watch(welcomeControllerProvider);
     final draft = ref.watch(setupControllerProvider);
     final fits = draft.fitsDemo;
-    final tooMuch = _keep == _Keep.anonymous && !fits;
-    final busy = state.isLoading;
 
-    return SimpulPage(
-      centered: true,
-      backId: SemanticsIds.setupBackButton,
+    return LastStep(
+      draft: draft,
       onBack: () => context.go('/setup/review'),
+      text: l10n.keepTitle,
       children: [
-        KeepArt(draft: draft),
-        const SizedBox(height: 24),
-        Semantics(
-          header: true,
-          child: Text.rich(
-            TextSpan(
-              text: '${l10n.keepHeadline} ',
-              children: [
-                TextSpan(
-                  text: l10n.keepHeadlineAccent,
-                  style: TextStyle(color: colors.primary),
-                ),
-              ],
-            ),
-            style: theme.textTheme.headlineLarge,
-          ),
+        AccountChoices(
+          onAccount: _keep,
+          onAnonymous: () => _goOn(fits: fits),
+          busy: state.isLoading,
         ),
-        const SizedBox(height: 6),
-        Text(
-          l10n.keepTitle,
-          style: theme.textTheme.bodyLarge!.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 20),
-        for (final (keep, id, icon, title, hint) in [
-          (
-            _Keep.account,
-            SemanticsIds.setupKeepAccountItem,
-            Icons.person_add_alt_1_outlined,
-            l10n.keepAccount,
-            l10n.keepAccountHint,
-          ),
-          (
-            _Keep.login,
-            SemanticsIds.setupKeepLoginItem,
-            Icons.login,
-            l10n.login,
-            l10n.keepLoginHint,
-          ),
-          (
-            _Keep.anonymous,
-            SemanticsIds.setupKeepAnonymousItem,
-            Icons.hourglass_bottom,
-            l10n.keepAnonymous,
-            l10n.keepAnonymousHint,
-          ),
-        ])
-          _KeepCard(
-            id: id,
-            icon: icon,
-            title: title,
-            hint: hint,
-            // The one that keeps everything stands out.
-            main: keep == _Keep.account,
-            busy: busy && keep == _Keep.anonymous,
-            onTap: busy ? null : () => _pick(keep, fits: fits),
-          ),
-        if (tooMuch || state.hasError && _keep == _Keep.anonymous)
+        if (_anonymous && (!fits || state.hasError))
           Semantics(
             identifier: SemanticsIds.setupKeepErrorText,
             liveRegion: true,
             child: Text(
-              tooMuch
+              !fits
                   ? l10n.keepDemoLimit(demoMaxAccounts, demoMaxBudgets)
                   : demoMessage(l10n, state.error!),
               textAlign: TextAlign.center,
-              style: TextStyle(color: colors.error),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
       ],
@@ -133,92 +69,46 @@ class _KeepScreenState extends ConsumerState<KeepScreen> {
   }
 }
 
-/// One way on, as wide as the screen; a tap takes it.
-class _KeepCard extends StatelessWidget {
-  const _KeepCard({
-    required this.id,
-    required this.icon,
-    required this.title,
-    required this.hint,
-    required this.main,
-    required this.busy,
-    required this.onTap,
+/// How setup ends, with an account or without one, in the first Space or in a
+/// new one: the picture, a headline, and the way on (ADR-0072).
+class LastStep extends StatelessWidget {
+  const LastStep({
+    super.key,
+    required this.draft,
+    required this.text,
+    required this.children,
+    this.onBack,
   });
 
-  final String id;
-  final IconData icon;
-  final String title;
-  final String hint;
-  final bool main;
-  final bool busy;
-  final VoidCallback? onTap;
+  final SetupDraft draft;
+  final String text;
+  final List<Widget> children;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final ink = main ? colors.surface : colors.onSurface;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: MergeSemantics(
-        child: Semantics(
-          identifier: id,
-          button: true,
-          enabled: onTap != null,
-          child: PressScale(
-            child: Material(
-              color: main ? colors.onSurface : colors.surface,
-              borderRadius: BorderRadius.circular(28),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    spacing: 16,
-                    children: [
-                      SizedBox.square(
-                        dimension: 24,
-                        child: busy
-                            ? CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: ink,
-                              )
-                            : Icon(icon, color: ink),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 2,
-                          children: [
-                            Text(
-                              title,
-                              style: theme.textTheme.titleMedium!.copyWith(
-                                color: ink,
-                              ),
-                            ),
-                            Text(
-                              hint,
-                              style: theme.textTheme.bodySmall!.copyWith(
-                                color: main
-                                    ? colors.surface.withValues(alpha: 0.75)
-                                    : colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+    return SimpulPage(
+      centered: true,
+      backId: SemanticsIds.setupBackButton,
+      onBack: onBack,
+      children: [
+        KeepArt(draft: draft),
+        const SizedBox(height: 24),
+        Semantics(
+          header: true,
+          child: Accented(AppLocalizations.of(context).keepHeadline),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          text,
+          style: theme.textTheme.bodyLarge!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-      ),
+        const SizedBox(height: 20),
+        ...children,
+      ],
     );
   }
 }

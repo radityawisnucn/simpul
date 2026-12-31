@@ -13,7 +13,9 @@ import '../../../core/design/tokens.dart';
 /// Only fills and strokes: no layer, blur or shadow, so a phone that is still
 /// starting up keeps its frame rate.
 class CardsArt extends CustomPainter {
-  CardsArt(this.t, this.colors, this.page) : super(repaint: t);
+  CardsArt(this.t, this.colors, this.page, {Color? knot, this.above = 40})
+    : knot = knot ?? colors.primary,
+      super(repaint: t);
 
   final Animation<double> t;
   final ColorScheme colors;
@@ -21,8 +23,15 @@ class CardsArt extends CustomPainter {
   /// What the cards at the back fade into.
   final Color page;
 
+  /// What the cards become.
+  final Color knot;
+
   /// The knot ends this far above the middle of the page.
-  static const above = 40.0;
+  final double above;
+
+  /// Where the knot ends on a page of [size], and how wide.
+  static Offset endOn(Size size) => size.center(const Offset(0, -40));
+  static const endWidth = 91 * 1.35;
   static const _reach = Offset(116, 34);
 
   /// How far the ring turns, in radians.
@@ -76,6 +85,7 @@ class CardsArt extends CustomPainter {
         haze: 0.45 * far,
         page: page,
         together: together,
+        into: knot,
       );
       canvas.restore();
     }
@@ -95,14 +105,14 @@ class CardsArt extends CustomPainter {
           ),
           Radius.circular(10 + 19 * gone),
         ),
-        Paint()..color = colors.primary,
+        Paint()..color = knot,
       );
     }
     final tied = _part(v, 0.66, 0.84, Curves.easeInOut);
     if (tied == 0) return;
     canvas.scale(1.35 * (0.6 + 0.4 * _part(v, 0.7, 0.94, Curves.easeOutBack)));
     final line = Paint()
-      ..color = colors.primary
+      ..color = knot
       ..style = PaintingStyle.stroke
       ..strokeWidth = 9
       ..strokeCap = StrokeCap.round
@@ -113,7 +123,8 @@ class CardsArt extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CardsArt old) => old.colors != colors || old.page != page;
+  bool shouldRepaint(CardsArt old) =>
+      old.colors != colors || old.page != page || old.knot != knot;
 }
 
 /// What is on the cards: a debit card, an e-wallet, a member card, an asset, a
@@ -160,7 +171,7 @@ enum CardArt {
   static const size = Size(92, 58);
 
   /// Draws the card around the origin. [together] turns it into a plain one
-  /// in the brand colour, [haze] lets it fade into [page].
+  /// in the colour [into], [haze] lets it fade into [page].
   void paint(
     Canvas canvas,
     ColorScheme colors, {
@@ -168,6 +179,7 @@ enum CardArt {
     double haze = 0,
     Color page = Palet.putih,
     double together = 0,
+    Color? into,
   }) {
     final (ground, ink) = this.colors(colors);
     canvas.drawRRect(
@@ -181,7 +193,7 @@ enum CardArt {
       ),
       Paint()
         ..color = Color.lerp(
-          Color.lerp(ground, colors.primary, together),
+          Color.lerp(ground, into ?? colors.primary, together),
           page,
           haze,
         )!.withValues(alpha: shown),

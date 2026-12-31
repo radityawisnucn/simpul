@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/appear.dart';
+import '../../../core/design/big_button.dart';
+import '../../../core/design/button_flight.dart';
 import '../../../core/design/motion.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -66,11 +69,12 @@ class ChooseScreen extends ConsumerWidget {
       backId: SemanticsIds.setupBackButton,
       onBack: me == null ? () => context.go('/welcome') : null,
       actions: [
-        Semantics(
-          identifier: SemanticsIds.setupNextButton,
-          child: FilledButton(
-            onPressed: () => context.go(stepAfter(path, picks)),
-            child: Text(l10n.next),
+        FlightTarget(
+          child: BigButton(
+            id: SemanticsIds.setupNextButton,
+            label: l10n.next,
+            main: true,
+            onTap: () => context.go(stepAfter(path, picks)),
           ),
         ),
         // The way back from a new Space, and to the sample data.
@@ -100,19 +104,22 @@ class ChooseScreen extends ConsumerWidget {
           ),
       ],
       children: [
-        Semantics(
-          header: true,
-          child: Text.rich(
-            TextSpan(
-              text: '${l10n.setupChooseTitle}\n',
-              children: [
-                TextSpan(
-                  text: l10n.setupChooseTitleRest,
-                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ],
+        Appear(
+          index: 0,
+          child: Semantics(
+            header: true,
+            child: Text.rich(
+              TextSpan(
+                text: '${l10n.setupChooseTitle}\n',
+                children: [
+                  TextSpan(
+                    text: l10n.setupChooseTitleRest,
+                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+              style: big,
             ),
-            style: big,
           ),
         ),
         const SizedBox(height: 24),
@@ -128,29 +135,34 @@ class ChooseScreen extends ConsumerWidget {
             return Column(
               spacing: 10,
               children: [
-                for (final row in rows)
+                for (final (i, row) in rows.indexed)
                   IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 10,
                       children: [
-                        for (final p in row)
+                        for (final (j, p) in row.indexed)
                           Expanded(
-                            child: _PickCard(
-                              pick: p,
-                              on: picks.contains(p),
-                              // Everything else sits in a Wallet.
-                              onTap: p == SetupPick.wallets
-                                  ? null
-                                  : () => ref
-                                        .read(setupControllerProvider.notifier)
-                                        .apply(
-                                          (d) => d.copyWith(
-                                            picks: picks.contains(p)
-                                                ? ({...picks}..remove(p))
-                                                : {...picks, p},
+                            child: Appear(
+                              index: 2 + 2 * i + j,
+                              child: _PickCard(
+                                pick: p,
+                                on: picks.contains(p),
+                                // Everything else sits in a Wallet.
+                                onTap: p == SetupPick.wallets
+                                    ? null
+                                    : () => ref
+                                          .read(
+                                            setupControllerProvider.notifier,
+                                          )
+                                          .apply(
+                                            (d) => d.copyWith(
+                                              picks: picks.contains(p)
+                                                  ? ({...picks}..remove(p))
+                                                  : {...picks, p},
+                                            ),
                                           ),
-                                        ),
+                              ),
                             ),
                           ),
                       ],
@@ -218,9 +230,16 @@ class _PickCard extends StatelessWidget {
                       ),
                       child: Icon(icon, size: 20, color: ink),
                     ),
-                    Icon(
-                      on ? Icons.check_circle : Icons.radio_button_unchecked,
-                      color: on ? colors.surface : colors.outline,
+                    AnimatedSwitcher(
+                      duration: motionOf(context),
+                      switchInCurve: Curves.easeOutBack,
+                      transitionBuilder: (child, t) =>
+                          ScaleTransition(scale: t, child: child),
+                      child: Icon(
+                        on ? Icons.check_circle : Icons.radio_button_unchecked,
+                        key: ValueKey(on),
+                        color: on ? colors.surface : colors.outline,
+                      ),
                     ),
                   ],
                 ),

@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/budget_icons.dart';
 import '../../../core/design/choice_row.dart';
+import '../../../core/design/color_stack.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/ring_icon.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
+import '../../../core/design/ticket_deck.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bills/presentation/bill_mark.dart';
-import '../../cards/domain/member_card.dart' show CodeFormat;
+import '../../bills/presentation/bill_suggestions.dart';
+import '../../budgets/presentation/goal_ticket.dart';
+import '../../budgets/presentation/target_form_screen.dart';
+import '../../cards/domain/member_card.dart' show CardCategory, CodeFormat;
 import '../../cards/presentation/card_form_screen.dart';
 import '../../cards/presentation/member_cards.dart' show cardCategoryLabel;
+import '../../money_view/envelopes.dart';
 import '../../wealth/domain/asset.dart';
 import '../../wealth/domain/decimal.dart';
 import '../../wealth/presentation/asset_form_screen.dart';
@@ -22,6 +28,7 @@ import '../domain/money.dart';
 import '../domain/setup_draft.dart';
 import '../domain/setup_path.dart';
 import 'amount_field.dart';
+import 'figure_head.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
 import 'wallet_sheets.dart';
@@ -50,8 +57,11 @@ class _ListStep extends ConsumerWidget {
     required this.onAdd,
     required this.items,
     this.ideas = const [],
+    this.tickets,
   });
 
+  /// In place of the list and the button that adds to it.
+  final Widget? tickets;
   final String path;
   final String title;
   final String hint;
@@ -69,6 +79,9 @@ class _ListStep extends ConsumerWidget {
     final theme = Theme.of(context);
     final picks = ref.watch(setupControllerProvider.select((d) => d.picks));
     void next() => context.go(stepAfter(path, picks));
+    bool open(
+      ({String id, Widget leading, String name, VoidCallback onTap}) i,
+    ) => !items.any((x) => x.title.toLowerCase() == i.name.toLowerCase());
     return SetupStep(
       step: stepCount(path, picks),
       title: title,
@@ -77,10 +90,12 @@ class _ListStep extends ConsumerWidget {
       onBack: () => context.go(stepBefore(path, picks)),
       actions: [
         if (items.isEmpty) ...[
-          Semantics(
-            identifier: SemanticsIds.setupItemAddButton,
-            child: FilledButton(onPressed: onAdd, child: Text(addLabel)),
-          ),
+          // The ticket for a new one is the button.
+          if (tickets == null)
+            Semantics(
+              identifier: SemanticsIds.setupItemAddButton,
+              child: FilledButton(onPressed: onAdd, child: Text(addLabel)),
+            ),
           SetupSkip(onPressed: next),
         ] else
           Semantics(
@@ -89,7 +104,7 @@ class _ListStep extends ConsumerWidget {
           ),
       ],
       children: [
-        if (items.isEmpty)
+        if (items.isEmpty && tickets == null)
           for (final idea in ideas)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -129,14 +144,33 @@ class _ListStep extends ConsumerWidget {
               ),
             )
         else ...[
-          RowCard(children: [for (final i in items) _ItemRow(i)]),
+          tickets ?? RowCard(children: [for (final i in items) _ItemRow(i)]),
           const SizedBox(height: 16),
-          DashedButton(
-            id: SemanticsIds.setupItemAddButton,
-            label: addLabel,
-            height: 52,
-            onPressed: onAdd,
-          ),
+          // What was not taken yet stays a tap away.
+          if (ideas.any(open)) ...[
+            Wrap(
+              alignment: tickets == null
+                  ? WrapAlignment.start
+                  : WrapAlignment.center,
+              spacing: 8,
+              children: [
+                for (final idea in ideas.where(open))
+                  DashedPill(
+                    id: '${SemanticsIds.setupIdeaItem}.${idea.id}',
+                    label: idea.name,
+                    onPressed: idea.onTap,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (tickets == null)
+            DashedButton(
+              id: SemanticsIds.setupItemAddButton,
+              label: addLabel,
+              height: 52,
+              onPressed: onAdd,
+            ),
         ],
       ],
     );
@@ -221,11 +255,29 @@ class GoalsStep extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final draft = ref.watch(setupControllerProvider);
     final apply = ref.read(setupControllerProvider.notifier).apply;
-    void open({SetupGoal? goal, String? name, String? icon}) =>
-        showSetupSheet<void>(
-          context,
-          _GoalSheet(goal: goal, name: name, icon: icon),
-        );
+    final controller = ref.read(setupControllerProvider.notifier);
+    void open({SetupGoal? goal, String? name}) => showSimpulSheet<void>(
+      context,
+      (_) => TargetFormScreen(
+        goal:
+            goal ??
+            SetupGoal(id: controller.newId(), name: name ?? '', targetMinor: 0),
+        currency: draft.currency,
+        taken: {
+          for (final b in draft.budgets) b.name,
+          for (final g in draft.goals)
+            if (g.id != goal?.id) g.name,
+        },
+        onGoal: (g) => apply((d) => d.saveGoal(g)),
+        onRemove: goal == null
+            ? null
+            : () => apply(
+                (d) => d.copyWith(
+                  goals: [...d.goals.where((x) => x.id != goal.id)],
+                ),
+              ),
+      ),
+    );
     Widget mark(String icon) => RingIcon(budgetIcons[icon]!);
     return _ListStep(
       path: '/setup/goals',
@@ -233,6 +285,12 @@ class GoalsStep extends ConsumerWidget {
       hint: l10n.setupGoalsHint,
       addLabel: l10n.setupGoalsAdd,
       onAdd: open,
+      tickets: _GoalTickets(
+        goals: draft.goals,
+        currency: draft.currency,
+        onOpen: (g) => open(goal: g),
+        onAdd: open,
+      ),
       ideas: [
         for (final (id, icon, name) in [
           ('emergency', 'favorite', l10n.setupGoalEmergency),
@@ -243,14 +301,14 @@ class GoalsStep extends ConsumerWidget {
             id: id,
             leading: mark(icon),
             name: name,
-            onTap: () => open(name: name, icon: icon),
+            onTap: () => open(name: name),
           ),
       ],
       items: [
         for (final g in draft.goals)
           (
             id: g.id,
-            leading: mark(budgetIconKey(g.icon, g.name)),
+            leading: mark(budgetIconKey(null, g.name)),
             title: g.name,
             detail: null,
             amount: exactMoney(g.targetMinor, draft.currency, l10n.localeName),
@@ -263,6 +321,110 @@ class GoalsStep extends ConsumerWidget {
     );
   }
 }
+
+/// The goals as the tickets they are in the app, the last one a new goal.
+class _GoalTickets extends StatefulWidget {
+  const _GoalTickets({
+    required this.goals,
+    required this.currency,
+    required this.onOpen,
+    required this.onAdd,
+  });
+
+  final List<SetupGoal> goals;
+  final String currency;
+  final ValueChanged<SetupGoal> onOpen;
+  final VoidCallback onAdd;
+
+  @override
+  State<_GoalTickets> createState() => _GoalTicketsState();
+}
+
+class _GoalTicketsState extends State<_GoalTickets> {
+  final _deck = GlobalKey<OrbitTurnState>();
+  var _front = 0;
+
+  @override
+  void didUpdateWidget(_GoalTickets old) {
+    super.didUpdateWidget(old);
+    // The one just added comes forward.
+    if (widget.goals.length > old.goals.length) {
+      _front = widget.goals.length - 1;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final goals = widget.goals;
+    final count = goals.length + 1;
+    final front = _front.clamp(0, count - 1);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TicketDeck(
+          turn: _deck,
+          count: count,
+          front: front,
+          onFront: (i) => setState(() => _front = i),
+          keyOf: (i) => i == goals.length ? 'new' : goals[i].id,
+          builder: (context, i, go) => i == goals.length
+              ? NewTicket(
+                  id: SemanticsIds.setupItemAddButton,
+                  label: l10n.budgetsNewTarget,
+                  hint: l10n.targetNewHint,
+                  onTap: () => i == front ? widget.onAdd() : go(i),
+                )
+              : MergeSemantics(
+                  child: Semantics(
+                    identifier: '${SemanticsIds.setupItem}.${goals[i].id}',
+                    button: true,
+                    selected: i == front,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => i == front ? widget.onOpen(goals[i]) : go(i),
+                      child: GoalTicket(
+                        target: _ticketOf(goals[i]),
+                        color: stackFill(i),
+                        currency: widget.currency,
+                        opens: true,
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+        if (goals.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          StepArrows(
+            previousId: SemanticsIds.goalsPreviousButton,
+            nextId: SemanticsIds.goalsNextButton,
+            previousLabel: l10n.goalsPrevious,
+            nextLabel: l10n.goalsNext,
+            count: count,
+            at: front,
+            onStep: (by) => _deck.currentState?.go((front + by) % count),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+Envelope _ticketOf(SetupGoal g) => (
+  key: g.id,
+  name: g.name,
+  remainingMinor: 0,
+  limitMinor: g.targetMinor,
+  target: true,
+  targetDate: g.date,
+  parts: g.parts,
+  requiredPerPeriodMinor: null,
+  kind: 'SAVINGS',
+  period: null,
+  icon: null,
+  defaultCategoryId: null,
+  cells: const [],
+);
 
 /// What is paid every month.
 class BillsStep extends ConsumerWidget {
@@ -341,21 +503,38 @@ class AssetsStep extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final draft = ref.watch(setupControllerProvider);
     final controller = ref.read(setupControllerProvider.notifier);
+    void open({AssetClass? klass}) => showSimpulSheet<void>(
+      context,
+      (_) => AssetFormScreen(
+        klass: klass,
+        name: klass == null ? null : assetClassLabel(l10n, klass),
+        onInput: (input) => controller.apply(
+          (d) => d.copyWith(
+            assets: [...d.assets, (id: controller.newId(), input: input)],
+          ),
+        ),
+      ),
+    );
     return _ListStep(
       path: '/setup/assets',
       title: l10n.setupAssetsTitle,
       hint: l10n.setupAssetsHint,
       addLabel: l10n.setupAssetsAdd,
-      onAdd: () => showSimpulSheet<void>(
-        context,
-        (_) => AssetFormScreen(
-          onInput: (input) => controller.apply(
-            (d) => d.copyWith(
-              assets: [...d.assets, (id: controller.newId(), input: input)],
-            ),
+      onAdd: open,
+      ideas: [
+        for (final (id, klass, icon) in const [
+          ('gold', AssetClass.gold, Icons.workspace_premium_outlined),
+          ('deposit', AssetClass.deposit, Icons.savings_outlined),
+          ('fund', AssetClass.fund, Icons.pie_chart_outline),
+          ('stock', AssetClass.stock, Icons.show_chart),
+        ])
+          (
+            id: id,
+            leading: RingIcon(icon),
+            name: assetClassLabel(l10n, klass),
+            onTap: () => open(klass: klass),
           ),
-        ),
-      ),
+      ],
       items: [
         for (final a in draft.assets)
           (
@@ -384,32 +563,64 @@ class CardsStep extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final draft = ref.watch(setupControllerProvider);
     final controller = ref.read(setupControllerProvider.notifier);
+    void open({String? name, CardCategory? category}) => showSimpulSheet<void>(
+      context,
+      (_) => CardFormScreen(
+        name: name,
+        category: category,
+        onInput: (card) => controller.apply(
+          (d) => d.copyWith(
+            cards: [
+              ...d.cards,
+              (
+                id: controller.newId(),
+                name: card.name,
+                number: card.number,
+                format: card.format,
+                color: card.color,
+                category: card.category,
+                note: card.note,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     return _ListStep(
       path: '/setup/cards',
       title: l10n.setupCardsTitle,
       hint: l10n.setupCardsHint,
       addLabel: l10n.setupCardsAdd,
-      onAdd: () => showSimpulSheet<void>(
-        context,
-        (_) => CardFormScreen(
-          onInput: (card) => controller.apply(
-            (d) => d.copyWith(
-              cards: [
-                ...d.cards,
-                (
-                  id: controller.newId(),
-                  name: card.name,
-                  number: card.number,
-                  format: card.format,
-                  color: card.color,
-                  category: card.category,
-                  note: card.note,
-                ),
-              ],
-            ),
+      onAdd: open,
+      ideas: [
+        for (final (id, icon, name, category) in [
+          (
+            'alfamart',
+            Icons.storefront_outlined,
+            'Alfamart',
+            CardCategory.shopping,
           ),
-        ),
-      ),
+          (
+            'indomaret',
+            Icons.storefront_outlined,
+            'Indomaret',
+            CardCategory.shopping,
+          ),
+          (
+            'gramedia',
+            Icons.menu_book_outlined,
+            'Gramedia',
+            CardCategory.shopping,
+          ),
+          ('gym', Icons.fitness_center, l10n.setupCardGym, CardCategory.sport),
+        ])
+          (
+            id: id,
+            leading: RingIcon(icon),
+            name: name,
+            onTap: () => open(name: name, category: category),
+          ),
+      ],
       items: [
         for (final c in draft.cards)
           (
@@ -440,24 +651,6 @@ class CardsStep extends ConsumerWidget {
   }
 }
 
-/// The name field both sheets start with.
-Widget _nameField(
-  AppLocalizations l10n,
-  TextEditingController name,
-  String? error,
-  VoidCallback onChanged,
-) => SetupInput(
-  id: SemanticsIds.setupItemNameInput,
-  label: l10n.setupItemName,
-  field: TextField(
-    controller: name,
-    textCapitalization: TextCapitalization.sentences,
-    inputFormatters: [LengthLimitingTextInputFormatter(maxNameLength)],
-    onChanged: (_) => onChanged(),
-    decoration: InputDecoration(errorText: error, errorMaxLines: 3),
-  ),
-);
-
 /// Null when [minor] is an amount that can be saved.
 String? _amountError(AppLocalizations l10n, int? minor, String currency) =>
     minor == null
@@ -467,126 +660,6 @@ String? _amountError(AppLocalizations l10n, int? minor, String currency) =>
     : minor == 0
     ? l10n.fieldRequired
     : null;
-
-class _GoalSheet extends ConsumerStatefulWidget {
-  const _GoalSheet({this.goal, this.name, this.icon});
-
-  final SetupGoal? goal;
-
-  /// Of a suggestion.
-  final String? name;
-  final String? icon;
-
-  @override
-  ConsumerState<_GoalSheet> createState() => _GoalSheetState();
-}
-
-class _GoalSheetState extends ConsumerState<_GoalSheet> {
-  late final _name = TextEditingController(
-    text: widget.goal?.name ?? widget.name,
-  );
-  TextEditingController? _amount;
-  late var _icon = widget.goal?.icon ?? widget.icon;
-  String? _nameError;
-  String? _targetError;
-
-  String get _currency => ref.read(setupControllerProvider).currency;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final old = widget.goal;
-    _amount ??= TextEditingController(
-      text: old == null
-          ? ''
-          : amountText(
-              old.targetMinor,
-              _currency,
-              AppLocalizations.of(context).localeName,
-            ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _amount?.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final l10n = AppLocalizations.of(context);
-    final controller = ref.read(setupControllerProvider.notifier);
-    final draft = ref.read(setupControllerProvider);
-    final name = _name.text.trim();
-    final target = parseMoney(_amount!.text, _currency);
-    final taken =
-        draft.nameTaken(name, excluding: widget.goal?.id) ||
-        [
-          l10n.freeFunds,
-          freeFundsServerName,
-        ].any((n) => n.toLowerCase() == name.toLowerCase());
-    setState(() {
-      _nameError = name.isEmpty
-          ? l10n.fieldRequired
-          : taken
-          ? l10n.budgetNameTaken
-          : null;
-      _targetError = _amountError(l10n, target, _currency);
-    });
-    if (_nameError != null || _targetError != null) return;
-    final goal = SetupGoal(
-      id: widget.goal?.id ?? controller.newId(),
-      name: name,
-      targetMinor: target!,
-      icon: _icon,
-    );
-    controller.apply((d) => d.saveGoal(goal));
-    Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return SetupSheet(
-      title: l10n.setupGoalsAdd,
-      leading: SheetButton(
-        id: SemanticsIds.setupSheetCloseButton,
-        icon: Icons.close,
-        tooltip: l10n.close,
-        onPressed: () => Navigator.pop(context),
-      ),
-      children: [
-        _nameField(
-          l10n,
-          _name,
-          _nameError,
-          () => setState(() => _nameError = null),
-        ),
-        SetupInput(
-          id: SemanticsIds.setupItemAmountInput,
-          label: l10n.setupGoalTarget,
-          field: AmountField(
-            controller: _amount!,
-            currency: _currency,
-            error: _targetError,
-            style: Theme.of(context).textTheme.headlineSmall,
-            onChanged: (_) => setState(() => _targetError = null),
-          ),
-        ),
-        BudgetIconPicker(
-          idPrefix: SemanticsIds.setupBudgetIconItem,
-          selected: budgetIconKey(_icon, _name.text.trim()),
-          onSelected: (icon) => setState(() => _icon = icon),
-        ),
-        Semantics(
-          identifier: SemanticsIds.setupItemSaveButton,
-          child: FilledButton(onPressed: _save, child: Text(l10n.save)),
-        ),
-      ],
-    );
-  }
-}
 
 class _BillSheet extends ConsumerStatefulWidget {
   const _BillSheet({this.bill, this.name});
@@ -604,12 +677,11 @@ class _BillSheetState extends ConsumerState<_BillSheet> {
   late final _name = TextEditingController(
     text: widget.bill?.name ?? widget.name,
   );
-  late final _day = TextEditingController(text: '${widget.bill?.dueDay ?? ''}');
+  late var _day = widget.bill?.dueDay ?? 1;
   TextEditingController? _amount;
   late String? _leafId = widget.bill?.leafId;
   String? _nameError;
   String? _priceError;
-  String? _dayError;
 
   SetupLeaf get _leaf {
     final leaves = ref.read(setupControllerProvider).leaves;
@@ -634,7 +706,6 @@ class _BillSheetState extends ConsumerState<_BillSheet> {
   @override
   void dispose() {
     _name.dispose();
-    _day.dispose();
     _amount?.dispose();
     super.dispose();
   }
@@ -652,20 +723,16 @@ class _BillSheetState extends ConsumerState<_BillSheet> {
     final name = _name.text.trim();
     final currency = _leaf.wallet.currency;
     final amount = parseMoney(_amount!.text, currency);
-    final day = int.tryParse(_day.text);
     setState(() {
       _nameError = name.isEmpty ? l10n.fieldRequired : null;
       _priceError = _amountError(l10n, amount, currency);
-      _dayError = day == null || day < 1 || day > 31
-          ? l10n.budgetDayInvalid
-          : null;
     });
-    if (_nameError != null || _priceError != null || _dayError != null) return;
+    if (_nameError != null || _priceError != null) return;
     final bill = SetupBill(
       id: widget.bill?.id ?? controller.newId(),
       name: name,
       amountMinor: amount!,
-      dueDay: day!,
+      dueDay: _day,
       leafId: _leaf.id,
     );
     controller.apply((d) => d.saveBill(bill));
@@ -685,37 +752,39 @@ class _BillSheetState extends ConsumerState<_BillSheet> {
         tooltip: l10n.close,
         onPressed: () => Navigator.pop(context),
       ),
+      saveId: SemanticsIds.setupItemSaveButton,
+      onSave: _save,
       children: [
-        _nameField(
-          l10n,
-          _name,
-          _nameError,
-          () => setState(() => _nameError = null),
+        FigureHead(
+          currency: leaf.wallet.currency,
+          amount: _amount!,
+          amountId: SemanticsIds.setupItemAmountInput,
+          amountLabel: l10n.budgetAmount,
+          onAmount: (_) => setState(() => _priceError = null),
+          name: _name,
+          nameId: SemanticsIds.setupItemNameInput,
+          nameHint: l10n.setupItemName,
+          maxName: maxNameLength,
+          onName: (_) => setState(() => _nameError = null),
+          error: _nameError ?? _priceError,
+          autofocus: widget.bill == null,
         ),
-        SetupInput(
-          id: SemanticsIds.setupItemAmountInput,
-          label: l10n.budgetAmount,
-          field: AmountField(
-            controller: _amount!,
-            currency: leaf.wallet.currency,
-            error: _priceError,
-            style: Theme.of(context).textTheme.headlineSmall,
-            onChanged: (_) => setState(() => _priceError = null),
+        SmoothSize(
+          child: BillSuggestions(
+            name: _name.text,
+            suggestId: SemanticsIds.billFormSuggestItem,
+            detectedId: SemanticsIds.billFormDetectedText,
+            onPick: (name) => setState(() {
+              _name.text = name;
+              _nameError = null;
+            }),
           ),
         ),
-        SetupInput(
-          id: SemanticsIds.setupItemDayInput,
-          label: l10n.budgetDay,
-          field: TextField(
-            controller: _day,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(2),
-            ],
-            onChanged: (_) => setState(() => _dayError = null),
-            decoration: InputDecoration(errorText: _dayError, errorMaxLines: 3),
-          ),
+        DayOfMonth(
+          idPrefix: SemanticsIds.setupItemDayItem,
+          label: l10n.setupBillDayPick,
+          selected: _day,
+          onSelected: (day) => setState(() => _day = day),
         ),
         // With one place to pay from there is nothing to choose.
         if (draft.leaves.length > 1)
@@ -727,11 +796,79 @@ class _BillSheetState extends ConsumerState<_BillSheet> {
             selected: leaf.id,
             onSelected: _pickLeaf,
           ),
-        Semantics(
-          identifier: SemanticsIds.setupItemSaveButton,
-          child: FilledButton(onPressed: _save, child: Text(l10n.save)),
-        ),
       ],
+    );
+  }
+}
+
+/// The days of a month in rows of seven; one is picked with a tap.
+class DayOfMonth extends StatelessWidget {
+  const DayOfMonth({
+    super.key,
+    required this.idPrefix,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String idPrefix;
+  final String label;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return SimpulCard(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall!.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            for (var row = 0; row < 5; row++)
+              Row(
+                children: [
+                  for (var day = row * 7 + 1; day <= row * 7 + 7; day++)
+                    Expanded(
+                      child: day > 31
+                          ? const SizedBox.shrink()
+                          : Semantics(
+                              identifier: '$idPrefix.$day',
+                              selected: day == selected,
+                              child: TextButton(
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(0, 44),
+                                  padding: EdgeInsets.zero,
+                                  shape: const StadiumBorder(),
+                                  backgroundColor: day == selected
+                                      ? colors.onSurface
+                                      : null,
+                                  foregroundColor: day == selected
+                                      ? colors.surface
+                                      : colors.onSurface,
+                                ),
+                                onPressed: () => onSelected(day),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('$day'),
+                                ),
+                              ),
+                            ),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
