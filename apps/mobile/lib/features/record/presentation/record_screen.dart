@@ -780,7 +780,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             ),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
         const TourHint(),
       ],
     );
