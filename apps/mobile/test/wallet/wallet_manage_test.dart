@@ -95,8 +95,8 @@ void main() {
     final money = await _detail(tester);
 
     await tapId(tester, SemanticsIds.walletPocketButton);
-    await _fill(tester, SemanticsIds.walletNameInput, 'Harian');
-    await tapId(tester, SemanticsIds.walletDialogSaveButton);
+    await _fill(tester, SemanticsIds.pocketNameInput, 'Harian');
+    await tapId(tester, SemanticsIds.pocketDialogSaveButton);
 
     expect(money.calls.single.method, 'createPocket');
     expect(money.calls.single.args, {'walletId': 'a1', 'name': 'Harian'});

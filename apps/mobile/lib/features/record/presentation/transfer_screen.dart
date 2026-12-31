@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/row_card.dart';
+import '../../../core/design/picker_button.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -475,16 +476,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       );
     }
 
-    Widget pick(String id, String label, VoidCallback onTap) => Semantics(
-      identifier: id,
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        iconAlignment: IconAlignment.end,
-        icon: const Icon(Icons.expand_more, size: 18),
-        label: Text(label),
-      ),
-    );
-
     Widget side(
       String label,
       Account a,
@@ -504,13 +495,13 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               spacing: 8,
               runSpacing: 8,
               children: [
-                pick(accountId, a.label, () async {
+                PickerButton(accountId, a.label, () async {
                   final next = await pickAccount(context, view, label);
                   if (next == null || !mounted) return;
                   setState(() => onPicked(placeOf(next, p.budget)));
                 }),
                 if (a.budgeted)
-                  pick(budgetId, budgetName(a, p), () async {
+                  PickerButton(budgetId, budgetName(a, p), () async {
                     final next = await pickBudget(context, a);
                     if (next == null || !mounted) return;
                     setState(() => onPicked(placeOf(a, next.budget)));

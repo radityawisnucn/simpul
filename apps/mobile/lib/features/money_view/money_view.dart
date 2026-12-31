@@ -52,11 +52,11 @@ class BudgetView {
 
   String get key => id ?? name;
 
-  BudgetView add(int delta) => BudgetView(
+  BudgetView copyWith({int? remainingMinor, int? limitMinor}) => BudgetView(
     id: id,
     name: name,
-    remainingMinor: remainingMinor + delta,
-    limitMinor: limitMinor,
+    remainingMinor: remainingMinor ?? this.remainingMinor,
+    limitMinor: limitMinor ?? this.limitMinor,
     target: target,
     targetDate: targetDate,
     requiredPerPeriodMinor: requiredPerPeriodMinor,
@@ -64,6 +64,8 @@ class BudgetView {
     period: period,
     defaultCategoryId: defaultCategoryId,
   );
+
+  BudgetView add(int delta) => copyWith(remainingMinor: remainingMinor + delta);
 }
 
 class PocketView {

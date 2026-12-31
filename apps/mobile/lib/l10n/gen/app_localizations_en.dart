@@ -424,9 +424,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pocketName => 'Pocket name';
-
-  @override
   String get pocketAmount => 'Amount in pocket';
 
   @override
@@ -1115,6 +1112,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalEdit => 'Edit transaction';
 
   @override
+  String get journalEditUnavailable =>
+      'This transaction\'s Wallet or Budget is archived.';
+
+  @override
   String get journalVoid => 'Void transaction';
 
   @override
@@ -1140,6 +1141,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletFormInstitution => 'Bank or kind of Wallet';
+
+  @override
+  String get pocketName => 'Pocket name';
 
   @override
   String get walletRename => 'Rename';
@@ -1268,6 +1272,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetPeriodNone => 'No limit';
+
+  @override
+  String get budgetKindNeeds => 'Needs';
+
+  @override
+  String get budgetKindWants => 'Wants';
+
+  @override
+  String get budgetKindSavings => 'Savings';
+
+  @override
+  String get budgetPeriodDaily => 'Daily';
+
+  @override
+  String get budgetPeriodWeekly => 'Weekly';
+
+  @override
+  String get budgetPeriodMonthly => 'Monthly';
 
   @override
   String get budgetTargetRemove => 'Remove target';

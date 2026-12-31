@@ -115,17 +115,9 @@ List<BudgetView> _perBudget(List<BudgetView> cells) {
     final seen = byId[c.key];
     byId[c.key] = seen == null
         ? c
-        : BudgetView(
-            id: c.id,
-            name: c.name,
+        : c.copyWith(
             remainingMinor: seen.remainingMinor + c.remainingMinor,
             limitMinor: seen.limitMinor + c.limitMinor,
-            target: c.target,
-            targetDate: c.targetDate,
-            requiredPerPeriodMinor: c.requiredPerPeriodMinor,
-            kind: c.kind,
-            period: c.period,
-            defaultCategoryId: c.defaultCategoryId,
           );
   }
   return [...byId.values];

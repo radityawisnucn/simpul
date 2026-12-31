@@ -6,6 +6,7 @@ import 'package:simpul_api/simpul_api.dart'
     show JournalDetail, JournalDetailTypeEnum, JournalPosting;
 
 import '../../../core/design/row_card.dart';
+import '../../../core/design/picker_button.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -253,15 +254,6 @@ class _JournalEditFormState extends ConsumerState<_JournalEditForm>
           if (w.currency == _currency) w,
       ],
     );
-    Widget pick(String sid, String label, VoidCallback onTap) => Semantics(
-      identifier: sid,
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        iconAlignment: IconAlignment.end,
-        icon: const Icon(Icons.expand_more, size: 18),
-        label: Text(label),
-      ),
-    );
 
     /// [onPlace] gets the place after a pick; [account] is off for the
     /// target of a Budget transfer, which shares the source's Wallet.
@@ -294,7 +286,7 @@ class _JournalEditFormState extends ConsumerState<_JournalEditForm>
                 runSpacing: 8,
                 children: [
                   if (account)
-                    pick(accountId, a.label, () async {
+                    PickerButton(accountId, a.label, () async {
                       final next = await pickAccount(
                         context,
                         sameCurrency,
@@ -305,7 +297,7 @@ class _JournalEditFormState extends ConsumerState<_JournalEditForm>
                       setState(() => onPlace(placeOf(next, p.budget)));
                     }),
                   if (budget && a.budgeted)
-                    pick(budgetId, budgetName(a, p), () async {
+                    PickerButton(budgetId, budgetName(a, p), () async {
                       final next = await pickBudget(context, a);
                       if (next == null || !mounted) return;
                       setState(() => onPlace(placeOf(a, next.budget)));
@@ -358,7 +350,7 @@ class _JournalEditFormState extends ConsumerState<_JournalEditForm>
         ?failureText((from, to, amount, _at)),
         const SizedBox(height: 4),
         Center(
-          child: pick(
+          child: PickerButton(
             SemanticsIds.journalEditDateButton,
             DateFormat.yMMMMd(l10n.localeName).format(_at),
             _pickDate,
