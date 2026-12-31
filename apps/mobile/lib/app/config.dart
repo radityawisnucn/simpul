@@ -1,3 +1,18 @@
+import 'package:flutter/services.dart' show appFlavor;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The web build says it is staging with `--dart-define=APP_ENV=staging`; the
+/// Android build also by `--flavor staging`.
+bool isStagingBuild({required String appEnv, required String? flavor}) =>
+    appEnv == 'staging' || flavor == 'staging';
+
+final stagingBuildProvider = Provider<bool>(
+  (ref) => isStagingBuild(
+    appEnv: AppConfig.fromEnvironment().appEnv,
+    flavor: appFlavor,
+  ),
+);
+
 /// Build-time configuration from `--dart-define` (spec 15.1).
 class AppConfig {
   const AppConfig({

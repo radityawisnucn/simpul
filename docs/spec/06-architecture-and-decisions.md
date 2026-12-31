@@ -113,9 +113,10 @@ simpul/
     api_client_dart/             generated, not edited by hand
   infra/
     docker-compose.yml
-    test/                        compose smoke test (TKT-02)
-    backup/                      dump, encrypt, upload script (TKT-02D)
-    cloudflared/config.yml       (TKT-02D)
+    docker-compose.deploy.yml    hosted overlay: cloudflared, backup (TKT-02D)
+    deploy/                      pull deployer, systemd units (TKT-02D)
+    backup/                      dump, encrypt, upload, restore drill (TKT-02D)
+    test/                        compose smoke, backup and deploy tests
   docs/
     spec/                        this pack split per part
     adr/
@@ -136,25 +137,26 @@ simpul/
 
 ### 6.6 Deployment
 
-This is the target design; it is built in TKT-02D (D-54, ADR-0012). Until then CI builds and smoke-tests the image without pushing it, and the stack runs locally.
+The pipeline and the host scripts are built (TKT-02D); no host is provisioned yet (D-54, ADR-0012), so the push and deploy jobs stay off until the repository variables of 15.2 are set, and the stack runs locally. Details: 15.1 to 15.3.
 
 ```mermaid
 flowchart LR
   PR[Pull request] --> CI1[CI: lint and tests]
   Main[merge to main] --> CI2[CI: tests, build image sha-xxxx]
   CI2 -->|tag :staging| GHCR[(GHCR)]
+  Verify[manual verify-staging] -->|tag verified-xxxx| GHCR
   CI2 -->|web build, API = staging| PS[Cloudflare Pages staging branch: staging.simpul.my.id]
   CI2 -->|APK flavor staging| ART[Workflow artifact]
-  Tag[git tag vX.Y.Z] --> CI3[CI: retag same image :prod]
+  Tag[git tag vX.Y.Z] --> CI3[CI: retag the verified image :prod]
   CI3 --> GHCR
   CI3 -->|web build, API = prod| PP[Cloudflare Pages production: app.simpul.my.id]
-  CI3 -->|signed APK| REL[GitHub Release]
-  GHCR -->|pull-based deployer polls digests| HL[Homelab: compose projects simpul-staging and simpul-prod]
+  CI3 -->|signed APK, TKT-25| REL[GitHub Release]
+  GHCR -->|pull-based deployer every 2 minutes| HL[Host: compose projects simpul-staging and simpul-prod]
 ```
 
-**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically; pushing a version tag promotes to production.
+**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically. A person who has confirmed on the host which build staging runs marks it `verified-<commit>` (the health check reports no version); pushing a version tag promotes only a verified image to production and then deploys the production web app.
 
-**Pull-based deploy:** a small deployer script on the homelab (systemd timer, every 2 minutes) compares the digests of `:staging` and `:prod` in GHCR with the running containers and runs `docker compose pull && docker compose up -d` for the changed project, then checks `/health/ready` and rolls back to the previous digest if it fails. No inbound access to the homelab and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
+**Pull-based deploy:** `infra/deploy/deploy.sh` on the host (systemd timer, every 2 minutes) pulls `:staging` or `:prod` from GHCR; if the image differs from the running one it restarts the api of that project on it, checks `/api/v1/health/ready` and rolls back to the previous image if it does not answer. No inbound access to the host and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
 
 ### 6.7 Data flow diagrams (DFD)
 

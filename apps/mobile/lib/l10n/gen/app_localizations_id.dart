@@ -12,6 +12,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get appTitle => 'Simpul';
 
   @override
+  String get stagingBanner => 'STAGING';
+
+  @override
   String get welcomeTryDemo => 'Coba tanpa akun';
 
   @override
