@@ -438,6 +438,9 @@ void main() {
     ) async {
       await _pump(tester, wallet: wallet);
       final before = tester.getRect(byId(eye));
+      // At the far right of its page.
+      final page = tester.getRect(find.byType(Scaffold).last);
+      expect(page.right - before.right, inInclusiveRange(0, 200));
       await tester.tap(byId(usd));
       await tester.pumpAndSettle();
       expect(tester.getRect(byId(eye)), before);
