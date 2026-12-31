@@ -126,7 +126,7 @@ func TestSampleSpace_IsOneAndApartFromTheLimit(t *testing.T) {
 	}
 }
 
-func TestDeleteSpace_OnlyTheSample(t *testing.T) {
+func TestDeleteSpace_AnyButTheMainOne(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	me := f.register(t, "a@mail.com", auth.ClientAndroid).User
@@ -136,11 +136,11 @@ func TestDeleteSpace_OnlyTheSample(t *testing.T) {
 		from, id uuid.UUID
 		want     error
 	}{
-		"the main Space":      {me.ID, me.ID, auth.ErrSpaceRestricted},
-		"a Space with money":  {me.ID, usaha.ID, auth.ErrSpaceRestricted},
-		"the Space it is in":  {sample.ID, sample.ID, auth.ErrSpaceRestricted},
-		"somebody else's":     {me.ID, theirs.ID, auth.ErrSpaceNotFound},
-		"no Space of anybody": {me.ID, uuid.New(), auth.ErrSpaceNotFound},
+		"the main Space":             {me.ID, me.ID, auth.ErrSpaceRestricted},
+		"the main one, from another": {usaha.ID, me.ID, auth.ErrSpaceRestricted},
+		"the Space it is in":         {sample.ID, sample.ID, auth.ErrSpaceRestricted},
+		"somebody else's":            {me.ID, theirs.ID, auth.ErrSpaceNotFound},
+		"no Space of anybody":        {me.ID, uuid.New(), auth.ErrSpaceNotFound},
 	} {
 		if err := f.svc.DeleteSpace(ctx, c.from, c.id); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v, want %v", what, err, c.want)
@@ -154,6 +154,13 @@ func TestDeleteSpace_OnlyTheSample(t *testing.T) {
 	}
 	if got, err := f.svc.Spaces(ctx, me.ID); err != nil || len(got) != 2 {
 		t.Fatalf("left: %+v %v", got, err)
+	}
+	// One of the user's own goes the same way, and makes room for another.
+	if err := f.svc.DeleteSpace(ctx, me.ID, usaha.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := f.svc.Spaces(ctx, me.ID); err != nil || len(got) != 1 || got[0].ID != me.ID {
+		t.Fatalf("only the main one: %+v %v", got, err)
 	}
 }
 
