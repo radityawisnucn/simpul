@@ -780,7 +780,7 @@
   "addMenuManual": "Manual add",
   "addMenuClose": "Close menu",
   "addMenuVoice": "Add by voice",
-  "quickHint": "Type or say it the way you would text it.",
+  "quickHint": "Type here or tap the mic",
   "quickFull": "Coffee 25k x 4 with {wallet}{budget} yesterday",
   "@quickFull": {"placeholders": {"wallet": {"type": "String"}, "budget": {"type": "String"}}},
   "quickFullBudget": " budget {name}",

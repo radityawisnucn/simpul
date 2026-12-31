@@ -746,7 +746,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         : [
             ?whole,
             ...wholes.where((c) => c.id != whole?.id),
-          ].take(few).toList();
+            // Its parts take the place of a row of others.
+          ].take(parts.isEmpty ? few : 2).toList();
 
     final can = edit == null
         ? amount != null && error == null
@@ -858,8 +859,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                   ],
                 ),
               ),
-            // Room for both, so the note below starts under them.
-            const SizedBox(height: 100),
+            // Room for the buttons, so the note below starts under them.
+            SizedBox(height: _lining ? 56 : 100),
           ],
         ),
         if (warning != null) ...[
@@ -977,7 +978,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           },
         ),
         if (options.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           SmoothSize(
             child: Wrap(
               alignment: WrapAlignment.center,

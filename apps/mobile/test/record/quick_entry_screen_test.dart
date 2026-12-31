@@ -377,10 +377,12 @@ void main() {
     expect(line.bottom, lessThanOrEqualTo(852 - 336));
     expect(amount.top, greaterThan(59));
     expect(amount.bottom, lessThan(line.top));
-    expect(
-      tester.getRect(byId(SemanticsIds.addAccountButton)).bottom,
-      lessThan(line.top),
-    );
+    for (final id in [
+      SemanticsIds.addAccountButton,
+      SemanticsIds.addDayButton,
+    ]) {
+      expect(tester.getRect(byId(id)).bottom, lessThan(line.top), reason: id);
+    }
     expect(tester.takeException(), isNull);
   });
 }

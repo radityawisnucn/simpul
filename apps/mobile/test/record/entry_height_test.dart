@@ -116,16 +116,26 @@ void main() {
       await signedIn(
         tester,
         catalog: [
-          for (final code in expenseCategories.keys)
-            (id: code, code: code, income: false),
+          for (final whole in expenseCategories.keys)
+            for (final code in [whole, ...partsOfCategory(whole)])
+              (id: code, code: code, income: false),
         ],
       );
       await tapId(tester, SemanticsIds.navAddButton);
       // Without the robot, which would scroll the keypad into sight.
       await tester.tap(byId(SemanticsIds.addMenuManualItem));
       await tester.pumpAndSettle();
-      final key = tester.getRect(byId('${SemanticsIds.addKeyItem}.0'));
-      expect(key.bottom, lessThanOrEqualTo(size.height - 34), reason: '$size');
+      double keypad() =>
+          tester.getRect(byId('${SemanticsIds.addKeyItem}.0')).bottom;
+      expect(keypad(), lessThanOrEqualTo(size.height - 34), reason: '$size');
+      // The parts of a category do not push it out.
+      await tester.tap(byId('${SemanticsIds.addCategoryOption}.food_drinks'));
+      await tester.pumpAndSettle();
+      expect(
+        byId('${SemanticsIds.addCategoryOption}.food_drinks.delivery'),
+        findsOneWidget,
+      );
+      expect(keypad(), lessThanOrEqualTo(size.height - 34), reason: 'parts');
       await tester.pumpWidget(const SizedBox());
     }
   });

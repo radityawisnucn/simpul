@@ -718,7 +718,7 @@
   "addMenuManual": "Catat manual",
   "addMenuClose": "Tutup menu",
   "addMenuVoice": "Catat dengan suara",
-  "quickHint": "Tulis atau sebutkan seperti mengirim pesan.",
+  "quickHint": "Tulis di sini atau ketuk mik",
   "quickFull": "Kopi 25rb x 4 pakai {wallet}{budget} kemarin",
   "quickFullBudget": " budget {name}",
   "quickParts": "Catatan, harga, kali atau bagi, Wallet, Budget, tanggal. Urutannya bebas.",

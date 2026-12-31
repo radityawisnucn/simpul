@@ -2500,7 +2500,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMenuVoice => 'Add by voice';
 
   @override
-  String get quickHint => 'Type or say it the way you would text it.';
+  String get quickHint => 'Type here or tap the mic';
 
   @override
   String quickFull(String wallet, String budget) {

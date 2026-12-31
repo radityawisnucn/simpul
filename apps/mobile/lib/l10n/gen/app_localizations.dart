@@ -4163,7 +4163,7 @@ abstract class AppLocalizations {
   /// No description provided for @quickHint.
   ///
   /// In en, this message translates to:
-  /// **'Type or say it the way you would text it.'**
+  /// **'Type here or tap the mic'**
   String get quickHint;
 
   /// No description provided for @quickFull.

@@ -2434,7 +2434,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get addMenuVoice => 'Catat dengan suara';
 
   @override
-  String get quickHint => 'Tulis atau sebutkan seperti mengirim pesan.';
+  String get quickHint => 'Tulis di sini atau ketuk mik';
 
   @override
   String quickFull(String wallet, String budget) {
