@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/motion.dart';
 import '../../budgets/domain/goal_parts.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../core/design/loading.dart';
@@ -503,48 +504,54 @@ class _LeftTile extends StatelessWidget {
       child: Semantics(
         identifier: SemanticsIds.overviewLeftTile,
         button: true,
-        child: Material(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: hasBudgets
-                ? () => showBudgetsSheet(context, null)
-                : () => context.push('/budgets'),
-            child: FilledPart(
-              part: !hasBudgets || spent <= 0
-                  ? 0
-                  : all > spent
-                  ? spent / all
-                  : 1,
-              child: (ink) => SizedBox(
-                width: double.infinity,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.titleSmall!.copyWith(color: ink),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          money(hasBudgets ? left : free),
-                          style: theme.textTheme.displaySmall!.copyWith(
+        child: PressScale(
+          child: Material(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: hasBudgets
+                  ? () => showBudgetsSheet(context, null)
+                  : () => context.push('/budgets'),
+              child: FilledPart(
+                part: !hasBudgets || spent <= 0
+                    ? 0
+                    : all > spent
+                    ? spent / all
+                    : 1,
+                child: (ink) => SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          title,
+                          style: theme.textTheme.titleSmall!.copyWith(
                             color: ink,
-                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.overviewSpent(money(spent)),
-                        style: theme.textTheme.bodySmall!.copyWith(color: ink),
-                      ),
-                    ],
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            money(hasBudgets ? left : free),
+                            style: theme.textTheme.displaySmall!.copyWith(
+                              color: ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.overviewSpent(money(spent)),
+                          style: theme.textTheme.bodySmall!.copyWith(
+                            color: ink,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

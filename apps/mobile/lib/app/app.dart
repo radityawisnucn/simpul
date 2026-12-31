@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/design/money_keys.dart';
 import '../core/design/phone_frame.dart';
 import '../core/design/simpul_theme.dart';
 import '../core/platform_capabilities.dart';
@@ -10,6 +11,7 @@ import '../l10n/gen/app_localizations.dart';
 import 'hide_money.dart';
 import 'locale_controller.dart';
 import 'router.dart';
+import 'theme_mode.dart';
 
 class SimpulApp extends ConsumerWidget {
   /// [locale] pins the language (tests); null follows the device.
@@ -30,6 +32,7 @@ class SimpulApp extends ConsumerWidget {
       locale: locale ?? ref.watch(effectiveLocaleProvider),
       theme: simpulTheme(Brightness.light),
       darkTheme: simpulTheme(Brightness.dark),
+      themeMode: ref.watch(themeModeProvider),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(routerProvider),
@@ -37,7 +40,7 @@ class SimpulApp extends ConsumerWidget {
         bottomInset: ref
             .watch(platformCapabilitiesProvider)
             .unreportedBottomInset,
-        child: TourOverlay(child: child!),
+        child: MoneyPad(child: TourOverlay(child: child!)),
       ),
     );
   }

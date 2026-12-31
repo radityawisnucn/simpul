@@ -162,13 +162,16 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
     }, failed: () => made ? l10n.spaceSwitchFailed : l10n.spaceSampleFailed);
   }
 
-  Future<void> _removeSample(String id, String mainId) async {
+  Future<void> _remove(Space space, String mainId) async {
+    final id = space.id;
     final l10n = AppLocalizations.of(context);
     if (_busy != null) return;
     final sure = await confirmDialog(
       context,
-      title: l10n.spaceSampleRemoveTitle,
-      body: l10n.spaceSampleRemoveBody,
+      title: space.isSample
+          ? l10n.spaceSampleRemoveTitle
+          : l10n.spaceRemoveTitle(space.name ?? ''),
+      body: space.isSample ? l10n.spaceSampleRemoveBody : l10n.spaceRemoveBody,
       confirmLabel: l10n.spaceSampleRemoveConfirm,
       confirmId: SemanticsIds.spaceSampleConfirmButton,
       cancelId: SemanticsIds.spaceSampleCancelButton,
@@ -185,7 +188,7 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
         await repo.deleteSpace(id);
         if (mounted) ref.invalidate(spacesProvider);
       },
-      failed: () => l10n.spaceSampleRemoveFailed,
+      failed: () => l10n.spaceRemoveFailed,
       leave: inside,
     );
   }
@@ -310,26 +313,30 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
     final sample = list?.where((s) => s.isSample).firstOrNull;
     final own = list?.where((s) => !s.isSample).length ?? 0;
 
-    /// The row of the sample Space ends in the button that removes it.
-    Widget removable(String? id, Widget child) =>
-        sample == null || id != sample.id
-        ? child
-        : Row(
-            children: [
-              Expanded(child: child),
-              Semantics(
-                identifier: SemanticsIds.spaceSampleRemoveButton,
-                child: IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 20),
-                  tooltip: l10n.spaceSampleRemoveTitle,
-                  onPressed: _busy != null
-                      ? null
-                      : () => _removeSample(sample.id, list!.first.id),
-                ),
-              ),
-              const SizedBox(width: 4),
-            ],
-          );
+    /// The row of a Space ends in the button that removes it. The main one
+    /// is the account itself.
+    Widget removable(String? id, Widget child) {
+      final space = list?.where((s) => s.id == id).firstOrNull;
+      if (space == null || space.id == list!.first.id) return child;
+      return Row(
+        children: [
+          Expanded(child: child),
+          Semantics(
+            identifier: '${SemanticsIds.spaceRemoveButton}.${space.id}',
+            child: IconButton(
+              icon: const Icon(Icons.delete_outline, size: 20),
+              tooltip: space.isSample
+                  ? l10n.spaceSampleRemoveTitle
+                  : l10n.spaceRemoveTitle(space.name ?? ''),
+              onPressed: _busy != null
+                  ? null
+                  : () => _remove(space, list.first.id),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      );
+    }
 
     final space = me?.spaceName ?? l10n.spaceMain;
     return SingleChildScrollView(
@@ -390,6 +397,11 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
                     onTap: _busy != null ? null : () => _switch(s.id),
                   ),
                 ),
+            if (list.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Text(l10n.spaceMainNote, style: muted),
+              ),
             if (own >= maxSpaces)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

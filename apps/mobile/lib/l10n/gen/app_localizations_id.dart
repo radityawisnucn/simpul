@@ -12,7 +12,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get appTitle => 'Simpul';
 
   @override
-  String get welcomeTryDemo => 'Coba tanpa akun';
+  String get welcomeTryDemo => 'Coba data contoh';
 
   @override
   String get welcomeNotice =>
@@ -24,18 +24,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get demoRateLimited =>
       'Terlalu banyak percobaan demo dari jaringan ini. Coba lagi nanti.';
-
-  @override
-  String get demoSheetStored => 'Disimpan di server Simpul.';
-
-  @override
-  String get demoSheetDeleted => 'Dihapus otomatis setelah 24 jam.';
-
-  @override
-  String get demoSheetPermanent => 'Tidak bisa dijadikan akun permanen.';
-
-  @override
-  String get demoSheetStart => 'Mulai demo';
 
   @override
   String get errorRateLimited =>
@@ -225,17 +213,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get fieldNewPasswordShort => 'Sandi baru';
 
   @override
-  String get welcomeHeadline => 'Uangmu, diikat jadi satu simpul.';
+  String get welcomeHeadline => 'Uangmu, satu *simpul.*';
 
   @override
-  String get welcomeBody =>
-      'Wallet, pocket, budget, dan aset kamu catat sendiri. Simpul mengikatnya jadi satu angka: Dana Bebas.';
+  String get welcomeBody => 'Pencatat keuangan pribadi, bukan bank.';
 
   @override
   String get welcomeStart => 'Mulai';
-
-  @override
-  String get knotWallet => 'Wallet';
 
   @override
   String get knotPocket => 'Pocket';
@@ -405,11 +389,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get pocketRemove => 'Hapus pocket';
 
   @override
-  String pocketLeft(String amount) {
-    return 'Sisa $amount belum dibagi.';
-  }
-
-  @override
   String pocketOver(String amount) {
     return 'Kelebihan $amount.';
   }
@@ -459,28 +438,94 @@ class AppLocalizationsId extends AppLocalizations {
   String budgetIconName(String icon) {
     String _temp0 = intl.Intl.selectLogic(icon, {
       'restaurant': 'Makan',
-      'directions_car': 'Mobil',
-      'smart_display': 'Hiburan',
-      'wifi': 'Internet',
       'local_cafe': 'Kopi',
+      'delivery_dining': 'Pesan antar',
       'shopping_basket': 'Belanja dapur',
       'shopping_bag': 'Belanja',
+      'directions_car': 'Mobil',
       'two_wheeler': 'Motor',
       'local_gas_station': 'Bensin',
       'train': 'Kereta',
       'flight': 'Perjalanan',
+      'home': 'Rumah',
+      'wifi': 'Internet',
       'smartphone': 'Pulsa',
       'bolt': 'Listrik',
       'receipt_long': 'Tagihan',
-      'home': 'Rumah',
+      'smart_display': 'Hiburan',
       'favorite': 'Kesehatan',
+      'shopping_cart': 'Belanja bulanan',
+      'egg': 'Bahan segar',
+      'ramen_dining': 'Mi',
+      'local_pizza': 'Pizza',
+      'icecream': 'Es krim',
+      'cake': 'Kue',
+      'kitchen': 'Dapur',
+      'directions_bus': 'Bus',
+      'local_taxi': 'Taksi',
+      'directions_bike': 'Sepeda',
+      'local_parking': 'Parkir',
+      'build': 'Servis',
+      'hotel': 'Hotel',
+      'beach_access': 'Pantai',
+      'hiking': 'Mendaki',
+      'map': 'Peta',
+      'luggage': 'Koper',
+      'camera_alt': 'Kamera',
+      'chair': 'Perabot',
+      'bed': 'Kamar tidur',
+      'lightbulb': 'Lampu',
+      'water_drop': 'Air',
+      'propane_tank': 'Gas',
+      'handyman': 'Perbaikan',
+      'cleaning_services': 'Kebersihan',
+      'local_laundry_service': 'Laundry',
+      'yard': 'Tanaman',
+      'key': 'Kunci',
+      'router': 'Wifi rumah',
+      'tv': 'TV',
+      'checkroom': 'Pakaian',
+      'watch': 'Jam tangan',
+      'diamond': 'Perhiasan',
+      'spa': 'Skincare',
+      'content_cut': 'Potong rambut',
+      'face': 'Wajah',
+      'medical_services': 'Dokter',
+      'medication': 'Obat',
+      'health_and_safety': 'Asuransi',
       'fitness_center': 'Olahraga',
+      'sports_soccer': 'Bola',
+      'pool': 'Renang',
+      'movie': 'Film',
       'sports_esports': 'Gim',
+      'music_note': 'Musik',
+      'confirmation_number': 'Tiket',
+      'palette': 'Hobi',
+      'menu_book': 'Buku',
       'school': 'Pendidikan',
+      'cast_for_education': 'Kursus',
+      'edit': 'Alat tulis',
+      'work': 'Kerja',
+      'devices': 'Gadget',
+      'headphones': 'Aksesori',
+      'apps': 'Aplikasi',
+      'cloud': 'Cloud',
+      'autorenew': 'Langganan',
+      'credit_card': 'Cicilan',
+      'account_balance': 'Bank',
+      'savings': 'Tabungan',
+      'payments': 'Uang tunai',
+      'gavel': 'Denda',
+      'groups': 'Teman',
+      'celebration': 'Pesta',
       'card_giftcard': 'Hadiah',
+      'volunteer_activism': 'Donasi',
+      'mosque': 'Masjid',
+      'church': 'Gereja',
+      'elderly': 'Orang tua',
       'child_care': 'Anak',
+      'toys': 'Mainan',
       'pets': 'Peliharaan',
-      'content_cut': 'Perawatan',
       'other': 'Label',
     });
     return '$_temp0';
@@ -560,9 +605,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get reviewErrorInvalid =>
       'Ada isian di setup ini yang tidak valid. Periksa nama dan jumlahnya, lalu coba lagi.';
-
-  @override
-  String get doneTitle => 'Semua siap';
 
   @override
   String doneWallets(int count, String amount) {
@@ -669,24 +711,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settings => 'Pengaturan';
-
-  @override
-  String get demoStartTitle => 'Mau lihat-lihat dulu?';
-
-  @override
-  String get demoStartHint => 'Akun demo dihapus otomatis setelah 24 jam.';
-
-  @override
-  String get demoSample => 'Isi data contoh';
-
-  @override
-  String get demoSampleHint => 'Langsung ke Home yang sudah terisi.';
-
-  @override
-  String get demoEmpty => 'Mulai kosong';
-
-  @override
-  String get demoEmptyHint => 'Isi sendiri lewat 5 langkah.';
 
   @override
   String get walletsNone => 'Belum ada wallet.';
@@ -1311,11 +1335,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get introCardsTitle => 'Semua uangmu di satu tempat.';
+  String get introCardsTitle => 'Semua *rekening* rapi.';
 
   @override
-  String get introCardsBody =>
-      'Wallet, tagihan, dan pengeluaran terkumpul di satu layar.';
+  String get introCardsBody => 'Bank, e-wallet, dan tunai di satu layar.';
 
   @override
   String get introChipBill => 'Listrik';
@@ -1324,17 +1347,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get introChipBillDue => 'jatuh tempo 3 hari';
 
   @override
-  String get introChipLunch => 'Makan siang';
+  String get introBudgetsTitle => 'Tahu yang *boleh dipakai.*';
 
   @override
-  String get introChipLunchAmount => '45.000';
-
-  @override
-  String get introBudgetsTitle => 'Setiap rupiah punya tujuan.';
-
-  @override
-  String get introBudgetsBody =>
-      'Bagi saldo ke Budget. Yang belum dibagi jadi Dana Bebas.';
+  String get introBudgetsBody => 'Sisa setelah dibagi jadi Dana Bebas.';
 
   @override
   String get introBudgetFood => 'Makan';
@@ -1346,39 +1362,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get introBudgetBills => 'Tagihan';
 
   @override
-  String get introRecordTitle => 'Catat dalam tiga langkah.';
+  String get introRecordTitle => 'Catat *sekali ucap.*';
 
   @override
-  String get introRecordBody =>
-      'Isi jumlah, pilih Wallet, pilih Budget. Selesai.';
-
-  @override
-  String get introStepAmount => 'Jumlah';
-
-  @override
-  String get introStepBudget => 'Budget';
-
-  @override
-  String get introStepWallet => 'Wallet';
-
-  @override
-  String get introStepAmountValue => 'Rp 45.000';
-
-  @override
-  String get introBankTitle => 'Pencatat, bukan bank.';
-
-  @override
-  String get introBankBody =>
-      'Simpul hanya mencatat. Kamu bisa menghapus akunmu sendiri.';
-
-  @override
-  String get introFactNoBank => 'Tanpa akses ke rekening bank';
-
-  @override
-  String get introFactNoMoney => 'Tidak ada uang yang berpindah';
-
-  @override
-  String get introFactDelete => 'Hapus akun kapan saja';
+  String get introRecordBody => 'Bilang atau ketik, Simpul yang mengisi.';
 
   @override
   String get welcomeHaveAccount => 'Sudah punya akun?';
@@ -2438,7 +2425,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get addMenuQuick => 'Catat cepat';
 
   @override
-  String get addMenuVoice => 'Suara';
+  String get addMenuManual => 'Catat manual';
+
+  @override
+  String get addMenuClose => 'Tutup menu';
+
+  @override
+  String get addMenuVoice => 'Catat dengan suara';
 
   @override
   String get quickHint => 'Tulis seperti mengirim pesan.';
@@ -2568,10 +2561,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get spaceSampleRemoveConfirm => 'Hapus';
-
-  @override
-  String get spaceSampleRemoveFailed =>
-      'Data contoh belum terhapus. Periksa koneksimu, lalu coba lagi.';
 
   @override
   String get spaceNameRequired => 'Isi nama Space.';
@@ -3086,25 +3075,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get welcomeLanguage => 'Bahasa';
 
   @override
-  String get keepTitle => 'Simpan isianmu di mana?';
+  String get keepTitle =>
+      'Pilih cara menyimpannya. Isianmu ikut, yang mana pun kamu pilih.';
 
   @override
   String get keepAccount => 'Buat akun';
-
-  @override
-  String get keepAccountHint =>
-      'Tersimpan sampai kamu menghapusnya, dan bisa dibuka di perangkat lain.';
-
-  @override
-  String get keepLoginHint =>
-      'Kalau akunmu sudah berisi data, data itu yang dibuka dan isian ini tidak disimpan.';
 
   @override
   String get keepAnonymous => 'Lanjut tanpa akun';
 
   @override
   String get keepAnonymousHint =>
-      'Disimpan di server Simpul, dihapus otomatis setelah 24 jam, dan tidak bisa dijadikan akun.';
+      'Datamu tersimpan 30 hari di server Simpul. Kalau nanti kamu masuk atau buat akun, datanya ikut.';
 
   @override
   String get cardSkinChange => 'Ganti skin kartu';
@@ -3448,12 +3430,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get crashReload => 'Muat ulang';
 
   @override
-  String get calcDone => 'Pakai angka ini';
-
-  @override
-  String get calcTitle => 'Jumlah';
-
-  @override
   String get setupChooseTitle => 'Mau siapkan apa';
 
   @override
@@ -3510,7 +3486,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get setupGoalsHint =>
-      'Cukup nama dan jumlahnya. Uangnya bisa diisi nanti.';
+      'Isi nama, jumlah, dan tanggalnya. Uangnya bisa nanti.';
 
   @override
   String get setupGoalsAdd => 'Tambah target';
@@ -3574,13 +3550,313 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get keepHeadline => 'Semua uangmu, jadi satu';
-
-  @override
-  String get keepHeadlineAccent => 'simpul.';
+  String get keepHeadline => 'Semua uangmu, jadi satu *simpul.*';
 
   @override
   String setupBillDay(int day) {
     return 'Tiap tanggal $day';
   }
+
+  @override
+  String homePeriod(String start, String end) {
+    return 'Periode $start – $end';
+  }
+
+  @override
+  String get homeMoreTransactions => 'Transaksi lebih lama ada di Aktivitas';
+
+  @override
+  String get googleMissing =>
+      'Masuk dengan Google belum disiapkan di versi ini. Pakai email dulu.';
+
+  @override
+  String get accountSpacesFull =>
+      'Akun itu sudah punya 5 Space, jadi data di sini tidak muat. Datamu di sini tetap ada.';
+
+  @override
+  String get settingsConnect => 'Simpan ke akun';
+
+  @override
+  String get settingsConnectHint => 'Datamu di sini ikut ke akunmu.';
+
+  @override
+  String get settingsTheme => 'Tampilan';
+
+  @override
+  String get themeSystem => 'Ikuti HP';
+
+  @override
+  String get themeLight => 'Terang';
+
+  @override
+  String get themeDark => 'Gelap';
+
+  @override
+  String get moneyKeysDone => 'Selesai';
+
+  @override
+  String get setupQuickAdd => 'Tambah cepat';
+
+  @override
+  String get setupBillDayPick => 'Jatuh tempo setiap tanggal';
+
+  @override
+  String get budgetsEdit => 'Ubah budget';
+
+  @override
+  String get setupCardGym => 'Gym';
+
+  @override
+  String get sheetPull => 'Tarik untuk layar penuh';
+
+  @override
+  String get keyDecimal => 'Koma';
+
+  @override
+  String get categoryInternet => 'Internet & pulsa';
+
+  @override
+  String get categoryTravel => 'Perjalanan';
+
+  @override
+  String get categoryTechnology => 'Teknologi';
+
+  @override
+  String get categoryPersonalCare => 'Perawatan diri';
+
+  @override
+  String get categoryKids => 'Anak';
+
+  @override
+  String get categorySocialLife => 'Sosial';
+
+  @override
+  String get categoryPets => 'Hewan peliharaan';
+
+  @override
+  String get categoryInstallments => 'Cicilan';
+
+  @override
+  String categoryPart(String part) {
+    String _temp0 = intl.Intl.selectLogic(part, {
+      'food_drinks_eating_out': 'Makan di luar',
+      'food_drinks_coffee_snacks': 'Kopi & jajan',
+      'food_drinks_delivery': 'Pesan antar',
+      'groceries_monthly': 'Belanja bulanan',
+      'groceries_fresh': 'Sayur & lauk',
+      'groceries_household': 'Keperluan rumah',
+      'transport_fuel': 'Bensin',
+      'transport_ride_hailing': 'Ojek & taksi',
+      'transport_public': 'Angkutan umum',
+      'transport_parking_toll': 'Parkir & tol',
+      'transport_service': 'Servis kendaraan',
+      'shopping_clothes': 'Pakaian',
+      'shopping_home_goods': 'Perabot',
+      'shopping_hobby': 'Hobi',
+      'bills_utilities_electricity': 'Listrik',
+      'bills_utilities_water': 'Air',
+      'bills_utilities_gas': 'Gas',
+      'housing_rent': 'Sewa & kos',
+      'housing_repairs': 'Perbaikan rumah',
+      'housing_helper': 'Asisten rumah',
+      'health_doctor': 'Dokter',
+      'health_medicine': 'Obat & vitamin',
+      'health_fitness': 'Olahraga',
+      'health_insurance': 'Asuransi',
+      'entertainment_movies': 'Bioskop',
+      'entertainment_games': 'Gim',
+      'entertainment_events': 'Konser & acara',
+      'entertainment_books': 'Buku',
+      'education_tuition': 'Uang sekolah',
+      'education_courses': 'Kursus',
+      'education_supplies': 'Alat tulis',
+      'subscriptions_video': 'Video',
+      'subscriptions_music': 'Musik',
+      'subscriptions_software': 'Aplikasi',
+      'subscriptions_cloud': 'Penyimpanan cloud',
+      'family_gifts_parents': 'Orang tua',
+      'family_gifts_gifts': 'Kado',
+      'family_gifts_donations': 'Donasi & zakat',
+      'fees_admin_bank_fees': 'Biaya bank',
+      'fees_admin_taxes': 'Pajak',
+      'fees_admin_fines': 'Denda',
+      'internet_home': 'Wifi rumah',
+      'internet_mobile': 'Pulsa & kuota',
+      'travel_tickets': 'Tiket',
+      'travel_hotels': 'Penginapan',
+      'travel_activities': 'Wisata',
+      'technology_gadgets': 'Gadget',
+      'technology_accessories': 'Aksesori',
+      'personal_care_haircut': 'Potong rambut',
+      'personal_care_skincare': 'Skincare',
+      'personal_care_laundry': 'Laundry',
+      'kids_school': 'Sekolah anak',
+      'kids_toys': 'Mainan',
+      'kids_baby': 'Kebutuhan bayi',
+      'social_life_hangouts': 'Nongkrong',
+      'social_life_celebrations': 'Perayaan',
+      'pets_food': 'Makanan hewan',
+      'pets_vet': 'Dokter hewan',
+      'installments_paylater': 'Paylater',
+      'installments_vehicle': 'Cicilan kendaraan',
+      'installments_mortgage': 'KPR',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryNarrow => 'Lebih rinci';
+
+  @override
+  String get budgetIconsMore => 'Ikon lain';
+
+  @override
+  String get budgetIconsLess => 'Lebih sedikit';
+
+  @override
+  String get pocketRest => 'Sisa saldo, terhitung sendiri';
+
+  @override
+  String get wealthFollow => 'Ikuti harga pasar';
+
+  @override
+  String wealthFollowNote(String price, String source) {
+    return '$price · $source';
+  }
+
+  @override
+  String get wealthFollowGold =>
+      'Harga emas dunia per gram. Harga jual toko bisa berbeda.';
+
+  @override
+  String get wealthFollowLoading => 'Mengambil harga…';
+
+  @override
+  String get wealthFollowNone => 'Harga belum bisa diambil. Isi sendiri dulu.';
+
+  @override
+  String get wealthGain => 'Untung atau rugi';
+
+  @override
+  String get billsFound => 'Sepertinya rutin';
+
+  @override
+  String billsFoundWave(String name) {
+    return 'Bukan tagihan: $name';
+  }
+
+  @override
+  String get keyClear => 'Hapus semua';
+
+  @override
+  String get keyEquals => 'Hitung';
+
+  @override
+  String get wealthDetectedHint => 'Dikenali dari namanya. Ketuk untuk ganti.';
+
+  @override
+  String get wealthPopular => 'Ketik namanya, atau pilih';
+
+  @override
+  String get wealthNoteAdd => 'Catatan';
+
+  @override
+  String billsDetected(String what) {
+    return 'Dikenali: $what';
+  }
+
+  @override
+  String get targetQuickAdd => 'Isi dari satu kalimat';
+
+  @override
+  String get targetNameHint => 'Nama target';
+
+  @override
+  String billsFirstOn(String date) {
+    return 'Tagihan pertama $date';
+  }
+
+  @override
+  String billsNextOn(String date) {
+    return 'Berikutnya $date';
+  }
+
+  @override
+  String get billsNoteHint => 'Nomor pelanggan, paket, atau catatan lain';
+
+  @override
+  String billsFoundLine(String name, String amount) {
+    return '$name · $amount';
+  }
+
+  @override
+  String get billsFoundAdd => 'Jadikan tagihan';
+
+  @override
+  String get billsFoundNot => 'Bukan tagihan';
+
+  @override
+  String billsChangedUp(String name) {
+    return '$name naik';
+  }
+
+  @override
+  String billsChangedDown(String name) {
+    return '$name turun';
+  }
+
+  @override
+  String billsChangedBody(String paid, String date, String bill) {
+    return 'Dibayar $paid pada $date. Di tagihan tertulis $bill.';
+  }
+
+  @override
+  String billsChangedUpdate(String amount) {
+    return 'Ubah jadi $amount';
+  }
+
+  @override
+  String get billsChangedIgnore => 'Abaikan';
+
+  @override
+  String billsPaidShare(int percent) {
+    return '$percent% lunas';
+  }
+
+  @override
+  String get billsCalendarShow => 'Kalender';
+
+  @override
+  String spaceRemoveTitle(String name) {
+    return 'Hapus Space $name?';
+  }
+
+  @override
+  String get spaceRemoveBody =>
+      'Semua wallet, transaksi, budget, dan aset di Space ini dihapus selamanya dan tidak bisa dikembalikan. Space lain tetap ada.';
+
+  @override
+  String get spaceRemoveFailed =>
+      'Space belum terhapus. Periksa koneksimu, lalu coba lagi.';
+
+  @override
+  String get spaceMainNote =>
+      'Space utama ikut akunmu, jadi terhapus hanya bersama akunnya.';
+
+  @override
+  String get introGrowthTitle => 'Lihat uangmu *tumbuh.*';
+
+  @override
+  String get introGrowthBody => 'Target, aset, dan tagihan terpantau.';
+
+  @override
+  String get introQuickLine => 'kopi 25rb pakai gopay';
+
+  @override
+  String get welcomeLoginEmail => 'Masuk dengan email';
+
+  @override
+  String get welcomeSampleNote =>
+      'Ini data contoh. Terhapus sendiri setelah 24 jam.';
 }

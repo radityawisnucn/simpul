@@ -5,11 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/ask_text_dialog.dart';
-import '../../../core/design/budget_icons.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/select_field.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -28,6 +29,7 @@ import '../domain/goal_parts.dart';
 import '../domain/target_progress.dart';
 import '../../../core/design/color_stack.dart';
 import 'budget_choice_dialog.dart';
+import 'budget_form_screen.dart';
 import 'goal_parts_list.dart';
 import 'target_date_picker.dart';
 
@@ -83,35 +85,13 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
     ), (repo) => repo.updateBudget(widget.budgetKey, name: name.trim()));
   }
 
-  Future<void> _pickIcon(Envelope e) async {
-    final l10n = AppLocalizations.of(context);
-    final icon = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.budgetEditIcon),
-        // Room for six finger-sized icons in a row.
-        insetPadding: const EdgeInsets.all(16),
-        contentPadding: const EdgeInsets.all(16),
-        content: SingleChildScrollView(
-          child: BudgetIconPicker(
-            idPrefix: SemanticsIds.budgetIconItem,
-            selected: budgetIconKey(e.icon, e.name),
-            onSelected: (icon) => Navigator.pop(context, icon),
-          ),
-        ),
-      ),
-    );
-    if (icon == null || icon == e.icon) return;
-    await _run(('icon', icon), (repo) => repo.updateBudget(e.key, icon: icon));
-  }
-
-  /// A limit, or for a savings goal its target.
+  /// The target of a goal; a Budget has a sheet for all of it.
   Future<void> _amount(Envelope e) async {
     final l10n = AppLocalizations.of(context);
     final currency = ref.read(moneyViewProvider).currency;
     final minor = await askMoney(
       context,
-      title: e.target ? l10n.budgetEditTargetTitle : l10n.budgetEditLimitTitle,
+      title: l10n.budgetEditTargetTitle,
       inputId: SemanticsIds.budgetLimitInput,
       saveId: SemanticsIds.budgetDialogSaveButton,
       currency: currency,
@@ -120,12 +100,10 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       valid: (minor) => minor > 0 && minor >= partsTotal(e.parts),
     );
     if (minor == null) return;
-    await _run(
-      ('amount', minor),
-      (repo) => e.target
-          ? repo.updateBudget(widget.budgetKey, targetMinor: minor)
-          : repo.updateBudget(widget.budgetKey, limitMinor: minor),
-    );
+    await _run((
+      'amount',
+      minor,
+    ), (repo) => repo.updateBudget(widget.budgetKey, targetMinor: minor));
   }
 
   Future<void> _kind(Envelope e) async {
@@ -199,42 +177,6 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       'removeTarget',
       e.key,
     ), (repo) => repo.updateBudget(e.key, targetMinor: 0));
-  }
-
-  /// A period keeps the limit; a Budget with none is asked for one first.
-  Future<void> _period(Envelope e) async {
-    final l10n = AppLocalizations.of(context);
-    final currency = ref.read(moneyViewProvider).currency;
-    final period = await chooseDialog(
-      context,
-      title: l10n.budgetPeriodTitle,
-      hint: l10n.budgetPeriodHint,
-      options: [
-        ('DAILY', 'DAILY', l10n.freqDaily),
-        ('WEEKLY', 'WEEKLY', l10n.freqWeekly),
-        ('MONTHLY', 'MONTHLY', l10n.freqMonthly),
-      ],
-      selected: e.period,
-      idPrefix: SemanticsIds.budgetPeriodOption,
-    );
-    if (period == null || period == e.period || !mounted) return;
-    int? limit;
-    if (e.period == 'NONE') {
-      limit = await askMoney(
-        context,
-        title: l10n.budgetEditLimitTitle,
-        inputId: SemanticsIds.budgetLimitInput,
-        saveId: SemanticsIds.budgetDialogSaveButton,
-        currency: currency,
-        valid: (minor) => minor > 0,
-      );
-      if (limit == null) return;
-    }
-    await _run((
-      'period',
-      period,
-      limit,
-    ), (repo) => repo.updateBudget(e.key, period: period, limitMinor: limit));
   }
 
   Future<void> _date(Envelope e) async {
@@ -347,70 +289,71 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
           ? null
           : Semantics(
               identifier: SemanticsIds.budgetEditButton,
-              child: PopupMenuButton<VoidCallback>(
-                enabled: !sending,
-                tooltip: l10n.goalEdit,
-                position: PopupMenuPosition.under,
-                color: theme.colorScheme.surface,
-                shape: menuShape,
-                icon: const Icon(Icons.edit_outlined, size: 20),
-                style: IconButton.styleFrom(
-                  fixedSize: const Size.square(44),
-                  backgroundColor: theme.colorScheme.surface,
-                  foregroundColor: theme.colorScheme.onSurface,
-                ),
-                onSelected: (edit) => edit(),
-                itemBuilder: (context) => [
-                  action(
-                    SemanticsIds.budgetRenameButton,
-                    l10n.budgetRename,
-                    () => _rename(e),
-                  ),
-                  // A goal is drawn after its name.
-                  if (!e.target)
-                    action(
-                      SemanticsIds.budgetIconButton,
-                      l10n.budgetEditIcon,
-                      () => _pickIcon(e),
+              child: !e.target
+                  ? IconButton(
+                      tooltip: l10n.goalEdit,
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      style: IconButton.styleFrom(
+                        fixedSize: const Size.square(44),
+                        backgroundColor: theme.colorScheme.surface,
+                        foregroundColor: theme.colorScheme.onSurface,
+                      ),
+                      onPressed: sending
+                          ? null
+                          : () => showSimpulSheet<void>(
+                              context,
+                              (_) => BudgetFormScreen(
+                                edit: e,
+                                onArchive: _archive,
+                              ),
+                            ),
+                    )
+                  : DropMenu<VoidCallback>(
+                      enabled: !sending,
+                      tooltip: l10n.goalEdit,
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      style: IconButton.styleFrom(
+                        fixedSize: const Size.square(44),
+                        backgroundColor: theme.colorScheme.surface,
+                        foregroundColor: theme.colorScheme.onSurface,
+                      ),
+                      onSelected: (edit) => edit(),
+                      itemBuilder: (context) => [
+                        action(
+                          SemanticsIds.budgetRenameButton,
+                          l10n.budgetRename,
+                          () => _rename(e),
+                        ),
+                        action(
+                          SemanticsIds.budgetTargetButton,
+                          l10n.budgetEditTarget,
+                          () => _amount(e),
+                        ),
+                        action(
+                          SemanticsIds.budgetKindButton,
+                          l10n.budgetKind,
+                          () => _kind(e),
+                        ),
+                        if (e.limitMinor > 0)
+                          action(
+                            SemanticsIds.budgetDateButton,
+                            l10n.budgetEditDate,
+                            () => _date(e),
+                          ),
+                        if (e.limitMinor > 0)
+                          action(
+                            SemanticsIds.budgetTargetRemoveButton,
+                            l10n.budgetTargetRemove,
+                            () => _removeTarget(e),
+                          ),
+                        action(
+                          SemanticsIds.budgetArchiveButton,
+                          l10n.budgetArchive,
+                          _archive,
+                          danger: true,
+                        ),
+                      ],
                     ),
-                  action(
-                    e.target
-                        ? SemanticsIds.budgetTargetButton
-                        : SemanticsIds.budgetLimitButton,
-                    e.target ? l10n.budgetEditTarget : l10n.budgetEditLimit,
-                    () => _amount(e),
-                  ),
-                  action(
-                    SemanticsIds.budgetKindButton,
-                    l10n.budgetKind,
-                    () => _kind(e),
-                  ),
-                  if (!e.target)
-                    action(
-                      SemanticsIds.budgetPeriodButton,
-                      l10n.budgetPeriod,
-                      () => _period(e),
-                    ),
-                  if (e.target && e.limitMinor > 0)
-                    action(
-                      SemanticsIds.budgetDateButton,
-                      l10n.budgetEditDate,
-                      () => _date(e),
-                    ),
-                  if (e.target && e.limitMinor > 0)
-                    action(
-                      SemanticsIds.budgetTargetRemoveButton,
-                      l10n.budgetTargetRemove,
-                      () => _removeTarget(e),
-                    ),
-                  action(
-                    SemanticsIds.budgetArchiveButton,
-                    l10n.budgetArchive,
-                    _archive,
-                    danger: true,
-                  ),
-                ],
-              ),
             ),
       children: e == null
           ? [Text(l10n.envelopeListEmpty)]

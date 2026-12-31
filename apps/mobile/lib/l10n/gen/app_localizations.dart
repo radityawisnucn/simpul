@@ -107,7 +107,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeTryDemo.
   ///
   /// In en, this message translates to:
-  /// **'Try without an account'**
+  /// **'Try sample data'**
   String get welcomeTryDemo;
 
   /// No description provided for @welcomeNotice.
@@ -127,30 +127,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many demo starts from this network. Try again in a while.'**
   String get demoRateLimited;
-
-  /// No description provided for @demoSheetStored.
-  ///
-  /// In en, this message translates to:
-  /// **'Stored on the Simpul server.'**
-  String get demoSheetStored;
-
-  /// No description provided for @demoSheetDeleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Deleted automatically after 24 hours.'**
-  String get demoSheetDeleted;
-
-  /// No description provided for @demoSheetPermanent.
-  ///
-  /// In en, this message translates to:
-  /// **'Cannot be turned into a permanent account.'**
-  String get demoSheetPermanent;
-
-  /// No description provided for @demoSheetStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start demo'**
-  String get demoSheetStart;
 
   /// No description provided for @errorRateLimited.
   ///
@@ -503,13 +479,13 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Your money, tied into one knot.'**
+  /// **'Your money, one *knot.*'**
   String get welcomeHeadline;
 
   /// No description provided for @welcomeBody.
   ///
   /// In en, this message translates to:
-  /// **'You record your wallets, pockets, budgets and assets yourself. Simpul ties them into one number: Free Funds.'**
+  /// **'A personal money tracker, not a bank.'**
   String get welcomeBody;
 
   /// No description provided for @welcomeStart.
@@ -517,12 +493,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get started'**
   String get welcomeStart;
-
-  /// No description provided for @knotWallet.
-  ///
-  /// In en, this message translates to:
-  /// **'Wallet'**
-  String get knotWallet;
 
   /// No description provided for @knotPocket.
   ///
@@ -824,12 +794,6 @@ abstract class AppLocalizations {
   /// **'Remove pocket'**
   String get pocketRemove;
 
-  /// No description provided for @pocketLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} left to split.'**
-  String pocketLeft(String amount);
-
   /// No description provided for @pocketOver.
   ///
   /// In en, this message translates to:
@@ -917,7 +881,7 @@ abstract class AppLocalizations {
   /// No description provided for @budgetIconName.
   ///
   /// In en, this message translates to:
-  /// **'{icon, select, restaurant{Food} directions_car{Car} smart_display{Entertainment} wifi{Internet} local_cafe{Coffee} shopping_basket{Groceries} shopping_bag{Shopping} two_wheeler{Motorbike} local_gas_station{Fuel} train{Train} flight{Travel} smartphone{Phone} bolt{Electricity} receipt_long{Bills} home{Home} favorite{Health} fitness_center{Sport} sports_esports{Games} school{Education} card_giftcard{Gifts} child_care{Children} pets{Pets} content_cut{Grooming} other{Tag}}'**
+  /// **'{icon, select, restaurant{Food} local_cafe{Coffee} delivery_dining{Delivery} shopping_basket{Groceries} shopping_bag{Shopping} directions_car{Car} two_wheeler{Motorbike} local_gas_station{Fuel} train{Train} flight{Travel} home{Home} wifi{Internet} smartphone{Phone} bolt{Electricity} receipt_long{Bills} smart_display{Entertainment} favorite{Health} shopping_cart{Monthly shop} egg{Fresh food} ramen_dining{Noodles} local_pizza{Pizza} icecream{Ice cream} cake{Cake} kitchen{Kitchen} directions_bus{Bus} local_taxi{Taxi} directions_bike{Bicycle} local_parking{Parking} build{Service} hotel{Hotel} beach_access{Beach} hiking{Hiking} map{Map} luggage{Luggage} camera_alt{Camera} chair{Furniture} bed{Bedroom} lightbulb{Light} water_drop{Water} propane_tank{Gas} handyman{Repairs} cleaning_services{Cleaning} local_laundry_service{Laundry} yard{Garden} key{Key} router{Home wifi} tv{TV} checkroom{Clothes} watch{Watch} diamond{Jewellery} spa{Skincare} content_cut{Haircut} face{Face} medical_services{Doctor} medication{Medicine} health_and_safety{Insurance} fitness_center{Sport} sports_soccer{Football} pool{Swimming} movie{Films} sports_esports{Games} music_note{Music} confirmation_number{Tickets} palette{Hobby} menu_book{Books} school{Education} cast_for_education{Courses} edit{Stationery} work{Work} devices{Gadgets} headphones{Accessories} apps{Apps} cloud{Cloud} autorenew{Subscriptions} credit_card{Installments} account_balance{Bank} savings{Savings} payments{Cash} gavel{Fines} groups{Friends} celebration{Party} card_giftcard{Gifts} volunteer_activism{Donations} mosque{Mosque} church{Church} elderly{Parents} child_care{Children} toys{Toys} pets{Pets} other{Tag}}'**
   String budgetIconName(String icon);
 
   /// No description provided for @budgetName.
@@ -1045,12 +1009,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something in this setup is not valid. Check the names and amounts, then try again.'**
   String get reviewErrorInvalid;
-
-  /// No description provided for @doneTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'All set'**
-  String get doneTitle;
 
   /// No description provided for @doneWallets.
   ///
@@ -1225,42 +1183,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get settings;
-
-  /// No description provided for @demoStartTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Want to look around first?'**
-  String get demoStartTitle;
-
-  /// No description provided for @demoStartHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Demo accounts are deleted automatically after 24 hours.'**
-  String get demoStartHint;
-
-  /// No description provided for @demoSample.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill with sample data'**
-  String get demoSample;
-
-  /// No description provided for @demoSampleHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Go straight to a filled Home.'**
-  String get demoSampleHint;
-
-  /// No description provided for @demoEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Start empty'**
-  String get demoEmpty;
-
-  /// No description provided for @demoEmptyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill it in yourself in 5 steps.'**
-  String get demoEmptyHint;
 
   /// No description provided for @walletsNone.
   ///
@@ -2339,13 +2261,13 @@ abstract class AppLocalizations {
   /// No description provided for @introCardsTitle.
   ///
   /// In en, this message translates to:
-  /// **'All your money in one place.'**
+  /// **'Every *account* in place.'**
   String get introCardsTitle;
 
   /// No description provided for @introCardsBody.
   ///
   /// In en, this message translates to:
-  /// **'Wallets, bills and spending, together on one screen.'**
+  /// **'Banks, e-wallets and cash on one screen.'**
   String get introCardsBody;
 
   /// No description provided for @introChipBill.
@@ -2360,28 +2282,16 @@ abstract class AppLocalizations {
   /// **'due in 3 days'**
   String get introChipBillDue;
 
-  /// No description provided for @introChipLunch.
-  ///
-  /// In en, this message translates to:
-  /// **'Lunch'**
-  String get introChipLunch;
-
-  /// No description provided for @introChipLunchAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'45,000'**
-  String get introChipLunchAmount;
-
   /// No description provided for @introBudgetsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Every rupiah has a job.'**
+  /// **'Know what you *can spend.*'**
   String get introBudgetsTitle;
 
   /// No description provided for @introBudgetsBody.
   ///
   /// In en, this message translates to:
-  /// **'Split your balance into Budgets. What is left becomes Free Funds.'**
+  /// **'What no Budget takes is Free Funds.'**
   String get introBudgetsBody;
 
   /// No description provided for @introBudgetFood.
@@ -2405,68 +2315,14 @@ abstract class AppLocalizations {
   /// No description provided for @introRecordTitle.
   ///
   /// In en, this message translates to:
-  /// **'Log it in three steps.'**
+  /// **'Say it, *it is saved.*'**
   String get introRecordTitle;
 
   /// No description provided for @introRecordBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter the amount, pick a Wallet, pick a Budget. Done.'**
+  /// **'Speak or type, Simpul fills it in.'**
   String get introRecordBody;
-
-  /// No description provided for @introStepAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Amount'**
-  String get introStepAmount;
-
-  /// No description provided for @introStepBudget.
-  ///
-  /// In en, this message translates to:
-  /// **'Budget'**
-  String get introStepBudget;
-
-  /// No description provided for @introStepWallet.
-  ///
-  /// In en, this message translates to:
-  /// **'Wallet'**
-  String get introStepWallet;
-
-  /// No description provided for @introStepAmountValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Rp 45,000'**
-  String get introStepAmountValue;
-
-  /// No description provided for @introBankTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'A tracker, not a bank.'**
-  String get introBankTitle;
-
-  /// No description provided for @introBankBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Simpul only keeps records. You can delete your account yourself.'**
-  String get introBankBody;
-
-  /// No description provided for @introFactNoBank.
-  ///
-  /// In en, this message translates to:
-  /// **'No access to your bank accounts'**
-  String get introFactNoBank;
-
-  /// No description provided for @introFactNoMoney.
-  ///
-  /// In en, this message translates to:
-  /// **'No money moves'**
-  String get introFactNoMoney;
-
-  /// No description provided for @introFactDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete your account any time'**
-  String get introFactDelete;
 
   /// No description provided for @welcomeHaveAccount.
   ///
@@ -4286,10 +4142,22 @@ abstract class AppLocalizations {
   /// **'Quick add'**
   String get addMenuQuick;
 
+  /// No description provided for @addMenuManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual add'**
+  String get addMenuManual;
+
+  /// No description provided for @addMenuClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close menu'**
+  String get addMenuClose;
+
   /// No description provided for @addMenuVoice.
   ///
   /// In en, this message translates to:
-  /// **'Voice'**
+  /// **'Add by voice'**
   String get addMenuVoice;
 
   /// No description provided for @quickHint.
@@ -4519,12 +4387,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get spaceSampleRemoveConfirm;
-
-  /// No description provided for @spaceSampleRemoveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The sample data was not removed. Check your connection and try again.'**
-  String get spaceSampleRemoveFailed;
 
   /// No description provided for @spaceNameRequired.
   ///
@@ -5375,7 +5237,7 @@ abstract class AppLocalizations {
   /// No description provided for @keepTitle.
   ///
   /// In en, this message translates to:
-  /// **'Where should we keep this?'**
+  /// **'Choose how to keep it. What you filled in comes along either way.'**
   String get keepTitle;
 
   /// No description provided for @keepAccount.
@@ -5383,18 +5245,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create an account'**
   String get keepAccount;
-
-  /// No description provided for @keepAccountHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Kept until you delete it, and opens on your other devices.'**
-  String get keepAccountHint;
-
-  /// No description provided for @keepLoginHint.
-  ///
-  /// In en, this message translates to:
-  /// **'If your account already has data, that data opens and what you just entered is not saved.'**
-  String get keepLoginHint;
 
   /// No description provided for @keepAnonymous.
   ///
@@ -5405,7 +5255,7 @@ abstract class AppLocalizations {
   /// No description provided for @keepAnonymousHint.
   ///
   /// In en, this message translates to:
-  /// **'Stored on the Simpul server, deleted automatically after 24 hours, and it cannot become an account.'**
+  /// **'Your data stays on the Simpul server for 30 days. If you sign in or create an account later, it comes along.'**
   String get keepAnonymousHint;
 
   /// No description provided for @cardSkinChange.
@@ -6008,18 +5858,6 @@ abstract class AppLocalizations {
   /// **'Reload'**
   String get crashReload;
 
-  /// No description provided for @calcDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Use this amount'**
-  String get calcDone;
-
-  /// No description provided for @calcTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Amount'**
-  String get calcTitle;
-
   /// No description provided for @setupChooseTitle.
   ///
   /// In en, this message translates to:
@@ -6125,7 +5963,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupGoalsHint.
   ///
   /// In en, this message translates to:
-  /// **'A name and an amount will do. Put money in it later.'**
+  /// **'Name it, set the amount and the date. The money can come later.'**
   String get setupGoalsHint;
 
   /// No description provided for @setupGoalsAdd.
@@ -6245,20 +6083,422 @@ abstract class AppLocalizations {
   /// No description provided for @keepHeadline.
   ///
   /// In en, this message translates to:
-  /// **'All your money, in one'**
+  /// **'All your money, in one *knot.*'**
   String get keepHeadline;
-
-  /// No description provided for @keepHeadlineAccent.
-  ///
-  /// In en, this message translates to:
-  /// **'knot.'**
-  String get keepHeadlineAccent;
 
   /// No description provided for @setupBillDay.
   ///
   /// In en, this message translates to:
   /// **'Every month on day {day}'**
   String setupBillDay(int day);
+
+  /// No description provided for @homePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {start} – {end}'**
+  String homePeriod(String start, String end);
+
+  /// No description provided for @homeMoreTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Older transactions are in Activity'**
+  String get homeMoreTransactions;
+
+  /// No description provided for @googleMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with Google is not set up in this version. Use your email for now.'**
+  String get googleMissing;
+
+  /// No description provided for @accountSpacesFull.
+  ///
+  /// In en, this message translates to:
+  /// **'That account already has 5 Spaces, so the data here does not fit. Your data here is still here.'**
+  String get accountSpacesFull;
+
+  /// No description provided for @settingsConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to an account'**
+  String get settingsConnect;
+
+  /// No description provided for @settingsConnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data here moves to your account.'**
+  String get settingsConnectHint;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsTheme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the phone'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @moneyKeysDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get moneyKeysDone;
+
+  /// No description provided for @setupQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick add'**
+  String get setupQuickAdd;
+
+  /// No description provided for @setupBillDayPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Due every month on the'**
+  String get setupBillDayPick;
+
+  /// No description provided for @budgetsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit budget'**
+  String get budgetsEdit;
+
+  /// No description provided for @setupCardGym.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym'**
+  String get setupCardGym;
+
+  /// No description provided for @sheetPull.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull for full screen'**
+  String get sheetPull;
+
+  /// No description provided for @keyDecimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Decimal point'**
+  String get keyDecimal;
+
+  /// No description provided for @categoryInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet & phone'**
+  String get categoryInternet;
+
+  /// No description provided for @categoryTravel.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get categoryTravel;
+
+  /// No description provided for @categoryTechnology.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech'**
+  String get categoryTechnology;
+
+  /// No description provided for @categoryPersonalCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal care'**
+  String get categoryPersonalCare;
+
+  /// No description provided for @categoryKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids'**
+  String get categoryKids;
+
+  /// No description provided for @categorySocialLife.
+  ///
+  /// In en, this message translates to:
+  /// **'Social life'**
+  String get categorySocialLife;
+
+  /// No description provided for @categoryPets.
+  ///
+  /// In en, this message translates to:
+  /// **'Pets'**
+  String get categoryPets;
+
+  /// No description provided for @categoryInstallments.
+  ///
+  /// In en, this message translates to:
+  /// **'Installments'**
+  String get categoryInstallments;
+
+  /// No description provided for @categoryPart.
+  ///
+  /// In en, this message translates to:
+  /// **'{part, select, food_drinks_eating_out{Eating out} food_drinks_coffee_snacks{Coffee & snacks} food_drinks_delivery{Delivery} groceries_monthly{Monthly shop} groceries_fresh{Fresh food} groceries_household{Household supplies} transport_fuel{Fuel} transport_ride_hailing{Rides} transport_public{Public transport} transport_parking_toll{Parking & tolls} transport_service{Vehicle service} shopping_clothes{Clothes} shopping_home_goods{Home goods} shopping_hobby{Hobbies} bills_utilities_electricity{Electricity} bills_utilities_water{Water} bills_utilities_gas{Gas} housing_rent{Rent} housing_repairs{Repairs} housing_helper{Home help} health_doctor{Doctor} health_medicine{Medicine} health_fitness{Fitness} health_insurance{Insurance} entertainment_movies{Movies} entertainment_games{Games} entertainment_events{Events} entertainment_books{Books} education_tuition{Tuition} education_courses{Courses} education_supplies{Supplies} subscriptions_video{Video} subscriptions_music{Music} subscriptions_software{Software} subscriptions_cloud{Cloud storage} family_gifts_parents{Parents} family_gifts_gifts{Gifts} family_gifts_donations{Donations} fees_admin_bank_fees{Bank fees} fees_admin_taxes{Taxes} fees_admin_fines{Fines} internet_home{Home wifi} internet_mobile{Mobile plan} travel_tickets{Tickets} travel_hotels{Hotels} travel_activities{Activities} technology_gadgets{Gadgets} technology_accessories{Accessories} personal_care_haircut{Haircut} personal_care_skincare{Skincare} personal_care_laundry{Laundry} kids_school{Kids school} kids_toys{Toys} kids_baby{Baby needs} social_life_hangouts{Hangouts} social_life_celebrations{Celebrations} pets_food{Pet food} pets_vet{Vet} installments_paylater{Pay later} installments_vehicle{Vehicle loan} installments_mortgage{Mortgage} other{}}'**
+  String categoryPart(String part);
+
+  /// No description provided for @categoryNarrow.
+  ///
+  /// In en, this message translates to:
+  /// **'More exactly'**
+  String get categoryNarrow;
+
+  /// No description provided for @budgetIconsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More icons'**
+  String get budgetIconsMore;
+
+  /// No description provided for @budgetIconsLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer icons'**
+  String get budgetIconsLess;
+
+  /// No description provided for @pocketRest.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left, worked out for you'**
+  String get pocketRest;
+
+  /// No description provided for @wealthFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the market price'**
+  String get wealthFollow;
+
+  /// No description provided for @wealthFollowNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} · {source}'**
+  String wealthFollowNote(String price, String source);
+
+  /// No description provided for @wealthFollowGold.
+  ///
+  /// In en, this message translates to:
+  /// **'World gold price per gram. Shop prices can differ.'**
+  String get wealthFollowGold;
+
+  /// No description provided for @wealthFollowLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the price…'**
+  String get wealthFollowLoading;
+
+  /// No description provided for @wealthFollowNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No price right now. Type one yourself.'**
+  String get wealthFollowNone;
+
+  /// No description provided for @wealthGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain or loss'**
+  String get wealthGain;
+
+  /// No description provided for @billsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a regular one'**
+  String get billsFound;
+
+  /// No description provided for @billsFoundWave.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a bill: {name}'**
+  String billsFoundWave(String name);
+
+  /// No description provided for @keyClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get keyClear;
+
+  /// No description provided for @keyEquals.
+  ///
+  /// In en, this message translates to:
+  /// **'Work out'**
+  String get keyEquals;
+
+  /// No description provided for @wealthDetectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognised by its name. Tap to change.'**
+  String get wealthDetectedHint;
+
+  /// No description provided for @wealthPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Type its name, or pick one'**
+  String get wealthPopular;
+
+  /// No description provided for @wealthNoteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get wealthNoteAdd;
+
+  /// No description provided for @billsDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognised: {what}'**
+  String billsDetected(String what);
+
+  /// No description provided for @targetQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in from one sentence'**
+  String get targetQuickAdd;
+
+  /// No description provided for @targetNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the goal'**
+  String get targetNameHint;
+
+  /// No description provided for @billsFirstOn.
+  ///
+  /// In en, this message translates to:
+  /// **'First bill {date}'**
+  String billsFirstOn(String date);
+
+  /// No description provided for @billsNextOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next one {date}'**
+  String billsNextOn(String date);
+
+  /// No description provided for @billsNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer number, plan or anything else'**
+  String get billsNoteHint;
+
+  /// No description provided for @billsFoundLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {amount}'**
+  String billsFoundLine(String name, String amount);
+
+  /// No description provided for @billsFoundAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as bill'**
+  String get billsFoundAdd;
+
+  /// No description provided for @billsFoundNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a bill'**
+  String get billsFoundNot;
+
+  /// No description provided for @billsChangedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} went up'**
+  String billsChangedUp(String name);
+
+  /// No description provided for @billsChangedDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} went down'**
+  String billsChangedDown(String name);
+
+  /// No description provided for @billsChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {paid} on {date}. The bill says {bill}.'**
+  String billsChangedBody(String paid, String date, String bill);
+
+  /// No description provided for @billsChangedUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update to {amount}'**
+  String billsChangedUpdate(String amount);
+
+  /// No description provided for @billsChangedIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get billsChangedIgnore;
+
+  /// No description provided for @billsPaidShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% paid'**
+  String billsPaidShare(int percent);
+
+  /// No description provided for @billsCalendarShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get billsCalendarShow;
+
+  /// No description provided for @spaceRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the Space {name}?'**
+  String spaceRemoveTitle(String name);
+
+  /// No description provided for @spaceRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All wallets, transactions, budgets and assets in this Space are deleted for good and cannot be brought back. Your other Spaces stay.'**
+  String get spaceRemoveBody;
+
+  /// No description provided for @spaceRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Space was not deleted. Check your connection and try again.'**
+  String get spaceRemoveFailed;
+
+  /// No description provided for @spaceMainNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The main Space belongs to your account, so it goes only with the account.'**
+  String get spaceMainNote;
+
+  /// No description provided for @introGrowthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch it *grow.*'**
+  String get introGrowthTitle;
+
+  /// No description provided for @introGrowthBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals, assets and bills in sight.'**
+  String get introGrowthBody;
+
+  /// No description provided for @introQuickLine.
+  ///
+  /// In en, this message translates to:
+  /// **'coffee 25k with gopay'**
+  String get introQuickLine;
+
+  /// No description provided for @welcomeLoginEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in with email'**
+  String get welcomeLoginEmail;
+
+  /// No description provided for @welcomeSampleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is sample data. It is deleted by itself after 24 hours.'**
+  String get welcomeSampleNote;
 }
 
 class _AppLocalizationsDelegate

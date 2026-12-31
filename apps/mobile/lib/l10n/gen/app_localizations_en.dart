@@ -12,7 +12,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Simpul';
 
   @override
-  String get welcomeTryDemo => 'Try without an account';
+  String get welcomeTryDemo => 'Try sample data';
 
   @override
   String get welcomeNotice =>
@@ -24,18 +24,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get demoRateLimited =>
       'Too many demo starts from this network. Try again in a while.';
-
-  @override
-  String get demoSheetStored => 'Stored on the Simpul server.';
-
-  @override
-  String get demoSheetDeleted => 'Deleted automatically after 24 hours.';
-
-  @override
-  String get demoSheetPermanent => 'Cannot be turned into a permanent account.';
-
-  @override
-  String get demoSheetStart => 'Start demo';
 
   @override
   String get errorRateLimited => 'Too many attempts. Try again in a moment.';
@@ -236,17 +224,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldNewPasswordShort => 'New password';
 
   @override
-  String get welcomeHeadline => 'Your money, tied into one knot.';
+  String get welcomeHeadline => 'Your money, one *knot.*';
 
   @override
-  String get welcomeBody =>
-      'You record your wallets, pockets, budgets and assets yourself. Simpul ties them into one number: Free Funds.';
+  String get welcomeBody => 'A personal money tracker, not a bank.';
 
   @override
   String get welcomeStart => 'Get started';
-
-  @override
-  String get knotWallet => 'Wallet';
 
   @override
   String get knotPocket => 'Pocket';
@@ -422,11 +406,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pocketRemove => 'Remove pocket';
 
   @override
-  String pocketLeft(String amount) {
-    return '$amount left to split.';
-  }
-
-  @override
   String pocketOver(String amount) {
     return '$amount too much.';
   }
@@ -477,28 +456,94 @@ class AppLocalizationsEn extends AppLocalizations {
   String budgetIconName(String icon) {
     String _temp0 = intl.Intl.selectLogic(icon, {
       'restaurant': 'Food',
-      'directions_car': 'Car',
-      'smart_display': 'Entertainment',
-      'wifi': 'Internet',
       'local_cafe': 'Coffee',
+      'delivery_dining': 'Delivery',
       'shopping_basket': 'Groceries',
       'shopping_bag': 'Shopping',
+      'directions_car': 'Car',
       'two_wheeler': 'Motorbike',
       'local_gas_station': 'Fuel',
       'train': 'Train',
       'flight': 'Travel',
+      'home': 'Home',
+      'wifi': 'Internet',
       'smartphone': 'Phone',
       'bolt': 'Electricity',
       'receipt_long': 'Bills',
-      'home': 'Home',
+      'smart_display': 'Entertainment',
       'favorite': 'Health',
+      'shopping_cart': 'Monthly shop',
+      'egg': 'Fresh food',
+      'ramen_dining': 'Noodles',
+      'local_pizza': 'Pizza',
+      'icecream': 'Ice cream',
+      'cake': 'Cake',
+      'kitchen': 'Kitchen',
+      'directions_bus': 'Bus',
+      'local_taxi': 'Taxi',
+      'directions_bike': 'Bicycle',
+      'local_parking': 'Parking',
+      'build': 'Service',
+      'hotel': 'Hotel',
+      'beach_access': 'Beach',
+      'hiking': 'Hiking',
+      'map': 'Map',
+      'luggage': 'Luggage',
+      'camera_alt': 'Camera',
+      'chair': 'Furniture',
+      'bed': 'Bedroom',
+      'lightbulb': 'Light',
+      'water_drop': 'Water',
+      'propane_tank': 'Gas',
+      'handyman': 'Repairs',
+      'cleaning_services': 'Cleaning',
+      'local_laundry_service': 'Laundry',
+      'yard': 'Garden',
+      'key': 'Key',
+      'router': 'Home wifi',
+      'tv': 'TV',
+      'checkroom': 'Clothes',
+      'watch': 'Watch',
+      'diamond': 'Jewellery',
+      'spa': 'Skincare',
+      'content_cut': 'Haircut',
+      'face': 'Face',
+      'medical_services': 'Doctor',
+      'medication': 'Medicine',
+      'health_and_safety': 'Insurance',
       'fitness_center': 'Sport',
+      'sports_soccer': 'Football',
+      'pool': 'Swimming',
+      'movie': 'Films',
       'sports_esports': 'Games',
+      'music_note': 'Music',
+      'confirmation_number': 'Tickets',
+      'palette': 'Hobby',
+      'menu_book': 'Books',
       'school': 'Education',
+      'cast_for_education': 'Courses',
+      'edit': 'Stationery',
+      'work': 'Work',
+      'devices': 'Gadgets',
+      'headphones': 'Accessories',
+      'apps': 'Apps',
+      'cloud': 'Cloud',
+      'autorenew': 'Subscriptions',
+      'credit_card': 'Installments',
+      'account_balance': 'Bank',
+      'savings': 'Savings',
+      'payments': 'Cash',
+      'gavel': 'Fines',
+      'groups': 'Friends',
+      'celebration': 'Party',
       'card_giftcard': 'Gifts',
+      'volunteer_activism': 'Donations',
+      'mosque': 'Mosque',
+      'church': 'Church',
+      'elderly': 'Parents',
       'child_care': 'Children',
+      'toys': 'Toys',
       'pets': 'Pets',
-      'content_cut': 'Grooming',
       'other': 'Tag',
     });
     return '$_temp0';
@@ -578,9 +623,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reviewErrorInvalid =>
       'Something in this setup is not valid. Check the names and amounts, then try again.';
-
-  @override
-  String get doneTitle => 'All set';
 
   @override
   String doneWallets(int count, String amount) {
@@ -711,25 +753,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings => 'Settings';
-
-  @override
-  String get demoStartTitle => 'Want to look around first?';
-
-  @override
-  String get demoStartHint =>
-      'Demo accounts are deleted automatically after 24 hours.';
-
-  @override
-  String get demoSample => 'Fill with sample data';
-
-  @override
-  String get demoSampleHint => 'Go straight to a filled Home.';
-
-  @override
-  String get demoEmpty => 'Start empty';
-
-  @override
-  String get demoEmptyHint => 'Fill it in yourself in 5 steps.';
 
   @override
   String get walletsNone => 'No wallets yet.';
@@ -1356,11 +1379,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get introCardsTitle => 'All your money in one place.';
+  String get introCardsTitle => 'Every *account* in place.';
 
   @override
-  String get introCardsBody =>
-      'Wallets, bills and spending, together on one screen.';
+  String get introCardsBody => 'Banks, e-wallets and cash on one screen.';
 
   @override
   String get introChipBill => 'Electricity';
@@ -1369,17 +1391,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get introChipBillDue => 'due in 3 days';
 
   @override
-  String get introChipLunch => 'Lunch';
+  String get introBudgetsTitle => 'Know what you *can spend.*';
 
   @override
-  String get introChipLunchAmount => '45,000';
-
-  @override
-  String get introBudgetsTitle => 'Every rupiah has a job.';
-
-  @override
-  String get introBudgetsBody =>
-      'Split your balance into Budgets. What is left becomes Free Funds.';
+  String get introBudgetsBody => 'What no Budget takes is Free Funds.';
 
   @override
   String get introBudgetFood => 'Food';
@@ -1391,39 +1406,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get introBudgetBills => 'Bills';
 
   @override
-  String get introRecordTitle => 'Log it in three steps.';
+  String get introRecordTitle => 'Say it, *it is saved.*';
 
   @override
-  String get introRecordBody =>
-      'Enter the amount, pick a Wallet, pick a Budget. Done.';
-
-  @override
-  String get introStepAmount => 'Amount';
-
-  @override
-  String get introStepBudget => 'Budget';
-
-  @override
-  String get introStepWallet => 'Wallet';
-
-  @override
-  String get introStepAmountValue => 'Rp 45,000';
-
-  @override
-  String get introBankTitle => 'A tracker, not a bank.';
-
-  @override
-  String get introBankBody =>
-      'Simpul only keeps records. You can delete your account yourself.';
-
-  @override
-  String get introFactNoBank => 'No access to your bank accounts';
-
-  @override
-  String get introFactNoMoney => 'No money moves';
-
-  @override
-  String get introFactDelete => 'Delete your account any time';
+  String get introRecordBody => 'Speak or type, Simpul fills it in.';
 
   @override
   String get welcomeHaveAccount => 'Already have an account?';
@@ -2505,7 +2491,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMenuQuick => 'Quick add';
 
   @override
-  String get addMenuVoice => 'Voice';
+  String get addMenuManual => 'Manual add';
+
+  @override
+  String get addMenuClose => 'Close menu';
+
+  @override
+  String get addMenuVoice => 'Add by voice';
 
   @override
   String get quickHint => 'Type it the way you would text it.';
@@ -2641,10 +2633,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceSampleRemoveConfirm => 'Remove';
-
-  @override
-  String get spaceSampleRemoveFailed =>
-      'The sample data was not removed. Check your connection and try again.';
 
   @override
   String get spaceNameRequired => 'Enter a name for the Space.';
@@ -3202,25 +3190,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeLanguage => 'Language';
 
   @override
-  String get keepTitle => 'Where should we keep this?';
+  String get keepTitle =>
+      'Choose how to keep it. What you filled in comes along either way.';
 
   @override
   String get keepAccount => 'Create an account';
-
-  @override
-  String get keepAccountHint =>
-      'Kept until you delete it, and opens on your other devices.';
-
-  @override
-  String get keepLoginHint =>
-      'If your account already has data, that data opens and what you just entered is not saved.';
 
   @override
   String get keepAnonymous => 'Go on without an account';
 
   @override
   String get keepAnonymousHint =>
-      'Stored on the Simpul server, deleted automatically after 24 hours, and it cannot become an account.';
+      'Your data stays on the Simpul server for 30 days. If you sign in or create an account later, it comes along.';
 
   @override
   String get cardSkinChange => 'Change card skin';
@@ -3582,12 +3563,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get crashReload => 'Reload';
 
   @override
-  String get calcDone => 'Use this amount';
-
-  @override
-  String get calcTitle => 'Amount';
-
-  @override
   String get setupChooseTitle => 'What do you want';
 
   @override
@@ -3642,7 +3617,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupGoalsHint =>
-      'A name and an amount will do. Put money in it later.';
+      'Name it, set the amount and the date. The money can come later.';
 
   @override
   String get setupGoalsAdd => 'Add a goal';
@@ -3707,13 +3682,313 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get keepHeadline => 'All your money, in one';
-
-  @override
-  String get keepHeadlineAccent => 'knot.';
+  String get keepHeadline => 'All your money, in one *knot.*';
 
   @override
   String setupBillDay(int day) {
     return 'Every month on day $day';
   }
+
+  @override
+  String homePeriod(String start, String end) {
+    return 'Period $start – $end';
+  }
+
+  @override
+  String get homeMoreTransactions => 'Older transactions are in Activity';
+
+  @override
+  String get googleMissing =>
+      'Signing in with Google is not set up in this version. Use your email for now.';
+
+  @override
+  String get accountSpacesFull =>
+      'That account already has 5 Spaces, so the data here does not fit. Your data here is still here.';
+
+  @override
+  String get settingsConnect => 'Save to an account';
+
+  @override
+  String get settingsConnectHint => 'Your data here moves to your account.';
+
+  @override
+  String get settingsTheme => 'Appearance';
+
+  @override
+  String get themeSystem => 'Follow the phone';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get moneyKeysDone => 'Done';
+
+  @override
+  String get setupQuickAdd => 'Quick add';
+
+  @override
+  String get setupBillDayPick => 'Due every month on the';
+
+  @override
+  String get budgetsEdit => 'Edit budget';
+
+  @override
+  String get setupCardGym => 'Gym';
+
+  @override
+  String get sheetPull => 'Pull for full screen';
+
+  @override
+  String get keyDecimal => 'Decimal point';
+
+  @override
+  String get categoryInternet => 'Internet & phone';
+
+  @override
+  String get categoryTravel => 'Travel';
+
+  @override
+  String get categoryTechnology => 'Tech';
+
+  @override
+  String get categoryPersonalCare => 'Personal care';
+
+  @override
+  String get categoryKids => 'Kids';
+
+  @override
+  String get categorySocialLife => 'Social life';
+
+  @override
+  String get categoryPets => 'Pets';
+
+  @override
+  String get categoryInstallments => 'Installments';
+
+  @override
+  String categoryPart(String part) {
+    String _temp0 = intl.Intl.selectLogic(part, {
+      'food_drinks_eating_out': 'Eating out',
+      'food_drinks_coffee_snacks': 'Coffee & snacks',
+      'food_drinks_delivery': 'Delivery',
+      'groceries_monthly': 'Monthly shop',
+      'groceries_fresh': 'Fresh food',
+      'groceries_household': 'Household supplies',
+      'transport_fuel': 'Fuel',
+      'transport_ride_hailing': 'Rides',
+      'transport_public': 'Public transport',
+      'transport_parking_toll': 'Parking & tolls',
+      'transport_service': 'Vehicle service',
+      'shopping_clothes': 'Clothes',
+      'shopping_home_goods': 'Home goods',
+      'shopping_hobby': 'Hobbies',
+      'bills_utilities_electricity': 'Electricity',
+      'bills_utilities_water': 'Water',
+      'bills_utilities_gas': 'Gas',
+      'housing_rent': 'Rent',
+      'housing_repairs': 'Repairs',
+      'housing_helper': 'Home help',
+      'health_doctor': 'Doctor',
+      'health_medicine': 'Medicine',
+      'health_fitness': 'Fitness',
+      'health_insurance': 'Insurance',
+      'entertainment_movies': 'Movies',
+      'entertainment_games': 'Games',
+      'entertainment_events': 'Events',
+      'entertainment_books': 'Books',
+      'education_tuition': 'Tuition',
+      'education_courses': 'Courses',
+      'education_supplies': 'Supplies',
+      'subscriptions_video': 'Video',
+      'subscriptions_music': 'Music',
+      'subscriptions_software': 'Software',
+      'subscriptions_cloud': 'Cloud storage',
+      'family_gifts_parents': 'Parents',
+      'family_gifts_gifts': 'Gifts',
+      'family_gifts_donations': 'Donations',
+      'fees_admin_bank_fees': 'Bank fees',
+      'fees_admin_taxes': 'Taxes',
+      'fees_admin_fines': 'Fines',
+      'internet_home': 'Home wifi',
+      'internet_mobile': 'Mobile plan',
+      'travel_tickets': 'Tickets',
+      'travel_hotels': 'Hotels',
+      'travel_activities': 'Activities',
+      'technology_gadgets': 'Gadgets',
+      'technology_accessories': 'Accessories',
+      'personal_care_haircut': 'Haircut',
+      'personal_care_skincare': 'Skincare',
+      'personal_care_laundry': 'Laundry',
+      'kids_school': 'Kids school',
+      'kids_toys': 'Toys',
+      'kids_baby': 'Baby needs',
+      'social_life_hangouts': 'Hangouts',
+      'social_life_celebrations': 'Celebrations',
+      'pets_food': 'Pet food',
+      'pets_vet': 'Vet',
+      'installments_paylater': 'Pay later',
+      'installments_vehicle': 'Vehicle loan',
+      'installments_mortgage': 'Mortgage',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryNarrow => 'More exactly';
+
+  @override
+  String get budgetIconsMore => 'More icons';
+
+  @override
+  String get budgetIconsLess => 'Fewer icons';
+
+  @override
+  String get pocketRest => 'What is left, worked out for you';
+
+  @override
+  String get wealthFollow => 'Follow the market price';
+
+  @override
+  String wealthFollowNote(String price, String source) {
+    return '$price · $source';
+  }
+
+  @override
+  String get wealthFollowGold =>
+      'World gold price per gram. Shop prices can differ.';
+
+  @override
+  String get wealthFollowLoading => 'Getting the price…';
+
+  @override
+  String get wealthFollowNone => 'No price right now. Type one yourself.';
+
+  @override
+  String get wealthGain => 'Gain or loss';
+
+  @override
+  String get billsFound => 'Looks like a regular one';
+
+  @override
+  String billsFoundWave(String name) {
+    return 'Not a bill: $name';
+  }
+
+  @override
+  String get keyClear => 'Clear';
+
+  @override
+  String get keyEquals => 'Work out';
+
+  @override
+  String get wealthDetectedHint => 'Recognised by its name. Tap to change.';
+
+  @override
+  String get wealthPopular => 'Type its name, or pick one';
+
+  @override
+  String get wealthNoteAdd => 'Note';
+
+  @override
+  String billsDetected(String what) {
+    return 'Recognised: $what';
+  }
+
+  @override
+  String get targetQuickAdd => 'Fill in from one sentence';
+
+  @override
+  String get targetNameHint => 'Name of the goal';
+
+  @override
+  String billsFirstOn(String date) {
+    return 'First bill $date';
+  }
+
+  @override
+  String billsNextOn(String date) {
+    return 'Next one $date';
+  }
+
+  @override
+  String get billsNoteHint => 'Customer number, plan or anything else';
+
+  @override
+  String billsFoundLine(String name, String amount) {
+    return '$name · $amount';
+  }
+
+  @override
+  String get billsFoundAdd => 'Add as bill';
+
+  @override
+  String get billsFoundNot => 'Not a bill';
+
+  @override
+  String billsChangedUp(String name) {
+    return '$name went up';
+  }
+
+  @override
+  String billsChangedDown(String name) {
+    return '$name went down';
+  }
+
+  @override
+  String billsChangedBody(String paid, String date, String bill) {
+    return 'Paid $paid on $date. The bill says $bill.';
+  }
+
+  @override
+  String billsChangedUpdate(String amount) {
+    return 'Update to $amount';
+  }
+
+  @override
+  String get billsChangedIgnore => 'Ignore';
+
+  @override
+  String billsPaidShare(int percent) {
+    return '$percent% paid';
+  }
+
+  @override
+  String get billsCalendarShow => 'Calendar';
+
+  @override
+  String spaceRemoveTitle(String name) {
+    return 'Delete the Space $name?';
+  }
+
+  @override
+  String get spaceRemoveBody =>
+      'All wallets, transactions, budgets and assets in this Space are deleted for good and cannot be brought back. Your other Spaces stay.';
+
+  @override
+  String get spaceRemoveFailed =>
+      'The Space was not deleted. Check your connection and try again.';
+
+  @override
+  String get spaceMainNote =>
+      'The main Space belongs to your account, so it goes only with the account.';
+
+  @override
+  String get introGrowthTitle => 'Watch it *grow.*';
+
+  @override
+  String get introGrowthBody => 'Goals, assets and bills in sight.';
+
+  @override
+  String get introQuickLine => 'coffee 25k with gopay';
+
+  @override
+  String get welcomeLoginEmail => 'Log in with email';
+
+  @override
+  String get welcomeSampleNote =>
+      'This is sample data. It is deleted by itself after 24 hours.';
 }

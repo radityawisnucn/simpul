@@ -58,7 +58,7 @@ class LocaleController extends AsyncNotifier<Locale?> {
     // Without this, "follow device" would show the stale account language.
     session.localeChanged(code);
     // The sample calls no endpoint (D-75 decision 6); the refresh after a
-    // PATCH would reset isOnboarded and bounce the demo to /setup/start.
+    // PATCH would reset isOnboarded and bounce the demo to setup.
     if (ref.read(sampleDataProvider)) return;
     try {
       await ref.read(profileRepositoryProvider).setLocale(code);
