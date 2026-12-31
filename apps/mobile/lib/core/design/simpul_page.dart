@@ -44,8 +44,8 @@ class SimpulPage extends StatelessWidget {
   /// Read out after the title, not drawn.
   final String? titleHint;
 
-  /// Phone width on wide screens (spec 12.1).
-  static const maxWidth = 430.0;
+  /// Phone width on wide screens (spec 12.1): the widest phone there is.
+  static const maxWidth = 440.0;
 
   @override
   Widget build(BuildContext context) {

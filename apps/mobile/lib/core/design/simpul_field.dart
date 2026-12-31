@@ -1,11 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import 'grouped_digits.dart';
+import 'money_keys.dart';
 
-/// The mockup input: label on the left, value on the right (ADR-0022).
+/// The label small on top, the value under it from the left (ADR-0074).
 class SimpulField extends StatefulWidget {
   const SimpulField({
     super.key,
@@ -22,6 +22,7 @@ class SimpulField extends StatefulWidget {
     this.onSubmitted,
     this.prefix,
     this.formatters,
+    this.digits,
   });
 
   final String label;
@@ -41,6 +42,9 @@ class SimpulField extends StatefulWidget {
   /// Always shown right before the value, e.g. a currency symbol.
   final String? prefix;
   final List<TextInputFormatter>? formatters;
+
+  /// Set for a number: it is typed on the app's own pad.
+  final GroupedDigits? digits;
 
   @override
   State<SimpulField> createState() => _SimpulFieldState();
@@ -62,81 +66,58 @@ class _SimpulFieldState extends State<SimpulField> {
     final muted = theme.textTheme.bodyLarge!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    // The screen width, not the field's: enough to cap the label.
-    final width = math.min(MediaQuery.sizeOf(context).width, 430.0);
-    final prefix = widget.prefix;
-    final decoration = InputDecoration(
-      // The label may wrap, but never takes more than 40% of the row.
-      prefixIcon: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: width * 0.4),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 12, 14),
-          child: ExcludeSemantics(child: Text(widget.label, style: muted)),
-        ),
+    final borders = theme.inputDecorationTheme;
+    InputBorder? boxed(InputBorder? border) => switch (border) {
+      final OutlineInputBorder b => _Boxed(
+        borderRadius: b.borderRadius,
+        borderSide: b.borderSide,
       ),
-      prefixIconConstraints: const BoxConstraints(minHeight: 52),
-      hintText: prefix == null ? widget.hint : null,
+      _ => border,
+    };
+    final decoration = InputDecoration(
+      border: boxed(borders.border),
+      enabledBorder: boxed(borders.enabledBorder),
+      focusedBorder: boxed(borders.focusedBorder),
+      errorBorder: boxed(borders.errorBorder),
+      focusedErrorBorder: boxed(borders.focusedErrorBorder),
+      label: ExcludeSemantics(child: Text(widget.label)),
+      labelStyle: muted,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      prefixText: widget.prefix == null ? null : '${widget.prefix} ',
+      prefixStyle: theme.textTheme.titleMedium,
+      hintText: widget.hint,
       hintStyle: muted,
       errorText: widget.error,
       errorMaxLines: 3,
-      contentPadding: const EdgeInsetsDirectional.fromSTEB(0, 14, 16, 14),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 10),
       // Room for the eye button, which sits outside the merged field.
       suffixIcon: widget.password ? const SizedBox.square(dimension: 48) : null,
     );
-    final input = TextField(
-      controller: widget.controller,
-      focusNode: _focus,
-      onChanged: widget.onChanged,
-      onSubmitted: widget.onSubmitted,
-      keyboardType: widget.keyboardType,
-      inputFormatters: widget.formatters,
-      autofillHints: widget.autofillHints,
-      textCapitalization: widget.textCapitalization,
-      obscureText: widget.password && !_shown,
-      textAlign: TextAlign.end,
-      style: theme.textTheme.titleMedium,
-      decoration: prefix == null
-          ? decoration
-          : InputDecoration.collapsed(
-              hintText: widget.hint,
-              hintStyle: muted,
-            ).copyWith(
-              filled: false,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-            ),
-    );
-    final field = MergeSemantics(
-      child: Semantics(
-        label: widget.label,
-        // The input is as wide as its text, so the prefix stands beside the
-        // value; the box around it is drawn, and tapped, as the field.
-        child: prefix == null
-            ? input
-            : GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTap: _focus.requestFocus,
-                child: ListenableBuilder(
-                  listenable: _focus,
-                  builder: (context, child) => InputDecorator(
-                    isFocused: _focus.hasFocus,
-                    decoration: decoration,
-                    child: child,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    spacing: 4,
-                    children: [
-                      ExcludeSemantics(
-                        child: Text(prefix, style: theme.textTheme.titleMedium),
-                      ),
-                      Flexible(child: IntrinsicWidth(child: input)),
-                    ],
-                  ),
-                ),
-              ),
+    final input = switch ((widget.digits, widget.controller)) {
+      (final digits?, final controller?) => MoneyTextField(
+        controller: controller,
+        digits: digits,
+        focus: _focus,
+        onChanged: widget.onChanged,
+        style: theme.textTheme.titleMedium,
+        decoration: decoration,
       ),
+      _ => TextField(
+        controller: widget.controller,
+        focusNode: _focus,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        keyboardType: widget.keyboardType,
+        inputFormatters: widget.formatters,
+        autofillHints: widget.autofillHints,
+        textCapitalization: widget.textCapitalization,
+        obscureText: widget.password && !_shown,
+        style: theme.textTheme.titleMedium,
+        decoration: decoration,
+      ),
+    };
+    final field = MergeSemantics(
+      child: Semantics(label: widget.label, child: input),
     );
     if (!widget.password) return field;
     return Stack(
@@ -165,4 +146,36 @@ class _SimpulFieldState extends State<SimpulField> {
       ],
     );
   }
+}
+
+/// The theme's box with the label inside it, not on its edge.
+class _Boxed extends OutlineInputBorder {
+  const _Boxed({super.borderRadius, super.borderSide});
+
+  @override
+  bool get isOutline => false;
+
+  @override
+  _Boxed copyWith({
+    BorderSide? borderSide,
+    BorderRadius? borderRadius,
+    double? gapPadding,
+  }) => _Boxed(
+    borderSide: borderSide ?? this.borderSide,
+    borderRadius: borderRadius ?? this.borderRadius,
+  );
+
+  @override
+  _Boxed scale(double t) =>
+      _Boxed(borderRadius: borderRadius * t, borderSide: borderSide.scale(t));
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0,
+    double gapPercentage = 0,
+    TextDirection? textDirection,
+  }) => super.paint(canvas, rect, textDirection: textDirection);
 }

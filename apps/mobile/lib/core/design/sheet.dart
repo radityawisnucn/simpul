@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/gen/app_localizations.dart';
+import '../semantics_ids.dart';
 import 'keep_height.dart';
+import 'motion.dart';
 import 'simpul_page.dart';
 
 /// Marks what is drawn inside a bottom sheet, so [SimpulPage] leaves out its
@@ -38,11 +42,11 @@ _SheetRoute<T> _route<T>(
   bool full = false,
   bool handle = true,
   bool answers = false,
-  bool stacks = false,
+  bool clear = false,
 }) => _SheetRoute<T>(
   settings: settings,
   answers: answers,
-  stacks: stacks,
+  clear: clear,
   content: (context) =>
       full ? SizedBox.expand(child: builder(context)) : builder(context),
   full: full,
@@ -60,7 +64,7 @@ class _SheetRoute<T> extends ModalBottomSheetRoute<T> {
     required bool full,
     required this.handle,
     required this.answers,
-    required this.stacks,
+    required this.clear,
     super.settings,
     super.backgroundColor,
     super.barrierLabel,
@@ -96,8 +100,8 @@ class _SheetRoute<T> extends ModalBottomSheetRoute<T> {
   /// Fills in something for the sheet below: a swipe goes back to that one.
   final bool answers;
 
-  /// Lies on the sheet below, which stays in sight (ADR-0067).
-  final bool stacks;
+  /// Hardly dims the page.
+  final bool clear;
 
   /// The sheet this one took the place of.
   _SheetRoute<Object?>? _under;
@@ -157,7 +161,7 @@ class _SheetRoute<T> extends ModalBottomSheetRoute<T> {
     super.didChangePrevious(previousRoute);
     if (_known) return;
     _known = true;
-    if (stacks || previousRoute is! _SheetRoute) return;
+    if (previousRoute is! _SheetRoute) return;
     _under = previousRoute;
     _measure();
     _tell();
@@ -203,8 +207,11 @@ class _SheetRoute<T> extends ModalBottomSheetRoute<T> {
   }
 
   @override
-  Color get barrierColor =>
-      _under == null ? super.barrierColor : Colors.transparent;
+  Color get barrierColor => _under != null
+      ? Colors.transparent
+      : clear
+      ? Colors.black12
+      : super.barrierColor;
 
   @override
   Widget buildModalBarrier() => _under == null || answers
@@ -432,9 +439,11 @@ class SheetBody extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        header,
+        _Pulled.grip(context, header),
         const SizedBox(height: 16),
         Flexible(
+          // One that is pulled has a height of its own: fill it.
+          fit: _Pulled.isIn(context) ? FlexFit.tight : FlexFit.loose,
           child: bottom == null
               ? SingleChildScrollView(
                   controller: _Pulled.of(context),
@@ -446,7 +455,12 @@ class SheetBody extends StatelessWidget {
                 )
               : KeepHeightScroll(
                   controller: _Pulled.of(context),
-                  padding: const EdgeInsets.only(bottom: 20),
+                  padding: EdgeInsets.only(
+                    bottom: math.max(
+                      20,
+                      foot == null ? MediaQuery.paddingOf(context).bottom : 0,
+                    ),
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -471,14 +485,13 @@ class SheetBody extends StatelessWidget {
 /// opens part of the way and can be pulled up to the top. [answers] is for one
 /// that fills in something for the sheet it is opened from: a swipe down goes
 /// back there instead of closing both, or what was typed would be lost.
-/// [stacks] is for a tool such as the calculator, which lies on top of the
-/// sheet it works for instead of taking its place.
+/// [clear] hardly dims the page, for a sheet that changes it in sight.
 Future<T?> showSimpulSheet<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool tall = false,
   bool answers = false,
-  bool stacks = false,
+  bool clear = false,
 }) => Navigator.of(context, rootNavigator: true).push(
   _route<T>(
     context,
@@ -493,21 +506,165 @@ Future<T?> showSimpulSheet<T>(
           )
         : builder,
     answers: answers,
-    stacks: stacks,
+    clear: clear,
   ),
 );
 
 /// Hands the list inside a tall sheet the scrolling that pulls the sheet up.
 class _Pulled extends InheritedWidget {
-  const _Pulled({required this.scroll, required super.child});
+  const _Pulled({required this.scroll, this.onPull, required super.child});
 
-  final ScrollController scroll;
+  /// Null for a part that is hidden: only what is on screen pulls.
+  final ScrollController? scroll;
 
-  static ScrollController? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_Pulled>()?.scroll;
+  /// Wraps what the finger can hold the sheet by.
+  final Widget Function(Widget child)? onPull;
+
+  static _Pulled? _in(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Pulled>();
+
+  static ScrollController? of(BuildContext context) => _in(context)?.scroll;
+
+  static bool isIn(BuildContext context) => _in(context)?.onPull != null;
+
+  static Widget grip(BuildContext context, Widget child) =>
+      _in(context)?.onPull?.call(child) ?? child;
 
   @override
   bool updateShouldNotify(_Pulled old) => old.scroll != scroll;
+}
+
+/// The content of a sheet that opens [height] high and can be pulled up until
+/// it fills the screen, by its handle, its head or its content (ADR-0072). For
+/// a route without a handle of its own.
+class PullSheet extends StatefulWidget {
+  const PullSheet({super.key, required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  State<PullSheet> createState() => _PullSheetState();
+}
+
+class _PullSheetState extends State<PullSheet> {
+  final _pull = DraggableScrollableController();
+  var _room = 1.0;
+  var _small = 1.0;
+
+  @override
+  void dispose() {
+    _pull.dispose();
+    super.dispose();
+  }
+
+  void _moved(DragUpdateDetails d) {
+    if (_pull.isAttached) {
+      _pull.jumpTo((_pull.size - d.delta.dy / _room).clamp(0.2, 1));
+    }
+  }
+
+  void _let(DragEndDetails d) {
+    if (!_pull.isAttached) return;
+    final speed = d.velocity.pixelsPerSecond.dy;
+    final size = _pull.size;
+    final down = speed > 700 || speed > -700 && size < _small * 0.7;
+    if (down && size <= _small) {
+      Navigator.maybePop(context);
+      return;
+    }
+    final up = speed < -700 || !down && size > (1 + _small) / 2;
+    _go(up ? 1 : _small);
+  }
+
+  void _go(double size) => MediaQuery.disableAnimationsOf(context)
+      ? _pull.jumpTo(size)
+      : _pull
+            .animateTo(size, duration: motionTime, curve: motionCurve)
+            .ignore();
+
+  Widget _grip(Widget child) => GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    // The handle does it for a screen reader; this would swallow the buttons.
+    excludeFromSemantics: true,
+    onVerticalDragUpdate: _moved,
+    onVerticalDragEnd: _let,
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        _room = box.maxHeight;
+        _small = (widget.height / _room).clamp(0.4, 1.0);
+        final pulls = _small < 1;
+        return DraggableScrollableSheet(
+          controller: _pull,
+          expand: false,
+          initialChildSize: _small,
+          minChildSize: 0.2,
+          snap: true,
+          snapSizes: pulls ? [_small] : null,
+          builder: (context, scroll) => _Pulled(
+            scroll: scroll,
+            onPull: _grip,
+            child: Column(
+              children: [
+                _grip(
+                  Semantics(
+                    identifier: SemanticsIds.sheetPullButton,
+                    button: true,
+                    label: l10n.sheetPull,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _go(_pull.size < 1 ? 1 : _small),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 32,
+                        child: Center(
+                          child: Container(
+                            width: 32,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(child: widget.child),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A part of a [PullSheet] that may be hidden behind another.
+class PullPart extends StatelessWidget {
+  const PullPart({super.key, required this.shown, required this.child});
+
+  final bool shown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final pulled = _Pulled._in(context);
+    return _Pulled(
+      scroll: shown ? pulled?.scroll : null,
+      onPull: pulled?.onPull,
+      child: child,
+    );
+  }
 }
 
 /// The head of a sheet: close on the left, confirm on the right, and what the

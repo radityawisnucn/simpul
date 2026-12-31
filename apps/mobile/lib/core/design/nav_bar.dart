@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
 import 'svg_path.dart';
 import 'tokens.dart';
 
@@ -7,7 +10,7 @@ import 'tokens.dart';
 typedef NavItem = ({String id, String label, String icon, Offset at});
 
 /// The mockup's dark bead bar: five icons, Add in the middle (ADR-0019).
-/// Drawn at 328 x 60 and scaled to the width it gets.
+/// Drawn at 328 x 60 and scaled to the width it gets (ADR-0070).
 class SimpulNavBar extends StatelessWidget {
   const SimpulNavBar({
     super.key,
@@ -18,12 +21,27 @@ class SimpulNavBar extends StatelessWidget {
 
   final List<NavItem> items;
 
-  /// Index of the active tab; Add is never selected.
+  /// Index of the active tab, or of Add while its card is open.
   final int selected;
   final ValueChanged<int> onTap;
 
   static const size = Size(328, 60);
   static const addIndex = 2;
+
+  /// How high the bar is when it is [width] wide.
+  static double heightFor(double width) => size.height * width / size.width;
+
+  /// Free at each side of it.
+  static const margin = 12.0;
+
+  /// How far above the edge it floats where the system keeps [inset] free. A
+  /// home indicator is a thin line low in that room, so the bar may reach into
+  /// it; buttons fill it.
+  static double lift(double inset) =>
+      inset >= 48 ? inset + 8 : math.max(margin, inset - 4);
+
+  /// A place is larger than its bead: 44 to the finger on the smallest phone.
+  static const _place = Size(56, 60);
 
   /// Centres of the five places.
   static const _centres = [30.0, 97.0, 164.0, 231.0, 298.0];
@@ -35,8 +53,7 @@ class SimpulNavBar extends StatelessWidget {
     final icon = dark ? WarnaDark.navIcon : Warna.navIcon;
     final active = dark ? WarnaDark.navActive : Warna.navActive;
     return FittedBox(
-      // Its own size, or smaller on a narrow phone: never blown up.
-      fit: BoxFit.scaleDown,
+      fit: BoxFit.fitWidth,
       child: SizedBox.fromSize(
         size: size,
         child: CustomPaint(
@@ -50,7 +67,7 @@ class SimpulNavBar extends StatelessWidget {
                 AnimatedPositioned(
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
-                      : const Duration(milliseconds: 340),
+                      : motionTime,
                   curve: Curves.easeOutCubic,
                   left: _centres[selected] - 24,
                   top: 6,
@@ -65,8 +82,8 @@ class SimpulNavBar extends StatelessWidget {
                 ),
                 for (var i = 0; i < items.length; i++)
                   Positioned(
-                    left: _centres[i] - 24,
-                    top: 6,
+                    left: _centres[i] - _place.width / 2,
+                    top: 0,
                     child: Semantics(
                       identifier: items[i].id,
                       label: items[i].label,
@@ -79,8 +96,8 @@ class SimpulNavBar extends StatelessWidget {
                         splashFactory: NoSplash.splashFactory,
                         highlightColor: Colors.transparent,
                         hoverColor: Colors.transparent,
-                        child: SizedBox.square(
-                          dimension: 48,
+                        child: SizedBox.fromSize(
+                          size: _place,
                           child: Center(
                             child: CustomPaint(
                               size: const Size.square(24),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'drop_menu.dart';
+
 typedef SelectOption<T> = ({
   T value,
 
@@ -80,19 +82,13 @@ class SelectField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final at = options.indexWhere((o) => o.value == selected);
     final current = at < 0 ? null : options[at];
     return LayoutBuilder(
       builder: (context, box) => Semantics(
         identifier: id,
-        child: PopupMenuButton<int>(
+        child: DropMenu<int>(
           tooltip: label,
-          initialValue: at < 0 ? null : at,
-          position: PopupMenuPosition.under,
-          color: colors.surface,
-          shape: menuShape,
           borderRadius: BorderRadius.circular(14),
           constraints: BoxConstraints(
             minWidth: box.maxWidth,

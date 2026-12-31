@@ -9,16 +9,6 @@ const motionCurve = Curves.easeOutCubic;
 Duration motionOf(BuildContext context) =>
     MediaQuery.disableAnimationsOf(context) ? Duration.zero : motionTime;
 
-/// The same pace for a menu that drops down.
-AnimationStyle menuMotionOf(BuildContext context) =>
-    MediaQuery.disableAnimationsOf(context)
-    ? AnimationStyle.noAnimation
-    : const AnimationStyle(
-        curve: motionCurve,
-        duration: motionTime,
-        reverseDuration: Duration(milliseconds: 200),
-      );
-
 /// Grows and shrinks with its child, at once with Reduce Motion.
 class SmoothSize extends StatelessWidget {
   const SmoothSize({super.key, required this.child});
