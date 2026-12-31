@@ -299,8 +299,8 @@ class AuthApi {
     return _response;
   }
 
-  /// Remove the sample Space
-  /// Deletes the sample Space with everything in it. Any other Space of the login, and the Space the session is in, is 403 SPACE_RESTRICTED; another id is 404. 
+  /// Remove a Space
+  /// Deletes a Space of the login with everything in it, for good. The main Space, which is the account itself, and the Space the session is in are 403 SPACE_RESTRICTED; another id is 404. 
   ///
   /// Parameters:
   /// * [spaceId] 
@@ -623,7 +623,7 @@ class AuthApi {
     );
   }
 
-  /// Start an isolated demo workspace that expires in 24 hours
+  /// Start an isolated demo workspace that expires in 24 hours, 30 days once it is set up
   /// 
   ///
   /// Parameters:

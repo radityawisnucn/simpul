@@ -20,6 +20,8 @@ class _$AssetCreate extends AssetCreate {
   @override
   final String currentPrice;
   @override
+  final bool? followsMarket;
+  @override
   final Currency quoteCurrency;
   @override
   final Date? maturityDate;
@@ -38,6 +40,7 @@ class _$AssetCreate extends AssetCreate {
       this.quantity,
       this.avgBuyPrice,
       required this.currentPrice,
+      this.followsMarket,
       required this.quoteCurrency,
       this.maturityDate,
       this.interestRatePct,
@@ -60,6 +63,7 @@ class _$AssetCreate extends AssetCreate {
         quantity == other.quantity &&
         avgBuyPrice == other.avgBuyPrice &&
         currentPrice == other.currentPrice &&
+        followsMarket == other.followsMarket &&
         quoteCurrency == other.quoteCurrency &&
         maturityDate == other.maturityDate &&
         interestRatePct == other.interestRatePct &&
@@ -75,6 +79,7 @@ class _$AssetCreate extends AssetCreate {
     _$hash = $jc(_$hash, quantity.hashCode);
     _$hash = $jc(_$hash, avgBuyPrice.hashCode);
     _$hash = $jc(_$hash, currentPrice.hashCode);
+    _$hash = $jc(_$hash, followsMarket.hashCode);
     _$hash = $jc(_$hash, quoteCurrency.hashCode);
     _$hash = $jc(_$hash, maturityDate.hashCode);
     _$hash = $jc(_$hash, interestRatePct.hashCode);
@@ -92,6 +97,7 @@ class _$AssetCreate extends AssetCreate {
           ..add('quantity', quantity)
           ..add('avgBuyPrice', avgBuyPrice)
           ..add('currentPrice', currentPrice)
+          ..add('followsMarket', followsMarket)
           ..add('quoteCurrency', quoteCurrency)
           ..add('maturityDate', maturityDate)
           ..add('interestRatePct', interestRatePct)
@@ -127,6 +133,11 @@ class AssetCreateBuilder implements Builder<AssetCreate, AssetCreateBuilder> {
   String? get currentPrice => _$this._currentPrice;
   set currentPrice(String? currentPrice) => _$this._currentPrice = currentPrice;
 
+  bool? _followsMarket;
+  bool? get followsMarket => _$this._followsMarket;
+  set followsMarket(bool? followsMarket) =>
+      _$this._followsMarket = followsMarket;
+
   Currency? _quoteCurrency;
   Currency? get quoteCurrency => _$this._quoteCurrency;
   set quoteCurrency(Currency? quoteCurrency) =>
@@ -158,6 +169,7 @@ class AssetCreateBuilder implements Builder<AssetCreate, AssetCreateBuilder> {
       _quantity = $v.quantity;
       _avgBuyPrice = $v.avgBuyPrice;
       _currentPrice = $v.currentPrice;
+      _followsMarket = $v.followsMarket;
       _quoteCurrency = $v.quoteCurrency;
       _maturityDate = $v.maturityDate;
       _interestRatePct = $v.interestRatePct;
@@ -192,6 +204,7 @@ class AssetCreateBuilder implements Builder<AssetCreate, AssetCreateBuilder> {
           avgBuyPrice: avgBuyPrice,
           currentPrice: BuiltValueNullFieldError.checkNotNull(
               currentPrice, r'AssetCreate', 'currentPrice'),
+          followsMarket: followsMarket,
           quoteCurrency: BuiltValueNullFieldError.checkNotNull(
               quoteCurrency, r'AssetCreate', 'quoteCurrency'),
           maturityDate: maturityDate,
