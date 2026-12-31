@@ -142,13 +142,13 @@ void main() {
           .deserializeWith(
             JournalList.serializer,
             journalListJson([
-              for (var i = 0; i < 20; i++)
+              for (var i = 0; i < 25; i++)
                 journalItemJson(
-                  'n${p * 20 + i}',
+                  'n${p * 25 + i}',
                   'EXPENSE',
                   [postingJson('a1', 'e1', -1000)],
                   at: DateTime.now().toUtc().toIso8601String(),
-                  note: 'n${p * 20 + i}',
+                  note: 'n${p * 25 + i}',
                 ),
             ]),
           )!
@@ -166,7 +166,7 @@ void main() {
     int rows() => tester
         .widgetList<TransactionCard>(find.byType(TransactionCard))
         .fold(0, (n, c) => n + c.transactions.length);
-    expect(rows(), 20);
+    expect(rows(), 25);
     expect(money.historyAsked.where((a) => a.$2 != null), isEmpty);
 
     final scroll = tester
@@ -183,17 +183,32 @@ void main() {
     scroll.jumpTo(scroll.maxScrollExtent);
     await tester.pump();
     await tester.pump();
+    // A bar first, then the shape of the rows.
+    final bar = find.descendant(
+      of: find.byType(NextPage),
+      matching: find.byType(LinearProgressIndicator),
+    );
+    expect(bar, findsOneWidget);
+    expect(find.byType(SkeletonRows), findsNothing);
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(SkeletonRows), findsOneWidget);
-    money.pageGates.remove('c1')!.complete();
+    // A reload meanwhile drops the page that was asked for: it is asked again.
+    final late = money.pageGates.remove('c1')!;
+    money.view = money.view.copyWith(freeFundsMinor: 2);
+    ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    ).invalidate(serverMoneyProvider);
     await tester.pumpAndSettle();
-    expect(rows(), 40);
+    late.complete();
+    await tester.pumpAndSettle();
+    expect(rows(), 50);
 
     for (var i = 0; i < 4; i++) {
       scroll.jumpTo(scroll.maxScrollExtent);
       await tester.pumpAndSettle();
     }
     expect(rows(), homeMostRows);
-    expect(money.historyAsked.map((a) => a.$2).nonNulls, ['c1', 'c2']);
+    expect(money.historyAsked.map((a) => a.$2).nonNulls, ['c1', 'c1', 'c2']);
     await tapId(tester, SemanticsIds.homeMoreTransactionsButton);
     expect(find.byType(ActivityScreen), findsOneWidget);
   });

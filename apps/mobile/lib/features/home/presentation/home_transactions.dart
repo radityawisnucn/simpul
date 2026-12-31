@@ -15,10 +15,10 @@ import '../../money_view/money_view_provider.dart';
 /// Home starts with the days of two weeks or this many rows, whichever ends
 /// first, and grows by as many rows on the way down.
 const homeRecentDays = 14;
-const homeRecentRows = 20;
+const homeRecentRows = historyPage;
 
 /// Where Home ends: what is older is for Activity.
-const homeMostRows = 60;
+const homeMostRows = 3 * homeRecentRows;
 
 /// The newest transactions of the card picked above, a card per day as on
 /// Activity. The days picked in the filter do not change them.
@@ -175,6 +175,7 @@ class _HomeTransactionsState extends ConsumerState<HomeTransactions> {
             rows,
             currency: view.currency,
             most: _shown,
+            arriving: older,
             partial: state?.nextCursor != null && rows.length == known.length,
           ),
         if (failed) ...[
@@ -188,13 +189,15 @@ class _HomeTransactionsState extends ConsumerState<HomeTransactions> {
               child: Text(l10n.moneyRetry),
             ),
           ),
-        ] else if (first || more)
+        ] else if (first)
           Loading(
-            onRetry: first
-                ? () => ref.invalidate(accountHistoryProvider(_query))
-                : _fill,
+            onRetry: () => ref.invalidate(accountHistoryProvider(_query)),
             child: const SkeletonRows(3),
           )
+        else if (more)
+          // Asks again after a reload swallowed the question, or the list
+          // would wait for a page that never comes.
+          NextPage(key: ValueKey(_shown), onShow: _fill)
         else if (past)
           Semantics(
             identifier: SemanticsIds.homeMoreTransactionsButton,

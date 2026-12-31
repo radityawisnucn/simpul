@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/appear.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../home/presentation/home_blocks.dart';
 import '../../money_view/money_view.dart';
@@ -21,9 +22,13 @@ class DayGroups extends StatelessWidget {
     required this.currency,
     this.most,
     this.partial = false,
+    this.arriving = false,
   });
 
   final List<TransactionView> rows;
+
+  /// A page came: days that were not here yet come in softly.
+  final bool arriving;
 
   /// Rows shown at most, the newest; a day still counts all of its own.
   final int? most;
@@ -42,12 +47,17 @@ class DayGroups extends StatelessWidget {
     for (final (i, (day, rows)) in days.indexed) {
       if (left <= 0) break;
       groups.add(
-        DayGroup(
-          day,
-          rows,
-          currency: currency,
-          most: left,
-          partial: partial && i == days.length - 1,
+        Appear(
+          key: ValueKey(day),
+          index: 0,
+          still: !arriving,
+          child: DayGroup(
+            day,
+            rows,
+            currency: currency,
+            most: left,
+            partial: partial && i == days.length - 1,
+          ),
         ),
       );
       left -= rows.length;
