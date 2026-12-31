@@ -1,1 +1,3 @@
 NSLocalNetworkUsageDescription = "Simpul connects to the server on your Mac over this Wi-Fi network.";
+NSMicrophoneUsageDescription = "Simpul listens while you say what to record.";
+NSSpeechRecognitionUsageDescription = "What you say becomes the text of a transaction. Simpul keeps no audio.";

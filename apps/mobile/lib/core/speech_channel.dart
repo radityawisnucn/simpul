@@ -4,7 +4,9 @@ import 'speech.dart';
 
 SpeechInput speechInput() => const ChannelSpeech();
 
-/// Android: the system's recogniser dialog, opened from `MainActivity`.
+/// Android: the system's recogniser dialog, opened from `MainActivity`. iOS:
+/// Apple's recogniser in `SpeechChannel.swift`, which has no screen of its own
+/// and tells the words so far.
 class ChannelSpeech implements SpeechInput {
   const ChannelSpeech();
 
@@ -26,6 +28,9 @@ class ChannelSpeech implements SpeechInput {
     String languageTag, {
     void Function(String words)? onHeard,
   }) async {
+    channel.setMethodCallHandler((call) async {
+      if (call.method == 'heard') onHeard?.call(call.arguments as String);
+    });
     try {
       return await channel.invokeMethod<String>('listen', languageTag);
     } on PlatformException {
@@ -35,11 +40,18 @@ class ChannelSpeech implements SpeechInput {
     }
   }
 
-  /// The system's dialog has its own button for this.
+  /// Android's dialog has its own button for this and answers to neither.
   @override
-  void finish() {}
+  void finish() => _tell('finish');
 
-  /// The system's dialog covers the app, so it is closed before the app is.
   @override
-  void stop() {}
+  void stop() => _tell('stop');
+
+  Future<void> _tell(String method) async {
+    try {
+      await channel.invokeMethod<void>(method);
+    } on MissingPluginException {
+      // Nothing to end.
+    }
+  }
 }
