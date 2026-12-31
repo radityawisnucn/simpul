@@ -186,6 +186,32 @@ void main() {
     expect(textIn(SemanticsIds.addAmountText, 'Rp 0'), findsOneWidget);
   });
 
+  testWidgets('what is changed by hand holds while the line goes on', (
+    tester,
+  ) async {
+    await signedIn(tester, view: _view);
+    await quickAdd(tester, 'kopi 25rb gopay');
+    await pickId(
+      tester,
+      SemanticsIds.addAccountButton,
+      '${SemanticsIds.addAccountOption}.t1',
+    );
+    await enter(tester, SemanticsIds.addNoteInput, 'kopi susu');
+    await enter(tester, SemanticsIds.addQuickInput, 'kopi 25rb gopay kemarin');
+    await tester.pumpAndSettle();
+    expect(
+      textIn(SemanticsIds.addAccountButton, 'Tunai · Dompet'),
+      findsOneWidget,
+    );
+    expect(_note(tester), 'kopi susu');
+    expect(textIn(SemanticsIds.addDayButton, 'Kemarin'), findsOneWidget);
+
+    // What the line said is still the line's.
+    await enter(tester, SemanticsIds.addQuickInput, 'kopi');
+    await tester.pumpAndSettle();
+    expect(textIn(SemanticsIds.addAmountText, 'Rp 0'), findsOneWidget);
+  });
+
   testWidgets('a shop picks its category, or the whole one', (tester) async {
     await signedIn(
       tester,
@@ -232,6 +258,19 @@ void main() {
       findsOneWidget,
     );
     expect(money.calls, isEmpty, reason: 'nothing is saved by itself');
+  });
+
+  testWidgets('what is said goes on from what was typed', (tester) async {
+    await signedIn(
+      tester,
+      view: _view,
+      speech: FakeSpeech(line: 'lewat gopay kali 4'),
+    );
+    await quickAdd(tester, 'grab 25rb');
+    await tapId(tester, SemanticsIds.quickMicButton);
+    expect(_line(tester).text, 'grab 25rb lewat gopay kali 4');
+    expect(textIn(SemanticsIds.addAmountText, 'Rp 100.000'), findsOneWidget);
+    expect(_note(tester), 'grab');
   });
 
   testWidgets('of two readings the one that says more is taken', (

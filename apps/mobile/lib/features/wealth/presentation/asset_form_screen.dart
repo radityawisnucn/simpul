@@ -929,5 +929,3 @@ class _FollowRow extends StatelessWidget {
     );
   }
 }
-
-/// "Matures on" with the date button beside it.

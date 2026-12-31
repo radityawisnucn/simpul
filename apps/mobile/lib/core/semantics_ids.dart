@@ -273,7 +273,7 @@ abstract final class SemanticsIds {
   static const loadingSlowText = 'loading.slow.text';
   static const loadingRetryButton = 'loading.retry.button';
   static const billsBackButton = 'bills.back.button';
-  // Items end in .1 to .3.
+  // Ends in .1.
   static const quickExampleItem = 'quick.example.item';
   static const quickMicButton = 'quick.mic.button';
   static const quickVoiceErrorText = 'quick.voiceError.text';

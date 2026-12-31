@@ -172,50 +172,49 @@ class QuickLine extends StatelessWidget {
               ),
             ),
           ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: 8,
-          children: [
-            Expanded(
-              child: Semantics(
-                identifier: SemanticsIds.addQuickInput,
-                child: TextField(
-                  controller: controller,
-                  focusNode: focus,
-                  enabled: enabled,
-                  readOnly: listening,
-                  maxLength: 200,
-                  minLines: 1,
-                  maxLines: 3,
-                  textInputAction: TextInputAction.done,
-                  onChanged: onChanged,
-                  decoration: InputDecoration(
-                    hintText: listening ? l10n.voiceListening : l10n.quickHint,
-                    hintMaxLines: 2,
-                    counterText: '',
-                  ),
-                ),
-              ),
+        Semantics(
+          identifier: SemanticsIds.addQuickInput,
+          child: TextField(
+            controller: controller,
+            focusNode: focus,
+            enabled: enabled,
+            readOnly: listening,
+            maxLength: 200,
+            minLines: 1,
+            maxLines: 3,
+            textInputAction: TextInputAction.done,
+            onChanged: onChanged,
+            decoration: InputDecoration(
+              hintText: listening ? l10n.voiceListening : l10n.quickHint,
+              hintMaxLines: 2,
+              counterText: '',
+              suffixIcon: !voice
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.all(5),
+                      child: Semantics(
+                        container: true,
+                        identifier: SemanticsIds.quickMicButton,
+                        child: IconButton.filled(
+                          icon: Icon(
+                            listening ? Icons.stop_rounded : Icons.mic,
+                          ),
+                          tooltip: listening ? l10n.voiceStop : l10n.voiceStart,
+                          style: IconButton.styleFrom(
+                            fixedSize: const Size.square(46),
+                            backgroundColor: listening
+                                ? colors.onSurface
+                                : colors.primary,
+                            foregroundColor: listening
+                                ? colors.surface
+                                : colors.onPrimary,
+                          ),
+                          onPressed: enabled ? onMic : null,
+                        ),
+                      ),
+                    ),
             ),
-            if (voice)
-              Semantics(
-                identifier: SemanticsIds.quickMicButton,
-                child: IconButton.filled(
-                  icon: Icon(listening ? Icons.stop_rounded : Icons.mic),
-                  tooltip: listening ? l10n.voiceStop : l10n.voiceStart,
-                  style: IconButton.styleFrom(
-                    fixedSize: const Size.square(52),
-                    backgroundColor: listening
-                        ? colors.onSurface
-                        : colors.primary,
-                    foregroundColor: listening
-                        ? colors.surface
-                        : colors.onPrimary,
-                  ),
-                  onPressed: enabled ? onMic : null,
-                ),
-              ),
-          ],
+          ),
         ),
         if (listening)
           Padding(

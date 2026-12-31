@@ -66,15 +66,30 @@ enum _Open { account, budget, day }
 
 /// What the form holds without the quick line: every letter of the line starts
 /// from here, so a word taken out of it is out of the form too.
-typedef _Before = ({
-  String keys,
-  String note,
-  Place? picked,
-  ({String? id})? category,
-  DateTime? day,
-  bool budgetPicked,
-  EntryKind kind,
-});
+class _Before {
+  _Before({
+    required this.keys,
+    required this.note,
+    required this.picked,
+    required this.category,
+    required this.day,
+    required this.budgetPicked,
+    required this.kind,
+  });
+
+  final String keys;
+  String note;
+  Place? picked;
+  ({String? id})? category;
+  DateTime? day;
+  bool budgetPicked;
+  EntryKind kind;
+
+  /// Changed by hand since: the line does not change these any more.
+  final byHand = <_Field>{};
+}
+
+enum _Field { note, place, category, day }
 
 class _RecordScreenState extends ConsumerState<RecordScreen>
     with JournalAttempt<RecordScreen>, JournalEditing<RecordScreen> {
@@ -161,7 +176,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
   void _close() => context.canPop() ? context.pop() : context.go('/home');
 
-  _Before _now() => (
+  _Before _now() => _Before(
     keys: _keys,
     note: _note.text,
     picked: _picked,
@@ -185,9 +200,27 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     _lining ? _lineFocus.requestFocus() : _lineFocus.unfocus();
   }
 
-  /// Something was changed by hand: the line goes on from there.
-  void _byHand() {
-    if (_before != null) _before = _now();
+  /// [field] was changed by hand: that holds, whatever the line says.
+  void _byHand(_Field field) {
+    final before = _before;
+    if (before == null) return;
+    before.byHand.add(field);
+    switch (field) {
+      case _Field.note:
+        before.note = _note.text;
+      case _Field.place:
+        before
+          ..picked = _picked
+          ..category = _category
+          ..budgetPicked = _budgetPicked;
+      case _Field.category:
+        // It may have brought a Budget.
+        before
+          ..picked = _picked
+          ..category = _category;
+      case _Field.day:
+        before.day = _day;
+    }
   }
 
   void _typed(String _) => setState(() => _reread = true);
@@ -202,9 +235,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       _open = null;
       _listening = true;
       _heard = _failed = false;
-      _line.clear();
-      _reread = true;
     });
+    // What was typed before stays, and what is said goes on from it.
+    final typed = _line.text.trim();
+    String on(String words) => [typed, words.trim()].join(' ').trim();
     var said = const <String>[];
     var failed = false;
     try {
@@ -217,7 +251,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         }.toList(),
         onHeard: (words) {
           if (!mounted || !_listening) return;
-          _line.text = words;
+          _line.text = on(words);
           setState(() => _reread = true);
         },
       );
@@ -228,7 +262,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     // The reading that says the most; the recogniser's own order otherwise.
     final readings = [
       for (final words in said)
-        if (words.trim() case final line when line.isNotEmpty)
+        if (on(words) case final line when words.trim().isNotEmpty)
           (line, _read(line).fields),
     ];
     setState(() {
@@ -237,6 +271,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       _heard = readings.isNotEmpty;
       if (readings.isNotEmpty) {
         _line.text = readings.reduce((a, b) => b.$2 > a.$2 ? b : a).$1;
+      } else {
+        _line.text = typed;
       }
       _reread = true;
     });
@@ -443,9 +479,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         _note.text = before.note;
 
         final (from, held) = placeOf(_picked ?? last);
-        final target = r.account == null ? from : inOrder[r.account!];
+        final hand = before.byHand;
+        final placed = hand.contains(_Field.place);
+        final target = placed || r.account == null ? from : inOrder[r.account!];
         final key = r.budget == null ? null : view.budgets[r.budget!].key;
-        if (r.account != null || key != null) {
+        if (!placed && (r.account != null || key != null)) {
           bool has(String? k) =>
               !_income && offeredBy(target).any((b) => b.key == k);
           // The Budget named, else the one chosen if the account offers it.
@@ -465,7 +503,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         // Named, or known from the shop: "grab" is a ride. A guess gives way
         // to the category of a Budget that was picked.
         final guess = guessCategory(text);
-        final id = r.category != null
+        final id = hand.contains(_Field.category)
+            ? null
+            : r.category != null
             ? options[r.category!].id
             : guess == null || _budgetPicked || _category != null
             ? null
@@ -477,6 +517,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         if (id != null) {
           final fits = budgetFor(target, id);
           if (!_income &&
+              !placed &&
               !_budgetPicked &&
               (fits != null || r.category != null)) {
             _picked = (
@@ -488,8 +529,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           _category = (id: id);
         }
         if (r.amountMinor != null) _keys = r.sum ?? '${r.amountMinor}';
-        if (r.note.isNotEmpty) _note.text = r.note;
-        if (r.daysAgo case final ago?) {
+        if (r.note.isNotEmpty && !hand.contains(_Field.note)) {
+          _note.text = r.note;
+        }
+        if (r.daysAgo case final ago? when !hand.contains(_Field.day)) {
           final now = DateTime.now();
           _day = ago == 0 ? null : DateTime(now.year, now.month, now.day - ago);
           // As far back as the server takes it (BR-05).
@@ -515,7 +558,16 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
     // Everything a line can hold, in names that are on this phone.
     final example = l10n.quickFull(
-      view.wallets.firstWhere((w) => w.id == account.walletId).institutionName,
+      () {
+        final w = view.wallets.firstWhere((w) => w.id == account.walletId);
+        final only =
+            view.wallets
+                .where((o) => o.institutionName == w.institutionName)
+                .length ==
+            1;
+        // Its bank says which one, unless there are two of that bank.
+        return only ? w.institutionName : '${w.institutionName} ${w.name}';
+      }(),
       switch (offeredBy(account).where((b) => !b.target).firstOrNull) {
         final b? when !_income => l10n.quickFullBudget(b.name),
         _ => '',
@@ -672,7 +724,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       // The journal's own category outlives a correction of its Budget.
       if (edit == null) _category = null;
       _open = null;
-      _byHand();
+      _byHand(_Field.place);
     });
 
     // A second tap takes the category off. Its Budget comes and goes with it
@@ -693,22 +745,17 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         );
       }
       _category = (id: next);
-      _byHand();
+      _byHand(_Field.category);
     });
 
     // Picked here it holds, whatever the line says.
     void kindPicked(EntryKind kind) {
       _kindPicked = true;
-      if (_before case final b? when kind != EntryKind.transfer) {
-        _before = (
-          keys: b.keys,
-          note: b.note,
-          picked: b.picked,
-          category: null,
-          day: b.day,
-          budgetPicked: b.budgetPicked,
-          kind: kind,
-        );
+      if (kind != EntryKind.transfer) {
+        _before
+          ?..kind = kind
+          ..category = null
+          ..byHand.remove(_Field.category);
       }
       if (kind != EntryKind.transfer && _line.text.isNotEmpty) _reread = true;
       if (_listening) _speech.stop();
@@ -882,7 +929,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         NoteField(
           controller: _note,
           enabled: !sending,
-          onChanged: (_) => setState(_byHand),
+          onChanged: (_) => setState(() => _byHand(_Field.note)),
         ),
         Wrap(
           alignment: WrapAlignment.center,
@@ -968,7 +1015,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     onPick: (d) => setState(() {
                       _day = d == own ? null : d;
                       _open = null;
-                      _byHand();
+                      _byHand(_Field.day);
                     }),
                   ),
                 ),

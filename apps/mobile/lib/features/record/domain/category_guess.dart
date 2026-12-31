@@ -98,7 +98,7 @@ String? guessCategory(String line) {
 
 final _comesIn = RegExp(
   r'\b(gaji|gajian|salary|payday|paycheck|bonus|thr|cashback|refund|income|'
-  r'pemasukan|dapat|dapet|terima|diterima|nerima|received?|got paid|earned|'
+  r'pemasukan|dapa?e?t (?:uang|duit|transfer|kiriman|\d\S*)|terima|diterima|nerima|received?|got paid|earned|'
   r'uang masuk|transfer masuk|dividen|dividend)\b',
   caseSensitive: false,
 );

@@ -132,6 +132,11 @@ void main() {
       ('dinner 300k divided by three', 100000, '300000÷3', 'dinner'),
       ('dinner 300k split by 3', 100000, '300000÷3', 'dinner'),
       ('dinner 300k/3', 100000, '300000÷3', 'dinner'),
+      ('makan 300rb dibagi bertiga', 100000, '300000÷3', 'makan'),
+      // Apart from the price, as people say it.
+      ('split dinner 300k by 3', 100000, '300000÷3', 'dinner'),
+      ('grab 25.000 kemarin kali 4', 100000, '25000×4', 'grab'),
+      ('grab 25.000 kemarin 25.000 kali 4', 100000, '25000×4', 'grab'),
       ('kopi 25rb + 10rb', 35000, '25000+10000', 'kopi'),
       ('kopi 50rb dikurangi 5rb', 45000, '50000−5000', 'kopi'),
       ('kopi 100rb / 3', 33333, '100000÷3', 'kopi'),
@@ -178,6 +183,33 @@ void main() {
     expect(parseQuickEntry('makan satu porsi').amountMinor, isNull);
   });
 
+  test('no wrong amount is read without a word', () {
+    for (final (line, amount, note) in [
+      ('sewa 1 juta 500 ribu', 1500000, 'sewa'),
+      ('sewa 1jt 500rb', 1500000, 'sewa'),
+      ('kopi 25 ribu 500', 25500, 'kopi'),
+      ('sewa 2 setengah juta', 2500000, 'sewa'),
+      ('sewa satu koma lima juta', 1500000, 'sewa'),
+      ('sewa sejuta lima ratus ribu', 1500000, 'sewa'),
+      ('rent one hundred and fifty thousand', 150000, 'rent'),
+      ('kopi 100rb - 10%', 100000, 'kopi - 10%'),
+      ('nasi goreng 25rb tambah 2 telur', 25000, 'nasi goreng tambah 2 telur'),
+      ('makan 25rb - 2 orang', 25000, 'makan - 2 orang'),
+      ('iphone 15 plus 15jt', 15000000, 'iphone 15 plus'),
+      ('kopi 25k 30k', 30000, 'kopi 25k'),
+      ('parkir 2000 tanggal 28/12/2026', 2000, 'parkir'),
+      ('bayar kos mei 1 juta', 1000000, 'bayar kos mei'),
+      ('listrik juli 20 ribu', 20000, 'listrik juli'),
+    ]) {
+      final r = parseQuickEntry(line, today: today);
+      expect((r.amountMinor, r.note), (amount, note), reason: line);
+    }
+    final gym = _parse('gym 24/7 50 wise');
+    expect((gym.amountMinor, gym.note), (5000, 'gym 24/7'));
+    final lunch = _parse('lunch 12:30 15 wise');
+    expect((lunch.amountMinor, lunch.note), (1500, 'lunch 12:30'));
+  });
+
   test('the day it was, however it is said', () {
     for (final (line, days) in [
       ('kopi 25rb kemarin lusa', 2),
@@ -196,6 +228,10 @@ void main() {
       ('kopi 25rb hari senin', 3),
       ('coffee 25k on monday', 3),
       ('kopi 25rb hari minggu', 4),
+      ('kopi 25rb senin lalu', 3),
+      ('kopi 25rb kamis lalu', 7),
+      ('coffee 25k last thursday', 7),
+      ('kopi 25rb tanggal 28/12/2025', 368),
       ('kopi 25rb tanggal 30 november', 31),
     ]) {
       final r = parseQuickEntry(line, today: today);
@@ -267,6 +303,7 @@ void main() {
       'kopi 25rb',
       'grab 25rb masuk ke transport',
       'bayar gaji pembantu 1jt',
+      'kopi 25rb dapat promo',
     ]) {
       expect(soundsLikeIncome(line), isFalse, reason: line);
     }

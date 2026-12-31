@@ -114,78 +114,17 @@ final _inner = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
 const _thousand = 'k|rb|ribu|ribuan|thousand';
 const _million = 'jt|juta|million|mio';
-final _amountToken = RegExp(
-  '^(?:rp\\.?)?(\\d+(?:[.,]\\d+)*)($_thousand|$_million)?\$',
+final _figureToken = RegExp(
+  '^(rp\\.?)?(\\d+(?:[.,]\\d+)*)($_thousand|$_million)?\$',
 );
 final _grouped = RegExp(r'^\d{1,3}([.,]\d{3})+$');
 final _decimal = RegExp(r'^(\d+)[.,](\d+)$');
 
-/// The figure one word stands for as a plain decimal, null when it is none:
-/// `25k` is 25000, `1,5jt` 1500000, `25,5` 25.5.
-String? _figure(String word) {
-  final m = _amountToken.firstMatch(word);
-  if (m == null) return null;
-  final number = m[1]!;
-  final suffix = m[2];
-  final String plain;
-  if (suffix == null && _grouped.hasMatch(number)) {
-    plain = number.replaceAll(RegExp(r'[.,]'), '');
-  } else if (_decimal.firstMatch(number) case final d?) {
-    plain = '${d[1]}.${d[2]}';
-  } else if (RegExp(r'^\d+$').hasMatch(number)) {
-    plain = number;
-  } else {
-    return null;
-  }
-  final times = suffix == null
-      ? 1
-      : _thousand.split('|').contains(suffix)
-      ? 1000
-      : 1000000;
-  if (times == 1) return plain;
-  final decimals = plain.contains('.') ? plain.length : 0;
-  return plainUnits(calculate('$plain×$times', decimals: decimals)!, decimals);
-}
-
-/// [figure] in minor units; null when it is not a whole number of them, not
-/// more than nothing, or too much.
-int? _minor(String figure, int exponent) {
-  // As many digits as were typed: nothing is rounded.
-  final extra = figure.contains('.') ? figure.length : 0;
-  final units = calculate(figure, decimals: exponent + extra)!;
-  final one = BigInt.from(10).pow(extra);
-  return units % one == BigInt.zero ? _fits(units ~/ one) : null;
-}
-
-int? _fits(BigInt minor) =>
-    minor <= BigInt.zero || minor > BigInt.from(maxAmountMinor)
-    ? null
-    : minor.toInt();
-
-/// Words that only make one amount together: "rp", a figure, a unit. Two
-/// figures side by side stay two figures.
-bool _spaced(List<String> words) =>
-    !words.contains('') &&
-    words.where((w) => w.startsWith(RegExp(r'\d'))).length == 1;
-
-/// The largest amount that starts at word [i], and how many words it takes.
-/// Speech puts a space inside an amount: "25 ribu", "Rp 25.000".
-({int minor, int length})? amountAt(
-  List<String> words,
-  List<bool> used,
-  int i,
-  int exponent,
-) {
-  ({int minor, int length})? best;
-  for (final n in [1, 2, 3]) {
-    if (i + n > words.length || used.sublist(i, i + n).contains(true)) break;
-    final figure = _figure(words.sublist(i, i + n).join());
-    final a = figure == null ? null : _minor(figure, exponent);
-    if (a == null || n > 1 && !_spaced(words.sublist(i, i + n))) continue;
-    if (best == null || a >= best.minor) best = (minor: a, length: n);
-  }
-  return best;
-}
+/// What a word multiplies the figure before it by.
+final _units = {
+  for (final w in _thousand.split('|')) w: 1000,
+  for (final w in _million.split('|')) w: 1000000,
+};
 
 const _ones = {
   'satu': 1, 'dua': 2, 'tiga': 3, 'empat': 4, 'lima': 5, 'enam': 6, //
@@ -197,6 +136,15 @@ const _ones = {
   'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70,
   'eighty': 80, 'ninety': 90,
 };
+
+/// How many share it: "dibagi bertiga".
+const _people = {
+  'berdua': 2,
+  'bertiga': 3,
+  'berempat': 4,
+  'berlima': 5,
+  'berenam': 6,
+};
 const _slang = {
   'gopek': 500,
   'seceng': 1000,
@@ -206,15 +154,17 @@ const _slang = {
   'goban': 50000,
 };
 
-/// A number said in words from word [i]: "dua puluh lima ribu", "twenty five
-/// thousand", "satu setengah juta", "ceban".
-({int value, int length})? _spoken(List<String> words, List<bool> used, int i) {
-  if (used[i]) return null;
-  if (_slang[words[i]] case final v?) return (value: v, length: 1);
-  var total = 0; // what a "ribu" or "juta" closed
+/// A figure in digits, a plain decimal: `25.000` is 25000, `1,5` is 1.5.
+String? _digits(String number) {
+  if (_grouped.hasMatch(number)) return number.replaceAll(RegExp('[.,]'), '');
+  if (_decimal.firstMatch(number) case final d?) return '${d[1]}.${d[2]}';
+  return RegExp(r'^\d+$').hasMatch(number) ? number : null;
+}
+
+/// A number under a thousand in words: "seratus dua puluh", "twenty five".
+({int value, int length})? _small(List<String> words, List<bool> used, int i) {
   var hundreds = 0;
   var small = 0;
-  var half = false;
   var at = i;
   for (; at < words.length && !used[at]; at++) {
     final w = words[at];
@@ -226,32 +176,144 @@ const _slang = {
       small += 10;
     } else if (w == 'puluh' && small > 0 && small < 10) {
       small *= 10;
-    } else if (w == 'seratus' && small == 0) {
-      hundreds += 100;
-    } else if ((w == 'ratus' || w == 'hundred') && small > 0 && small < 10) {
-      (hundreds, small) = (hundreds + small * 100, 0);
-    } else if (w == 'seribu' && hundreds + small == 0) {
-      total += 1000;
-    } else if (w == 'setengah' &&
-        const {'juta', 'ribu'}.contains(words.elementAtOrNull(at + 1))) {
-      half = true;
-    } else if (const {'ribu', 'juta', 'thousand', 'million'}.contains(w)) {
-      final unit = w == 'ribu' || w == 'thousand' ? 1000 : 1000000;
-      if (hundreds + small == 0 && !half) break;
-      total += (hundreds + small) * unit + (half ? unit ~/ 2 : 0);
-      (hundreds, small, half) = (0, 0, false);
+    } else if (w == 'seratus' && hundreds + small == 0) {
+      hundreds = 100;
+    } else if ((w == 'ratus' || w == 'hundred') &&
+        hundreds == 0 &&
+        small > 0 &&
+        small < 10) {
+      (hundreds, small) = (small * 100, 0);
+    } else if (w == 'and' &&
+        hundreds > 0 &&
+        small == 0 &&
+        _ones.containsKey(words.elementAtOrNull(at + 1))) {
+      continue;
     } else {
       break;
     }
   }
-  final value = total + hundreds + small;
+  final value = hundreds + small;
   return value == 0 ? null : (value: value, length: at - i);
+}
+
+/// The number that starts at word [i], in digits, words or both, as a plain
+/// decimal: "25k", "Rp 25.000", "1 juta 500 ribu", "satu setengah juta",
+/// "ceban". [spoken] is one without a digit in it.
+({String figure, int length, bool spoken})? _number(
+  List<String> words,
+  List<bool> used,
+  int i,
+) {
+  String? at(int i) =>
+      i < words.length && !used[i] && words[i].isNotEmpty ? words[i] : null;
+  final first = at(i);
+  if (first == null) return null;
+  if (_slang[first] case final v?) {
+    return (figure: '$v', length: 1, spoken: true);
+  }
+  final parts = <String>[];
+  var spoken = true;
+  var end = i;
+  // Every part is of a smaller unit than the one before: "25k 30k" is two.
+  var below = 1 << 40;
+  while (true) {
+    var j = end;
+    if (j == i && RegExp(r'^rp\.?$').hasMatch(first)) j++;
+    final w = at(j);
+    if (w == null) break;
+    String? figure;
+    int? unit;
+    var said = true;
+    if (w == 'seribu' || w == 'sejuta') {
+      (figure, unit) = ('1', w == 'seribu' ? 1000 : 1000000);
+      j++;
+    } else if (_figureToken.firstMatch(w) case final m?) {
+      figure = _digits(m[2]!);
+      unit = _units[m[3]];
+      if (figure == null) break;
+      said = false;
+      j++;
+    } else if (_small(words, used, j) case final n?) {
+      figure = '${n.value}';
+      j += n.length;
+      if (const {'koma', 'point'}.contains(at(j))) {
+        final tenth = _ones[at(j + 1)] ?? int.tryParse(at(j + 1) ?? '');
+        if (tenth == null || tenth > 9) break;
+        figure = '$figure.$tenth';
+        j += 2;
+      }
+    }
+    if (unit == null) {
+      // "Setengah" is of the unit after it.
+      final half = at(j) == 'setengah';
+      unit = _units[at(half ? j + 1 : j)];
+      if (half && unit != null) {
+        figure = '${figure ?? 0}.5';
+        j += 2;
+      } else if (unit != null && figure != null) {
+        j++;
+      } else {
+        unit = null;
+      }
+    }
+    if (figure == null) break;
+    // "25 ribu 500" goes on, "25rb 2" is about two of something.
+    final rest = parts.isNotEmpty && unit == null;
+    final whole = figure.split('.');
+    if (rest && (whole.length > 1 || whole.first.length != 3)) break;
+    if ((unit ?? 1) >= below) break;
+    parts.add('$figure×${unit ?? 1}');
+    spoken = spoken && said;
+    end = j;
+    if (unit == null || unit == 1) break;
+    below = unit;
+  }
+  if (parts.isEmpty) return null;
+  final sum = parts.join('+');
+  // As many digits as were given: nothing is rounded.
+  final decimals = sum.contains('.') ? sum.length : 0;
+  return (
+    figure: plainUnits(calculate(sum, decimals: decimals)!, decimals),
+    length: end - i,
+    spoken: spoken,
+  );
+}
+
+/// [figure] in minor units; null when it is not a whole number of them, not
+/// more than nothing, or too much.
+int? _minor(String figure, int exponent) {
+  final extra = figure.contains('.') ? figure.length : 0;
+  final units = calculate(figure, decimals: exponent + extra)!;
+  final one = BigInt.from(10).pow(extra);
+  return units % one == BigInt.zero ? _fits(units ~/ one) : null;
+}
+
+int? _fits(BigInt minor) =>
+    minor <= BigInt.zero || minor > BigInt.from(maxAmountMinor)
+    ? null
+    : minor.toInt();
+
+/// Three digits and more are money; less may be a number of things.
+bool _large(String figure) => figure.split('.').first.length >= 3;
+
+/// The amount that starts at word [i], and how many words it takes. One in
+/// words alone has to be money: "makan satu porsi" has none.
+({int minor, int length})? amountAt(
+  List<String> words,
+  List<bool> used,
+  int i,
+  int exponent,
+) {
+  final n = _number(words, used, i);
+  if (n == null || n.spoken && !_large(n.figure)) return null;
+  final minor = _minor(n.figure, exponent);
+  return minor == null ? null : (minor: minor, length: n.length);
 }
 
 const _operators = {
   '×': '×', 'x': '×', '*': '×', 'kali': '×', 'dikali': '×', //
   'dikalikan': '×', 'times': '×',
-  '÷': '÷', '/': '÷', ':': '÷', 'bagi': '÷', 'dibagi': '÷',
+  '÷': '÷', '/': '÷', 'bagi': '÷', 'dibagi': '÷',
   'divided': '÷', 'split': '÷', 'patungan': '÷',
   '+': '+', 'plus': '+', 'tambah': '+', 'ditambah': '+',
   '-': '−', '−': '−', 'minus': '−', 'kurang': '−', 'dikurangi': '−',
@@ -267,29 +329,22 @@ const _operators = {
 ) {
   final words = [for (final t in all) t.word];
   ({String figure, int length, bool money})? operand(int i) {
-    if (i >= words.length || used[i]) return null;
-    for (final n in [3, 2, 1]) {
-      if (i + n > words.length || used.sublist(i, i + n).contains(true)) {
-        continue;
-      }
-      final part = words.sublist(i, i + n);
-      if (n > 1 && !_spaced(part)) continue;
-      if (_figure(part.join()) case final f?) {
-        final large = f.split('.').first.length >= 3;
-        return (figure: f, length: n, money: large || exponent > 0);
-      }
+    if (i < words.length && !used[i] && _people.containsKey(words[i])) {
+      return (figure: '${_people[words[i]]}', length: 1, money: false);
     }
-    final said = _spoken(words, used, i);
-    if (said == null) return null;
-    return (
-      figure: '${said.value}',
-      length: said.length,
-      money: said.value >= 100,
-    );
+    final n = _number(words, used, i);
+    return n == null
+        ? null
+        : (
+            figure: n.figure,
+            length: n.length,
+            money: _large(n.figure) || exponent > 0,
+          );
   }
 
   final first = operand(i);
   if (first == null) return null;
+  var last = first;
   var keys = first.figure;
   var money = first.money;
   var end = i + first.length;
@@ -305,13 +360,18 @@ const _operators = {
     }
     final next = operand(at);
     if (next == null) break;
+    // A number of things multiplies money, it is not added to it: "iphone 15
+    // plus 15jt", "25rb tambah 2 telur".
+    final adds = sign == '+' || sign == '−';
+    if (adds && !(last.money && next.money)) break;
     final longer = '$keys$sign${next.figure}';
     final value = calculate(longer, decimals: exponent);
     if (value == null || _fits(value) == null) break;
     (keys, money, end) = (longer, money || next.money, at + next.length);
+    last = next;
     signs++;
   }
-  if (signs == 0 || !money) return null;
+  if (signs == 0 || !money || keys == '24÷7') return null;
   final minor = _fits(calculate(keys, decimals: exponent)!);
   if (minor == null) return null;
   return (
@@ -368,6 +428,8 @@ const _phrases = [
   ('barusan', 0),
 ];
 
+final _year = RegExp(r'^20\d\d$');
+
 /// How many days back the line says it was, and the words that say so.
 ({int days, int from, int to})? _day(List<String> words, DateTime today) {
   String at(int i) => i < 0 ? '' : words.elementAtOrNull(i) ?? '';
@@ -407,7 +469,14 @@ const _phrases = [
         ? 7
         : _weekdays.indexWhere((names) => names.contains(w)) + 1;
     if (weekday > 0) {
-      return (days: (today.weekday - weekday) % 7, from: i, to: i + 1);
+      final days = (today.weekday - weekday) % 7;
+      final ago = at(i + 1) == 'lalu';
+      return (
+        // "Kamis lalu" on a Thursday is the one before.
+        days: days == 0 && (ago || at(i - 1) == 'last') ? 7 : days,
+        from: i,
+        to: ago ? i + 2 : i + 1,
+      );
     }
 
     // "28 des 2026", "dec 28", "tanggal 28", "tanggal 28/12", "the 28th".
@@ -433,10 +502,16 @@ const _phrases = [
         // The sign between them has no letters: it is an empty word.
         month = int.parse(at(i + 2));
         to = i + 3;
+        // "28/12/2026": the year is behind a sign of its own.
+        if (at(to).isEmpty && _year.hasMatch(at(to + 1))) to++;
       } else if (!dated) {
         day = null;
       }
-    } else if (monthOf(w) > 0 && dayOf(at(i + 1)) != null) {
+    } else if (monthOf(w) > 0 &&
+        dayOf(at(i + 1)) != null &&
+        // "Mei 1 juta" is about money.
+        !_units.containsKey(at(i + 2)) &&
+        at(i + 2) != 'setengah') {
       (day, month, to) = (dayOf(at(i + 1)), monthOf(w), i + 2);
     }
     if (day == null || month > 12) continue;
@@ -445,9 +520,7 @@ const _phrases = [
       return d.day == day ? d : null;
     }
 
-    final year = RegExp(r'^20\d\d$').hasMatch(at(to))
-        ? int.parse(at(to))
-        : null;
+    final year = _year.hasMatch(at(to)) ? int.parse(at(to)) : null;
     if (month > 0 && year != null) to++;
     final when = month == 0
         ? [on(today.year, today.month), on(today.year, today.month - 1)]
@@ -493,7 +566,7 @@ final _talk =
 
 /// A figure with a sign stuck to it: "25rbx4", "300k/3", "x4".
 final _glued = RegExp(
-  '[x×*/÷:+](?=\\d)|(?<=\\d(?:$_thousand|$_million)?)[x×*/÷:+](?=\\d|\$)',
+  '[x×*/÷+](?=\\d)|(?<=\\d(?:$_thousand|$_million)?)[x×*/÷+](?=\\d|\$)',
   caseSensitive: false,
 );
 final _figures = RegExp(r'^[x×*]?\d.*$', caseSensitive: false);
@@ -519,7 +592,9 @@ QuickEntry parseQuickEntry(
   void token(int from, int to) {
     if (from == to) return;
     final raw = line.substring(from, to);
-    tokens.add((raw: raw, word: normWord(raw), from: from, to: to));
+    // A percentage is no amount.
+    final word = raw.contains('%') ? raw : normWord(raw);
+    tokens.add((raw: raw, word: word, from: from, to: to));
   }
 
   for (final m in RegExp(r'\S+').allMatches(line.substring(start, end))) {
@@ -571,25 +646,62 @@ QuickEntry parseQuickEntry(
     if (_sumAt(all, used, i, exponent) case final s?) {
       (amount, from, to) = (s.minor, i, i + s.length);
       if (s.plain) sum = s.keys;
+      // "Grab 25.000, itu 25.000 kali 4": the price is said twice.
+      final price = _number(words, used, i)?.figure;
+      for (var j = 0; j < words.length; j++) {
+        final n = j >= from && j < to ? null : _number(words, used, j);
+        if (n != null && n.figure == price && _large(n.figure)) {
+          used.fillRange(j, j + n.length, true);
+        }
+      }
     }
   }
   if (amount == null) {
     for (var i = 0; i < words.length; i++) {
-      var a = amountAt(words, used, i, exponent);
-      if (_spoken(words, used, i) case final s? when s.value >= 100) {
-        final minor = _minor('${s.value}', exponent);
-        if (minor != null && minor > (a?.minor ?? 0)) {
-          a = (minor: minor, length: s.length);
-        }
-      }
+      final a = amountAt(words, used, i, exponent);
       if (a == null) continue;
       if (amount == null ||
           a.minor > amount ||
           a.minor == amount && a.length > to - from) {
         (amount, from, to) = (a.minor, i, i + a.length);
       }
+      // Not from its middle: "satu koma lima juta" is no 5 juta.
+      i += a.length - 1;
     }
   }
+  // The number of times apart from the price: "25.000 lewat GoPay kali 4",
+  // "split 300k by 3".
+  final apart = <int>[];
+  if (amount != null && sum == null) {
+    final price = _number(words, used, from)?.figure;
+    final splits = words.any((w) => w == 'split' || w == 'divided');
+    for (var i = 0; i < words.length && price != null; i++) {
+      if (used[i] || i >= from && i < to) continue;
+      final sign = words[i] == 'by' && splits
+          ? '÷'
+          : _operators[words[i]] ?? _operators[all[i].raw];
+      if (sign != '×' && sign != '÷') continue;
+      // It has a figure of its own: "24/7".
+      if (i > 0 && i != to && _number(words, used, i - 1) != null) continue;
+      final at = words.elementAtOrNull(i + 1) == 'by' ? i + 2 : i + 1;
+      if (at >= words.length || used[at] || at >= from && at < to) continue;
+      final n = _number(words, used, at);
+      final times = _people[words[at]]?.toString() ?? n?.figure;
+      if (times == null || _large(times)) continue;
+      final keys = '$price$sign$times';
+      final value = calculate(keys, decimals: exponent);
+      final minor = value == null ? null : _fits(value);
+      if (minor == null) continue;
+      amount = minor;
+      if (exponent == 0 && !keys.contains('.')) sum = keys;
+      apart.addAll([for (var j = i; j < at + (n?.length ?? 1); j++) j]);
+      for (var j = 0; j < words.length; j++) {
+        if (words[j] == 'split' || words[j] == 'divided') apart.add(j);
+      }
+      break;
+    }
+  }
+  if (apart.isNotEmpty) claim(apart, const {});
   if (amount != null) {
     claim([for (var i = from; i < to; i++) i], _leadAmount);
     if (to < words.length && _currencies.contains(words[to])) used[to] = true;
