@@ -4238,6 +4238,18 @@ abstract class AppLocalizations {
   /// **'Close choices'**
   String get pickClose;
 
+  /// No description provided for @calendarPrevYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get calendarPrevYear;
+
+  /// No description provided for @calendarNextYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get calendarNextYear;
+
   /// No description provided for @billsPrevMonth.
   ///
   /// In en, this message translates to:

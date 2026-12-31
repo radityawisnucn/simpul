@@ -677,21 +677,18 @@ void main() {
       await enter(tester, SemanticsIds.wealthFormNowPriceInput, '7050000');
       await enter(tester, SemanticsIds.wealthFormInterestInput, '4,5');
       await _tap(tester, SemanticsIds.wealthFormMaturityButton);
-      await tester.tap(
-        find.text(
-          MaterialLocalizations.of(
-            tester.element(find.byType(Scaffold).first),
-          ).okButtonLabel,
-        ),
-      );
-      await tester.pumpAndSettle();
+      // The app's own calendar, in the form; a year on is two taps away.
+      expect(find.byType(Dialog), findsNothing);
+      for (final part in ['months', 'next', '2027-12', '2027-12-17']) {
+        await _tap(tester, '${SemanticsIds.wealthFormMaturityItem}.$part');
+      }
       await _tap(tester, SemanticsIds.wealthFormSaveButton);
 
       final sent = repo.created!;
       expect(sent.klass, AssetClass.deposit);
       expect(sent.quantity, isNull);
       expect(sent.interestRatePct, '4.5');
-      expect(sent.maturityDate, DateTime(2026, 12, 17));
+      expect(sent.maturityDate, DateTime(2027, 12, 17));
       expect(sent.avgBuyPrice, '7000000');
       expect(sent.currentPrice, '7050000');
     });

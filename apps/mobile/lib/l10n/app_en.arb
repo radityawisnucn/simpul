@@ -793,6 +793,8 @@
   "addNoteHint": "Note (optional)",
   "addCategoryAll": "All",
   "pickClose": "Close choices",
+  "calendarPrevYear": "Previous year",
+  "calendarNextYear": "Next year",
   "billsPrevMonth": "Previous month",
   "billsNextMonth": "Next month",
   "billsDayCount": "{date}, {count} bills",

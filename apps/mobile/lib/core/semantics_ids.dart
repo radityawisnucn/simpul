@@ -429,6 +429,7 @@ abstract final class SemanticsIds {
   static const targetQuickNoteText = 'target.quickNote.text';
   static const targetNameInput = 'target.name.input';
   static const targetAmountInput = 'target.amount.input';
+  static const targetDayItem = 'target.day.item';
   static const targetDateButton = 'target.date.button';
   // Items end in .<account key>: the Pocket id, or the Wallet id.
   static const targetAccountItem = 'target.account.item';
@@ -575,6 +576,7 @@ abstract final class SemanticsIds {
   static const wealthFormBuyPriceInput = 'wealthForm.buyPrice.input';
   static const wealthFormNowPriceInput = 'wealthForm.nowPrice.input';
   static const wealthFormSaveButton = 'wealthForm.save.button';
+  static const wealthFormMaturityItem = 'wealthForm.maturityDay.item';
   static const wealthFormMaturityButton = 'wealthForm.maturity.button';
   static const wealthFormInterestInput = 'wealthForm.interest.input';
   static const wealthFormNoteInput = 'wealthForm.note.input';

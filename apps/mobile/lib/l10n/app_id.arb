@@ -731,6 +731,8 @@
   "addNoteHint": "Catatan (opsional)",
   "addCategoryAll": "Semua",
   "pickClose": "Tutup pilihan",
+  "calendarPrevYear": "Tahun sebelumnya",
+  "calendarNextYear": "Tahun berikutnya",
   "billsPrevMonth": "Bulan sebelumnya",
   "billsNextMonth": "Bulan berikutnya",
   "billsDayCount": "{date}, {count} tagihan",

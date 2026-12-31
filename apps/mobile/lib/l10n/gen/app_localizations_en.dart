@@ -2540,6 +2540,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickClose => 'Close choices';
 
   @override
+  String get calendarPrevYear => 'Previous year';
+
+  @override
+  String get calendarNextYear => 'Next year';
+
+  @override
   String get billsPrevMonth => 'Previous month';
 
   @override

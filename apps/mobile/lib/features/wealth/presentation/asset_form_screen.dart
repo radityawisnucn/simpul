@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../auth/presentation/session_controller.dart';
 import '../../../core/api_error.dart';
@@ -9,6 +8,7 @@ import '../../../core/design/choice_row.dart';
 import '../../../core/design/grouped_digits.dart';
 import '../../../core/design/icon_pill.dart';
 import '../../../core/design/motion.dart';
+import '../../../core/design/range_calendar.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/sheet.dart';
@@ -168,17 +168,6 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
   bool _moved(String key, TextEditingController c) =>
       c.text.trim() != _seed![key];
 
-  Future<void> _pickMaturity() async {
-    final today = ref.read(wealthClockProvider)();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _maturity ?? today,
-      firstDate: DateTime(today.year - 1),
-      lastDate: DateTime(today.year + 50),
-    );
-    if (picked != null) setState(() => _maturity = picked);
-  }
-
   /// [done] leaves the form; back to where it was opened from by default.
   Future<void> _run(Future<void> Function() call, {VoidCallback? done}) async {
     if (_sending) return;
@@ -223,6 +212,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     final theme = Theme.of(context);
     final locale = l10n.localeName;
     final base = ref.watch(moneyViewProvider.select((v) => v.currency));
+    final today = ref.read(wealthClockProvider)();
 
     // Watched on both pages: a save then edits a list that has loaded.
     final list = ref.watch(assetsProvider(ref.watch(sessionUserProvider)));
@@ -586,12 +576,16 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
               digits: priceDigits,
             ),
             if (amount) ...[
-              _MaturityRow(
+              DayRow(
+                id: SemanticsIds.wealthFormMaturityButton,
+                dayPrefix: SemanticsIds.wealthFormMaturityItem,
                 label: l10n.wealthFieldMaturity,
-                value: _maturity == null
-                    ? l10n.wealthPickDate
-                    : DateFormat.yMMMd(locale).format(_maturity!),
-                onPressed: _pickMaturity,
+                empty: l10n.wealthPickDate,
+                day: _maturity,
+                opensAt: today,
+                first: DateTime(today.year - 1),
+                last: DateTime(today.year + 50),
+                onPick: (day) => setState(() => _maturity = day),
               ),
               field(
                 SemanticsIds.wealthFormInterestInput,
@@ -937,43 +931,3 @@ class _FollowRow extends StatelessWidget {
 }
 
 /// "Matures on" with the date button beside it.
-class _MaturityRow extends StatelessWidget {
-  const _MaturityRow({
-    required this.label,
-    required this.value,
-    required this.onPressed,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        children: [
-          Text(
-            label,
-            style: theme.textTheme.bodyLarge!.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Semantics(
-            identifier: SemanticsIds.wealthFormMaturityButton,
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_today_outlined, size: 18),
-              label: Text(value),
-              onPressed: onPressed,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

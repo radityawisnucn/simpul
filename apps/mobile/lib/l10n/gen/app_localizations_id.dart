@@ -2474,6 +2474,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get pickClose => 'Tutup pilihan';
 
   @override
+  String get calendarPrevYear => 'Tahun sebelumnya';
+
+  @override
+  String get calendarNextYear => 'Tahun berikutnya';
+
+  @override
   String get billsPrevMonth => 'Bulan sebelumnya';
 
   @override

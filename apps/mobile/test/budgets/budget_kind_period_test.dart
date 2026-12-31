@@ -206,7 +206,7 @@ void main() {
 
     await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetDateButton);
-    expect(find.byType(CalendarDatePicker), findsOneWidget);
+    expect(byId('${SemanticsIds.targetDayItem}.2030-06-15'), findsOneWidget);
     await tapId(tester, SemanticsIds.targetDateSaveButton);
 
     expect(_sent(money), {'id': 'e3', 'targetDate': DateTime(2030, 6, 15)});
