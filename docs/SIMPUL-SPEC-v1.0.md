@@ -2389,7 +2389,7 @@ TKT-21 builds the backend of member cards (`GET /cards`, `POST /cards`, `PATCH /
 | 409 | EMAIL_TAKEN | register with an existing email (shown generically in UI) |
 | 422 | IDEMPOTENCY_KEY_REUSED | same key, different payload |
 | 428 | IDEMPOTENCY_KEY_REQUIRED | missing header |
-| 429 | RATE_LIMITED | rate limit |
+| 429 | RATE_LIMITED | rate limit; the app says how long to wait when `Retry-After` is there, else to try again later |
 | 500 | INTERNAL | unexpected server error; details are logged with the requestId, never returned |
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
 | 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
