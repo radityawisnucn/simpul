@@ -13,7 +13,7 @@ void main() {
     (Size(320, 640), 1.0),
     (Size(320, 640), 2.0),
   ]) {
-    testWidgets('spending, income and transfer are one height, with the tick '
+    testWidgets('spending, income and transfer are one height, with the button '
         'at one place in sight, at $size and text x$scale', (tester) async {
       tester.view
         ..physicalSize = size
@@ -23,9 +23,11 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await signedIn(tester);
       await tapId(tester, SemanticsIds.navAddButton);
-      await closeCalculator(tester);
+      await tapId(tester, SemanticsIds.addMenuManualItem);
 
       Rect sheet() => tester.getRect(find.byType(BottomSheet));
+      double keys() =>
+          tester.getBottomLeft(byId('${SemanticsIds.addKeyItem}.0')).dy;
       Rect button(EntryKind kind) => tester.getRect(
         byId(
           kind == EntryKind.transfer
@@ -33,11 +35,11 @@ void main() {
               : SemanticsIds.addSaveButton,
         ),
       );
-      final first = sheet();
+      final (first, pad) = (sheet(), keys());
       final save = button(EntryKind.expense);
       expect(save.bottom, lessThanOrEqualTo(size.height));
-      // 44 to the eye, 48 to the finger.
-      expect(save.size, const Size.square(48));
+      expect(save.right, closeTo(first.right - 14, 3), reason: 'top right');
+      expect(save.top, lessThan(first.top + 90));
       for (final kind in [
         EntryKind.transfer,
         EntryKind.income,
@@ -46,13 +48,45 @@ void main() {
       ]) {
         await tapId(tester, SemanticsIds.addKindButton);
         await tapId(tester, '${SemanticsIds.addKindItem}.${kind.name}');
-        await closeCalculator(tester);
         expect(sheet(), first, reason: kind.name);
         expect(button(kind), save, reason: kind.name);
+        if (size.height > 800) expect(keys(), closeTo(pad, 1));
       }
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('it is pulled up to fill the screen, back, and away', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(440, 956)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await signedIn(tester);
+    await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
+    double top() => tester.getTopLeft(byId(SemanticsIds.sheetPullButton)).dy;
+    final open = top();
+    expect(open, greaterThan(150));
+
+    await tester.fling(
+      byId(SemanticsIds.sheetPullButton),
+      const Offset(0, -200),
+      1200,
+    );
+    await tester.pumpAndSettle();
+    expect(top(), lessThan(5));
+    await tapId(tester, SemanticsIds.sheetPullButton);
+    expect(top(), closeTo(open, 1));
+    await tester.fling(
+      byId(SemanticsIds.sheetPullButton),
+      const Offset(0, 200),
+      1200,
+    );
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.addSaveButton), findsNothing);
+  });
 
   testWidgets('on a small phone Review shows what the move does, and a failure '
       'over the swipe', (tester) async {
@@ -63,6 +97,12 @@ void main() {
     final (money, _) = await signedIn(tester);
     await openPath(tester, '/transfer');
     await type(tester, '25 000');
+    // As the sheet opens: at the top.
+    await tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, 600),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.transferReviewButton));
     await tester.pumpAndSettle();
 

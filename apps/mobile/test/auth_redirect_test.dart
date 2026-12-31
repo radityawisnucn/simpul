@@ -71,33 +71,25 @@ void main() {
     );
   });
 
-  test('a new demo user starts at the data choice', () {
-    final demo = AsyncData(fakeMe(isDemo: true, isOnboarded: false));
-    for (final location in ['/', '/home', '/welcome']) {
-      expect(authRedirect(session: demo, location: location), '/setup/start');
+  test('without an account there is always a way to one', () {
+    for (final onboarded in [true, false]) {
+      final demo = AsyncData(fakeMe(isDemo: true, isOnboarded: onboarded));
+      for (final location in ['/login', '/register', '/forgot-password']) {
+        expect(authRedirect(session: demo, location: location), isNull);
+      }
+      expect(
+        authRedirect(session: demo, location: '/welcome'),
+        onboarded ? '/home' : '/setup/choose',
+      );
     }
-    expect(authRedirect(session: demo, location: '/setup/start'), isNull);
-    expect(authRedirect(session: demo, location: '/setup/choose'), isNull);
-    expect(
-      authRedirect(
-        session: AsyncData(fakeMe(isOnboarded: false)),
-        location: '/setup/start',
-      ),
-      '/setup/choose',
-    );
   });
 
-  test('setup is open before signing in, except its two ends', () {
+  test('setup is open before signing in, except its end', () {
     const out = AsyncData<Me?>(null);
     for (final open in ['income', 'wallets', 'review', 'keep']) {
       expect(authRedirect(session: out, location: '/setup/$open'), isNull);
     }
-    for (final closed in ['start', 'done']) {
-      expect(
-        authRedirect(session: out, location: '/setup/$closed'),
-        '/welcome',
-      );
-    }
+    expect(authRedirect(session: out, location: '/setup/done'), '/welcome');
   });
 
   test('signing in to keep a draft leads to the review', () {

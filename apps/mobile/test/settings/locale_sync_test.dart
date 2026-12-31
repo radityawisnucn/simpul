@@ -275,7 +275,7 @@ void main() {
     );
     final container = _container(tester);
     // A refresh after the PATCH would reset isOnboarded and send the demo
-    // back to /setup/start.
+    // back to setup.
     container.read(sampleDataProvider.notifier).use();
     await container
         .read(localeControllerProvider.notifier)

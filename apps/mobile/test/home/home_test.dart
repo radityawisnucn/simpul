@@ -239,8 +239,8 @@ void main() {
   });
 
   for (final (locale, text) in [
-    (const Locale('id'), 'Periode ini · 25 Nov – 24 Des'),
-    (const Locale('en'), 'This period · Nov 25 – Dec 24'),
+    (const Locale('id'), 'Periode 25 Nov – 24 Des'),
+    (const Locale('en'), 'Period Nov 25 – Dec 24'),
   ]) {
     testWidgets(
       'Home names the period of its figures in ${locale.languageCode}',

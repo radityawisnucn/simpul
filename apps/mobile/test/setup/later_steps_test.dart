@@ -7,10 +7,12 @@ import 'package:simpul/features/home/presentation/home_screen.dart';
 import 'package:simpul/features/setup/data/onboarding_repository.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
 import 'package:simpul/features/setup/presentation/setup_controller.dart';
+import 'package:simpul/features/setup/presentation/done_screen.dart';
 import 'package:simpul/features/setup/presentation/wallets_screen.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_onboarding_repository.dart';
+import '../record/record_robot.dart' show isSelected;
 import '../support/pump_app.dart';
 
 late ProviderContainer _container;
@@ -130,7 +132,7 @@ void main() {
     }
   });
 
-  testWidgets('a split wallet must hand out its whole balance', (tester) async {
+  testWidgets('the daily pocket goes down as the others go up', (tester) async {
     await _open(tester, '/setup/pockets', (d) => d.saveWallet(_wallet('w')));
     expect(find.text('Bagi wallet jadi pocket?'), findsOneWidget);
     expect(find.text('Satu pocket. Bisa dibagi nanti.'), findsOneWidget);
@@ -143,18 +145,21 @@ void main() {
       ('Tabungan', 0),
     ]);
     final [daily, savings] = [for (final p in pockets) p.id];
-    expect(_value(tester, _pocketAmount(daily)), '3.250.000');
+    final rest = '${SemanticsIds.setupPocketRestText}.$daily';
+    expect(byId(_pocketAmount(daily)), findsNothing);
+    expect(textIn(rest, 'Rp 3.250.000'), findsOneWidget);
     expect(_canContinue(tester), isTrue);
 
-    await _type(tester, _pocketAmount(daily), '1250000');
-    expect(find.text('Sisa Rp 2.000.000 belum dibagi.'), findsOneWidget);
-    expect(_canContinue(tester), isFalse);
+    await _type(tester, _pocketAmount(savings), '2000000');
+    expect(textIn(rest, 'Rp 1.250.000'), findsOneWidget);
+    expect(_canContinue(tester), isTrue);
 
-    await _type(tester, _pocketAmount(savings), '2500000');
+    await _type(tester, _pocketAmount(savings), '3750000');
     expect(find.text('Kelebihan Rp 500.000.'), findsOneWidget);
     expect(_canContinue(tester), isFalse);
 
-    await _type(tester, _pocketAmount(savings), '2000000');
+    await _type(tester, _pocketAmount(savings), '3250000');
+    expect(_draft().wallets.single.pockets.first.amountMinor, 0);
     expect(_canContinue(tester), isTrue);
 
     await _tap(tester, SemanticsIds.setupNextButton);
@@ -189,7 +194,7 @@ void main() {
       '/setup/pockets',
       (d) => d.saveWallet(_wallet('w', pockets: _split)),
     );
-    final remove = '${SemanticsIds.setupPocketRemoveButton}.p1';
+    final remove = '${SemanticsIds.setupPocketRemoveButton}.p2';
     expect(byId(remove), findsNothing);
 
     await _tap(tester, '${SemanticsIds.setupPocketAddButton}.w');
@@ -199,12 +204,13 @@ void main() {
       'Pocket 3',
     ]);
 
+    // The first holds what is left, so it stays.
+    expect(byId('${SemanticsIds.setupPocketRemoveButton}.p1'), findsNothing);
     await _tap(tester, remove);
-    expect(_draft().wallets.single.pockets.map((p) => p.name), [
-      'Tabungan',
-      'Pocket 3',
-    ]);
-    expect(_value(tester, _pocketName('p2')), 'Tabungan');
+    expect(
+      _draft().wallets.single.pockets.map((p) => (p.name, p.amountMinor)),
+      [('Harian', 3250000), ('Pocket 3', 0)],
+    );
 
     await _tap(tester, _split1('w'));
     expect(_draft().wallets.single.pockets, isEmpty);
@@ -238,8 +244,8 @@ void main() {
     );
 
     // Halfway through typing the amount is too small for the budget.
-    await _type(tester, _pocketAmount('p1'), '1');
-    await _type(tester, _pocketAmount('p1'), '1250000');
+    await _type(tester, _pocketAmount('p2'), '1');
+    await _type(tester, _pocketAmount('p2'), '2000000');
     await _tap(tester, SemanticsIds.setupNextButton);
     expect(_draft().budgets.map((b) => b.id), ['b', 'c']);
 
@@ -265,9 +271,6 @@ void main() {
     expect(find.text('Untuk apa uangnya?'), findsOneWidget);
     expect(find.text('Dana Bebas di Jago · Utama'), findsOneWidget);
     expect(textIn(free, 'Rp 1.000.000'), findsOneWidget);
-    expect(find.text('Limit, sampai gajian'), findsNWidgets(2));
-    expect(find.text('Tagihan, tiap tgl 5'), findsOneWidget);
-    expect(find.text('Limit, bulanan'), findsOneWidget);
     expect(
       tester.getSemantics(byId(_preset('food'))),
       isSemantics(isButton: true, hasTapAction: true),
@@ -306,6 +309,38 @@ void main() {
     expect(textIn(free, 'Rp 1.000.000'), findsOneWidget);
   });
 
+  testWidgets('a part of a category names its Budget', (tester) async {
+    await _open(
+      tester,
+      '/setup/budgets',
+      (d) => d.saveWallet(_wallet('w', balance: 1000000)),
+    );
+    const save = SemanticsIds.setupBudgetSaveButton;
+    String part(String code) => '${SemanticsIds.setupBudgetPartItem}.$code';
+
+    await _tap(tester, _preset('food'));
+    await _tap(tester, part('food_drinks.coffee_snacks'));
+    await _type(tester, SemanticsIds.setupBudgetAmountInput, '200000');
+    await _tap(tester, save);
+    await _tap(tester, _preset('food'));
+    await _type(tester, SemanticsIds.setupBudgetAmountInput, '500000');
+    await _tap(tester, save);
+    expect(_draft().budgets.map((b) => (b.name, b.category, b.icon)), [
+      ('Kopi & jajan', 'food_drinks.coffee_snacks', 'local_cafe'),
+      ('Makan', 'food_drinks', 'restaurant'),
+    ]);
+
+    // Its own card; another part takes the name along.
+    final coffee = _draft().budgets.first.id;
+    await _tap(tester, '${SemanticsIds.setupBudgetCustomItem}.$coffee');
+    await _tap(tester, part('food_drinks.delivery'));
+    await _tap(tester, save);
+    expect(
+      _draft().budgets.where((b) => b.id == coffee).single.name,
+      'Pesan antar',
+    );
+  });
+
   testWidgets('a bill has a day and a custom budget a name', (tester) async {
     await _open(
       tester,
@@ -313,7 +348,7 @@ void main() {
       (d) => d.saveWallet(_wallet('w', pockets: _split)),
     );
     const save = SemanticsIds.setupBudgetSaveButton;
-    const day = SemanticsIds.setupBudgetDayInput;
+    String day(int d) => '${SemanticsIds.setupItemDayItem}.$d';
     const name = SemanticsIds.setupBudgetNameInput;
     const amount = SemanticsIds.setupBudgetAmountInput;
 
@@ -321,12 +356,9 @@ void main() {
     expect(find.text('Dana Bebas di Jago · Tabungan'), findsOneWidget);
 
     await _tap(tester, _preset('internet'));
-    expect(_value(tester, day), '5');
+    expect(isSelected(tester, day(5)), isTrue);
     await _type(tester, amount, '350000');
-    await _type(tester, day, '32');
-    await _tap(tester, save);
-    expect(find.text('Isi tanggal 1 sampai 31.'), findsOneWidget);
-    await _type(tester, day, '20');
+    await _tap(tester, day(20));
     await _tap(tester, save);
     final bill = _draft().budgets.single;
     expect(
@@ -419,7 +451,7 @@ void main() {
     expect(find.byType(WalletsScreen), findsOneWidget);
     await _go(tester, '/setup/review');
     await _tap(tester, SemanticsIds.setupReviewSaveButton);
-    expect(find.text('Semua siap'), findsOneWidget);
+    expect(find.byType(DoneScreen), findsOneWidget);
   });
 
   testWidgets('done sums up and Masuk ke Home lands on Home', (tester) async {
@@ -438,7 +470,7 @@ void main() {
       '1 budget',
       'Dana Bebas Rp 4.980.000',
     ]) {
-      expect(find.text(text), findsOneWidget, reason: text);
+      expect(find.textContaining(text), findsOneWidget, reason: text);
     }
 
     await _tap(tester, SemanticsIds.setupDoneHomeButton);

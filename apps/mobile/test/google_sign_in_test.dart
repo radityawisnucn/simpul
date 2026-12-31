@@ -19,7 +19,7 @@ void main() {
       repo,
       overrides: [
         googleAuthProvider.overrideWithValue(FakeGoogleAuth()),
-        googleWebClientIdProvider.overrideWithValue('web-client-id'),
+        googleClientIdProvider.overrideWithValue('web-client-id'),
       ],
     );
     await tester.tap(byId(SemanticsIds.welcomeLoginButton));
@@ -57,7 +57,7 @@ void main() {
       FakeAuthRepository(),
       overrides: [
         googleAuthProvider.overrideWithValue(FakeGoogleAuth()),
-        googleWebClientIdProvider.overrideWithValue('web-client-id'),
+        googleClientIdProvider.overrideWithValue('web-client-id'),
       ],
     );
     await openPath(tester, '/register');
@@ -78,7 +78,7 @@ void main() {
       repo,
       overrides: [
         googleAuthProvider.overrideWithValue(google),
-        googleWebClientIdProvider.overrideWithValue('web-client-id'),
+        googleClientIdProvider.overrideWithValue('web-client-id'),
       ],
     );
     await tester.tap(byId(SemanticsIds.welcomeLoginButton));

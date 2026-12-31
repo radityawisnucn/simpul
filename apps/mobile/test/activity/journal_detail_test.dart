@@ -83,7 +83,8 @@ void main() {
     await _open(tester);
 
     expect(find.text('Kopi'), findsWidgets);
-    expect(find.text('Jago · Utama'), findsOneWidget);
+    // On the filter of Activity under it, and in the sheet.
+    expect(find.text('Jago · Utama'), findsNWidgets(2));
     expect(find.text('Makan'), findsOneWidget);
     expect(find.text('-Rp 25.000'), findsWidgets);
   });
@@ -134,13 +135,15 @@ void main() {
     await tapId(tester, SemanticsIds.addBudgetButton);
     expect(byId('${SemanticsIds.addBudgetOption}.free'), findsNothing);
 
-    double gap(String a, String b) =>
-        tester.getTopLeft(byId(b)).dy - tester.getTopLeft(byId(a)).dy;
-    const rows = (SemanticsIds.addAmountText, SemanticsIds.addDayButton);
-    final before = gap(rows.$1, rows.$2);
+    // The form that records one, with its keypad and what was recorded.
     await tapId(tester, SemanticsIds.journalEditButton);
-    expect(gap(rows.$1, rows.$2), before);
     expect(byId(SemanticsIds.addNoteInput), findsOneWidget);
+    expect(byId('${SemanticsIds.addKeyItem}.5'), findsOneWidget);
+    expect(textIn(SemanticsIds.addAmountText, 'Rp 25.000'), findsOneWidget);
+    expect(
+      isSelected(tester, '${SemanticsIds.addCategoryOption}.food_drinks'),
+      isTrue,
+    );
     expect(byId(SemanticsIds.journalVoidButton), findsNothing);
     expect(find.byType(Dialog), findsNothing);
   });
@@ -152,7 +155,6 @@ void main() {
 
     await tapId(tester, SemanticsIds.journalEditButton);
     await _fill(tester, SemanticsIds.addNoteInput, 'Es kopi');
-    await tapId(tester, SemanticsIds.addCategoryButton);
     // Only the categories of its kind.
     expect(byId('${SemanticsIds.addCategoryOption}.salary'), findsNothing);
     await tapId(tester, '${SemanticsIds.addCategoryOption}.groceries');

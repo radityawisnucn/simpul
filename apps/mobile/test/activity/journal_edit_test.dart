@@ -149,7 +149,7 @@ void main() {
     final money = await _open(tester, _expense);
 
     expect(_text(tester, SemanticsIds.addAmountText), 'Rp 25.000');
-    expect(find.text('Jago · Utama'), findsOneWidget);
+    expect(textIn(SemanticsIds.addAccountButton, 'Jago · Utama'), findsOne);
     expect(find.text('Makan'), findsWidgets);
     await enter(tester, SemanticsIds.addNoteInput, 'Es kopi');
     await type(tester, '0');
@@ -219,7 +219,6 @@ void main() {
     expect(byId(SemanticsIds.addSaveButton), findsNothing);
     await tapId(tester, SemanticsIds.journalEditButton);
 
-    // The tick stands where the pencil was.
     expect(byId(SemanticsIds.journalEditButton), findsNothing);
     final save = tester.getRect(byId(SemanticsIds.addSaveButton));
     // 44 to the eye, 48 to the finger.

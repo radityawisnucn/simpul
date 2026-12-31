@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/simpul_theme.dart';
+import 'package:simpul/features/welcome/presentation/cards_art.dart';
 import 'package:simpul/features/welcome/presentation/splash_screen.dart';
 import 'package:simpul/l10n/gen/app_localizations.dart';
 
@@ -23,32 +24,24 @@ Widget _splash({
   home: SplashScreen(onDone: onDone ?? () {}, played: played, ready: ready),
 );
 
-double _wordmarkOpacity(WidgetTester tester) => tester
-    .widget<FadeTransition>(
-      find
-          .ancestor(
-            of: find.text('Simpul'),
-            matching: find.byType(FadeTransition),
-          )
-          .first,
-    )
-    .opacity
+/// How far the cards are on their way to the knot.
+double _played(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((p) => p.painter)
+    .whereType<CardsArt>()
+    .single
+    .t
     .value;
 
-const _welcome = 'Uangmu, diikat jadi satu simpul.';
+const _welcome = 'Uangmu, satu simpul.';
 
 void main() {
-  testWidgets('wordmark appears only after the threads are drawn', (
-    tester,
-  ) async {
+  testWidgets('it ends on the knot, without words', (tester) async {
     await tester.pumpWidget(_splash());
-    expect(_wordmarkOpacity(tester), 0);
-
-    await pumpFrames(tester, const Duration(milliseconds: 900));
-    expect(_wordmarkOpacity(tester), 0);
-
-    await pumpFrames(tester, splashDuration);
-    expect(_wordmarkOpacity(tester), 1);
+    expect(_played(tester), 0);
+    await pumpFrames(tester, splashDuration + const Duration(milliseconds: 50));
+    expect(_played(tester), 1);
+    expect(find.byType(Text), findsNothing);
   });
 
   testWidgets('it says when the intro is over', (tester) async {
@@ -64,7 +57,7 @@ void main() {
   testWidgets('reduce motion only fades the finished logo in', (tester) async {
     var done = 0;
     await tester.pumpWidget(_splash(reduceMotion: true, onDone: () => done++));
-    expect(_wordmarkOpacity(tester), 1, reason: 'nothing moves');
+    expect(_played(tester), 1, reason: 'nothing moves');
     expect(done, 0);
     await pumpFrames(tester, splashFade + const Duration(milliseconds: 50));
     expect(done, 1);
@@ -90,7 +83,7 @@ void main() {
   ) async {
     var done = 0;
     await tester.pumpWidget(_splash(played: true, onDone: () => done++));
-    expect(_wordmarkOpacity(tester), 1);
+    expect(_played(tester), 1);
     expect(done, 1);
   });
 
@@ -100,11 +93,11 @@ void main() {
     // A device that stalls for seconds while it starts up.
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(seconds: 6));
-    expect(_wordmarkOpacity(tester), 0);
+    expect(_played(tester), lessThan(0.5));
     expect(done, 0);
 
     await pumpFrames(tester, splashDuration);
-    expect(_wordmarkOpacity(tester), 1);
+    expect(_played(tester), 1);
     expect(done, 1);
   });
 
@@ -135,6 +128,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SplashScreen), findsNothing);
     expect(find.text(_welcome), findsOneWidget);
+  });
+
+  testWidgets('the knot flies into the first picture once', (tester) async {
+    await tester.pumpWidget(appUnderTest(FakeAuthRepository()));
+    await pumpFrames(
+      tester,
+      splashDuration + const Duration(milliseconds: 300),
+    );
+    expect(find.text(_welcome), findsOneWidget);
+    // The cards do not go round a second time.
+    expect(
+      tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .where((p) => p.painter is CardsArt),
+      isEmpty,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the app waits for the intro itself, not for a clock', (

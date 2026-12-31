@@ -7,7 +7,10 @@ import 'package:simpul/features/auth/presentation/session_controller.dart';
 import 'package:simpul/features/home/presentation/home_screen.dart';
 import 'package:simpul/features/setup/data/onboarding_repository.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
+import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul/features/setup/presentation/done_screen.dart';
+import 'package:simpul/features/setup/presentation/keep_art.dart';
+import 'package:simpul/features/setup/presentation/keep_screen.dart';
 import 'package:simpul/features/setup/presentation/review_screen.dart';
 import 'package:simpul/features/setup/presentation/setup_controller.dart';
 
@@ -76,17 +79,12 @@ void main() {
     tester,
   ) async {
     await _open(tester, FakeAuthRepository());
-    expect(find.text('Simpan isianmu di mana?'), findsOneWidget);
-    expect(
-      find.textContaining('dihapus otomatis setelah 24 jam'),
-      findsOneWidget,
-    );
+    expect(find.byType(KeepScreen), findsOneWidget);
+    expect(find.textContaining('tersimpan 30 hari'), findsOneWidget);
     expect(_repo.calls, isEmpty);
   });
 
-  testWidgets('a new account saves the draft and ends on the done screen', (
-    tester,
-  ) async {
+  testWidgets('a new account saves the draft and opens Home', (tester) async {
     await _open(
       tester,
       FakeAuthRepository(
@@ -97,7 +95,7 @@ void main() {
     );
     await _register(tester);
 
-    expect(find.byType(DoneScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(_repo.calls, hasLength(1));
     expect(_repo.calls.single.draft.wallets.single.name, 'Gaji');
   });
@@ -112,7 +110,7 @@ void main() {
     await _tap(tester, SemanticsIds.setupKeepAnonymousItem);
 
     expect(auth.demoCalls, 1);
-    expect(find.byType(DoneScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(_repo.calls, hasLength(1));
   });
 
@@ -155,7 +153,7 @@ void main() {
     expect(_draft.wallets, hasLength(1));
 
     await _tap(tester, SemanticsIds.setupReviewRetryButton);
-    expect(find.byType(DoneScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('a demo that cannot start says so and keeps the draft', (
@@ -191,10 +189,8 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, FakeAuthRepository());
-    for (final path in ['/setup/done', '/setup/start']) {
-      await openPath(tester, path);
-      expect(byId(SemanticsIds.welcomeStartButton), findsOneWidget);
-    }
+    await openPath(tester, '/setup/done');
+    expect(byId(SemanticsIds.welcomeStartButton), findsOneWidget);
     // No Wallets yet: the last step leads back to them.
     ProviderScope.containerOf(
       tester.element(find.byType(MaterialApp)),
@@ -219,7 +215,7 @@ void main() {
     await enter(tester, SemanticsIds.loginEmailInput, 'raka@example.com');
     await enter(tester, SemanticsIds.loginPasswordInput, 'sandi-panjang-1');
     await _tap(tester, SemanticsIds.loginSubmitButton);
-    expect(find.byType(DoneScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(_repo.calls, hasLength(1));
   });
 
@@ -252,7 +248,7 @@ void main() {
     expect(find.byType(ReviewScreen), findsOneWidget);
     expect(_draft.wallets, hasLength(1));
     await _tap(tester, SemanticsIds.setupNextButton);
-    expect(find.text('Simpan isianmu di mana?'), findsOneWidget);
+    expect(find.byType(KeepScreen), findsOneWidget);
   });
 
   testWidgets('more than a demo may hold is refused before it starts', (
@@ -284,19 +280,113 @@ void main() {
     expect(auth.demoCalls, 0);
   });
 
-  testWidgets('a demo from Welcome starts without an earlier draft', (
+  // Whoever was signed in here before owned the draft that comes after them.
+  testWidgets('after a sign-out, going on without an account keeps the draft', (
     tester,
   ) async {
+    final auth = FakeAuthRepository(
+      () async => AuthSession(
+        accessToken: 'd',
+        user: fakeMe(
+          isDemo: true,
+          isOnboarded: false,
+        ).rebuild((b) => b..id = 'another'),
+      ),
+    )..restored = fakeSession();
+    _repo = FakeOnboardingRepository();
+    await pumpApp(
+      tester,
+      auth,
+      overrides: [onboardingRepositoryProvider.overrideWithValue(_repo)],
+    );
+    _container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    _container.read(setupControllerProvider);
+    await _container.read(sessionControllerProvider.notifier).logout();
+    await tester.pumpAndSettle();
+    _container
+        .read(setupControllerProvider.notifier)
+        .apply((d) => d.saveWallet(_wallet('w1')));
+    await openPath(tester, '/setup/keep');
+    await _tap(tester, SemanticsIds.setupKeepAnonymousItem);
+
+    expect(_repo.calls.single.draft.wallets, hasLength(1));
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('a Wallet added from the review leads back to it', (
+    tester,
+  ) async {
+    await _open(tester, FakeAuthRepository(), signedIn: true);
+    await _tap(tester, SemanticsIds.setupReviewAddWalletButton);
+    expect(find.text('Wallet yang kamu pakai'), findsOneWidget);
+    await _tap(tester, SemanticsIds.setupBackButton);
+    expect(find.byType(ReviewScreen), findsOneWidget);
+
+    await _tap(tester, SemanticsIds.setupReviewAddWalletButton);
+    await _tap(tester, SemanticsIds.setupNextButton);
+    expect(find.byType(ReviewScreen), findsOneWidget);
+  });
+
+  testWidgets('a new Space ends on the same page as the first', (tester) async {
     await _open(
       tester,
-      FakeAuthRepository(
-        () async => fakeSession(isDemo: true, isOnboarded: false),
-      ),
+      FakeAuthRepository()
+        ..restored = fakeSession(isOnboarded: false, spaceName: 'Usaha'),
+      signedIn: true,
     );
-    await openPath(tester, '/welcome');
-    await _tap(tester, SemanticsIds.welcomeTryDemoButton);
-    await _tap(tester, SemanticsIds.welcomeDemoContinueButton);
-    expect(byId(SemanticsIds.demoStartEmptyItem), findsOneWidget);
-    expect(_draft.wallets, isEmpty);
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
+    expect(find.byType(DoneScreen), findsOneWidget);
+    expect(find.byType(KeepArt), findsOneWidget);
+    expect(byId(SemanticsIds.setupKeepAccountItem), findsNothing);
+    await _tap(tester, SemanticsIds.setupDoneHomeButton);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('without an account a new Space asks again, and takes it along', (
+    tester,
+  ) async {
+    final auth =
+        FakeAuthRepository(
+            () => throw UnimplementedError(),
+            () => throw UnimplementedError(),
+            () async => fakeSession(displayName: 'Raka'),
+          )
+          ..restored = fakeSession(
+            isDemo: true,
+            isOnboarded: false,
+            spaceName: 'Usaha',
+          );
+    await _open(tester, auth, signedIn: true);
+    await _tap(tester, SemanticsIds.setupReviewSaveButton);
+    expect(byId(SemanticsIds.accountGoogleButton), findsOneWidget);
+    expect(byId(SemanticsIds.setupKeepAnonymousItem), findsOneWidget);
+    await _register(tester);
+    expect(auth.keptDemo, [true]);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('Google without a client id says so', (tester) async {
+    await _open(tester, FakeAuthRepository());
+    await _tap(tester, SemanticsIds.accountGoogleButton);
+    expect(
+      textIn(
+        SemanticsIds.accountErrorText,
+        'Masuk dengan Google belum disiapkan di versi ini. Pakai email dulu.',
+      ),
+      findsOneWidget,
+    );
   });
 }
+
+SetupWallet _wallet(String id) => SetupWallet(
+  id: id,
+  name: 'Gaji',
+  institutionCode: 'bca',
+  institutionName: 'BCA',
+  type: WalletType.bank,
+  currency: 'IDR',
+  budgeted: true,
+  balanceMinor: 2000000,
+);

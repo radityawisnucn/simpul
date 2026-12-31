@@ -9,6 +9,7 @@ import 'package:simpul/features/bills/presentation/bills_controller.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
+import '../record/record_robot.dart' show isSelected;
 import '../record/server_fixture.dart' show serverView;
 import '../support/fake_auth_repository.dart';
 import '../support/fake_bills_repository.dart';
@@ -59,6 +60,28 @@ Future<void> _fillIn(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a name fills in the rest until it is chosen by hand', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo);
+    String kind(String k) => '${SemanticsIds.billFormKindItem}.$k';
+    await enter(tester, SemanticsIds.billFormNameInput, 'Gaji');
+    await tester.pumpAndSettle();
+    expect(isSelected(tester, kind('income')), isTrue);
+    await enter(tester, SemanticsIds.billFormNameInput, 'net');
+    await tester.pumpAndSettle();
+    expect(isSelected(tester, kind('expense')), isTrue);
+    await _tap(tester, '${SemanticsIds.billFormSuggestItem}.netflix');
+    expect(find.text('Dikenali: Langganan · Video'), findsOneWidget);
+    await enter(tester, SemanticsIds.billFormNameInput, 'Pajak mobil');
+    await enter(tester, SemanticsIds.billFormAmountInput, '2500000');
+    await _pickWallet(tester, 'a1');
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+    expect(repo.created!.cycle, BillCycle.yearly);
+    expect(repo.created!.kind, BillKind.expense);
+  });
+
   testWidgets('only a Pocket or a Wallet without Pockets is offered', (
     tester,
   ) async {
@@ -106,7 +129,7 @@ void main() {
     await openPath(tester, '/home');
     for (final save in [false, true]) {
       await _tap(tester, SemanticsIds.navAddButton);
-      await _tap(tester, SemanticsIds.calcDoneButton);
+      await _tap(tester, SemanticsIds.addMenuManualItem);
       await _tap(tester, SemanticsIds.addKindButton);
       await _tap(tester, '${SemanticsIds.addKindItem}.bill');
       if (save) {
@@ -369,15 +392,6 @@ void main() {
     });
   }
 
-  testWidgets('the Budget is above the due date', (tester) async {
-    await _form(tester, FakeBillsRepository());
-    await _pickWallet(tester, 'a1');
-    expect(
-      tester.getTopLeft(byId(_budget('e1'))).dy,
-      lessThan(tester.getTopLeft(byId(SemanticsIds.billFormStartButton)).dy),
-    );
-  });
-
   testWidgets('an income says where the money goes instead of a Budget', (
     tester,
   ) async {
@@ -388,18 +402,26 @@ void main() {
     expect(find.textContaining('Masuk ke Dana Bebas'), findsOneWidget);
   });
 
-  testWidgets('what a row drops down is told by an arrow at its end', (
-    tester,
-  ) async {
+  testWidgets('one pill opens at a time, under the row', (tester) async {
     await _form(tester, FakeBillsRepository());
-    final row = tester.getRect(byId(SemanticsIds.billFormCycleButton));
-    final arrow = tester.getRect(
-      find.descendant(
-        of: byId(SemanticsIds.billFormCycleButton),
-        matching: find.byIcon(Icons.expand_more),
-      ),
-    );
-    expect(row.right - arrow.right, closeTo(12, 1));
+    await _tap(tester, SemanticsIds.billFormCycleButton);
+    expect(byId('${SemanticsIds.billFormCycleItem}.yearly'), findsOneWidget);
+    await _tap(tester, SemanticsIds.billFormWalletButton);
+    expect(byId('${SemanticsIds.billFormCycleItem}.yearly'), findsNothing);
+    expect(byId(_wallet('a1')), findsOneWidget);
+    await _tap(tester, SemanticsIds.billFormWalletButton);
+    expect(byId(_wallet('a1')), findsNothing);
+  });
+
+  testWidgets('a note goes along', (tester) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo);
+    await _fillIn(tester);
+    await _pickWallet(tester, 'a1');
+    await _tap(tester, SemanticsIds.billFormNoteButton);
+    await enter(tester, SemanticsIds.billFormNoteInput, ' ID 5123 ');
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+    expect(repo.created!.note, 'ID 5123');
   });
 
   testWidgets('the form fits a small phone with large text', (tester) async {

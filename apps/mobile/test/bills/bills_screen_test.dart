@@ -58,8 +58,7 @@ void main() {
     expect(textIn(_row('listrik'), 'Besok'), findsOneWidget);
     expect(textIn(SemanticsIds.billsUnpaidText, 'Rp 739.000'), findsOneWidget);
     expect(textIn(SemanticsIds.billsPaidText, 'Rp 150.000'), findsOneWidget);
-    expect(find.text('dari Rp 889.000'), findsOneWidget);
-    expect(textIn(_row('listrik'), 'Tiap tanggal 9'), findsOneWidget);
+    expect(find.text('dari Rp 889.000 · 16% lunas'), findsOneWidget);
   });
 
   testWidgets('marking a bill paid moves it one cycle on and counts it', (

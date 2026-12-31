@@ -130,40 +130,74 @@ void main() {
     await tapId(tester, SemanticsIds.setupNextButton);
 
     await tapId(tester, '${SemanticsIds.setupIdeaItem}.holiday');
-    // An amount is needed.
-    await tapId(tester, SemanticsIds.setupItemSaveButton);
-    expect(find.text('Wajib diisi.'), findsOneWidget);
-    await enter(tester, SemanticsIds.setupItemAmountInput, '5000000');
-    await tapId(tester, SemanticsIds.setupItemSaveButton);
-    expect(draft().goals.single.name, 'Liburan');
-    expect(draft().goals.single.targetMinor, 5000000);
+    // The form of the app: an amount and a date are needed.
+    await tapId(tester, SemanticsIds.targetSaveButton);
+    expect(byId(SemanticsIds.targetErrorText), findsOneWidget);
+    expect(byId(SemanticsIds.targetAccountButton), findsNothing);
+    await enter(tester, SemanticsIds.targetAmountInput, '5000000');
+    await tapId(tester, SemanticsIds.targetDateButton);
+    final day = DateTime.now().add(const Duration(days: 1));
+    final tomorrow = find.descendant(
+      of: find.byType(CalendarDatePicker),
+      matching: find.text('${day.day}'),
+    );
+    await tester.ensureVisible(tomorrow);
+    await tester.pumpAndSettle();
+    await tester.tap(tomorrow);
+    await tester.pumpAndSettle();
+    await tapId(tester, SemanticsIds.targetSaveButton);
+    final goal = draft().goals.single;
+    expect((goal.name, goal.targetMinor), ('Liburan', 5000000));
+    expect(goal.date, DateTime(day.year, day.month, day.day));
 
-    // The same name again is refused.
-    await tapId(tester, SemanticsIds.setupItemAddButton);
-    await enter(tester, SemanticsIds.setupItemNameInput, 'liburan');
-    await enter(tester, SemanticsIds.setupItemAmountInput, '1');
-    await tapId(tester, SemanticsIds.setupItemSaveButton);
-    expect(draft().goals, hasLength(1));
-    await tapId(tester, SemanticsIds.setupSheetCloseButton);
-    await tapId(tester, SemanticsIds.setupNextButton);
+    // It is a ticket now: a tap opens it again, and it can go.
+    await tapId(tester, '${SemanticsIds.setupItem}.${goal.id}');
+    expect(textIn(SemanticsIds.targetAmountInput, '5.000.000'), findsOneWidget);
+    await enter(tester, SemanticsIds.targetNameInput, 'Bali');
+    await tapId(tester, SemanticsIds.targetSaveButton);
+    expect(draft().goals.single.name, 'Bali');
+    await tapId(tester, '${SemanticsIds.setupItem}.${goal.id}');
+    await tapId(tester, SemanticsIds.targetRemoveButton);
+    expect(draft().goals, isEmpty);
+    await tapId(tester, SemanticsIds.setupSkipButton);
 
     await tapId(tester, '${SemanticsIds.setupIdeaItem}.internet');
     await enter(tester, SemanticsIds.setupItemAmountInput, '350000');
-    await enter(tester, SemanticsIds.setupItemDayInput, '32');
-    await tapId(tester, SemanticsIds.setupItemSaveButton);
-    expect(draft().bills, isEmpty);
-    await enter(tester, SemanticsIds.setupItemDayInput, '5');
+    await tapId(tester, '${SemanticsIds.setupItemDayItem}.5');
     await tapId(tester, SemanticsIds.setupItemSaveButton);
     final bill = draft().bills.single;
     expect((bill.name, bill.dueDay, bill.leafId), ('Internet', 5, 'w1'));
     await tapId(tester, SemanticsIds.setupNextButton);
 
-    // Assets and member cards are left out.
+    // Both offer a start, and can be left out.
+    expect(byId('${SemanticsIds.setupIdeaItem}.gold'), findsOneWidget);
     await tapId(tester, SemanticsIds.setupSkipButton);
     await tapId(tester, SemanticsIds.setupSkipButton);
     expect(byId(SemanticsIds.setupReviewSaveButton), findsOneWidget);
-    expect(find.text('Liburan'), findsOneWidget);
     expect(find.text('Internet'), findsOneWidget);
+  });
+
+  testWidgets('an idea opens the form of the app, started', (tester) async {
+    await open(
+      tester,
+      (d) => d.copyWith(picks: SetupPick.values.toSet()).saveWallet(_wallet),
+    );
+    await openPath(tester, '/setup/assets');
+    await tapId(tester, '${SemanticsIds.setupIdeaItem}.gold');
+    await enter(tester, SemanticsIds.wealthFormQuantityInput, '10');
+    await enter(tester, SemanticsIds.wealthFormNowPriceInput, '1900000');
+    await tapId(tester, SemanticsIds.wealthFormSaveButton);
+    expect(draft().assets.single.input.klass, AssetClass.gold);
+    expect(draft().assets.single.input.name, 'Emas');
+
+    await openPath(tester, '/setup/cards');
+    await tapId(tester, '${SemanticsIds.setupIdeaItem}.alfamart');
+    await enter(tester, SemanticsIds.cardFormNumberInput, '12345');
+    await tapId(tester, SemanticsIds.cardFormSaveButton);
+    expect(draft().cards.single.name, 'Alfamart');
+    // The rest stay a tap away.
+    expect(byId('${SemanticsIds.setupIdeaItem}.alfamart'), findsNothing);
+    expect(byId('${SemanticsIds.setupIdeaItem}.indomaret'), findsOneWidget);
   });
 
   testWidgets('the forms of the app fill the draft, nothing is sent', (

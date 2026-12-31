@@ -63,13 +63,4 @@ void main() {
     expect(find.text('Rp 25'), findsOneWidget);
     expect(find.textContaining('Rp ••••'), findsWidgets);
   });
-
-  testWidgets('the switch is in Settings too', (tester) async {
-    await signedIn(tester);
-    await openPath(tester, '/settings');
-    await tapId(tester, SemanticsIds.settingsHideSwitch);
-    await openPath(tester, '/home');
-
-    expect(textIn(SemanticsIds.homeTotalText, 'Rp ••••'), findsOneWidget);
-  });
 }

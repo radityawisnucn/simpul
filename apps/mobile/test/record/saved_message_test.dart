@@ -16,6 +16,7 @@ Future<FakeMoneyRepository> _saved(
   final (money, _) = await signedIn(tester);
   money.overspent = overspent;
   await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuManualItem);
   await tapId(tester, SemanticsIds.addBudgetButton);
   await tapId(tester, '${SemanticsIds.addBudgetOption}.e1');
   await type(tester, '5 000');

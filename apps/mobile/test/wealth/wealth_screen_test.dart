@@ -9,6 +9,8 @@ import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/wealth/domain/asset.dart';
 import 'package:simpul/features/wealth/presentation/wealth_controller.dart';
 
+import '../record/record_robot.dart' show isSelected;
+import '../support/fake_market.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/fake_wealth_repository.dart';
 import '../support/pump_app.dart';
@@ -33,6 +35,7 @@ Future<ProviderContainer> _wealth(
   FakeWealthRepository? repo,
   String locale = 'id',
   String? at,
+  FakeMarket? market,
 }) async {
   await pumpApp(
     tester,
@@ -40,6 +43,7 @@ Future<ProviderContainer> _wealth(
     locale: Locale(locale),
     overrides: [_clock],
     wealth: repo,
+    market: market,
   );
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
@@ -527,7 +531,9 @@ void main() {
         SemanticsIds.wealthFormNameInput,
         'Bank Central Asia',
       );
-      await enter(tester, SemanticsIds.wealthFormSymbolInput, 'bbca');
+      await tester.pumpAndSettle();
+      // Its name says which one it is.
+      expect(byId(SemanticsIds.wealthFormSymbolInput), findsNothing);
       await enter(tester, SemanticsIds.wealthFormQuantityInput, '2');
       await enter(tester, SemanticsIds.wealthFormBuyPriceInput, '9.400');
       await enter(tester, SemanticsIds.wealthFormNowPriceInput, '9700');
@@ -577,6 +583,86 @@ void main() {
       expect(repo.created!.currency, 'USD');
       expect(repo.created!.currentPrice, '190.25');
       expect(repo.created!.avgBuyPrice, isNull);
+    });
+
+    testWidgets('a coin is recognised and follows the market', (tester) async {
+      final repo = _server(assets: const []);
+      await _wealth(
+        tester,
+        repo: repo,
+        at: '/wallet/assets/new',
+        market: FakeMarket({
+          'BTC': (
+            usd: '48000.5',
+            idr: '887000000',
+            source: 'CoinGecko',
+            fetchedAt: DateTime(2026, 12, 30),
+          ),
+        }),
+      );
+      const follow = SemanticsIds.wealthFormFollowToggle;
+      await enter(tester, SemanticsIds.wealthFormNameInput, 'btc');
+      await tester.pumpAndSettle();
+      expect(
+        isSelected(tester, '${SemanticsIds.wealthFormClassItem}.crypto'),
+        isTrue,
+      );
+      expect(textIn(follow, 'Rp 887.000.000 · CoinGecko'), findsOneWidget);
+      expect(byId(SemanticsIds.wealthFormNowPriceInput), findsNothing);
+      await enter(tester, SemanticsIds.wealthFormNameInput, 'bitc');
+      await tester.pumpAndSettle();
+      await _tap(tester, '${SemanticsIds.wealthFormSuggestItem}.BTC');
+      await enter(tester, SemanticsIds.wealthFormQuantityInput, '0,5');
+      await enter(tester, SemanticsIds.wealthFormBuyPriceInput, '443500000');
+      await tester.pumpAndSettle();
+      expect(
+        textIn(SemanticsIds.wealthFormValueText, 'Rp 443.500.000'),
+        findsOneWidget,
+      );
+      expect(
+        textIn(SemanticsIds.wealthFormGainText, '+Rp 221.750.000 · +100,0%'),
+        findsOneWidget,
+      );
+      await _tap(tester, SemanticsIds.wealthFormSaveButton);
+      final sent = repo.created!;
+      expect(
+        (sent.klass, sent.name, sent.symbol),
+        (AssetClass.crypto, 'Bitcoin', 'BTC'),
+      );
+      expect((sent.quantity, sent.currentPrice), ('0.5', '887000000'));
+      expect(sent.followsMarket, isTrue);
+    });
+
+    testWidgets('without a price now, one is typed', (tester) async {
+      final repo = _server(assets: const []);
+      await form(tester, repo);
+      await enter(tester, SemanticsIds.wealthFormNameInput, 'Solana');
+      await enter(tester, SemanticsIds.wealthFormQuantityInput, '2');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Isi sendiri dulu'), findsOneWidget);
+      await enter(tester, SemanticsIds.wealthFormNowPriceInput, '1095000');
+      await _tap(tester, SemanticsIds.wealthFormSaveButton);
+      expect(repo.created!.followsMarket, isFalse);
+      expect(repo.created!.currentPrice, '1095000');
+    });
+
+    testWidgets('gold is no mutual fund: the name says the type', (
+      tester,
+    ) async {
+      final repo = _server(assets: const []);
+      await form(tester, repo);
+      String type(String k) => '${SemanticsIds.wealthFormClassItem}.$k';
+      await _tap(tester, type('fund'));
+      await enter(tester, SemanticsIds.wealthFormNameInput, 'Emas Antam');
+      await tester.pumpAndSettle();
+      expect(isSelected(tester, type('gold')), isTrue);
+      expect(byId(type('fund')), findsNothing);
+
+      // On purpose it can still be another one.
+      await _tap(tester, type('gold'));
+      await _tap(tester, type('fund'));
+      expect(isSelected(tester, type('fund')), isTrue);
+      expect(byId(SemanticsIds.wealthFormDetectedText), findsNothing);
     });
 
     testWidgets('a deposit and a debt send no quantity', (tester) async {

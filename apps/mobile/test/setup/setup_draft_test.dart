@@ -44,29 +44,25 @@ void main() {
     expect(draft.canBudget('w1', 100), isTrue);
   });
 
-  test('pockets become the leaves and must add up to the balance', () {
-    var draft = const SetupDraft().saveWallet(
+  test('pockets become the leaves; the first holds what the others leave', () {
+    SetupDraft split(int balance, int savings) => const SetupDraft().saveWallet(
       _wallet(
-        pockets: const [
-          SetupPocket(id: 'p1', name: 'Harian', amountMinor: 1250000),
-          SetupPocket(id: 'p2', name: 'Tabungan', amountMinor: 1000000),
+        balance: balance,
+        pockets: [
+          const SetupPocket(id: 'p1', name: 'Harian', amountMinor: 7),
+          SetupPocket(id: 'p2', name: 'Tabungan', amountMinor: savings),
         ],
       ),
     );
-    expect(draft.leaves.map((l) => l.id), ['p1', 'p2']);
-    expect(draft.pocketGap('w1'), 1000000);
-    expect(draft.pocketsBalanced, isFalse);
-
-    draft = draft.saveWallet(
-      _wallet(
-        pockets: const [
-          SetupPocket(id: 'p1', name: 'Harian', amountMinor: 1250000),
-          SetupPocket(id: 'p2', name: 'Tabungan', amountMinor: 2000000),
-        ],
-      ),
-    );
+    final draft = split(3250000, 1000000);
+    expect(draft.leaves.map((l) => (l.id, l.amountMinor)), [
+      ('p1', 2250000),
+      ('p2', 1000000),
+    ]);
     expect(draft.pocketsBalanced, isTrue);
     expect(draft.accountCount, 3);
+    expect(split(1000000, 1000000).pocketsBalanced, isTrue);
+    expect(split(999999, 1000000).pocketsBalanced, isFalse);
   });
 
   test('only removing a wallet drops its budgets', () {

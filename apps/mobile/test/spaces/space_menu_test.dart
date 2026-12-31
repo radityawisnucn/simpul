@@ -164,15 +164,32 @@ void main() {
     await tapId(tester, SemanticsIds.homeAvatarButton);
     expect(byId(SemanticsIds.spaceSampleButton), findsNothing);
 
-    await tapId(tester, SemanticsIds.spaceSampleRemoveButton);
+    await tapId(tester, '${SemanticsIds.spaceRemoveButton}.sample');
     await tapId(tester, SemanticsIds.spaceSampleCancelButton);
     expect(repo.deletedSpaces, isEmpty);
-    await tapId(tester, SemanticsIds.spaceSampleRemoveButton);
+    await tapId(tester, '${SemanticsIds.spaceRemoveButton}.sample');
     await tapId(tester, SemanticsIds.spaceSampleConfirmButton);
 
     expect(asked, [_main.id]);
     expect(repo.deletedSpaces, ['sample']);
     expect(byId(SemanticsIds.homeAvatarButton), findsOneWidget);
+  });
+
+  testWidgets('any Space but the main one can be deleted', (tester) async {
+    final repo = FakeAuthRepository()
+      ..restored = fakeSession()
+      ..spaceList = [_space(_main.id, null), _space('toko', 'Toko')];
+    await pumpApp(tester, repo);
+    await tapId(tester, SemanticsIds.homeAvatarButton);
+    String remove(String id) => '${SemanticsIds.spaceRemoveButton}.$id';
+    expect(byId(remove(_main.id)), findsNothing);
+
+    await tapId(tester, remove('toko'));
+    expect(find.text('Hapus Space Toko?'), findsOneWidget);
+    await tapId(tester, SemanticsIds.spaceSampleConfirmButton);
+    expect(repo.deletedSpaces, ['toko']);
+    // Not inside it: the menu stays.
+    expect(byId(SemanticsIds.spaceSettingsButton), findsOneWidget);
   });
 
   testWidgets('a list that fails can be asked again', (tester) async {

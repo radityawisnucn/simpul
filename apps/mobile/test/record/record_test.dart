@@ -18,6 +18,7 @@ Future<ProviderContainer> _add(WidgetTester tester) async {
   container.read(sampleDataProvider.notifier).use();
   await tester.pumpAndSettle();
   await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuManualItem);
   return container;
 }
 
@@ -58,6 +59,8 @@ void main() {
 
     await tapId(tester, SemanticsIds.navAddButton);
 
+    await tapId(tester, SemanticsIds.addMenuManualItem);
+
     expect(textIn(SemanticsIds.addBudgetButton, 'Makan'), findsOneWidget);
   });
 
@@ -65,7 +68,7 @@ void main() {
     await _add(tester);
     await type(tester, '1 000 + 2 000');
     expect(textIn(SemanticsIds.addAmountText, 'Rp 3.000'), findsOneWidget);
-    await type(tester, 'back');
+    await tapId(tester, '${SemanticsIds.addKeyItem}.back');
     expect(textIn(SemanticsIds.addAmountText, 'Rp 1.200'), findsOneWidget);
   });
 

@@ -25,6 +25,7 @@ Future<ProviderContainer> _transfer(
   container.read(sampleDataProvider.notifier).use();
   await tester.pumpAndSettle();
   await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuManualItem);
   await tapId(tester, SemanticsIds.addKindButton);
   await tapId(tester, '${SemanticsIds.addKindItem}.transfer');
   await tapId(tester, SemanticsIds.transferToAccountButton);
@@ -79,7 +80,7 @@ void main() {
 
     // Changing what is sent leaves what the user typed alone.
     await tapId(tester, SemanticsIds.transferAmountOutButton);
-    await type(tester, 'back');
+    await tapId(tester, '${SemanticsIds.addKeyItem}.back');
     expect(
       textIn(SemanticsIds.transferAmountOutButton, 'Rp 32.500'),
       findsOneWidget,

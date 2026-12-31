@@ -1,12 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/range_calendar.dart';
 import 'package:simpul/core/design/ring_icon.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul_api/simpul_api.dart'
+    show JournalList, standardSerializers;
+import 'package:simpul/features/money/data/money_repository.dart';
+import 'package:simpul/features/home/presentation/home_screen.dart';
+import 'package:simpul/features/home/presentation/home_blocks.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/features/activity/presentation/activity_period.dart';
 import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
 import 'package:simpul/features/home/presentation/home_tiles.dart';
+import 'package:simpul/features/home/presentation/home_transactions.dart';
+import 'package:simpul/features/activity/presentation/activity_screen.dart';
 import 'package:simpul/features/report/domain/category_report.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/wealth/domain/money_kind.dart';
@@ -16,6 +27,7 @@ import '../record/server_fixture.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/fake_cards_repository.dart';
 import '../support/fake_money_repository.dart';
+import '../support/money_fixtures.dart';
 import '../support/pump_app.dart';
 
 String _tile(String name) => '${SemanticsIds.homeTile}.$name';
@@ -102,40 +114,88 @@ void main() {
     );
   }
 
-  testWidgets('Home lists seven days, each under its name', (tester) async {
+  testWidgets('Home starts with two weeks, each day under its name', (
+    tester,
+  ) async {
     tallScreen(tester);
-    final (money, _) = await signedIn(
+    await signedIn(
       tester,
       activity: [
-        spent('Buku', 7),
-        spent('Bensin', 6),
+        spent('Buku', 14),
+        spent('Bensin', 13),
         spent('Bakso', 1),
         spent('Kopi', 0),
       ],
-      view: serverView.copyWith(activityCursor: 'c2'),
     );
     for (final text in ['Hari ini', 'Kemarin', 'Kopi', 'Bakso', 'Bensin']) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
     expect(find.text('Buku'), findsNothing);
-    expect(money.spanAsked, isEmpty, reason: 'the newest page covers it');
   });
 
-  testWidgets('a first page that ends too early asks for the seven days', (
+  testWidgets('Home loads on while scrolling, then points to Activity', (
     tester,
   ) async {
-    final (money, _) = await signedIn(
-      tester,
-      activity: [spent('Kopi', 0)],
-      view: serverView.copyWith(activityCursor: 'c2'),
+    final (money, _) = await signedIn(tester, activity: [spent('Kopi', 0)]);
+    HistoryPage page(int p) => (
+      items: standardSerializers
+          .deserializeWith(
+            JournalList.serializer,
+            journalListJson([
+              for (var i = 0; i < 20; i++)
+                journalItemJson(
+                  'n${p * 20 + i}',
+                  'EXPENSE',
+                  [postingJson('a1', 'e1', -1000)],
+                  at: DateTime.now().toUtc().toIso8601String(),
+                  note: 'n${p * 20 + i}',
+                ),
+            ]),
+          )!
+          .items
+          .toList(),
+      nextCursor: 'c${p + 1}',
     );
-    final now = DateTime.now();
-    expect(money.spanAsked, [
-      (
-        DateTime(now.year, now.month, now.day - 6),
-        DateTime(now.year, now.month, now.day),
-      ),
-    ]);
+    money
+      ..history = {for (var p = 0; p < 6; p++) p == 0 ? '' : 'c$p': page(p)}
+      ..view = money.view.copyWith(freeFundsMinor: 1);
+    ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    ).invalidate(serverMoneyProvider);
+    await tester.pumpAndSettle();
+    int rows() => tester
+        .widgetList<TransactionCard>(find.byType(TransactionCard))
+        .fold(0, (n, c) => n + c.transactions.length);
+    expect(rows(), 20);
+    expect(money.historyAsked.where((a) => a.$2 != null), isEmpty);
+
+    final scroll = tester
+        .state<ScrollableState>(
+          find
+              .ancestor(
+                of: find.byType(HomeTransactions),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+    money.pageGates['c1'] = Completer<void>();
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(SkeletonRows), findsOneWidget);
+    money.pageGates.remove('c1')!.complete();
+    await tester.pumpAndSettle();
+    expect(rows(), 40);
+
+    for (var i = 0; i < 4; i++) {
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.pumpAndSettle();
+    }
+    expect(rows(), homeMostRows);
+    expect(money.historyAsked.map((a) => a.$2).nonNulls, ['c1', 'c2']);
+    await tapId(tester, SemanticsIds.homeMoreTransactionsButton);
+    expect(find.byType(ActivityScreen), findsOneWidget);
   });
 
   testWidgets('the days picked on Home are the days Activity opens on', (
@@ -194,24 +254,48 @@ void main() {
     expect(canPress(tester, back), isFalse);
   });
 
-  testWidgets('a tile comes and goes in small steps once the sheet is shut', (
+  testWidgets('a tile comes and goes in small steps, in sight of its sheet', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(440, 956);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await signedIn(tester);
-    await tapId(tester, SemanticsIds.homeTilesAddButton);
-    await tapId(tester, _box('budgets'));
+    final page = tester.getTopLeft(find.byType(HomeTiles)).dy;
+    await tester.tap(byId(SemanticsIds.homeTilesAddButton));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.byType(HomeTiles)).dy,
+      lessThan(tester.getTopLeft(byId(SemanticsIds.homeTilesCloseButton)).dy),
+    );
+
+    Future<List<double>> steps(String box, Finder tile) async {
+      await tester.tap(byId(_box(box)));
+      final seen = <double>[];
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (tile.evaluate().isNotEmpty) seen.add(tester.getTopLeft(tile).dx);
+      }
+      await tester.pumpAndSettle();
+      return seen;
+    }
+
     final bills = find.byKey(const ValueKey(HomeTile.bills)).first;
     final from = tester.getTopLeft(bills).dx;
-    await tester.tap(byId(SemanticsIds.homeTilesCloseButton));
-    final seen = <double>[];
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      seen.add(tester.getTopLeft(bills).dx);
-    }
-    await tester.pumpAndSettle();
-    expect(seen.last, lessThan(from));
-    expect(seen.toSet().length, greaterThan(5), reason: 'no jump');
+    final off = await steps('budgets', bills);
+    expect(off.last, lessThan(from));
+    expect(off.toSet().length, greaterThan(5), reason: 'no jump');
     expect(byId(_tile('budgets')), findsNothing);
+
+    final on = await steps('budgets', bills);
+    expect(on.toSet().length, greaterThan(5), reason: 'no jump');
+    expect(byId(_tile('budgets')), findsOneWidget);
+
+    // A third is past the edge: the row moves to it.
+    await steps('goals', bills);
+    expect(tester.getTopRight(byId(_tile('goals'))).dx, lessThanOrEqualTo(440));
+    await tapId(tester, SemanticsIds.homeTilesCloseButton);
+    expect(tester.getTopLeft(find.byType(HomeTiles)).dy, page);
   });
 
   testWidgets('taking the last tile off does not change the height', (

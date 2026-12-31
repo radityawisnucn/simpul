@@ -342,7 +342,13 @@ void main() {
     final draft = _draft
         .copyWith(picks: {SetupPick.wallets, SetupPick.goals})
         .saveGoal(
-          const SetupGoal(id: 'g1', name: 'Liburan', targetMinor: 5000000),
+          SetupGoal(
+            id: 'g1',
+            name: 'Liburan',
+            targetMinor: 5000000,
+            date: DateTime(2027, 6, 1),
+            parts: const [(name: 'Tiket', amountMinor: 3000000, paid: false)],
+          ),
         );
     final request = buildCompleteRequest(
       draft,
@@ -354,6 +360,9 @@ void main() {
     expect(goal.kind, EnvelopeKind.SAVINGS);
     expect((goal.name, goal.targetMinor), ('Liburan', 5000000));
     expect(goal.budgetPeriod, isNull);
+    expect(goal.targetDate, Date(2027, 6, 1));
+    expect(goal.targetParts!.single.name, 'Tiket');
+    expect(goal.targetParts!.single.amountMinor, 3000000);
     expect(request.allocations, isEmpty);
     expect(request.recurringItems ?? const [], isEmpty);
   });

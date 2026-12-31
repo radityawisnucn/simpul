@@ -713,7 +713,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Menyimpan...'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(repo.calls.where((c) => c == 'create'), hasLength(1));
 
       repo.gate!.complete();

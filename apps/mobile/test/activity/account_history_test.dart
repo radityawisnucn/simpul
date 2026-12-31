@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/activity/presentation/account_history.dart';
 import 'package:simpul/features/home/presentation/home_blocks.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul_api/simpul_api.dart';
@@ -162,8 +163,7 @@ void main() {
     await tapId(tester, SemanticsIds.activityAccountButton);
     await tapId(tester, '${SemanticsIds.activityAccountItem}.all');
 
-    expect(find.text('Saldo Rp 475.000'), findsNothing);
-    expect(find.text('Belum ada transaksi.'), findsOneWidget);
+    expect(money.historyAsked.last, (null, null));
   });
 
   testWidgets('the sample has no Wallet filter', (tester) async {
@@ -179,37 +179,6 @@ void main() {
     expect(byId('${SemanticsIds.activityAccountItem}.all'), findsNothing);
   });
 
-  testWidgets('Activity loads older journals, and a failure keeps the rows', (
-    tester,
-  ) async {
-    final (money, _) = await signedIn(
-      tester,
-      activity: [_record('Kopi')],
-      view: serverView.copyWith(activityCursor: 'c2'),
-    );
-    money.history = {
-      'c2': _page([('Bakso', 15000, 500000)]),
-    };
-    money.historyError = DioException(requestOptions: RequestOptions());
-    await _openAll(tester);
-    expect(find.text('Bakso'), findsNothing);
-
-    expect(find.text('Kopi'), findsOneWidget);
-    expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
-
-    money.historyError = null;
-    await tapId(tester, SemanticsIds.activityMoreButton);
-
-    // Without a cursor: Home asking for its seven days.
-    expect(money.historyAsked.where((a) => a.$2 != null), [
-      (null, 'c2'),
-      (null, 'c2'),
-    ]);
-    expect(find.text('Kopi'), findsOneWidget);
-    expect(find.text('Bakso'), findsOneWidget);
-    expect(byId(SemanticsIds.activityMoreButton), findsNothing);
-  });
-
   testWidgets('Activity offers no more on the last page', (tester) async {
     await signedIn(tester, activity: [_record('Kopi')]);
     await _openAll(tester);
@@ -221,12 +190,9 @@ void main() {
   testWidgets('a reload keeps the rows on screen and shows none twice', (
     tester,
   ) async {
-    final (money, container) = await signedIn(
-      tester,
-      activity: [_record('Kopi')],
-      view: serverView.copyWith(activityCursor: 'c2'),
-    );
+    final (money, container) = await signedIn(tester);
     money.history = {
+      '': _page([('Kopi', 25000, 475000)], next: 'c2'),
       'c2': _page([('Bakso', 15000, 500000)]),
     };
     await _openAll(tester);
@@ -234,9 +200,10 @@ void main() {
 
     // Recorded since: what was the first page is now partly the second.
     money
-      ..view = money.view.copyWith(freeFundsMinor: 1, activityCursor: 'c3')
+      ..view = money.view.copyWith(freeFundsMinor: 1)
       ..history = {
-        'c3': _page([('Bakso', 15000, 500000), ('Roti', 5000, 515000)]),
+        '': _page([('Teh', 5000, 470000), ('Kopi', 25000, 475000)], next: 'c3'),
+        'c3': _page([('Kopi', 25000, 475000), ('Bakso', 15000, 500000)]),
       }
       ..historyGate = Completer<void>();
     container.invalidate(serverMoneyProvider);
@@ -246,8 +213,9 @@ void main() {
     expect(find.text('Bakso'), findsOneWidget, reason: 'while it reloads');
     money.historyGate!.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Bakso'), findsOneWidget);
-    expect(find.text('Roti'), findsOneWidget);
+    for (final note in ['Teh', 'Kopi', 'Bakso']) {
+      expect(find.text(note), findsOneWidget, reason: note);
+    }
   });
 
   testWidgets('scrolling reaches the oldest journal, a page at a time', (
@@ -257,11 +225,14 @@ void main() {
     money.history = {
       for (var p = 0; p < 6; p++)
         p == 0 ? '' : 'c$p': _page([
-          for (var i = 0; i < 50; i++) ('n${p * 50 + i}', 1000, 1000),
+          for (var i = 0; i < 20; i++) ('n${p * 20 + i}', 1000, 1000),
         ], next: p == 5 ? null : 'c${p + 1}'),
     };
     await _openJago(tester);
-    expect(money.historyAsked.length, lessThan(6), reason: 'not all at once');
+    // One page to begin with, not all at once.
+    expect(money.limitsAsked, [historyPage]);
+    expect(historyPage, 20);
+    expect(money.historyAsked, [('a1', null)]);
 
     final list = tester.state<ScrollableState>(
       find
@@ -291,8 +262,53 @@ void main() {
     ]);
     list.position.jumpTo(list.position.maxScrollExtent);
     await tester.pumpAndSettle();
-    expect(find.text('n299'), findsOneWidget);
+    expect(find.text('n119'), findsOneWidget);
     expect(find.byType(SkeletonRows), findsNothing);
+  });
+
+  testWidgets('a day that is not all here yet shows no total', (tester) async {
+    final (money, _) = await signedIn(tester);
+    money.history = {
+      '': _page([('Kopi', 25000, 475000)], next: 'c2'),
+      'c2': _page([('Bakso', 15000, 500000)]),
+    };
+    money.pageErrors['c2'] = DioException(requestOptions: RequestOptions());
+    await _openJago(tester);
+    // On the row, and not as what the day came to.
+    expect(find.text('-Rp 25.000'), findsOneWidget);
+    money.pageErrors.clear();
+    await tapId(tester, SemanticsIds.activityMoreButton);
+    expect(find.text('-Rp 40.000'), findsOneWidget);
+  });
+
+  testWidgets('Activity follows the card of Home until a Wallet is picked', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester, activity: [_record('Kopi')]);
+    await _openAll(tester);
+    expect(money.historyAsked.last, ('a1', null));
+    expect(find.text('Kopi'), findsOneWidget);
+
+    await tapId(tester, SemanticsIds.navHomeTab);
+    await tapId(tester, SemanticsIds.homeActiveCardButton);
+    await tapId(tester, '${SemanticsIds.homeCardOptionItem}.w2');
+    expect(find.text('Kopi'), findsNothing, reason: 'not of BCA');
+    await _openAll(tester);
+    expect(money.historyAsked.last, ('w2', null));
+
+    // A pick here holds, until the card of Home changes.
+    await pickId(
+      tester,
+      SemanticsIds.activityAccountButton,
+      '${SemanticsIds.activityAccountItem}.a1',
+    );
+    expect(find.text('Kopi'), findsOneWidget);
+    await tapId(tester, SemanticsIds.navHomeTab);
+    await tapId(tester, SemanticsIds.homeActiveCardButton);
+    await tapId(tester, '${SemanticsIds.homeCardOptionItem}.total');
+    expect(find.text('Kopi'), findsOneWidget);
+    await _openAll(tester);
+    expect(money.historyAsked.last, (null, null));
   });
 
   testWidgets('every journal type is a row and the balance adds up', (
@@ -423,43 +439,28 @@ void main() {
     },
   );
 
-  testWidgets('Activity with a first page of hidden rows goes on to the next', (
-    tester,
-  ) async {
-    final (money, _) = await signedIn(
-      tester,
-      view: serverView.copyWith(activityCursor: 'c2'),
-    );
-    money.history = {
-      'c2': _page([('Kopi', 25000, 475000)]),
-    };
-    await _openAll(tester);
-
-    expect(find.text('Belum ada transaksi.'), findsNothing);
-    expect(find.text('Kopi'), findsOneWidget);
-  });
-
   testWidgets('a page that arrives after a reload is dropped', (tester) async {
     tallScreen(tester);
-    final (money, container) = await signedIn(
-      tester,
-      activity: [_record('Kopi')],
-      view: serverView.copyWith(activityCursor: 'c2'),
-    );
+    final (money, container) = await signedIn(tester);
     money.history = {
+      '': _page([('Kopi', 25000, 475000)], next: 'c2'),
       'c2': _page([('Bakso', 15000, 500000)]),
     };
-    money.historyGate = Completer<void>();
+    money.pageGates['c2'] = Completer<void>();
     await _openAll(tester);
     // Settling took longer than a skeleton waits (ADR-0057).
     expect(byId(SemanticsIds.loadingSlowText), findsOneWidget);
 
-    money.view = money.view.copyWith(activityCursor: 'c3');
-    money.history['c3'] = _page([('Roti', 5000, 515000)]);
+    final late = money.pageGates.remove('c2')!;
+    money.view = money.view.copyWith(freeFundsMinor: 1);
+    money.history = {
+      '': _page([('Kopi', 25000, 475000)], next: 'c3'),
+      'c3': _page([('Roti', 5000, 515000)]),
+    };
     container.invalidate(serverMoneyProvider);
     await tester.pump();
     await tester.pump();
-    money.historyGate!.complete();
+    late.complete();
     await tester.pumpAndSettle();
 
     expect(find.text('Bakso'), findsNothing);

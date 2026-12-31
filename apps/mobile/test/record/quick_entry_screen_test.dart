@@ -107,8 +107,8 @@ void main() {
     await quickAdd(tester, 'transportasi 10rb');
 
     expect(
-      textIn(SemanticsIds.addCategoryButton, 'Transportasi'),
-      findsOneWidget,
+      isSelected(tester, '${SemanticsIds.addCategoryOption}.transport'),
+      isTrue,
     );
   });
 
@@ -117,6 +117,7 @@ void main() {
   ) async {
     await signedIn(tester, view: _view);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addQuickButton);
     // Nothing typed yet: nothing to send.
     await tapId(tester, SemanticsIds.addQuickFillButton);
@@ -137,6 +138,7 @@ void main() {
       speech: FakeSpeech(line: 'kopi 25 ribu'),
     );
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addVoiceButton);
 
     expect(find.text('kopi 25 ribu'), findsOneWidget);
@@ -151,6 +153,7 @@ void main() {
   ) async {
     await signedIn(tester, view: _view, speech: FakeSpeech(fails: true));
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addVoiceButton);
 
     expect(
@@ -168,6 +171,7 @@ void main() {
   testWidgets('without a recogniser there is no voice button', (tester) async {
     await signedIn(tester, view: _view, speech: FakeSpeech(exists: false));
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
 
     expect(byId(SemanticsIds.addQuickButton), findsOneWidget);
     expect(byId(SemanticsIds.addVoiceButton), findsNothing);
@@ -178,6 +182,7 @@ void main() {
   ) async {
     await signedIn(tester, view: _view);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     for (final id in [
       SemanticsIds.addQuickButton,
       SemanticsIds.addVoiceButton,
@@ -193,6 +198,7 @@ void main() {
   ) async {
     await signedIn(tester, view: _view);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '25 000');
     for (final id in [
       SemanticsIds.addQuickButton,
@@ -213,6 +219,7 @@ void main() {
   testWidgets('a line fills what it names and leaves the rest', (tester) async {
     await signedIn(tester, view: _view);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '25 000');
     await tapId(tester, SemanticsIds.addQuickButton);
     await enter(tester, SemanticsIds.addQuickInput, 'kopi gopay');
@@ -231,6 +238,7 @@ void main() {
   ) async {
     await signedIn(tester, view: _view);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addQuickButton);
     await enter(tester, SemanticsIds.addQuickInput, 'kopi 25 ribu');
     await tapId(tester, SemanticsIds.addQuickFillButton);
@@ -251,7 +259,7 @@ void main() {
     final speech = FakeSpeech(waits: true);
     await signedIn(tester, view: _view, speech: speech);
     await tapId(tester, SemanticsIds.navAddButton);
-    await closeCalculator(tester);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     // The dots rain while it listens, so nothing settles.
     await tester.tap(byId(SemanticsIds.addVoiceButton));
     for (var i = 0; i < 5; i++) {
@@ -270,7 +278,7 @@ void main() {
     final speech = FakeSpeech(waits: true, line: 'kopi 25 ribu');
     await signedIn(tester, view: _view, speech: speech);
     await tapId(tester, SemanticsIds.navAddButton);
-    await closeCalculator(tester);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     // The dots rain while it listens, so nothing settles.
     Future<void> frames() async {
       for (var i = 0; i < 5; i++) {

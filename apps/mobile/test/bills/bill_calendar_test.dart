@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
+import 'package:simpul/features/bills/presentation/bills_screen.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/setup/presentation/wallet_card.dart';
@@ -65,6 +66,8 @@ void main() {
       bills: FakeBillsRepository(bills: bills),
       overrides: [
         moneyViewProvider.overrideWithValue(sampleMoneyView),
+        billCalendarViewProvider.overrideWith(_Calendar.new),
+        billCardsViewProvider.overrideWith(_Rows.new),
         billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
       ],
     );
@@ -358,4 +361,15 @@ void main() {
       '8 Desember, 1 tagihan: Listrik (dibayar)',
     );
   });
+}
+
+/// The calendar is open and the bills are rows from the start.
+class _Calendar extends BillCalendarView {
+  @override
+  bool build() => true;
+}
+
+class _Rows extends BillCardsView {
+  @override
+  bool build() => false;
 }
