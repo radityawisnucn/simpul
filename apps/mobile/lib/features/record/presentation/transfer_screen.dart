@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalDetailTypeEnum;
 
+import '../../../core/design/keypad.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
@@ -54,6 +55,8 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
   /// What arrives, typed; null follows the reference rate (FR-TRF-03).
   String? _inKeys;
 
+  /// The keypad types the amount received, not the one sent.
+  var _typingIn = false;
   var _reviewing = false;
 
   /// The choices shown in place of the keypad.
@@ -359,9 +362,11 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
     ValueChanged<Place> picked(Place was, void Function(Place) set) => (p) {
       if (p.walletId != was.walletId || p.pocket != was.pocket) {
         _inKeys = null;
+        _typingIn = false;
       }
       set(p);
     };
+    final activeKeys = fx && _typingIn ? _inKeys ?? '' : _keys;
 
     Future<void> send() async {
       final message = SavedMessage.of(context);
@@ -409,6 +414,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       required (_Open, String) pickBudget,
       required int? minor,
       required String amountId,
+      required bool typing,
       required VoidCallback onAmount,
     }) {
       String shown(int m) => formatMoney(m, account.currency, l10n.localeName);
@@ -427,34 +433,16 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             : null,
         amount: exactMoney(minor ?? 0, account.currency, l10n.localeName),
         amountId: amountId,
-        typing: false,
+        typing: typing,
         onAmount: onAmount,
       );
     }
 
-    void type({required bool received}) {
-      setState(() {
-        _reviewing = false;
-        _open = null;
-      });
-      showCalculator(
-        context,
-        title: received ? l10n.transferTo : l10n.calcTitle,
-        keys: received ? _inKeys ?? '' : _keys,
-        format: received ? moneyIn : typed,
-        onChanged: (keys) {
-          if (!mounted) return;
-          setState(() {
-            if (!received) {
-              _keys = keys;
-            } else if (keys.isNotEmpty || _inKeys != null) {
-              // Untouched, it still follows the reference rate.
-              _inKeys = keys;
-            }
-          });
-        },
-      );
-    }
+    void type({required bool received}) => setState(() {
+      _typingIn = received;
+      _reviewing = false;
+      _open = null;
+    });
 
     /// What was the target becomes the source, with the amount it got.
     void swap() => setState(() {
@@ -466,6 +454,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             : '$amountIn';
       }
       _inKeys = null;
+      _typingIn = false;
       _open = null;
       _from = to;
       _to = from;
@@ -565,42 +554,42 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
     }
 
     return SheetBody(
-      header: edit != null
-          ? SheetHeader(
-              closeId: SemanticsIds.addBackButton,
-              onClose: _close,
-              middle: Text(
+      header: SheetHeader(
+        closeId: SemanticsIds.addBackButton,
+        onClose: _close,
+        middle: edit != null
+            ? Text(
                 journalTypeName(l10n, edit.journal.type),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium,
-              ),
-              confirmId: SemanticsIds.addSaveButton,
-              confirmLabel: sending ? l10n.reviewSaving : l10n.save,
-              busy: sending,
-              onConfirm:
-                  amount == null || amount <= 0 || error != null || sending
-                  ? null
-                  : change,
-            )
-          : SheetHeader(
-              closeId: SemanticsIds.addBackButton,
-              onClose: _close,
-              middle: KindPill(
+              )
+            : KindPill(
                 kind: EntryKind.transfer,
                 onKind: sending ? null : widget.onKind,
               ),
-              // First what it does, then the swipe that does it.
-              confirmId: _reviewing && _open == null
-                  ? null
-                  : SemanticsIds.transferReviewButton,
-              confirmLabel: l10n.transferReview,
-              onConfirm: amount != null && error == null
-                  ? () => setState(() {
-                      _open = null;
-                      _reviewing = true;
-                    })
-                  : null,
-            ),
+        // First what it does, then the swipe that does it.
+        confirmId: edit != null
+            ? SemanticsIds.addSaveButton
+            : _reviewing && _open == null
+            ? null
+            : SemanticsIds.transferReviewButton,
+        confirmLabel: edit == null
+            ? l10n.transferReview
+            : sending
+            ? l10n.reviewSaving
+            : l10n.save,
+        busy: edit != null && sending,
+        onConfirm: amount == null || error != null || sending
+            ? null
+            : edit == null
+            ? () => setState(() {
+                _open = null;
+                _reviewing = true;
+              })
+            : amount <= 0
+            ? null
+            : change,
+      ),
       foot: _reviewing && _open == null
           ? Column(
               spacing: 8,
@@ -644,7 +633,33 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             key: const ValueKey('summary'),
             child: summary(),
           ),
-          null || _Open.day => const SizedBox(width: double.infinity),
+          _Open.day => SimpulCard(
+            key: const ValueKey(_Open.day),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+              child: DayCalendar(
+                idPrefix: SemanticsIds.addDayItem,
+                day: at!,
+                first: edit!.firstDay(DateTime.now()),
+                last: DateUtils.dateOnly(DateTime.now()),
+                onPick: (d) => setState(() {
+                  _day = d == DateUtils.dateOnly(edit.at) ? null : d;
+                  _open = null;
+                }),
+              ),
+            ),
+          ),
+          null => Keypad(
+            itemId: SemanticsIds.addKeyItem,
+            summing: Keypad.isSum(fx && _typingIn ? _inKeys ?? '' : _keys),
+            onKey: (k) => setState(() {
+              if (fx && _typingIn) {
+                _inKeys = pressKey(_inKeys ?? '', k);
+              } else {
+                _keys = pressKey(_keys, k);
+              }
+            }),
+          ),
         },
       ),
       children: [
@@ -668,6 +683,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               amountId: fx
                   ? SemanticsIds.transferAmountOutButton
                   : SemanticsIds.addAmountText,
+              typing: !_reviewing && !(fx && _typingIn),
               onAmount: () => type(received: false),
             ),
             side(
@@ -681,11 +697,14 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               pickBudget: (_Open.toBudget, SemanticsIds.transferToBudgetButton),
               minor: fx ? amountIn : amount,
               amountId: SemanticsIds.transferAmountInButton,
+              typing: !_reviewing && fx && _typingIn,
               onAmount: () => type(received: fx),
             ),
           ],
         ),
-        const SizedBox(height: entryGap),
+        const SizedBox(height: 12),
+        if (!_reviewing && RegExp('[+−×÷]').hasMatch(activeKeys))
+          Text(activeKeys, textAlign: TextAlign.center),
         if (fx) ...rateLines(editable: !_reviewing),
         if (warning != null)
           Semantics(
@@ -694,43 +713,19 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             child: Text(
               warning,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall!.copyWith(
-                color: theme.colorScheme.error,
+              style: theme.textTheme.bodyMedium!.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
         if (edit != null) ...[
-          if (warning != null) const SizedBox(height: entryGap),
-          RowCard(
-            children: [
-              NoteRow(controller: _note, enabled: !sending),
-              EntryRow(
-                id: SemanticsIds.addDayButton,
-                label: l10n.billsDate,
-                value: DateFormat.yMMMMd(l10n.localeName).add_Hm().format(at!),
-                onTap: sending
-                    ? null
-                    : () => setState(
-                        () => _open = _open == _Open.day ? null : _Open.day,
-                      ),
-                panel: _open != _Open.day
-                    ? null
-                    : Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-                        child: DayCalendar(
-                          idPrefix: SemanticsIds.addDayItem,
-                          day: at,
-                          first: edit.firstDay(DateTime.now()),
-                          last: DateUtils.dateOnly(DateTime.now()),
-                          onPick: (d) => setState(() {
-                            _day = d == DateUtils.dateOnly(edit.at) ? null : d;
-                            _open = null;
-                          }),
-                        ),
-                      ),
-              ),
-            ],
+          NoteField(controller: _note, enabled: !sending),
+          Center(
+            child: pick(
+              _Open.day,
+              SemanticsIds.addDayButton,
+              DateFormat.yMMMMd(l10n.localeName).format(at!),
+            ),
           ),
           if (editRequest case final r?) ?failureText(r),
         ],

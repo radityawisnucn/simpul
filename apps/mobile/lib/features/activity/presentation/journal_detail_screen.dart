@@ -269,11 +269,20 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
               : null,
           panel: _loose && _picking
               ? PickPanel<({String? id})>(
-                  options: categoryOptions(
-                    l10n,
-                    categories,
-                    none: j.categoryId == null,
-                  ),
+                  options: categoryOptions(l10n, [
+                    // Of the one picked its parts too, to be more exact.
+                    for (final c in categories)
+                      if (!isPart(c.code) ||
+                          wholeOf(c.code) ==
+                              wholeOf(
+                                categories
+                                        .where((x) => x.id == _category)
+                                        .firstOrNull
+                                        ?.code ??
+                                    '',
+                              ))
+                        c,
+                  ], none: j.categoryId == null),
                   selected: (c) => c.id == _category,
                   onPick: (c) => setState(() {
                     _category = c.id;

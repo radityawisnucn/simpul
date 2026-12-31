@@ -3,15 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/motion.dart';
 import '../../../core/design/row_card.dart';
-import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money/data/money_repository.dart' show JournalCategory;
-import '../../money_view/calc.dart';
 import 'accounts.dart';
 import 'categories.dart';
 import 'entry_parts.dart';
-import 'keypad.dart';
 
 /// Between the parts of an entry sheet.
 const entryGap = 12.0;
@@ -285,102 +282,44 @@ class EntryRow extends StatelessWidget {
 DateTime firstEntryDay(DateTime now) =>
     DateTime(now.year - 5, now.month, now.day + 1);
 
-/// The calculator, a sheet of its own on top of the form (FR-TXN-12). The
-/// form follows every key; the cross puts back what was there.
-Future<void> showCalculator(
-  BuildContext context, {
-  required String title,
-  required String keys,
-  required String Function(int minor) format,
-  required ValueChanged<String> onChanged,
-}) {
-  FocusManager.instance.primaryFocus?.unfocus();
-  return showSimpulSheet<void>(
-    context,
-    stacks: true,
-    (_) => _Calculator(
-      title: title,
-      keys: keys,
-      format: format,
-      onChanged: onChanged,
-    ),
-  );
-}
-
-class _Calculator extends StatefulWidget {
-  const _Calculator({
-    required this.title,
-    required this.keys,
-    required this.format,
-    required this.onChanged,
+/// The note under the amount: bare text on the sheet, no box around it.
+class NoteField extends StatelessWidget {
+  const NoteField({
+    super.key,
+    required this.controller,
+    this.enabled = true,
+    this.onChanged,
   });
 
-  final String title;
-  final String keys;
-  final String Function(int minor) format;
-  final ValueChanged<String> onChanged;
-
-  @override
-  State<_Calculator> createState() => _CalculatorState();
-}
-
-class _CalculatorState extends State<_Calculator> {
-  late var _keys = widget.keys;
+  final TextEditingController controller;
+  final bool enabled;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final big = theme.textTheme.headlineLarge!;
-    final small = theme.textTheme.bodyMedium!;
-    final amount = evaluate(_keys);
-    return SheetBody(
-      header: SheetHeader(
-        closeId: SemanticsIds.calcCloseButton,
-        onClose: () {
-          widget.onChanged(widget.keys);
-          Navigator.pop(context);
-        },
-        middle: Text(widget.title, style: theme.textTheme.titleMedium),
-        confirmId: SemanticsIds.calcDoneButton,
-        confirmLabel: l10n.calcDone,
-        onConfirm: () => Navigator.pop(context),
+    return Semantics(
+      identifier: SemanticsIds.addNoteInput,
+      child: TextField(
+        controller: controller,
+        enabled: enabled,
+        maxLength: 140,
+        textAlign: TextAlign.center,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          disabledBorder: InputBorder.none,
+          hintText: l10n.addNoteHint,
+          hintStyle: theme.textTheme.bodyLarge!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          counterText: '',
+        ),
       ),
-      children: [
-        Semantics(
-          identifier: SemanticsIds.calcAmountText,
-          liveRegion: true,
-          child: FitLine(
-            style: big,
-            alignment: Alignment.center,
-            child: Text(widget.format(amount ?? 0), style: big),
-          ),
-        ),
-        const SizedBox(height: 4),
-        // The sum being typed, once there is one; its room is always there.
-        FitLine(
-          style: small,
-          alignment: Alignment.center,
-          child: Text(
-            amount == null
-                ? l10n.addBadAmount
-                : RegExp('[+−×÷]').hasMatch(_keys)
-                ? _keys
-                : '',
-            style: small.copyWith(
-              color: amount == null ? colors.error : colors.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(height: entryGap),
-        Keypad(
-          onKey: (k) {
-            setState(() => _keys = pressKey(_keys, k));
-            widget.onChanged(_keys);
-          },
-        ),
-      ],
     );
   }
 }

@@ -5,15 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/motion.dart';
 import '../../../core/design/row_card.dart';
-import '../../../core/design/select_field.dart' show MenuRow, menuShape;
+import '../../../core/design/select_field.dart' show MenuRow;
 import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../home/presentation/active_card.dart' show WalletRow;
+import '../../home/presentation/active_card.dart'
+    show WalletRow, activeCardProvider, walletOf;
 import '../../home/presentation/home_flow.dart' show pickSpan;
 import '../../money/data/money_mapper.dart';
 import '../../money_view/money_view.dart';
@@ -40,8 +42,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   final _text = TextEditingController();
   Timer? _typing;
 
-  /// The picked Wallet's id; null is every Wallet.
-  String? _account;
   var _kind = FlowKind.all;
 
   /// The search takes the chart's place.
@@ -127,7 +127,13 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
     final server = ref.watch(serverUserProvider) != null;
-    final account = server ? _account : null;
+    final picked = ref.watch(activityAccountProvider);
+    final card = walletOf(view, ref.watch(activeCardProvider))?.id;
+    final account = !server
+        ? null
+        : picked == null
+        ? card
+        : picked.id;
     final (period, custom) = ref.watch(activityPeriodProvider);
     final span = server ? _spanOf(period, custom) : null;
     final HistoryQuery query = (
@@ -142,21 +148,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       named: _searching ? _codesNamed(_search, l10n).join(',') : '',
       span: span,
     );
-    // Without a filter the newest page is already here.
-    final asks =
-        server &&
-        (account != null ||
-            query.type != null ||
-            span != null ||
-            _search.isNotEmpty);
-    final history = asks ? ref.watch(accountHistoryProvider(query)) : null;
-    final state = asks
-        ? history!.value
-        : server
-        ? ref.watch(activityMoreProvider)
-        : null;
-
-    final rows = asks
+    final history = server ? ref.watch(accountHistoryProvider(query)) : null;
+    final state = history?.value;
+    final rows = server
         ? [
             for (final j in state?.items ?? const <JournalListItem>[])
               for (final r in activityOf([j], view))
@@ -164,10 +158,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   r,
                 ], l10n).single.withBalance(j.runningBalanceMinor),
           ]
-        : [
-            ...transactionsOf(ref, l10n),
-            ...sessionTransactions(activityOf(state?.items ?? [], view), l10n),
-          ];
+        : transactionsOf(ref, l10n);
     bool shows(TransactionView t) =>
         switch (_kind) {
           FlowKind.all => true,
@@ -215,7 +206,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         context,
         (_) => _WalletSheet(view: view, account: account),
       );
-      if (picked != null && mounted) setState(() => _account = picked.$1);
+      if (picked == null || !mounted) return;
+      ref.read(activityAccountProvider.notifier).pick(picked.$1);
     }
 
     /// One filter; dark while it narrows something.
@@ -328,60 +320,48 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               ),
             Semantics(
               identifier: SemanticsIds.activityFilterButton,
-              child: PressScale(
-                child: PopupMenuButton<FlowKind>(
-                  popUpAnimationStyle: menuMotionOf(context),
-                  tooltip: l10n.activityFilter,
-                  position: PopupMenuPosition.under,
-                  color: theme.colorScheme.surface,
-                  shape: menuShape,
-                  borderRadius: BorderRadius.circular(22),
-                  onSelected: (k) => setState(() => _kind = k),
-                  itemBuilder: (context) => [
-                    for (final k in FlowKind.values)
-                      PopupMenuItem(
-                        value: k,
-                        child: MenuRow(
-                          id: '${SemanticsIds.activityKindItem}.${k.name}',
-                          label: kindName(k),
-                          selected: k == _kind,
-                        ),
+              child: DropMenu<FlowKind>(
+                tooltip: l10n.activityFilter,
+                borderRadius: BorderRadius.circular(22),
+                onSelected: (k) => setState(() => _kind = k),
+                itemBuilder: (context) => [
+                  for (final k in FlowKind.values)
+                    PopupMenuItem(
+                      value: k,
+                      child: MenuRow(
+                        id: '${SemanticsIds.activityKindItem}.${k.name}',
+                        label: kindName(k),
+                        selected: k == _kind,
                       ),
-                  ],
-                  child: pill(kindName(_kind), on: _kind != FlowKind.all),
-                ),
+                    ),
+                ],
+                child: pill(kindName(_kind), on: _kind != FlowKind.all),
               ),
             ),
             // The sample is this month only.
             if (server)
               Semantics(
                 identifier: SemanticsIds.activityPeriodButton,
-                child: PressScale(
-                  child: PopupMenuButton<ActivityPeriod>(
-                    popUpAnimationStyle: menuMotionOf(context),
-                    tooltip: l10n.homePeriodPick,
-                    position: PopupMenuPosition.under,
-                    color: theme.colorScheme.surface,
-                    shape: menuShape,
-                    borderRadius: BorderRadius.circular(22),
-                    onSelected: (p) => _pickPeriod(p, span),
-                    itemBuilder: (context) => [
-                      for (final p in ActivityPeriod.values)
-                        PopupMenuItem(
-                          value: p,
-                          child: MenuRow(
-                            id: '${SemanticsIds.activityPeriodItem}.${p.name}',
-                            label: periodName(p),
-                            selected: p == period,
-                          ),
+                child: DropMenu<ActivityPeriod>(
+                  tooltip: l10n.homePeriodPick,
+                  borderRadius: BorderRadius.circular(22),
+                  onSelected: (p) => _pickPeriod(p, span),
+                  itemBuilder: (context) => [
+                    for (final p in ActivityPeriod.values)
+                      PopupMenuItem(
+                        value: p,
+                        child: MenuRow(
+                          id: '${SemanticsIds.activityPeriodItem}.${p.name}',
+                          label: periodName(p),
+                          selected: p == period,
                         ),
-                    ],
-                    child: pill(
-                      period == ActivityPeriod.all
-                          ? l10n.activityPeriod
-                          : when ?? periodName(period),
-                      on: period != ActivityPeriod.all,
-                    ),
+                      ),
+                  ],
+                  child: pill(
+                    period == ActivityPeriod.all
+                        ? l10n.activityPeriod
+                        : when ?? periodName(period),
+                    on: period != ActivityPeriod.all,
                   ),
                 ),
               ),
@@ -435,9 +415,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         ),
     ];
     final days = byDay(shown);
-    void more() => asks
-        ? ref.read(accountHistoryProvider(query).notifier).more()
-        : ref.read(activityMoreProvider.notifier).more();
+    void more() => ref.read(accountHistoryProvider(query).notifier).more();
     final cursor = state?.nextCursor;
 
     // Not a SimpulPage: only the days near the screen are built, so years of
@@ -449,8 +427,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
             child: CustomScrollView(
-              // The next page is asked for about a screen ahead.
-              cacheExtent: 900,
+              // The next page is asked for shortly before its place shows.
+              cacheExtent: 300,
               slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -478,6 +456,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                           day,
                           rows,
                           currency: view.currency,
+                          partial: cursor != null && i == days.length - 1,
                         );
                       }
                       if (!state!.moreFailed) {

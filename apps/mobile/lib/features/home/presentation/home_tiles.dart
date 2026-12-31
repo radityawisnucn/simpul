@@ -150,16 +150,23 @@ String _shortName(AppLocalizations l10n, HomeTile t) => switch (t) {
 };
 
 /// The tiles side by side, two to a screen, and a dashed plus to pick others.
-/// The sheet that picks them covers this row, so it changes when the sheet
-/// goes: what was added grows in, what was taken off shrinks away, and the
-/// rest slides over.
+/// It changes while the sheet that picks them is open: what is added grows in,
+/// what is taken off shrinks away, and the rest slides over (ADR-0071).
 class HomeTiles extends ConsumerStatefulWidget {
-  const HomeTiles({super.key, required this.view, required this.card});
+  const HomeTiles({
+    super.key,
+    required this.view,
+    required this.card,
+    required this.onPicking,
+  });
 
   final MoneyView view;
 
   /// The active Wallet, null for all of them.
   final WalletView? card;
+
+  /// The sheet opens or has closed: the page brings the row in sight.
+  final Future<void> Function(bool picking) onPicking;
 
   @override
   ConsumerState<HomeTiles> createState() => _HomeTilesState();
@@ -169,31 +176,67 @@ class _HomeTilesState extends ConsumerState<HomeTiles> {
   static const _plus = 48.0;
   static const _gap = 10.0;
 
-  /// What shows while the sheet is open.
-  List<HomeTile>? _held;
+  final _scroll = ScrollController();
+  var _picking = false;
+
+  /// How wide a tile is with its gap.
+  var _step = 0.0;
   var _coming = const <HomeTile>{};
   var _going = const <HomeTile>{};
 
   /// The tiles with the ones in [_going] still in their old places.
   var _row = const <HomeTile>[];
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   Future<void> _pick() async {
-    final before = ref.read(homeTilePickProvider);
-    setState(() => _held = before);
-    await showSimpulSheet<void>(context, (_) => const _PickSheet());
+    _picking = true;
+    widget.onPicking(true).ignore();
+    await showSimpulSheet<void>(
+      context,
+      (_) => const _PickSheet(),
+      clear: true,
+    );
     if (!mounted) return;
-    final after = ref.read(homeTilePickProvider);
+    _picking = false;
+    await widget.onPicking(false);
+  }
+
+  void _changed(List<HomeTile>? before, List<HomeTile> after) {
+    if (!_picking || before == null) return;
+    final old = _going.isEmpty ? before : _row;
     final row = [...after];
-    for (final (i, t) in before.indexed) {
+    for (final (i, t) in old.indexed) {
       if (after.contains(t)) continue;
-      row.insert(i == 0 ? 0 : row.indexOf(before[i - 1]) + 1, t);
+      row.insert(i == 0 ? 0 : row.indexOf(old[i - 1]) + 1, t);
     }
     final still = MediaQuery.disableAnimationsOf(context);
+    final added = after.where((t) => !before.contains(t)).firstOrNull;
     setState(() {
-      _held = null;
       _row = row;
-      _coming = still ? const {} : after.toSet().difference(before.toSet());
-      _going = still ? const {} : before.toSet().difference(after.toSet());
+      _coming = still ? const {} : {..._coming, ?added};
+      _going = still ? const {} : row.toSet().difference(after.toSet());
+    });
+    // The new one may be past the edge of the screen.
+    if (added == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!still) await Future<void>.delayed(motionTime);
+      if (!mounted || !_scroll.hasClients) return;
+      final to = (after.indexOf(added) * _step - _step).clamp(
+        0.0,
+        _scroll.position.maxScrollExtent,
+      );
+      if (still) {
+        _scroll.jumpTo(to);
+      } else {
+        _scroll
+            .animateTo(to, duration: motionTime, curve: motionCurve)
+            .ignore();
+      }
     });
   }
 
@@ -202,9 +245,9 @@ class _HomeTilesState extends ConsumerState<HomeTiles> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final HomeTiles(:view, :card) = widget;
-    final kept = ref.watch(homeTilePickProvider);
-    final picked = _held ?? kept;
-    final tiles = _held == null && _going.isNotEmpty ? _row : picked;
+    final picked = ref.watch(homeTilePickProvider);
+    ref.listen(homeTilePickProvider, _changed);
+    final tiles = _going.isEmpty ? picked : _row;
     final scaler = MediaQuery.textScalerOf(context);
     final figure = theme.textTheme.titleLarge!;
     // As high as a tile, so the last one to go takes no height with it.
@@ -218,7 +261,9 @@ class _HomeTilesState extends ConsumerState<HomeTiles> {
           120.0,
           (box.maxWidth - 32 - _plus - 2 * _gap) / 2,
         );
+        _step = width + _gap;
         return SingleChildScrollView(
+          controller: _scroll,
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: IntrinsicHeight(
@@ -229,9 +274,11 @@ class _HomeTilesState extends ConsumerState<HomeTiles> {
                   _Slot(
                     key: ValueKey(t),
                     grows: _coming.contains(t),
-                    gone: _held == null && _going.contains(t),
-                    onGone: () =>
-                        setState(() => _going = {..._going}..remove(t)),
+                    gone: _going.contains(t),
+                    onGone: () => setState(() {
+                      _going = {..._going}..remove(t);
+                      _coming = {..._coming}..remove(t);
+                    }),
                     child: Padding(
                       padding: const EdgeInsetsDirectional.only(end: _gap),
                       child: SizedBox(
@@ -266,9 +313,12 @@ class _HomeTilesState extends ConsumerState<HomeTiles> {
                           duration: motionOf(context),
                           curve: motionCurve,
                           constraints: BoxConstraints(
-                            minWidth: picked.isEmpty
-                                ? box.maxWidth - 32
-                                : _plus,
+                            // Beside one tile it takes the rest of the row.
+                            minWidth: switch (picked.length) {
+                              0 => box.maxWidth - 32,
+                              1 => box.maxWidth - 32 - width - _gap,
+                              _ => _plus,
+                            },
                             minHeight: height,
                           ),
                           child: const Icon(Icons.add, size: 22),
@@ -565,12 +615,14 @@ Future<void> showBudgetsSheet(BuildContext context, WalletView? card) {
                     child: Semantics(
                       identifier: '${SemanticsIds.homeBudgetItem}.${b.id}',
                       button: true,
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.pop(context);
-                          router.go('/budgets/${Uri.encodeComponent(b.id!)}');
-                        },
-                        child: BudgetRow(b, money),
+                      child: PressScale(
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.pop(context);
+                            router.go('/budgets/${Uri.encodeComponent(b.id!)}');
+                          },
+                          child: BudgetRow(b, money),
+                        ),
                       ),
                     ),
                   ),

@@ -1,17 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/motion.dart';
-import '../../../core/design/select_field.dart';
 import '../../../core/design/smooth_change.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/wallet_card.dart';
 import '../../wealth/domain/asset.dart' show WealthSummary;
 import 'home_blocks.dart';
+
+/// The card picked on Home, a Wallet id or [totalCard]; null until there is a
+/// pick. Lasts while the app is open and belongs to one user.
+class ActiveCardPick extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(sessionUserProvider);
+    return null;
+  }
+
+  void pick(String card) => state = card;
+}
+
+final activeCardProvider = NotifierProvider<ActiveCardPick, String?>(
+  ActiveCardPick.new,
+);
 
 /// Card choice for all Wallets together.
 const totalCard = 'total';
@@ -80,14 +98,8 @@ class ActiveCard extends StatelessWidget {
           child: Material(
             color: colors.surface,
             borderRadius: BorderRadius.circular(18),
-            child: PopupMenuButton<String>(
-              popUpAnimationStyle: menuMotionOf(context),
+            child: DropMenu<String>(
               tooltip: l10n.switchCard,
-              initialValue: current,
-              position: PopupMenuPosition.under,
-              offset: const Offset(0, 6),
-              color: colors.surface,
-              shape: menuShape,
               borderRadius: BorderRadius.circular(18),
               constraints: BoxConstraints(
                 minWidth: box.maxWidth,
@@ -107,7 +119,7 @@ class ActiveCard extends StatelessWidget {
                   ),
                 ),
               ],
-              child: Padding(
+              builder: (context, open) => Padding(
                 padding: const EdgeInsets.all(10),
                 child: AnimatedSwitcher(
                   duration: motionOf(context),
@@ -117,7 +129,12 @@ class ActiveCard extends StatelessWidget {
                     view: view,
                     wallet: walletOf(view, selected),
                     converted: converted,
-                    trailing: const Icon(Icons.expand_more),
+                    trailing: AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: motionOf(context),
+                      curve: motionCurve,
+                      child: const Icon(Icons.expand_more),
+                    ),
                   ),
                 ),
               ),

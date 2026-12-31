@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart';
 
-import '../../auth/presentation/session_controller.dart';
 import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../report/domain/span.dart';
@@ -12,8 +11,8 @@ typedef HistoryState = ({
   bool moreFailed,
 });
 
-/// Journals per page while scrolling (the server allows 100).
-const historyPage = 50;
+/// Journals per page while scrolling: about two screens of them.
+const historyPage = 20;
 
 /// Which journals: of one Wallet with its Pockets, of one server type, with
 /// [search] in the note or the place, or under one of the categories [named]:
@@ -40,7 +39,8 @@ class AccountHistory extends AsyncNotifier<HistoryState> {
   /// does not shrink under the reader.
   var _count = 0;
 
-  /// Counts the rebuilds, as in [ActivityMore].
+  /// Counts the rebuilds: a page asked before one belongs to rows that are
+  /// gone.
   var _base = 0;
 
   @override
@@ -160,81 +160,6 @@ Future<HistoryState> _nextPage(
     return (items: s.items, nextCursor: s.nextCursor, moreFailed: true);
   }
 }
-
-/// The journals of every Wallet older than the first page [MoneyView]
-/// holds. When the money reloads they are asked for again, and the old ones
-/// stay until then, so the list neither shrinks nor shows a row twice.
-class ActivityMore extends Notifier<HistoryState> {
-  var _busy = false;
-
-  /// Counts the rebuilds: a page asked before one belongs to a first page
-  /// that is gone.
-  var _base = 0;
-  String? _user;
-  var _items = const <JournalListItem>[];
-
-  static const HistoryQuery _all = (
-    account: null,
-    type: null,
-    search: '',
-    named: '',
-    span: null,
-  );
-
-  @override
-  HistoryState build() {
-    final base = ++_base;
-    final view = ref.watch(moneyViewProvider);
-    final user = ref.watch(sessionUserProvider);
-    final had = user == _user ? _items : const <JournalListItem>[];
-    _user = user;
-    final HistoryState empty = (
-      items: const [],
-      nextCursor: view.activityCursor,
-      moreFailed: false,
-    );
-    _busy = had.isNotEmpty && view.activityCursor != null;
-    if (!_busy) {
-      _items = const [];
-      return empty;
-    }
-    Future(() => _again(base, had.length, empty));
-    final first = {for (final r in view.activity) r.journalId};
-    return (
-      items: [
-        for (final j in had)
-          if (!first.contains(j.id)) j,
-      ],
-      nextCursor: view.activityCursor,
-      moreFailed: false,
-    );
-  }
-
-  Future<void> _again(int base, int count, HistoryState from) async {
-    if (base != _base || !ref.mounted) return;
-    final repo = ref.read(moneyRepositoryProvider);
-    _keep(base, await _upTo(count, repo, _all, from));
-  }
-
-  Future<void> more() async {
-    if (_busy) return;
-    _busy = true;
-    final base = _base;
-    final s = state;
-    if (s.moreFailed) state = _retrying(s);
-    _keep(base, await _nextPage(ref.read(moneyRepositoryProvider), _all, s));
-  }
-
-  void _keep(int base, HistoryState next) {
-    if (base != _base || !ref.mounted) return;
-    _items = next.items;
-    state = next;
-    _busy = false;
-  }
-}
-
-final activityMoreProvider =
-    NotifierProvider.autoDispose<ActivityMore, HistoryState>(ActivityMore.new);
 
 final accountHistoryProvider = AsyncNotifierProvider.autoDispose
     .family<AccountHistory, HistoryState, HistoryQuery>(

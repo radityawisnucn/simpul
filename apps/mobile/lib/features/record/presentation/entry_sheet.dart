@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design/keep_height.dart';
+import '../../../core/design/sheet.dart';
 import 'entry_parts.dart';
 import 'record_screen.dart';
 import 'transfer_screen.dart';
@@ -35,25 +35,33 @@ class _EntrySheetState extends State<EntrySheet> {
   });
 
   @override
-  Widget build(BuildContext context) => SameHeight(
+  Widget build(BuildContext context) => PullSheet(
+    // What the largest of the three needs; the keypad stays at the bottom.
+    height: 766 * MediaQuery.textScalerOf(context).scale(16) / 16,
     // Both stay: a look at the other keeps what was typed, and the key that
-    // makes sending it again safe. Transfer is there from the start and first,
-    // since its height is the height of all three.
+    // makes sending it again safe.
     child: Stack(
+      fit: StackFit.expand,
       children: [
         Offstage(
           key: const ValueKey(EntryKind.transfer),
           offstage: _kind != EntryKind.transfer,
-          child: TransferScreen(onKind: _pick),
+          child: PullPart(
+            shown: _kind == EntryKind.transfer,
+            child: TransferScreen(onKind: _pick),
+          ),
         ),
         if (_recordSeen)
           Offstage(
             key: const ValueKey(EntryKind.expense),
             offstage: _kind == EntryKind.transfer,
-            child: RecordScreen(
-              kind: _record,
-              line: widget.line,
-              onKind: _pick,
+            child: PullPart(
+              shown: _kind != EntryKind.transfer,
+              child: RecordScreen(
+                kind: _record,
+                line: widget.line,
+                onKind: _pick,
+              ),
             ),
           ),
       ],

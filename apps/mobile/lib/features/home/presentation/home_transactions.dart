@@ -1,43 +1,99 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../activity/presentation/account_history.dart';
 import '../../activity/presentation/day_groups.dart';
 import '../../activity/presentation/session_transactions.dart';
 import '../../money/data/money_mapper.dart' show activityOf;
-import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
-import '../../report/domain/span.dart';
 
-/// Days of transactions on Home, today included; the rest is on Activity.
-const homeRecentDays = 7;
+/// Home starts with the days of two weeks or this many rows, whichever ends
+/// first, and grows by as many rows on the way down.
+const homeRecentDays = 14;
+const homeRecentRows = 20;
 
-/// The journals of those days, for when the newest page does not reach back
-/// that far.
-/// shortcut: one page of 100; page on when a week holds more.
-final recentJournalsProvider = FutureProvider.autoDispose
-    .family<List<JournalListItem>, Span>((ref, span) async {
-      final user = ref.watch(serverUserProvider);
-      if (user != null) {
-        ref.watch(serverMoneyProvider(user).select((m) => m.value));
-      }
-      final page = await ref
-          .watch(moneyRepositoryProvider)
-          .accountHistory(null, from: span.$1, to: span.$2, limit: 100);
-      return page.items;
-    }, retry: (_, _) => null);
+/// Where Home ends: what is older is for Activity.
+const homeMostRows = 60;
 
-/// The transactions of the last seven days, a card per day as on Activity.
-/// They stay the last seven days whatever the filter above counts.
-class HomeTransactions extends ConsumerWidget {
-  const HomeTransactions({super.key});
+/// The newest transactions of the card picked above, a card per day as on
+/// Activity. The days picked in the filter do not change them.
+class HomeTransactions extends ConsumerStatefulWidget {
+  const HomeTransactions({super.key, required this.account});
+
+  /// Null is every Wallet.
+  final String? account;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeTransactions> createState() => _HomeTransactionsState();
+}
+
+class _HomeTransactionsState extends ConsumerState<HomeTransactions> {
+  var _shown = homeRecentRows;
+  ScrollPosition? _scroll;
+
+  HistoryQuery get _query =>
+      (account: widget.account, type: null, search: '', named: '', span: null);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (scroll == _scroll) return;
+    _scroll?.removeListener(_scrolled);
+    _scroll = scroll?..addListener(_scrolled);
+  }
+
+  @override
+  void didUpdateWidget(HomeTransactions old) {
+    super.didUpdateWidget(old);
+    if (old.account != widget.account) _shown = homeRecentRows;
+  }
+
+  @override
+  void dispose() {
+    _scroll?.removeListener(_scrolled);
+    super.dispose();
+  }
+
+  /// Near the end of the page: the next rows, asked for if they are not here.
+  void _scrolled() {
+    final scroll = _scroll!;
+    if (scroll.pixels <= 0 || scroll.extentAfter > 240) return;
+    if (_shown >= homeMostRows || ref.read(serverUserProvider) == null) return;
+    final state = ref.read(accountHistoryProvider(_query)).value;
+    if (state == null || state.moreFailed) return;
+    // The rows asked for before are not here yet.
+    if (_shown > homeRecentRows &&
+        state.items.length < _shown &&
+        state.nextCursor != null) {
+      return;
+    }
+    // Everything there is shows already.
+    if (_shown > homeRecentRows &&
+        state.items.length <= _shown &&
+        state.nextCursor == null) {
+      return;
+    }
+    setState(() => _shown += homeRecentRows);
+    _fill();
+  }
+
+  void _fill() {
+    final state = ref.read(accountHistoryProvider(_query)).value;
+    if (state != null &&
+        state.items.length < _shown &&
+        state.nextCursor != null) {
+      ref.read(accountHistoryProvider(_query).notifier).more();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
@@ -49,22 +105,28 @@ class HomeTransactions extends ConsumerWidget {
       );
     }
 
-    final now = DateTime.now();
-    final span = (
-      DateTime(now.year, now.month, now.day - homeRecentDays + 1),
-      DateTime(now.year, now.month, now.day),
-    );
-    final short =
-        view.activityCursor != null &&
-        all.every((t) => t.daysAgo < homeRecentDays);
-    final asked = short ? ref.watch(recentJournalsProvider(span)) : null;
-    // What is here already shows while the older days load.
-    final rows = asked?.value == null
-        ? [
-            for (final t in all)
+    final server = ref.watch(serverUserProvider) != null;
+    final history = server ? ref.watch(accountHistoryProvider(_query)) : null;
+    final state = history?.value;
+    final older = _shown > homeRecentRows;
+    final known = !server
+        ? all
+        : sessionTransactions(activityOf(state?.items ?? const [], view), l10n);
+    final rows = older
+        ? known
+        : [
+            for (final t in known)
               if (t.daysAgo < homeRecentDays) t,
-          ]
-        : sessionTransactions(activityOf(asked!.value!, view), l10n);
+          ];
+    final first = history != null && state == null;
+    final failed = first
+        ? history.hasError && !history.isLoading
+        : state?.moreFailed ?? false;
+    final more = older && state?.nextCursor != null && known.length < _shown;
+    final past =
+        _shown >= homeMostRows &&
+        !more &&
+        (known.length > _shown || state?.nextCursor != null);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,7 +155,7 @@ class HomeTransactions extends ConsumerWidget {
             ),
           ],
         ),
-        if (rows.isEmpty)
+        if (rows.isEmpty && !first)
           SimpulCard(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -109,17 +171,38 @@ class HomeTransactions extends ConsumerWidget {
             ),
           )
         else
-          DayGroups(rows, currency: view.currency),
-        if (asked != null && asked.hasError && !asked.isLoading) ...[
+          DayGroups(
+            rows,
+            currency: view.currency,
+            most: _shown,
+            partial: state?.nextCursor != null && rows.length == known.length,
+          ),
+        if (failed) ...[
           Text(l10n.homeTransactionsFailed, textAlign: TextAlign.center),
           Semantics(
             identifier: SemanticsIds.homeTransactionsRetryButton,
             child: TextButton(
-              onPressed: () => ref.invalidate(recentJournalsProvider(span)),
+              onPressed: first
+                  ? () => ref.invalidate(accountHistoryProvider(_query))
+                  : _fill,
               child: Text(l10n.moneyRetry),
             ),
           ),
-        ],
+        ] else if (first || more)
+          Loading(
+            onRetry: first
+                ? () => ref.invalidate(accountHistoryProvider(_query))
+                : _fill,
+            child: const SkeletonRows(3),
+          )
+        else if (past)
+          Semantics(
+            identifier: SemanticsIds.homeMoreTransactionsButton,
+            child: TextButton(
+              onPressed: () => context.go('/activity'),
+              child: Text(l10n.homeMoreTransactions),
+            ),
+          ),
       ],
     );
   }

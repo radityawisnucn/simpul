@@ -3,7 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/budget_icons.dart';
+import '../../../core/design/icon_pill.dart';
+import '../../../core/design/keypad.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/range_calendar.dart';
+import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../core/speech.dart';
@@ -21,7 +26,6 @@ import 'entry_edit.dart';
 import 'entry_form.dart';
 import 'entry_parts.dart';
 import 'journal_attempt.dart';
-import '../../tour/presentation/tour_controller.dart';
 import '../../tour/presentation/tour_hint.dart';
 import 'quick_sheet.dart';
 import 'saved_message.dart';
@@ -51,7 +55,7 @@ class RecordScreen extends ConsumerStatefulWidget {
   ConsumerState<RecordScreen> createState() => _RecordScreenState();
 }
 
-enum _Open { account, budget, category, day }
+enum _Open { account, budget, day }
 
 class _RecordScreenState extends ConsumerState<RecordScreen>
     with JournalAttempt<RecordScreen>, JournalEditing<RecordScreen> {
@@ -61,8 +65,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   late String? _line = widget.line;
   bool get _income => widget.kind == EntryKind.income;
 
-  /// The row whose choices are shown.
+  /// The choices shown in place of the keypad.
   _Open? _open;
+  var _allCategories = false;
   late var _keys = widget.edit?.amountMinor.toString() ?? '';
 
   /// Null until picked: the last used account, else the first.
@@ -85,42 +90,6 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   /// The Budget came with a category, and goes with it.
   var _budgetBrought = false;
 
-  Animation<double>? _arriving;
-
-  /// Opens the calculator on the Wallet of the last build.
-  VoidCallback? _calculate;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // A new entry starts with its amount: the calculator comes up once the
-    // sheet is there. The tour explains the sheet first.
-    if (_arriving != null || widget.line != null || widget.edit != null) return;
-    _arriving = ModalRoute.of(context)?.animation;
-    if (_arriving?.isCompleted ?? true) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _arrived());
-    } else {
-      _arriving!.addStatusListener(_onArriving);
-    }
-  }
-
-  void _onArriving(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    _arriving!.removeStatusListener(_onArriving);
-    _arrived();
-  }
-
-  void _arrived() {
-    if (!mounted ||
-        _calculate == null ||
-        _keys.isNotEmpty ||
-        !(ModalRoute.of(context)?.isCurrent ?? false) ||
-        (ref.read(tourProvider)?.recording ?? false)) {
-      return;
-    }
-    _calculate!();
-  }
-
   @override
   void didUpdateWidget(RecordScreen old) {
     super.didUpdateWidget(old);
@@ -132,7 +101,6 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
   @override
   void dispose() {
-    _arriving?.removeStatusListener(_onArriving);
     _note.dispose();
     super.dispose();
   }
@@ -255,12 +223,18 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     };
 
     // The Budget kept in [a] for a category, the fullest when there are more.
-    String? budgetFor(Account a, String? category) => category == null
-        ? null
-        : (a.budgets.where((b) => b.defaultCategoryId == category).toList()
-                ..sort((x, y) => y.remainingMinor.compareTo(x.remainingMinor)))
-              .firstOrNull
-              ?.key;
+    // For a part without one of its own, that of the whole.
+    String? budgetFor(Account a, String? category) {
+      final code = options.where((c) => c.id == category).firstOrNull?.code;
+      if (code == null) return null;
+      final whole = options.where((c) => c.code == wholeOf(code)).firstOrNull;
+      for (final id in [category, whole?.id]) {
+        final all = a.budgets.where((b) => b.defaultCategoryId == id).toList()
+          ..sort((x, y) => y.remainingMinor.compareTo(x.remainingMinor));
+        if (all.isNotEmpty) return all.first.key;
+      }
+      return null;
+    }
 
     // BR-47: fills the form from one line; fields it does not name stay.
     void fill(String text) {
@@ -493,9 +467,10 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
     // A second tap takes the category off. Its Budget comes and goes with it
     // until the user picks one.
-    void categorise(String? id) => setState(() {
-      _open = null;
-      final next = id == category?.id && edit == null ? null : id;
+    void categorise(String id) => setState(() {
+      // A journal's category can be changed, not removed.
+      final off = id == category?.id && edit?.journal.categoryId == null;
+      final next = off ? null : id;
       if (!_income &&
           account.budgeted &&
           !_budgetPicked &&
@@ -523,34 +498,25 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       ).format(on),
     };
 
-    _calculate = () {
-      setState(() => _open = null);
-      showCalculator(
-        context,
-        title: l10n.calcTitle,
-        keys: _keys,
-        format: (minor) => exactMoney(minor, account.currency, l10n.localeName),
-        onChanged: (keys) {
-          if (mounted) setState(() => _keys = keys);
-        },
-      );
-    };
-
-    Widget row(
-      _Open which,
-      String id,
-      String label,
-      String value,
-      Widget Function() panel, [
-      Widget? leading,
-    ]) => EntryRow(
-      id: id,
-      label: label,
-      value: value,
-      leading: leading,
-      onTap: sending ? null : () => toggle(which),
-      panel: _open == which ? panel() : null,
-    );
+    // The chosen category is always among the few on show.
+    const few = 5;
+    final wholes = [
+      for (final c in options)
+        if (!isPart(c.code)) c,
+    ];
+    final whole = category == null
+        ? null
+        : wholes.where((c) => c.code == wholeOf(category.code)).firstOrNull;
+    final parts = [
+      for (final c in options)
+        if (isPart(c.code) && wholeOf(c.code) == whole?.code) c,
+    ];
+    final shownCategories = _allCategories || wholes.length <= few
+        ? wholes
+        : [
+            ?whole,
+            ...wholes.where((c) => c.id != whole?.id),
+          ].take(few).toList();
 
     final can = edit == null
         ? amount != null && error == null
@@ -573,44 +539,136 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         busy: sending,
         onConfirm: !can || sending ? null : (edit == null ? save : change),
       ),
-      // As high as a transfer (ADR-0062), and never lower than it has been.
-      bottom: const SizedBox.shrink(),
+      bottom: PadSwitcher(
+        child: _open != null
+            ? const SizedBox(width: double.infinity)
+            : Keypad(
+                itemId: SemanticsIds.addKeyItem,
+                summing: Keypad.isSum(_keys),
+                onKey: (k) => setState(() => _keys = pressKey(_keys, k)),
+              ),
+      ),
       children: [
-        const TourHint(),
-        EntryForm(
-          amount: typed,
-          hint: hint,
-          warning: warning,
-          onAmount: sending ? null : _calculate,
-          rows: [
-            NoteRow(
-              controller: _note,
-              enabled: !sending,
-              onChanged: (_) => setState(() {}),
-              buttons: [
-                if (edit == null) ...[
-                  _LineButton(
-                    id: SemanticsIds.addQuickButton,
-                    icon: Icons.bolt,
-                    label: l10n.addMenuQuick,
-                    onTap: sending ? null : () => _ask(showQuickSheet),
-                  ),
-                  if (ref.watch(speechAvailableProvider).value ?? false)
-                    _LineButton(
-                      id: SemanticsIds.addVoiceButton,
-                      icon: Icons.mic_none,
-                      label: l10n.voiceStart,
-                      onTap: sending ? null : () => _ask(showVoiceSheet),
+        // Under the tick: other ways to fill the form.
+        Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 52),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    identifier: SemanticsIds.addAmountText,
+                    liveRegion: true,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(typed, style: theme.textTheme.displayMedium),
                     ),
+                  ),
+                  // The sum being typed, once there is one.
+                  if (RegExp('[+−×÷]').hasMatch(_keys))
+                    Text(
+                      _keys,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  Semantics(
+                    identifier: SemanticsIds.addHintText,
+                    child: Text(
+                      hint,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 ],
-              ],
+              ),
             ),
-            row(
-              _Open.account,
-              SemanticsIds.addAccountButton,
-              l10n.navWallet,
-              account.label,
-              () => PickPanel(
+            if (edit == null)
+              PositionedDirectional(
+                end: 0,
+                top: 0,
+                child: Column(
+                  spacing: 4,
+                  children: [
+                    _LineButton(
+                      id: SemanticsIds.addQuickButton,
+                      icon: Icons.bolt,
+                      label: l10n.addMenuQuick,
+                      onTap: sending ? null : () => _ask(showQuickSheet),
+                    ),
+                    if (ref.watch(speechAvailableProvider).value ?? false)
+                      _LineButton(
+                        id: SemanticsIds.addVoiceButton,
+                        icon: Icons.mic,
+                        label: l10n.voiceStart,
+                        onTap: sending ? null : () => _ask(showVoiceSheet),
+                      ),
+                  ],
+                ),
+              ),
+            // Room for both, so the note below starts under them.
+            const SizedBox(height: 100),
+          ],
+        ),
+        if (warning != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            identifier: SemanticsIds.addWarningText,
+            liveRegion: true,
+            child: Text(
+              warning,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium!.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+        if (request != null) ?failureText(request),
+        NoteField(
+          controller: _note,
+          enabled: !sending,
+          onChanged: (_) => setState(() {}),
+        ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PickPill(
+              id: SemanticsIds.addAccountButton,
+              label: account.label,
+              leading: accountSwatch(view, account),
+              open: _open == _Open.account,
+              onTap: () => toggle(_Open.account),
+            ),
+            if (!_income && account.budgeted)
+              PickPill(
+                id: SemanticsIds.addBudgetButton,
+                label: budget?.name ?? l10n.freeFunds,
+                open: _open == _Open.budget,
+                onTap: () => toggle(_Open.budget),
+              ),
+            // The sample keeps no dates.
+            if (server)
+              PickPill(
+                id: SemanticsIds.addDayButton,
+                label: dayLabel,
+                open: _open == _Open.day,
+                onTap: () => toggle(_Open.day),
+              ),
+          ],
+        ),
+        // Under what opened it; the keypad below makes room (ADR-0059).
+        PadSwitcher(
+          child: switch (_open) {
+            _Open.account => Padding(
+              key: const ValueKey(_Open.account),
+              padding: const EdgeInsets.only(top: 12),
+              child: PickPanel(
                 options: accountOptions(l10n, view),
                 selected: (a) =>
                     a.walletId == account.walletId &&
@@ -627,55 +685,29 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                   ));
                 },
               ),
-              accountSwatch(view, account),
             ),
-            if (!_income && account.budgeted)
-              row(
-                _Open.budget,
-                SemanticsIds.addBudgetButton,
-                l10n.billsBudget,
-                budget?.name ?? l10n.freeFunds,
-                () => PickPanel(
-                  options: budgetOptions(l10n, account, budgets: budgets),
-                  selected: (b) => b.budget == budget?.key,
-                  onPick: (b) {
-                    _budgetPicked = true;
-                    picked((
-                      walletId: account.walletId,
-                      pocket: account.pocket,
-                      budget: b.budget,
-                    ));
-                  },
-                ),
+            _Open.budget => Padding(
+              key: const ValueKey(_Open.budget),
+              padding: const EdgeInsets.only(top: 12),
+              child: PickPanel(
+                options: budgetOptions(l10n, account, budgets: budgets),
+                selected: (b) => b.budget == budget?.key,
+                onPick: (b) {
+                  _budgetPicked = true;
+                  picked((
+                    walletId: account.walletId,
+                    pocket: account.pocket,
+                    budget: b.budget,
+                  ));
+                },
               ),
-            if (options.isNotEmpty)
-              row(
-                _Open.category,
-                SemanticsIds.addCategoryButton,
-                l10n.cardsCategory,
-                category == null
-                    ? l10n.billsNoChoice
-                    : categoryName(l10n, category.code),
-                () => PickPanel<({String? id})>(
-                  options: categoryOptions(
-                    l10n,
-                    options,
-                    // A journal's category can be changed, not removed.
-                    none: edit?.journal.categoryId == null,
-                  ),
-                  selected: (c) => c.id == category?.id,
-                  onPick: (c) => categorise(c.id),
-                ),
-              ),
-            // The sample keeps no dates.
-            if (server)
-              row(
-                _Open.day,
-                SemanticsIds.addDayButton,
-                l10n.billsDate,
-                dayLabel,
-                () => Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+            ),
+            _Open.day => Padding(
+              key: const ValueKey(_Open.day),
+              padding: const EdgeInsets.only(top: 12),
+              child: SimpulCard(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
                   child: DayCalendar(
                     idPrefix: SemanticsIds.addDayItem,
                     day: on,
@@ -689,9 +721,67 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                   ),
                 ),
               ),
-          ],
+            ),
+            null => const SizedBox(width: double.infinity),
+          },
         ),
-        if (request != null) ?failureText(request),
+        if (options.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SmoothSize(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              children: [
+                for (final c in shownCategories)
+                  IconPill(
+                    id: '${SemanticsIds.addCategoryOption}.${c.code}',
+                    icon: budgetIcons[categoryIcon(c.code)],
+                    color: categoryColor(context, c.code),
+                    label: categoryName(l10n, c.code),
+                    selected: c.id == whole?.id,
+                    // On a whole with a part picked it takes both off.
+                    onTap: () =>
+                        categorise(c.id == whole?.id ? category!.id : c.id),
+                  ),
+                if (wholes.length > few)
+                  Semantics(
+                    identifier: SemanticsIds.addCategoryButton,
+                    expanded: _allCategories,
+                    child: TextButton.icon(
+                      iconAlignment: IconAlignment.end,
+                      icon: Icon(
+                        _allCategories ? Icons.expand_less : Icons.expand_more,
+                        size: 18,
+                      ),
+                      style: TextButton.styleFrom(
+                        textStyle: theme.textTheme.labelMedium,
+                      ),
+                      onPressed: () =>
+                          setState(() => _allCategories = !_allCategories),
+                      label: Text(l10n.addCategoryAll),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          SmoothSize(
+            child: Center(
+              child: CategoryParts(
+                centered: true,
+                idPrefix: SemanticsIds.addCategoryOption,
+                selected: category?.code,
+                codes: [for (final c in parts) c.code],
+                onSelected: (code) {
+                  final id = options.firstWhere((c) => c.code == code).id;
+                  // Not a second tap: the whole takes the place of the part.
+                  if (id != category?.id) categorise(id);
+                },
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        const TourHint(),
       ],
     );
   }
@@ -721,7 +811,7 @@ class _LineButton extends StatelessWidget {
         tooltip: label,
         style: IconButton.styleFrom(
           fixedSize: const Size.square(44),
-          backgroundColor: colors.secondaryContainer,
+          backgroundColor: colors.surface,
           foregroundColor: colors.onSurface,
         ),
         onPressed: onTap,

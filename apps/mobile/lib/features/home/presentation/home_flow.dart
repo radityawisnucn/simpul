@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/fit_line.dart';
-import '../../../core/design/menu_pill.dart';
-import '../../../core/design/motion.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/row_card.dart';
-import '../../../core/design/select_field.dart' show MenuRow, menuShape;
+import '../../../core/design/select_field.dart' show MenuRow;
 import '../../../core/design/sheet.dart';
 import '../../../core/design/smooth_change.dart';
 import '../../../core/semantics_ids.dart';
@@ -115,7 +114,6 @@ class HomeFlowCard extends ConsumerWidget {
 
     Widget filter() {
       final day = DateFormat.MMMd(l10n.localeName);
-      String dates(Span s) => '${day.format(s.$1)} – ${day.format(s.$2)}';
       final period = (view.periodStart!, view.periodEnd!);
       final now = DateTime.now();
       final today = DateUtils.dateOnly(now);
@@ -136,53 +134,60 @@ class HomeFlowCard extends ConsumerWidget {
         _Preset.lastMonth => l10n.periodLastMonth,
         _Preset.custom => l10n.periodCustom,
       };
-      final pill = MenuPill(
-        icon: Icons.calendar_today_outlined,
-        label: Semantics(
-          container: true,
-          identifier: SemanticsIds.homePeriodText,
-          child: Text(
-            picked == _Preset.custom
-                ? dates(current)
-                : '${name(picked)} · ${dates(current)}',
-            style: theme.textTheme.labelLarge,
+      final quiet = theme.colorScheme.onSurfaceVariant;
+      // Small text, not a button to look at; 44 to the finger.
+      final text = ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              Icon(Icons.calendar_today_outlined, size: 16, color: quiet),
+              Flexible(
+                child: Semantics(
+                  container: true,
+                  identifier: SemanticsIds.homePeriodText,
+                  child: Text(
+                    l10n.homePeriod(
+                      day.format(current.$1),
+                      day.format(current.$2),
+                    ),
+                    style: muted,
+                  ),
+                ),
+              ),
+              Icon(Icons.expand_more, size: 18, color: quiet),
+            ],
           ),
         ),
       );
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ref.watch(serverUserProvider) == null
-              ? pill
-              : Semantics(
-                  identifier: SemanticsIds.homePeriodButton,
-                  child: PressScale(
-                    child: PopupMenuButton<_Preset>(
-                      tooltip: l10n.homePeriodPick,
-                      popUpAnimationStyle: menuMotionOf(context),
-                      position: PopupMenuPosition.under,
-                      color: theme.colorScheme.surface,
-                      shape: menuShape,
-                      borderRadius: BorderRadius.circular(22),
-                      onSelected: (p) =>
-                          _pick(context, ref, p, period, days[p] ?? current),
-                      itemBuilder: (context) => [
-                        for (final p in _Preset.values)
-                          PopupMenuItem(
-                            value: p,
-                            child: MenuRow(
-                              id: '${SemanticsIds.homePeriodPresetItem}.${p.name}',
-                              label: name(p),
-                              selected: p == picked,
-                            ),
-                          ),
-                      ],
-                      child: pill,
-                    ),
-                  ),
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ref.watch(serverUserProvider) == null
+            ? text
+            : Semantics(
+                identifier: SemanticsIds.homePeriodButton,
+                child: DropMenu<_Preset>(
+                  tooltip: l10n.homePeriodPick,
+                  borderRadius: BorderRadius.circular(12),
+                  onSelected: (p) =>
+                      _pick(context, ref, p, period, days[p] ?? current),
+                  itemBuilder: (context) => [
+                    for (final p in _Preset.values)
+                      PopupMenuItem(
+                        value: p,
+                        child: MenuRow(
+                          id: '${SemanticsIds.homePeriodPresetItem}.${p.name}',
+                          label: name(p),
+                          selected: p == picked,
+                        ),
+                      ),
+                  ],
+                  child: text,
                 ),
-        ),
+              ),
       );
     }
 

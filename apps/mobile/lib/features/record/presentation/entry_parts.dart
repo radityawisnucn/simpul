@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/menu_pill.dart';
 import '../../../core/design/motion.dart';
 import '../../../core/design/notched_card.dart';
@@ -69,40 +70,32 @@ class KindPill extends StatelessWidget {
     );
     return Semantics(
       identifier: SemanticsIds.addKindButton,
-      child: PressScale(
-        child: PopupMenuButton<VoidCallback>(
-          popUpAnimationStyle: menuMotionOf(context),
-          enabled: onKind != null,
-          tooltip: l10n.addKind,
-          position: PopupMenuPosition.under,
-          color: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+      child: DropMenu<VoidCallback>(
+        enabled: onKind != null,
+        tooltip: l10n.addKind,
+        onSelected: (go) => go(),
+        itemBuilder: (context) => [
+          for (final k in EntryKind.values)
+            item(k.name, _icons[k]!, name(k), () {
+              if (k != kind) onKind?.call(k);
+            }, selected: k == kind),
+          const PopupMenuDivider(),
+          item(
+            'bill',
+            Icons.event_repeat,
+            l10n.billsAdd,
+            () => open('/bills/new'),
           ),
-          onSelected: (go) => go(),
-          itemBuilder: (context) => [
-            for (final k in EntryKind.values)
-              item(k.name, _icons[k]!, name(k), () {
-                if (k != kind) onKind?.call(k);
-              }, selected: k == kind),
-            const PopupMenuDivider(),
-            item(
-              'bill',
-              Icons.event_repeat,
-              l10n.billsAdd,
-              () => open('/bills/new'),
-            ),
-            item(
-              'asset',
-              Icons.show_chart,
-              l10n.wealthAddAsset,
-              () => open('/wallet/assets/new'),
-            ),
-          ],
-          child: MenuPill(
-            icon: _icons[kind]!,
-            label: Text(name(kind), style: theme.textTheme.titleMedium),
+          item(
+            'asset',
+            Icons.show_chart,
+            l10n.wealthAddAsset,
+            () => open('/wallet/assets/new'),
           ),
+        ],
+        child: MenuPill(
+          icon: _icons[kind]!,
+          label: Text(name(kind), style: theme.textTheme.titleMedium),
         ),
       ),
     );
