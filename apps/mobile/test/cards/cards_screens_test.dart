@@ -9,11 +9,11 @@ import 'package:simpul/app/router.dart';
 import 'package:simpul/core/platform_capabilities.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
-import 'package:simpul/features/money_view/money_view_provider.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_cards_cache.dart';
 import '../support/fake_cards_repository.dart';
+import '../support/in_memory_cards_repository.dart' show sampleCards;
 import '../support/fake_screen_brightness.dart';
 import '../support/pump_app.dart';
 
@@ -56,8 +56,8 @@ typedef _Open = ({
   FakeScreenBrightness brightness,
 });
 
-/// Signed in, on the cards list pushed over Home. With [sample] the demo
-/// sample in memory; otherwise the server (the fake [repo]).
+/// Signed in, on the cards list pushed over Home. The server is the fake
+/// [repo]; [sample] gives it the five cards of the mockup.
 Future<_Open> _cards(
   WidgetTester tester, {
   bool sample = false,
@@ -66,7 +66,7 @@ Future<_Open> _cards(
   Locale locale = const Locale('id'),
   PlatformCapabilities? platform,
 }) async {
-  final api = repo ?? FakeCardsRepository();
+  final api = repo ?? FakeCardsRepository(sample ? sampleCards : const []);
   final brightness = FakeScreenBrightness();
   await pumpApp(
     tester,
@@ -80,7 +80,6 @@ Future<_Open> _cards(
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
   );
-  if (sample) container.read(sampleDataProvider.notifier).use();
   container.read(routerProvider).push('/cards');
   await tester.pumpAndSettle();
   return (container: container, repo: api, brightness: brightness);

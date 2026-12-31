@@ -148,6 +148,19 @@ void main() {
     expect(byId(SemanticsIds.billFormSaveButton), findsOneWidget);
   });
 
+  testWidgets('a rate limit on save says how long to wait', (tester) async {
+    final repo = FakeBillsRepository()
+      ..writeError = problemError(429, 'RATE_LIMITED', retryAfter: '30');
+    await _form(tester, repo);
+    await _fillIn(tester);
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    expect(
+      find.text('Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a demo user is told the limit is 25', (tester) async {
     final repo = FakeBillsRepository()
       ..writeError = problemError(409, 'LIMIT_REACHED');

@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 
-import '../domain/asset.dart';
-import '../domain/decimal.dart';
-import 'wealth_repository.dart';
+import 'package:simpul/features/wealth/data/wealth_repository.dart';
+import 'package:simpul/features/wealth/domain/asset.dart';
+import 'package:simpul/features/wealth/domain/decimal.dart';
 
 /// The data of mockups S50 and S55, for a demo on sample data.
 final sampleAssets = [
@@ -97,11 +97,10 @@ DioException _problem(int status, String code) {
   );
 }
 
-/// In memory, for a demo user on sample data: that user never calls the server
-/// (D-75). Same answers as the API for the cases a demo reaches.
+/// In memory, answering like the API for the cases the screens reach.
 ///
-/// shortcut: no 50-asset demo limit and always an FX stamp (the server sends
-/// none when nothing was converted); upgrade if the demo ever needs them.
+/// shortcut: no 50-asset limit and always an FX stamp (the server sends none
+/// when nothing was converted).
 class SampleWealthRepository implements WealthRepository {
   SampleWealthRepository({
     required List<Asset> seed,
@@ -209,5 +208,29 @@ class SampleWealthRepository implements WealthRepository {
       valueById: byId,
       fx: FxStamp(rate: '${rate.idrPerUsd}', rateDate: rate.asOf, stale: false),
     );
+  }
+}
+
+int _divRound(int n, int d) => ((n.abs() * 2 + d) ~/ (2 * d)) * n.sign;
+
+/// The USD/IDR rate: rupiah per dollar, a whole number.
+class FxRate {
+  const FxRate({required this.idrPerUsd, required this.asOf});
+
+  final int idrPerUsd;
+  final DateTime asOf;
+
+  /// [minor] of one currency in the other (IDR has no decimals, USD has
+  /// cents), rounded half away from zero. Other currencies stay as they are.
+  int convert(int minor, {required String from, required String to}) {
+    if (from == to) return minor;
+    final up = from == 'IDR' && to == 'USD';
+    if (!up && !(from == 'USD' && to == 'IDR')) return minor;
+    if (up) return _divRound(minor * 100, idrPerUsd);
+    // Split at the cents so the product stays below 2^53 on the web even at
+    // the largest amount the app takes.
+    final sign = minor < 0 ? -1 : 1;
+    final whole = minor.abs() ~/ 100, cents = minor.abs() % 100;
+    return sign * (whole * idrPerUsd + _divRound(cents * idrPerUsd, 100));
   }
 }

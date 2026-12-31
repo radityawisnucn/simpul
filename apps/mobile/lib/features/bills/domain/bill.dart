@@ -85,8 +85,7 @@ class BillInput {
   final BillCycle cycle;
   final DateTime anchorDate;
 
-  /// The account's currency; the server takes it from the account, the
-  /// in-memory sample from here.
+  /// The account's currency; the server takes it from the account.
   final String currency;
 }
 

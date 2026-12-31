@@ -22,9 +22,6 @@ const maxCardNumberLength = 64;
 const maxCardNameLength = 60;
 const maxCardNoteLength = 140;
 
-/// BR-41: 50 cards per user.
-const maxCards = 50;
-
 /// The colours the form offers, as stored (`#RRGGBB`), the same in light and
 /// dark. A card from elsewhere may hold any other colour.
 const cardPalette = [

@@ -6,7 +6,6 @@ import '../../../core/idempotency_key.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view_provider.dart';
 import '../data/bills_repository.dart';
-import '../data/sample_bills_repository.dart';
 import '../domain/bill.dart';
 
 /// Today, replaceable in tests.
@@ -50,27 +49,11 @@ class BillsState {
       .fold(0, (sum, p) => sum + p.amountMinor);
 }
 
-/// Bills have data to read: an onboarded user on the server, or a demo on
-/// sample data. Signed out, or still in setup, there is nothing to ask for.
+/// Bills have data to read for an onboarded user on the server. Signed out,
+/// or still in setup, there is nothing to ask for.
 final billsEnabledProvider = Provider<bool>(
-  (ref) =>
-      ref.watch(serverUserProvider) != null || ref.watch(sampleDataProvider),
+  (ref) => ref.watch(serverUserProvider) != null,
 );
-
-/// A demo on sample data keeps its items in memory and never calls the
-/// server (D-75); everyone else goes to the API.
-final billsRepositoryProvider = Provider<BillsRepository>((ref) {
-  if (!ref.watch(sampleDataProvider)) {
-    return ref.watch(billsApiRepositoryProvider);
-  }
-  final now = ref.read(billsClockProvider);
-  final today = DateUtils.dateOnly(now());
-  return SampleBillsRepository(
-    seed: _sample(today),
-    now: now,
-    paid: [(amountMinor: 270000, on: today)],
-  );
-});
 
 /// Failures that say the item on screen is not what the server holds.
 const _gone = {'VERSION_CONFLICT', 'ARCHIVED', 'NOT_FOUND', 'RECURRING_PAUSED'};
@@ -89,10 +72,10 @@ class BillsController extends AsyncNotifier<BillsState> {
     ref.watch(sessionControllerProvider.select((s) => s.value?.id));
     _attempts.clear();
     if (!ref.watch(billsEnabledProvider)) return const BillsState();
-    return _stateOf(await ref.watch(billsRepositoryProvider).list());
+    return _stateOf(await ref.watch(billsApiRepositoryProvider).list());
   }
 
-  BillsRepository get _repo => ref.read(billsRepositoryProvider);
+  BillsRepository get _repo => ref.read(billsApiRepositoryProvider);
 
   BillsState _stateOf(BillList list) => BillsState(
     bills: list.bills,
@@ -208,29 +191,3 @@ class BillsController extends AsyncNotifier<BillsState> {
 final billsProvider = AsyncNotifierProvider<BillsController, BillsState>(
   BillsController.new,
 );
-
-List<Bill> _sample(DateTime today) {
-  DateTime day(int n) => DateTime(today.year, today.month, today.day + n);
-  Bill bill(
-    String id,
-    String name,
-    int amount,
-    DateTime due, {
-    BillKind kind = BillKind.expense,
-  }) => Bill(
-    id: id,
-    name: name,
-    kind: kind,
-    amountMinor: amount,
-    cycle: BillCycle.monthly,
-    nextDue: due,
-    monthlyEquivalentMinor: amount,
-  );
-  return [
-    bill('internet', 'Internet', 350000, day(-3)),
-    bill('listrik', 'Listrik', 320000, day(1)),
-    bill('streaming', 'Streaming', 69000, day(10)),
-    bill('bpjs', 'BPJS', 150000, day(33)),
-    bill('gaji', 'Gaji', 7500000, day(17), kind: BillKind.income),
-  ];
-}

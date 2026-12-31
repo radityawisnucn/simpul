@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../features/auth/presentation/session_controller.dart';
-import '../features/money_view/money_view_provider.dart';
 import '../features/settings/data/profile_repository.dart';
 
 const _key = 'locale';
@@ -56,9 +55,6 @@ class LocaleController extends AsyncNotifier<Locale?> {
     final code = language == 'en' ? 'en' : 'id';
     // Without this, "follow device" would show the stale account language.
     session.localeChanged(code);
-    // The sample calls no endpoint (D-75 decision 6); the refresh after a
-    // PATCH would reset isOnboarded and bounce the demo to /setup/start.
-    if (ref.read(sampleDataProvider)) return;
     try {
       await ref.read(profileRepositoryProvider).setLocale(code);
       // A refresh during the call may have restored the account as it was

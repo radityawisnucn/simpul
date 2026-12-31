@@ -6,7 +6,10 @@ import 'package:simpul/features/bills/presentation/bills_controller.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
+import 'package:simpul/features/bills/domain/bill.dart';
+
 import '../support/fake_auth_repository.dart';
+import '../support/fake_bills_repository.dart';
 import '../support/pump_app.dart';
 
 Future<void> _tap(WidgetTester tester, String id) async {
@@ -19,6 +22,34 @@ Future<void> _tap(WidgetTester tester, String id) async {
   await tester.pumpAndSettle();
 }
 
+/// The items of mockup S46, due around 8 Dec 2026, with one paid already.
+FakeBillsRepository _sample() {
+  Bill bill(
+    String id,
+    String name,
+    int amount,
+    int days, {
+    BillKind kind = BillKind.expense,
+  }) => Bill(
+    id: id,
+    name: name,
+    kind: kind,
+    amountMinor: amount,
+    cycle: BillCycle.monthly,
+    nextDue: DateTime(2026, 12, 8 + days),
+    monthlyEquivalentMinor: amount,
+  );
+  return FakeBillsRepository(
+    bills: [
+      bill('internet', 'Internet', 350000, -3),
+      bill('listrik', 'Listrik', 320000, 1),
+      bill('streaming', 'Streaming', 69000, 10),
+      bill('bpjs', 'BPJS', 150000, 33),
+      bill('gaji', 'Gaji', 7500000, 17, kind: BillKind.income),
+    ],
+  )..paid = [(amountMinor: 270000, on: DateTime(2026, 12, 8))];
+}
+
 /// Signed in, on the Bills screen, with the clock fixed on 8 Dec 2026.
 Future<ProviderContainer> _bills(
   WidgetTester tester, {
@@ -27,6 +58,7 @@ Future<ProviderContainer> _bills(
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(),
+    bills: sample ? _sample() : null,
     overrides: [
       moneyViewProvider.overrideWithValue(sampleMoneyView),
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
@@ -35,7 +67,6 @@ Future<ProviderContainer> _bills(
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
   );
-  if (sample) container.read(sampleDataProvider.notifier).use();
   await tester.pumpAndSettle();
   await _tap(tester, SemanticsIds.homeAvatarButton);
   await _tap(tester, SemanticsIds.moreBillsButton);

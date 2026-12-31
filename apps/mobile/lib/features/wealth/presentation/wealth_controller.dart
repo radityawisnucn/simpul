@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api_error.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view_provider.dart';
-import '../data/sample_wealth_repository.dart';
 import '../data/wealth_repository.dart';
 import '../domain/asset.dart';
 
@@ -12,29 +11,11 @@ final wealthClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
 
-/// Wealth has data to read: an onboarded user on the server, or a demo on
-/// sample data. Signed out, or still in setup, there is nothing to ask for.
+/// Wealth has data to read for an onboarded user on the server. Signed out,
+/// or still in setup, there is nothing to ask for.
 final wealthEnabledProvider = Provider<bool>(
-  (ref) =>
-      ref.watch(serverUserProvider) != null || ref.watch(sampleDataProvider),
+  (ref) => ref.watch(serverUserProvider) != null,
 );
-
-/// A demo on sample data holds its assets in memory and never calls the
-/// server (D-75); everyone else goes to the API.
-final wealthRepositoryProvider = Provider<WealthRepository>((ref) {
-  if (!ref.watch(sampleDataProvider)) {
-    return ref.watch(wealthApiRepositoryProvider);
-  }
-  return SampleWealthRepository(
-    seed: sampleAssets,
-    rate: FxRate(idrPerUsd: 16250, asOf: DateTime(2026, 12, 7)),
-    now: ref.read(wealthClockProvider),
-    wallets: () {
-      final view = ref.read(moneyViewProvider);
-      return (currency: view.currency, totalMinor: view.totalMinor);
-    },
-  );
-});
 
 /// Failures that say the asset on screen is not what the server holds.
 const _gone = {'VERSION_CONFLICT', 'ARCHIVED', 'NOT_FOUND'};
@@ -47,10 +28,10 @@ class AssetsController extends AsyncNotifier<List<Asset>> {
     // Another user starts over.
     ref.watch(sessionControllerProvider.select((s) => s.value?.id));
     if (!ref.watch(wealthEnabledProvider)) return const [];
-    return ref.watch(wealthRepositoryProvider).list();
+    return ref.watch(wealthApiRepositoryProvider).list();
   }
 
-  WealthRepository get _repo => ref.read(wealthRepositoryProvider);
+  WealthRepository get _repo => ref.read(wealthApiRepositoryProvider);
 
   /// Runs [call]; a conflict, an archived or a missing asset reloads the list.
   Future<T> _guard<T>(Future<T> Function() call) async {
@@ -139,5 +120,5 @@ final wealthSummaryProvider = FutureProvider.autoDispose
           netMinor: 0,
         );
       }
-      return ref.watch(wealthRepositoryProvider).summary(currency);
+      return ref.watch(wealthApiRepositoryProvider).summary(currency);
     }, retry: (_, _) => null);

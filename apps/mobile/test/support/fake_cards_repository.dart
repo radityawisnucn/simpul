@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/painting.dart';
-import 'package:simpul/features/cards/data/cards_repository.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
+
+import 'in_memory_cards_repository.dart';
 
 /// The in-memory repository with a call log and failures on demand.
 /// [failures] maps a call (`list`, `create`, `update:<id>`, `delete:<id>`) to
