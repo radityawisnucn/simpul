@@ -28,6 +28,7 @@ flowchart LR
   BK --> DB
   BK --> R2
   API -->|daily USD/IDR| FR[Frankfurter API, ECB rates]
+  API -->|coins and gold, every 15 min| MP[CoinGecko, gold-api.com]
   API -->|OTP email| RS[Resend]
   API -->|verify ID token keys| GG[Google OAuth certs]
 ```
@@ -87,6 +88,7 @@ simpul/
         ledger/                  the only writer of postings and balances
         budget/                  pure period and budget calculations
         fx/                      Frankfurter client, conversion helpers
+        market/                  prices of coins and gold (CoinGecko, gold-api.com)
         wealth/
         recurring/
         card/                    AES-GCM, validation

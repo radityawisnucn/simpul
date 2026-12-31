@@ -74,3 +74,8 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0067](0067-calmer-home-endless-activity-one-entry-form.md) | A Home that does not jump, an endless Activity, one form to add and to change | D-142 |
 | [0068](0068-the-splash-is-cards-that-become-the-knot.md) | The splash is cards that become the knot | D-143 |
 | [0069](0069-setup-starts-with-a-choice.md) | Setup starts with a choice, and ends on one screen with three ways on | D-144 |
+| [0070](0070-a-bar-that-fills-the-phone-and-a-menu-on-add.md) | A tab bar that fills the phone, and a menu on Add | D-145 |
+| [0071](0071-one-form-again-menus-that-close-and-a-home-that-follows-its-card.md) | One form again, menus that close, and a Home that follows its card | D-146 |
+| [0072](0072-what-is-made-without-an-account-can-be-kept.md) | What is made without an account can be kept, and one shape for every form about money | D-147 |
+| [0073](0073-an-own-number-pad-categories-with-parts-and-prices-that-follow-the-market.md) | An own number pad, categories with parts, and prices that follow the market | D-148 |
+| [0074](0074-the-name-says-what-it-is-and-the-splash-ends-in-welcome.md) | The name says what it is, and the splash ends in Welcome | D-149 |

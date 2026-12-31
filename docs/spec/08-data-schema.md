@@ -24,7 +24,7 @@ erDiagram
   users ||--o{ audit_log : produces
 ```
 
-`fx_rates` and `categories` are global (no user_id).
+`fx_rates`, `market_prices` and `categories` are global (no user_id).
 
 ### 8.2 Conventions
 
@@ -108,7 +108,8 @@ CREATE TABLE categories (
   code   varchar(40) NOT NULL UNIQUE,
   type   text NOT NULL CHECK (type IN ('INCOME','EXPENSE')),
   icon   varchar(40) NOT NULL,
-  sort   smallint NOT NULL DEFAULT 0
+  sort   smallint NOT NULL DEFAULT 0,
+  parent_id uuid REFERENCES categories(id)  -- 00019: the category this one is part of; its code starts with the parent's and a dot
 );
 
 CREATE TABLE accounts (
@@ -298,10 +299,24 @@ CREATE TABLE assets (
   version            bigint NOT NULL DEFAULT 0,
   created_at         timestamptz NOT NULL DEFAULT now(),
   updated_at         timestamptz NOT NULL DEFAULT now(),
+  follows_market     boolean NOT NULL DEFAULT false,  -- 00019: the job writes current_price
+  CONSTRAINT assets_market_class CHECK (NOT follows_market OR (asset_class IN ('CRYPTO','GOLD') AND symbol IS NOT NULL)),
   CHECK (asset_class NOT IN ('DEPOSIT','DEBT') OR quantity = 1),
   CHECK (asset_class = 'DEPOSIT' OR (maturity_date IS NULL AND interest_rate_pct IS NULL) OR asset_class = 'DEBT')
 );
 CREATE INDEX ix_assets_user ON assets (user_id, asset_class) WHERE NOT is_archived;
+CREATE INDEX ix_assets_market ON assets (asset_class, symbol) WHERE follows_market AND NOT is_archived;
+
+-- 00019 (ADR-0073): one price for everybody
+CREATE TABLE market_prices (
+  asset_class  text NOT NULL CHECK (asset_class IN ('CRYPTO','GOLD')),
+  symbol       varchar(20) NOT NULL,
+  usd          numeric(20,4) NOT NULL CHECK (usd > 0),
+  idr          numeric(20,4) NOT NULL CHECK (idr > 0),
+  source       varchar(40) NOT NULL,
+  fetched_at   timestamptz NOT NULL,
+  PRIMARY KEY (asset_class, symbol)
+);
 
 CREATE TABLE member_cards (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
