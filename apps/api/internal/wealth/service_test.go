@@ -347,3 +347,32 @@ func TestList_GroupsByClassAndIsolatesUsers(t *testing.T) {
 	_, err = svc.List(ctx, uid, wealth.ListInput{Class: ptr("BOND")})
 	wantFields(t, err, auth.FieldError{Field: "assetClass", Code: "INVALID"})
 }
+
+// ADR-0073: only a coin or gold the server knows can follow the market.
+func TestFollowsMarket(t *testing.T) {
+	svc, pool := setup(t)
+	uid := newUser(t, pool, false, "IDR")
+	ctx := context.Background()
+	in := wealth.CreateInput{Class: "CRYPTO", Name: "Bitcoin", Symbol: ptr("btc"), Quantity: "0.5", CurrentPrice: "900000000", QuoteCurrency: "IDR", FollowsMarket: true}
+	a, err := svc.Create(ctx, uid, in)
+	if err != nil || !a.FollowsMarket || *a.Symbol != "BTC" {
+		t.Fatalf("create = %+v, %v", a, err)
+	}
+	for _, bad := range []struct {
+		class  string
+		symbol *string
+	}{{"CRYPTO", nil}, {"CRYPTO", ptr("NOPE")}, {"STOCK", ptr("BTC")}} {
+		in := in
+		in.Class, in.Symbol = bad.class, bad.symbol
+		_, err := svc.Create(ctx, uid, in)
+		wantFields(t, err, auth.FieldError{Field: "followsMarket", Code: "NOT_ALLOWED"})
+	}
+	_, err = svc.Update(ctx, uid, a.ID, wealth.UpdateInput{Version: 0, Symbol: ptr("")})
+	wantFields(t, err, auth.FieldError{Field: "followsMarket", Code: "NOT_ALLOWED"})
+	if a, err = svc.Update(ctx, uid, a.ID, wealth.UpdateInput{Version: 0, FollowsMarket: ptr(false), Symbol: ptr("")}); err != nil || a.FollowsMarket || a.Symbol != nil {
+		t.Fatalf("stop = %+v, %v", a, err)
+	}
+	if a, err = svc.Update(ctx, uid, a.ID, wealth.UpdateInput{Version: 1, FollowsMarket: ptr(true), Symbol: ptr("ETH")}); err != nil || !a.FollowsMarket || *a.Symbol != "ETH" {
+		t.Fatalf("again = %+v, %v", a, err)
+	}
+}

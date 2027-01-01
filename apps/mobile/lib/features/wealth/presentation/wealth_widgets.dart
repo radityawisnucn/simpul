@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
@@ -203,47 +204,52 @@ class AssetRow extends StatelessWidget {
       child: Semantics(
         identifier: id,
         button: onTap != null,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              spacing: 12,
-              children: [
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        asset.symbol ?? asset.name,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      if (sub != null) Text(sub, style: muted),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      SmoothChange(
-                        value,
-                        alignment: Alignment.centerRight,
-                        child: Text(value, style: theme.textTheme.titleMedium),
-                      ),
-                      if (side != null)
+        child: PressScale(
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                spacing: 12,
+                children: [
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          side,
-                          style: loss
-                              ? muted.copyWith(color: theme.colorScheme.error)
-                              : muted,
+                          asset.symbol ?? asset.name,
+                          style: theme.textTheme.bodyLarge,
                         ),
-                    ],
+                        if (sub != null) Text(sub, style: muted),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        SmoothChange(
+                          value,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            value,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                        if (side != null)
+                          Text(
+                            side,
+                            style: loss
+                                ? muted.copyWith(color: theme.colorScheme.error)
+                                : muted,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

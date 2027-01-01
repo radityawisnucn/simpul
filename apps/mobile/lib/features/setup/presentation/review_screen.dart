@@ -11,9 +11,13 @@ import '../data/onboarding_repository.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
+import 'list_steps.dart' show assetWorth;
 import 'setup_controller.dart';
+import 'setup_extras.dart';
 import 'setup_step.dart';
 import 'wallet_card.dart';
+import 'wallets_screen.dart' show walletsFromReview;
 
 /// O06: the whole structure before saving it (FR-ONB-13).
 class ReviewScreen extends ConsumerStatefulWidget {
@@ -25,14 +29,17 @@ class ReviewScreen extends ConsumerStatefulWidget {
 
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   bool _sending = false;
+
+  /// The user has just said how to keep it: Home is next, not another page.
+  var _keeping = false;
   Object? _error;
 
   @override
   void initState() {
     super.initState();
     // Just signed in to keep the draft: send it without another tap.
-    final keeping = ref.read(setupControllerProvider.notifier).takeKeeping();
-    if (keeping && ref.read(sessionControllerProvider).value != null) {
+    _keeping = ref.read(setupControllerProvider.notifier).takeKeeping();
+    if (_keeping && ref.read(sessionControllerProvider).value != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _save();
       });
@@ -50,8 +57,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       _sending = true;
       _error = null;
     });
+    var accounts = const <String, String>{};
+    // Read now: the screen can be left while it is sending.
+    final extras = ref.read(setupExtrasProvider.notifier);
     try {
-      await ref
+      accounts = await ref
           .read(onboardingRepositoryProvider)
           .complete(
             draft,
@@ -72,7 +82,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         return;
       }
     }
+    await extras.send(draft, accounts);
     if (!mounted) return;
+    if (_keeping && ref.read(setupExtrasProvider).unsaved == 0) {
+      return ref.read(sessionControllerProvider.notifier).setupFinished();
+    }
     context.go('/setup/done');
   }
 
@@ -109,7 +123,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       String money(int minor) =>
           exactMoney(minor, leaf.wallet.currency, l10n.localeName);
       return [
-        for (final b in draft.budgets)
+        for (final b in draft.activeBudgets)
           if (b.leafId == leaf.id)
             _Line(
               label: b.name,
@@ -157,10 +171,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
 
     return SetupStep(
-      step: 5,
+      step: stepCount('/setup/review', draft.picks),
       title: l10n.reviewTitle,
       backId: SemanticsIds.setupBackButton,
-      onBack: () => context.go('/setup/budgets'),
+      onBack: () => context.go(stepBefore('/setup/review', draft.picks)),
       actions: [
         Semantics(
           identifier: !signedIn
@@ -198,7 +212,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         Semantics(
           identifier: SemanticsIds.setupReviewAddWalletButton,
           child: TextButton(
-            onPressed: () => context.go('/setup/wallets'),
+            onPressed: () => context.go(walletsFromReview),
             child: Text(l10n.walletsAddMore),
           ),
         ),
@@ -231,6 +245,69 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             ),
           ),
         ),
+        for (final (title, rows) in [
+          (
+            l10n.targetsTitle,
+            [
+              for (final g in draft.activeGoals)
+                (
+                  g.name,
+                  null,
+                  exactMoney(g.targetMinor, draft.currency, l10n.localeName),
+                ),
+            ],
+          ),
+          (
+            l10n.setupPickBills,
+            [
+              for (final b in draft.activeBills)
+                (
+                  b.name,
+                  l10n.setupBillDay(b.dueDay),
+                  exactMoney(
+                    b.amountMinor,
+                    draft.leafOf(b)?.wallet.currency ?? draft.currency,
+                    l10n.localeName,
+                  ),
+                ),
+            ],
+          ),
+          (
+            l10n.setupPickAssets,
+            [
+              for (final a in draft.activeAssets)
+                (a.input.name, null, assetWorth(a.input, l10n.localeName)),
+            ],
+          ),
+          (
+            l10n.moreCards,
+            [for (final c in draft.activeCards) (c.name, null, '')],
+          ),
+        ])
+          if (rows.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Material(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(18),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(title, style: text.titleMedium),
+                      for (final (name, note, amount) in rows)
+                        _Line(
+                          label: name,
+                          note: note,
+                          amount: amount,
+                          style: small,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         const SizedBox(height: 16),
         Text(l10n.reviewHint, style: muted),
         if (errorText != null) ...[

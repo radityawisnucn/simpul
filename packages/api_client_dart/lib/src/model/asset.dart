@@ -15,13 +15,14 @@ part 'asset.g.dart';
 /// Asset
 ///
 /// Properties:
+/// * [followsMarket] - The server keeps `currentPrice` up to date (ADR-0073).
 /// * [id] 
 /// * [assetClass] 
 /// * [name] 
 /// * [symbol] 
 /// * [quantity] - Decimal string. Stocks are in shares (1 lot = 100 shares, shown in the UI only).
 /// * [avgBuyPrice] - Price per unit in the quote currency; null when unknown, which makes cost and PnL null.
-/// * [currentPrice] - Price per unit in the quote currency, entered by hand (FR-WLT-06).
+/// * [currentPrice] - Price per unit in the quote currency, entered by hand, or the market's with `followsMarket` (FR-WLT-06).
 /// * [quoteCurrency] 
 /// * [maturityDate] 
 /// * [interestRatePct] - Percent per year, information only.
@@ -36,6 +37,10 @@ part 'asset.g.dart';
 /// * [unrealizedPnlPct] - PnL / cost in percent with one decimal (\"12.8\"). Null without avgBuyPrice or when cost is 0.
 @BuiltValue()
 abstract class Asset implements Built<Asset, AssetBuilder> {
+  /// The server keeps `currentPrice` up to date (ADR-0073).
+  @BuiltValueField(wireName: r'followsMarket')
+  bool get followsMarket;
+
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,7 +62,7 @@ abstract class Asset implements Built<Asset, AssetBuilder> {
   @BuiltValueField(wireName: r'avgBuyPrice')
   String? get avgBuyPrice;
 
-  /// Price per unit in the quote currency, entered by hand (FR-WLT-06).
+  /// Price per unit in the quote currency, entered by hand, or the market's with `followsMarket` (FR-WLT-06).
   @BuiltValueField(wireName: r'currentPrice')
   String get currentPrice;
 
@@ -126,6 +131,11 @@ class _$AssetSerializer implements PrimitiveSerializer<Asset> {
     Asset object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'followsMarket';
+    yield serializers.serialize(
+      object.followsMarket,
+      specifiedType: const FullType(bool),
+    );
     yield r'id';
     yield serializers.serialize(
       object.id,
@@ -244,6 +254,13 @@ class _$AssetSerializer implements PrimitiveSerializer<Asset> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'followsMarket':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.followsMarket = valueDes;
+          break;
         case r'id':
           final valueDes = serializers.deserialize(
             value,

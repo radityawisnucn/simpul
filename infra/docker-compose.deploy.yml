@@ -1,0 +1,64 @@
+# Overlay for the hosted projects simpul-staging and simpul-prod. Run it through infra/deploy/compose.sh,
+# which picks the project name and infra/.env.<environment>. Nothing here opens a public port.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  postgres:
+    logging: *logging
+
+  api:
+    logging: *logging
+    networks:
+      - default
+      - tunnel
+    environment:
+      # The tunnel network holds the api and cloudflared only, so no other container can forge a client IP (spec 15.2).
+      TRUSTED_PROXY_CIDRS: ${COMPOSE_SUBNET:?set COMPOSE_SUBNET}
+      CLIENT_IP_HEADER: CF-Connecting-IP
+
+  # The tunnel's public hostname is configured in Cloudflare and points to http://api:8080.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    restart: unless-stopped
+    logging: *logging
+    command: tunnel --no-autoupdate run
+    networks:
+      - tunnel
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN}
+    depends_on:
+      - api
+
+  backup:
+    build: ./backup
+    image: simpul-backup:local
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV}
+      PGHOST: postgres
+      PGUSER: simpul
+      PGDATABASE: simpul
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      AGE_RECIPIENT: ${AGE_RECIPIENT:?set AGE_RECIPIENT}
+      BACKUP_REMOTE: r2:${R2_BUCKET:?set R2_BUCKET}/${APP_ENV}
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ENDPOINT: ${R2_ENDPOINT:?set R2_ENDPOINT}
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?set R2_SECRET_ACCESS_KEY}
+      # A token limited to one bucket may not create or list buckets.
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+
+networks:
+  tunnel:
+    ipam:
+      config:
+        - subnet: ${COMPOSE_SUBNET}

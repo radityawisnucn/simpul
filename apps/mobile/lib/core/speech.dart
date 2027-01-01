@@ -9,11 +9,16 @@ import 'speech_channel.dart'
 abstract interface class SpeechInput {
   Future<bool> available();
 
-  /// What was said, or null when the user closed the recogniser or said
-  /// nothing. Throws [SpeechFailed] when it could not listen. [onHeard] gets
-  /// the words so far, where the recogniser tells them (the web).
-  Future<String?> listen(
-    String languageTag, {
+  /// What was said, the likeliest reading first; empty when the user closed
+  /// the recogniser or said nothing. Throws [SpeechFailed] when it could not
+  /// listen. A recogniser knows one language at a time: it listens in the
+  /// first of [languages] and, where it can, reads the same words in the
+  /// others too, so a sentence in both has a reading for either (ADR-0076).
+  /// [names] are words it should expect. [onHeard] gets the words so far,
+  /// where the recogniser tells them (iOS and the web).
+  Future<List<String>> listen(
+    List<String> languages, {
+    List<String> names = const [],
     void Function(String words)? onHeard,
   });
 
@@ -27,6 +32,14 @@ abstract interface class SpeechInput {
 class SpeechFailed implements Exception {
   const SpeechFailed();
 }
+
+/// Both languages people mix here. Indonesian goes first for whoever keeps
+/// rupiah, also with the app in English: its recogniser knows English shop
+/// names, the English one no Indonesian.
+List<String> speechLanguages(String localeName, {required String currency}) =>
+    localeName == 'id' || currency == 'IDR'
+    ? const ['id-ID', 'en-US']
+    : const ['en-US', 'id-ID'];
 
 final speechProvider = Provider<SpeechInput>((ref) => platform.speechInput());
 

@@ -1,0 +1,144 @@
+{
+  "info": {
+    "name": "simpul staging smoke",
+    "description": "Health, demo, onboarding, one expense (spec 15.3). Each run creates one demo user, which the API purges after 24 h. Needs --env-var baseUrl=<api>/api/v1.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('ready', () => {",
+              "  pm.expect(pm.response.code).to.eql(200);",
+              "  pm.expect(pm.response.json().status).to.eql('ok');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health/ready",
+        "header": []
+      }
+    },
+    {
+      "name": "demo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('demo session starts', () => pm.expect(pm.response.code).to.eql(201));",
+              "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/demo",
+        "header": [
+          {
+            "key": "X-Client",
+            "value": "android"
+          }
+        ]
+      }
+    },
+    {
+      "name": "onboarding",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('setup finished', () => pm.expect(pm.response.code).to.eql(201));",
+              "const res = pm.response.json();",
+              "pm.collectionVariables.set('accountId', res.accounts[0].id);",
+              "pm.collectionVariables.set('envelopeId', res.envelopes[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/onboarding/complete",
+        "header": [
+          {
+            "key": "X-Client",
+            "value": "android"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"profile\": {\n    \"locale\": \"id\",\n    \"baseCurrency\": \"IDR\",\n    \"incomeFrequency\": \"MONTHLY\",\n    \"incomeAnchor\": \"2026-01-01\"\n  },\n  \"accounts\": [\n    {\n      \"clientRef\": \"wallet\",\n      \"name\": \"Smoke\",\n      \"type\": \"CASH\",\n      \"institutionName\": \"Tunai\",\n      \"currency\": \"IDR\",\n      \"isBudgeted\": true,\n      \"openingBalanceMinor\": 100000\n    }\n  ],\n  \"envelopes\": [\n    {\n      \"clientRef\": \"food\",\n      \"name\": \"Food\",\n      \"kind\": \"NEEDS\"\n    }\n  ],\n  \"allocations\": [\n    {\n      \"accountRef\": \"wallet\",\n      \"envelopeRef\": \"food\",\n      \"amountMinor\": 50000\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "one expense",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('expense posts to the ledger', () => {",
+              "  pm.expect(pm.response.code).to.eql(201);",
+              "  const b = pm.response.json().balances;",
+              "  pm.expect(b.account.balanceMinor).to.eql(85000);",
+              "  pm.expect(b.cell.balanceMinor).to.eql(35000);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/journals/expense",
+        "header": [
+          {
+            "key": "X-Client",
+            "value": "android"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"accountId\": \"{{accountId}}\",\n  \"envelopeId\": \"{{envelopeId}}\",\n  \"amountMinor\": 15000,\n  \"occurredAt\": \"{{$isoTimestamp}}\",\n  \"note\": \"smoke\"\n}"
+        }
+      }
+    }
+  ]
+}

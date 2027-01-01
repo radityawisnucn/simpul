@@ -45,6 +45,19 @@ infra-test: ## Smoke-test the api image and compose stack, shellcheck the script
 	bash infra/test/compose_smoke.sh
 	docker run --rm -v "$(CURDIR)":/mnt -w /mnt koalaman/shellcheck:v0.10.0 infra/test/*.sh
 
+.PHONY: infra-test-lint infra-test-backup infra-test-deploy
+
+infra-test: infra-test-lint infra-test-backup infra-test-deploy
+
+infra-test-lint: ## Shellcheck the backup and deploy scripts
+	docker run --rm -v "$(CURDIR)":/mnt -w /mnt koalaman/shellcheck:v0.10.0 infra/backup/*.sh infra/deploy/*.sh infra/test/stubs/*
+
+infra-test-backup: ## Test backup, pruning and the restore drill (age and rclone stubbed)
+	bash infra/test/backup_test.sh
+
+infra-test-deploy: ## Test the deployer and its rollback with local images
+	bash infra/test/deploy_test.sh
+
 stack-up: ## Run the production-like stack locally (api on 127.0.0.1:18080)
 	@test -f infra/.env || { cp infra/.env.example infra/.env; echo "created infra/.env: set POSTGRES_PASSWORD, JWT_SECRET and CARD_ENC_KEY"; }
 	docker build -q -t simpul-api:local apps/api

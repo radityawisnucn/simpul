@@ -16,7 +16,14 @@ import 'money_mapper.dart';
 
 /// What a recorded journal answers with.
 class JournalOutcome {
-  const JournalOutcome({required this.overspent, this.fxDeviation = false});
+  const JournalOutcome({
+    required this.overspent,
+    this.fxDeviation = false,
+    this.journalId,
+  });
+
+  /// The journal recorded; null when the call recorded none.
+  final String? journalId;
 
   /// The source cell ended below zero; allowed (BR-03), shown as a warning.
   final bool overspent;
@@ -61,6 +68,7 @@ abstract interface class MoneyRepository {
     DateTime? targetDate,
     List<GoalPart>? parts,
     String? icon,
+    String? categoryId,
   });
 
   /// A Budget must hold nothing in any account.
@@ -217,6 +225,7 @@ abstract interface class MoneyRepository {
     required String period,
     int? limitMinor,
     String? icon,
+    String? categoryId,
   });
 
   /// Creates a SAVINGS Budget with a target and its date; returns its id.
@@ -298,6 +307,7 @@ class ApiMoneyRepository implements MoneyRepository {
     DateTime? targetDate,
     List<GoalPart>? parts,
     String? icon,
+    String? categoryId,
   }) async {
     final envelopes = _api.getEnvelopesApi();
     final current = (await envelopes.getEnvelope(id: id)).data!;
@@ -307,6 +317,7 @@ class ApiMoneyRepository implements MoneyRepository {
         b.version = current.version;
         if (name != null) b.name = name;
         if (icon != null) b.icon = icon;
+        if (categoryId != null) b.defaultCategoryId = categoryId;
         if (kind != null) b.kind = EnvelopeKind.valueOf(kind);
         if (period != null) b.budgetPeriod = BudgetPeriod.valueOf(period);
         if (limitMinor != null) {
@@ -748,7 +759,7 @@ class ApiMoneyRepository implements MoneyRepository {
     required String idempotencyKey,
     required DateTime occurredAt,
   }) async {
-    await _api.getAllocationsApi().createAllocation(
+    final response = await _api.getAllocationsApi().createAllocation(
       idempotencyKey: idempotencyKey,
       allocationCreate: AllocationCreate(
         (b) => b
@@ -765,7 +776,7 @@ class ApiMoneyRepository implements MoneyRepository {
       ),
     );
     // An allocation moves money inside one account: no cell can end below zero.
-    return const JournalOutcome(overspent: false);
+    return JournalOutcome(overspent: false, journalId: response.data!.id);
   }
 
   @override
@@ -775,6 +786,7 @@ class ApiMoneyRepository implements MoneyRepository {
     required String period,
     int? limitMinor,
     String? icon,
+    String? categoryId,
   }) async {
     await _api.getEnvelopesApi().createEnvelope(
       envelopeCreate: EnvelopeCreate(
@@ -783,7 +795,8 @@ class ApiMoneyRepository implements MoneyRepository {
           ..kind = EnvelopeKind.valueOf(kind)
           ..budgetPeriod = BudgetPeriod.valueOf(period)
           ..budgetLimitMinor = limitMinor
-          ..icon = icon,
+          ..icon = icon
+          ..defaultCategoryId = categoryId,
       ),
     );
   }
@@ -857,6 +870,7 @@ class ApiMoneyRepository implements MoneyRepository {
       ),
     );
     return JournalOutcome(
+      journalId: response.data!.journal.id,
       overspent: response.data!.warnings.contains(
         JournalResultWarningsEnum.CELL_OVERSPENT,
       ),
@@ -886,6 +900,7 @@ class ApiMoneyRepository implements MoneyRepository {
       ),
     );
     return JournalOutcome(
+      journalId: response.data!.journal.id,
       overspent: response.data!.warnings.contains(
         JournalResultWarningsEnum.CELL_OVERSPENT,
       ),
@@ -915,6 +930,7 @@ class ApiMoneyRepository implements MoneyRepository {
       ),
     );
     return JournalOutcome(
+      journalId: response.data!.journal.id,
       overspent: response.data!.warnings.contains(
         TransferResultWarningsEnum.CELL_OVERSPENT,
       ),
@@ -946,6 +962,7 @@ class ApiMoneyRepository implements MoneyRepository {
       ),
     );
     return JournalOutcome(
+      journalId: response.data!.journal.id,
       overspent: response.data!.warnings.contains(
         TransferResultWarningsEnum.CELL_OVERSPENT,
       ),
@@ -980,6 +997,7 @@ class ApiMoneyRepository implements MoneyRepository {
     );
     final warnings = response.data!.warnings;
     return JournalOutcome(
+      journalId: response.data!.journal.id,
       overspent: warnings.contains(TransferResultWarningsEnum.CELL_OVERSPENT),
       fxDeviation: warnings.contains(
         TransferResultWarningsEnum.FX_RATE_DEVIATION,

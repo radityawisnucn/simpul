@@ -4,6 +4,7 @@ import 'package:simpul/core/design/simpul_theme.dart';
 import 'package:simpul/core/semantics_ids.dart';
 
 import 'record/record_robot.dart';
+import 'support/pump_app.dart';
 import 'record/server_fixture.dart';
 
 double _contrast(Color a, Color b) {
@@ -33,9 +34,9 @@ void main() {
     await tapId(tester, '${SemanticsIds.addKindItem}.income');
     await type(tester, '100 000');
     await tapId(tester, SemanticsIds.addSaveButton);
-    expect(find.byType(SnackBarAction), findsOneWidget);
+    expect(byId(SemanticsIds.savedNextButton), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 8));
     await tester.pumpAndSettle();
 
     expect(find.byType(SnackBar), findsNothing);

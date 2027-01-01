@@ -13,12 +13,17 @@ class _$RegisterRequest extends RegisterRequest {
   final String password;
   @override
   final String displayName;
+  @override
+  final String? demoToken;
 
   factory _$RegisterRequest([void Function(RegisterRequestBuilder)? updates]) =>
       (RegisterRequestBuilder()..update(updates))._build();
 
   _$RegisterRequest._(
-      {required this.email, required this.password, required this.displayName})
+      {required this.email,
+      required this.password,
+      required this.displayName,
+      this.demoToken})
       : super._();
   @override
   RegisterRequest rebuild(void Function(RegisterRequestBuilder) updates) =>
@@ -33,7 +38,8 @@ class _$RegisterRequest extends RegisterRequest {
     return other is RegisterRequest &&
         email == other.email &&
         password == other.password &&
-        displayName == other.displayName;
+        displayName == other.displayName &&
+        demoToken == other.demoToken;
   }
 
   @override
@@ -42,6 +48,7 @@ class _$RegisterRequest extends RegisterRequest {
     _$hash = $jc(_$hash, email.hashCode);
     _$hash = $jc(_$hash, password.hashCode);
     _$hash = $jc(_$hash, displayName.hashCode);
+    _$hash = $jc(_$hash, demoToken.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -51,7 +58,8 @@ class _$RegisterRequest extends RegisterRequest {
     return (newBuiltValueToStringHelper(r'RegisterRequest')
           ..add('email', email)
           ..add('password', password)
-          ..add('displayName', displayName))
+          ..add('displayName', displayName)
+          ..add('demoToken', demoToken))
         .toString();
   }
 }
@@ -72,6 +80,10 @@ class RegisterRequestBuilder
   String? get displayName => _$this._displayName;
   set displayName(String? displayName) => _$this._displayName = displayName;
 
+  String? _demoToken;
+  String? get demoToken => _$this._demoToken;
+  set demoToken(String? demoToken) => _$this._demoToken = demoToken;
+
   RegisterRequestBuilder() {
     RegisterRequest._defaults(this);
   }
@@ -82,6 +94,7 @@ class RegisterRequestBuilder
       _email = $v.email;
       _password = $v.password;
       _displayName = $v.displayName;
+      _demoToken = $v.demoToken;
       _$v = null;
     }
     return this;
@@ -109,6 +122,7 @@ class RegisterRequestBuilder
               password, r'RegisterRequest', 'password'),
           displayName: BuiltValueNullFieldError.checkNotNull(
               displayName, r'RegisterRequest', 'displayName'),
+          demoToken: demoToken,
         );
     replace(_$result);
     return _$result;

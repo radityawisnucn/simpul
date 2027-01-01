@@ -58,6 +58,12 @@ Future<FakeMoneyRepository> _activity(
     ..categorySpending = _report
     ..spanJournals = _items(rows);
   await tapId(tester, SemanticsIds.navActivityTab);
+  // It opens on the card of Home.
+  await pickId(
+    tester,
+    SemanticsIds.activityAccountButton,
+    '${SemanticsIds.activityAccountItem}.all',
+  );
   return money;
 }
 
