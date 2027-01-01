@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import '../../money_view/money_view.dart';
-import '../../record/domain/quick_entry.dart' show amountAt, normWord;
+import '../../record/domain/quick_entry.dart'
+    show amountAt, monthNames, normWord;
 import '../../setup/domain/setup_draft.dart' show maxNameLength;
 import 'goal_parts.dart';
 
@@ -20,21 +21,6 @@ class QuickTarget {
   final DateTime? date;
   final List<GoalPart> parts;
 }
-
-const _months = [
-  ['januari', 'january', 'jan'],
-  ['februari', 'february', 'feb'],
-  ['maret', 'march', 'mar'],
-  ['april', 'apr'],
-  ['mei', 'may'],
-  ['juni', 'june', 'jun'],
-  ['juli', 'july', 'jul'],
-  ['agustus', 'august', 'agu', 'aug'],
-  ['september', 'sep', 'sept'],
-  ['oktober', 'october', 'okt', 'oct'],
-  ['november', 'nov'],
-  ['desember', 'december', 'des', 'dec'],
-];
 
 const _units = {
   'hari': (0, 1),
@@ -103,7 +89,7 @@ DateTime? _date(List<String> words, List<bool> used, DateTime today) {
 
   for (var i = 0; i < words.length; i++) {
     final (w, next) = (words[i], at(i + 1));
-    final month = _months.indexWhere((names) => names.contains(w)) + 1;
+    final month = monthNames.indexWhere((names) => names.contains(w)) + 1;
     if (month > 0) {
       final day = int.tryParse(at(i - 1));
       final hasDay = day != null && day >= 1 && day <= 31;

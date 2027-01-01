@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/platform_capabilities.dart';
@@ -106,14 +107,12 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
     final drawable = validateCardNumber(card.number, card.format) == null;
 
     return SimpulPage(
-      compact: true,
       title: card.name,
       backId: SemanticsIds.cardDetailBackButton,
-      backIcon: Icons.close,
       onBack: _close,
       trailing: Semantics(
         identifier: SemanticsIds.cardDetailMenuButton,
-        child: PopupMenuButton<_Action>(
+        child: DropMenu<_Action>(
           icon: const Icon(Icons.more_horiz),
           tooltip: l10n.cardsMenu,
           style: cardsRoundButtonStyle(context),

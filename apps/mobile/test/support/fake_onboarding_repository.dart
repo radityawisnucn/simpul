@@ -15,14 +15,16 @@ class FakeOnboardingRepository implements OnboardingRepository {
   Future<void> Function(int call) script = (_) async {};
 
   @override
-  Future<void> complete(
+  Future<Map<String, String>> complete(
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
     required DateTime now,
-  }) {
+  }) async {
     calls.add(OnboardingCall(draft, locale, idempotencyKey, now));
-    return script(calls.length);
+    await script(calls.length);
+    // The server's ids: the draft's own with a mark.
+    return {for (final l in draft.leaves) l.id: 'srv-${l.id}'};
   }
 
   /// The key of each `seedSample` call; [sampleScript] answers it by number.

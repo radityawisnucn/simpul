@@ -102,6 +102,19 @@ ThemeData simpulTheme(Brightness brightness) {
         foregroundColor: colors.onSurface,
       ),
     ),
+    // Material's box is square and grey when it cannot be changed (ADR-0054).
+    checkboxTheme: CheckboxThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      side: BorderSide(color: colors.outline, width: 1.5),
+      checkColor: WidgetStatePropertyAll(colors.onPrimary),
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) => !states.contains(WidgetState.selected)
+            ? null
+            : colors.primary.withValues(
+                alpha: states.contains(WidgetState.disabled) ? 0.5 : 1,
+              ),
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surface,

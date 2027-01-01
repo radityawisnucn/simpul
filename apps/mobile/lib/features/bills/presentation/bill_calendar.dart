@@ -45,25 +45,35 @@ class _BillCalendarState extends State<BillCalendar> {
   /// The day a drag started on.
   DateTime? _anchor;
 
-  /// The day at [at] in the grid; beside the month, its first or last one.
-  DateTime _dayAt(Offset at, double width) {
+  /// The number of the day at [at] in the grid; beside the month it is none
+  /// of its days.
+  int _numberAt(Offset at) {
     final month = widget.month;
+    final width = context.size!.width;
     final column = (at.dx / ((width + _gap) / 7)).floor().clamp(0, 6);
     final row = (at.dy / (_tile + _gap)).floor();
-    final last = DateTime(month.year, month.month + 1, 0).day;
-    final day =
-        row * 7 + column + 2 - DateTime(month.year, month.month).weekday;
-    return DateTime(month.year, month.month, day.clamp(1, last));
+    return row * 7 + column + 2 - DateTime(month.year, month.month).weekday;
   }
 
+  int get _last => DateTime(widget.month.year, widget.month.month + 1, 0).day;
+
+  DateTime _dateOf(int number) =>
+      DateTime(widget.month.year, widget.month.month, number.clamp(1, _last));
+
   void _start(Offset at) {
-    final day = _anchor = _dayAt(at, context.size!.width);
+    final number = _numberAt(at);
+    _anchor = null;
+    // An empty cell is no day to start from.
+    if (number < 1 || number > _last) return;
+    final day = _anchor = _dateOf(number);
     HapticFeedback.selectionClick();
     widget.onPick((from: day, to: day));
   }
 
   void _move(Offset at) {
-    final from = _anchor!, day = _dayAt(at, context.size!.width);
+    final from = _anchor;
+    if (from == null) return;
+    final day = _dateOf(_numberAt(at));
     final span = day.isBefore(from)
         ? (from: day, to: from)
         : (from: from, to: day);
@@ -275,7 +285,7 @@ class _BillCalendarState extends State<BillCalendar> {
                         BillMark(
                           name: on.first.bill.name,
                           color: widget.colorOf(on.first.bill),
-                          size: 24,
+                          size: 22,
                           faded: on.first.paid,
                         ),
                         if (on.length > 1)
@@ -314,8 +324,8 @@ class _More extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      width: 20,
-      height: 20,
+      width: 18,
+      height: 18,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,

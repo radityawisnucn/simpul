@@ -56,3 +56,29 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0049](0049-phone-scale-clean-home-activity-by-period.md) | A phone's type scale, a clean Home, Activity by period | D-124 |
 | [0050](0050-one-transaction-sheet-quiet-currency-switch-calmer-bill-form.md) | One sheet for a transaction, a quiet currency switch, a calmer bill form | D-125 |
 | [0051](0051-a-day-or-days-filter-the-bills.md) | Days picked on the calendar filter the bills; paid is said in words | D-126 |
+| [0052](0052-an-icon-for-every-bill.md) | An icon for every bill, brand marks included | D-127 |
+| [0053](0053-the-bill-form-fills-the-screen.md) | The bill form fills the screen from the start | D-128 |
+| [0054](0054-titles-beside-the-back-button.md) | Titles beside the back button, rounded boxes, an eye that stays put | D-129 |
+| [0055](0055-a-flame-that-grows-with-the-streak.md) | A flame that grows with the streak | D-130 |
+| [0056](0056-amounts-change-smoothly.md) | Amounts change smoothly | D-131 |
+| [0057](0057-skeletons-and-a-way-out-after-seven-seconds.md) | Skeletons while loading, and a way out after seven seconds | D-132 |
+| [0058](0058-the-streak-flame-is-the-knot-on-fire.md) | The streak flame is the knot on fire | D-133 |
+| [0059](0059-a-wallet-is-picked-from-a-panel.md) | A Wallet is picked from a panel in the sheet | D-134 |
+| [0060](0060-the-streak-is-a-sheet-in-two-sizes.md) | The streak is a sheet in two sizes | D-135 |
+| [0061](0061-a-sample-space-and-spaces-in-a-demo.md) | A sample Space, Spaces in a demo, and a base currency asked only when needed | D-136 |
+| [0062](0062-one-sheet-that-swaps-what-is-in-it.md) | One sheet that swaps what is in it | D-137 |
+| [0063](0063-one-figure-left-in-budgets-and-a-fuller-entry-form.md) | One figure for what is left in Budgets, and a fuller entry form | D-138 |
+| [0064](0064-undo-after-saving-and-covering-an-overspent-budget.md) | Undo after saving, and covering an overspent Budget | D-139 |
+| [0065](0065-one-way-in-one-way-to-save-and-savings-that-count.md) | One way in, one way to save, and savings that count | D-140 |
+| [0066](0066-a-native-iphone-build-for-the-owner.md) | A native iPhone build for the owner | D-141 |
+| [0067](0067-calmer-home-endless-activity-one-entry-form.md) | A Home that does not jump, an endless Activity, one form to add and to change | D-142 |
+| [0068](0068-the-splash-is-cards-that-become-the-knot.md) | The splash is cards that become the knot | D-143 |
+| [0069](0069-setup-starts-with-a-choice.md) | Setup starts with a choice, and ends on one screen with three ways on | D-144 |
+| [0070](0070-a-bar-that-fills-the-phone-and-a-menu-on-add.md) | A tab bar that fills the phone, and a menu on Add | D-145 |
+| [0071](0071-one-form-again-menus-that-close-and-a-home-that-follows-its-card.md) | One form again, menus that close, and a Home that follows its card | D-146 |
+| [0072](0072-what-is-made-without-an-account-can-be-kept.md) | What is made without an account can be kept, and one shape for every form about money | D-147 |
+| [0073](0073-an-own-number-pad-categories-with-parts-and-prices-that-follow-the-market.md) | An own number pad, categories with parts, and prices that follow the market | D-148 |
+| [0074](0074-the-name-says-what-it-is-and-the-splash-ends-in-welcome.md) | The name says what it is, and the splash ends in Welcome | D-149 |
+| [0075](0075-a-line-fills-the-form-it-stands-under-and-pages-that-show-they-load.md) | A line fills the form it stands under, and pages that show they load | D-150 |
+| [0076](0076-what-was-said-is-read-in-both-languages.md) | What was said is read in both languages | D-151 |
+| [0077](0077-rclone-for-backup-upload.md) | rclone to upload database backups to R2 | D-152 |

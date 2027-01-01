@@ -5,13 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/wealth/domain/asset.dart';
 import 'package:simpul/features/wealth/presentation/wealth_controller.dart';
 
+import '../record/record_robot.dart' show isSelected;
+import '../support/fake_market.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/fake_wealth_repository.dart';
 import '../support/pump_app.dart';
+import '../support/sample_wealth_repository.dart';
 import '../support/wealth_fixtures.dart';
 
 final _clock = wealthClockProvider.overrideWithValue(
@@ -25,30 +29,41 @@ Future<void> _tap(WidgetTester tester, String id) async {
   await tester.pumpAndSettle();
 }
 
-/// Signed in on the assets page. [sample] is a demo user on the sample data
-/// (the in-memory repository); otherwise [repo] answers as the server.
+/// Signed in on the assets page. [sample] fills it with the mockup data (an
+/// in-memory repository over the sample Wallets); otherwise [repo] answers
+/// as the server.
 Future<ProviderContainer> _wealth(
   WidgetTester tester, {
   bool sample = false,
   FakeWealthRepository? repo,
   String locale = 'id',
   String? at,
+  FakeMarket? market,
 }) async {
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(locale: locale),
     locale: Locale(locale),
-    overrides: [_clock],
-    wealth: repo,
+    overrides: [
+      _clock,
+      if (sample) moneyViewProvider.overrideWithValue(sampleMoneyView),
+    ],
+    wealth: sample
+        ? SampleWealthRepository(
+            seed: sampleAssets,
+            rate: FxRate(idrPerUsd: 16250, asOf: DateTime(2026, 12, 7)),
+            now: () => DateTime(2026, 12, 17),
+            wallets: () => (
+              currency: sampleMoneyView.currency,
+              totalMinor: sampleMoneyView.totalMinor,
+            ),
+          )
+        : repo,
+    market: market,
   );
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
   );
-  if (sample) {
-    container.read(sampleDataProvider.notifier).use();
-    // Home asked as a server user before the demo began.
-    repo?.summariesAsked.clear();
-  }
   if (at == null) {
     await _tap(tester, SemanticsIds.navWalletTab);
     await openPath(tester, '/wallet/assets');
@@ -97,8 +112,7 @@ void main() {
     testWidgets('the tab shows net worth, Wallets and investments', (
       tester,
     ) async {
-      final repo = _server();
-      await _wealth(tester, sample: true, repo: repo);
+      await _wealth(tester, sample: true);
 
       expect(
         textIn(SemanticsIds.wealthNetText, 'Rp 25.902.500'),
@@ -117,10 +131,6 @@ void main() {
       expect(textIn(_row('gold'), 'Emas'), findsOneWidget);
       expect(textIn(_row('gold'), '5 gram, harga 1 Des'), findsOneWidget);
       expect(textIn(_row('gold'), 'Rp 7.250.000'), findsOneWidget);
-      // Home asked once, before this test switched to the sample data; a demo
-      // on sample data never calls the server.
-      expect(repo.lists, 1);
-      expect(repo.summariesAsked, isEmpty);
     });
 
     testWidgets('the USD chip shows the same wealth in dollars', (
@@ -470,10 +480,10 @@ void main() {
 
     bool saveEnabled(WidgetTester tester) =>
         tester
-            .widget<FilledButton>(
+            .widget<IconButton>(
               find.descendant(
                 of: byId(SemanticsIds.wealthFormSaveButton),
-                matching: find.byType(FilledButton),
+                matching: find.byType(IconButton),
               ),
             )
             .onPressed !=
@@ -527,7 +537,9 @@ void main() {
         SemanticsIds.wealthFormNameInput,
         'Bank Central Asia',
       );
-      await enter(tester, SemanticsIds.wealthFormSymbolInput, 'bbca');
+      await tester.pumpAndSettle();
+      // Its name says which one it is.
+      expect(byId(SemanticsIds.wealthFormSymbolInput), findsNothing);
       await enter(tester, SemanticsIds.wealthFormQuantityInput, '2');
       await enter(tester, SemanticsIds.wealthFormBuyPriceInput, '9.400');
       await enter(tester, SemanticsIds.wealthFormNowPriceInput, '9700');
@@ -579,6 +591,86 @@ void main() {
       expect(repo.created!.avgBuyPrice, isNull);
     });
 
+    testWidgets('a coin is recognised and follows the market', (tester) async {
+      final repo = _server(assets: const []);
+      await _wealth(
+        tester,
+        repo: repo,
+        at: '/wallet/assets/new',
+        market: FakeMarket({
+          'BTC': (
+            usd: '48000.5',
+            idr: '887000000',
+            source: 'CoinGecko',
+            fetchedAt: DateTime(2026, 12, 30),
+          ),
+        }),
+      );
+      const follow = SemanticsIds.wealthFormFollowToggle;
+      await enter(tester, SemanticsIds.wealthFormNameInput, 'btc');
+      await tester.pumpAndSettle();
+      expect(
+        isSelected(tester, '${SemanticsIds.wealthFormClassItem}.crypto'),
+        isTrue,
+      );
+      expect(textIn(follow, 'Rp 887.000.000 · CoinGecko'), findsOneWidget);
+      expect(byId(SemanticsIds.wealthFormNowPriceInput), findsNothing);
+      await enter(tester, SemanticsIds.wealthFormNameInput, 'bitc');
+      await tester.pumpAndSettle();
+      await _tap(tester, '${SemanticsIds.wealthFormSuggestItem}.BTC');
+      await enter(tester, SemanticsIds.wealthFormQuantityInput, '0,5');
+      await enter(tester, SemanticsIds.wealthFormBuyPriceInput, '443500000');
+      await tester.pumpAndSettle();
+      expect(
+        textIn(SemanticsIds.wealthFormValueText, 'Rp 443.500.000'),
+        findsOneWidget,
+      );
+      expect(
+        textIn(SemanticsIds.wealthFormGainText, '+Rp 221.750.000 · +100,0%'),
+        findsOneWidget,
+      );
+      await _tap(tester, SemanticsIds.wealthFormSaveButton);
+      final sent = repo.created!;
+      expect(
+        (sent.klass, sent.name, sent.symbol),
+        (AssetClass.crypto, 'Bitcoin', 'BTC'),
+      );
+      expect((sent.quantity, sent.currentPrice), ('0.5', '887000000'));
+      expect(sent.followsMarket, isTrue);
+    });
+
+    testWidgets('without a price now, one is typed', (tester) async {
+      final repo = _server(assets: const []);
+      await form(tester, repo);
+      await enter(tester, SemanticsIds.wealthFormNameInput, 'Solana');
+      await enter(tester, SemanticsIds.wealthFormQuantityInput, '2');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Isi sendiri dulu'), findsOneWidget);
+      await enter(tester, SemanticsIds.wealthFormNowPriceInput, '1095000');
+      await _tap(tester, SemanticsIds.wealthFormSaveButton);
+      expect(repo.created!.followsMarket, isFalse);
+      expect(repo.created!.currentPrice, '1095000');
+    });
+
+    testWidgets('gold is no mutual fund: the name says the type', (
+      tester,
+    ) async {
+      final repo = _server(assets: const []);
+      await form(tester, repo);
+      String type(String k) => '${SemanticsIds.wealthFormClassItem}.$k';
+      await _tap(tester, type('fund'));
+      await enter(tester, SemanticsIds.wealthFormNameInput, 'Emas Antam');
+      await tester.pumpAndSettle();
+      expect(isSelected(tester, type('gold')), isTrue);
+      expect(byId(type('fund')), findsNothing);
+
+      // On purpose it can still be another one.
+      await _tap(tester, type('gold'));
+      await _tap(tester, type('fund'));
+      expect(isSelected(tester, type('fund')), isTrue);
+      expect(byId(SemanticsIds.wealthFormDetectedText), findsNothing);
+    });
+
     testWidgets('a deposit and a debt send no quantity', (tester) async {
       final repo = _server(assets: const []);
       await form(tester, repo);
@@ -591,21 +683,18 @@ void main() {
       await enter(tester, SemanticsIds.wealthFormNowPriceInput, '7050000');
       await enter(tester, SemanticsIds.wealthFormInterestInput, '4,5');
       await _tap(tester, SemanticsIds.wealthFormMaturityButton);
-      await tester.tap(
-        find.text(
-          MaterialLocalizations.of(
-            tester.element(find.byType(Scaffold).first),
-          ).okButtonLabel,
-        ),
-      );
-      await tester.pumpAndSettle();
+      // The app's own calendar, in the form; a year on is two taps away.
+      expect(find.byType(Dialog), findsNothing);
+      for (final part in ['months', 'next', '2027-12', '2027-12-17']) {
+        await _tap(tester, '${SemanticsIds.wealthFormMaturityItem}.$part');
+      }
       await _tap(tester, SemanticsIds.wealthFormSaveButton);
 
       final sent = repo.created!;
       expect(sent.klass, AssetClass.deposit);
       expect(sent.quantity, isNull);
       expect(sent.interestRatePct, '4.5');
-      expect(sent.maturityDate, DateTime(2026, 12, 17));
+      expect(sent.maturityDate, DateTime(2027, 12, 17));
       expect(sent.avgBuyPrice, '7000000');
       expect(sent.currentPrice, '7050000');
     });

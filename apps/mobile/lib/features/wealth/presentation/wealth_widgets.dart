@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/motion.dart';
+import '../../../core/design/fit_line.dart';
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
+import '../../../core/design/smooth_change.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../setup/domain/money.dart';
 import '../domain/asset.dart';
@@ -64,7 +68,7 @@ class WealthHero extends StatelessWidget {
   final String label;
   final String value;
   final String valueId;
-  final List<WealthLine> lines;
+  final List<Widget> lines;
 
   @override
   Widget build(BuildContext context) {
@@ -83,10 +87,12 @@ class WealthHero extends StatelessWidget {
             ),
             Semantics(
               identifier: valueId,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(value, style: theme.textTheme.headlineLarge),
+              child: FitLine(
+                style: theme.textTheme.headlineLarge!,
+                child: SmoothChange(
+                  value,
+                  child: Text(value, style: theme.textTheme.headlineLarge),
+                ),
               ),
             ),
             const Divider(height: 24),
@@ -129,7 +135,11 @@ class WealthLine extends StatelessWidget {
           ),
           Semantics(
             identifier: id,
-            child: Text(value, style: theme.textTheme.titleMedium),
+            child: SmoothChange(
+              value,
+              alignment: Alignment.centerRight,
+              child: Text(value, style: theme.textTheme.titleMedium),
+            ),
           ),
         ],
       ),
@@ -194,43 +204,52 @@ class AssetRow extends StatelessWidget {
       child: Semantics(
         identifier: id,
         button: onTap != null,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              spacing: 12,
-              children: [
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        asset.symbol ?? asset.name,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      if (sub != null) Text(sub, style: muted),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(value, style: theme.textTheme.titleMedium),
-                      if (side != null)
+        child: PressScale(
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                spacing: 12,
+                children: [
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          side,
-                          style: loss
-                              ? muted.copyWith(color: theme.colorScheme.error)
-                              : muted,
+                          asset.symbol ?? asset.name,
+                          style: theme.textTheme.bodyLarge,
                         ),
-                    ],
+                        if (sub != null) Text(sub, style: muted),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        SmoothChange(
+                          value,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            value,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                        if (side != null)
+                          Text(
+                            side,
+                            style: loss
+                                ? muted.copyWith(color: theme.colorScheme.error)
+                                : muted,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -276,20 +295,26 @@ class WealthNotice extends StatelessWidget {
   }
 }
 
-/// A spinner where the numbers will be, named for a screen reader.
+/// The hero and the holdings to come.
 class WealthLoading extends StatelessWidget {
-  const WealthLoading({super.key});
+  const WealthLoading({super.key, required this.onRetry, this.rows = 3});
+
+  final VoidCallback onRetry;
+
+  /// How many holdings are drawn.
+  final int rows;
 
   @override
-  Widget build(BuildContext context) => SimpulCard(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: Semantics(
-          label: AppLocalizations.of(context).wealthLoading,
-          child: const CircularProgressIndicator(),
-        ),
-      ),
+  Widget build(BuildContext context) => Loading(
+    label: AppLocalizations.of(context).wealthLoading,
+    onRetry: onRetry,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        const SkeletonCard(children: [Bone(), Bone(), Bone()]),
+        if (rows > 0) SkeletonRows(rows),
+      ],
     ),
   );
 }

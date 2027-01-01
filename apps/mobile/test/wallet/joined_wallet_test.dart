@@ -254,7 +254,6 @@ void main() {
     );
     await tapId(tester, SemanticsIds.homePeriodButton);
     await tapId(tester, '${SemanticsIds.homePeriodPresetItem}.lastMonth');
-    await tapId(tester, SemanticsIds.homePeriodApplyButton);
 
     expect(money.flowAsked.last, (
       DateTime(now.year, now.month - 1),
@@ -264,7 +263,6 @@ void main() {
 
     await tapId(tester, SemanticsIds.homePeriodButton);
     await tapId(tester, '${SemanticsIds.homePeriodPresetItem}.period');
-    await tapId(tester, SemanticsIds.homePeriodApplyButton);
     expect(find.text('Rp 50.000'), findsNothing);
   });
 
@@ -281,6 +279,7 @@ void main() {
     String day(int d) =>
         '${SemanticsIds.homePeriodDay}.${now.year}-${'${now.month}'.padLeft(2, '0')}-${'$d'.padLeft(2, '0')}';
     await tapId(tester, SemanticsIds.homePeriodButton);
+    await tapId(tester, '${SemanticsIds.homePeriodPresetItem}.custom');
     await tapId(tester, day(15));
     expect(canPress(tester, SemanticsIds.homePeriodApplyButton), isFalse);
     await tapId(tester, day(3));

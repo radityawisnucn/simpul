@@ -37,12 +37,17 @@ class AssetDetailSheet extends ConsumerWidget {
 
     if (a == null) {
       return SimpulPage(
-        compact: true,
         title: l10n.wealthAssetsTitle,
         backId: SemanticsIds.assetBackButton,
         onBack: close,
         children: [
-          state.isLoading ? const WealthLoading() : Text(l10n.wealthErrorGone),
+          state.isLoading
+              ? WealthLoading(
+                  onRetry: () => ref.invalidate(
+                    assetsProvider(ref.read(sessionUserProvider)),
+                  ),
+                )
+              : Text(l10n.wealthErrorGone),
         ],
       );
     }
@@ -65,7 +70,6 @@ class AssetDetailSheet extends ConsumerWidget {
     final debt = a.klass == AssetClass.debt;
 
     return SimpulPage(
-      compact: true,
       title: a.name,
       backId: SemanticsIds.assetBackButton,
       onBack: close,

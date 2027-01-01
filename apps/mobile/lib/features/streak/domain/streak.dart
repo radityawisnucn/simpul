@@ -46,3 +46,24 @@ class Streak {
 
   bool get recordedToday => days.contains(today);
 }
+
+/// The runs worth reaching (ADR-0060); the first three light a new flame.
+const streakMilestones = [7, 30, 100, 365];
+
+/// How far a streak has come (ADR-0055), by the day a level starts on.
+enum StreakLevel {
+  spark(1),
+  flame(7),
+  blaze(30),
+  star(100);
+
+  const StreakLevel(this.from);
+
+  final int from;
+
+  /// Null without a streak.
+  static StreakLevel? of(int days) =>
+      values.where((l) => days >= l.from).lastOrNull;
+
+  StreakLevel? get next => values.elementAtOrNull(index + 1);
+}

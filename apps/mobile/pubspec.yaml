@@ -34,6 +34,7 @@ flutter:
   # Bank art is built locally and out of git (ADR-0029); the folder may hold only SOURCES.md.
   assets:
     - assets/cards/
+    - assets/sounds/
   fonts:
     - family: PlusJakartaSans
       fonts:

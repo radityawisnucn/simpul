@@ -153,7 +153,7 @@ func (q *Queries) InsertEnvelope(ctx context.Context, arg InsertEnvelopeParams) 
 }
 
 const listCells = `-- name: ListCells :many
-SELECT c.account_id, c.envelope_id, c.balance_minor, a.currency
+SELECT c.account_id, c.envelope_id, c.balance_minor, a.currency, a.parent_account_id
 FROM account_envelope_balances c
 JOIN accounts a ON a.id = c.account_id AND a.user_id = c.user_id
 WHERE c.user_id = $1 AND a.is_budgeted AND NOT a.is_archived
@@ -161,10 +161,11 @@ ORDER BY a.sort_order, a.created_at, a.id
 `
 
 type ListCellsRow struct {
-	AccountID    uuid.UUID
-	EnvelopeID   uuid.UUID
-	BalanceMinor int64
-	Currency     string
+	AccountID       uuid.UUID
+	EnvelopeID      uuid.UUID
+	BalanceMinor    int64
+	Currency        string
+	ParentAccountID *uuid.UUID
 }
 
 // Cells of budgeted, active accounts only (BR-26), in account order.
@@ -182,6 +183,7 @@ func (q *Queries) ListCells(ctx context.Context, userID uuid.UUID) ([]ListCellsR
 			&i.EnvelopeID,
 			&i.BalanceMinor,
 			&i.Currency,
+			&i.ParentAccountID,
 		); err != nil {
 			return nil, err
 		}

@@ -37,6 +37,7 @@ Map<String, Object?> apiAssetJson(
   'createdAt': '2026-12-01T03:00:00Z',
   'value': money(value, currency),
   'cost': cost == null ? null : money(cost, currency),
+  'followsMarket': false,
   'unrealizedPnl': pnl == null ? null : money(pnl, currency),
   'unrealizedPnlPct': pnlPct,
 };

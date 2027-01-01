@@ -182,6 +182,19 @@ void main() {
     expect(view.budgets, hasLength(3));
   });
 
+  test('what is spent on each Budget comes from the server', () {
+    final v = moneyViewOf(
+      accounts: _accounts([accountJson('w1', 'Utama', balance: 0)]),
+      envelopes: _envelopes([freeFunds]),
+      cells: const {},
+      current: standardSerializers.deserializeWith(
+        CurrentBudget.serializer,
+        currentBudgetJson(spent: {'e1': 450000}),
+      ),
+    );
+    expect(v.budgetSpent, {'e1': 450000});
+  });
+
   group('target date and required contribution (BR-29)', () {
     final goal = envelopeJson(
       'e3',

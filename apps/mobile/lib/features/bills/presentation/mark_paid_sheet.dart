@@ -8,6 +8,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/amount_field.dart';
 import '../domain/bill.dart';
+import 'bill_mark.dart';
 
 /// What was paid and when; [update] makes it the bill's amount from now on.
 typedef Paid = ({int amountMinor, DateTime on, bool update});
@@ -112,7 +113,18 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
               style: theme.textTheme.headlineLarge,
             ),
           ),
-          Text(widget.bill.name, textAlign: TextAlign.center, style: muted),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 8,
+            children: [
+              BillMark(
+                name: widget.bill.name,
+                color: theme.colorScheme.outline,
+                size: 24,
+              ),
+              Flexible(child: Text(widget.bill.name, style: muted)),
+            ],
+          ),
           Semantics(
             identifier: SemanticsIds.billsPayAmountInput,
             child: MoneyField(

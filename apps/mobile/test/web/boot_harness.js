@@ -52,7 +52,7 @@ const sandbox = {
     timers.push(ms);
     // Neither the load alarm nor Flutter itself goes off here.
     if (ms === 45000) alarm = fn;
-    else if (ms !== 1250) fn();
+    else if (ms !== 1550) fn();
     return ms;
   },
   clearTimeout(id) { cleared.push(id); },
@@ -139,8 +139,8 @@ const flat = (el) => [el, ...el.children.flatMap(flat)];
   // The old cover removal still works.
   listeners['window:flutter-first-frame']();
   out.bootRemoved = !!boot.removed;
-  out.bootWait = timers.find((ms) => ms > 0 && ms <= 1700 && ms !== 1250 && ms !== 340);
-  out.startWaits = timers.includes(1250);
+  out.bootWait = timers.find((ms) => ms > 0 && ms <= 1800 && ms !== 1550 && ms !== 340);
+  out.startWaits = timers.includes(1550);
   out.alarmCleared = cleared.includes(45000);
   out.wasm = wasm;
   out.preloads = preloads;

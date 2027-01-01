@@ -1,28 +1,46 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
+import '../../../core/design/loading.dart';
 import '../../../core/design/range_calendar.dart';
-import '../../../core/design/select_field.dart';
-import '../../../core/design/simpul_field.dart';
+import '../../../core/design/row_card.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
+import '../../record/presentation/entry_parts.dart' show InSight, PickPanel;
 import '../../money_view/money_view.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/amount_field.dart';
+import '../../setup/presentation/figure_head.dart';
+import '../../../core/design/motion.dart';
+import '../../money/data/money_repository.dart' show JournalCategory;
+import '../../record/presentation/categories.dart';
 import '../domain/bill.dart';
+import '../domain/bill_finder.dart' show FoundBill;
+import '../domain/bill_guess.dart';
+import 'bill_suggestions.dart';
+import '../../../core/design/budget_icons.dart';
+import '../../../core/design/icon_pill.dart';
+import '../../../core/design/simpul_field.dart';
 import 'bills_controller.dart';
 
 /// S59: a new recurring item, or with [id] the form of an existing one. An
 /// existing item keeps its kind and its account.
 class BillFormScreen extends ConsumerStatefulWidget {
-  const BillFormScreen({super.key, this.id});
+  const BillFormScreen({super.key, this.id, this.found});
+
+  /// What a new one starts as: a bill found in the history (ADR-0073).
+  final FoundBill? found;
 
   final String? id;
 
@@ -30,27 +48,46 @@ class BillFormScreen extends ConsumerStatefulWidget {
   ConsumerState<BillFormScreen> createState() => _BillFormScreenState();
 }
 
+enum _Open { wallet, cycle, day }
+
 class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   /// The item being edited, found once the list has loaded and kept after
   /// that, so a reload that drops it does not blank the form.
   Bill? _bill;
-  late final _name = TextEditingController(text: _bill?.name);
-  late final _amount = TextEditingController(
-    text: _bill == null
-        ? null
-        : amountText(
-            _bill!.amountMinor,
-            _bill!.currency,
-            AppLocalizations.of(context).localeName,
-          ),
+  late final _name = TextEditingController(
+    text: _bill?.name ?? widget.found?.name,
   );
+  late final _amount = TextEditingController(
+    text: switch ((_bill, widget.found)) {
+      (final bill?, _) => _typed(bill.amountMinor, bill.currency),
+      (_, final found?) => _typed(found.amountMinor, found.currency),
+      _ => null,
+    },
+  );
+  String _typed(int minor, String currency) =>
+      amountText(minor, currency, AppLocalizations.of(context).localeName);
+
   late var _kind = _bill?.kind ?? BillKind.expense;
-  late var _cycle = _bill?.cycle ?? BillCycle.monthly;
+  late var _cycle = _bill?.cycle ?? widget.found?.cycle ?? BillCycle.monthly;
   late String? _account = _bill?.accountId;
   late String? _budget = _bill?.budgetId;
 
+  /// Chosen by hand: the name does not change them any more.
+  var _kindPicked = false;
+  late var _cyclePicked = widget.found != null;
+  var _budgetPicked = false;
+
+  /// Code of the category chosen by hand; else the one the name speaks of.
+  String? _category;
+  var _allCategories = false;
+
+  /// What opened under its pill.
+  _Open? _open;
+  late final _note = TextEditingController(text: _bill?.note);
+  late var _noting = _bill?.note != null;
+
   /// Only a date the user picked: it moves the due date (BR-37).
-  DateTime? _start;
+  late DateTime? _start = widget.found?.next;
   String? _error;
   var _sending = false;
   var _allBudgets = false;
@@ -63,17 +100,67 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   void dispose() {
     _name.dispose();
     _amount.dispose();
+    _note.dispose();
     super.dispose();
   }
 
-  void _close() => context.canPop() ? context.pop() : context.go('/bills');
+  /// [saved] tells whoever opened the form that it is done.
+  void _close({bool saved = false}) =>
+      context.canPop() ? context.pop(saved) : context.go('/bills');
+
+  /// The EXPENSE and INCOME categories, or none while they are not known.
+  List<JournalCategory> _catalog({bool watch = true}) {
+    final user = ref.read(serverUserProvider);
+    if (user == null) return const [];
+    final all = categoriesProvider(user);
+    return (watch ? ref.watch(all) : ref.read(all)).value ?? const [];
+  }
+
+  /// The category of its payments: chosen, else what the name speaks of or
+  /// the whole that is part of, else what it had.
+  JournalCategory? _categoryOf(List<JournalCategory> all) {
+    final income = _kind == BillKind.income;
+    final guess = guessBill(_name.text);
+    for (final code in [
+      ?_category,
+      if (_bill?.categoryId == null &&
+          guess != null &&
+          guess.kind == _kind) ...[
+        guess.category,
+        wholeOf(guess.category),
+      ],
+    ]) {
+      final found = all
+          .where((c) => c.code == code && c.income == income)
+          .firstOrNull;
+      if (found != null) return found;
+    }
+    return all.where((c) => c.id == _bill?.categoryId).firstOrNull;
+  }
+
+  /// Fills in what the name speaks of; what was chosen by hand stays.
+  void _guess(List<BudgetView> budgets, List<JournalCategory> all) {
+    if (_bill != null) return;
+    final guess = guessBill(_name.text);
+    if (!_kindPicked) _kind = guess?.kind ?? BillKind.expense;
+    if (!_cyclePicked) _cycle = guess?.cycle ?? BillCycle.monthly;
+    if (_budgetPicked) return;
+    // The Budget kept for that category, or for the whole of it.
+    _budget = guess == null
+        ? null
+        : [
+            for (final code in [guess.category, wholeOf(guess.category)])
+              for (final c in all)
+                if (c.code == code)
+                  for (final b in budgets)
+                    if (b.defaultCategoryId == c.id) b.key,
+          ].firstOrNull;
+  }
 
   /// Every Budget the server takes, not only the ones the account holds money
-  /// of (BR-03). Only an expense is taken from one (FR-REC-01).
+  /// of (BR-03).
   List<BudgetView> _budgetsFor(MoneyView view, Account? account) =>
-      account == null || _kind == BillKind.income
-      ? const []
-      : budgetsOn(view, account);
+      account == null ? const [] : budgetsOn(view, account);
 
   Future<void> _save(
     AppLocalizations l10n,
@@ -97,7 +184,13 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       return;
     }
     final budgets = _budgetsFor(ref.read(moneyViewProvider), account);
-    final budgetId = budgets.any((b) => b.key == _budget) ? _budget : null;
+    // Only an expense is taken from a Budget (FR-REC-01).
+    final budgetId =
+        _kind == BillKind.expense && budgets.any((b) => b.key == _budget)
+        ? _budget
+        : null;
+    final categoryId = _categoryOf(_catalog(watch: false))?.id;
+    final note = _note.text.trim();
     setState(() {
       _sending = true;
       _error = null;
@@ -115,6 +208,8 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             cycle: _cycle,
             budgetId: budgetId,
             anchorDate: _start,
+            categoryId: categoryId == bill.categoryId ? null : categoryId,
+            note: note.isEmpty || note == bill.note ? null : note,
           ),
         );
       } else {
@@ -128,10 +223,12 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             cycle: _cycle,
             anchorDate: _start ?? today,
             currency: account.currency,
+            categoryId: categoryId,
+            note: note.isEmpty ? null : note,
           ),
         );
       }
-      if (mounted) _close();
+      if (mounted) _close(saved: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -146,7 +243,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           'ENVELOPE_NOT_ALLOWED' => l10n.billsErrorBudget,
           'NOT_FOUND' => l10n.billsErrorGone,
           'VERSION_CONFLICT' => l10n.billsErrorChanged,
-          _ => l10n.errorGeneric,
+          _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
         };
       });
     } finally {
@@ -173,12 +270,15 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         (editing ? null : accounts.firstOrNull);
     // The amount is in the currency of the account it moves in.
     final currency = account?.currency ?? bill?.currency ?? view.currency;
-    final shown = parseMoney(_amount.text, currency) ?? 0;
     final budgets = _budgetsFor(view, account);
+    final catalog = _catalog();
+    // A bill that was found has its name before the categories are here.
+    if (!editing && _budget == null) _guess(budgets, catalog);
     if (_before case final before?) {
       final made = budgets.where((b) => !before.contains(b.key)).firstOrNull;
       if (made != null) {
         _budget = made.key;
+        _budgetPicked = true;
         _before = null;
       }
     }
@@ -200,14 +300,26 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
 
     if (editing && bill == null) {
       return SimpulPage(
-        compact: true,
         title: l10n.billsEditTitle,
-        backIcon: Icons.close,
         backId: SemanticsIds.billFormBackButton,
         onBack: _close,
         children: [
           if (list.isLoading)
-            const Center(child: CircularProgressIndicator())
+            Loading(
+              onRetry: () =>
+                  ref.invalidate(billsProvider(ref.read(sessionUserProvider))),
+              child: const Column(
+                spacing: 10,
+                children: [
+                  Bone(width: 180, height: 30, radius: 10),
+                  SizedBox(height: 4),
+                  Bone(height: 50, radius: 14),
+                  Bone(height: 50, radius: 14),
+                  Bone(height: 50, radius: 14),
+                  Bone(height: 50, radius: 14),
+                ],
+              ),
+            )
           else if (!list.hasValue) ...[
             Semantics(
               identifier: SemanticsIds.billsLoadErrorText,
@@ -231,177 +343,343 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       );
     }
 
+    void toggle(_Open which) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _open = _open == which ? null : which);
+    }
+
+    final picked = _categoryOf(catalog);
+    final kinds = [
+      for (final c in catalog)
+        if (c.income == (_kind == BillKind.income) && !isPart(c.code)) c.code,
+    ];
+    // What bills are mostly for, the one picked always among them.
+    final usual = [
+      for (final code in [
+        if (picked != null) wholeOf(picked.code),
+        'bills_utilities',
+        'internet',
+        'subscriptions',
+        'housing',
+        'health',
+        'installments',
+        ...kinds,
+      ])
+        if (kinds.contains(code)) code,
+    ];
+    final shownKinds = [
+      ...{...usual}.take(6),
+    ];
+    void categorise(String code) => setState(() {
+      _category = code;
+      _allCategories = false;
+    });
+
     return SimpulPage(
-      compact: true,
       title: editing ? l10n.billsEditTitle : l10n.billsFormTitle,
-      backIcon: Icons.close,
       backId: SemanticsIds.billFormBackButton,
       onBack: _close,
-      actions: [
-        if (_error != null)
-          Semantics(
-            identifier: SemanticsIds.billFormErrorText,
-            liveRegion: true,
-            child: Text(
-              _error!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: theme.colorScheme.error),
+      trailing: ConfirmButton(
+        id: SemanticsIds.billFormSaveButton,
+        label: _sending ? l10n.reviewSaving : l10n.billsSaveBill,
+        busy: _sending,
+        onPressed: _sending
+            ? null
+            : () => _save(l10n, currency, today, account),
+      ),
+      children: [
+        FigureHead(
+          currency: currency,
+          amount: _amount,
+          amountId: SemanticsIds.billFormAmountInput,
+          amountLabel: l10n.billsAmount,
+          onAmount: (_) => setState(() => _error = null),
+          name: _name,
+          nameId: SemanticsIds.billFormNameInput,
+          nameHint: l10n.billsName,
+          onName: (_) => setState(() {
+            _error = null;
+            _guess(budgets, catalog);
+          }),
+          // Under the tick that failed.
+          error: _error,
+          errorId: SemanticsIds.billFormErrorText,
+        ),
+        if (!editing) ...[
+          SmoothSize(
+            child: BillSuggestions(
+              name: _name.text,
+              suggestId: SemanticsIds.billFormSuggestItem,
+              detectedId: SemanticsIds.billFormDetectedText,
+              onPick: (name) => setState(() {
+                _name.text = name;
+                _error = null;
+                _guess(budgets, catalog);
+              }),
             ),
           ),
-        Semantics(
-          identifier: SemanticsIds.billFormSaveButton,
-          child: FilledButton(
-            onPressed: _sending
-                ? null
-                : () => _save(l10n, currency, today, account),
-            child: Text(_sending ? l10n.reviewSaving : l10n.billsSaveBill),
-          ),
-        ),
-      ],
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            exactMoney(shown, currency, l10n.localeName),
-            style: theme.textTheme.headlineLarge,
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (!editing) ...[
           ChoiceRow<BillKind>(
+            centered: true,
             idPrefix: SemanticsIds.billFormKindItem,
             selected: _kind,
-            onSelected: (k) => setState(() => _kind = k),
+            onSelected: (k) => setState(() {
+              _kind = k;
+              _kindPicked = true;
+              _category = null;
+            }),
             options: [
               (BillKind.expense, 'expense', l10n.billsKindExpense),
               (BillKind.income, 'income', l10n.billsKindIncome),
             ],
           ),
-          const SizedBox(height: 12),
+        ],
+        PillWrap(
+          children: [
+            if (!editing && account != null)
+              IconPill(
+                id: SemanticsIds.billFormWalletButton,
+                icon: Icons.account_balance_wallet_outlined,
+                label: account.label,
+                open: _open == _Open.wallet,
+                onTap: () => toggle(_Open.wallet),
+              ),
+            IconPill(
+              id: SemanticsIds.billFormCycleButton,
+              icon: Icons.repeat,
+              label: cycles.firstWhere((c) => c.$1 == _cycle).$3,
+              open: _open == _Open.cycle,
+              onTap: () => toggle(_Open.cycle),
+            ),
+            IconPill(
+              id: SemanticsIds.billFormStartButton,
+              icon: Icons.calendar_today_outlined,
+              label: DateFormat.yMMMd(l10n.localeName).format(start),
+              open: _open == _Open.day,
+              onTap: () => toggle(_Open.day),
+            ),
+          ],
+        ),
+        SmoothSize(
+          child: switch (_open) {
+            null => const SizedBox(width: double.infinity),
+            final open => InSight(
+              key: ValueKey(open),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: switch (open) {
+                  _Open.wallet => PickPanel<Account>(
+                    options: accountOptions(
+                      l10n,
+                      view,
+                      idOf: (a) =>
+                          '${SemanticsIds.billFormWalletItem}.${_keyOf(a)}',
+                    ),
+                    selected: (a) =>
+                        account != null && _keyOf(a) == _keyOf(account),
+                    onPick: (a) => setState(() {
+                      _open = null;
+                      _account = _keyOf(a);
+                      _amount.text = retyped(
+                        _amount.text,
+                        currency,
+                        a.currency,
+                        l10n.localeName,
+                      );
+                      _budget = null;
+                      _budgetPicked = false;
+                    }),
+                  ),
+                  _Open.cycle => ChoiceRow<BillCycle>(
+                    centered: true,
+                    idPrefix: SemanticsIds.billFormCycleItem,
+                    selected: _cycle,
+                    onSelected: (c) => setState(() {
+                      _open = null;
+                      _cycle = c;
+                      _cyclePicked = true;
+                    }),
+                    options: cycles,
+                  ),
+                  _Open.day => SimpulCard(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                      child: DayCalendar(
+                        idPrefix: SemanticsIds.billFormDayItem,
+                        day: start,
+                        // The server takes a year back.
+                        first: DateTime(today.year - 1, today.month, today.day),
+                        last: DateTime(today.year + 5, today.month, today.day),
+                        onPick: (day) => setState(() {
+                          _open = null;
+                          _start = day;
+                        }),
+                      ),
+                    ),
+                  ),
+                },
+              ),
+            ),
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 10),
+          child: Text(
+            (editing ? l10n.billsNextOn : l10n.billsFirstOn)(
+              DateFormat.yMMMMEEEEd(l10n.localeName).format(start),
+            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        if (kinds.isNotEmpty) ...[
+          SmoothSize(
+            child: _allCategories
+                ? CategoryGrid(
+                    idPrefix: SemanticsIds.billFormCategoryItem,
+                    selected: picked == null ? null : wholeOf(picked.code),
+                    codes: kinds,
+                    onSelected: categorise,
+                  )
+                : PillWrap(
+                    children: [
+                      for (final code in shownKinds)
+                        IconPill(
+                          id: '${SemanticsIds.billFormCategoryItem}.$code',
+                          icon: budgetIcons[categoryIcon(code)],
+                          color: categoryColor(context, code),
+                          label: categoryName(l10n, code),
+                          selected:
+                              picked != null && wholeOf(picked.code) == code,
+                          onTap: () => categorise(code),
+                        ),
+                      if (kinds.length > shownKinds.length)
+                        IconPill(
+                          id: SemanticsIds.billFormAllCategoriesButton,
+                          icon: Icons.grid_view,
+                          label: l10n.addCategoryAll,
+                          onTap: () => setState(() => _allCategories = true),
+                        ),
+                    ],
+                  ),
+          ),
+          SmoothSize(
+            child: CategoryParts(
+              centered: true,
+              idPrefix: SemanticsIds.billFormCategoryItem,
+              selected: picked?.code,
+              codes: [
+                if (picked != null)
+                  for (final c in catalog)
+                    if (isPart(c.code) &&
+                        wholeOf(c.code) == wholeOf(picked.code))
+                      c.code,
+              ],
+              onSelected: categorise,
+            ),
+          ),
+          const SizedBox(height: 4),
         ],
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
+          spacing: 4,
           children: [
-            Semantics(
-              identifier: SemanticsIds.billFormNameInput,
-              child: SimpulField(
-                label: l10n.billsName,
-                controller: _name,
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => setState(() => _error = null),
-              ),
-            ),
-            Semantics(
-              identifier: SemanticsIds.billFormAmountInput,
-              child: MoneyField(
-                label: l10n.billsAmount,
-                controller: _amount,
-                currency: currency,
-                onChanged: (_) => setState(() => _error = null),
-              ),
-            ),
-            if (!editing && accounts.isNotEmpty) ...[
-              SelectField<String>(
-                id: SemanticsIds.billFormWalletButton,
-                label: l10n.billsWallet,
-                selected: account == null ? null : _keyOf(account),
-                onSelected: (key) => setState(() {
-                  _account = key;
-                  _amount.text = retyped(
-                    _amount.text,
-                    currency,
-                    accounts.firstWhere((a) => _keyOf(a) == key).currency,
-                    l10n.localeName,
-                  );
-                  _budget = null;
-                }),
-                options: [
-                  for (final a in accounts)
-                    (
-                      value: _keyOf(a),
-                      id: '${SemanticsIds.billFormWalletItem}.${_keyOf(a)}',
-                      label: a.label,
-                      leading: SizedBox(
-                        width: 32,
-                        child: accountSwatch(view, a),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-            SelectField<BillCycle>(
-              id: SemanticsIds.billFormCycleButton,
-              label: l10n.billsCycle,
-              selected: _cycle,
-              onSelected: (c) => setState(() => _cycle = c),
-              options: [
-                for (final (value, id, label) in cycles)
-                  (
-                    value: value,
-                    id: '${SemanticsIds.billFormCycleItem}.$id',
-                    label: label,
-                    leading: null,
-                  ),
-              ],
-            ),
-            DayRow(
-              id: SemanticsIds.billFormStartButton,
-              dayPrefix: SemanticsIds.billFormDayItem,
-              label: editing ? l10n.billsDue : l10n.billsStart,
-              day: start,
-              // The server takes a year back.
-              first: DateTime(today.year - 1, today.month, today.day),
-              last: DateTime(today.year + 5, today.month, today.day),
-              onPick: (day) => setState(() => _start = day),
-            ),
-            // Last: an income has none, and nothing above it may move.
-            if (budgets.isNotEmpty ||
-                (_kind == BillKind.expense &&
-                    (account?.budgeted ?? false))) ...[
+            if (budgets.isNotEmpty || (account?.budgeted ?? false)) ...[
               _Label(l10n.billsBudget),
-              ChoiceRow<String?>(
-                idPrefix: SemanticsIds.billFormBudgetItem,
-                selected: _budget,
-                onSelected: (b) => setState(() => _budget = b),
-                options: [
-                  // An empty Budget cannot be sent, so a set one stays set.
-                  if (bill?.budgetId == null)
-                    (null, 'none', l10n.billsNoChoice),
-                  for (final b in shownBudgets) (b.key, b.key, b.name),
-                ],
-                more: [
-                  if (budgets.length > few)
-                    Semantics(
-                      identifier: SemanticsIds.billFormAllBudgetsButton,
-                      expanded: _allBudgets,
-                      child: TextButton.icon(
-                        iconAlignment: IconAlignment.end,
-                        icon: Icon(
-                          _allBudgets ? Icons.expand_less : Icons.expand_more,
-                          size: 18,
-                        ),
-                        style: TextButton.styleFrom(
-                          textStyle: theme.textTheme.labelMedium,
-                        ),
-                        onPressed: () =>
-                            setState(() => _allBudgets = !_allBudgets),
-                        label: Text(l10n.addCategoryAll),
-                      ),
+              // An income has none; its place stays, or the rows below would
+              // jump (ADR-0053).
+              Stack(
+                children: [
+                  Visibility(
+                    visible: _kind == BillKind.expense,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: ChoiceRow<String?>(
+                      centered: true,
+                      idPrefix: SemanticsIds.billFormBudgetItem,
+                      selected: _budget,
+                      onSelected: (b) => setState(() {
+                        _budget = b;
+                        _budgetPicked = true;
+                      }),
+                      options: [
+                        // An empty Budget cannot be sent, so a set one stays set.
+                        if (bill?.budgetId == null)
+                          (null, 'none', l10n.billsNoChoice),
+                        for (final b in shownBudgets) (b.key, b.key, b.name),
+                      ],
+                      more: [
+                        if (budgets.length > few)
+                          Semantics(
+                            identifier: SemanticsIds.billFormAllBudgetsButton,
+                            expanded: _allBudgets,
+                            child: TextButton.icon(
+                              iconAlignment: IconAlignment.end,
+                              icon: Icon(
+                                _allBudgets
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                                size: 18,
+                              ),
+                              style: TextButton.styleFrom(
+                                textStyle: theme.textTheme.labelMedium,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _allBudgets = !_allBudgets),
+                              label: Text(l10n.addCategoryAll),
+                            ),
+                          ),
+                        // The sample keeps no empty Budget, as on the Budget list.
+                        if (ref.watch(serverUserProvider) != null)
+                          DashedPill(
+                            id: SemanticsIds.billFormAddBudgetButton,
+                            label: l10n.billsBudget,
+                            onPressed: () {
+                              _before = {for (final b in budgets) b.key};
+                              context.push('/envelopes/new');
+                            },
+                          ),
+                      ],
                     ),
-                  // The sample keeps no empty Budget, as on the Budget list.
-                  if (ref.watch(serverUserProvider) != null)
-                    DashedPill(
-                      id: SemanticsIds.billFormAddBudgetButton,
-                      label: l10n.billsBudget,
-                      onPressed: () {
-                        _before = {for (final b in budgets) b.key};
-                        context.push('/envelopes/new');
-                      },
+                  ),
+                  if (_kind == BillKind.income && account != null)
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Text(
+                        l10n.addIntoFree(account.label),
+                        style: theme.textTheme.bodyMedium,
+                      ),
                     ),
                 ],
               ),
             ],
+            SmoothSize(
+              child: _noting
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Semantics(
+                        identifier: SemanticsIds.billFormNoteInput,
+                        child: SimpulField(
+                          label: l10n.wealthNoteAdd,
+                          controller: _note,
+                          hint: l10n.billsNoteHint,
+                          formatters: [LengthLimitingTextInputFormatter(140)],
+                          textCapitalization: TextCapitalization.sentences,
+                        ),
+                      ),
+                    )
+                  : PillWrap(
+                      children: [
+                        DashedPill(
+                          id: SemanticsIds.billFormNoteButton,
+                          label: l10n.wealthNoteAdd,
+                          onPressed: () => setState(() => _noting = true),
+                        ),
+                      ],
+                    ),
+            ),
           ],
         ),
       ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show EnvelopeKind;
 
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -12,7 +13,7 @@ import '../../setup/domain/money.dart';
 import '../domain/ratio_report.dart';
 import 'foreign_note.dart';
 
-/// The income period's spending by Budget kind; reloads after a journal.
+/// The income period's spending and saving by Budget kind; reloads after a journal.
 final ratioReportProvider = FutureProvider.autoDispose<RatioReport>((ref) {
   final user = ref.watch(serverUserProvider);
   if (user != null) {
@@ -113,7 +114,13 @@ class RatioCard extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               if (ratio.isLoading && !ratio.hasValue)
-                const Center(child: CircularProgressIndicator())
+                Loading(
+                  onRetry: () => ref.invalidate(ratioReportProvider),
+                  child: const Column(
+                    spacing: 16,
+                    children: [Bone(), Bone(), Bone()],
+                  ),
+                )
               else if (ratio.hasError && !ratio.hasValue) ...[
                 Text(l10n.errorGeneric, textAlign: TextAlign.center),
                 Semantics(
@@ -154,6 +161,7 @@ class _KindRow extends StatelessWidget {
       ),
       _ => (l10n.reportRatioSavings, SemanticsIds.reportRatioSavingsText),
     };
+    final amount = formatMoney(kind.spentMinor, currency, l10n.localeName);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -168,7 +176,9 @@ class _KindRow extends StatelessWidget {
                   children: [
                     Text(label, style: theme.textTheme.bodyLarge),
                     Text(
-                      formatMoney(kind.spentMinor, currency, l10n.localeName),
+                      kind.kind == EnvelopeKind.SAVINGS
+                          ? l10n.reportRatioSetAside(amount)
+                          : amount,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

@@ -60,13 +60,84 @@ Future<FakeMoneyRepository> _openGoal(WidgetTester tester) async {
   return money;
 }
 
+/// In the detail of a Budget that is 80.000 short in Jago, where Free Funds
+/// hold [free].
+Future<FakeMoneyRepository> _openShort(WidgetTester tester, int free) async {
+  const short = BudgetView(
+    id: 'e1',
+    name: 'Makan',
+    remainingMinor: -80000,
+    limitMinor: 300000,
+  );
+  final (money, container) = await signedIn(tester);
+  money.view = serverView.copyWith(
+    budgetSpent: {'e1': 450000},
+    budgets: [short],
+    wallets: [
+      serverView.wallets.first.copyWith(
+        balanceMinor: 500000,
+        freeFundsMinor: free,
+        pockets: const [],
+        budgets: [short],
+      ),
+    ],
+  );
+  container.invalidate(serverMoneyProvider);
+  await tester.pumpAndSettle();
+  container.read(routerProvider).go('/budgets/e1');
+  await tester.pumpAndSettle();
+  return money;
+}
+
 void main() {
+  const cover = '${SemanticsIds.budgetCoverButton}.a1';
+
+  testWidgets('an overspent Budget is covered from Free Funds there', (
+    tester,
+  ) async {
+    final money = await _openShort(tester, 200000);
+    // As the server counts it, not the limit less what is left.
+    expect(find.text('Rp 450.000'), findsOneWidget);
+    expect(textIn(cover, 'Tutup Rp 80.000 dari Dana Bebas'), findsOneWidget);
+    await tapId(tester, cover);
+
+    final call = money.calls.single;
+    expect(call.method, 'transferBudgets');
+    expect(call.args['accountId'], 'a1');
+    expect(call.args['fromBudgetId'], 'ff');
+    expect(call.args['toBudgetId'], 'e1');
+    expect(call.args['amountMinor'], 80000);
+    expect(byId(SemanticsIds.savedUndoButton), findsOneWidget);
+  });
+
+  testWidgets('it takes no more than Free Funds hold', (tester) async {
+    final money = await _openShort(tester, 30000);
+    expect(
+      find.text('Jago · Utama kurang Rp 80.000. Dana Bebas di sana Rp 30.000.'),
+      findsOneWidget,
+    );
+    await tapId(tester, cover);
+    expect(money.calls.single.args['amountMinor'], 30000);
+  });
+
+  testWidgets('with no Free Funds it leads to a transfer', (tester) async {
+    final money = await _openShort(tester, 0);
+    await tapId(tester, cover);
+    expect(byId(SemanticsIds.transferReviewButton), findsOneWidget);
+    expect(money.calls, isEmpty);
+  });
+
+  testWidgets('a Budget with money left offers no cover', (tester) async {
+    await _open(tester);
+    expect(byId(cover), findsNothing);
+  });
+
   testWidgets('a Budget takes another icon', (tester) async {
     final (money, _) = await _open(tester);
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    await tapId(tester, SemanticsIds.budgetIconButton);
-    await tapId(tester, '${SemanticsIds.budgetIconItem}.local_cafe');
+    await tapId(tester, '${SemanticsIds.budgetFormIconItem}.local_cafe');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(money.calls.single.method, 'updateBudget');
     expect(money.calls.single.args['icon'], 'local_cafe');
@@ -76,9 +147,8 @@ void main() {
     final (money, _) = await _open(tester);
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    await tapId(tester, SemanticsIds.budgetRenameButton);
-    await _fill(tester, SemanticsIds.budgetNameInput, 'Makan siang');
-    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+    await _fill(tester, SemanticsIds.budgetFormNameInput, 'Makan siang');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(money.calls.single.method, 'updateBudget');
     expect(money.calls.single.args, {
@@ -96,12 +166,11 @@ void main() {
     final (money, _) = await _open(tester);
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    await tapId(tester, SemanticsIds.budgetRenameButton);
-    await _fill(tester, SemanticsIds.budgetNameInput, ' ');
-    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+    await _fill(tester, SemanticsIds.budgetFormNameInput, ' ');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(money.calls, isEmpty);
-    expect(byId(SemanticsIds.budgetNameInput), findsOneWidget);
+    expect(byId(SemanticsIds.budgetFormNameInput), findsOneWidget);
   });
 
   testWidgets('a name already used says so', (tester) async {
@@ -109,30 +178,51 @@ void main() {
     money.journalError = problemError(409, 'NAME_TAKEN');
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    await tapId(tester, SemanticsIds.budgetRenameButton);
-    await _fill(tester, SemanticsIds.budgetNameInput, 'Bensin');
-    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+    await _fill(tester, SemanticsIds.budgetFormNameInput, 'Bensin');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
-    expect(errorText(tester), 'Nama ini sudah dipakai.');
+    expect(
+      textIn(SemanticsIds.budgetFormErrorText, 'Nama ini sudah dipakai.'),
+      findsOne,
+    );
   });
 
   testWidgets('the limit is changed', (tester) async {
     final (money, _) = await _open(tester);
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    await tapId(tester, SemanticsIds.budgetLimitButton);
-    await _fill(tester, SemanticsIds.budgetLimitInput, '700000');
-    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+    await _fill(tester, SemanticsIds.budgetFormLimitInput, '700000');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(money.calls.single.args['limitMinor'], 700000);
     expect(money.calls.single.args['name'], isNull);
+  });
+
+  testWidgets('everything at once is one request, nothing is none', (
+    tester,
+  ) async {
+    final (money, _) = await _open(tester);
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    expect(textIn(SemanticsIds.budgetFormNameInput, 'Makan'), findsOne);
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
+    expect(money.calls, isEmpty);
+
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    await _fill(tester, SemanticsIds.budgetFormNameInput, 'Jajan');
+    await _fill(tester, SemanticsIds.budgetFormLimitInput, '700000');
+    await tapId(tester, '${SemanticsIds.budgetFormPeriodItem}.DAILY');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
+    final args = money.calls.single.args;
+    expect(
+      (args['name'], args['limitMinor'], args['period']),
+      ('Jajan', 700000, 'DAILY'),
+    );
   });
 
   testWidgets('a savings goal changes its target, not a limit', (tester) async {
     final money = await _openGoal(tester);
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    expect(byId(SemanticsIds.budgetLimitButton), findsNothing);
     await tapId(tester, SemanticsIds.budgetTargetButton);
     await _fill(tester, SemanticsIds.budgetLimitInput, '8000000');
     await tapId(tester, SemanticsIds.budgetDialogSaveButton);
@@ -164,7 +254,7 @@ void main() {
     await _open(tester);
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    expect(byId(SemanticsIds.budgetArchiveButton), findsOneWidget);
+    expect(byId(SemanticsIds.budgetFormArchiveButton), findsOneWidget);
     expect(byId(SemanticsIds.budgetTargetRemoveButton), findsNothing);
   });
 
@@ -172,12 +262,12 @@ void main() {
     final (money, _) = await _open(tester);
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    await tapId(tester, SemanticsIds.budgetArchiveButton);
+    await tapId(tester, SemanticsIds.budgetFormArchiveButton);
     await tapId(tester, SemanticsIds.budgetArchiveCancelButton);
     expect(money.calls, isEmpty);
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    await tapId(tester, SemanticsIds.budgetArchiveButton);
+    await tapId(tester, SemanticsIds.budgetFormArchiveButton);
     await tapId(tester, SemanticsIds.budgetArchiveConfirmButton);
 
     expect(money.calls.single.method, 'archiveBudget');
@@ -190,7 +280,7 @@ void main() {
     money.journalError = problemError(409, 'ENVELOPE_NOT_EMPTY');
 
     await tapId(tester, SemanticsIds.budgetEditButton);
-    await tapId(tester, SemanticsIds.budgetArchiveButton);
+    await tapId(tester, SemanticsIds.budgetFormArchiveButton);
     await tapId(tester, SemanticsIds.budgetArchiveConfirmButton);
 
     expect(

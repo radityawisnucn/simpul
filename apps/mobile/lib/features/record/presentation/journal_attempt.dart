@@ -99,27 +99,7 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final code = problemCode(e);
     if (request != _request && !_stale.contains(code)) return null;
     final l10n = AppLocalizations.of(context);
-    final text = switch (code) {
-      'INSUFFICIENT_FUNDS' => fundsText ?? l10n.journalErrorFunds,
-      'ARCHIVED' =>
-        pocket ? l10n.pocketErrorArchived : l10n.journalErrorArchived,
-      'ACCOUNT_HAS_POCKETS' => l10n.journalErrorHasPockets,
-      'SAME_SOURCE_AND_TARGET' => l10n.transferSame,
-      'CURRENCY_MISMATCH' => l10n.transferCurrency,
-      'NOT_FOUND' =>
-        pocket ? l10n.pocketErrorNotFound : l10n.journalErrorNotFound,
-      'VALIDATION_FAILED' => l10n.journalErrorInvalid,
-      'NOT_ALLOWED' => l10n.journalErrorNotAllowed,
-      'ALREADY_REVERSED' || 'NOT_REVERSIBLE' => l10n.journalErrorReversed,
-      'ACCOUNT_NOT_EMPTY' =>
-        pocket ? l10n.pocketErrorNotEmpty : l10n.walletErrorNotEmpty,
-      'ENVELOPE_NOT_EMPTY' => l10n.budgetErrorNotEmpty,
-      'SYSTEM_ENVELOPE' => l10n.budgetErrorSystem,
-      'LIMIT_REACHED' => l10n.walletErrorLimit,
-      'VERSION_CONFLICT' => l10n.errorVersion,
-      'NAME_TAKEN' => l10n.budgetNameTaken,
-      _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
-    };
+    final text = moneyFailure(l10n, e, fundsText: fundsText, pocket: pocket);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Semantics(
@@ -149,3 +129,29 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         )
       : Text(label);
 }
+
+/// What a failed change to money, a Wallet or a Budget says.
+String moneyFailure(
+  AppLocalizations l10n,
+  Object e, {
+  String? fundsText,
+  bool pocket = false,
+}) => switch (problemCode(e)) {
+  'INSUFFICIENT_FUNDS' => fundsText ?? l10n.journalErrorFunds,
+  'ARCHIVED' => pocket ? l10n.pocketErrorArchived : l10n.journalErrorArchived,
+  'ACCOUNT_HAS_POCKETS' => l10n.journalErrorHasPockets,
+  'SAME_SOURCE_AND_TARGET' => l10n.transferSame,
+  'CURRENCY_MISMATCH' => l10n.transferCurrency,
+  'NOT_FOUND' => pocket ? l10n.pocketErrorNotFound : l10n.journalErrorNotFound,
+  'VALIDATION_FAILED' => l10n.journalErrorInvalid,
+  'NOT_ALLOWED' => l10n.journalErrorNotAllowed,
+  'ALREADY_REVERSED' || 'NOT_REVERSIBLE' => l10n.journalErrorReversed,
+  'ACCOUNT_NOT_EMPTY' =>
+    pocket ? l10n.pocketErrorNotEmpty : l10n.walletErrorNotEmpty,
+  'ENVELOPE_NOT_EMPTY' => l10n.budgetErrorNotEmpty,
+  'SYSTEM_ENVELOPE' => l10n.budgetErrorSystem,
+  'LIMIT_REACHED' => l10n.walletErrorLimit,
+  'VERSION_CONFLICT' => l10n.errorVersion,
+  'NAME_TAKEN' => l10n.budgetNameTaken,
+  _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
+};

@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/budget_icons.dart';
 import '../../../core/design/ring_icon.dart';
 import '../../../core/design/row_card.dart';
@@ -13,6 +16,50 @@ import '../../setup/domain/money.dart';
 
 TextStyle _muted(BuildContext context) => Theme.of(context).textTheme.bodySmall!
     .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+
+/// Whether the text is so large that a name and a figure need a line each.
+bool largeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 13;
+
+/// Text that breaks between words only: where large text leaves too little
+/// room for its longest word it is drawn smaller, down to its normal size.
+class WholeWords extends StatelessWidget {
+  const WholeWords(this.text, {super.key, required this.style, this.maxLines});
+
+  final String text;
+  final TextStyle style;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      var scaler = MediaQuery.textScalerOf(context);
+      final size = style.fontSize!;
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      var scale = scaler.scale(size) / size;
+      // In steps: the space between letters does not scale with them.
+      while (scale > 1 && painter.minIntrinsicWidth > box.maxWidth) {
+        scale = math.max(1, scale - 0.05);
+        scaler = TextScaler.linear(scale);
+        painter
+          ..textScaler = scaler
+          ..layout();
+      }
+      painter.dispose();
+      return Text(
+        text,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        textScaler: scaler,
+        style: style,
+      );
+    },
+  );
+}
 
 /// The small label pill of the mockups.
 class HomeChip extends StatelessWidget {
@@ -150,7 +197,9 @@ class _Tappable extends StatelessWidget {
     return Semantics(
       container: true,
       identifier: '${SemanticsIds.activityJournalItem}.$id',
-      child: InkWell(onTap: () => context.push('/journal/$id'), child: row),
+      child: PressScale(
+        child: InkWell(onTap: () => context.push('/journal/$id'), child: row),
+      ),
     );
   }
 }
