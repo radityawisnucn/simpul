@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/ask_text_sheet.dart';
 import '../../../core/design/grouped_digits.dart';
 import '../../../core/design/money_keys.dart';
 import '../../../core/design/simpul_field.dart';

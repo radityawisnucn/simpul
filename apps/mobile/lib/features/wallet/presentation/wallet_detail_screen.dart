@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/design/motion.dart';
 import '../../../core/design/drop_menu.dart';
-import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/ask_text_sheet.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/row_card.dart';
 import '../../../core/design/select_field.dart';
@@ -49,6 +49,7 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
     final l10n = AppLocalizations.of(context);
     final name = await askText(
       context,
+      ideas: accountNames(l10n),
       title: l10n.pocketName,
       inputId: AccountIds.pocket.name,
       saveId: AccountIds.pocket.save,
@@ -114,7 +115,7 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
             (
               SemanticsIds.walletRenameButton,
               l10n.walletRename,
-              () => rename(w.id, w.name, l10n.walletRenameTitle),
+              () => rename(w.id, w.name, l10n.walletRenameTitle, w),
               false,
             ),
             // A Wallet with Pockets holds nothing itself (INV-9).

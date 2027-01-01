@@ -88,7 +88,7 @@ class _PocketDetailScreenState extends ConsumerState<PocketDetailScreen>
                 action(
                   SemanticsIds.pocketRenameButton,
                   l10n.walletRename,
-                  () => rename(widget.id, p.name, l10n.pocketName),
+                  () => rename(widget.id, p.name, l10n.pocketName, w),
                 ),
                 action(
                   SemanticsIds.pocketAdjustButton,

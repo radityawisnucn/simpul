@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/thread_bar.dart';
 import '../../../core/design/budget_icons.dart';
 import '../../../core/design/drop_menu.dart';
-import '../../../core/design/ask_text_dialog.dart';
-import '../../../core/design/choose_dialog.dart';
+import '../../../core/design/ask_text_sheet.dart';
+import '../../../core/design/choose_sheet.dart';
 import '../../../core/design/confirm_sheet.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/select_field.dart';
@@ -72,6 +73,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
     final l10n = AppLocalizations.of(context);
     final name = await askText(
       context,
+      subject: SubjectIcon(budgetIcons[budgetIconKey(e.icon, e.name)]),
       title: l10n.budgetRenameTitle,
       inputId: SemanticsIds.budgetNameInput,
       saveId: SemanticsIds.budgetDialogSaveButton,
@@ -109,7 +111,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
 
   Future<void> _kind(Envelope e) async {
     final l10n = AppLocalizations.of(context);
-    final kind = await chooseDialog(
+    final kind = await chooseSheet(
       context,
       title: l10n.budgetKindTitle,
       options: [
@@ -375,14 +377,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                   ),
                 ),
                 const SizedBox(height: 6),
-                ExcludeSemantics(
-                  child: LinearProgressIndicator(
-                    value: percent / 100,
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(3),
-                    backgroundColor: theme.colorScheme.secondaryContainer,
-                  ),
-                ),
+                ThreadBar(percent / 100),
                 const SizedBox(height: 12),
               ],
               RowCard(

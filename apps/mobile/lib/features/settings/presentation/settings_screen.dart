@@ -19,7 +19,7 @@ import '../../auth/presentation/session_controller.dart';
 import '../../export/data/export_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../tour/presentation/tour_controller.dart';
-import 'delete_account_dialog.dart';
+import 'delete_account_sheet.dart';
 
 /// S63: only the rows that do something.
 class SettingsScreen extends ConsumerWidget {
@@ -124,10 +124,9 @@ class SettingsScreen extends ConsumerWidget {
               NavRow(
                 id: SemanticsIds.homeDeleteAccountButton,
                 label: l10n.deleteAccount,
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (_) =>
-                      DeleteAccountDialog(hasPassword: me.hasPassword),
+                onTap: () => showSimpulSheet<void>(
+                  context,
+                  (_) => DeleteAccountSheet(hasPassword: me.hasPassword),
                 ),
               ),
           ],
