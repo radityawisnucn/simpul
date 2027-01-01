@@ -11,9 +11,14 @@ Duration motionOf(BuildContext context) =>
 
 /// Grows and shrinks with its child, at once with Reduce Motion.
 class SmoothSize extends StatelessWidget {
-  const SmoothSize({super.key, required this.child});
+  const SmoothSize({
+    super.key,
+    required this.child,
+    this.clipBehavior = Clip.hardEdge,
+  });
 
   final Widget child;
+  final Clip clipBehavior;
 
   @override
   Widget build(BuildContext context) =>
@@ -24,6 +29,7 @@ class SmoothSize extends StatelessWidget {
           duration: motionTime,
           curve: motionCurve,
           alignment: Alignment.topCenter,
+          clipBehavior: clipBehavior,
           child: child,
         );
 }

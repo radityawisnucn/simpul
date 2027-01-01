@@ -95,10 +95,18 @@ class QrPainter extends CustomPainter {
 /// The code of [card], black on the white panel in both themes: a scanner
 /// reads dark bars on a light ground.
 class BarcodeView extends StatelessWidget {
-  const BarcodeView({super.key, required this.card, this.height = 120});
+  const BarcodeView({
+    super.key,
+    required this.card,
+    this.height = 120,
+    this.side = qrSide,
+  });
 
   final MemberCard card;
   final double height;
+
+  /// Of a QR code.
+  final double side;
 
   /// Side of a QR code with its quiet zone, in logical pixels.
   static const qrSide = 220.0;
@@ -107,7 +115,7 @@ class BarcodeView extends StatelessWidget {
   Widget build(BuildContext context) => card.format == CodeFormat.qr
       ? Center(
           child: SizedBox.square(
-            dimension: qrSide,
+            dimension: side,
             child: CustomPaint(
               painter: QrPainter(qrMatrix(card.number), Palet.tinta),
             ),
