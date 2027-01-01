@@ -58,7 +58,7 @@ Future<void> _list(WidgetTester tester, FakeBillsRepository repo) async {
 Future<void> _edit(WidgetTester tester, FakeBillsRepository repo) async {
   await _list(tester, repo);
   await _tap(tester, '${SemanticsIds.billsItem}.listrik');
-  await _tap(tester, SemanticsIds.billsEditAction);
+  await _tap(tester, SemanticsIds.billsCardEditButton);
 }
 
 /// A server user who opens the edit form of "listrik" as a deep link, with
@@ -88,7 +88,7 @@ Future<ProviderContainer> _deepLink(
 Future<void> _receive(WidgetTester tester, FakeBillsRepository repo) async {
   await _list(tester, repo);
   await _tap(tester, '${SemanticsIds.billsItem}.listrik');
-  await _tap(tester, SemanticsIds.billsPayAction);
+  await _tap(tester, SemanticsIds.billsCardPayButton);
   await _tap(tester, SemanticsIds.billsPaySaveButton);
 }
 
@@ -231,7 +231,7 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill()]);
     await _list(tester, repo);
     await _tap(tester, '${SemanticsIds.billsItem}.listrik');
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     await _tap(tester, SemanticsIds.billsPayDateButton);
     expect(find.byType(DatePickerDialog), findsNothing);
     await _tap(tester, '${SemanticsIds.billsPayDayItem}.2026-12-05');

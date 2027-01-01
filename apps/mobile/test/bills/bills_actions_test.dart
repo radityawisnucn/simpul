@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
@@ -43,6 +44,54 @@ Future<void> _open(WidgetTester tester, FakeBillsRepository repo) async {
 String _more(String id) => '${SemanticsIds.billsItem}.$id';
 
 void main() {
+  testWidgets('a bill opens in its stack, one at a time', (tester) async {
+    final repo = FakeBillsRepository(
+      bills: [_bill('listrik', 1), _bill('air', 2), _bill('internet', 3)],
+    );
+    await _open(tester, repo);
+    double y(String id) => tester.getTopLeft(byId(_more(id))).dy;
+    final before = y('internet') - y('listrik');
+
+    await _tap(tester, _more('listrik'));
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(byId(SemanticsIds.billsCardPayButton), findsOneWidget);
+    // The others are still there, further down.
+    expect(y('internet') - y('listrik'), greaterThan(before));
+
+    await _tap(tester, _more('air'));
+    expect(byId(SemanticsIds.billsCardPayButton), findsOneWidget);
+    expect(
+      tester.getTopLeft(byId(SemanticsIds.billsCardPayButton)).dy,
+      greaterThan(y('air')),
+    );
+
+    await _tap(tester, _more('air'));
+    expect(byId(SemanticsIds.billsCardPayButton), findsNothing);
+    expect(y('internet') - y('listrik'), before);
+  });
+
+  testWidgets('a paid bill is not open at its next date', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    await _open(tester, repo);
+    await _tap(tester, _more('listrik'));
+    await _tap(tester, SemanticsIds.billsCardPayButton);
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+    expect(byId(SemanticsIds.billsCardPayButton), findsNothing);
+  });
+
+  testWidgets('an open bill fits a small phone with large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _open(tester, FakeBillsRepository(bills: [_bill('listrik', 1)]));
+    await _tap(tester, _more('listrik'));
+    expect(byId(SemanticsIds.billsCardPayButton), findsOneWidget);
+  });
+
   testWidgets('the row menu pauses an item and it moves to Paused', (
     tester,
   ) async {
@@ -51,6 +100,7 @@ void main() {
     expect(find.text('Dijeda'), findsNothing);
 
     await _tap(tester, _more('listrik'));
+    await _tap(tester, SemanticsIds.billsCardDetailButton);
     await _tap(tester, SemanticsIds.billsPauseAction);
 
     expect(repo.calls.single.method, 'setActive');
@@ -76,6 +126,7 @@ void main() {
     await _open(tester, repo);
 
     await _tap(tester, _more('listrik'));
+    await _tap(tester, SemanticsIds.billsCardDetailButton);
     await _tap(tester, SemanticsIds.billsDeleteAction);
     expect(find.text('Hapus tagihan ini?'), findsOneWidget);
     expect(repo.calls, isEmpty, reason: 'nothing before the confirmation');
@@ -91,6 +142,7 @@ void main() {
     await _open(tester, repo);
 
     await _tap(tester, _more('listrik'));
+    await _tap(tester, SemanticsIds.billsCardDetailButton);
     await _tap(tester, SemanticsIds.billsDeleteAction);
     await _tap(tester, SemanticsIds.billsDeleteCancelButton);
 
@@ -107,6 +159,7 @@ void main() {
     repo.bills = [];
 
     await _tap(tester, _more('listrik'));
+    await _tap(tester, SemanticsIds.billsCardDetailButton);
     await _tap(tester, SemanticsIds.billsPauseAction);
 
     expect(

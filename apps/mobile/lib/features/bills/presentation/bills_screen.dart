@@ -32,6 +32,7 @@ import 'bill_sheets.dart';
 import 'bills_controller.dart';
 import 'found_bills.dart';
 import 'mark_paid_sheet.dart';
+import 'open_bill_card.dart';
 
 /// The list as a stack of cards; holds while the app is open.
 class BillCardsView extends Notifier<bool> {
@@ -74,6 +75,10 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
   /// The days the list is about; null for the whole month or year.
   DaySpan? _picked;
 
+  /// The card of the stack that is open (ADR-0081), and the date it is about:
+  /// once paid, the same bill is another card.
+  (String id, DateTime due)? _opened;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -108,6 +113,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
       required String? note,
       bool late = false,
       bool faded = false,
+      bool inPlace = false,
     }) {
       void open() => _open(b, colorOf(b), currency, today);
       return (
@@ -138,7 +144,9 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
           design: null,
           color: null,
           mark: BillGlyph(name: b.name, size: 22, color: Palet.putih),
-          onTap: open,
+          onTap: !inPlace
+              ? open
+              : () => setState(() => _opened = (id, b.nextDue)),
         ),
       );
     }
@@ -161,11 +169,41 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
             : DateFormat.MMMd(locale).format(d.on),
         late: b.active && next && d.on.isBefore(today),
         faded: !b.active,
+        inPlace: b.active,
+      );
+    }
+
+    /// The open card, when it is one of [bills].
+    (String, Widget)? opened(List<({Widget row, StackedWallet card})> bills) {
+      final card = bills
+          .where((b) => b.card.id == _opened?.$1)
+          .firstOrNull
+          ?.card;
+      if (card == null) return null;
+      final id = card.id;
+      final b = state.bills.firstWhere((b) => id.endsWith('.${b.id}'));
+      if (b.nextDue != _opened!.$2) return null;
+      return (
+        id,
+        OpenBillCard(
+          id: id,
+          bill: b,
+          color: colorOf(b),
+          amount: card.balance,
+          due: card.detail ?? '',
+          onClose: () => setState(() => _opened = null),
+          onPay: () => _do(BillAction.pay, b, currency, today),
+          onDetail: () => _open(b, colorOf(b), currency, today),
+          onEdit: () => _do(BillAction.edit, b, currency, today),
+        ),
       );
     }
 
     Widget rows(List<({Widget row, StackedWallet card})> bills) => cards
-        ? WalletStack(cards: [for (final b in bills) b.card])
+        ? WalletStack(
+            cards: [for (final b in bills) b.card],
+            open: opened(bills),
+          )
         : RowCard(children: [for (final b in bills) b.row]);
 
     Widget section(
@@ -376,6 +414,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               ? null
               : () => setState(() {
                   _picked = null;
+                  _opened = null;
                   _ahead = _ahead + by < 0 ? 0 : _ahead + by;
                 }),
         ),
@@ -506,6 +545,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                             yearly: _yearly,
                             onPick: (y) => setState(() {
                               _picked = null;
+                              _opened = null;
                               _yearly = y;
                             }),
                           ),
@@ -844,10 +884,6 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
     String currency,
     DateTime today,
   ) async {
-    final l10n = AppLocalizations.of(context);
-    final controller = ref.read(
-      billsProvider(ref.read(sessionUserProvider)).notifier,
-    );
     final choice = await showBillDetail(
       context,
       bill: bill,
@@ -855,6 +891,19 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
       today: today,
     );
     if (choice == null || !mounted) return;
+    await _do(choice, bill, currency, today);
+  }
+
+  Future<void> _do(
+    BillAction choice,
+    Bill bill,
+    String currency,
+    DateTime today,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final controller = ref.read(
+      billsProvider(ref.read(sessionUserProvider)).notifier,
+    );
     switch (choice) {
       case BillAction.pay:
         await _settle(context, ref, bill, currency, today);

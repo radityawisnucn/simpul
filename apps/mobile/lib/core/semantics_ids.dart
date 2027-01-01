@@ -502,6 +502,9 @@ abstract final class SemanticsIds {
   static const billsMonthItem = 'bills.month.item';
   static const billsViewButton = 'bills.view.button';
   static const billsDetailCloseButton = 'bills.detailClose.button';
+  static const billsCardPayButton = 'bills.cardPay.button';
+  static const billsCardDetailButton = 'bills.cardDetail.button';
+  static const billsCardEditButton = 'bills.cardEdit.button';
   static const billsPayAction = 'bills.pay.item';
   // Ends in .<bill id>.
   static const billsPaidItem = 'bills.paid.item';

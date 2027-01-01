@@ -344,7 +344,7 @@ void main() {
 
     expect(find.byType(WalletStack), findsOneWidget);
     await tapId(tester, row('Listrik'));
-    expect(byId(SemanticsIds.billsPayAction), findsOneWidget);
+    expect(byId(SemanticsIds.billsCardPayButton), findsOneWidget);
   });
 
   testWidgets('another pick swaps the cards at once', (tester) async {
