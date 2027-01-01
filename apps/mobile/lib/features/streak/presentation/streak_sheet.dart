@@ -17,6 +17,7 @@ import '../../report/presentation/trend_card.dart' show Month;
 import '../domain/streak.dart';
 import 'flame.dart';
 import 'streak_art.dart';
+import 'share_streak_sheet.dart';
 import 'streak_provider.dart';
 import 'streak_seen.dart';
 
@@ -236,6 +237,9 @@ class _StreakSheetState extends ConsumerState<StreakSheet>
                     small: small,
                     ground: Theme.of(context).scaffoldBackgroundColor,
                     onToggle: () => _toggle(small),
+                    onShare: streak == null || streak.current == 0
+                        ? null
+                        : () => showShareStreakSheet(context, streak),
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -268,7 +272,7 @@ class _StreakSheetState extends ConsumerState<StreakSheet>
                           onMonth: (m) => setState(() => _month = m),
                         ),
                         const SizedBox(height: 12),
-                        _Milestones(days: streak.current),
+                        _Milestones(streak: streak),
                       ],
                     ),
                   ),
@@ -427,12 +431,16 @@ class _Head extends SliverPersistentHeaderDelegate {
     required this.small,
     required this.ground,
     required this.onToggle,
+    required this.onShare,
   });
 
   final DraggableScrollableController pull;
   final double small;
   final Color ground;
   final VoidCallback onToggle;
+
+  /// Null without a streak: nothing to share.
+  final VoidCallback? onShare;
 
   static const height = 76.0;
 
@@ -457,6 +465,13 @@ class _Head extends SliverPersistentHeaderDelegate {
                 closeId: SemanticsIds.streakCloseButton,
                 onClose: () =>
                     context.canPop() ? context.pop() : context.go('/home'),
+                confirmId: onShare == null
+                    ? null
+                    : SemanticsIds.streakShareButton,
+                confirmLabel: l10n.streakShareTitle,
+                confirmIcon: Icons.ios_share,
+                confirmQuiet: true,
+                onConfirm: onShare,
                 middle: Text(
                   l10n.streakTitle,
                   maxLines: 1,
@@ -509,7 +524,10 @@ class _Head extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(_Head old) => old.small != small || old.ground != ground;
+  bool shouldRebuild(_Head old) =>
+      old.small != small ||
+      old.ground != ground ||
+      (old.onShare == null) != (onShare == null);
 }
 
 class _Failed extends StatelessWidget {
@@ -905,26 +923,31 @@ class _MonthCard extends ConsumerWidget {
 }
 
 class _Milestones extends StatelessWidget {
-  const _Milestones({required this.days});
+  const _Milestones({required this.streak});
 
-  final int days;
+  final Streak streak;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final days = streak.current;
     final next = streakMilestones.where((m) => m > days).firstOrNull;
     final last = streakMilestones.where((m) => m <= days).lastOrNull ?? 0;
 
     Widget tile(int m) {
-      final done = days >= m;
+      final on = streak.reachedOn(m);
+      final done = on != null;
+      String day(DateFormat f) => f.format(on!);
       final ink = done ? colors.surface : colors.onSurface;
       return Expanded(
         child: Semantics(
           container: true,
           identifier: '${SemanticsIds.streakMilestoneItem}.$m',
-          label: done ? l10n.streakReached(m) : l10n.streakCount(m),
+          label: done
+              ? l10n.streakReachedOn(m, day(DateFormat.yMMMMd(l10n.localeName)))
+              : l10n.streakCount(m),
           excludeSemantics: true,
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
@@ -941,7 +964,9 @@ class _Milestones extends StatelessWidget {
                     style: theme.textTheme.titleMedium!.copyWith(color: ink),
                   ),
                   Text(
-                    l10n.streakDayWord,
+                    done
+                        ? day(DateFormat('d MMM yy', l10n.localeName))
+                        : l10n.streakDayWord,
                     style: theme.textTheme.bodySmall!.copyWith(color: ink),
                   ),
                 ],

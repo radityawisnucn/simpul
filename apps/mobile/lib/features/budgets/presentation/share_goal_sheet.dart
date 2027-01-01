@@ -1,12 +1,9 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/sheet.dart';
-import '../../../core/file_sharer.dart';
 import '../../../core/semantics_ids.dart';
+import '../../../core/share_picture.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/envelopes.dart';
 import 'goal_ticket.dart';
@@ -40,29 +37,17 @@ class _ShareGoalSheetState extends ConsumerState<_ShareGoalSheet> {
   var _sending = false;
 
   Future<void> _share() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context);
     setState(() => _sending = true);
-    try {
-      final box =
-          _picture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await box.toImage(pixelRatio: 3);
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      final slug = widget.target.name
-          .toLowerCase()
-          .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-          .replaceAll(RegExp(r'^-+|-+$'), '');
-      await ref
-          .read(fileSharerProvider)
-          .shareFile(
-            name: slug.isEmpty ? 'target.png' : 'target-$slug.png',
-            bytes: data!.buffer.asUint8List(),
-            mimeType: 'image/png',
-          );
-    } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
-    }
+    final slug = widget.target.name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    await sharePicture(
+      context,
+      ref,
+      picture: _picture,
+      name: slug.isEmpty ? 'target.png' : 'target-$slug.png',
+    );
     if (mounted) setState(() => _sending = false);
   }
 
