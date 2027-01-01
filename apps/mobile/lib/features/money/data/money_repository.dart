@@ -68,6 +68,7 @@ abstract interface class MoneyRepository {
     DateTime? targetDate,
     List<GoalPart>? parts,
     String? icon,
+    String? categoryId,
   });
 
   /// A Budget must hold nothing in any account.
@@ -224,6 +225,7 @@ abstract interface class MoneyRepository {
     required String period,
     int? limitMinor,
     String? icon,
+    String? categoryId,
   });
 
   /// Creates a SAVINGS Budget with a target and its date; returns its id.
@@ -305,6 +307,7 @@ class ApiMoneyRepository implements MoneyRepository {
     DateTime? targetDate,
     List<GoalPart>? parts,
     String? icon,
+    String? categoryId,
   }) async {
     final envelopes = _api.getEnvelopesApi();
     final current = (await envelopes.getEnvelope(id: id)).data!;
@@ -314,6 +317,7 @@ class ApiMoneyRepository implements MoneyRepository {
         b.version = current.version;
         if (name != null) b.name = name;
         if (icon != null) b.icon = icon;
+        if (categoryId != null) b.defaultCategoryId = categoryId;
         if (kind != null) b.kind = EnvelopeKind.valueOf(kind);
         if (period != null) b.budgetPeriod = BudgetPeriod.valueOf(period);
         if (limitMinor != null) {
@@ -782,6 +786,7 @@ class ApiMoneyRepository implements MoneyRepository {
     required String period,
     int? limitMinor,
     String? icon,
+    String? categoryId,
   }) async {
     await _api.getEnvelopesApi().createEnvelope(
       envelopeCreate: EnvelopeCreate(
@@ -790,7 +795,8 @@ class ApiMoneyRepository implements MoneyRepository {
           ..kind = EnvelopeKind.valueOf(kind)
           ..budgetPeriod = BudgetPeriod.valueOf(period)
           ..budgetLimitMinor = limitMinor
-          ..icon = icon,
+          ..icon = icon
+          ..defaultCategoryId = categoryId,
       ),
     );
   }

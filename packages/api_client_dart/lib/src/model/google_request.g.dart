@@ -9,11 +9,13 @@ part of 'google_request.dart';
 class _$GoogleRequest extends GoogleRequest {
   @override
   final String idToken;
+  @override
+  final String? demoToken;
 
   factory _$GoogleRequest([void Function(GoogleRequestBuilder)? updates]) =>
       (GoogleRequestBuilder()..update(updates))._build();
 
-  _$GoogleRequest._({required this.idToken}) : super._();
+  _$GoogleRequest._({required this.idToken, this.demoToken}) : super._();
   @override
   GoogleRequest rebuild(void Function(GoogleRequestBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -24,13 +26,16 @@ class _$GoogleRequest extends GoogleRequest {
   @override
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
-    return other is GoogleRequest && idToken == other.idToken;
+    return other is GoogleRequest &&
+        idToken == other.idToken &&
+        demoToken == other.demoToken;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, idToken.hashCode);
+    _$hash = $jc(_$hash, demoToken.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -38,7 +43,8 @@ class _$GoogleRequest extends GoogleRequest {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'GoogleRequest')
-          ..add('idToken', idToken))
+          ..add('idToken', idToken)
+          ..add('demoToken', demoToken))
         .toString();
   }
 }
@@ -51,6 +57,10 @@ class GoogleRequestBuilder
   String? get idToken => _$this._idToken;
   set idToken(String? idToken) => _$this._idToken = idToken;
 
+  String? _demoToken;
+  String? get demoToken => _$this._demoToken;
+  set demoToken(String? demoToken) => _$this._demoToken = demoToken;
+
   GoogleRequestBuilder() {
     GoogleRequest._defaults(this);
   }
@@ -59,6 +69,7 @@ class GoogleRequestBuilder
     final $v = _$v;
     if ($v != null) {
       _idToken = $v.idToken;
+      _demoToken = $v.demoToken;
       _$v = null;
     }
     return this;
@@ -82,6 +93,7 @@ class GoogleRequestBuilder
         _$GoogleRequest._(
           idToken: BuiltValueNullFieldError.checkNotNull(
               idToken, r'GoogleRequest', 'idToken'),
+          demoToken: demoToken,
         );
     replace(_$result);
     return _$result;

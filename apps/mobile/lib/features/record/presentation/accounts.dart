@@ -61,16 +61,7 @@ List<BudgetView> budgetsOn(MoneyView view, Account account) => [
   if (account.budgeted)
     for (final b in view.budgets)
       account.budgets.where((c) => c.key == b.key).firstOrNull ??
-          BudgetView(
-            id: b.id,
-            name: b.name,
-            remainingMinor: 0,
-            limitMinor: 0,
-            target: b.target,
-            kind: b.kind,
-            period: b.period,
-            defaultCategoryId: b.defaultCategoryId,
-          ),
+          b.copyWith(remainingMinor: 0, limitMinor: 0),
 ];
 
 /// One choice of a [PickPanel].

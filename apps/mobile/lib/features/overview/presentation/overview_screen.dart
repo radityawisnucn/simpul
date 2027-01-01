@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/motion.dart';
 import '../../budgets/domain/goal_parts.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../core/design/loading.dart';
@@ -90,7 +91,10 @@ class OverviewScreen extends ConsumerWidget {
           );
     final days = daily?.value;
     final loads = [?daily, ?report, ?flowLoad];
-    final failed = loads.any(
+    final user = ref.watch(sessionUserProvider);
+    final billsLoad = ref.watch(billsProvider(user));
+    // Its tile is left out while it loads; a failure is not "no bills".
+    final failed = [...loads, billsLoad].any(
       // Asked again, it still holds the last error.
       (l) => l.hasError && !l.hasValue && !l.isLoading,
     );
@@ -101,6 +105,7 @@ class OverviewScreen extends ConsumerWidget {
         categoryReportProvider((monthSpan(month.$1, month.$2), null, false)),
       );
       ref.invalidate(monthReportProvider(month));
+      if (billsLoad.hasError) ref.invalidate(billsProvider(user));
     }
 
     final slices = slicesOf([
@@ -119,9 +124,7 @@ class OverviewScreen extends ConsumerWidget {
     final net = server
         ? ref.watch(wealthSummaryProvider(view.currency)).value
         : null;
-    final bills =
-        ref.watch(billsProvider(ref.watch(sessionUserProvider))).value?.bills ??
-        const <Bill>[];
+    final bills = billsLoad.value?.bills ?? const <Bill>[];
     final streak = ref.watch(streakProvider(month)).value;
 
     final free = view.freeFundsMinor;
@@ -503,48 +506,54 @@ class _LeftTile extends StatelessWidget {
       child: Semantics(
         identifier: SemanticsIds.overviewLeftTile,
         button: true,
-        child: Material(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: hasBudgets
-                ? () => showBudgetsSheet(context, null)
-                : () => context.push('/budgets'),
-            child: FilledPart(
-              part: !hasBudgets || spent <= 0
-                  ? 0
-                  : all > spent
-                  ? spent / all
-                  : 1,
-              child: (ink) => SizedBox(
-                width: double.infinity,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.titleSmall!.copyWith(color: ink),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          money(hasBudgets ? left : free),
-                          style: theme.textTheme.displaySmall!.copyWith(
+        child: PressScale(
+          child: Material(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: hasBudgets
+                  ? () => showBudgetsSheet(context, null)
+                  : () => context.push('/budgets'),
+              child: FilledPart(
+                part: !hasBudgets || spent <= 0
+                    ? 0
+                    : all > spent
+                    ? spent / all
+                    : 1,
+                child: (ink) => SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          title,
+                          style: theme.textTheme.titleSmall!.copyWith(
                             color: ink,
-                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.overviewSpent(money(spent)),
-                        style: theme.textTheme.bodySmall!.copyWith(color: ink),
-                      ),
-                    ],
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            money(hasBudgets ? left : free),
+                            style: theme.textTheme.displaySmall!.copyWith(
+                              color: ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.overviewSpent(money(spent)),
+                          style: theme.textTheme.bodySmall!.copyWith(
+                            color: ink,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

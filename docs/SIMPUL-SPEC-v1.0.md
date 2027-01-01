@@ -116,7 +116,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-AUTH-06 | Forgot password: request a 6-digit OTP sent by email (valid 10 minutes, at most 5 attempts, at most 3 requests per hour per email). Reset with OTP and new password revokes all token families. The request endpoint always answers 202 for a well-formed email. | M | B A P |
 | FR-AUTH-07 | Delete account: requires password (or a fresh Google sign-in for Google-only users) and hard-deletes the user and all owned data in one transaction. | M | B A P |
 | FR-AUTH-08 | GET /auth/me returns id, displayName, email, role, locale, baseCurrency, timezone, incomeFrequency, incomeAnchor, ratio, isOnboarded, isDemo, hasPassword, hasGoogle, demoExpiresAt (null unless demo). | M | B |
-| FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h), not onboarded; the demo user then chooses sample data or an empty start (FR-ONB-14). Rate limited. | M | B A P |
+| FR-AUTH-09 | Demo start ("Try without an account") creates an isolated demo user (role DEMO, expires in 24 h, 30 days once its user has set it up), not onboarded. Registering, logging in or Google from a demo takes its data along (`demoToken`, BR-42, ADR-0072). Rate limited. | M | B A P |
 | FR-AUTH-10 | Change password (users with a password) and set a password (Google-only users). | S | B A P |
 | FR-AUTH-11 | Spaces (ADR-0030): list and add separate sets of money under one login, at most five, and switch between them. A new Space runs onboarding. Not for demo users. | S | B A P |
 
@@ -126,22 +126,24 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | --- | --- | --- | --- |
 | FR-ONB-01 | GET /onboarding/catalog returns: institution catalog, envelope presets, recurring presets, asset classes, supported currencies. | M | B |
 | FR-ONB-02 | Language (auto-detected id or en) and timezone (IANA, from the device). The base currency (IDR or USD) is the currency of the Wallets; only with Wallets in both does the Wallets step ask which one Budgets use (ADR-0061). | M | A P |
-| FR-ONB-03 | Step 2: income frequency (DAILY, WEEKLY, BIWEEKLY, MONTHLY) and the date of the next or last payday (income anchor). DAILY needs no anchor. | M | A P |
+| FR-ONB-03 | Asked before Budgets, and only when Budgets are set up; otherwise monthly on the 25th until changed (ADR-0069): income frequency (DAILY, WEEKLY, BIWEEKLY, MONTHLY) and the date of the next or last payday (income anchor). DAILY needs no anchor. | M | A P |
 | FR-ONB-04 | Step 3: add Wallets (ADR-0018, ADR-0020). Each has a type (Bank, E-wallet, Cash), an institution picked from card art or monograms, a name, an opening balance and a card design; a preview card follows the input and several Wallets can be added in a row. At least one Wallet is required. Assets are not part of onboarding (ADR-0018 R3). | M | A P |
 | FR-ONB-05 | Currency and the budgeted flag of each Wallet are pre-filled from the catalog and can be changed (for example Bybit: USD, tracking). A tracking Wallet skips budgets (step 5). | M | A P |
-| FR-ONB-06 | Step 4 (optional, skippable): split a Wallet's opening balance into Pockets (ADR-0020). A Pocket takes currency and budgeted flag from its Wallet; Pocket balances add up to the Wallet balance. | M | A P |
-| FR-ONB-07 | Step 5: say what the money in each Pocket (or Wallet without Pockets) is for. Pick Budget presets or create custom ones; each Budget is a Spending limit (end of day, week or month), a Bill (day of the month, BR-36 clamps short months) or a Saving (target date), stored as in ADR-0018. Limit, target and kind belong to the Budget and are asked once; a second Pocket using the same Budget only asks for the amount taken from it (R1). The wizard does not allow allocating more than what a Pocket holds (R2); the rest stays in Free Funds. The monthly choice reads "Until payday" when income is monthly and "Monthly" otherwise (BR-23). Each Budget takes an icon (ADR-0037). | M | A P |
+| FR-ONB-06 | Step 4 (optional, skippable): split a Wallet's opening balance into Pockets (ADR-0020). A Pocket takes currency and budgeted flag from its Wallet; Pocket balances add up to the Wallet balance. The first Pocket holds what the others leave, worked out by itself (ADR-0073). | M | A P |
+| FR-ONB-07 | Step 5: say what the money in each Pocket (or Wallet without Pockets) is for. Pick Budget presets or create custom ones; each Budget is a Spending limit (end of day, week or month), a Bill (day of the month, BR-36 clamps short months) or a Saving (target date), stored as in ADR-0018. Limit, target and kind belong to the Budget and are asked once; a second Pocket using the same Budget only asks for the amount taken from it (R1). The wizard does not allow allocating more than what a Pocket holds (R2); the rest stays in Free Funds. The monthly choice reads "Until payday" when income is monthly and "Monthly" otherwise (BR-23). Each Budget takes an icon (ADR-0037). The presets are the EXPENSE categories as tiles, and a part of one can be picked for its name and icon (ADR-0073). | M | A P |
 | FR-ONB-08 | Review shows the tree Total aset > Wallet > Pocket > Budget; confirming calls POST /onboarding/complete and ends on a done screen. Add another Wallet loops back to step 3. | M | A P |
 | FR-ONB-09 | POST /onboarding/complete runs everything in one database transaction: profile update, Wallets and Pockets, opening-balance journals, Budgets (with limit, target and date), allocation journals, recurring items for Bills, is_onboarded = true. `assets` is sent empty. All or nothing. Requires Idempotency-Key. | M | B |
 | FR-ONB-10 | A second call returns 409 ONBOARDING_ALREADY_COMPLETED and changes nothing. | M | B |
 | FR-ONB-11 | Route guard on the server (403 ONBOARDING_REQUIRED on every domain endpoint) and on the client. | M | B A P |
 | FR-ONB-12 | The wizard draft survives app backgrounding, signing in and an expired session. It lives in memory, so a PWA reload loses it (ADR-0034). | S | A P |
 | FR-ONB-13 | Limits: 1 to 40 accounts (Pockets count, D-69), 0 to 30 envelopes, opening balance 0 to 999,999,999,999 minor units. | M | B A P |
-| FR-ONB-14 | A demo user chooses "Use sample data" or "Start empty". Sample data is five months of a lived-in account (ADR-0038): journals with categories, Budgets, targets, bills, investments and member cards. Somebody signed in gets the same data in a Space of its own, which can be removed (ADR-0061). It is created through the ledger in one transaction, marks the user onboarded and opens Home. Requires Idempotency-Key. | M | B A P |
+| FR-ONB-14 | "Try without an account" opens Home on sample data at once, in a Space of its own (ADR-0072). Sample data is five months of a lived-in account (ADR-0038): journals with categories, Budgets, targets, bills, investments and member cards. Somebody signed in gets the same data in a Space of its own, which can be removed (ADR-0061). It is created through the ledger in one transaction, marks the user onboarded and opens Home. Requires Idempotency-Key. | M | B A P |
 | FR-ONB-15 | Product tour of three steps on the user's own data after onboarding, or after a demo user takes sample data: record an expense, Budgets and their deadlines, Bills and "Paid". Every step can be skipped, the tour can be replayed from Settings, it never creates a journal by itself, and a step with nothing to show is left out (ADR-0018 R4). A fourth step about savings targets follows the Budgets step for a user who has a target (D-91). Whether it was seen is stored on the device only. | S | A P |
-| FR-ONB-16 | Before a demo starts, a sheet states that a demo is stored on the Simpul server, deleted after 24 hours (FR-AUTH-09) and cannot be turned into a permanent account (BR-42). | S | A P |
+| FR-ONB-16 | Sample data tried without an account says, as it opens, that it is deleted after 24 hours; where setup is kept without an account, a line says that it stays 30 days and comes along to an account (FR-AUTH-09, BR-42, ADR-0072). | S | A P |
 | FR-ONB-18 | Get started opens setup without an account. The draft stays in memory; after the review the user creates an account, logs in or goes on without one, and only then is it sent (ADR-0034). An account that is already set up opens as it is and the draft is dropped. | M | A P |
 | FR-ONB-17 | Welcome shows five slides (the knot, all money in one place, Budgets and Dana Bebas, recording in three steps (amount, Wallet, Budget), a tracker not a bank) above a fixed panel: Get started, Try without an account, "Already have an account? Log in". A language switch sits above the slides (ADR-0034). The knot ends as the logo alone and the cards slide shows bank cards (ADR-0037). Each drawing plays once; reduce motion shows end states (ADR-0023). | S | A P |
+| FR-ONB-19 | Setup starts by asking what to set up: Wallets (always), Budgets, Goals, Bills, Assets, Member cards. The steps follow in that order, only those picked, and each after Wallets can be skipped (ADR-0069). | M | A P |
+| FR-ONB-20 | Goals go with POST /onboarding/complete as SAVINGS envelopes with a target. Bills (monthly, no envelope), assets and member cards are sent right after it through their own endpoints; a failure keeps the setup, is counted on the done screen and can be tried again without sending twice (ADR-0069). | M | A P |
 
 **ACC (accounts)**
 
@@ -162,7 +164,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
 | FR-ENV-01 | Each user has one system envelope Free Funds ("Dana Bebas") created at registration. It cannot be renamed, archived or given a limit. | M | B |
-| FR-ENV-02 | Create envelope: name 1 to 40 chars (unique case-insensitively among active envelopes), icon, color, kind NEEDS, WANTS or SAVINGS, default category, optional budget limit with period NONE, DAILY, WEEKLY or MONTHLY, optional target amount and target date (SAVINGS only). | M | B A P |
+| FR-ENV-02 | Create envelope: name 1 to 40 chars (unique case-insensitively among active envelopes), icon, color, kind NEEDS, WANTS or SAVINGS, default category, optional budget limit with period NONE, DAILY, WEEKLY or MONTHLY, optional target amount and target date (SAVINGS only). Its category can be a part of another and gives a new Budget its name and icon (ADR-0073). | M | B A P |
 | FR-ENV-03 | List envelopes with total balance (sum of cells in budgeted accounts), spent in the current period, limit progress, target progress, overspent flag. | M | B A P |
 | FR-ENV-04 | Envelope detail: total, cells per account, period spending, required contribution per period (SAVINGS with target date), history. | M | B A P |
 | FR-ENV-05 | Update name, icon, color, kind, limit, period, target, target date, default category. | S | B A P |
@@ -184,8 +186,8 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-TXN-08 | Journal detail shows all postings, category, note, reversal links. | M | A P |
 | FR-TXN-09 | Every journal-creating request requires an Idempotency-Key. | M | B A P |
 | FR-TXN-10 | Create accepts optional source; v1.0 accepts only MANUAL (SYSTEM is used internally). AI_TEXT and AI_RECEIPT are reserved and rejected. | C | B |
-| FR-TXN-11 | Quick text entry: one line ("kopi 25k gopay kemarin") is parsed on the device (BR-47) and fills the Add form; nothing is saved until the user saves. | S | A P |
-| FR-TXN-12 | The amount keypad supports + − × ÷ and a 000 key; the saved amount is the evaluated result. | S | A P |
+| FR-TXN-11 | Quick text entry: one line ("kopi 25k gopay kemarin") is parsed on the device (BR-47) and fills the Add form as it is typed or said; nothing is saved until the user saves. | S | A P |
+| FR-TXN-12 | The amount keypad supports + − × ÷ and a 000 key; the saved amount is the evaluated result. Every amount in a form is typed on the same pad (ADR-0073). | S | A P |
 | FR-TXN-13 | Offline, the Add form can be kept as a draft on the device. A draft is sent only when the user saves it online, with one Idempotency-Key per draft. Drafts are deleted on logout. | S | A P |
 | FR-TXN-14 | Voice entry (ADR-0031): the platform's recogniser fills the quick text line (FR-TXN-11). Hidden where the platform has none. | S | A P |
 
@@ -245,12 +247,12 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 
 | ID | Requirement | Pri | Surf |
 | --- | --- | --- | --- |
-| FR-WLT-01 | Create, update, archive assets: class STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT; name; optional symbol; quantity; average buy price (optional); current unit price; quote currency IDR or USD; deposit maturity date and interest rate (info only); note. | M | B A P |
+| FR-WLT-01 | Create, update, archive assets: class STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT; name; optional symbol; quantity; average buy price (optional); current unit price; quote currency IDR or USD; deposit maturity date and interest rate (info only); note. The type, symbol and currency follow from the name until they are chosen by hand (ADR-0073). A recognised name goes over a type chosen before it (ADR-0074). | M | B A P |
 | FR-WLT-02 | IDX stocks (IDR) are entered in lots and stored in shares (1 lot = 100 shares); a stock in USD is counted in shares. | M | A P |
 | FR-WLT-03 | Wealth overview: total investments, debts, net worth, unrealized PnL per asset and total, in the display currency. | M | B A P |
 | FR-WLT-04 | Asset list grouped by class. | M | A P |
 | FR-WLT-05 | DEBT class subtracts from net worth. | C | B A P |
-| FR-WLT-06 | All prices are entered by hand; the asset shows "price updated <date>". | M | B A P |
+| FR-WLT-06 | A coin the server knows, or gold, can follow the market price; every other price is entered by hand (ADR-0073). The asset shows "price updated <date>". | M | B A P |
 | FR-WLT-07 | Swap units of one holding for another (BR-51) from the asset, its class or Wallet; the sheet works like a transfer and proposes what arrives at today's prices (ADR-0039). | S | B A P |
 | FR-WLT-08 | Wallet and Home's net worth can leave kinds out (bank, e-wallet, cash, each asset class); the choice is kept on the device (ADR-0039). | S | A P |
 | FR-WLT-09 | Sell units of a holding into a Wallet or Pocket (BR-52): the app proposes the market value, the user enters what was received (ADR-0040). | S | B A P |
@@ -265,6 +267,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-REC-04 | Home shows items due within 7 days and overdue items. | M | A P |
 | FR-REC-05 | ~~Android local bill notifications~~ Cut from v1.0 (D-66). | - | - |
 | FR-REC-06 | Bills are one page: what is left, a calendar with a mark per bill on its due day (or the twelve months of a year), and a list or a stack of cards; a tap on a day or a drag over days shows only what falls on them, and only a row or card opens the detail; a paid bill says when it was paid; each bill has the mark of its service, an icon for the thing, or its letter (ADR-0052); detail and form are sheets; found from Home, the + menu, Overview and More; the form opens at full height with the due date last (ADR-0053), offers every Budget and can add one (ADR-0043, ADR-0046, ADR-0050, ADR-0051). | S | A P |
+| FR-REC-07 | The name of a new bill suggests its category, cycle, kind and Budget; the Bills page offers expenses that come back like a bill and are not in the list (ADR-0073). It also shows a bill whose last payment differs, with the choice to take the new amount over (ADR-0074). | S | A P |
 
 **CRD (member cards)**
 
@@ -312,7 +315,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | NFR-SEC-01 | OWASP ASVS level 1. Argon2id password hashing. TLS only (Cloudflare edge). Secrets only in environment. |
 | NFR-SEC-02 | Every query is scoped by the authenticated user id; cross-user access returns 404. |
 | NFR-A11Y-01 | Touch targets at least 44 by 44; text scales with system font size up to 200% without clipping; color is never the only signal; every interactive widget has a semantics label and identifier. |
-| NFR-COMPAT-01 | Android API 26 and above. iOS Safari 16.4 and above as a home-screen PWA. Desktop: latest Chrome, Edge, Safari, Firefox. |
+| NFR-COMPAT-01 | Android API 26 and above. iOS Safari 16.4 and above as a home-screen PWA. The owner's own native iPhone build: iOS 15 and above (ADR-0066). Desktop: latest Chrome, Edge, Safari, Firefox. |
 | NFR-I18N-01 | UI in Indonesian and English, auto-detected from the device, switchable in Settings. Amounts formatted per locale (id-ID: Rp 1.250.000; en: Rp1,250,000 and $1,250.00). Timestamps stored in UTC, shown in the user's timezone. |
 | NFR-DATA-01 | Money is an integer count of minor units everywhere (database BIGINT, Go int64, Dart int). Quantities, unit prices and FX rates are decimals (PostgreSQL NUMERIC, Go decimal type, API string, Dart Decimal). Binary floating point for money, prices, quantities or rates is forbidden and enforced by lint rule and review checklist. |
 | NFR-OBS-01 | Structured JSON logs with requestId. No passwords, tokens, OTPs, card numbers or emails in logs. |
@@ -619,17 +622,18 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 
 | ID | Screen | Notes |
 | --- | --- | --- |
-| SCR-M01 | Splash | the four welcome threads are drawn and tied into the knot, then the wordmark (logo when the owner supplies one); 1.7 s intro, shown at least that long while the session is checked; no looping animation; reduce motion shows the end frame at once |
-| SCR-M02 | Welcome | one screen (ADR-0022, ADR-0023): a pager of five slides (knot, cards, Budgets and Dana Bebas, three-step recording, not a bank) above a fixed panel with page dots, Get started (setup, no account needed; ADR-0034), Try without account, "Already have an account? Log in", and a language switch on top|
+| SCR-M01 | Splash | cards go round, become one card and tie into the knot, then the wordmark; 2 s in the app, 1.5 s on the web page before Flutter; played on every cold start, a tap skips it once the session is known; reduce motion only fades the logo in (ADR-0068) |
+| SCR-M02 | Welcome | a pager of five slides (the app with cards tying into the logo, cards, Budgets and Dana Bebas, three-step recording, not a bank), each a picture in a rounded card over a headline with one word in the brand colour, above a fixed panel: page dots, Get started (setup, no account needed; ADR-0034), Try without an account (Home on sample data) and a line to log in (ADR-0072); since ADR-0074 the knot of the splash lands in the first picture, the others show accounts, Dana Bebas, quick entry, and goals with assets and bills; Google and Start are buttons, the sample and login text |
 | SCR-M03 | Login and Register | email, password, name; Continue with Google |
 | SCR-M04 | Forgot password | email, then OTP (six boxes, resend after 60 s, within FR-AUTH-06) and new password |
 | SCR-M05 | Setup 1 Language and currency | language, base currency, timezone; from the device; the base currency follows the Wallets and is asked on the Wallets step only when there are two (ADR-0061) |
-| SCR-M06 | Setup 2 Payday | four large pills; the picked one opens its days, weekdays or date inside |
+| SCR-M06 | Setup: what to set up, and Payday | first a card per choice, two to a row (FR-ONB-19); payday comes before Budgets: four large pills, the picked one opens its days, weekdays or date inside |
 | SCR-M07 | Setup 3 Add Wallets | four common Wallets at once, institution grid with card art, type, name, balance, preview card, added Wallets as a card stack, Add another |
-| SCR-M08 | Setup 4 Pockets (optional) | each Wallet with its own Pocket switch, balance split, Skip |
-| SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter |
-| SCR-M10 | Setup 6 Review | tree Total aset > Wallet > Pocket > Budget, Confirm |
-| SCR-M11 | Setup 7 Done | what was set up, line by line, then Home and the tour |
+| SCR-M08 | Setup 4 Pockets (optional) | each Wallet with its own Pocket switch, balance split, Skip; the first Pocket holds what is left by itself (ADR-0073) |
+| SCR-M09 | Setup 5 Budgets | presets, custom, Limit, Bill or Saving with deadline, amount per Pocket, Free Funds counter; the presets are the categories as tiles, with parts and 90 icons (ADR-0073) |
+| SCR-M09b | Setup Goals, Bills, Assets, Member cards | suggestions, then what was added with the other suggestions as pills; amount and name on top, a tick saves, the due day is picked from a grid; Skip; assets and member cards use the forms of the app (ADR-0069); goals have the form and the tickets of the app (ADR-0073); the goals step shows a ticket from the start (ADR-0074) |
+| SCR-M10 | Setup Review, and how to keep it | tree Total aset > Wallet > Pocket > Budget, then goals, bills, assets and member cards; adding a Wallet from here leads back here; without a session a picture with the user's own Wallets, a headline and Google, create an account, or go on without one, then Home (ADR-0072) |
+| SCR-M11 | Setup Done | the end of a setup in a session that was there, such as a new Space: the same picture and headline, what was set up, what is not saved yet with a retry, then Home; without an account the choices of SCR-M10 again (ADR-0072) |
 | SCR-M12 | Home | avatar (drops the Space menu down), streak, the IDR/USD switch, the total with the eye that hides amounts (a tap on it in USD tells the rate), net worth with the Overview button, envelope strip with progress, due bills, recent transactions |
 | SCR-M13 | Envelopes | list grouped by kind, total, spent and limit bars, overspent flags, ratio card |
 | SCR-M14 | Envelope detail | total, cells per account, period spending, target and required contribution, history, cover-overspent action |
@@ -637,17 +641,17 @@ Bottom navigation: a dark bead-chain pill of five icon-only buttons, **Home · W
 | SCR-M16 | Accounts | grouped by institution with subtotals, tracking section, archived toggle |
 | SCR-M17 | Account detail | balance, cells, history with running balance, Adjust balance, Archive |
 | SCR-M18 | Create / edit account | institution, type, name, currency, budgeted, color, opening balance |
-| SCR-M19 | Add transaction | Income or Expense segment, calculator keypad, account and envelope chips (last used), "+" chips for category, date, note; quick text line |
+| SCR-M19 | Add transaction | Add opens a card first: by hand, quick line, voice, and under a line bill and asset (ADR-0070, ADR-0071); the form has a pill for the kind (also Transfer, Bill, Asset), the amount, the note with quick line and voice, pills for Wallet, Budget and date, categories and a keypad; the tick at the top right saves, with quick line and voice under it; it can be pulled up to the whole screen (ADR-0072) |
 | SCR-M20 | Transfer | Between envelopes or Between accounts, FX fields, review bottom sheet |
 | SCR-M21 | Result | success or failure, new balances, warnings |
-| SCR-M22 | Transaction detail | one sheet: amount, note, category, Wallet, Budget, date; one button unlocks them in place and saves; Void at the bottom, asked in the sheet (ADR-0050) |
+| SCR-M22 | Transaction detail | one sheet: amount, note, Wallet, Budget, category, date; the pencil opens the form of SCR-M19 filled with it; Void at the bottom, asked in the sheet (ADR-0050, ADR-0067) |
 | SCR-M23 | Allocate income | account, Free Funds available, rows per envelope, Repeat last, Fill shortfalls |
 | SCR-M24 | Assets (under Wallet) | net worth, accounts, investments, debts, total PnL, display toggle |
 | SCR-M25 | Assets list | grouped by class, PnL per asset, price updated date |
-| SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields |
-| SCR-M27 | Bills & recurring | a month or a year: what is left, a calendar with a mark per bill, and a list or cards of the month or of the days picked (ADR-0046, ADR-0051) |
-| SCR-M28 | Add / edit recurring | kind, name, amount, account, cycle, envelope, anchor date; a sheet at full height (ADR-0053) |
-| SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day, one filter menu |
+| SCR-M26 | Add / edit asset | class, name, symbol, quantity (lots for stocks), avg price, current price, currency, deposit fields; suggestions while the name is typed, a switch to follow the market price, gain or loss (ADR-0073); the recognised type stands alone (ADR-0074) |
+| SCR-M27 | Bills & recurring | a month or a year: what is left, a calendar with a mark per bill, and a list or cards of the month or of the days picked (ADR-0046, ADR-0051); bills found in the history can be added or waved away (ADR-0073); opens on the cards, the calendar is a button (ADR-0074) |
+| SCR-M28 | Add / edit recurring | kind, name, amount, account, cycle, envelope, anchor date; a sheet at full height (ADR-0053); the name fills in category, cycle, kind and Budget (ADR-0073); wallet, cycle and day as pills, category and note (ADR-0074) |
+| SCR-M29 | Activity (tab) | donut per category, spent, income and daily average, history by day that loads on while scrolling, one row of filters; opens on the period picked on Home (ADR-0067) |
 | SCR-M30 | Cards wallet | stacked cards, favorites first |
 | SCR-M31 | Card detail | large code, brightness behaviour |
 | SCR-M32 | Add / edit card | number, format, color, live preview |
@@ -847,6 +851,7 @@ flowchart LR
   BK --> DB
   BK --> R2
   API -->|daily USD/IDR| FR[Frankfurter API, ECB rates]
+  API -->|coins and gold, every 15 min| MP[CoinGecko, gold-api.com]
   API -->|OTP email| RS[Resend]
   API -->|verify ID token keys| GG[Google OAuth certs]
 ```
@@ -873,7 +878,7 @@ flowchart LR
 | D-05 | Database | PostgreSQL 16 | Constraints, row locks, NUMERIC, window functions | MySQL |
 | D-06 | Decimal type | shopspring/decimal in Go (pgx adapter), Decimal string in API, `decimal` package in Dart | No binary floats for prices, quantities, rates | float64 |
 | D-07 | Mobile | Flutter 3 stable, iOS-first design (Apple HIG), Riverpod, go_router, dio, freezed, drift, intl (ARB), local_auth, flutter_local_notifications, screen_brightness, qr_flutter, barcode_widget | One codebase for Android, iOS (PWA) and browser demo | SwiftUI (no Android, no browser demo) |
-| D-08 | iOS distribution | PWA (Flutter web build, manifest, service worker) installed via Safari Add to Home Screen | No paid Apple Developer Program; works for friends and visitors | TestFlight (US$99/yr), AltStore |
+| D-08 | iOS distribution | PWA (Flutter web build, manifest, service worker) installed via Safari Add to Home Screen | No paid Apple Developer Program; works for friends and visitors. The owner's own iPhone can also run a native build (ADR-0066) | TestFlight (US$99/yr), AltStore |
 | D-09 | Android distribution | Signed APK on GitHub Releases | Free, no store review | Play Store |
 | D-10 | Contract | OpenAPI 3.0 file written first in `packages/contract`; Go server interfaces via oapi-codegen; Dart client via openapi-generator (dart-dio); oasdiff breaking-change check in CI | One source of truth, generated both ends | Code-first |
 | D-11 | Auth | HS256 JWT access token (15 min) + opaque refresh token (256 bit, stored as SHA-256 hash, rotating, family revocation). Android: tokens in body, stored in flutter_secure_storage. Web: refresh token in httpOnly Secure SameSite=Strict cookie, path /api/v1/auth, set by api.simpul.my.id; access token in memory only. | Short-lived stateless access, revocable refresh, no tokens in localStorage | Long-lived JWT, localStorage |
@@ -906,6 +911,7 @@ simpul/
         ledger/                  the only writer of postings and balances
         budget/                  pure period and budget calculations
         fx/                      Frankfurter client, conversion helpers
+        market/                  prices of coins and gold (CoinGecko, gold-api.com)
         wealth/
         recurring/
         card/                    AES-GCM, validation
@@ -932,9 +938,10 @@ simpul/
     api_client_dart/             generated, not edited by hand
   infra/
     docker-compose.yml
-    test/                        compose smoke test (TKT-02)
-    backup/                      dump, encrypt, upload script (TKT-02D)
-    cloudflared/config.yml       (TKT-02D)
+    docker-compose.deploy.yml    hosted overlay: cloudflared, backup (TKT-02D)
+    deploy/                      pull deployer, systemd units (TKT-02D)
+    backup/                      dump, encrypt, upload, restore drill (TKT-02D)
+    test/                        compose smoke, backup and deploy tests
   docs/
     spec/                        this pack split per part
     adr/
@@ -955,25 +962,26 @@ simpul/
 
 ### 6.6 Deployment
 
-This is the target design; it is built in TKT-02D (D-54, ADR-0012). Until then CI builds and smoke-tests the image without pushing it, and the stack runs locally.
+The pipeline and the host scripts are built (TKT-02D); no host is provisioned yet (D-54, ADR-0012), so the push and deploy jobs stay off until the repository variables of 15.2 are set, and the stack runs locally. Details: 15.1 to 15.3.
 
 ```mermaid
 flowchart LR
   PR[Pull request] --> CI1[CI: lint and tests]
   Main[merge to main] --> CI2[CI: tests, build image sha-xxxx]
   CI2 -->|tag :staging| GHCR[(GHCR)]
+  Verify[manual verify-staging] -->|tag verified-xxxx| GHCR
   CI2 -->|web build, API = staging| PS[Cloudflare Pages staging branch: staging.simpul.my.id]
   CI2 -->|APK flavor staging| ART[Workflow artifact]
-  Tag[git tag vX.Y.Z] --> CI3[CI: retag same image :prod]
+  Tag[git tag vX.Y.Z] --> CI3[CI: retag the verified image :prod]
   CI3 --> GHCR
   CI3 -->|web build, API = prod| PP[Cloudflare Pages production: app.simpul.my.id]
-  CI3 -->|signed APK| REL[GitHub Release]
-  GHCR -->|pull-based deployer polls digests| HL[Homelab: compose projects simpul-staging and simpul-prod]
+  CI3 -->|signed APK, TKT-25| REL[GitHub Release]
+  GHCR -->|pull-based deployer every 2 minutes| HL[Host: compose projects simpul-staging and simpul-prod]
 ```
 
-**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically; pushing a version tag promotes to production.
+**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically. A person who has confirmed on the host which build staging runs marks it `verified-<commit>` (the health check reports no version); pushing a version tag promotes only a verified image to production and then deploys the production web app.
 
-**Pull-based deploy:** a small deployer script on the homelab (systemd timer, every 2 minutes) compares the digests of `:staging` and `:prod` in GHCR with the running containers and runs `docker compose pull && docker compose up -d` for the changed project, then checks `/health/ready` and rolls back to the previous digest if it fails. No inbound access to the homelab and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
+**Pull-based deploy:** `infra/deploy/deploy.sh` on the host (systemd timer, every 2 minutes) pulls `:staging` or `:prod` from GHCR; if the image differs from the running one it restarts the api of that project on it, checks `/api/v1/health/ready` and rolls back to the previous image if it does not answer. No inbound access to the host and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
 
 ### 6.7 Data flow diagrams (DFD)
 
@@ -1561,7 +1569,7 @@ erDiagram
   users ||--o{ audit_log : produces
 ```
 
-`fx_rates` and `categories` are global (no user_id).
+`fx_rates`, `market_prices` and `categories` are global (no user_id).
 
 ### 8.2 Conventions
 
@@ -1645,7 +1653,8 @@ CREATE TABLE categories (
   code   varchar(40) NOT NULL UNIQUE,
   type   text NOT NULL CHECK (type IN ('INCOME','EXPENSE')),
   icon   varchar(40) NOT NULL,
-  sort   smallint NOT NULL DEFAULT 0
+  sort   smallint NOT NULL DEFAULT 0,
+  parent_id uuid REFERENCES categories(id)  -- 00019: the category this one is part of; its code starts with the parent's and a dot
 );
 
 CREATE TABLE accounts (
@@ -1835,10 +1844,24 @@ CREATE TABLE assets (
   version            bigint NOT NULL DEFAULT 0,
   created_at         timestamptz NOT NULL DEFAULT now(),
   updated_at         timestamptz NOT NULL DEFAULT now(),
+  follows_market     boolean NOT NULL DEFAULT false,  -- 00019: the job writes current_price
+  CONSTRAINT assets_market_class CHECK (NOT follows_market OR (asset_class IN ('CRYPTO','GOLD') AND symbol IS NOT NULL)),
   CHECK (asset_class NOT IN ('DEPOSIT','DEBT') OR quantity = 1),
   CHECK (asset_class = 'DEPOSIT' OR (maturity_date IS NULL AND interest_rate_pct IS NULL) OR asset_class = 'DEBT')
 );
 CREATE INDEX ix_assets_user ON assets (user_id, asset_class) WHERE NOT is_archived;
+CREATE INDEX ix_assets_market ON assets (asset_class, symbol) WHERE follows_market AND NOT is_archived;
+
+-- 00019 (ADR-0073): one price for everybody
+CREATE TABLE market_prices (
+  asset_class  text NOT NULL CHECK (asset_class IN ('CRYPTO','GOLD')),
+  symbol       varchar(20) NOT NULL,
+  usd          numeric(20,4) NOT NULL CHECK (usd > 0),
+  idr          numeric(20,4) NOT NULL CHECK (idr > 0),
+  source       varchar(40) NOT NULL,
+  fetched_at   timestamptz NOT NULL,
+  PRIMARY KEY (asset_class, symbol)
+);
 
 CREATE TABLE member_cards (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1984,7 +2007,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | POST /auth/space | switch to another Space; spends the refresh token, answers with a session | refresh token | no |
 | GET /spaces, POST /spaces | list and add Spaces (five at most, the sample one not counted; a Space of a demo is a demo) | user | no |
 | POST /spaces/sample | a Space filled with the sample data, or the one there is (ADR-0061) | user | yes |
-| DELETE /spaces/{id} | remove the sample Space; any other is 403 SPACE_RESTRICTED | user | no |
+| DELETE /spaces/{id} | remove a Space with everything in it; the main one and the one the session is in are 403 SPACE_RESTRICTED (ADR-0074) | user | no |
 | PATCH /me | display name, locale, timezone, income frequency and anchor (ratio and show ratio card are not patchable yet) | user | no |
 | DELETE /me | delete account (password or fresh Google token in body) | user | no |
 | GET /onboarding/catalog | institutions, currencies and categories (presets and asset classes arrive with their tickets) | user | no |
@@ -2024,6 +2047,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 | GET /reports/calendar?month= | per day | onboarded | no |
 | GET /reports/ratio | kind shares vs target for current period | onboarded | no |
 | GET /fx/latest | latest reference rate | user | no |
+| GET /market/price?assetClass&symbol | price of a coin or a gram of gold (ADR-0073) | open | no |
 | GET /assets | list | onboarded | no |
 | POST /assets | create | onboarded | no |
 | PATCH /assets/{id} | update | onboarded | no |
@@ -2206,7 +2230,7 @@ TKT-11 builds `POST /transfers/envelope` (`accountId`, `fromEnvelopeId`, `toEnve
   "fx": {"rate": "18500", "rateDate": "2026-12-17", "rateFetchedAt": "2026-12-17T17:30:02Z", "stale": false} }
 ```
 
-TKT-20 builds the five endpoints above. `GET /assets` answers groups by class in the order STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT (assets oldest first); `assetClass` filters one class and `includeArchived` adds archived assets; a class that is not one of the six is 400 `VALIDATION_FAILED`. Quantity and prices are decimal strings (quantity above 0, at most 16 integer and 8 decimal digits; prices 16 and 4); `interestRatePct` is 0 to 100 with 3 decimals; `name` 60, `symbol` 20 and `note` 140 characters at most. Validation lists every field at once: `REQUIRED`, `INVALID`, `TOO_LONG`, and `NOT_ALLOWED` for `maturityDate` or `interestRatePct` on a class other than DEPOSIT and DEBT; DEPOSIT and DEBT take quantity 1 (left out means 1). A value or cost above 999,999,999,999 minor units is `INVALID` on `currentPrice` or `avgBuyPrice`. 409 `LIMIT_REACHED` at 100 active assets (50 for a demo user, BR-41); archived ones do not count. `PATCH /assets/{id}` needs `version` (a missing one is 400 `VALIDATION_FAILED`, stale is 409 `VERSION_CONFLICT`, archived is 409 `ARCHIVED`), keeps the class and quote currency, and an empty string clears `symbol`, `avgBuyPrice`, `interestRatePct` and `note`. `POST /assets/{id}/archive` answers 204. A foreign id is 404 `NOT_FOUND` on every route. `GET /wealth/summary` converts each Wallet balance, asset value and PnL with BR-28 on its own and sums the rounded results (BR-32): `netWorth = accountsTotal + totalInvestments - debts`, where `accountsTotal` is the same sum of active Wallets that `GET /accounts` uses for `grandTotal`. Items already in the display currency need no rate; when any conversion is needed and no rate is stored the answer is 503 `FX_UNAVAILABLE`. `fx` tells which rate was used (`rateDate`), when it was last stored (`rateFetchedAt`) and whether it is stale (more than 4 days old, FR-FX-03); it is null when no rate was needed. A DEBT has `unrealizedPnl` null. The mobile Wealth screens still hold in-memory data; wiring them is a later change.
+TKT-20 builds the five endpoints above. `GET /assets` answers groups by class in the order STOCK, CRYPTO, MUTUAL_FUND, GOLD, DEPOSIT, DEBT (assets oldest first); `assetClass` filters one class and `includeArchived` adds archived assets; a class that is not one of the six is 400 `VALIDATION_FAILED`. Quantity and prices are decimal strings (quantity above 0, at most 16 integer and 8 decimal digits; prices 16 and 4); `interestRatePct` is 0 to 100 with 3 decimals; `name` 60, `symbol` 20 and `note` 140 characters at most. Validation lists every field at once: `REQUIRED`, `INVALID`, `TOO_LONG`, and `NOT_ALLOWED` for `maturityDate` or `interestRatePct` on a class other than DEPOSIT and DEBT; DEPOSIT and DEBT take quantity 1 (left out means 1). A value or cost above 999,999,999,999 minor units is `INVALID` on `currentPrice` or `avgBuyPrice`. 409 `LIMIT_REACHED` at 100 active assets (50 for a demo user, BR-41); archived ones do not count. `PATCH /assets/{id}` needs `version` (a missing one is 400 `VALIDATION_FAILED`, stale is 409 `VERSION_CONFLICT`, archived is 409 `ARCHIVED`), keeps the class and quote currency, and an empty string clears `symbol`, `avgBuyPrice`, `interestRatePct` and `note`. `POST /assets/{id}/archive` answers 204. A foreign id is 404 `NOT_FOUND` on every route. `GET /wealth/summary` converts each Wallet balance, asset value and PnL with BR-28 on its own and sums the rounded results (BR-32): `netWorth = accountsTotal + totalInvestments - debts`, where `accountsTotal` is the same sum of active Wallets that `GET /accounts` uses for `grandTotal`. Items already in the display currency need no rate; when any conversion is needed and no rate is stored the answer is 503 `FX_UNAVAILABLE`. `fx` tells which rate was used (`rateDate`), when it was last stored (`rateFetchedAt`) and whether it is stale (more than 4 days old, FR-FX-03); it is null when no rate was needed. A DEBT has `unrealizedPnl` null. The mobile Wealth screens still hold in-memory data; wiring them is a later change. Since ADR-0073 an asset has `followsMarket`, only for a CRYPTO or GOLD `symbol` that `GET /market/price` knows (400 `NOT_ALLOWED` on `followsMarket`); the job then keeps `currentPrice` and `priceUpdatedAt`, without a new version. `GET /market/price` needs no session and answers `usd`, `idr`, `source`, `fetchedAt` and `stale`; 404 `NOT_FOUND` for a symbol that is not followed, 503 `PRICE_UNAVAILABLE` while there is none.
 
 TKT-19 builds `POST /transfers/fx` and `GET /fx/latest`. The transfer needs `Idempotency-Key` and behaves like the other transfers (428, replay, 422 `IDEMPOTENCY_KEY_REUSED`, accounts locked in ascending id order, foreign ids 404). `amountOutMinor` leaves the source in its currency and `amountInMinor` arrives in the target's; both are 1 to 999,999,999,999. The two accounts must differ in currency (400 `SAME_CURRENCY`; the same account twice is 400 `SAME_SOURCE_AND_TARGET`). The implied rate is IDR minor × 100 / USD minor whichever side is USD, rounded half-even to the ten decimals of `fx_rate` and stored on the journal; a rate that does not fit `numeric(20,10)` (above 9,999,999,999) is 400 `VALIDATION_FAILED` on `amountInMinor`. A missing `fromEnvelopeId` or `toEnvelopeId` on a budgeted side means Free Funds; an envelope id on a tracking side is 400 `ENVELOPE_NOT_ALLOWED`. The reference rate for the deviation check (BR-33) is the one of the journal's local date, as in BR-35: the latest rate on or before it, else the oldest stored one. It is returned as `referenceRate`; with no rate stored it is null and no warning is computed. The job that fills `fx_rates` runs at 00:30 Asia/Jakarta (FR-FX-01), retries hourly up to 6 times, and on an empty table also loads the 5 years before the oldest stored rate in chunks of at most a year (D-79).
 
@@ -2288,7 +2312,7 @@ TKT-07 builds the backend of onboarding: `GET /onboarding/catalog`, the `institu
 
 TKT-15 builds categories and allocations.
 
-- **Categories (BR-09, BR-10).** `GET /onboarding/catalog` also returns `categories`: `[{ "id", "code", "type": "EXPENSE | INCOME", "icon" }]`, EXPENSE first, in display order; clients localize the name by `code`. `categoryId` (nullable uuid) is accepted on `POST /journals/income` (an INCOME category) and `POST /journals/expense` (an EXPENSE category; without one, an expense on a Budget takes the Budget's `defaultCategoryId`, Free Funds has none), is returned by `GET /journals/{id}` and every `JournalDetail`, and may be set on `POST /journals/{id}/amend` (INCOME and EXPENSE only; without it the new journal keeps the original's category). A REVERSAL copies the category of the journal it voids. An unknown id is 400 `VALIDATION_FAILED` with `UNKNOWN` on `categoryId`, one of the other type `WRONG_TYPE`, and any category on another type `NOT_ALLOWED`. `PATCH /journals/{id}` sets or clears (null) it on INCOME and EXPENSE journals only; a refused category leaves the note unchanged. A REVERSAL takes no category edit (400 `NOT_ALLOWED`, set or null), and a journal that is already voided or was replaced by an amendment is 409 `NOT_REVERSIBLE` for a category edit, so a journal and its reversal keep the same category; its note can still be changed. `defaultCategoryId` on `POST /envelopes` and `PATCH /envelopes/{id}` (null clears it) must be an EXPENSE category (`defaultCategoryId`: `UNKNOWN`, `WRONG_TYPE`); Free Funds takes none (409 `SYSTEM_ENVELOPE`).
+- **Categories (BR-09, BR-10).** `GET /onboarding/catalog` also returns `categories`: `[{ "id", "code", "type": "EXPENSE | INCOME", "icon" }]`, EXPENSE first, in display order; clients localize the name by `code`. `categoryId` (nullable uuid) is accepted on `POST /journals/income` (an INCOME category) and `POST /journals/expense` (an EXPENSE category; without one, an expense on a Budget takes the Budget's `defaultCategoryId`, Free Funds has none), is returned by `GET /journals/{id}` and every `JournalDetail`, and may be set on `POST /journals/{id}/amend` (INCOME and EXPENSE only; without it the new journal keeps the original's category). A REVERSAL copies the category of the journal it voids. An unknown id is 400 `VALIDATION_FAILED` with `UNKNOWN` on `categoryId`, one of the other type `WRONG_TYPE`, and any category on another type `NOT_ALLOWED`. `PATCH /journals/{id}` sets or clears (null) it on INCOME and EXPENSE journals only; a refused category leaves the note unchanged. A REVERSAL takes no category edit (400 `NOT_ALLOWED`, set or null), and a journal that is already voided or was replaced by an amendment is 409 `NOT_REVERSIBLE` for a category edit, so a journal and its reversal keep the same category; its note can still be changed. `defaultCategoryId` on `POST /envelopes` and `PATCH /envelopes/{id}` (null clears it) must be an EXPENSE category (`defaultCategoryId`: `UNKNOWN`, `WRONG_TYPE`); Free Funds takes none (409 `SYSTEM_ENVELOPE`). Each has a `parent` code since ADR-0073, null for a whole one; the parts follow it. `spentOn`, `earnedOn` and `qCategories` with a whole category match its parts too. `POST /onboarding/complete` takes `categoryCode` for a Budget (400 `UNKNOWN`, `WRONG_TYPE`) and `targetParts` for a goal.
 - **`POST /allocations`** (FR-TRF-06) takes `{ "accountId", "occurredAt"?, "lines": [{ "envelopeId", "amountMinor" }] }` and answers 201 with the `JournalDetail` of the ALLOCATION: one negative posting on the account's Free Funds cell for the total and one positive posting per line (BR-04); the account balance does not change. `Idempotency-Key` is required (428 without; replay, 422 `IDEMPOTENCY_KEY_REUSED` as for the other journal endpoints). `occurredAt` defaults to now and otherwise follows BR-05. A total above the Free Funds cell of that account is 409 `INSUFFICIENT_FUNDS` and nothing is written, also when two requests race. Field errors (400 `VALIDATION_FAILED`, `field` as `lines[1].envelopeId`): `lines` `INVALID` (not 1 to 30 lines), `amountMinor` `INVALID` (1 to 999,999,999,999), `envelopeId` `REQUIRED`, `DUPLICATE` (a Budget twice) and `NOT_ALLOWED` (Free Funds). Also 404 `NOT_FOUND` (account or Budget not the user's), 409 `ARCHIVED`, 409 `ACCOUNT_HAS_POCKETS`, 400 `ENVELOPE_NOT_ALLOWED` (tracking account), 409 `LIMIT_REACHED` (demo, BR-41). A voided allocation gives the money back; the cell of a Budget that has spent it goes negative and warns, as for any void (BR-06).
 - **`GET /allocations/last?accountId=`** (FR-TRF-07) answers `{ "journalId", "occurredAt", "lines": [{ "envelopeId", "amountMinor" }] }` for the newest allocation of that account that is not voided (by `occurredAt`, then creation; an amended one counts through its newest version); Budgets archived since are left out. An account without one is 200 `{ "lines": [] }`, not 404. `accountId` missing or not a uuid is 400; not the user's is 404.
 - **`GET /allocations/shortfalls?accountId=`** (FR-TRF-08) answers `{ "items": [{ "envelopeId", "suggestedMinor", "basis": "LIMIT | TARGET" }] }`, one per active Budget that lacks something, in Budget order. `LIMIT`: a Budget with a limit gets `remainingMinor` (BR-25) less what its cell on this account holds, when positive. `TARGET`: a Budget without a limit but with a target date gets `requiredPerPeriodMinor` (BR-29), not reduced by money already set aside this period. Nothing is capped by Free Funds and Free Funds is not looked at: the client compares the total with it. An overspent Budget (`remainingMinor` below zero), one without limit or date, and one already covered are left out. A tracking account has no cells, so its list is empty. `accountId` as for `last`.
@@ -2367,7 +2391,7 @@ TKT-21 builds the backend of member cards (`GET /cards`, `POST /cards`, `PATCH /
 | 409 | EMAIL_TAKEN | register with an existing email (shown generically in UI) |
 | 422 | IDEMPOTENCY_KEY_REUSED | same key, different payload |
 | 428 | IDEMPOTENCY_KEY_REQUIRED | missing header |
-| 429 | RATE_LIMITED | rate limit |
+| 429 | RATE_LIMITED | rate limit; the app says how long to wait when `Retry-After` is there, else to try again later |
 | 500 | INTERNAL | unexpected server error; details are logged with the requestId, never returned |
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
 | 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
@@ -2395,7 +2419,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-07 | Amend = reversal (BR-06) + new journal with `amends_id` = original id, in one transaction. Allowed for INCOME, EXPENSE, ENVELOPE_TRANSFER, ACCOUNT_TRANSFER, FX_TRANSFER, ALLOCATION; FX_TRANSFER is allowed since TKT-19 (the new journal stores its own implied rate). An amended ALLOCATION keeps Free Funds at or above zero on the net of the reversal and the new journal. A new journal keeps the category of the original unless the amendment sets one (BR-10). History lists only the newest journal of an amend chain, labelled with the original amount. |
 | BR-08 | Adjust balance posts `real − current` as ADJUSTMENT to the Free Funds cell (budgeted) or the account (tracking); a zero difference is rejected as VALIDATION_FAILED. A negative adjustment may make Free Funds negative but never the account. |
 | BR-09 | Only `note` and `category_id` of a journal change after creation (PATCH). The category changes only on a live INCOME or EXPENSE journal: a REVERSAL keeps the copy of its original's, and a voided or amended-away journal keeps its own, so the pair never splits (409 `NOT_REVERSIBLE`, D-85); its note stays editable. |
-| BR-10 | Categories: INCOME journals use INCOME categories, EXPENSE journals use EXPENSE categories, others have none. Category defaults to the envelope's default category. |
+| BR-10 | Categories: INCOME journals use INCOME categories, EXPENSE journals use EXPENSE categories, others have none. Category defaults to the envelope's default category. | A category can be part of another (one level); any of them can be used (ADR-0073).
 | BR-11 | A budgeted account's currency equals the user's base currency. Turning `is_budgeted` on or off is allowed only at zero balance with all cells zero. |
 | BR-12 | Archived accounts and envelopes accept no postings. Archive requires every cell to be zero (INV-7). Free Funds can never be archived. |
 | BR-13 | Idempotency keys are scoped to the user and valid 24 hours. The request hash covers method, path and canonical body. |
@@ -2420,7 +2444,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-27 | Currency exponents: IDR 0, USD 2 (a deliberate deviation from ISO 4217 for IDR; ADR-0005). |
 | BR-28 | Conversion of an amount: `to_minor = round_half_even(from_minor × 10^(e_to − e_from) × r)` where r is the USD→IDR reference rate for USD→IDR and 1/r for IDR→USD, computed with 20 significant digits before rounding. |
 | BR-29 | Required contribution for a SAVINGS envelope with target and target date: remaining = max(target − start_total, 0), where start_total is the envelope total (BR-26) at the start of the current income period: the current total minus the net of the postings in it whose local date (BR-20) is on or after the period start, so the figure does not move while the user saves or spends during the period; n = number of income periods from the current period start to the period containing the target date, both counted, at least 1; required = ceil(remaining / n). An account archived or toggled to tracking since the period start still counts: its postings stay in the net, because it had to be empty first and the money went to another account or out of the Budget (D-78). Null when no target date. Paid parts (BR-53) count as reached: the target is lowered by their sum, and start_total by what was spent from the envelope this period, at most that sum, since money that paid for a part is not also saved. |
-| BR-30 | Asset value in its quote currency: `round_half_even(quantity × current_price × 10^e_quote)` minor. Cost = same with avg_buy_price. Unrealized PnL = value − cost; PnL % = PnL / cost with one decimal; both null without avg_buy_price. Stocks: quantity in shares; UI lots = shares / 100. Quantity and prices are exact decimals (never float64); value and cost above 999,999,999,999 minor units are refused; the PnL % is half-even at one decimal and omitted when cost is 0; a DEBT has no PnL (D-80). |
+| BR-30 | Asset value in its quote currency: `round_half_even(quantity × current_price × 10^e_quote)` minor. Cost = same with avg_buy_price. Unrealized PnL = value − cost; PnL % = PnL / cost with one decimal; both null without avg_buy_price. Stocks: quantity in shares; UI lots = shares / 100. Quantity and prices are exact decimals (never float64); value and cost above 999,999,999,999 minor units are refused; the PnL % is half-even at one decimal and omitted when cost is 0; a DEBT has no PnL (D-80). | With `follows_market` the current price is the newest market price in the quote currency; a price that would take the value past the ledger ceiling is not applied (ADR-0073).
 | BR-31 | Projection ("expected left until payday") = sum of budgeted account balances + sum of expected INCOME occurrences of active recurring items on budgeted accounts with due date ≤ period end − sum of expected EXPENSE occurrences (overdue included) with due date ≤ period end. A weekly bill inside a monthly period counts every occurrence. An overdue INCOME is not counted, only an overdue EXPENSE is (D-86). |
 | BR-32 | Net worth (display currency X) = Σ convert(account balances) + Σ convert(value of non-debt assets) − Σ convert(value of DEBT assets). Each item is converted and rounded, then summed. Accounts are the active Wallets (a Wallet with Pockets counts its Pockets once, INV-9), the same figures as `grandTotal` of `GET /accounts`; the latest rate is used (not BR-35's per-date rate) and the answer names its date and fetch time; no rate is needed when every item is already in the display currency (D-80). |
 | BR-33 | FX deviation warning when \|implied − reference\| / reference > 5%. If no reference rate exists, the transfer is allowed and no warning is computed. The implied rate is IDR minor × 100 / USD minor rounded half-even to 10 decimals, and the reference is the rate of the journal's local date as in BR-35 (D-79). |
@@ -2442,14 +2466,14 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | --- | --- |
 | BR-40 | Card numbers are trimmed. EAN13: 13 digits with a valid check digit. CODE39: A-Z, 0-9, space and - . $ / + %. QR and CODE128: printable ASCII up to 64 characters. |
 | BR-41 | Per-user limits: 40 active accounts (Wallets and Pockets both count), 30 active envelopes (plus Free Funds), 50 cards, 100 assets, 50 recurring items. Demo users: 20, 15, 25, 50, 25 and 500 journals. |
-| BR-42 | Demo users cannot change password, set email or delete the account (it expires). |
+| BR-42 | Demo users cannot change password, set email or delete the account (it expires: after 24 hours, or 30 days after its user set it up). A demo becomes an account by registering, logging in or Google with its access token: an account with nothing in it gives its login to the demo's user row, another gets the demo as a Space (409 at five Spaces, and then nothing has changed). Its sample Space is dropped when the account has one. Journals and balances never move (ADR-0072). |
 | BR-43 | Emails are trimmed and lower-cased. Passwords have at least 10 characters, are never logged, and are hashed with Argon2id (m = 64 MiB, t = 3, p = 2). |
 | BR-44 | Display formatting happens only in clients: id locale `Rp 1.250.000` and `US$1.250,00`; en locale `Rp1,250,000` and `$1,250.00`. IDR never shows decimals. Hidden amounts (FR-SEC-03) read `Rp ••••` in either locale's spacing. |
 | BR-45 | Journals are ordered ascending by occurred_at, then created_at, then reversals before non-reversals, then id; the list is the exact descending mirror, and the cursor holds all four. So a void follows the journal it voids, and journals recorded in one transaction count the reversal first. Running balance per account = window sum over postings in this same ascending order. shortcut: the query computes it for the page only (the sum of every visible journal older than the page, plus a window sum from the oldest to the newest page row); no index on the full key and no stored balance, because the unfiltered order already runs from `ix_journal_user_time` (measurements: `apps/api/perf/`, issue #23). The older sum still reads that history, so a page with `accountId` slows down as the journals older than it grow. Trigger: such a page over 100 ms; then store the running balance per posting. |
 | BR-46 | (ADR-0017) Safe to spend per day = floor(max(pool, 0) / days). pool = Free Funds total, without the positive Free Funds of a Pocket for saving (ADR-0065), + sum of positive cells of NEEDS and WANTS envelopes in budgeted accounts − active recurring EXPENSE occurrences on budgeted accounts that are overdue or due by the end of the income period. days = days from today to the period end, counting today. A Pocket for saving is a Pocket with a positive balance in at least one SAVINGS cell and in no NEEDS or WANTS cell; a Wallet without Pockets never is one. The Free Funds total itself and the projection (BR-31) still count its money. |
-| BR-47 | Quick text entry, typed or spoken (ADR-0031), reads: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`, also with a space: `25 ribu`, `Rp 25.000`), an account name, an envelope or category name, and `hari ini`, `kemarin`, `today` or `yesterday`; the remaining words become the note. One transaction per line; anything not matched is left for the user to choose. |
+| BR-47 | Quick text entry, typed or spoken (ADR-0031, ADR-0075, ADR-0076), reads in Indonesian and English at once: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`, `25 ribu`, `Rp 25.000`, `dua puluh lima ribu`, `ceban`); a sum of amounts (`x`, `kali`, `times`, `/`, `bagi`, `split by`, `+`, `-`), of which one is money (both for `+` and `-`), also with the number apart from the price (`25rb lewat gopay kali 4`); a day (`hari ini`, `kemarin`, `3 hari lalu`, `senin`, `tanggal 28`, `28 des`), the last one there was; an account, an envelope and a category by name. Without a category the shop or thing names one (`category_guess.dart`); words for money that comes in make it income. The remaining words, less those that lead up to a name, become the note. One transaction per line; anything not matched is left for the user to choose, and nothing is saved by itself. |
 | BR-48 | (ADR-0020, D-69) Pockets: one level (a Pocket's parent has no parent); the parent must be active and belong to the user; when it holds money (balance or any non-zero cell) the new Pocket takes all of it over in one ACCOUNT_TRANSFER journal, so a Wallet with active Pockets always holds nothing itself (INV-9); archived Pockets do not count, so a Wallet whose Pockets are all archived takes postings again and its next new Pocket takes its money over the same way; a Pocket takes `type`, institution, `currency` and `is_budgeted` from its Wallet. A Wallet's balance is the sum of its active Pockets when it has any. Archiving a Wallet archives its Pockets in the same transaction and needs every balance to be zero (BR-12). Wallet names are unique per user and institution, Pocket names per Wallet, among active accounts. The limit check (BR-41) runs under a `FOR NO KEY UPDATE` lock on the user row so two concurrent creates cannot pass the limit together; a plain `FOR UPDATE` would deadlock with foreign key checks of a transaction that holds account locks. |
-| BR-49 | (ADR-0028) Spending per category over local dates `from` to `to`, both included: EXPENSE journals netted with their reversals under the category the original has now, converted as in BR-35, largest first. A category with nothing left is not listed; journals without a category form one row. With `accountId` only postings on that account and its Pockets count (ADR-0042). `GET /journals?spentOn=` lists the journals behind a row (ADR-0043). With `type` INCOME the same is told of INCOME journals, and `earnedOn` lists them (ADR-0044). |
+| BR-49 | (ADR-0028) Spending per category over local dates `from` to `to`, both included: EXPENSE journals netted with their reversals under the category the original has now, converted as in BR-35, largest first. A category with nothing left is not listed; journals without a category form one row. With `accountId` only postings on that account and its Pockets count (ADR-0042). `GET /journals?spentOn=` lists the journals behind a row (ADR-0043). With `type` INCOME the same is told of INCOME journals, and `earnedOn` lists them (ADR-0044). | A part counts under its whole (ADR-0073).
 | BR-50 | (ADR-0032) Recording streak. A day counts when the user entered at least one journal on it, by the local date of `created_at`; OPENING_BALANCE, ALLOCATION, REVERSAL, source SYSTEM and edits (`amends_id` set) do not count, and a later edit or void takes nothing away from the day of the original. Current = the run of consecutive days ending today, or yesterday while today is still empty; otherwise 0. Longest and total cover the whole history. |
 | BR-51 | (ADR-0039) Asset swap: in one transaction the source loses `fromQuantity` and the target gains `toQuantity`, both above 0. The target's average price becomes (held × average + arrived × current price) / total, half to even at 4 decimals; without an average it stays without. The source keeps its average; at zero left it is archived. Not for DEPOSIT and DEBT. No journal is written. |
 | BR-52 | (ADR-0040) Asset sale: in one transaction the asset loses `quantity` (at zero left it is archived) and the account gains `amountMinor`, what was received in its own currency, as an ASSET_SALE journal with one positive posting on Free Funds or the tracking account. It is no flow (BR-35), and it can be neither reversed nor amended (409 `NOT_REVERSIBLE`). Not for DEPOSIT and DEBT. |
@@ -2520,9 +2544,9 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 
 ### 12.2 Key screen specifications
 
-**Home (SCR-M12), top to bottom:** avatar (opens a menu: Spaces, Overview, Bills, Member cards, Settings); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; recent transactions with "See all" to Activity.
+**Home (SCR-M12), top to bottom:** avatar (opens a menu: Spaces, Overview, Bills, Member cards, Settings); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; the transactions of the last seven days, a card per day, with "See all" to Activity.
 
-**Add transaction (SCR-M19):** segmented Income / Expense; large amount with a custom calculator keypad (no system keyboard); account and envelope chips preset to the last used, opening bottom sheets with balances; "+" chips for category (prefilled from the envelope), date (Today default) and note; a quick text line that fills the form (BR-47); Save disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent; offline, "Keep as draft" replaces Save.
+**Add transaction (SCR-M19):** the same form records and changes (ADR-0071). The tick that saves is at the top right with a quick line and voice under it. Amount on top, what is there to spend under it, the note, pills for Wallet, Budget and date, a few categories, the keypad on the same sheet (no system keyboard). The sheet can be pulled up to the whole screen (ADR-0072). Every other form about money starts the same way: the amount typed right in the figure, the name under it, the tick at the top right, and `000` on top of the number pad. A choice opens in the keypad's place. Wallet and Budget are preset to the last used, the category from the Budget, the date is today. The quick line takes the place of the keypad and fills the form with every letter or word (BR-47, ADR-0075). The tick is off, with the reason under the amount, when the account balance is insufficient; the same line warns when the cell will be overspent. Amounts in every form are typed on the app's own pad (ADR-0073): `000` and `+ − × ÷` among the digits, the sum above them, Done beside it.
 
 **Transfer (SCR-M20):** segmented "Between envelopes" / "Between accounts"; FX section appears automatically when currencies differ, showing reference rate, editable "you receive" amount, implied rate and deviation; review bottom sheet before confirm.
 
@@ -2552,12 +2576,12 @@ Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)
 
 ### 12.7 Platform capability matrix
 
-| Capability | Android APK | PWA (iOS, desktop) |
-| --- | --- | --- |
-| Screen brightness on card detail | yes | no, show hint |
-| Offline cards | yes (Keystore-backed secure storage) | yes, while the app is open (IndexedDB, AES-GCM, non-extractable key; ADR-0025) |
-| Secure token storage | flutter_secure_storage | refresh cookie + memory |
-| Install | APK from GitHub Releases | Add to Home Screen / browser install |
+| Capability | Android APK | PWA (iOS, desktop) | iPhone build (owner only, ADR-0066) |
+| --- | --- | --- | --- |
+| Screen brightness on card detail | yes | no, show hint | no, show hint |
+| Offline cards | yes (Keystore-backed secure storage) | yes, while the app is open (IndexedDB, AES-GCM, non-extractable key; ADR-0025) | yes (Keychain-backed secure storage) |
+| Secure token storage | flutter_secure_storage | refresh cookie + memory | flutter_secure_storage |
+| Install | APK from GitHub Releases | Add to Home Screen / browser install | cable from the Mac, 7 days with a free Apple ID |
 
 All checks go through one `PlatformCapabilities` provider; UI code never checks `kIsWeb` directly.
 
@@ -2669,34 +2693,58 @@ PR: lint, format, unit, integration, concurrency, property, contract checks gree
 
 | Env | Where | Purpose |
 | --- | --- | --- |
-| local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome; no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
-| test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml` | automated tests |
-| staging | homelab compose project `simpul-staging` (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.simpul.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
-| production | homelab compose project `simpul-prod` at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
+| local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome, the owner's iPhone over a cable (ADR-0066); no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
+| test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml`, and the backup, restore drill, deployer and rollback are tested with local images | automated tests |
+| staging | compose project `simpul-staging` on the host (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.simpul.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
+| production | compose project `simpul-prod` on the same host at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
 
-Staging and production are not provisioned until TKT-02D (D-54); until then the same compose file runs locally with `make stack-up`.
+Staging and production are not provisioned yet (D-54; host homelab or VPS); until then the same compose file runs locally with `make stack-up`.
 
-Rules: staging never holds real user data; it has its own JWT secret, card encryption key, Google OAuth client and Resend sender (`staging@`); a weekly job resets the staging database from the deterministic seed. A banner "STAGING" is shown in the staging app build.
+The hosted projects are `infra/docker-compose.yml` plus the overlay `infra/docker-compose.deploy.yml` (adds `cloudflared` and `backup`), run through `infra/deploy/compose.sh <staging|prod>` with `infra/.env.<environment>`. Nothing opens a public port: the api listens on `127.0.0.1` (`API_HOST_PORT`, production 18080, staging 18081) and traffic arrives through the Cloudflare Tunnel. Setup, deploy, rollback and restore steps are in `docs/runbooks/`.
+
+Rules: staging never holds real user data; it has its own JWT secret, card encryption key, Google OAuth client and Resend sender (`staging@`). A banner "STAGING" is shown in the staging app build (`APP_ENV=staging` or the Android flavor `staging`).
+
+The weekly staging reset has two halves, because GitHub has no way into the host (ADR-0009):
+
+1. Sunday 20:30 UTC, on the host: `simpul-staging-wipe.timer` runs `scripts/staging/wipe.sh`, which empties the staging database (it refuses a project whose api is not `APP_ENV=staging`, and leaves the api stopped if no database could be created; running it again recovers).
+2. Sunday 21:00 UTC, in GitHub: the `staging-reset` workflow runs `scripts/staging/seed.mjs`, which rebuilds the fixed seed workspace through the public API, so every amount goes through the ledger. It only talks to `https://api-staging.simpul.my.id` or localhost, runs from `main`, tries three times and fails if a setting is missing (it is skipped only while neither `PUBLISH_IMAGE` nor `STAGING_API_URL` is set).
+
+The reset never runs beside a staging deploy, its smoke test or `verify-staging`: they share the concurrency group `staging`. GitHub keeps only one job waiting for a group, so a waiting job can show as cancelled; re-run it. The host timer is outside GitHub, so each of these also sleeps from 20:20 to 20:35 UTC on Sundays.
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (required in every environment: exactly 32 bytes, base64, generate with `openssl rand -base64 32`; the API refuses to start without it), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (`auth=<n>,user=<n>`, calls per minute, defaults `auth=10,user=120`; a key left out keeps its default; anything else stops the API at start), `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (required in every environment: exactly 32 bytes, base64, generate with `openssl rand -base64 32`; the API refuses to start without it), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (`auth=<n>,user=<n>`, calls per minute, defaults `auth=10,user=120`; a key left out keeps its default; anything else stops the API at start), `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. 
+Hosted environments only, in `infra/.env.<environment>` (see `infra/.env.example`):
+
+- `API_HOST_PORT`: local port of the api, different for staging and production.
+- `COMPOSE_SUBNET`: subnet of the compose network, different for staging and production. The overlay passes it as `TRUSTED_PROXY_CIDRS` and sets `CLIENT_IP_HEADER=CF-Connecting-IP`; `compose.sh` sets `APP_ENV`, `API_IMAGE` and `API_TAG`.
+- `TUNNEL_TOKEN`: token of this environment's Cloudflare Tunnel.
+- Backup: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (set per environment; objects go under `<bucket>/<staging|prod>/`) and `AGE_RECIPIENT` (age public key; the private key never goes on the server).
+
+GitHub repository settings, all unset until hosting exists (each job that needs a missing one is skipped):
+
+- Variables: `PUBLISH_IMAGE` (`true` turns on the GHCR push and promotion), `STAGING_API_URL` and `PROD_API_URL` (`https://<host>/api/v1`), and optionally `STAGING_GOOGLE_WEB_CLIENT_ID`, `PROD_GOOGLE_WEB_CLIENT_ID`, `CF_PAGES_PROJECT` (default `simpul`).
+- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `STAGING_SEED_PASSWORD` in the environment `staging`.
+- Environments `staging` and `staging-verify`: give both a deployment branch rule that allows only `main` (and `staging-verify` required reviewers where the plan allows). A workflow dispatched from a branch runs that branch's file, so only the environment rule, not a condition in the file, keeps the secret and the tag from it.
 
 Demo start limit (FR-SYS-03): 10 per hour per client IP, fixed in code for v1.0 and not part of `RATE_LIMITS`. The client IP comes from `CLIENT_IP_HEADER` only when the direct peer is inside `TRUSTED_PROXY_CIDRS`: set both or neither. Behind cloudflared use `CLIENT_IP_HEADER=CF-Connecting-IP` and the compose network CIDR in `TRUSTED_PROXY_CIDRS`. If both are empty every visitor shares the proxy IP and the 11th demo start of the hour is refused for everyone.
 
-Google sign-in: the web client ID is also passed to the Flutter build with `--dart-define=GOOGLE_WEB_CLIENT_ID=<web id>` (web uses it as `clientId`; Android uses it as `serverClientId`, so both platforms produce tokens whose audience is the web client). Locally the web client must list `http://localhost:5050` as an authorized JavaScript origin. Setup steps: `docs/runbooks/google-oauth.md`.
+Google sign-in: the web client ID is also passed to the Flutter build with `--dart-define=GOOGLE_WEB_CLIENT_ID=<web id>` (web uses it as `clientId`; Android uses it as `serverClientId`, so both platforms produce tokens whose audience is the web client). Locally the web client must list `http://localhost:5050` as an authorized JavaScript origin. Setup steps: `docs/runbooks/google-oauth.md`. The iPhone build has a client of its own (type iOS, bundle `id.simpul.simpul`): `--dart-define=GOOGLE_IOS_CLIENT_ID=<ios id>`, the same id without `.apps.googleusercontent.com` as `GOOGLE_IOS_CLIENT` in the untracked `ios/Flutter/Signing.xcconfig` (its URL scheme), and the full id in `GOOGLE_CLIENT_IDS` of the API (ADR-0072).
 
 The refresh cookie is `Secure` in every environment except `APP_ENV=local`, where the API runs over plain http. For local web, the app must call the API through `localhost` (for example `http://localhost:18080/api/v1`), not `127.0.0.1`, so the `SameSite=Strict` cookie is same-site with the web app served on `localhost:5050`.
 
 ### 15.3 Pipelines (GitHub Actions, path filters)
 
-Until TKT-02D (D-54) the "on main" and "on version tag" steps below are not wired: the api pipeline builds and smoke-tests the image without pushing it, the mobile pipeline builds the staging APK as a check, and staging-smoke does not exist yet.
+The deploy steps are wired but stay off until the repository variables and secrets of 15.2 exist.
 
 | Pipeline | Trigger | Steps |
 | --- | --- | --- |
-| api | apps/api, packages/contract | golangci-lint, sqlc diff, oapi-codegen diff, go test (unit, integration, concurrency, property), coverage report; on main: build image `sha-<commit>` and tag `:staging`; on version tag: retag the same digest `:prod` |
-| mobile | apps/mobile, packages | dart format check, analyze, flutter test; on main: build web (`flutter build web --release --no-web-resources-cdn`, which the CSP assumes) for staging and deploy to the Pages `staging` branch, build APK flavor `staging` as artifact; on version tag: build web for production and deploy to Pages production, build and sign APK flavor `prod` |
-| staging-smoke | after staging deploy | wait for the new digest on `api-staging`, run the Newman smoke folder (health, demo, onboarding, one expense); a failure blocks tagging until fixed |
+| api | apps/api, packages/contract, infra, scripts, tests/smoke, workflows | go mod tidy, sqlc and oapi-codegen diff, golangci-lint, go test with coverage gate; then actionlint (pinned image), image build, compose smoke test, backup and restore drill test, deployer and rollback test, shellcheck. Release guard and staging script tests. On main with `PUBLISH_IMAGE=true`: `staging-deploy` pushes that tested image to GHCR as `sha-<commit>` and `:staging` |
+| staging-deploy, smoke job | after the push, with `STAGING_API_URL` | wait 240 s for the host's deployer, then `scripts/staging/smoke.sh`: `/api/v1/health/ready` and the Newman collection `tests/smoke/` (health, demo, onboarding, one expense). An early warning only: the health check reports no version, so it cannot prove which build answered |
+| verify-staging | manual, with a commit sha and the running image id | a person reads the image id on the host (`docker inspect` of the staging api container); the workflow runs the smoke test, refuses an id that is not that commit's build or a commit that is no longer `:staging`, then tags the image `verified-<commit>`. It cannot see the host, so it trusts the typed id |
+| release (jobs of api) | version tag, with `PUBLISH_IMAGE=true` | refuse a tag that is not on `main` or not the newest `v*` tag there (releases also run one at a time); retag a `verified-` image whose `apps/api` equals the tag's as `:prod` (same digest, never rebuilt), and only after that succeeds run the mobile pipeline, which deploys the production web app. If the web deploy fails, the API is already on the new release: fix the cause and re-run the failed jobs of that run |
+| mobile | apps/mobile, packages, and from the release | dart format check, analyze, flutter test, build web (`flutter build web --release --no-web-resources-cdn --build-number=<commit count>`, which the CSP assumes) and deploy to the Pages `staging` branch on main or to Pages production on a release; build APK flavor `staging`, kept as an artifact on main when `STAGING_API_URL` is set (debug-signed). Signing the `prod` APK on a tag comes with TKT-25 |
+| staging-reset | Sunday 21:00 UTC, manual | rebuild the seed workspace (15.1) |
 | mobile-integration | nightly, tags | Android emulator, integration_test |
 | contract | packages/contract | openapi lint, oasdiff against main |
 | security | weekly, PR, main | gitleaks (whole history, `.gitleaks.toml`), govulncheck on `apps/api` (`.github/workflows/security.yml`) |
@@ -2712,7 +2760,11 @@ goose migrations are forward-only in production; each migration is tested in CI 
 
 ### 15.6 Observability and operations
 
-Structured JSON logs (slog) with requestId; `/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily (info `reconciliation clean`, or one error record `reconciliation drift` per broken invariant); FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
+Structured JSON logs (slog) with requestId; `/api/v1/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily (info `reconciliation clean`, or one error record `reconciliation drift` per broken invariant); FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
+
+Backups: the `backup` service dumps each database nightly, encrypts it with age and uploads it to R2 with rclone (ADR-0077), keeping 14 daily and 8 weekly copies; the restore drill (`docs/runbooks/restore-from-backup.md`) runs each milestone.
+
+Deploys: a systemd timer on the host pulls `:staging` or `:prod` every 2 minutes; if the image changed it restarts the api, waits up to 90 s for `/api/v1/health/ready` and otherwise goes back to the previous image.
 
 ### 15.7 Release
 
@@ -2785,6 +2837,23 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-32 | Quick text entry | 10 | on-device parser (BR-47) with table tests, quick line on Add. Done: `features/record/domain/quick_entry.dart` (amount `25000`, `25.000`, `25k`, `25rb`, `1,5jt` in integers with the account's exponent; account by Wallet, institution or Pocket name; Budget; category; `hari ini`, `kemarin`, `today`, `yesterday`; the rest is the note; the largest number is the amount; a tie between accounts leaves the account unset); the Add screen fills the form on Done and saves nothing; first line only; income or expense is not guessed; "yesterday" shows a chip and sends `occurredAt` one day back, in server mode only. Not here: picking any other date, voice | L |
 | TKT-33 | CSV export | 13 | export endpoint and Settings action. Backend done (D-94): `GET /export/journals.csv`. Mobile done (branch `tkt-33-mobile`, ADR-0026): Settings > Data > Export CSV fetches the file and opens the share sheet (`share_plus`; a plain download on a desktop browser) | S |
 | TKT-34 | Product tour | 07 | three-step tour on the user's own data, replay from Settings, demo sheet before a demo starts (FR-ONB-15, FR-ONB-16); account period figures in the detail header (ADR-0018 R5) are scoped here or in a later ticket | M |
+| TKT-35 | Edit a transaction's date, Wallet and Budget | 12, 13 | mobile: edit form on the journal detail (`/journal/:id/edit`) for date, Wallet or Pocket, Budget and amount of income, expense and same-currency transfers, through `POST /journals/{id}/amend`. Done (#55). Not offered for FX transfers, allocations, reversed or replaced journals | M |
+| TKT-36 | Manage a Pocket | 08, 12 | mobile: rename, adjust balance and archive a Pocket on its own screen. Done (#56) | S |
+| TKT-37 | Budget type, period and target date | 14, 18 | mobile: change type (Needs, Wants, Savings), period and target date from the Budget detail; leaving Savings asks before the target is removed. Done (#57) | S |
+| TKT-38 | Every journal type in Activity, load more | 13 | mobile: allocation, adjustment, opening balance and reversal rows, voided and amended marks, older pages by the `GET /journals` cursor. Done (#58) | M |
+| TKT-39 | Record any Budget, category chip, period label | 10, 14, 15 | mobile: an expense can pick a Budget with no money yet (BR-03), category chip on income and expense (BR-10), income period label on Home. Done (#59). Known: "no category" cannot override a Budget's default category (needs an explicit null in the API) | M |
+| TKT-40 | Edit Bills, mark received, remove a target | 15, 16, 18 | mobile: edit a recurring item, "Mark received" opens Allocate, message for the BR-41 limit, remove a savings target. Done (#60). Known: a Bill's Budget cannot be cleared once set (the Dart client drops null) | M |
+| TKT-41 | Net worth on Home, IDR/USD toggle | 19, 20 | mobile: net worth card from `GET /wealth/summary` with rate date and stale note, currency toggle on Home and the Wallet tab (FR-ACC-02, BR-32). Done (#63) | S |
+| TKT-42 | Mobile hardening | 24 | mobile: "try again in N seconds" on 429 (D-87), money refresh on app resume, demo notice sheet before a demo starts (FR-ONB-16). Done (#64) | S |
+| TKT-43 | Reports convert foreign journals | 17, 19 | backend: per-journal-date conversion (BR-35), `displayCurrency` on the summary, net worth and Free Funds converted per account, D-95. Done (#61). The number TKT-44 was planned for the sample-path cleanup and shipped as TKT-48 | M |
+| TKT-45 | Report conversion notes | 43 | mobile: Reports show when amounts use the nearest rate (`approximated`) and when journals have no rate at all. Done (#66) | S |
+| TKT-46 | QR codes on member cards | 21 | mobile: QR drawn locally with the `qr` package and offered in the card form (ADR-0024). Done (#65). Not done: a scan check with a phone camera | S |
+| TKT-47 | PWA offline copy of member cards | 21 | mobile web: AES-GCM copy in IndexedDB with a non-extractable key (ADR-0025, FR-CRD-02). Done (#67). Not run on a real iOS Safari | M |
+| TKT-48 | Drop unreachable sample paths | 31, 42 | mobile: remove the in-memory Bills, Wealth and Cards repositories no user can reach, 429 message on Bills. Done (#68) | S |
+| TKT-49 | Tidy review debts | 35 to 42 | mobile: shared picker button and choose dialog, own Pocket ids and Budget labels, a disabled edit action with a reason when a Wallet or Budget is archived (since TKT-52 its note and category can still be changed). Done (#69) | S |
+| TKT-50 | Docs housekeeping | - | docs: plan to beta, rows of TKT-35 to 52, status in HANDOFF. Done (#72) | S |
+| TKT-51 | Bugs from a local walk through the app | 32, 45 | five serious bugs, among them TKT-32 and TKT-45 that never reached `main`; bills from setup are saved. Done (#73) | M |
+| TKT-52 | UI after Worthful and the owner's feedback rounds | 51 | mobile and API: a stack of PRs, each on the one before: #74, #75 to #85, #86 (migrations to 00018), #87 (iPhone), #88 (ADR-0067 to 0074, migration 00019), #89 (ADR-0075, 0076). Done, merged on 2026-12-31 before the review; still waiting for the owner: the review line by line of the migrations and of `internal/auth`, and voice on a real phone | L |
 
 Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any order.
 
@@ -3007,6 +3076,18 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-138 | Owner, 2026-12-28: fix numbers 1 to 3 of UX audit 002. Implementer: left in Budgets is one sum less what is overspent; a date in the entry form; a category picks its Budget until the user picks one. | owner, implementer | ADR-0063 |
 | D-139 | Owner, 2026-12-28: fix numbers 5 to 7 of UX audit 002. Implementer: undo for seven seconds after saving; an overspent Budget is covered from Free Funds of the same Wallet; Report wraps at large text. | owner, implementer | ADR-0064 |
 | D-140 | Owner, 2026-12-28: go on with everything left of UX audit 002. Implementer: Add opens the form, save at the foot of every sheet, one sheet header, pages directly in the avatar menu, Report only from Overview, BR-39 counts what is set aside, BR-46 leaves out Pockets for saving (both rules pending review). | owner, implementer | ADR-0065 |
+| D-141 | Owner, 2026-12-28: keep the native iPhone build in the repository. Implementer: for the owner's own phone only, iOS 15 and above, signing team outside git, `X-Client: android`, no CI job; the PWA stays the way in for friends (D-08). | owner, implementer | ADR-0066 |
+| D-142 | Owner, 2026-12-29: no jumps on Home, its period carried to Activity, seven recent days, endless scrolling, one form to add and to change, the calculator as a layer, a tick to save, no blank screen after a Space. Implementer: the pace, 50 per page, what reloads keep, the fallback screen. | owner, implementer | ADR-0067 |
+| D-143 | Owner, 2026-12-29: the splash is cards that turn, become one and turn into the logo, to be skipped when the app is ready. Implementer: the drawing, a tap skips, 2 s in the app and 1.5 s on the web. | owner, implementer | ADR-0068 |
+| D-144 | Owner, 2026-12-29: setup asks first what to set up (Wallets, Budgets, Goals, Bills, Assets, Member cards, in that order, each after Wallets to be skipped) and ends on a picture with three cards. Implementer: payday only with Budgets, a goal starts empty, bills, assets and cards are sent after the setup with a retry, "Income" on Home. | owner, implementer | ADR-0069 |
+| D-145 | Owner, 2026-12-29: a larger tab bar, Add opens its card of choices first, the period on Home as small text, a limit on the rows of Home. Implementer: the bar fills the column (440 pt at most), eight rows on Home with the day totals complete. | owner, implementer | ADR-0070 |
+| D-146 | Owner, 2026-12-29: the entry form of before ADR-0067, also to change a transaction; an Add card like Worthful's with voice; Home and Activity follow the active card; Home loads on to a limit. Implementer: 20 rows a page, 60 on Home, Apple's recogniser on iOS. | owner, implementer | ADR-0071 |
+| D-147 | Owner, 2026-12-29: Google, an account or neither at the end of setup, and what was made without an account stays when signing in later; Welcome with two buttons; one sheet for a Budget; forms after Worthful; 000 on the number pad; light or dark in Settings. Implementer: `demoToken` on register, login and Google; 30 days for a demo that was set up. | owner, implementer | ADR-0072 |
+| D-148 | Owner, 2026-12-30: `000` inside the keypad; the daily Pocket goes down by itself; more icons and categories with parts; goals in setup as in the app; a full asset form with prices from a free API; assets and bills recognised by name, bills also from the history. Implementer: CoinGecko and gold-api.com without a key, stocks by hand (no free source allows it), parts as system rows | owner, implementer | ADR-0073 |
+| D-149 | Owner, 2026-12-30: a keypad, asset sheet and bills like Worthful; the type of an asset follows its name; goals as tickets from the start; any Space but the main one can be deleted; the knot of the splash lands in Welcome, once; pictures of what Simpul does, one line of text; Start becomes Next and setup comes in piece by piece | owner, implementer | ADR-0074 |
+| D-150 | Owner, 2026-12-31: quick line and voice like the manual form, with a microphone and sums, and an example with everything in it; pages of transactions behind a bar and a skeleton; the app's own calendar for assets; one size of ring; look for a stock API again. Implementer: 25 rows a page, 75 on Home, a guess of the category from the shop, no stock price source whose free terms allow it | owner, implementer | ADR-0075, BR-47 |
+| D-151 | Owner, 2026-12-31: a sentence in both languages is understood. Implementer: the sound is read in Indonesian and in English, the parser takes the reading that says more | owner, implementer | ADR-0076, BR-47 |
+| D-152 | TKT-02D: the backup image uses rclone to upload the age-encrypted dumps to R2 and to prune them; it stays confined to `infra/backup` (ADR-0077) | owner, 2026-12-22 | ADR-0009, ADR-0077 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

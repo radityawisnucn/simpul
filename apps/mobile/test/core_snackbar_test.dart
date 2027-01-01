@@ -29,6 +29,7 @@ void main() {
   ) async {
     await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await tapId(tester, SemanticsIds.addKindButton);
     await tapId(tester, '${SemanticsIds.addKindItem}.income');
     await type(tester, '100 000');

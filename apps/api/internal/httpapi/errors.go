@@ -14,6 +14,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
+	"github.com/radityawisnucn/simpul/apps/api/internal/market"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
 	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
@@ -133,6 +134,10 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusBadRequest, "SAME_CURRENCY", "an FX transfer needs accounts of different currencies; use /transfers/account")
 		case errors.Is(err, fx.ErrNoRate):
 			writeProblem(c, http.StatusServiceUnavailable, "FX_UNAVAILABLE", "no reference rate stored yet")
+		case errors.Is(err, market.ErrUnknown):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "no market price for this symbol")
+		case errors.Is(err, market.ErrUnavailable):
+			writeProblem(c, http.StatusServiceUnavailable, "PRICE_UNAVAILABLE", "the price source did not answer")
 		case errors.Is(err, ledger.ErrLimitReached):
 			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "journal limit reached")
 		default:

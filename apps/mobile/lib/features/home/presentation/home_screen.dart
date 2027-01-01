@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../app/hide_money.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/motion.dart';
 import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
@@ -38,18 +40,57 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  /// A Wallet id or [totalCard]; null until the user picks one.
-  String? _card;
+  final _scroll = ScrollController();
+  final _tiles = GlobalKey();
+
+  /// Room under the page, so the tiles can be scrolled clear of the sheet that
+  /// picks them.
+  var _picking = false;
+  var _before = 0.0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _pickCard(String picked) => picked == manageWallets
       ? context.go('/wallet')
-      : setState(() => _card = picked);
+      : ref.read(activeCardProvider.notifier).pick(picked);
+
+  Future<void> _goTo(double offset) async {
+    if (MediaQuery.disableAnimationsOf(context)) return _scroll.jumpTo(offset);
+    await _scroll.animateTo(offset, duration: motionTime, curve: motionCurve);
+  }
+
+  /// The tiles go to the top while their sheet is open, and back after it.
+  Future<void> _onPicking(bool picking) async {
+    if (!picking) {
+      await _goTo(_before);
+      if (mounted) setState(() => _picking = false);
+      return;
+    }
+    _before = _scroll.offset;
+    setState(() => _picking = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final box = _tiles.currentContext!.findRenderObject()!;
+    final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    await _goTo(
+      (top - MediaQuery.paddingOf(context).top - 8).clamp(
+        0,
+        _scroll.position.maxScrollExtent,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final view = ref.watch(moneyViewProvider);
     final me = ref.watch(sessionControllerProvider).value;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final picked = ref.watch(activeCardProvider);
+    final card = walletOf(view, picked);
 
     return Scaffold(
       body: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -58,9 +99,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
             child: SingleChildScrollView(
+              controller: _scroll,
               // The tab bar floats over the content.
               padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + 16,
+                bottom:
+                    MediaQuery.paddingOf(context).bottom +
+                    16 +
+                    (_picking ? MediaQuery.sizeOf(context).height : 0),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,7 +117,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     space: me?.spaceName,
                     card: ActiveCard(
                       view: view,
-                      selected: _card,
+                      selected: picked,
                       converted: ref.watch(convertedTotalProvider),
                       onPick: _pickCard,
                     ),
@@ -82,12 +127,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: NetWorthCard(),
                   ),
                   const SizedBox(height: 12),
-                  HomeTiles(view: view, card: walletOf(view, _card)),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  HomeTiles(
+                    key: _tiles,
+                    view: view,
+                    card: card,
+                    onPicking: _onPicking,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [HomeFlowCard(), HomeTransactions()],
+                      children: [
+                        const HomeFlowCard(),
+                        HomeTransactions(account: card?.id),
+                      ],
                     ),
                   ),
                 ],

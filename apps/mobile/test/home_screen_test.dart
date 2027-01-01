@@ -216,7 +216,7 @@ void main() {
       repo,
       overrides: [
         googleAuthProvider.overrideWithValue(FakeGoogleAuth('fresh-token')),
-        googleWebClientIdProvider.overrideWithValue('web-client-id'),
+        googleClientIdProvider.overrideWithValue('web-client-id'),
       ],
     );
     await _openSettings(tester);

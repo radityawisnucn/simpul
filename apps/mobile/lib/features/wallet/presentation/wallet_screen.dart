@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/motion.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../app/hide_money.dart';
 import '../../../core/design/fit_line.dart';
@@ -240,30 +241,32 @@ class _AddWallet extends StatelessWidget {
       container: true,
       identifier: SemanticsIds.walletAddButton,
       button: true,
-      child: CustomPaint(
-        painter: DashedPainter(
-          theme.colorScheme.outline,
-          top: JoinedGroup.cut,
-          share: JoinedGroup.share,
-          radius: 28,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(28),
-          onTap: () => showAddSheet(context),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 32, 16, 20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 8,
-              children: [
-                const Icon(Icons.add, size: 22),
-                Flexible(
-                  child: Text(
-                    l10n.walletGroupAdd,
-                    style: theme.textTheme.titleMedium,
+      child: PressScale(
+        child: CustomPaint(
+          painter: DashedPainter(
+            theme.colorScheme.outline,
+            top: JoinedGroup.cut,
+            share: JoinedGroup.share,
+            radius: 28,
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(28),
+            onTap: () => showAddSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 32, 16, 20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 8,
+                children: [
+                  const Icon(Icons.add, size: 22),
+                  Flexible(
+                    child: Text(
+                      l10n.walletGroupAdd,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

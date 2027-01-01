@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -53,18 +54,20 @@ class BudgetListScreen extends ConsumerWidget {
                 Semantics(
                   identifier: '${SemanticsIds.budgetsItem}.${e.key}',
                   button: true,
-                  child: InkWell(
-                    onTap: () =>
-                        context.go('/budgets/${Uri.encodeComponent(e.key)}'),
-                    child: BudgetRow(
-                      BudgetView(
-                        name: e.name,
-                        remainingMinor: e.remainingMinor,
-                        limitMinor: e.limitMinor,
-                        unfunded: e.cells.isEmpty,
-                        icon: e.icon,
+                  child: PressScale(
+                    child: InkWell(
+                      onTap: () =>
+                          context.go('/budgets/${Uri.encodeComponent(e.key)}'),
+                      child: BudgetRow(
+                        BudgetView(
+                          name: e.name,
+                          remainingMinor: e.remainingMinor,
+                          limitMinor: e.limitMinor,
+                          unfunded: e.cells.isEmpty,
+                          icon: e.icon,
+                        ),
+                        money,
                       ),
-                      money,
                     ),
                   ),
                 ),

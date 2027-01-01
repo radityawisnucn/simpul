@@ -67,6 +67,8 @@ void main() {
       expect(box.longestSide, inInclusiveRange(20, 26));
       expect(box.left, greaterThanOrEqualTo(-1));
       expect(box.top, greaterThanOrEqualTo(-1));
+      expect(box.right, lessThanOrEqualTo(25));
+      expect(box.bottom, lessThanOrEqualTo(25));
     }
   });
 

@@ -74,11 +74,12 @@ func (q *Queries) ListDailyFlow(ctx context.Context, arg ListDailyFlowParams) ([
 }
 
 const listFlowByCategory = `-- name: ListFlowByCategory :many
-SELECT COALESCE(c.code, '')::text AS category, (CASE WHEN $1::text = 'INCOME' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS amount_minor
+SELECT COALESCE(pc.code, c.code, '')::text AS category, (CASE WHEN $1::text = 'INCOME' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS amount_minor
 FROM postings p
 JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
 LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
 LEFT JOIN categories c ON c.id = COALESCE(o.category_id, j.category_id)
+LEFT JOIN categories pc ON pc.id = c.parent_id
 WHERE p.user_id = $2 AND p.currency = $3::text
   AND j.occurred_at >= $5::date::timestamp AT TIME ZONE $4::text
   AND j.occurred_at < ($6::date + 1)::timestamp AT TIME ZONE $4::text
@@ -103,7 +104,8 @@ type ListFlowByCategoryRow struct {
 	AmountMinor int64
 }
 
-// BR-49: EXPENSE or INCOME per category in one currency; a reversal counts under the category its original has now.
+// BR-49: EXPENSE or INCOME per category in one currency; a reversal counts under the category its original has now,
+// and a part under the whole it belongs to (ADR-0073).
 func (q *Queries) ListFlowByCategory(ctx context.Context, arg ListFlowByCategoryParams) ([]ListFlowByCategoryRow, error) {
 	rows, err := q.db.Query(ctx, listFlowByCategory,
 		arg.FlowType,
@@ -135,7 +137,7 @@ func (q *Queries) ListFlowByCategory(ctx context.Context, arg ListFlowByCategory
 const listForeignFlow = `-- name: ListForeignFlow :many
 SELECT (j.occurred_at AT TIME ZONE $1::text)::date AS day, p.currency::text AS currency,
   (j.type IN ('INCOME', 'EXPENSE') AND j.reversed_at IS NULL)::boolean AS live,
-  COALESCE((SELECT c.code FROM categories c WHERE c.id = COALESCE(o.category_id, j.category_id)), '')::text AS category,
+  COALESCE((SELECT COALESCE(pc.code, c.code) FROM categories c LEFT JOIN categories pc ON pc.id = c.parent_id WHERE c.id = COALESCE(o.category_id, j.category_id)), '')::text AS category,
   COALESCE(sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'INCOME'), 0)::bigint AS inflow_minor,
   COALESCE(-sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'EXPENSE'), 0)::bigint AS outflow_minor
 FROM postings p

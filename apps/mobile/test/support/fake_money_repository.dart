@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:simpul/features/allocate/domain/allocation.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
+import 'package:simpul/features/money_view/activity_record.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/streak/domain/streak.dart';
 import 'package:simpul/features/overview/domain/daily_spending.dart';
@@ -9,7 +10,10 @@ import 'package:simpul/features/report/domain/category_report.dart';
 import 'package:simpul/features/report/domain/month_report.dart';
 import 'package:simpul/features/report/domain/month_trend.dart';
 import 'package:simpul/features/report/domain/ratio_report.dart';
-import 'package:simpul_api/simpul_api.dart' show JournalDetail, JournalListItem;
+import 'package:simpul_api/simpul_api.dart'
+    show JournalDetail, JournalList, JournalListItem, standardSerializers;
+
+import 'money_fixtures.dart';
 
 /// One journal call as the screen sent it.
 typedef JournalCall = ({
@@ -56,6 +60,7 @@ class FakeMoneyRepository implements MoneyRepository {
     DateTime? targetDate,
     List<GoalPart>? parts,
     String? icon,
+    String? categoryId,
   }) => _record('updateBudget', '', DateTime.now(), {
     'id': id,
     'name': name,
@@ -65,6 +70,7 @@ class FakeMoneyRepository implements MoneyRepository {
     'period': period,
     'targetDate': targetDate,
     'icon': ?icon,
+    'categoryId': ?categoryId,
     'parts': ?parts,
   });
 
@@ -320,9 +326,16 @@ class FakeMoneyRepository implements MoneyRepository {
   Map<String, HistoryPage> history = {};
   Object? historyError;
 
+  /// Failures of single pages, by cursor.
+  final pageErrors = <String, Object>{};
+
   /// Holds the answer of [accountHistory] while set.
   Completer<void>? historyGate;
   final historyAsked = <(String?, String?)>[];
+  final limitsAsked = <int?>[];
+
+  /// Holds single pages, by cursor.
+  final pageGates = <String, Completer<void>>{};
 
   /// (type, search) of every ask for journals.
   final filtersAsked = <(String?, String?)>[];
@@ -356,6 +369,7 @@ class FakeMoneyRepository implements MoneyRepository {
     List<String>? searchCategories,
   }) async {
     historyAsked.add((accountId, cursor));
+    limitsAsked.add(limit);
     filtersAsked.add((type, search));
     if (searchCategories != null) {
       searchCategoriesAsked.add(searchCategories.join(','));
@@ -367,10 +381,71 @@ class FakeMoneyRepository implements MoneyRepository {
       if (spanError case final e?) throw e;
       return (items: spanJournals, nextCursor: null);
     }
+    final page = history[cursor ?? ''];
     await historyGate?.future;
-    if (historyError case final e?) throw e;
-    return history[cursor ?? ''] ??
-        (items: <JournalListItem>[], nextCursor: null);
+    await pageGates[cursor]?.future;
+    if (historyError ?? pageErrors[cursor] case final e?) throw e;
+    if (page != null) return page;
+    return (
+      items: history.isEmpty
+          ? _ofView(accountId, type)
+          : const <JournalListItem>[],
+      nextCursor: null,
+    );
+  }
+
+  /// The activity of [view] as the server's history lists it, newest first.
+  List<JournalListItem> _ofView(String? accountId, String? type) {
+    final free = view.freeFundsId ?? 'ff';
+    final items = <Map<String, Object?>>[];
+    for (final (i, r) in view.activity.indexed.toList().reversed) {
+      final name = switch (r.kind) {
+        ActivityKind.income => 'INCOME',
+        ActivityKind.expense => 'EXPENSE',
+        ActivityKind.transferBudgets => 'ENVELOPE_TRANSFER',
+        ActivityKind.transferAccounts => 'ACCOUNT_TRANSFER',
+        ActivityKind.transferCurrencies => 'FX_TRANSFER',
+        ActivityKind.allocation => 'ALLOCATION',
+        ActivityKind.adjustment => 'ADJUSTMENT',
+        ActivityKind.openingBalance => 'OPENING_BALANCE',
+        ActivityKind.assetSale => 'ASSET_SALE',
+        ActivityKind.reversal => 'REVERSAL',
+      };
+      if (type != null && type != name) continue;
+      final sides = [r.from, r.to].nonNulls;
+      if (accountId != null &&
+          !sides.any((s) => s.place.walletId == accountId)) {
+        continue;
+      }
+      Map<String, Object?> posting(ActivitySide s, int minor, String money) =>
+          postingJson(
+            s.place.pocket ?? s.place.walletId,
+            s.budgeted ? s.place.budget ?? free : null,
+            minor,
+            money,
+          );
+      items.add({
+        ...journalItemJson(r.journalId ?? 'v$i', name, [
+          if (r.from case final s?) posting(s, -r.amountMinor, r.currency),
+          if (r.to case final s?)
+            posting(
+              s,
+              r.amountInMinor ?? r.amountMinor,
+              r.currencyIn ?? r.currency,
+            ),
+        ], note: r.note),
+        'occurredAt': r.occurredAt.toUtc().toIso8601String(),
+        if (r.voided) 'reversedAt': r.occurredAt.toUtc().toIso8601String(),
+        if (r.originalAmountMinor case final was?) ...{
+          'originalAmountMinor': was,
+          'originalCurrency': r.currency,
+        },
+      });
+    }
+    return standardSerializers
+        .deserializeWith(JournalList.serializer, journalListJson(items))!
+        .items
+        .toList();
   }
 
   @override
@@ -424,6 +499,7 @@ class FakeMoneyRepository implements MoneyRepository {
     required String period,
     int? limitMinor,
     String? icon,
+    String? categoryId,
   }) async {
     createdBudgets.add({
       'name': name,
@@ -431,6 +507,7 @@ class FakeMoneyRepository implements MoneyRepository {
       'period': period,
       'limitMinor': limitMinor,
       'icon': ?icon,
+      'categoryId': ?categoryId,
     });
     if (createError case final e?) throw e;
   }

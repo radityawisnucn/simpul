@@ -89,6 +89,7 @@ class TrendCard extends ConsumerWidget {
               const SizedBox(height: 12),
               if (trend.isLoading && !trend.hasValue)
                 Loading(
+                  key: ValueKey(end),
                   onRetry: () => ref.invalidate(monthTrendProvider(end)),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,

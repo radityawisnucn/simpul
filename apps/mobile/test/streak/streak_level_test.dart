@@ -71,6 +71,7 @@ void main() {
     for (final mode in Brightness.values) {
       final surface = simpulTheme(mode).colorScheme.surface;
       for (final level in StreakLevel.values) {
+        expect(flameColor(level, mode).a, 1, reason: '$level on $mode');
         expect(
           ratio(flameColor(level, mode), surface),
           greaterThanOrEqualTo(3),

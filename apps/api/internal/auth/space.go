@@ -144,8 +144,8 @@ func CreateSampleSpaceTx(ctx context.Context, q *store.Queries, userID uuid.UUID
 	return sp, err == nil, err
 }
 
-// DeleteSpace removes the sample Space id of the login userID belongs to, with everything in it. Another Space
-// of that login, or the one the caller is in, is ErrSpaceRestricted.
+// DeleteSpace removes the Space id of the login userID belongs to, with everything in it. The main Space, which is
+// the account itself (DeleteAccount), and the one the caller is in are ErrSpaceRestricted.
 func (s *Service) DeleteSpace(ctx context.Context, userID, id uuid.UUID) error {
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
 		u, err := q.GetUserByID(ctx, userID)
@@ -162,7 +162,7 @@ func (s *Service) DeleteSpace(ctx context.Context, userID, id uuid.UUID) error {
 		if err != nil {
 			return err
 		}
-		if !sp.IsSample || sp.ID == userID {
+		if sp.ID == mainID(u) || sp.ID == userID {
 			return ErrSpaceRestricted
 		}
 		// The order of DeleteAccount: the user row, then its accounts, then the delete.

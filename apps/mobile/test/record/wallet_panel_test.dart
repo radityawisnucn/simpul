@@ -60,7 +60,7 @@ void main() {
     await signedIn(tester);
     await openPath(tester, '/bills/new');
     double gap() =>
-        tester.getTopLeft(byId(SemanticsIds.billFormCycleButton)).dy -
+        tester.getTopLeft(byId(SemanticsIds.billFormNoteButton)).dy -
         tester.getTopLeft(byId(SemanticsIds.billFormWalletButton)).dy;
     final closed = gap();
     await tapId(tester, SemanticsIds.billFormWalletButton);

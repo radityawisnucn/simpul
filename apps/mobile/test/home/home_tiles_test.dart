@@ -1,9 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/range_calendar.dart';
 import 'package:simpul/core/design/ring_icon.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul_api/simpul_api.dart'
+    show JournalList, standardSerializers;
+import 'package:simpul/features/money/data/money_repository.dart';
+import 'package:simpul/features/home/presentation/home_screen.dart';
+import 'package:simpul/features/home/presentation/home_blocks.dart';
+import 'package:simpul/core/design/loading.dart';
+import 'package:simpul/features/activity/presentation/activity_period.dart';
 import 'package:simpul/features/activity/presentation/spending_chart.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
+import 'package:simpul/features/home/presentation/home_tiles.dart';
+import 'package:simpul/features/home/presentation/home_transactions.dart';
+import 'package:simpul/features/activity/presentation/activity_screen.dart';
 import 'package:simpul/features/report/domain/category_report.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/wealth/domain/money_kind.dart';
@@ -13,6 +27,7 @@ import '../record/server_fixture.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/fake_cards_repository.dart';
 import '../support/fake_money_repository.dart';
+import '../support/money_fixtures.dart';
 import '../support/pump_app.dart';
 
 String _tile(String name) => '${SemanticsIds.homeTile}.$name';
@@ -81,43 +96,233 @@ void main() {
     expect([for (final t in all) on(t)], [false, true, true, false, false]);
   });
 
-  testWidgets('the transactions follow the days picked', (tester) async {
+  ActivityRecord spent(String note, int daysAgo) {
     final now = DateTime.now();
-    final (money, _) = await signedIn(
+    return ActivityRecord(
+      kind: ActivityKind.expense,
+      from: (
+        account: 'Jago · Utama',
+        budget: 'Makan',
+        budgeted: true,
+        place: (walletId: 'a1', pocket: null, budget: 'e1'),
+      ),
+      amountMinor: 25000,
+      currency: 'IDR',
+      occurredAt: DateTime(now.year, now.month, now.day - daysAgo),
+      note: note,
+      journalId: note,
+    );
+  }
+
+  testWidgets('Home starts with two weeks, each day under its name', (
+    tester,
+  ) async {
+    tallScreen(tester);
+    await signedIn(
+      tester,
+      activity: [
+        spent('Buku', 14),
+        spent('Bensin', 13),
+        spent('Bakso', 1),
+        spent('Kopi', 0),
+      ],
+    );
+    for (final text in ['Hari ini', 'Kemarin', 'Kopi', 'Bakso', 'Bensin']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.text('Buku'), findsNothing);
+  });
+
+  testWidgets('Home loads on while scrolling, then points to Activity', (
+    tester,
+  ) async {
+    final (money, _) = await signedIn(tester, activity: [spent('Kopi', 0)]);
+    HistoryPage page(int p) => (
+      items: standardSerializers
+          .deserializeWith(
+            JournalList.serializer,
+            journalListJson([
+              for (var i = 0; i < 25; i++)
+                journalItemJson(
+                  'n${p * 25 + i}',
+                  'EXPENSE',
+                  [postingJson('a1', 'e1', -1000)],
+                  at: DateTime.now().toUtc().toIso8601String(),
+                  note: 'n${p * 25 + i}',
+                ),
+            ]),
+          )!
+          .items
+          .toList(),
+      nextCursor: 'c${p + 1}',
+    );
+    money
+      ..history = {for (var p = 0; p < 6; p++) p == 0 ? '' : 'c$p': page(p)}
+      ..view = money.view.copyWith(freeFundsMinor: 1);
+    ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    ).invalidate(serverMoneyProvider);
+    await tester.pumpAndSettle();
+    int rows() => tester
+        .widgetList<TransactionCard>(find.byType(TransactionCard))
+        .fold(0, (n, c) => n + c.transactions.length);
+    expect(rows(), 25);
+    expect(money.historyAsked.where((a) => a.$2 != null), isEmpty);
+
+    final scroll = tester
+        .state<ScrollableState>(
+          find
+              .ancestor(
+                of: find.byType(HomeTransactions),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+    money.pageGates['c1'] = Completer<void>();
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pump();
+    await tester.pump();
+    // A bar first, then the shape of the rows.
+    final bar = find.descendant(
+      of: find.byType(NextPage),
+      matching: find.byType(LinearProgressIndicator),
+    );
+    expect(bar, findsOneWidget);
+    expect(find.byType(SkeletonRows), findsNothing);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(SkeletonRows), findsOneWidget);
+    // A reload meanwhile drops the page that was asked for: it is asked again.
+    final late = money.pageGates.remove('c1')!;
+    money.view = money.view.copyWith(freeFundsMinor: 2);
+    ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    ).invalidate(serverMoneyProvider);
+    await tester.pumpAndSettle();
+    late.complete();
+    await tester.pumpAndSettle();
+    expect(rows(), 50);
+
+    for (var i = 0; i < 4; i++) {
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.pumpAndSettle();
+    }
+    expect(rows(), homeMostRows);
+    expect(money.historyAsked.map((a) => a.$2).nonNulls, ['c1', 'c1', 'c2']);
+    await tapId(tester, SemanticsIds.homeMoreTransactionsButton);
+    expect(find.byType(ActivityScreen), findsOneWidget);
+  });
+
+  testWidgets('the days picked on Home are the days Activity opens on', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final (money, container) = await signedIn(
       tester,
       view: serverView.copyWith(
         periodStart: DateTime(now.year, now.month),
         periodEnd: DateTime(now.year, now.month + 1, 0),
       ),
-      activity: [
-        ActivityRecord(
-          kind: ActivityKind.expense,
-          from: (
-            account: 'Jago · Utama',
-            budget: 'Makan',
-            budgeted: true,
-            place: (walletId: 'a1', pocket: null, budget: 'e1'),
-          ),
-          amountMinor: 25000,
-          currency: 'IDR',
-          occurredAt: now,
-          note: 'Kopi',
-          journalId: 'j1',
-        ),
-      ],
     );
-    expect(find.text('Kopi'), findsOneWidget);
-    expect(money.spanAsked, isEmpty, reason: 'the newest are already here');
-
+    expect(
+      container.read(activityPeriodProvider).$1,
+      ActivityPeriod.all,
+      reason: 'nothing picked yet',
+    );
     await tapId(tester, SemanticsIds.homePeriodButton);
     await tapId(tester, '${SemanticsIds.homePeriodPresetItem}.lastMonth');
-    await tapId(tester, SemanticsIds.homePeriodApplyButton);
+    await tapId(tester, SemanticsIds.navActivityTab);
     expect(money.spanAsked.last, (
       DateTime(now.year, now.month - 1),
       DateTime(now.year, now.month, 0),
     ));
-    expect(find.text('Kopi'), findsNothing);
-    expect(byId(SemanticsIds.homeNoTransactionsText), findsOneWidget);
+
+    await tapId(tester, SemanticsIds.navHomeTab);
+    await tapId(tester, SemanticsIds.homePeriodButton);
+    await tapId(tester, '${SemanticsIds.homePeriodPresetItem}.week');
+    await tapId(tester, SemanticsIds.navActivityTab);
+    expect(
+      textIn(SemanticsIds.activityPeriodButton, '7 hari terakhir'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the calendar of Home ends three months back and keeps its '
+      'height', (tester) async {
+    final now = DateTime.now();
+    await signedIn(
+      tester,
+      view: serverView.copyWith(
+        periodStart: DateTime(now.year, now.month),
+        periodEnd: DateTime(now.year, now.month + 1, 0),
+      ),
+    );
+    await tapId(tester, SemanticsIds.homePeriodButton);
+    await tapId(tester, '${SemanticsIds.homePeriodPresetItem}.custom');
+    final height = tester.getSize(find.byType(RangeCalendar)).height;
+    final back = '${SemanticsIds.homePeriodDay}.prev';
+    for (var i = 0; i < 3; i++) {
+      expect(canPress(tester, back), isTrue);
+      await tapId(tester, back);
+      expect(tester.getSize(find.byType(RangeCalendar)).height, height);
+    }
+    expect(canPress(tester, back), isFalse);
+  });
+
+  testWidgets('a tile comes and goes in small steps, in sight of its sheet', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(440, 956);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await signedIn(tester);
+    final page = tester.getTopLeft(find.byType(HomeTiles)).dy;
+    await tester.tap(byId(SemanticsIds.homeTilesAddButton));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.byType(HomeTiles)).dy,
+      lessThan(tester.getTopLeft(byId(SemanticsIds.homeTilesCloseButton)).dy),
+    );
+
+    Future<List<double>> steps(String box, Finder tile) async {
+      await tester.tap(byId(_box(box)));
+      final seen = <double>[];
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (tile.evaluate().isNotEmpty) seen.add(tester.getTopLeft(tile).dx);
+      }
+      await tester.pumpAndSettle();
+      return seen;
+    }
+
+    final bills = find.byKey(const ValueKey(HomeTile.bills)).first;
+    final from = tester.getTopLeft(bills).dx;
+    final off = await steps('budgets', bills);
+    expect(off.last, lessThan(from));
+    expect(off.toSet().length, greaterThan(5), reason: 'no jump');
+    expect(byId(_tile('budgets')), findsNothing);
+
+    final on = await steps('budgets', bills);
+    expect(on.toSet().length, greaterThan(5), reason: 'no jump');
+    expect(byId(_tile('budgets')), findsOneWidget);
+
+    // A third is past the edge: the row moves to it.
+    await steps('goals', bills);
+    expect(tester.getTopRight(byId(_tile('goals'))).dx, lessThanOrEqualTo(440));
+    await tapId(tester, SemanticsIds.homeTilesCloseButton);
+    expect(tester.getTopLeft(find.byType(HomeTiles)).dy, page);
+  });
+
+  testWidgets('taking the last tile off does not change the height', (
+    tester,
+  ) async {
+    await signedIn(tester);
+    final height = tester.getSize(find.byType(HomeTiles)).height;
+    await tapId(tester, SemanticsIds.homeTilesAddButton);
+    await tapId(tester, _box('budgets'));
+    await tapId(tester, _box('bills'));
+    await tapId(tester, SemanticsIds.homeTilesCloseButton);
+    expect(tester.getSize(find.byType(HomeTiles)).height, height);
   });
 
   test('the filter names what is left out', () {

@@ -834,7 +834,7 @@ class _MonthCard extends ConsumerWidget {
                 ],
               ),
             ),
-        ] else if (async.hasError)
+        ] else if (async.hasError && !async.isLoading)
           Semantics(
             identifier: SemanticsIds.streakMonthRetryButton,
             child: TextButton(

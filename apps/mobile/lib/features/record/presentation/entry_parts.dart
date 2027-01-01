@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/drop_menu.dart';
+import '../../../core/design/menu_pill.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/select_field.dart';
 import '../../../core/design/tokens.dart';
@@ -11,6 +14,10 @@ import 'accounts.dart';
 
 /// What the entry sheet records.
 enum EntryKind { expense, income, transfer }
+
+/// How the form is filled: on the keypad, from a line that is typed, or one
+/// that is said. It is one form all the same (ADR-0075).
+enum EntryWay { manual, quick, voice }
 
 /// The pill in the head of the entry sheet; a small menu opens under it. A bill
 /// and an asset have a form of their own, in the same sheet (ADR-0065).
@@ -67,12 +74,9 @@ class KindPill extends StatelessWidget {
     );
     return Semantics(
       identifier: SemanticsIds.addKindButton,
-      child: PopupMenuButton<VoidCallback>(
+      child: DropMenu<VoidCallback>(
         enabled: onKind != null,
         tooltip: l10n.addKind,
-        position: PopupMenuPosition.under,
-        color: colors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         onSelected: (go) => go(),
         itemBuilder: (context) => [
           for (final k in EntryKind.values)
@@ -93,24 +97,9 @@ class KindPill extends StatelessWidget {
             () => open('/wallet/assets/new'),
           ),
         ],
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: ShapeDecoration(
-            shape: const StadiumBorder(),
-            color: colors.surface,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 6,
-            children: [
-              Icon(_icons[kind], size: 18, color: colors.onSurface),
-              Flexible(
-                child: Text(name(kind), style: theme.textTheme.titleMedium),
-              ),
-              Icon(Icons.unfold_more, size: 18, color: colors.onSurfaceVariant),
-            ],
-          ),
+        child: MenuPill(
+          icon: _icons[kind]!,
+          label: Text(name(kind), style: theme.textTheme.titleMedium),
         ),
       ),
     );
@@ -412,14 +401,8 @@ class PadSwitcher extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-    duration: const Duration(milliseconds: 220),
-    curve: Curves.easeOutCubic,
-    alignment: Alignment.topCenter,
-    child: AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
-      child: child,
-    ),
+  Widget build(BuildContext context) => SmoothSize(
+    child: AnimatedSwitcher(duration: motionOf(context), child: child),
   );
 }
 
@@ -434,19 +417,31 @@ class InSight extends StatefulWidget {
   State<InSight> createState() => _InSightState();
 }
 
-class _InSightState extends State<InSight> {
+class _InSightState extends State<InSight> with SingleTickerProviderStateMixin {
+  /// As long as the place it opens in takes to grow: the page can only scroll
+  /// as far as that has come, so it goes along.
+  late final _grow = AnimationController(vsync: this, duration: motionTime)
+    ..addListener(_show);
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      Scrollable.ensureVisible(
-        context,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
+      _show();
+      if (!MediaQuery.disableAnimationsOf(context)) _grow.forward();
     });
+  }
+
+  void _show() => Scrollable.ensureVisible(
+    context,
+    alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+  );
+
+  @override
+  void dispose() {
+    _grow.dispose();
+    super.dispose();
   }
 
   @override

@@ -69,7 +69,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       'INVALID_CREDENTIALS': l10n.loginInvalid,
     }, serverFields);
     final googleFailed =
-        ref.watch(googleWebClientIdProvider).isNotEmpty &&
+        ref.watch(googleClientIdProvider).isNotEmpty &&
         ref.watch(googleSignInControllerProvider).hasError;
     final errorText = formError ?? (googleFailed ? l10n.googleFailed : null);
 

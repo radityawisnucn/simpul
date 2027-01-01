@@ -17,9 +17,9 @@
 
 ### 12.2 Key screen specifications
 
-**Home (SCR-M12), top to bottom:** avatar (opens a menu: Spaces, Overview, Bills, Member cards, Settings); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; recent transactions with "See all" to Activity.
+**Home (SCR-M12), top to bottom:** avatar (opens a menu: Spaces, Overview, Bills, Member cards, Settings); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; the transactions of the last seven days, a card per day, with "See all" to Activity.
 
-**Add transaction (SCR-M19):** segmented Income / Expense; large amount with a custom calculator keypad (no system keyboard); account and envelope chips preset to the last used, opening bottom sheets with balances; "+" chips for category (prefilled from the envelope), date (Today default) and note; a quick text line that fills the form (BR-47); Save disabled with inline reason when the account balance is insufficient; amber inline warning when the cell will be overspent; offline, "Keep as draft" replaces Save.
+**Add transaction (SCR-M19):** the same form records and changes (ADR-0071). The tick that saves is at the top right with a quick line and voice under it. Amount on top, what is there to spend under it, the note, pills for Wallet, Budget and date, a few categories, the keypad on the same sheet (no system keyboard). The sheet can be pulled up to the whole screen (ADR-0072). Every other form about money starts the same way: the amount typed right in the figure, the name under it, the tick at the top right, and `000` on top of the number pad. A choice opens in the keypad's place. Wallet and Budget are preset to the last used, the category from the Budget, the date is today. The quick line takes the place of the keypad and fills the form with every letter or word (BR-47, ADR-0075). The tick is off, with the reason under the amount, when the account balance is insufficient; the same line warns when the cell will be overspent. Amounts in every form are typed on the app's own pad (ADR-0073): `000` and `+ − × ÷` among the digits, the sum above them, Done beside it.
 
 **Transfer (SCR-M20):** segmented "Between envelopes" / "Between accounts"; FX section appears automatically when currencies differ, showing reference rate, editable "you receive" amount, implied rate and deviation; review bottom sheet before confirm.
 
@@ -49,11 +49,11 @@ Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)
 
 ### 12.7 Platform capability matrix
 
-| Capability | Android APK | PWA (iOS, desktop) |
-| --- | --- | --- |
-| Screen brightness on card detail | yes | no, show hint |
-| Offline cards | yes (Keystore-backed secure storage) | yes, while the app is open (IndexedDB, AES-GCM, non-extractable key; ADR-0025) |
-| Secure token storage | flutter_secure_storage | refresh cookie + memory |
-| Install | APK from GitHub Releases | Add to Home Screen / browser install |
+| Capability | Android APK | PWA (iOS, desktop) | iPhone build (owner only, ADR-0066) |
+| --- | --- | --- | --- |
+| Screen brightness on card detail | yes | no, show hint | no, show hint |
+| Offline cards | yes (Keystore-backed secure storage) | yes, while the app is open (IndexedDB, AES-GCM, non-extractable key; ADR-0025) | yes (Keychain-backed secure storage) |
+| Secure token storage | flutter_secure_storage | refresh cookie + memory | flutter_secure_storage |
+| Install | APK from GitHub Releases | Add to Home Screen / browser install | cable from the Mac, 7 days with a free Apple ID |
 
 All checks go through one `PlatformCapabilities` provider; UI code never checks `kIsWeb` directly.

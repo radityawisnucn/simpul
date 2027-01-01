@@ -56,6 +56,7 @@ func toAssetDTO(a wealth.Asset) Asset {
 		MaturityDate: dateOut(a.MaturityDate), InterestRatePct: a.InterestRatePct, Note: a.Note,
 		PriceUpdatedAt: a.PriceUpdatedAt, IsArchived: a.IsArchived, Version: a.Version, CreatedAt: a.CreatedAt,
 		Value: wealthMoney(a.Value), Cost: wealthMoneyPtr(a.Cost), UnrealizedPnl: wealthMoneyPtr(a.PnL), UnrealizedPnlPct: a.PnLPct,
+		FollowsMarket: a.FollowsMarket,
 	}
 }
 
@@ -85,6 +86,7 @@ func (s *server) CreateAsset(ctx context.Context, req CreateAssetRequestObject) 
 	in := wealth.CreateInput{
 		Class: string(b.AssetClass), Name: b.Name, Symbol: b.Symbol, AvgBuyPrice: b.AvgBuyPrice, CurrentPrice: b.CurrentPrice,
 		QuoteCurrency: string(b.QuoteCurrency), MaturityDate: dateIn(b.MaturityDate), InterestRatePct: b.InterestRatePct, Note: b.Note,
+		FollowsMarket: b.FollowsMarket != nil && *b.FollowsMarket,
 	}
 	if b.Quantity != nil {
 		in.Quantity = *b.Quantity
@@ -104,6 +106,7 @@ func (s *server) UpdateAsset(ctx context.Context, req UpdateAssetRequestObject) 
 	a, err := s.deps.Wealth.Update(ctx, userIDFrom(ctx), req.Id, wealth.UpdateInput{
 		Version: *b.Version, Name: b.Name, Symbol: b.Symbol, Quantity: b.Quantity, AvgBuyPrice: b.AvgBuyPrice,
 		CurrentPrice: b.CurrentPrice, MaturityDate: dateIn(b.MaturityDate), InterestRatePct: b.InterestRatePct, Note: b.Note,
+		FollowsMarket: b.FollowsMarket,
 	})
 	if err != nil {
 		return nil, err

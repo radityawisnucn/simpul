@@ -53,45 +53,70 @@ class SetupSheet extends StatelessWidget {
     required this.title,
     required this.leading,
     required this.children,
+    this.onSave,
+    this.saveId,
   });
 
   final String title;
   final Widget leading;
   final List<Widget> children;
 
+  /// The tick at the top right; without it the sheet has a button of its own.
+  final VoidCallback? onSave;
+  final String? saveId;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: keyboard),
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
-            children: [
-              Row(
-                spacing: 8,
-                children: [
-                  leading,
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge,
+        child: ConstrainedBox(
+          // The short forms are all as high, whatever they ask for.
+          constraints: BoxConstraints(
+            minHeight: onSave == null
+                ? 0
+                : (MediaQuery.sizeOf(context).height * 0.62 - keyboard).clamp(
+                    0,
+                    double.infinity,
+                  ),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    leading,
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 44),
-                ],
-              ),
-              ...children,
-            ],
+                    if (onSave == null)
+                      const SizedBox(width: 44)
+                    else
+                      ConfirmButton(
+                        id: saveId!,
+                        label: AppLocalizations.of(context).save,
+                        onPressed: onSave,
+                      ),
+                  ],
+                ),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),

@@ -16,11 +16,15 @@ import (
 func TestList_ExpenseFirstInSeedOrder(t *testing.T) {
 	pool := testdb.New(t)
 	got, err := category.NewService(pool).List(context.Background())
-	if err != nil || len(got) != 20 {
+	if err != nil || len(got) != 89 {
 		t.Fatalf("List = %d rows, %v", len(got), err)
 	}
-	if got[0].Code != "food_drinks" || got[0].Type != "EXPENSE" || got[0].Icon == "" || got[19].Code != "other_income" {
-		t.Errorf("order: first %+v, last %+v", got[0], got[19])
+	if got[0].Code != "food_drinks" || got[0].Type != "EXPENSE" || got[0].Icon == "" || got[88].Code != "other_income" {
+		t.Errorf("order: first %+v, last %+v", got[0], got[88])
+	}
+	// The parts follow their whole; what is left over closes the expenses.
+	if got[1].Code != "food_drinks.eating_out" || got[1].Parent != "food_drinks" || got[0].Parent != "" || got[81].Code != "other_expense" {
+		t.Errorf("parts: %+v, %+v", got[1], got[81])
 	}
 }
 

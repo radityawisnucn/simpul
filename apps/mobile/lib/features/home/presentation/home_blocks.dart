@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/budget_icons.dart';
 import '../../../core/design/ring_icon.dart';
 import '../../../core/design/row_card.dart';
@@ -196,7 +197,9 @@ class _Tappable extends StatelessWidget {
     return Semantics(
       container: true,
       identifier: '${SemanticsIds.activityJournalItem}.$id',
-      child: InkWell(onTap: () => context.push('/journal/$id'), child: row),
+      child: PressScale(
+        child: InkWell(onTap: () => context.push('/journal/$id'), child: row),
+      ),
     );
   }
 }

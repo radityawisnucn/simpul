@@ -49,9 +49,8 @@ class StreakArt extends CustomPainter {
     required this.from,
     required this.ground,
     required this.mode,
-    required StreakFire this.burning,
-  }) : fromMiddle = null,
-       super(
+    required this.burning,
+  }) : super(
          repaint: Listenable.merge([
            t,
            burning.heat,
@@ -60,21 +59,13 @@ class StreakArt extends CustomPainter {
          ]),
        );
 
-  /// The splash: the knot sits [fromMiddle] of the page and stays a knot.
-  StreakArt.plain(this.t, {required this.from, required double this.fromMiddle})
-    : ground = null,
-      mode = null,
-      burning = null,
-      super(repaint: t);
-
   final Animation<double> t;
   final Color from;
 
   /// What the flame lies on: its thread is left open to it.
-  final Color? ground;
-  final Brightness? mode;
-  final double? fromMiddle;
-  final StreakFire? burning;
+  final Color ground;
+  final Brightness mode;
+  final StreakFire burning;
 
   /// The height of a full flame that jumps, and where the knot's middle is
   /// above its foot.
@@ -87,10 +78,6 @@ class StreakArt extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (fromMiddle case final off?) {
-      _draw(canvas, Offset(size.width / 2, size.height / 2 + off));
-      return;
-    }
     final zoom = size.height / _room;
     canvas
       ..save()
@@ -124,8 +111,8 @@ class StreakArt extends CustomPainter {
 
     final tie = span(v, 0.18, 0.42, Curves.easeInOut);
     if (tie == 0) return;
-    if (burning case final b? when tie == 1 && b.now != null) {
-      if (_flame(canvas, mid, b)) return;
+    if (tie == 1 && burning.now != null && _flame(canvas, mid, burning)) {
+      return;
     }
     // A little past its size and back, once.
     final grow = 1.35 * (0.6 + 0.4 * span(v, 0.3, 0.55, Curves.easeOutBack));
@@ -156,8 +143,8 @@ class StreakArt extends CustomPainter {
     final now = b.now!, was = b.was ?? now;
     double between(double a, double z) => a + (z - a) * turned;
     final color = Color.lerp(
-      flameColor(was, mode!),
-      flameColor(now, mode!),
+      flameColor(was, mode),
+      flameColor(now, mode),
       turned,
     )!;
 
