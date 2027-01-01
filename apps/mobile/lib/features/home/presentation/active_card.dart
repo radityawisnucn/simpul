@@ -1,16 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/design/select_field.dart';
+import '../../../core/design/drop_menu.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/smooth_change.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view.dart';
 import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/wallet_card.dart';
 import '../../wealth/domain/asset.dart' show WealthSummary;
 import 'home_blocks.dart';
+
+/// The card picked on Home, a Wallet id or [totalCard]; null until there is a
+/// pick. Lasts while the app is open and belongs to one user.
+class ActiveCardPick extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(sessionUserProvider);
+    return null;
+  }
+
+  void pick(String card) => state = card;
+}
+
+final activeCardProvider = NotifierProvider<ActiveCardPick, String?>(
+  ActiveCardPick.new,
+);
 
 /// Card choice for all Wallets together.
 const totalCard = 'total';
@@ -75,42 +94,49 @@ class ActiveCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) => Semantics(
         identifier: SemanticsIds.homeActiveCardButton,
-        child: Material(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(18),
-          child: PopupMenuButton<String>(
-            tooltip: l10n.switchCard,
-            initialValue: current,
-            position: PopupMenuPosition.under,
-            offset: const Offset(0, 6),
+        child: PressScale(
+          child: Material(
             color: colors.surface,
-            shape: menuShape,
             borderRadius: BorderRadius.circular(18),
-            constraints: BoxConstraints(
-              minWidth: box.maxWidth,
-              maxWidth: box.maxWidth,
-              maxHeight: 400,
-            ),
-            onSelected: onPick,
-            itemBuilder: (context) => [
-              option(totalCard, null),
-              for (final w in view.wallets) option(w.id, w),
-              const PopupMenuDivider(),
-              PopupMenuItem(
-                value: manageWallets,
-                child: Semantics(
-                  identifier: SemanticsIds.homeManageWalletsButton,
-                  child: Text(l10n.manageWallets),
-                ),
+            child: DropMenu<String>(
+              tooltip: l10n.switchCard,
+              borderRadius: BorderRadius.circular(18),
+              constraints: BoxConstraints(
+                minWidth: box.maxWidth,
+                maxWidth: box.maxWidth,
+                maxHeight: 400,
               ),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: WalletRow(
-                view: view,
-                wallet: walletOf(view, selected),
-                converted: converted,
-                trailing: const Icon(Icons.expand_more),
+              onSelected: onPick,
+              itemBuilder: (context) => [
+                option(totalCard, null),
+                for (final w in view.wallets) option(w.id, w),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: manageWallets,
+                  child: Semantics(
+                    identifier: SemanticsIds.homeManageWalletsButton,
+                    child: Text(l10n.manageWallets),
+                  ),
+                ),
+              ],
+              builder: (context, open) => Padding(
+                padding: const EdgeInsets.all(10),
+                child: AnimatedSwitcher(
+                  duration: motionOf(context),
+                  switchInCurve: motionCurve,
+                  child: WalletRow(
+                    key: ValueKey(current),
+                    view: view,
+                    wallet: walletOf(view, selected),
+                    converted: converted,
+                    trailing: AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: motionOf(context),
+                      curve: motionCurve,
+                      child: const Icon(Icons.expand_more),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

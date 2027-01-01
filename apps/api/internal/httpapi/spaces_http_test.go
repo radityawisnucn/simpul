@@ -79,13 +79,17 @@ func TestSampleSpaceHTTP_MakeOpenRemove(t *testing.T) {
 	id := sp["id"].(string)
 
 	own := decode(t, u.call(e, http.MethodPost, "/spaces", `{"name":"Usaha"}`))["id"].(string)
-	wantProblem(t, u.call(e, http.MethodDelete, "/spaces/"+own, ""), http.StatusForbidden, "SPACE_RESTRICTED")
+	// The main Space is the account; any other can go.
+	main := decode(t, u.call(e, http.MethodGet, "/spaces", ""))["items"].([]any)[0].(map[string]any)["id"].(string)
+	wantProblem(t, u.call(e, http.MethodDelete, "/spaces/"+main, ""), http.StatusForbidden, "SPACE_RESTRICTED")
 	other := onboardedUser(t, e, "b@mail.com")
 	wantProblem(t, other.call(e, http.MethodDelete, "/spaces/"+id, ""), http.StatusNotFound, "NOT_FOUND")
-	if w := u.call(e, http.MethodDelete, "/spaces/"+id, ""); w.Code != http.StatusNoContent {
-		t.Fatalf("remove: %d %s", w.Code, w.Body)
+	for _, sp := range []string{id, own} {
+		if w := u.call(e, http.MethodDelete, "/spaces/"+sp, ""); w.Code != http.StatusNoContent {
+			t.Fatalf("remove: %d %s", w.Code, w.Body)
+		}
 	}
-	if items := decode(t, u.call(e, http.MethodGet, "/spaces", ""))["items"].([]any); len(items) != 2 {
+	if items := decode(t, u.call(e, http.MethodGet, "/spaces", ""))["items"].([]any); len(items) != 1 {
 		t.Fatalf("spaces left: %v", items)
 	}
 	if groups := decode(t, u.call(e, http.MethodGet, "/accounts", ""))["groups"].([]any); len(groups) != 1 {

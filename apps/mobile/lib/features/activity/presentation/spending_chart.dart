@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
 import '../../../app/locale_controller.dart' show localeStorageProvider;
+import '../../../core/design/motion.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
@@ -510,25 +511,6 @@ class _MovesSheet extends StatelessWidget {
   }
 }
 
-/// Grows and shrinks with [child], at once when animations are off.
-class SmoothSize extends StatelessWidget {
-  const SmoothSize({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) =>
-      // AnimatedSize asserts in layout when its duration is zero.
-      MediaQuery.disableAnimationsOf(context)
-      ? child
-      : AnimatedSize(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: child,
-        );
-}
-
 /// The card of a chart under its title. With [fold] the title is a button that
 /// leaves only itself and [total].
 class _ChartCard extends StatelessWidget {
@@ -742,6 +724,8 @@ class _RingCardState extends State<RingCard> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             FittedBox(
+                              // A short amount is no larger than a long one.
+                              fit: BoxFit.scaleDown,
                               child: Text(
                                 money(picked?.minor ?? total),
                                 textScaler: TextScaler.noScaling,
@@ -896,6 +880,12 @@ class _Ring extends CustomPainter {
         ..color = picked == null || picked == i
             ? colors[i]
             : colors[i].withValues(alpha: 0.35);
+      // An outline that goes all the way round is empty: a circle instead, as
+      // thick as the parts are.
+      if (sweep > 2 * math.pi - 0.001) {
+        canvas.drawCircle(rect.center, radius, paint..strokeWidth = _stroke);
+        return;
+      }
       // Drawn as a filled band with small rounded corners.
       final length = math.max(sweep - 2 * inset, 0.004);
       final start = sweep > 2 * inset ? from + inset : from + sweep / 2;

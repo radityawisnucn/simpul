@@ -31,4 +31,10 @@ void main() {
     expect(caps.hasLocalNotifications, isFalse);
     expect(caps.unreportedBottomInset, 0);
   });
+
+  test('only Android signs in to Google with the client id of the web', () {
+    expect(const WebCapabilities().hasOwnGoogleClient, isTrue);
+    expect(const IosCapabilities().hasOwnGoogleClient, isTrue);
+    expect(const AndroidCapabilities().hasOwnGoogleClient, isFalse);
+  });
 }

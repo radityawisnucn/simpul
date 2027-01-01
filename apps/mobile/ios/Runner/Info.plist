@@ -22,6 +22,17 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.$(GOOGLE_IOS_CLIENT)</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>CFBundleLocalizations</key>
@@ -33,6 +44,10 @@
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Simpul connects to the server on your Mac over this Wi-Fi network.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Simpul listens while you say what to record.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>What you say becomes the text of a transaction. Simpul keeps no audio.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

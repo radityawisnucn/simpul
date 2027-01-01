@@ -7,11 +7,15 @@ import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
+import 'package:simpul/features/bills/presentation/found_bills.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
+import 'package:simpul_api/simpul_api.dart'
+    show Currency, JournalListItem, JournalListItemTypeEnum, JournalPosting;
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_bills_repository.dart';
+import '../support/fake_money_repository.dart';
 import '../support/pump_app.dart';
 
 Future<void> _tap(WidgetTester tester, String id) async {
@@ -38,17 +42,26 @@ Bill _bill(
   monthlyEquivalentMinor: amount,
 );
 
+/// Nothing waved away yet; the phone's storage does not answer in a test.
+class _Waved extends WavedBills {
+  @override
+  Future<Set<String>> build() async => {};
+}
+
 /// A server user on the Bills screen, the clock fixed on 8 Dec 2026.
 Future<ProviderContainer> _open(
   WidgetTester tester,
-  FakeBillsRepository repo,
-) async {
+  FakeBillsRepository repo, {
+  FakeMoneyRepository? money,
+}) async {
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(),
     bills: repo,
+    money: money,
     overrides: [
       moneyViewProvider.overrideWithValue(sampleMoneyView),
+      wavedBillsProvider.overrideWith(_Waved.new),
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
@@ -59,6 +72,49 @@ Future<ProviderContainer> _open(
 String _row(String id) => '${SemanticsIds.billsItem}.$id';
 
 void main() {
+  testWidgets('what was paid like a bill is offered as one', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    JournalListItem paid(String note, DateTime on) => JournalListItem(
+      (b) => b
+        ..id = '$note${on.month}'
+        ..type = JournalListItemTypeEnum.EXPENSE
+        ..occurredAt = on.toUtc()
+        ..note = note
+        ..postings.add(
+          JournalPosting(
+            (p) => p
+              ..accountId = 'a1'
+              ..amountMinor = -54990
+              ..currency = Currency.IDR,
+          ),
+        ),
+    );
+    final money = FakeMoneyRepository()
+      ..spanJournals = [
+        paid('Spotify', DateTime(2026, 11, 20, 12)),
+        paid('Netflix', DateTime(2026, 11, 25, 12)),
+        paid('Makan siang', DateTime(2026, 12, 1, 12)),
+      ];
+    final container = await _open(tester, FakeBillsRepository(), money: money);
+    const row = SemanticsIds.billsFoundItem;
+    expect(textIn('$row.0', 'Spotify'), findsOneWidget);
+    expect(textIn('$row.1', 'Netflix'), findsOneWidget);
+    expect(byId('$row.2'), findsNothing);
+
+    // Also while there is no bill at all yet.
+    expect(byId(SemanticsIds.billsEmptyText), findsOneWidget);
+    await _tap(tester, '${SemanticsIds.billsFoundWaveButton}.0');
+    expect(textIn('$row.0', 'Netflix'), findsOneWidget);
+    expect(container.read(wavedBillsProvider).value, {'Spotify'});
+
+    // The form starts with what was found.
+    await _tap(tester, '$row.0');
+    expect(textIn(SemanticsIds.billFormAmountInput, '54.990'), findsOneWidget);
+    expect(textIn(SemanticsIds.billFormNameInput, 'Netflix'), findsOneWidget);
+  });
+
   testWidgets('a skeleton shows while the list loads', (tester) async {
     final repo = FakeBillsRepository()..gate = Completer();
     await pumpApp(

@@ -9,10 +9,14 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
 import 'wallet_card.dart';
 import 'wallet_sheets.dart';
+
+/// The Wallet step, opened from the review: both ways out lead back there.
+const walletsFromReview = '/setup/wallets?from=review';
 
 /// O03: the Wallets the user holds (FR-ONB-04, 05).
 class WalletsScreen extends ConsumerWidget {
@@ -52,6 +56,8 @@ class WalletsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final draft = ref.watch(setupControllerProvider);
     final wallets = draft.wallets;
+    final fromReview =
+        GoRouterState.of(context).uri.queryParameters['from'] == 'review';
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -59,11 +65,11 @@ class WalletsScreen extends ConsumerWidget {
         exactMoney(minor, currency, l10n.localeName);
 
     return SetupStep(
-      step: 2,
+      step: stepCount('/setup/wallets', draft.picks),
       title: l10n.walletsTitle,
       subtitle: wallets.isEmpty ? l10n.walletsSubtitle : null,
       backId: SemanticsIds.setupBackButton,
-      onBack: () => context.go('/setup/income'),
+      onBack: () => context.go(fromReview ? '/setup/review' : '/setup/choose'),
       actions: [
         wallets.isEmpty
             ? Semantics(
@@ -76,7 +82,9 @@ class WalletsScreen extends ConsumerWidget {
             : Semantics(
                 identifier: SemanticsIds.setupNextButton,
                 child: FilledButton(
-                  onPressed: () => context.go('/setup/pockets'),
+                  onPressed: () => context.go(
+                    fromReview ? '/setup/review' : '/setup/pockets',
+                  ),
                   child: Text(l10n.next),
                 ),
               ),

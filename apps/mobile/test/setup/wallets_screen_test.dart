@@ -113,7 +113,7 @@ void main() {
     expect(find.text('Pilih wallet'), findsNothing);
 
     await _tap(tester, SemanticsIds.setupBackButton);
-    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+    expect(byId('${SemanticsIds.setupPickItem}.goals'), findsOneWidget);
   });
 
   testWidgets('a common wallet opens its details at once', (tester) async {

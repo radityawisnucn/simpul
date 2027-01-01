@@ -13,6 +13,7 @@ typedef Envelope = ({
   String? kind,
   String? period,
   String? icon,
+  String? defaultCategoryId,
   List<({String label, int remainingMinor})> cells,
 });
 
@@ -61,6 +62,7 @@ List<Envelope> envelopesOf(MoneyView view) {
         kind: value.first.budget.kind,
         period: value.first.budget.period,
         icon: value.first.budget.icon,
+        defaultCategoryId: value.first.budget.defaultCategoryId,
         cells: [
           for (final c in value)
             if (c.label.isNotEmpty)

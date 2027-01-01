@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
 import 'tokens.dart';
 
 /// Fills for coloured cards, in the order neighbours stay apart. White text
@@ -64,7 +65,14 @@ class ColorStack extends StatelessWidget {
                       child: Semantics(
                         identifier: item.id,
                         button: item.onTap != null,
-                        child: InkWell(onTap: item.onTap, child: item.child),
+                        child: PressScale(
+                          child: PressScale(
+                            child: InkWell(
+                              onTap: item.onTap,
+                              child: item.child,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

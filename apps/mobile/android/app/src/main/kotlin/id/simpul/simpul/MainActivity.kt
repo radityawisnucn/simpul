@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.Build
 import android.speech.RecognizerIntent
 import android.view.WindowManager
 import io.flutter.FlutterInjector
@@ -44,7 +45,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "available" -> result.success(speechIntent().resolveActivity(packageManager) != null)
-                    "listen" -> listen(call.arguments as? String, result)
+                    "listen" -> listen(call.argument("languages") ?: listOf("id-ID"), call.argument("names") ?: listOf(), result)
                     else -> result.notImplemented()
                 }
             }
@@ -100,15 +101,27 @@ class MainActivity : FlutterActivity() {
 
     private fun speechIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
 
-    private fun listen(language: String?, result: MethodChannel.Result) {
+    private fun listen(languages: List<String>, names: List<String>, result: MethodChannel.Result) {
         if (speechResult != null) {
             result.error("busy", null, null)
             return
         }
         val intent = speechIntent()
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
-            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, languages.first())
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+        // Newer phones expect names and may change language within a sentence (ADR-0076); others ignore it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(names))
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            intent
+                .putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, RecognizerIntent.LANGUAGE_SWITCH_BALANCED)
+                .putStringArrayListExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES,
+                    ArrayList(languages),
+                )
+        }
         speechResult = result
         try {
             startActivityForResult(intent, SPEECH_REQUEST)
@@ -125,7 +138,7 @@ class MainActivity : FlutterActivity() {
         speechResult = null
         when (resultCode) {
             Activity.RESULT_OK ->
-                result.success(data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull())
+                result.success(data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS))
             Activity.RESULT_CANCELED, RecognizerIntent.RESULT_NO_MATCH -> result.success(null)
             else -> result.error("failed", null, null)
         }

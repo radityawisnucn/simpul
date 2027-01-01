@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/select_field.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -91,11 +92,8 @@ class SortButton extends StatelessWidget {
     return Semantics(
       container: true,
       identifier: SemanticsIds.walletSortButton,
-      child: PopupMenuButton<CardSort>(
+      child: DropMenu<CardSort>(
         tooltip: l10n.walletSort,
-        position: PopupMenuPosition.under,
-        shape: menuShape,
-        color: theme.colorScheme.surface,
         onSelected: onSort,
         itemBuilder: (context) => [
           for (final s in CardSort.values)

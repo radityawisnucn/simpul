@@ -94,8 +94,8 @@ WITH visible AS NOT MATERIALIZED (
     AND (sqlc.narg('type')::text IS NULL OR v.type = sqlc.narg('type')::text)
     -- BR-49, as ListFlowByCategory counts it: a reversal under the category its original has now.
     AND (sqlc.narg('flow_codes')::text[] IS NULL OR (
-      SELECT t.type = @flow_type::text AND COALESCE(c.code, 'none') = ANY(sqlc.narg('flow_codes')::text[])
-      FROM journal_entries t LEFT JOIN categories c ON c.id = t.category_id
+      SELECT t.type = @flow_type::text AND (COALESCE(c.code, 'none') = ANY(sqlc.narg('flow_codes')::text[]) OR pc.code = ANY(sqlc.narg('flow_codes')::text[]))
+      FROM journal_entries t LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN categories pc ON pc.id = c.parent_id
       WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = @user_id))
     AND (sqlc.narg('from_date')::date IS NULL OR v.occurred_at >=
       sqlc.narg('from_date')::date::timestamp AT TIME ZONE (SELECT u.timezone FROM users u WHERE u.id = @user_id))
@@ -111,9 +111,9 @@ WITH visible AS NOT MATERIALIZED (
         WHERE p.user_id = @user_id AND p.journal_id = v.id
           AND strpos(lower(concat_ws(' ', w.name, a.institution_name, a.name, e.name)), lower(sqlc.narg('search')::text)) > 0)
       OR EXISTS (
-        SELECT 1 FROM journal_entries t JOIN categories c ON c.id = t.category_id
+        SELECT 1 FROM journal_entries t JOIN categories c ON c.id = t.category_id LEFT JOIN categories pc ON pc.id = c.parent_id
         WHERE t.id = COALESCE(v.reversal_of, v.id) AND t.user_id = @user_id
-          AND c.code = ANY(sqlc.narg('search_codes')::text[])))
+          AND (c.code = ANY(sqlc.narg('search_codes')::text[]) OR pc.code = ANY(sqlc.narg('search_codes')::text[]))))
     AND (sqlc.narg('before_at')::timestamptz IS NULL
       OR (v.occurred_at, v.created_at, v.type <> 'REVERSAL', v.id) < (sqlc.narg('before_at')::timestamptz,
         sqlc.narg('before_created_at')::timestamptz, sqlc.narg('before_not_reversal')::boolean, sqlc.narg('before_id')::uuid))

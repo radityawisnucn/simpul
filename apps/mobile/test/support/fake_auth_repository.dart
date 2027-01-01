@@ -29,6 +29,7 @@ AuthSession fakeSession({
   bool isDemo = false,
   bool isOnboarded = true,
   String locale = 'id',
+  String? spaceName,
 }) => AuthSession(
   accessToken: 'a',
   user: fakeMe(
@@ -37,7 +38,7 @@ AuthSession fakeSession({
     isDemo: isDemo,
     isOnboarded: isOnboarded,
     locale: locale,
-  ),
+  ).rebuild((b) => b..spaceName = spaceName),
 );
 
 /// A failed API call carrying a problem+json body.
@@ -86,6 +87,9 @@ class FakeAuthRepository implements AuthRepository {
   AuthSession? restored;
   Object? restoreError;
   int demoCalls = 0;
+
+  /// `keepDemo` of every way to an account that was taken.
+  final keptDemo = <bool>[];
   int loginCalls = 0;
   int logoutCalls = 0;
 
@@ -108,8 +112,13 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthSession> login({required String email, required String password}) {
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+    bool keepDemo = false,
+  }) {
     loginCalls++;
+    keptDemo.add(keepDemo);
     return onLogin();
   }
 
@@ -118,10 +127,20 @@ class FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
     required String displayName,
-  }) => onRegister();
+    bool keepDemo = false,
+  }) {
+    keptDemo.add(keepDemo);
+    return onRegister();
+  }
 
   @override
-  Future<AuthSession> signInWithGoogle(String idToken) => onGoogle(idToken);
+  Future<AuthSession> signInWithGoogle(
+    String idToken, {
+    bool keepDemo = false,
+  }) {
+    keptDemo.add(keepDemo);
+    return onGoogle(idToken);
+  }
 
   @override
   Future<void> setPassword({String? current, required String newPassword}) {

@@ -44,8 +44,8 @@ class SimpulPage extends StatelessWidget {
   /// Read out after the title, not drawn.
   final String? titleHint;
 
-  /// Phone width on wide screens (spec 12.1).
-  static const maxWidth = 430.0;
+  /// Phone width on wide screens (spec 12.1): the widest phone there is.
+  static const maxWidth = 440.0;
 
   @override
   Widget build(BuildContext context) {
@@ -170,7 +170,7 @@ class SimpulPage extends StatelessWidget {
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [?header, fields],
+          children: [if (sheet == null) ?header, fields],
         ),
         foot,
       ],
@@ -180,7 +180,14 @@ class SimpulPage extends StatelessWidget {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: KeepHeightScroll(child: content),
+        // The head stays: closing and saving are always within reach.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?header,
+            Flexible(child: KeepHeightScroll(child: content)),
+          ],
+        ),
       );
     }
     return Scaffold(

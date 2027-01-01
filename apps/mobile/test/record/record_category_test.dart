@@ -62,6 +62,7 @@ Future<FakeMoneyRepository> _open(
     catalogError: catalogError,
   );
   await tapId(tester, SemanticsIds.navAddButton);
+  await tapId(tester, SemanticsIds.addMenuManualItem);
   return money;
 }
 
@@ -102,6 +103,30 @@ void main() {
     await tapId(tester, SemanticsIds.addCategoryButton);
     expect(isSelected(tester, chip('food_drinks')), isTrue);
     expect(byId(chip('education')), findsNothing);
+  });
+
+  testWidgets('a category opens its parts, and a part keeps its Budget', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      catalog: [
+        ..._catalog,
+        (id: 'c-coffee', code: 'food_drinks.coffee_snacks', income: false),
+        (id: 'c-fuel', code: 'transport.fuel', income: false),
+      ],
+    );
+    String chip(String code) => '${SemanticsIds.addCategoryOption}.$code';
+    expect(byId(chip('transport.fuel')), findsNothing);
+    await tapId(tester, chip('transport'));
+    await tapId(tester, chip('transport.fuel'));
+    expect(isSelected(tester, chip('transport')), isTrue);
+    expect(isSelected(tester, chip('transport.fuel')), isTrue);
+    expect(find.text('Ongkos'), findsWidgets);
+    // Once more: the whole again.
+    await tapId(tester, chip('transport.fuel'));
+    expect(isSelected(tester, chip('transport')), isTrue);
+    expect(isSelected(tester, chip('transport.fuel')), isFalse);
   });
 
   testWidgets('an expense takes the default category of its Budget', (
@@ -245,6 +270,8 @@ void main() {
     await tapId(tester, SemanticsIds.addSaveButton);
 
     await tapId(tester, SemanticsIds.navAddButton);
+
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     expect(_picked(tester), 'food_drinks');
     await tapId(tester, '${SemanticsIds.addCategoryOption}.food_drinks');
     expect(_picked(tester), isNull);

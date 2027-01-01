@@ -1,0 +1,48 @@
+name: staging-reset
+
+# Weekly (spec 15.1): rebuild the seed workspace on staging from scripts/staging/seed.mjs. This goes through the public
+# API, so it resets the seed user only; the whole database is emptied half an hour earlier by
+# infra/deploy/simpul-staging-wipe.timer on the host (scripts/staging/wipe.sh).
+# Needs variable STAGING_API_URL and secret STAGING_SEED_PASSWORD (at least 10 characters). Store the secret in the
+# environment `staging` and give that environment a main-only branch rule: the `if` below stops a mistake, but a branch
+# can edit this file.
+
+on:
+  schedule:
+    - cron: "0 21 * * 0" # Sundays 21:00 UTC, Monday 04:00 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    # Quiet until hosting exists. Once either variable is set, a missing setting fails the run.
+    if: github.ref == 'refs/heads/main' && (vars.PUBLISH_IMAGE == 'true' || vars.STAGING_API_URL != '')
+    concurrency:
+      group: staging # never beside a staging deploy, its smoke test or verify-staging
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: stay clear of the weekly staging wipe
+        run: scripts/staging/wait-for-wipe.sh
+      - name: reset the seed workspace
+        env:
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+          SEED_PASSWORD: ${{ secrets.STAGING_SEED_PASSWORD }}
+        run: |
+          if [ -z "$STAGING_API_URL" ] || [ -z "$SEED_PASSWORD" ]; then
+            echo "::error::STAGING_API_URL and STAGING_SEED_PASSWORD must both be set; staging is not seeded"
+            exit 1
+          fi
+          # The seed deletes and rebuilds its workspace, so a failed attempt is safe to repeat.
+          for attempt in 1 2 3; do
+            node scripts/staging/seed.mjs "$STAGING_API_URL" && exit 0
+            echo "attempt $attempt failed"
+            [ "$attempt" = 3 ] || sleep 60
+          done
+          exit 1

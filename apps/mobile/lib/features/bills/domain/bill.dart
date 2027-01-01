@@ -18,8 +18,13 @@ class Bill {
     this.monthlyEquivalentMinor,
     this.lastSettledAt,
     this.currency = 'IDR',
+    this.categoryId,
+    this.note,
   });
 
+  /// What its payments are filed under (BR-10).
+  final String? categoryId;
+  final String? note;
   final String id;
   final String name;
   final BillKind kind;
@@ -61,6 +66,8 @@ class Bill {
     monthlyEquivalentMinor: monthlyEquivalentMinor,
     lastSettledAt: lastSettledAt,
     currency: currency,
+    categoryId: categoryId,
+    note: note,
   );
 }
 
@@ -78,7 +85,13 @@ class BillInput {
     required this.cycle,
     required this.anchorDate,
     this.currency = 'IDR',
+    this.categoryId,
+    this.note,
   });
+
+  /// What its payments are filed under (BR-10); null leaves it to the Budget.
+  final String? categoryId;
+  final String? note;
 
   final BillKind kind;
   final String name;
@@ -88,8 +101,7 @@ class BillInput {
   final BillCycle cycle;
   final DateTime anchorDate;
 
-  /// The account's currency; the server takes it from the account, the
-  /// in-memory sample from here.
+  /// The account's currency; the server takes it from the account.
   final String currency;
 }
 
@@ -104,8 +116,13 @@ class BillEdit {
     required this.cycle,
     this.budgetId,
     this.anchorDate,
+    this.categoryId,
+    this.note,
   });
 
+  /// Null keeps them; an empty [note] too, as the client cannot send none.
+  final String? categoryId;
+  final String? note;
   final String name;
   final int amountMinor;
   final BillCycle cycle;

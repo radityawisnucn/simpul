@@ -131,6 +131,8 @@ paths:
           $ref: "#/components/responses/Problem"
         "401":
           $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /auth/google:
     post:
       tags: [auth]
@@ -154,6 +156,8 @@ paths:
         "400":
           $ref: "#/components/responses/Problem"
         "401":
+          $ref: "#/components/responses/Problem"
+        "409":
           $ref: "#/components/responses/Problem"
   /auth/password/change:
     post:
@@ -385,10 +389,10 @@ paths:
     delete:
       tags: [auth]
       operationId: deleteSpace
-      summary: Remove the sample Space
+      summary: Remove a Space
       description: |
-        Deletes the sample Space with everything in it. Any other Space of the login, and the Space the session is in,
-        is 403 SPACE_RESTRICTED; another id is 404.
+        Deletes a Space of the login with everything in it, for good. The main Space, which is the account itself, and
+        the Space the session is in are 403 SPACE_RESTRICTED; another id is 404.
       security:
         - bearerAuth: []
       parameters:
@@ -530,7 +534,7 @@ paths:
     post:
       tags: [auth]
       operationId: postAuthDemo
-      summary: Start an isolated demo workspace that expires in 24 hours
+      summary: Start an isolated demo workspace that expires in 24 hours, 30 days once it is set up
       security: []
       parameters:
         - $ref: "#/components/parameters/XClientRequired"
@@ -1950,6 +1954,47 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+  /market/price:
+    get:
+      tags: [wealth]
+      operationId: getMarketPrice
+      summary: Price of a coin, or of a gram of gold
+      description: |
+        ADR-0073. Open to anyone, since setup has no session yet; it says nothing about a user. The answer is at most ten
+        minutes old, or `stale` when the source did not answer. Coins come from CoinGecko; gold (`XAU`) is the world
+        price of a gram, from gold-api.com. 404 `NOT_FOUND` for a symbol that is not followed, 503 `PRICE_UNAVAILABLE`
+        when there is no price yet.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XClient"
+        - name: assetClass
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [CRYPTO, GOLD]
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 20
+      responses:
+        "200":
+          description: The price in both currencies
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketPrice"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
   /assets:
     get:
       tags: [wealth]
@@ -2737,14 +2782,18 @@ components:
           description: False for brokers and exchanges, which take no Budgets.
     CatalogCategory:
       type: object
-      required: [id, code, type, icon]
+      required: [id, code, parent, type, icon]
       properties:
         id:
           type: string
           format: uuid
         code:
           type: string
-          description: Stable code; clients localize the name by it.
+          description: Stable code; clients localize the name by it. A part is named after its whole, `food_drinks.coffee_snacks`.
+        parent:
+          type: string
+          nullable: true
+          description: Code of the category this one is part of (ADR-0073); null for a whole one.
         type:
           type: string
           enum: [INCOME, EXPENSE]
@@ -2875,6 +2924,9 @@ components:
           $ref: "#/components/schemas/EnvelopeKind"
         icon:
           type: string
+        categoryCode:
+          type: string
+          description: Code of the EXPENSE category its spending takes by default (BR-10); 400 UNKNOWN or WRONG_TYPE.
         budgetPeriod:
           $ref: "#/components/schemas/BudgetPeriod"
         budgetLimitMinor:
@@ -2886,6 +2938,11 @@ components:
         targetDate:
           type: string
           format: date
+        targetParts:
+          type: array
+          description: The plan of a goal, in order (BR-53).
+          items:
+            $ref: "#/components/schemas/GoalPart"
     OnboardingAllocation:
       type: object
       required: [accountRef, envelopeRef, amountMinor]
@@ -3819,6 +3876,12 @@ components:
           type: string
         displayName:
           type: string
+        demoToken:
+          description: |
+            The access token of a demo user whose data comes along (BR-42). An account that is not set up yet becomes the
+            demo itself; another one gets it as a Space, and the session is in that Space. 400 VALIDATION_FAILED when the
+            demo is gone, 409 LIMIT_REACHED when there is no room for its Spaces; then nothing has changed.
+          type: string
     LoginRequest:
       type: object
       required: [email, password]
@@ -3827,11 +3890,23 @@ components:
           type: string
         password:
           type: string
+        demoToken:
+          description: |
+            The access token of a demo user whose data comes along (BR-42). An account that is not set up yet becomes the
+            demo itself; another one gets it as a Space, and the session is in that Space. 400 VALIDATION_FAILED when the
+            demo is gone, 409 LIMIT_REACHED when there is no room for its Spaces; then nothing has changed.
+          type: string
     GoogleRequest:
       type: object
       required: [idToken]
       properties:
         idToken:
+          type: string
+        demoToken:
+          description: |
+            The access token of a demo user whose data comes along (BR-42). An account that is not set up yet becomes the
+            demo itself; another one gets it as a Space, and the session is in that Space. 400 VALIDATION_FAILED when the
+            demo is gone, 409 LIMIT_REACHED when there is no room for its Spaces; then nothing has changed.
           type: string
     PasswordChangeRequest:
       type: object
@@ -4323,8 +4398,11 @@ components:
     Asset:
       type: object
       required: [id, assetClass, name, symbol, quantity, avgBuyPrice, currentPrice, quoteCurrency, maturityDate,
-        interestRatePct, note, priceUpdatedAt, isArchived, version, createdAt, value, cost, unrealizedPnl, unrealizedPnlPct]
+        interestRatePct, note, priceUpdatedAt, isArchived, version, createdAt, value, cost, unrealizedPnl, unrealizedPnlPct, followsMarket]
       properties:
+        followsMarket:
+          type: boolean
+          description: The server keeps `currentPrice` up to date (ADR-0073).
         id:
           type: string
           format: uuid
@@ -4345,7 +4423,7 @@ components:
           description: Price per unit in the quote currency; null when unknown, which makes cost and PnL null.
         currentPrice:
           type: string
-          description: Price per unit in the quote currency, entered by hand (FR-WLT-06).
+          description: Price per unit in the quote currency, entered by hand, or the market's with `followsMarket` (FR-WLT-06).
         quoteCurrency:
           $ref: "#/components/schemas/Currency"
         maturityDate:
@@ -4408,6 +4486,24 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AssetGroup"
+    MarketPrice:
+      type: object
+      required: [symbol, usd, idr, source, fetchedAt, stale]
+      properties:
+        symbol:
+          type: string
+        usd:
+          type: string
+          description: Decimal string, per unit; per gram for gold.
+        idr:
+          type: string
+        source:
+          type: string
+        fetchedAt:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
     AssetCreate:
       type: object
       required: [assetClass, name, currentPrice, quoteCurrency]
@@ -4428,6 +4524,9 @@ components:
           type: string
         currentPrice:
           type: string
+        followsMarket:
+          type: boolean
+          description: Only for a CRYPTO or GOLD `symbol` that `GET /market/price` knows (400 NOT_ALLOWED).
         quoteCurrency:
           $ref: "#/components/schemas/Currency"
         maturityDate:
@@ -4459,6 +4558,9 @@ components:
           description: Empty string clears it.
         currentPrice:
           type: string
+        followsMarket:
+          type: boolean
+          description: Only for a CRYPTO or GOLD `symbol` that `GET /market/price` knows (400 NOT_ALLOWED).
         maturityDate:
           type: string
           format: date

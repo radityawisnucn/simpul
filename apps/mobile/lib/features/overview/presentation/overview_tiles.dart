@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/tokens.dart';
 import '../../report/domain/category_report.dart';
@@ -30,25 +31,27 @@ class OverviewTile extends StatelessWidget {
       child: Semantics(
         identifier: id,
         button: true,
-        child: SimpulCard(
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 8,
-                    children: [
-                      Text(title, style: theme.textTheme.titleSmall),
-                      if (trailing != null)
-                        Text(trailing!, style: theme.textTheme.bodySmall),
-                    ],
-                  ),
-                  ...children,
-                ],
+        child: PressScale(
+          child: SimpulCard(
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 8,
+                      children: [
+                        Text(title, style: theme.textTheme.titleSmall),
+                        if (trailing != null)
+                          Text(trailing!, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+                    ...children,
+                  ],
+                ),
               ),
             ),
           ),
