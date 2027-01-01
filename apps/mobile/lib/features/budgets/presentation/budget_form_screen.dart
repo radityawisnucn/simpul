@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/message.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/budget_icons.dart';
 import '../../../core/design/choice_row.dart';
@@ -110,14 +111,17 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
     final request = (name, _kind, _period, limit, _icon, _category);
     void done() {
       if (mounted) _close();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.budgetCreated(name)),
-          action: SnackBarAction(
+      showMessage(
+        messenger,
+        l10n.budgetCreated(name),
+        icon: budgetIcons[budgetIconKey(_icon, name)],
+        actions: [
+          (
+            id: SemanticsIds.messageNextButton,
             label: l10n.budgetFill,
-            onPressed: () => router.push('/allocate'),
+            onTap: () => router.push('/allocate'),
           ),
-        ),
+        ],
       );
     }
 

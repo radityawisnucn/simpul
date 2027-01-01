@@ -37,6 +37,7 @@ void main() {
   testWidgets('an expense posts once with the Budget id and minor units', (
     tester,
   ) async {
+    stillMotion(tester);
     final (money, container) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
     await tapId(tester, SemanticsIds.addMenuManualItem);
@@ -63,7 +64,10 @@ void main() {
     });
     expect(money.loads, 2, reason: 'the server view reloads');
     expect(container.read(journalProvider), isEmpty);
-    expect(find.text('Makan Rp 25.000 disimpan'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.messageCard, 'Rp 25.000 · Jago · Utama'),
+      findsOneWidget,
+    );
 
     await tapId(tester, SemanticsIds.navActivityTab);
     expect(find.text('Jago · Utama · Makan'), findsOneWidget);
@@ -268,6 +272,7 @@ void main() {
   testWidgets('a tracking Wallet expense is titled with the Wallet', (
     tester,
   ) async {
+    stillMotion(tester);
     final (money, _) = await signedIn(tester);
     await tapId(tester, SemanticsIds.navAddButton);
     await tapId(tester, SemanticsIds.addMenuManualItem);
@@ -285,7 +290,8 @@ void main() {
     await tapId(tester, SemanticsIds.addSaveButton);
 
     expect(money.calls.single.args['accountId'], 't1');
-    expect(find.text('Tunai · Dompet Rp 5.000 disimpan'), findsOneWidget);
+    expect(textIn(SemanticsIds.messageCard, 'Rp 5.000'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 8));
     await tapId(tester, SemanticsIds.navActivityTab);
     await pickId(
       tester,
@@ -366,6 +372,7 @@ void main() {
   });
 
   testWidgets('an overspent Budget shows the notice', (tester) async {
+    stillMotion(tester);
     final (money, _) = await signedIn(tester);
     money.overspent = true;
     await tapId(tester, SemanticsIds.navAddButton);
@@ -375,10 +382,8 @@ void main() {
     await type(tester, '350 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
-    expect(
-      find.text('Makan Rp 350.000 disimpan. Makan sekarang di bawah nol.'),
-      findsOneWidget,
-    );
+    expect(find.text('Makan di bawah nol'), findsOneWidget);
+    expect(find.text('Makan Rp 350.000 disimpan'), findsOneWidget);
   });
 
   testWidgets('income sends the account and the amount', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/app/router.dart';
+import 'package:simpul/core/design/sheet.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
@@ -89,8 +90,8 @@ Map<String, Object?> _sent(FakeMoneyRepository money) => {
     if (e.value != null) e.key: e.value,
 };
 
-Finder _inDialog(String text) => find.descendant(
-  of: find.byType(AlertDialog),
+Finder _inSheet(String text) => find.descendant(
+  of: find.byType(SheetBody),
   matching: find.textContaining(text),
 );
 
@@ -113,8 +114,8 @@ void main() {
     await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetKindButton);
     await tapId(tester, '${SemanticsIds.budgetKindOption}.NEEDS');
-    expect(_inDialog('Rp 6.000.000'), findsOneWidget);
-    expect(_inDialog('15 Juni 2030'), findsOneWidget);
+    expect(_inSheet('Rp 6.000.000'), findsOneWidget);
+    expect(_inSheet('15 Juni 2030'), findsOneWidget);
     await tapId(tester, SemanticsIds.budgetKindCancelButton);
     expect(money.calls, isEmpty);
 
@@ -142,8 +143,8 @@ void main() {
     await tapId(tester, SemanticsIds.budgetKindButton);
     await tapId(tester, '${SemanticsIds.budgetKindOption}.NEEDS');
 
-    expect(_inDialog('Rp 6.000.000'), findsOneWidget);
-    expect(_inDialog('2030'), findsNothing);
+    expect(_inSheet('Rp 6.000.000'), findsOneWidget);
+    expect(_inSheet('2030'), findsNothing);
   });
 
   testWidgets('savings without a target changes type without asking', (

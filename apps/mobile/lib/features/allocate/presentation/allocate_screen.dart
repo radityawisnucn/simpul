@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/message.dart';
 import '../../../core/design/money_keys.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
@@ -189,9 +190,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
       }
     }
     if (mounted) _close();
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.allocateSaved(money, lines.length))),
-    );
+    showMessage(messenger, l10n.allocateSaved(money, lines.length));
   }
 
   @override

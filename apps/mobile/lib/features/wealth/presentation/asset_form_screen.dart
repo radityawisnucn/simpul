@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../wallet/presentation/wallet_screen.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
@@ -13,7 +14,7 @@ import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
-import '../../../core/design/confirm_dialog.dart';
+import '../../../core/design/confirm_sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
@@ -188,10 +189,11 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
 
   Future<void> _archive(Asset asset) async {
     final l10n = AppLocalizations.of(context);
-    final sure = await confirmDialog(
+    final sure = await confirmSheet(
       context,
-      title: l10n.wealthArchiveTitle,
-      body: l10n.wealthArchiveBody(asset.name),
+      subject: SubjectIcon(classIcons[asset.klass]),
+      title: l10n.wealthArchiveTitle(asset.name),
+      body: l10n.wealthArchiveBody,
       confirmLabel: l10n.wealthArchive,
       confirmId: SemanticsIds.wealthFormArchiveConfirmButton,
       cancelId: SemanticsIds.wealthFormArchiveCancelButton,

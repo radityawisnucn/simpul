@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/message.dart';
 import '../../../core/design/ring_icon.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
@@ -71,16 +72,18 @@ class _GoalPartsListState extends ConsumerState<GoalPartsList>
     // Its dot would end up in the note.
     final account = held?.label.replaceAll(' · ', ' ') ?? '';
     final line = '${part.name} $amount ${t.name} $account';
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(l10n.goalPartPaidSaved(part.name)),
-        duration: const Duration(seconds: 8),
-        persist: false,
-        action: SnackBarAction(
+    showMessage(
+      messenger,
+      l10n.goalPartPaidSaved(part.name),
+      body: l10n.goalPartPaidNote,
+      icon: partIcon(part.name),
+      actions: [
+        (
+          id: SemanticsIds.messageNextButton,
           label: l10n.goalPartRecord,
-          onPressed: () => router.push('/add', extra: line),
+          onTap: () => router.push('/add', extra: line),
         ),
-      ),
+      ],
     );
   }
 

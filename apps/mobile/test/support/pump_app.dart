@@ -122,6 +122,14 @@ Future<void> openPath(WidgetTester tester, String path) async {
   await tester.pumpAndSettle();
 }
 
+/// Reduce Motion: `pumpAndSettle` would else run the thread of a message to
+/// its end, and the message with it.
+void stillMotion(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 
 /// What a screen reader finds: nothing for what is built but folded away.

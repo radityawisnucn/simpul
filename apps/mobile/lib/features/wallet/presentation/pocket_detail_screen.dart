@@ -100,7 +100,8 @@ class _PocketDetailScreenState extends ConsumerState<PocketDetailScreen>
                   l10n.pocketArchive,
                   () => archive(
                     widget.id,
-                    title: l10n.pocketArchiveTitle,
+                    wallet: w,
+                    title: l10n.pocketArchiveTitle(p.name),
                     body: l10n.pocketArchiveBody,
                     leaveTo: back,
                   ),

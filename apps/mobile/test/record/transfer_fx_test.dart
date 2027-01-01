@@ -129,10 +129,7 @@ void main() {
     final view = container.read(moneyViewProvider);
     expect(view.wallets.last.balanceMinor, 27000);
     expect(view.wallets.first.pockets.first.balanceMinor, 925000);
-    expect(
-      find.text('Transfer disimpan: Rp 325.000 jadi US\$20,00'),
-      findsOneWidget,
-    );
+    expect(find.text('Rp 325.000 jadi US\$20,00'), findsOneWidget);
   });
 
   testWidgets('with no rate stored the amount received is typed by hand', (

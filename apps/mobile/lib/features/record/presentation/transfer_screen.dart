@@ -372,28 +372,32 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       final message = SavedMessage.of(context);
       JournalOutcome? outcome;
       final value = amount!;
+      var title = l10n.addTransfer;
       var saved = fx
           ? l10n.transferFxSaved(typed(value), moneyIn(amountIn!))
-          : l10n.addSaved(l10n.addTransfer, typed(value));
+          : l10n.savedFrom(typed(value), entry.title);
       if (server) {
         outcome = await _post(view, from, to, value, fx ? amountIn : null);
         if (outcome == null) return;
         // The server judges against the rate of the day.
         if (outcome.fxDeviation && !deviation) {
-          saved = '$saved ${l10n.transferFxDeviation}';
+          saved = '$saved. ${l10n.transferFxDeviation}';
         }
         if (outcome.overspent) {
-          saved = l10n.addSavedOverspent(
-            l10n.addTransfer,
-            typed(value),
-            cellName(source, from),
-          );
+          title = l10n.addSavedOverspent(cellName(source, from));
+          saved = l10n.addSaved(l10n.addTransfer, typed(value));
         }
       } else {
         ref.read(journalProvider.notifier).add(entry);
       }
       if (mounted) _close();
-      message.show(saved, journalId: outcome?.journalId);
+      message.show(
+        title,
+        body: saved,
+        icon: Icons.swap_horiz,
+        over: outcome?.overspent ?? false,
+        journalId: outcome?.journalId,
+      );
     }
 
     Widget pick(_Open which, String id, String label, [Widget? leading]) =>

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/message.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
@@ -81,9 +82,7 @@ class _WalletPockets extends ConsumerWidget {
       return true;
     }
     final message = AppLocalizations.of(context).walletsLimit(maxAccounts);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showMessage(ScaffoldMessenger.of(context), message, tone: MessageTone.info);
     return false;
   }
 

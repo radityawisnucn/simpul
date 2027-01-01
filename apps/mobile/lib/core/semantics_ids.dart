@@ -340,6 +340,9 @@ abstract final class SemanticsIds {
   static const addQuickButton = 'add.quick.button';
   static const addVoiceButton = 'add.voice.button';
   static const addQuickInput = 'add.quick.input';
+  static const messageCard = 'message.card.item';
+  static const messageNextButton = 'message.next.button';
+  static const messageCloseButton = 'message.close.button';
   static const savedUndoButton = 'saved.undo.button';
   static const savedNextButton = 'saved.next.button';
   // Ends in .<account id>.

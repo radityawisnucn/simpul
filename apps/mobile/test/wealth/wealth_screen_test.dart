@@ -895,11 +895,8 @@ void main() {
       await form(tester, repo, '/wallet/assets/a1/edit');
 
       await _tap(tester, SemanticsIds.wealthFormArchiveButton);
-      expect(_text('Arsipkan aset ini?'), findsOneWidget);
-      expect(
-        find.textContaining('Bank Central Asia tidak lagi dihitung'),
-        findsOneWidget,
-      );
+      expect(_text('Arsipkan Bank Central Asia?'), findsOneWidget);
+      expect(find.textContaining('Tidak lagi dihitung'), findsOneWidget);
       await _tap(tester, SemanticsIds.wealthFormArchiveCancelButton);
       expect(repo.calls, isEmpty);
 

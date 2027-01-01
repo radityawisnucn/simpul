@@ -45,7 +45,10 @@ void main() {
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 9.637.500'), findsOneWidget);
     await tapId(tester, '${SemanticsIds.homeTile}.budgets');
     expect(find.text('Rp 595.000'), findsOneWidget);
-    expect(find.text('Makan Rp 25.000 disimpan'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.messageCard, 'Rp 25.000 · Jago · Harian'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the next entry starts from the last used Budget', (

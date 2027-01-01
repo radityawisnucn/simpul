@@ -158,6 +158,7 @@ class _TargetSaverState extends ConsumerState<TargetSaver> with JournalAttempt {
         exactMoney(amount, view.currency, l10n.localeName),
         t.name,
       ),
+      icon: targetIcon(t.name),
       journalId: done?.journalId,
     );
   }

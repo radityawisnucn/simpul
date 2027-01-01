@@ -543,7 +543,7 @@ void main() {
       await _tap(tester, _item('b'));
       await _tap(tester, SemanticsIds.cardDetailMenuButton);
       await _tap(tester, SemanticsIds.cardDetailDeleteItem);
-      expect(find.text('Hapus kartu ini?'), findsOneWidget);
+      expect(find.text('Hapus kartu Gym?'), findsOneWidget);
 
       await _tap(tester, SemanticsIds.cardDetailDeleteCancelButton);
       expect(repo.calls, isNot(contains('delete:b')));
@@ -599,7 +599,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(copied, ['880122764821']);
-      expect(find.text('Nomor disalin.'), findsOneWidget);
+      expect(find.text('Nomor disalin'), findsOneWidget);
     });
 
     testWidgets('an unknown card id goes back to the list', (tester) async {

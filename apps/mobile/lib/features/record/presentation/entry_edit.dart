@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart'
     show JournalDetail, JournalDetailTypeEnum, JournalPosting;
 
+import '../../../core/design/message.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money/data/money_repository.dart';
 import '../../money_view/journal.dart';
@@ -189,16 +190,14 @@ mixin JournalEditing<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
     );
     if (outcome == null) return false;
     if (outcome.overspent) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.addSavedOverspent(
-              l10n.journalTitle,
-              exactMoney(amount, edit.currency, l10n.localeName),
-              cell,
-            ),
-          ),
+      showMessage(
+        messenger,
+        l10n.addSavedOverspent(cell),
+        body: l10n.addSaved(
+          l10n.journalTitle,
+          exactMoney(amount, edit.currency, l10n.localeName),
         ),
+        tone: MessageTone.over,
       );
     }
     return mounted;

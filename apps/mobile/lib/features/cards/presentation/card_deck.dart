@@ -5,7 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/confirm_dialog.dart';
+import '../../../core/design/message.dart';
+import '../../../core/design/confirm_sheet.dart';
 import '../../../core/design/drop_menu.dart';
 import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
@@ -31,7 +32,7 @@ Future<void> copyCardNumber(BuildContext context, MemberCard card) async {
   final messenger = ScaffoldMessenger.of(context);
   final copied = AppLocalizations.of(context).cardsCopied;
   await Clipboard.setData(ClipboardData(text: card.number));
-  messenger.showSnackBar(SnackBar(content: Text(copied)));
+  showMessage(messenger, copied, body: card.number, icon: Icons.copy);
 }
 
 /// The member cards as stacks. A tap opens a card where it lies and folds the
@@ -150,18 +151,24 @@ class _MemberDeckState extends ConsumerState<MemberDeck> {
     try {
       await write();
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(cardsFailureText(l10n, e))),
-      );
+      showFailure(messenger, cardsFailureText(l10n, e));
     }
   }
 
   Future<void> _delete(MemberCard card) async {
     final l10n = AppLocalizations.of(context);
-    final sure = await confirmDialog(
+    final sure = await confirmSheet(
       context,
-      title: l10n.cardsDeleteTitle,
-      body: l10n.cardsDeleteBody(card.name),
+      subject: SizedBox(
+        width: 230,
+        child: CardFace(
+          data: faceOf(card),
+          minHeight: 100,
+          radius: const BorderRadius.all(Radius.circular(18)),
+        ),
+      ),
+      title: l10n.cardsDeleteTitle(card.name),
+      body: l10n.cardsDeleteBody,
       confirmLabel: l10n.cardsDelete,
       confirmId: SemanticsIds.cardDetailDeleteConfirmButton,
       cancelId: SemanticsIds.cardDetailDeleteCancelButton,

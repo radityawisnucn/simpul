@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/budget_icons.dart';
 import '../../../core/design/drop_menu.dart';
 import '../../../core/design/ask_text_dialog.dart';
 import '../../../core/design/choose_dialog.dart';
-import '../../../core/design/confirm_dialog.dart';
+import '../../../core/design/confirm_sheet.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/select_field.dart';
 import '../../../core/design/sheet.dart';
@@ -147,8 +148,9 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       ref.read(moneyViewProvider).currency,
       l10n.localeName,
     );
-    return confirmDialog(
+    return confirmSheet(
       context,
+      subject: SubjectIcon(budgetIcons[budgetIconKey(e.icon, e.name)]),
       title: title,
       body: e.targetDate == null
           ? l10n.budgetKindDropBodyNoDate(amount)
@@ -217,15 +219,17 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
         exactMoney(minor, view.currency, l10n.localeName),
         e.name,
       ),
+      icon: budgetIcons[budgetIconKey(e.icon, e.name)],
       journalId: done.journalId,
     );
   }
 
-  Future<void> _archive() async {
+  Future<void> _archive(Envelope e) async {
     final l10n = AppLocalizations.of(context);
-    final sure = await confirmDialog(
+    final sure = await confirmSheet(
       context,
-      title: l10n.budgetArchiveTitle,
+      subject: SubjectIcon(budgetIcons[budgetIconKey(e.icon, e.name)]),
+      title: l10n.budgetArchiveTitle(e.name),
       body: l10n.budgetArchiveBody,
       confirmLabel: l10n.budgetArchiveConfirm,
       confirmId: SemanticsIds.budgetArchiveConfirmButton,
@@ -304,7 +308,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                               context,
                               (_) => BudgetFormScreen(
                                 edit: e,
-                                onArchive: _archive,
+                                onArchive: () => _archive(e),
                               ),
                             ),
                     )
@@ -349,7 +353,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                         action(
                           SemanticsIds.budgetArchiveButton,
                           l10n.budgetArchive,
-                          _archive,
+                          () => _archive(e),
                           danger: true,
                         ),
                       ],
