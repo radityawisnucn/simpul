@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/range_calendar.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -25,12 +26,12 @@ class TargetCalendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final first = firstDay(today);
     final at = initial;
-    return CalendarDatePicker(
-      initialDate: at != null && at.isAfter(first) ? at : first,
-      firstDate: first,
-      lastDate: DateTime(today.year + 30),
-      currentDate: today,
-      onDateChanged: onChanged,
+    return DayCalendar(
+      idPrefix: SemanticsIds.targetDayItem,
+      day: at != null && at.isAfter(first) ? at : first,
+      first: DateUtils.dateOnly(first),
+      last: DateTime(today.year + 30),
+      onPick: onChanged,
     );
   }
 }
@@ -84,7 +85,7 @@ class _DateSheetState extends State<_DateSheet> {
         TargetCalendar(
           today: widget.today,
           initial: _date,
-          onChanged: (d) => _date = d,
+          onChanged: (d) => setState(() => _date = d),
         ),
       ],
     );

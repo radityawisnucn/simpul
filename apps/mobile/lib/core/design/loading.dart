@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../semantics_ids.dart';
+import 'motion.dart';
 import 'row_card.dart';
 import 'tokens.dart';
 
@@ -222,6 +223,71 @@ class _BonePainter extends CustomPainter {
   @override
   bool shouldRepaint(_BonePainter old) =>
       old.light != light || old.radius != radius;
+}
+
+/// The end of a list with more to come: a bar first, then the shape of the
+/// rows, until they take its place (ADR-0075). Coming on screen asks for them;
+/// it asks on every rebuild too, so a page without a row to show, or a reload,
+/// goes on by itself: asking twice for one page must do nothing. The page
+/// after it needs another key, to begin with the bar again.
+class NextPage extends StatefulWidget {
+  const NextPage({super.key, required this.onShow});
+
+  final VoidCallback onShow;
+
+  @override
+  State<NextPage> createState() => _NextPageState();
+}
+
+class _NextPageState extends State<NextPage> {
+  Timer? _bar;
+
+  @override
+  void initState() {
+    super.initState();
+    _bar = Timer(const Duration(milliseconds: 280), () => setState(() {}));
+    _ask();
+  }
+
+  @override
+  void didUpdateWidget(NextPage old) {
+    super.didUpdateWidget(old);
+    _ask();
+  }
+
+  @override
+  void dispose() {
+    _bar?.cancel();
+    super.dispose();
+  }
+
+  void _ask() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) widget.onShow();
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = MediaQuery.disableAnimationsOf(context) || !_bar!.isActive;
+    return SmoothSize(
+      child: AnimatedSwitcher(
+        duration: motionOf(context),
+        child: rows
+            ? Loading(onRetry: widget.onShow, child: const SkeletonRows(3))
+            : const ExcludeSemantics(
+                child: SizedBox(
+                  width: 72,
+                  height: 40,
+                  child: Center(
+                    child: LinearProgressIndicator(
+                      minHeight: 4,
+                      borderRadius: BorderRadius.all(Radius.circular(2)),
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
 }
 
 /// A card of rows to come: a mark, two lines, an amount.

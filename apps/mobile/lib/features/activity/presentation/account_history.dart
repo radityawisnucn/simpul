@@ -12,7 +12,11 @@ typedef HistoryState = ({
 });
 
 /// Journals per page while scrolling: about two screens of them.
-const historyPage = 20;
+const historyPage = 25;
+
+/// A page takes at least this long, so what says it is loading comes and goes
+/// calmly instead of flashing by (ADR-0075).
+const historyPageTime = Duration(milliseconds: 700);
 
 /// Which journals: of one Wallet with its Pockets, of one server type, with
 /// [search] in the note or the place, or under one of the categories [named]:
@@ -69,7 +73,10 @@ class AccountHistory extends AsyncNotifier<HistoryState> {
     _busy = true;
     final base = _base;
     if (s.moreFailed) state = AsyncData(_retrying(s));
-    final next = await _nextPage(ref.read(moneyRepositoryProvider), query, s);
+    final (next, _) = await (
+      _nextPage(ref.read(moneyRepositoryProvider), query, s),
+      Future<void>.delayed(historyPageTime),
+    ).wait;
     // Left, or reloaded meanwhile: the rows this page belongs to are gone.
     if (!ref.mounted || base != _base) return;
     _busy = false;

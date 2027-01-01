@@ -56,12 +56,10 @@ bool isSelected(WidgetTester tester, String id) =>
         .selected ??
     false;
 
-/// Opens the form, and there a typed [line] that fills it.
+/// Picks the quick line from Add and types [line]: the form over it fills.
 Future<void> quickAdd(WidgetTester tester, String line) async {
   await tapId(tester, SemanticsIds.navAddButton);
-  await tapId(tester, SemanticsIds.addMenuManualItem);
-  await tapId(tester, SemanticsIds.addQuickButton);
+  await tapId(tester, SemanticsIds.addMenuQuickItem);
   await enter(tester, SemanticsIds.addQuickInput, line);
-  await tester.testTextInput.receiveAction(TextInputAction.done);
   await tester.pumpAndSettle();
 }

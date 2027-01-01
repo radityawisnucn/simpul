@@ -552,6 +552,23 @@ class _PullSheetState extends State<PullSheet> {
   var _room = 1.0;
   var _small = 1.0;
 
+  /// What the content turned out to need beyond [PullSheet.height]. Never
+  /// less again: a sheet does not jump back (ADR-0049).
+  var _more = 0.0;
+
+  /// The sheet grows with what opens in it, so the keypad under that stays in
+  /// sight (ADR-0075).
+  bool _fit(ScrollMetricsNotification n, ScrollController scroll) {
+    final short = n.metrics.maxScrollExtent;
+    if (short > 0 &&
+        _small < 1 &&
+        Scrollable.maybeOf(n.context)?.widget.controller == scroll &&
+        MediaQuery.viewInsetsOf(context).bottom == 0) {
+      setState(() => _more += short);
+    }
+    return false;
+  }
+
   @override
   void dispose() {
     _pull.dispose();
@@ -598,7 +615,9 @@ class _PullSheetState extends State<PullSheet> {
     return LayoutBuilder(
       builder: (context, box) {
         _room = box.maxHeight;
-        _small = (widget.height / _room).clamp(0.4, 1.0);
+        // Goes up with the keyboard, as far as there is room.
+        final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+        _small = ((widget.height + _more + keyboard) / _room).clamp(0.4, 1.0);
         final pulls = _small < 1;
         return DraggableScrollableSheet(
           controller: _pull,
@@ -639,7 +658,12 @@ class _PullSheetState extends State<PullSheet> {
                     ),
                   ),
                 ),
-                Expanded(child: widget.child),
+                Expanded(
+                  child: NotificationListener<ScrollMetricsNotification>(
+                    onNotification: (n) => _fit(n, scroll),
+                    child: widget.child,
+                  ),
+                ),
               ],
             ),
           ),

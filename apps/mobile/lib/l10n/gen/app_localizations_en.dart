@@ -12,6 +12,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Simpul';
 
   @override
+  String get stagingBanner => 'STAGING';
+
+  @override
   String get welcomeTryDemo => 'Try sample data';
 
   @override
@@ -392,9 +395,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String pocketNumbered(int number) {
     return 'Pocket $number';
   }
-
-  @override
-  String get pocketName => 'Pocket name';
 
   @override
   String get pocketAmount => 'Amount in pocket';
@@ -1175,6 +1175,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletFormInstitution => 'Bank or e-wallet';
 
   @override
+  String get pocketName => 'Pocket name';
+
+  @override
   String get walletRename => 'Rename';
 
   @override
@@ -1301,6 +1304,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetPeriodNone => 'No limit';
+
+  @override
+  String get budgetKindNeeds => 'Needs';
+
+  @override
+  String get budgetKindWants => 'Wants';
+
+  @override
+  String get budgetKindSavings => 'Savings';
+
+  @override
+  String get budgetPeriodDaily => 'Daily';
+
+  @override
+  String get budgetPeriodWeekly => 'Weekly';
+
+  @override
+  String get budgetPeriodMonthly => 'Monthly';
 
   @override
   String get budgetTargetRemove => 'Remove target';
@@ -2500,19 +2521,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMenuVoice => 'Add by voice';
 
   @override
-  String get quickHint => 'Type it the way you would text it.';
+  String get quickHint => 'Type here or tap the mic';
 
   @override
-  String get quickExample1 => 'coffee 25k';
+  String quickFull(String wallet, String budget) {
+    return 'Coffee 25k x 4 with $wallet$budget yesterday';
+  }
 
   @override
-  String get quickExample2 => 'grab 32,500 yesterday';
+  String quickFullBudget(String name) {
+    return ' budget $name';
+  }
 
   @override
-  String get quickExample3 => 'lunch 45k bca';
+  String get quickParts =>
+      'Note, price, times or divided by, Wallet, Budget, day. In any order.';
 
   @override
-  String get voiceHint => 'Say what you paid for and how much.';
+  String get quickTry => 'Try this example';
+
+  @override
+  String get quickKeypad => 'Back to the keypad';
 
   @override
   String get voicePrivacy =>
@@ -2538,6 +2567,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickClose => 'Close choices';
+
+  @override
+  String get calendarPrevYear => 'Previous year';
+
+  @override
+  String get calendarNextYear => 'Next year';
 
   @override
   String get billsPrevMonth => 'Previous month';

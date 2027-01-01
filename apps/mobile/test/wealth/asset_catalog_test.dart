@@ -20,6 +20,10 @@ void main() {
       ('Deposito BCA', AssetClass.deposit, null, null),
       ('Reksa dana Bibit', AssetClass.fund, null, null),
       ('KPR rumah', AssetClass.debt, null, null),
+      ('Garuda', AssetClass.stock, 'GIAA', 'IDR'),
+      ('saham cimb niaga', AssetClass.stock, 'BNGA', 'IDR'),
+      ('micron', AssetClass.stock, 'MU', 'USD'),
+      ('GOOD', AssetClass.stock, 'GOOD', 'IDR'),
       ('LINK', AssetClass.crypto, 'LINK', null),
     ]) {
       final a = detectAsset(text);
@@ -35,10 +39,20 @@ void main() {
       'se',
       'link',
       'cost',
+      'good',
+      'bumi',
+      'Mobil Toyota',
       'Tabungan Mandiri',
       'Rumah',
     ]) {
       expect(detectAsset(text), isNull, reason: text);
+    }
+  });
+
+  test('no symbol is in the lists twice', () {
+    final seen = <String>{};
+    for (final a in knownAssets) {
+      expect(seen.add('${a.klass.name} ${a.symbol}'), isTrue, reason: a.symbol);
     }
   });
 

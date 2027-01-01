@@ -8,8 +8,6 @@ import '../core/design/simpul_page.dart';
 import '../core/semantics_ids.dart';
 import '../core/speech.dart';
 import '../features/money_view/money_view_provider.dart';
-import '../features/record/presentation/quick_sheet.dart';
-import '../features/record/presentation/voice_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'add_menu.dart';
 
@@ -45,11 +43,10 @@ class _TabShellState extends ConsumerState<TabShell> {
         context.push('/wallet/assets/new');
       case AddChoice.bill:
         context.push('/bills/new');
-      case AddChoice.quick || AddChoice.voice:
-        final line = await (choice == AddChoice.quick
-            ? showQuickSheet(context)
-            : showVoiceSheet(context));
-        if (line != null && mounted) context.push('/add', extra: line);
+      case AddChoice.quick:
+        context.push('/add?way=quick');
+      case AddChoice.voice:
+        context.push('/add?way=voice');
     }
   }
 

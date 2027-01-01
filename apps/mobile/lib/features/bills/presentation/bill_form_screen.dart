@@ -13,6 +13,7 @@ import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
@@ -242,7 +243,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           'ENVELOPE_NOT_ALLOWED' => l10n.billsErrorBudget,
           'NOT_FOUND' => l10n.billsErrorGone,
           'VERSION_CONFLICT' => l10n.billsErrorChanged,
-          _ => l10n.errorGeneric,
+          _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
         };
       });
     } finally {

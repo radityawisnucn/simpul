@@ -104,6 +104,12 @@ abstract class AppLocalizations {
   /// **'Simpul'**
   String get appTitle;
 
+  /// No description provided for @stagingBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'STAGING'**
+  String get stagingBanner;
+
   /// No description provided for @welcomeTryDemo.
   ///
   /// In en, this message translates to:
@@ -769,12 +775,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pocket {number}'**
   String pocketNumbered(int number);
-
-  /// No description provided for @pocketName.
-  ///
-  /// In en, this message translates to:
-  /// **'Pocket name'**
-  String get pocketName;
 
   /// No description provided for @pocketAmount.
   ///
@@ -1892,6 +1892,12 @@ abstract class AppLocalizations {
   /// **'Bank or e-wallet'**
   String get walletFormInstitution;
 
+  /// No description provided for @pocketName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket name'**
+  String get pocketName;
+
   /// No description provided for @walletRename.
   ///
   /// In en, this message translates to:
@@ -2119,6 +2125,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No limit'**
   String get budgetPeriodNone;
+
+  /// No description provided for @budgetKindNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs'**
+  String get budgetKindNeeds;
+
+  /// No description provided for @budgetKindWants.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants'**
+  String get budgetKindWants;
+
+  /// No description provided for @budgetKindSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get budgetKindSavings;
+
+  /// No description provided for @budgetPeriodDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get budgetPeriodDaily;
+
+  /// No description provided for @budgetPeriodWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get budgetPeriodWeekly;
+
+  /// No description provided for @budgetPeriodMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get budgetPeriodMonthly;
 
   /// No description provided for @budgetTargetRemove.
   ///
@@ -4163,32 +4205,38 @@ abstract class AppLocalizations {
   /// No description provided for @quickHint.
   ///
   /// In en, this message translates to:
-  /// **'Type it the way you would text it.'**
+  /// **'Type here or tap the mic'**
   String get quickHint;
 
-  /// No description provided for @quickExample1.
+  /// No description provided for @quickFull.
   ///
   /// In en, this message translates to:
-  /// **'coffee 25k'**
-  String get quickExample1;
+  /// **'Coffee 25k x 4 with {wallet}{budget} yesterday'**
+  String quickFull(String wallet, String budget);
 
-  /// No description provided for @quickExample2.
+  /// No description provided for @quickFullBudget.
   ///
   /// In en, this message translates to:
-  /// **'grab 32,500 yesterday'**
-  String get quickExample2;
+  /// **' budget {name}'**
+  String quickFullBudget(String name);
 
-  /// No description provided for @quickExample3.
+  /// No description provided for @quickParts.
   ///
   /// In en, this message translates to:
-  /// **'lunch 45k bca'**
-  String get quickExample3;
+  /// **'Note, price, times or divided by, Wallet, Budget, day. In any order.'**
+  String get quickParts;
 
-  /// No description provided for @voiceHint.
+  /// No description provided for @quickTry.
   ///
   /// In en, this message translates to:
-  /// **'Say what you paid for and how much.'**
-  String get voiceHint;
+  /// **'Try this example'**
+  String get quickTry;
+
+  /// No description provided for @quickKeypad.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the keypad'**
+  String get quickKeypad;
 
   /// No description provided for @voicePrivacy.
   ///
@@ -4237,6 +4285,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close choices'**
   String get pickClose;
+
+  /// No description provided for @calendarPrevYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get calendarPrevYear;
+
+  /// No description provided for @calendarNextYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get calendarNextYear;
 
   /// No description provided for @billsPrevMonth.
   ///

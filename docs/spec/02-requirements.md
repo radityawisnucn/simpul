@@ -86,7 +86,7 @@
 | FR-TXN-08 | Journal detail shows all postings, category, note, reversal links. | M | A P |
 | FR-TXN-09 | Every journal-creating request requires an Idempotency-Key. | M | B A P |
 | FR-TXN-10 | Create accepts optional source; v1.0 accepts only MANUAL (SYSTEM is used internally). AI_TEXT and AI_RECEIPT are reserved and rejected. | C | B |
-| FR-TXN-11 | Quick text entry: one line ("kopi 25k gopay kemarin") is parsed on the device (BR-47) and fills the Add form; nothing is saved until the user saves. | S | A P |
+| FR-TXN-11 | Quick text entry: one line ("kopi 25k gopay kemarin") is parsed on the device (BR-47) and fills the Add form as it is typed or said; nothing is saved until the user saves. | S | A P |
 | FR-TXN-12 | The amount keypad supports + − × ÷ and a 000 key; the saved amount is the evaluated result. Every amount in a form is typed on the same pad (ADR-0073). | S | A P |
 | FR-TXN-13 | Offline, the Add form can be kept as a draft on the device. A draft is sent only when the user saves it online, with one Idempotency-Key per draft. Drafts are deleted on logout. | S | A P |
 | FR-TXN-14 | Voice entry (ADR-0031): the platform's recogniser fills the quick text line (FR-TXN-11). Hidden where the platform has none. | S | A P |

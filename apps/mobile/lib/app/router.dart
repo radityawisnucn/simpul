@@ -311,7 +311,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/add',
         pageBuilder: (context, state) => _sheet(
           state,
-          EntrySheet(line: state.extra as String?),
+          EntrySheet(
+            way:
+                EntryWay.values.asNameMap()[state.uri.queryParameters['way']] ??
+                EntryWay.manual,
+            line: state.extra as String?,
+          ),
           handle: false,
         ),
       ),

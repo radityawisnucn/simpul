@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/bills/domain/bill.dart';
+import 'package:simpul/features/bills/presentation/bills_controller.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/tour/data/tour_store.dart';
 
 import '../record/record_robot.dart';
+import '../record/server_fixture.dart';
 import '../support/fake_auth_repository.dart';
+import '../support/fake_bills_repository.dart';
+import '../support/fake_money_repository.dart';
 import '../support/fake_tour_store.dart';
 import '../support/pump_app.dart';
 
@@ -19,7 +24,26 @@ Future<ProviderContainer> _app(
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(),
-    overrides: [tourStoreProvider.overrideWithValue(store)],
+    // The sample user has one recurring item, so the Bills step shows.
+    bills: sample
+        ? FakeBillsRepository(
+            bills: [
+              Bill(
+                id: 'listrik',
+                name: 'Listrik',
+                kind: BillKind.expense,
+                amountMinor: 320000,
+                cycle: BillCycle.monthly,
+                nextDue: DateTime(2026, 12, 9),
+                monthlyEquivalentMinor: 320000,
+              ),
+            ],
+          )
+        : null,
+    overrides: [
+      tourStoreProvider.overrideWithValue(store),
+      if (sample) billsEnabledProvider.overrideWithValue(true),
+    ],
   );
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
@@ -35,6 +59,36 @@ void main() {
 
     expect(find.text('LANGKAH 1 DARI 4'), findsOneWidget);
     expect(find.text('Catat pengeluaran'), findsOneWidget);
+  });
+
+  testWidgets('it waits for bills that failed to load', (tester) async {
+    final bills = FakeBillsRepository(
+      bills: [
+        Bill(
+          id: 'b1',
+          name: 'Kos',
+          kind: BillKind.expense,
+          amountMinor: 1750000,
+          cycle: BillCycle.monthly,
+          nextDue: DateTime(2027),
+        ),
+      ],
+    )..listError = StateError('down');
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      overrides: [tourStoreProvider.overrideWithValue(FakeTourStore())],
+      money: FakeMoneyRepository(serverView),
+      bills: bills,
+    );
+    expect(byId(SemanticsIds.tourSkipButton), findsNothing);
+
+    bills.listError = null;
+    ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    ).invalidate(billsProvider);
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.tourSkipButton), findsOneWidget);
   });
 
   testWidgets('skipping ends it for good', (tester) async {

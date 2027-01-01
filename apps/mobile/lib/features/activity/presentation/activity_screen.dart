@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../core/design/appear.dart';
 import '../../../core/design/drop_menu.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/motion.dart';
@@ -47,6 +48,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   /// The search takes the chart's place.
   var _searching = false;
   var _search = '';
+
+  /// The days that were on screen.
+  final _met = <int>{};
 
   @override
   void dispose() {
@@ -451,16 +455,23 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     itemBuilder: (context, i) {
                       if (i < days.length) {
                         final (day, rows) = days[i];
-                        return DayGroup(
+                        return Appear(
                           key: ValueKey(day),
-                          day,
-                          rows,
-                          currency: view.currency,
-                          partial: cursor != null && i == days.length - 1,
+                          index: 0,
+                          // Only what a page brought, and only once.
+                          still:
+                              !_met.add(day) ||
+                              (state?.items.length ?? 0) <= historyPage,
+                          child: DayGroup(
+                            day,
+                            rows,
+                            currency: view.currency,
+                            partial: cursor != null && i == days.length - 1,
+                          ),
                         );
                       }
                       if (!state!.moreFailed) {
-                        return _NextPage(onShow: more);
+                        return NextPage(key: ValueKey(cursor), onShow: more);
                       }
                       return Column(
                         children: [
@@ -484,42 +495,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       ),
     );
   }
-}
-
-/// The end of what is loaded: coming near it asks for the page after it. It
-/// asks on every rebuild too, so a page without a row to show, or a reload,
-/// goes on by itself; asking twice for one page does nothing.
-class _NextPage extends StatefulWidget {
-  const _NextPage({required this.onShow});
-
-  final VoidCallback onShow;
-
-  @override
-  State<_NextPage> createState() => _NextPageState();
-}
-
-class _NextPageState extends State<_NextPage> {
-  @override
-  void initState() {
-    super.initState();
-    _ask();
-  }
-
-  @override
-  void didUpdateWidget(_NextPage old) {
-    super.didUpdateWidget(old);
-    _ask();
-  }
-
-  void _ask() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) widget.onShow();
-  });
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Loading(onRetry: widget.onShow, child: const SkeletonRows(4)),
-  );
 }
 
 /// Every Wallet with its card and balance. Pops with the pick in a record,

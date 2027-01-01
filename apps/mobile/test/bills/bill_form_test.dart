@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/range_calendar.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
@@ -204,6 +205,19 @@ void main() {
     expect(byId(SemanticsIds.billFormSaveButton), findsOneWidget);
   });
 
+  testWidgets('a rate limit on save says how long to wait', (tester) async {
+    final repo = FakeBillsRepository()
+      ..writeError = problemError(429, 'RATE_LIMITED', retryAfter: '30');
+    await _form(tester, repo);
+    await _fillIn(tester);
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    expect(
+      find.text('Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a demo user is told the limit is 25', (tester) async {
     final repo = FakeBillsRepository()
       ..writeError = problemError(409, 'LIMIT_REACHED');
@@ -253,6 +267,8 @@ void main() {
     await _form(tester, FakeBillsRepository());
     await _pickWallet(tester, 'a1');
     double top(String id) => tester.getTopLeft(byId(id)).dy;
+    Rect save() => tester.getRect(byId(SemanticsIds.billFormSaveButton));
+    final foot = save();
     final before = (
       top(SemanticsIds.billFormBackButton),
       top(SemanticsIds.billFormNameInput),
@@ -265,6 +281,7 @@ void main() {
       top(SemanticsIds.billFormNameInput),
       top(SemanticsIds.billFormStartButton),
     ), before);
+    expect(save(), foot);
   });
 
   /// Eight Budgets, of which the account holds only "e1".
@@ -381,12 +398,9 @@ void main() {
       await _tap(tester, SemanticsIds.billFormStartButton);
       expect(rects(), before);
       // The whole calendar is in sight without scrolling to it.
-      expect(
-        tester
-            .getRect(byId('${SemanticsIds.billFormDayItem}.next'))
-            .overlaps(const Rect.fromLTRB(0, 60, 390, 700)),
-        isTrue,
-      );
+      final calendar = tester.getRect(find.byType(DayCalendar));
+      expect(calendar.top, greaterThanOrEqualTo(before[1].bottom));
+      expect(calendar.bottom, lessThanOrEqualTo(844));
       await _tap(tester, SemanticsIds.billFormStartButton);
       expect(rects(), before);
     });

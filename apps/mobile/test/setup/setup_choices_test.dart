@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
@@ -137,9 +138,8 @@ void main() {
     await enter(tester, SemanticsIds.targetAmountInput, '5000000');
     await tapId(tester, SemanticsIds.targetDateButton);
     final day = DateTime.now().add(const Duration(days: 1));
-    final tomorrow = find.descendant(
-      of: find.byType(CalendarDatePicker),
-      matching: find.text('${day.day}'),
+    final tomorrow = byId(
+      '${SemanticsIds.targetDayItem}.${DateFormat('yyyy-MM-dd').format(day)}',
     );
     await tester.ensureVisible(tomorrow);
     await tester.pumpAndSettle();

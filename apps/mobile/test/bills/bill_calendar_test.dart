@@ -149,6 +149,14 @@ void main() {
 
     await drag(tester, '2026-12-11', '2026-12-08');
     expect(listed(), ['Listrik']);
+    for (final (date, inside) in [
+      ('2026-12-07', false),
+      ('2026-12-08', true),
+      ('2026-12-11', true),
+      ('2026-12-12', false),
+    ]) {
+      expect(isSelected(tester, day(date)), inside, reason: date);
+    }
   });
 
   testWidgets('holding a day and sliding down picks across weeks', (
@@ -205,6 +213,23 @@ void main() {
     await tapId(tester, SemanticsIds.billsMonthNextButton);
     expect(byId(SemanticsIds.billsDayClearButton), findsNothing);
     expect(listed(), ['Kos', 'Internet', 'Listrik']);
+    // Gone, not only out of sight.
+    await tapId(tester, SemanticsIds.billsMonthPrevButton);
+    expect(byId(SemanticsIds.billsDayClearButton), findsNothing);
+  });
+
+  testWidgets('holding an empty cell picks nothing', (tester) async {
+    await open(tester, december);
+    // December 2026 starts on a Tuesday: the cell before it is empty.
+    final first = tester.getRect(byId(day('2026-12-01')));
+    final hand = await tester.startGesture(
+      first.centerLeft - Offset(first.width / 2 + 4, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await hand.moveBy(const Offset(0, 4));
+    await hand.up();
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.billsDayClearButton), findsNothing);
   });
 
   testWidgets('filtering does not shorten the page', (tester) async {
@@ -214,6 +239,7 @@ void main() {
     final before = tester.getTopLeft(byId(day('2026-12-30'))).dy;
     await tester.tap(byId(day('2026-12-30')));
     await tester.pumpAndSettle();
+    expect(isSelected(tester, day('2026-12-30')), isTrue);
     expect(tester.getTopLeft(byId(day('2026-12-30'))).dy, before);
   });
 
@@ -339,6 +365,13 @@ void main() {
         matching: find.text('Rp 100.000'),
       ),
       findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(WalletStack),
+        matching: find.text('Rp 395.000'),
+      ),
+      findsWidgets,
     );
   });
 

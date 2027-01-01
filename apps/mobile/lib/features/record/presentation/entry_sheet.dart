@@ -6,11 +6,19 @@ import 'record_screen.dart';
 import 'transfer_screen.dart';
 
 /// The Add sheet: spending, income or a transfer, switched in place
-/// (ADR-0028). [line] is a quick line to fill the form from.
+/// (ADR-0028).
 class EntrySheet extends StatefulWidget {
-  const EntrySheet({super.key, this.kind = EntryKind.expense, this.line});
+  const EntrySheet({
+    super.key,
+    this.kind = EntryKind.expense,
+    this.way = EntryWay.manual,
+    this.line,
+  });
 
   final EntryKind kind;
+  final EntryWay way;
+
+  /// Fills the form to begin with (BR-47).
   final String? line;
 
   @override
@@ -36,8 +44,11 @@ class _EntrySheetState extends State<EntrySheet> {
 
   @override
   Widget build(BuildContext context) => PullSheet(
-    // What the largest of the three needs; the keypad stays at the bottom.
-    height: 766 * MediaQuery.textScalerOf(context).scale(16) / 16,
+    // What the largest of the three needs, over the home indicator; the keypad
+    // stays at the bottom.
+    height:
+        766 * MediaQuery.textScalerOf(context).scale(16) / 16 +
+        MediaQuery.paddingOf(context).bottom,
     // Both stay: a look at the other keeps what was typed, and the key that
     // makes sending it again safe.
     child: Stack(
@@ -59,6 +70,7 @@ class _EntrySheetState extends State<EntrySheet> {
               shown: _kind != EntryKind.transfer,
               child: RecordScreen(
                 kind: _record,
+                way: widget.way,
                 line: widget.line,
                 onKind: _pick,
               ),

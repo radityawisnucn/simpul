@@ -12,6 +12,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get appTitle => 'Simpul';
 
   @override
+  String get stagingBanner => 'STAGING';
+
+  @override
   String get welcomeTryDemo => 'Coba data contoh';
 
   @override
@@ -375,9 +378,6 @@ class AppLocalizationsId extends AppLocalizations {
   String pocketNumbered(int number) {
     return 'Pocket $number';
   }
-
-  @override
-  String get pocketName => 'Nama Pocket';
 
   @override
   String get pocketAmount => 'Isi pocket';
@@ -1132,6 +1132,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get walletFormInstitution => 'Bank atau dompet';
 
   @override
+  String get pocketName => 'Nama Pocket';
+
+  @override
   String get walletRename => 'Ubah nama';
 
   @override
@@ -1258,6 +1261,24 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get budgetPeriodNone => 'Tanpa batas';
+
+  @override
+  String get budgetKindNeeds => 'Kebutuhan';
+
+  @override
+  String get budgetKindWants => 'Keinginan';
+
+  @override
+  String get budgetKindSavings => 'Tabungan';
+
+  @override
+  String get budgetPeriodDaily => 'Harian';
+
+  @override
+  String get budgetPeriodWeekly => 'Mingguan';
+
+  @override
+  String get budgetPeriodMonthly => 'Bulanan';
 
   @override
   String get budgetTargetRemove => 'Hapus target';
@@ -2434,19 +2455,27 @@ class AppLocalizationsId extends AppLocalizations {
   String get addMenuVoice => 'Catat dengan suara';
 
   @override
-  String get quickHint => 'Tulis seperti mengirim pesan.';
+  String get quickHint => 'Tulis di sini atau ketuk mik';
 
   @override
-  String get quickExample1 => 'kopi 25rb';
+  String quickFull(String wallet, String budget) {
+    return 'Kopi 25rb x 4 pakai $wallet$budget kemarin';
+  }
 
   @override
-  String get quickExample2 => 'grab 32.500 kemarin';
+  String quickFullBudget(String name) {
+    return ' budget $name';
+  }
 
   @override
-  String get quickExample3 => 'makan 45rb bca';
+  String get quickParts =>
+      'Catatan, harga, kali atau bagi, Wallet, Budget, tanggal. Urutannya bebas.';
 
   @override
-  String get voiceHint => 'Sebutkan apa yang kamu bayar dan berapa.';
+  String get quickTry => 'Coba contoh ini';
+
+  @override
+  String get quickKeypad => 'Kembali ke keypad';
 
   @override
   String get voicePrivacy =>
@@ -2472,6 +2501,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pickClose => 'Tutup pilihan';
+
+  @override
+  String get calendarPrevYear => 'Tahun sebelumnya';
+
+  @override
+  String get calendarNextYear => 'Tahun berikutnya';
 
   @override
   String get billsPrevMonth => 'Bulan sebelumnya';

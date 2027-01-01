@@ -231,7 +231,7 @@ void main() {
     await _openJago(tester);
     // One page to begin with, not all at once.
     expect(money.limitsAsked, [historyPage]);
-    expect(historyPage, 20);
+    expect(historyPage, 25);
     expect(money.historyAsked, [('a1', null)]);
 
     final list = tester.state<ScrollableState>(
@@ -248,7 +248,7 @@ void main() {
         (at + 500).clamp(0, list.position.maxScrollExtent).toDouble(),
       );
       await tester.pump();
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(list.position.pixels, greaterThanOrEqualTo(at));
     }
     await tester.pumpAndSettle();

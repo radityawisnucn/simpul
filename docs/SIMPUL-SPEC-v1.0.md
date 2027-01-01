@@ -186,7 +186,7 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-TXN-08 | Journal detail shows all postings, category, note, reversal links. | M | A P |
 | FR-TXN-09 | Every journal-creating request requires an Idempotency-Key. | M | B A P |
 | FR-TXN-10 | Create accepts optional source; v1.0 accepts only MANUAL (SYSTEM is used internally). AI_TEXT and AI_RECEIPT are reserved and rejected. | C | B |
-| FR-TXN-11 | Quick text entry: one line ("kopi 25k gopay kemarin") is parsed on the device (BR-47) and fills the Add form; nothing is saved until the user saves. | S | A P |
+| FR-TXN-11 | Quick text entry: one line ("kopi 25k gopay kemarin") is parsed on the device (BR-47) and fills the Add form as it is typed or said; nothing is saved until the user saves. | S | A P |
 | FR-TXN-12 | The amount keypad supports + − × ÷ and a 000 key; the saved amount is the evaluated result. Every amount in a form is typed on the same pad (ADR-0073). | S | A P |
 | FR-TXN-13 | Offline, the Add form can be kept as a draft on the device. A draft is sent only when the user saves it online, with one Idempotency-Key per draft. Drafts are deleted on logout. | S | A P |
 | FR-TXN-14 | Voice entry (ADR-0031): the platform's recogniser fills the quick text line (FR-TXN-11). Hidden where the platform has none. | S | A P |
@@ -938,9 +938,10 @@ simpul/
     api_client_dart/             generated, not edited by hand
   infra/
     docker-compose.yml
-    test/                        compose smoke test (TKT-02)
-    backup/                      dump, encrypt, upload script (TKT-02D)
-    cloudflared/config.yml       (TKT-02D)
+    docker-compose.deploy.yml    hosted overlay: cloudflared, backup (TKT-02D)
+    deploy/                      pull deployer, systemd units (TKT-02D)
+    backup/                      dump, encrypt, upload, restore drill (TKT-02D)
+    test/                        compose smoke, backup and deploy tests
   docs/
     spec/                        this pack split per part
     adr/
@@ -961,25 +962,26 @@ simpul/
 
 ### 6.6 Deployment
 
-This is the target design; it is built in TKT-02D (D-54, ADR-0012). Until then CI builds and smoke-tests the image without pushing it, and the stack runs locally.
+The pipeline and the host scripts are built (TKT-02D); no host is provisioned yet (D-54, ADR-0012), so the push and deploy jobs stay off until the repository variables of 15.2 are set, and the stack runs locally. Details: 15.1 to 15.3.
 
 ```mermaid
 flowchart LR
   PR[Pull request] --> CI1[CI: lint and tests]
   Main[merge to main] --> CI2[CI: tests, build image sha-xxxx]
   CI2 -->|tag :staging| GHCR[(GHCR)]
+  Verify[manual verify-staging] -->|tag verified-xxxx| GHCR
   CI2 -->|web build, API = staging| PS[Cloudflare Pages staging branch: staging.simpul.my.id]
   CI2 -->|APK flavor staging| ART[Workflow artifact]
-  Tag[git tag vX.Y.Z] --> CI3[CI: retag same image :prod]
+  Tag[git tag vX.Y.Z] --> CI3[CI: retag the verified image :prod]
   CI3 --> GHCR
   CI3 -->|web build, API = prod| PP[Cloudflare Pages production: app.simpul.my.id]
-  CI3 -->|signed APK| REL[GitHub Release]
-  GHCR -->|pull-based deployer polls digests| HL[Homelab: compose projects simpul-staging and simpul-prod]
+  CI3 -->|signed APK, TKT-25| REL[GitHub Release]
+  GHCR -->|pull-based deployer every 2 minutes| HL[Host: compose projects simpul-staging and simpul-prod]
 ```
 
-**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically; pushing a version tag promotes to production.
+**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically. A person who has confirmed on the host which build staging runs marks it `verified-<commit>` (the health check reports no version); pushing a version tag promotes only a verified image to production and then deploys the production web app.
 
-**Pull-based deploy:** a small deployer script on the homelab (systemd timer, every 2 minutes) compares the digests of `:staging` and `:prod` in GHCR with the running containers and runs `docker compose pull && docker compose up -d` for the changed project, then checks `/health/ready` and rolls back to the previous digest if it fails. No inbound access to the homelab and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
+**Pull-based deploy:** `infra/deploy/deploy.sh` on the host (systemd timer, every 2 minutes) pulls `:staging` or `:prod` from GHCR; if the image differs from the running one it restarts the api of that project on it, checks `/api/v1/health/ready` and rolls back to the previous image if it does not answer. No inbound access to the host and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
 
 ### 6.7 Data flow diagrams (DFD)
 
@@ -2389,7 +2391,7 @@ TKT-21 builds the backend of member cards (`GET /cards`, `POST /cards`, `PATCH /
 | 409 | EMAIL_TAKEN | register with an existing email (shown generically in UI) |
 | 422 | IDEMPOTENCY_KEY_REUSED | same key, different payload |
 | 428 | IDEMPOTENCY_KEY_REQUIRED | missing header |
-| 429 | RATE_LIMITED | rate limit |
+| 429 | RATE_LIMITED | rate limit; the app says how long to wait when `Retry-After` is there, else to try again later |
 | 500 | INTERNAL | unexpected server error; details are logged with the requestId, never returned |
 | 503 | FX_UNAVAILABLE | no reference rate stored yet and one is needed |
 | 503 | NOT_READY | /health/ready when the database does not answer within 2 seconds |
@@ -2469,7 +2471,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 | BR-44 | Display formatting happens only in clients: id locale `Rp 1.250.000` and `US$1.250,00`; en locale `Rp1,250,000` and `$1,250.00`. IDR never shows decimals. Hidden amounts (FR-SEC-03) read `Rp ••••` in either locale's spacing. |
 | BR-45 | Journals are ordered ascending by occurred_at, then created_at, then reversals before non-reversals, then id; the list is the exact descending mirror, and the cursor holds all four. So a void follows the journal it voids, and journals recorded in one transaction count the reversal first. Running balance per account = window sum over postings in this same ascending order. shortcut: the query computes it for the page only (the sum of every visible journal older than the page, plus a window sum from the oldest to the newest page row); no index on the full key and no stored balance, because the unfiltered order already runs from `ix_journal_user_time` (measurements: `apps/api/perf/`, issue #23). The older sum still reads that history, so a page with `accountId` slows down as the journals older than it grow. Trigger: such a page over 100 ms; then store the running balance per posting. |
 | BR-46 | (ADR-0017) Safe to spend per day = floor(max(pool, 0) / days). pool = Free Funds total, without the positive Free Funds of a Pocket for saving (ADR-0065), + sum of positive cells of NEEDS and WANTS envelopes in budgeted accounts − active recurring EXPENSE occurrences on budgeted accounts that are overdue or due by the end of the income period. days = days from today to the period end, counting today. A Pocket for saving is a Pocket with a positive balance in at least one SAVINGS cell and in no NEEDS or WANTS cell; a Wallet without Pockets never is one. The Free Funds total itself and the projection (BR-31) still count its money. |
-| BR-47 | Quick text entry, typed or spoken (ADR-0031), reads: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`, also with a space: `25 ribu`, `Rp 25.000`), an account name, an envelope or category name, and `hari ini`, `kemarin`, `today` or `yesterday`; the remaining words become the note. One transaction per line; anything not matched is left for the user to choose. |
+| BR-47 | Quick text entry, typed or spoken (ADR-0031, ADR-0075, ADR-0076), reads in Indonesian and English at once: an amount (`25000`, `25.000`, `25k`, `25rb`, `1,5jt`, `25 ribu`, `Rp 25.000`, `dua puluh lima ribu`, `ceban`); a sum of amounts (`x`, `kali`, `times`, `/`, `bagi`, `split by`, `+`, `-`), of which one is money (both for `+` and `-`), also with the number apart from the price (`25rb lewat gopay kali 4`); a day (`hari ini`, `kemarin`, `3 hari lalu`, `senin`, `tanggal 28`, `28 des`), the last one there was; an account, an envelope and a category by name. Without a category the shop or thing names one (`category_guess.dart`); words for money that comes in make it income. The remaining words, less those that lead up to a name, become the note. One transaction per line; anything not matched is left for the user to choose, and nothing is saved by itself. |
 | BR-48 | (ADR-0020, D-69) Pockets: one level (a Pocket's parent has no parent); the parent must be active and belong to the user; when it holds money (balance or any non-zero cell) the new Pocket takes all of it over in one ACCOUNT_TRANSFER journal, so a Wallet with active Pockets always holds nothing itself (INV-9); archived Pockets do not count, so a Wallet whose Pockets are all archived takes postings again and its next new Pocket takes its money over the same way; a Pocket takes `type`, institution, `currency` and `is_budgeted` from its Wallet. A Wallet's balance is the sum of its active Pockets when it has any. Archiving a Wallet archives its Pockets in the same transaction and needs every balance to be zero (BR-12). Wallet names are unique per user and institution, Pocket names per Wallet, among active accounts. The limit check (BR-41) runs under a `FOR NO KEY UPDATE` lock on the user row so two concurrent creates cannot pass the limit together; a plain `FOR UPDATE` would deadlock with foreign key checks of a transaction that holds account locks. |
 | BR-49 | (ADR-0028) Spending per category over local dates `from` to `to`, both included: EXPENSE journals netted with their reversals under the category the original has now, converted as in BR-35, largest first. A category with nothing left is not listed; journals without a category form one row. With `accountId` only postings on that account and its Pockets count (ADR-0042). `GET /journals?spentOn=` lists the journals behind a row (ADR-0043). With `type` INCOME the same is told of INCOME journals, and `earnedOn` lists them (ADR-0044). | A part counts under its whole (ADR-0073).
 | BR-50 | (ADR-0032) Recording streak. A day counts when the user entered at least one journal on it, by the local date of `created_at`; OPENING_BALANCE, ALLOCATION, REVERSAL, source SYSTEM and edits (`amends_id` set) do not count, and a later edit or void takes nothing away from the day of the original. Current = the run of consecutive days ending today, or yesterday while today is still empty; otherwise 0. Longest and total cover the whole history. |
@@ -2544,7 +2546,7 @@ The OpenAPI file changes first, in the same PR as the code. CI regenerates the G
 
 **Home (SCR-M12), top to bottom:** avatar (opens a menu: Spaces, Overview, Bills, Member cards, Settings); Free Funds total with "Allocate" when above zero and "Safe to spend per day" (BR-46); envelope strip (horizontal cards: name, total, limit bar with elapsed-time tick, overspent badge); bills due in 7 days with Mark as paid; the transactions of the last seven days, a card per day, with "See all" to Activity.
 
-**Add transaction (SCR-M19):** the same form records and changes (ADR-0071). The tick that saves is at the top right with a quick line and voice under it. Amount on top, what is there to spend under it, the note, pills for Wallet, Budget and date, a few categories, the keypad on the same sheet (no system keyboard). The sheet can be pulled up to the whole screen (ADR-0072). Every other form about money starts the same way: the amount typed right in the figure, the name under it, the tick at the top right, and `000` on top of the number pad. A choice opens in the keypad's place. Wallet and Budget are preset to the last used, the category from the Budget, the date is today. The quick line fills the form (BR-47). The tick is off, with the reason under the amount, when the account balance is insufficient; the same line warns when the cell will be overspent. Amounts in every form are typed on the app's own pad (ADR-0073): `000` and `+ − × ÷` among the digits, the sum above them, Done beside it.
+**Add transaction (SCR-M19):** the same form records and changes (ADR-0071). The tick that saves is at the top right with a quick line and voice under it. Amount on top, what is there to spend under it, the note, pills for Wallet, Budget and date, a few categories, the keypad on the same sheet (no system keyboard). The sheet can be pulled up to the whole screen (ADR-0072). Every other form about money starts the same way: the amount typed right in the figure, the name under it, the tick at the top right, and `000` on top of the number pad. A choice opens in the keypad's place. Wallet and Budget are preset to the last used, the category from the Budget, the date is today. The quick line takes the place of the keypad and fills the form with every letter or word (BR-47, ADR-0075). The tick is off, with the reason under the amount, when the account balance is insufficient; the same line warns when the cell will be overspent. Amounts in every form are typed on the app's own pad (ADR-0073): `000` and `+ − × ÷` among the digits, the sum above them, Done beside it.
 
 **Transfer (SCR-M20):** segmented "Between envelopes" / "Between accounts"; FX section appears automatically when currencies differ, showing reference rate, editable "you receive" amount, implied rate and deviation; review bottom sheet before confirm.
 
@@ -2692,17 +2694,38 @@ PR: lint, format, unit, integration, concurrency, property, contract checks gree
 | Env | Where | Purpose |
 | --- | --- | --- |
 | local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome, the owner's iPhone over a cable (ADR-0066); no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
-| test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml` | automated tests |
-| staging | homelab compose project `simpul-staging` (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.simpul.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
-| production | homelab compose project `simpul-prod` at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
+| test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml`, and the backup, restore drill, deployer and rollback are tested with local images | automated tests |
+| staging | compose project `simpul-staging` on the host (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.simpul.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
+| production | compose project `simpul-prod` on the same host at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
 
-Staging and production are not provisioned until TKT-02D (D-54); until then the same compose file runs locally with `make stack-up`.
+Staging and production are not provisioned yet (D-54; host homelab or VPS); until then the same compose file runs locally with `make stack-up`.
 
-Rules: staging never holds real user data; it has its own JWT secret, card encryption key, Google OAuth client and Resend sender (`staging@`); a weekly job resets the staging database from the deterministic seed. A banner "STAGING" is shown in the staging app build.
+The hosted projects are `infra/docker-compose.yml` plus the overlay `infra/docker-compose.deploy.yml` (adds `cloudflared` and `backup`), run through `infra/deploy/compose.sh <staging|prod>` with `infra/.env.<environment>`. Nothing opens a public port: the api listens on `127.0.0.1` (`API_HOST_PORT`, production 18080, staging 18081) and traffic arrives through the Cloudflare Tunnel. Setup, deploy, rollback and restore steps are in `docs/runbooks/`.
+
+Rules: staging never holds real user data; it has its own JWT secret, card encryption key, Google OAuth client and Resend sender (`staging@`). A banner "STAGING" is shown in the staging app build (`APP_ENV=staging` or the Android flavor `staging`).
+
+The weekly staging reset has two halves, because GitHub has no way into the host (ADR-0009):
+
+1. Sunday 20:30 UTC, on the host: `simpul-staging-wipe.timer` runs `scripts/staging/wipe.sh`, which empties the staging database (it refuses a project whose api is not `APP_ENV=staging`, and leaves the api stopped if no database could be created; running it again recovers).
+2. Sunday 21:00 UTC, in GitHub: the `staging-reset` workflow runs `scripts/staging/seed.mjs`, which rebuilds the fixed seed workspace through the public API, so every amount goes through the ledger. It only talks to `https://api-staging.simpul.my.id` or localhost, runs from `main`, tries three times and fails if a setting is missing (it is skipped only while neither `PUBLISH_IMAGE` nor `STAGING_API_URL` is set).
+
+The reset never runs beside a staging deploy, its smoke test or `verify-staging`: they share the concurrency group `staging`. GitHub keeps only one job waiting for a group, so a waiting job can show as cancelled; re-run it. The host timer is outside GitHub, so each of these also sleeps from 20:20 to 20:35 UTC on Sundays.
 
 ### 15.2 Configuration (API environment variables)
 
-`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (required in every environment: exactly 32 bytes, base64, generate with `openssl rand -base64 32`; the API refuses to start without it), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (`auth=<n>,user=<n>`, calls per minute, defaults `auth=10,user=120`; a key left out keeps its default; anything else stops the API at start), `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. Backup job: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `AGE_RECIPIENT`.
+`APP_ENV` (local, staging, prod), `DATABASE_URL`, `HTTP_ADDR` (default `:8080`), `JWT_SECRET` (required in every environment, at least 32 bytes; generate with `openssl rand -base64 48`), `CARD_ENC_KEY` (required in every environment: exactly 32 bytes, base64, generate with `openssl rand -base64 32`; the API refuses to start without it), `GOOGLE_CLIENT_IDS` (comma list: web, android; required outside local, may be empty in local, where Google sign-in then fails with 401), `RESEND_API_KEY` and `MAIL_FROM` (both required outside local, the API refuses to start without them; empty in local, where a file mailer writes each message to `tmp/mail/*.eml` relative to the API working directory instead of sending, see ADR-0016 and `docs/runbooks/resend.md`), `APP_ORIGIN` (exactly `scheme://host[:port]`, required outside local), `COOKIE_DOMAIN`, `FX_SOURCE_URL`, `LOG_LEVEL`, `RATE_LIMITS` (`auth=<n>,user=<n>`, calls per minute, defaults `auth=10,user=120`; a key left out keeps its default; anything else stops the API at start), `TRUSTED_PROXY_CIDRS` and `CLIENT_IP_HEADER`. 
+Hosted environments only, in `infra/.env.<environment>` (see `infra/.env.example`):
+
+- `API_HOST_PORT`: local port of the api, different for staging and production.
+- `COMPOSE_SUBNET`: subnet of the compose network, different for staging and production. The overlay passes it as `TRUSTED_PROXY_CIDRS` and sets `CLIENT_IP_HEADER=CF-Connecting-IP`; `compose.sh` sets `APP_ENV`, `API_IMAGE` and `API_TAG`.
+- `TUNNEL_TOKEN`: token of this environment's Cloudflare Tunnel.
+- Backup: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (set per environment; objects go under `<bucket>/<staging|prod>/`) and `AGE_RECIPIENT` (age public key; the private key never goes on the server).
+
+GitHub repository settings, all unset until hosting exists (each job that needs a missing one is skipped):
+
+- Variables: `PUBLISH_IMAGE` (`true` turns on the GHCR push and promotion), `STAGING_API_URL` and `PROD_API_URL` (`https://<host>/api/v1`), and optionally `STAGING_GOOGLE_WEB_CLIENT_ID`, `PROD_GOOGLE_WEB_CLIENT_ID`, `CF_PAGES_PROJECT` (default `simpul`).
+- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `STAGING_SEED_PASSWORD` in the environment `staging`.
+- Environments `staging` and `staging-verify`: give both a deployment branch rule that allows only `main` (and `staging-verify` required reviewers where the plan allows). A workflow dispatched from a branch runs that branch's file, so only the environment rule, not a condition in the file, keeps the secret and the tag from it.
 
 Demo start limit (FR-SYS-03): 10 per hour per client IP, fixed in code for v1.0 and not part of `RATE_LIMITS`. The client IP comes from `CLIENT_IP_HEADER` only when the direct peer is inside `TRUSTED_PROXY_CIDRS`: set both or neither. Behind cloudflared use `CLIENT_IP_HEADER=CF-Connecting-IP` and the compose network CIDR in `TRUSTED_PROXY_CIDRS`. If both are empty every visitor shares the proxy IP and the 11th demo start of the hour is refused for everyone.
 
@@ -2712,13 +2735,16 @@ The refresh cookie is `Secure` in every environment except `APP_ENV=local`, wher
 
 ### 15.3 Pipelines (GitHub Actions, path filters)
 
-Until TKT-02D (D-54) the "on main" and "on version tag" steps below are not wired: the api pipeline builds and smoke-tests the image without pushing it, the mobile pipeline builds the staging APK as a check, and staging-smoke does not exist yet.
+The deploy steps are wired but stay off until the repository variables and secrets of 15.2 exist.
 
 | Pipeline | Trigger | Steps |
 | --- | --- | --- |
-| api | apps/api, packages/contract | golangci-lint, sqlc diff, oapi-codegen diff, go test (unit, integration, concurrency, property), coverage report; on main: build image `sha-<commit>` and tag `:staging`; on version tag: retag the same digest `:prod` |
-| mobile | apps/mobile, packages | dart format check, analyze, flutter test; on main: build web (`flutter build web --release --no-web-resources-cdn`, which the CSP assumes) for staging and deploy to the Pages `staging` branch, build APK flavor `staging` as artifact; on version tag: build web for production and deploy to Pages production, build and sign APK flavor `prod` |
-| staging-smoke | after staging deploy | wait for the new digest on `api-staging`, run the Newman smoke folder (health, demo, onboarding, one expense); a failure blocks tagging until fixed |
+| api | apps/api, packages/contract, infra, scripts, tests/smoke, workflows | go mod tidy, sqlc and oapi-codegen diff, golangci-lint, go test with coverage gate; then actionlint (pinned image), image build, compose smoke test, backup and restore drill test, deployer and rollback test, shellcheck. Release guard and staging script tests. On main with `PUBLISH_IMAGE=true`: `staging-deploy` pushes that tested image to GHCR as `sha-<commit>` and `:staging` |
+| staging-deploy, smoke job | after the push, with `STAGING_API_URL` | wait 240 s for the host's deployer, then `scripts/staging/smoke.sh`: `/api/v1/health/ready` and the Newman collection `tests/smoke/` (health, demo, onboarding, one expense). An early warning only: the health check reports no version, so it cannot prove which build answered |
+| verify-staging | manual, with a commit sha and the running image id | a person reads the image id on the host (`docker inspect` of the staging api container); the workflow runs the smoke test, refuses an id that is not that commit's build or a commit that is no longer `:staging`, then tags the image `verified-<commit>`. It cannot see the host, so it trusts the typed id |
+| release (jobs of api) | version tag, with `PUBLISH_IMAGE=true` | refuse a tag that is not on `main` or not the newest `v*` tag there (releases also run one at a time); retag a `verified-` image whose `apps/api` equals the tag's as `:prod` (same digest, never rebuilt), and only after that succeeds run the mobile pipeline, which deploys the production web app. If the web deploy fails, the API is already on the new release: fix the cause and re-run the failed jobs of that run |
+| mobile | apps/mobile, packages, and from the release | dart format check, analyze, flutter test, build web (`flutter build web --release --no-web-resources-cdn --build-number=<commit count>`, which the CSP assumes) and deploy to the Pages `staging` branch on main or to Pages production on a release; build APK flavor `staging`, kept as an artifact on main when `STAGING_API_URL` is set (debug-signed). Signing the `prod` APK on a tag comes with TKT-25 |
+| staging-reset | Sunday 21:00 UTC, manual | rebuild the seed workspace (15.1) |
 | mobile-integration | nightly, tags | Android emulator, integration_test |
 | contract | packages/contract | openapi lint, oasdiff against main |
 | security | weekly, PR, main | gitleaks (whole history, `.gitleaks.toml`), govulncheck on `apps/api` (`.github/workflows/security.yml`) |
@@ -2734,7 +2760,11 @@ goose migrations are forward-only in production; each migration is tested in CI 
 
 ### 15.6 Observability and operations
 
-Structured JSON logs (slog) with requestId; `/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily (info `reconciliation clean`, or one error record `reconciliation drift` per broken invariant); FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
+Structured JSON logs (slog) with requestId; `/api/v1/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily (info `reconciliation clean`, or one error record `reconciliation drift` per broken invariant); FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
+
+Backups: the `backup` service dumps each database nightly, encrypts it with age and uploads it to R2 with rclone (ADR-0077), keeping 14 daily and 8 weekly copies; the restore drill (`docs/runbooks/restore-from-backup.md`) runs each milestone.
+
+Deploys: a systemd timer on the host pulls `:staging` or `:prod` every 2 minutes; if the image changed it restarts the api, waits up to 90 s for `/api/v1/health/ready` and otherwise goes back to the previous image.
 
 ### 15.7 Release
 
@@ -2807,6 +2837,23 @@ Dates revised by D-66 (ADR-0017). About 91 hours of new work (rough estimate) we
 | TKT-32 | Quick text entry | 10 | on-device parser (BR-47) with table tests, quick line on Add. Done: `features/record/domain/quick_entry.dart` (amount `25000`, `25.000`, `25k`, `25rb`, `1,5jt` in integers with the account's exponent; account by Wallet, institution or Pocket name; Budget; category; `hari ini`, `kemarin`, `today`, `yesterday`; the rest is the note; the largest number is the amount; a tie between accounts leaves the account unset); the Add screen fills the form on Done and saves nothing; first line only; income or expense is not guessed; "yesterday" shows a chip and sends `occurredAt` one day back, in server mode only. Not here: picking any other date, voice | L |
 | TKT-33 | CSV export | 13 | export endpoint and Settings action. Backend done (D-94): `GET /export/journals.csv`. Mobile done (branch `tkt-33-mobile`, ADR-0026): Settings > Data > Export CSV fetches the file and opens the share sheet (`share_plus`; a plain download on a desktop browser) | S |
 | TKT-34 | Product tour | 07 | three-step tour on the user's own data, replay from Settings, demo sheet before a demo starts (FR-ONB-15, FR-ONB-16); account period figures in the detail header (ADR-0018 R5) are scoped here or in a later ticket | M |
+| TKT-35 | Edit a transaction's date, Wallet and Budget | 12, 13 | mobile: edit form on the journal detail (`/journal/:id/edit`) for date, Wallet or Pocket, Budget and amount of income, expense and same-currency transfers, through `POST /journals/{id}/amend`. Done (#55). Not offered for FX transfers, allocations, reversed or replaced journals | M |
+| TKT-36 | Manage a Pocket | 08, 12 | mobile: rename, adjust balance and archive a Pocket on its own screen. Done (#56) | S |
+| TKT-37 | Budget type, period and target date | 14, 18 | mobile: change type (Needs, Wants, Savings), period and target date from the Budget detail; leaving Savings asks before the target is removed. Done (#57) | S |
+| TKT-38 | Every journal type in Activity, load more | 13 | mobile: allocation, adjustment, opening balance and reversal rows, voided and amended marks, older pages by the `GET /journals` cursor. Done (#58) | M |
+| TKT-39 | Record any Budget, category chip, period label | 10, 14, 15 | mobile: an expense can pick a Budget with no money yet (BR-03), category chip on income and expense (BR-10), income period label on Home. Done (#59). Known: "no category" cannot override a Budget's default category (needs an explicit null in the API) | M |
+| TKT-40 | Edit Bills, mark received, remove a target | 15, 16, 18 | mobile: edit a recurring item, "Mark received" opens Allocate, message for the BR-41 limit, remove a savings target. Done (#60). Known: a Bill's Budget cannot be cleared once set (the Dart client drops null) | M |
+| TKT-41 | Net worth on Home, IDR/USD toggle | 19, 20 | mobile: net worth card from `GET /wealth/summary` with rate date and stale note, currency toggle on Home and the Wallet tab (FR-ACC-02, BR-32). Done (#63) | S |
+| TKT-42 | Mobile hardening | 24 | mobile: "try again in N seconds" on 429 (D-87), money refresh on app resume, demo notice sheet before a demo starts (FR-ONB-16). Done (#64) | S |
+| TKT-43 | Reports convert foreign journals | 17, 19 | backend: per-journal-date conversion (BR-35), `displayCurrency` on the summary, net worth and Free Funds converted per account, D-95. Done (#61). The number TKT-44 was planned for the sample-path cleanup and shipped as TKT-48 | M |
+| TKT-45 | Report conversion notes | 43 | mobile: Reports show when amounts use the nearest rate (`approximated`) and when journals have no rate at all. Done (#66) | S |
+| TKT-46 | QR codes on member cards | 21 | mobile: QR drawn locally with the `qr` package and offered in the card form (ADR-0024). Done (#65). Not done: a scan check with a phone camera | S |
+| TKT-47 | PWA offline copy of member cards | 21 | mobile web: AES-GCM copy in IndexedDB with a non-extractable key (ADR-0025, FR-CRD-02). Done (#67). Not run on a real iOS Safari | M |
+| TKT-48 | Drop unreachable sample paths | 31, 42 | mobile: remove the in-memory Bills, Wealth and Cards repositories no user can reach, 429 message on Bills. Done (#68) | S |
+| TKT-49 | Tidy review debts | 35 to 42 | mobile: shared picker button and choose dialog, own Pocket ids and Budget labels, a disabled edit action with a reason when a Wallet or Budget is archived (since TKT-52 its note and category can still be changed). Done (#69) | S |
+| TKT-50 | Docs housekeeping | - | docs: plan to beta, rows of TKT-35 to 52, status in HANDOFF. Done (#72) | S |
+| TKT-51 | Bugs from a local walk through the app | 32, 45 | five serious bugs, among them TKT-32 and TKT-45 that never reached `main`; bills from setup are saved. Done (#73) | M |
+| TKT-52 | UI after Worthful and the owner's feedback rounds | 51 | mobile and API: a stack of PRs, each on the one before: #74, #75 to #85, #86 (migrations to 00018), #87 (iPhone), #88 (ADR-0067 to 0074, migration 00019), #89 (ADR-0075, 0076). Done, merged on 2026-12-31 before the review; still waiting for the owner: the review line by line of the migrations and of `internal/auth`, and voice on a real phone | L |
 
 Frontier at start: TKT-00. After TKT-03: 04, 05, 06, 08 and 21 can run in any order.
 
@@ -3038,6 +3085,9 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-147 | Owner, 2026-12-29: Google, an account or neither at the end of setup, and what was made without an account stays when signing in later; Welcome with two buttons; one sheet for a Budget; forms after Worthful; 000 on the number pad; light or dark in Settings. Implementer: `demoToken` on register, login and Google; 30 days for a demo that was set up. | owner, implementer | ADR-0072 |
 | D-148 | Owner, 2026-12-30: `000` inside the keypad; the daily Pocket goes down by itself; more icons and categories with parts; goals in setup as in the app; a full asset form with prices from a free API; assets and bills recognised by name, bills also from the history. Implementer: CoinGecko and gold-api.com without a key, stocks by hand (no free source allows it), parts as system rows | owner, implementer | ADR-0073 |
 | D-149 | Owner, 2026-12-30: a keypad, asset sheet and bills like Worthful; the type of an asset follows its name; goals as tickets from the start; any Space but the main one can be deleted; the knot of the splash lands in Welcome, once; pictures of what Simpul does, one line of text; Start becomes Next and setup comes in piece by piece | owner, implementer | ADR-0074 |
+| D-150 | Owner, 2026-12-31: quick line and voice like the manual form, with a microphone and sums, and an example with everything in it; pages of transactions behind a bar and a skeleton; the app's own calendar for assets; one size of ring; look for a stock API again. Implementer: 25 rows a page, 75 on Home, a guess of the category from the shop, no stock price source whose free terms allow it | owner, implementer | ADR-0075, BR-47 |
+| D-151 | Owner, 2026-12-31: a sentence in both languages is understood. Implementer: the sound is read in Indonesian and in English, the parser takes the reading that says more | owner, implementer | ADR-0076, BR-47 |
+| D-152 | TKT-02D: the backup image uses rclone to upload the age-encrypted dumps to R2 and to prune them; it stays confined to `infra/backup` (ADR-0077) | owner, 2026-12-22 | ADR-0009, ADR-0077 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

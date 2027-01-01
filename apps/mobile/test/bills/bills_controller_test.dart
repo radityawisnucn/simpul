@@ -67,17 +67,6 @@ void main() {
     expect(repo.lists, 0);
   });
 
-  test('a demo on sample data gets the sample and never the server', () async {
-    final repo = FakeBillsRepository();
-    final container = _container(repo, user: null);
-    container.read(sampleDataProvider.notifier).use();
-    final state = await container.read(_mine.future);
-
-    expect(state.bills.map((b) => b.id), contains('internet'));
-    expect(state.paid.single.amountMinor, 150000);
-    expect(repo.lists, 0);
-  });
-
   test('a settled bill reads the money again', () async {
     final money = FakeMoneyRepository();
     final container = _container(

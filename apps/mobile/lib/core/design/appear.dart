@@ -3,9 +3,17 @@ import 'package:flutter/material.dart';
 /// Comes in once, [index] places after the first one: up a little, out of a
 /// slightly smaller size (ADR-0074). At once with Reduce Motion.
 class Appear extends StatefulWidget {
-  const Appear({super.key, required this.index, required this.child});
+  const Appear({
+    super.key,
+    required this.index,
+    this.still = false,
+    required this.child,
+  });
 
   final int index;
+
+  /// It was here before: there at once.
+  final bool still;
   final Widget child;
 
   static const _step = 50;
@@ -34,7 +42,7 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (widget.still || MediaQuery.disableAnimationsOf(context)) {
       _t.value = 1;
     } else if (!_t.isCompleted) {
       _t.forward();
