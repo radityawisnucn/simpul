@@ -86,3 +86,4 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0079](0079-member-cards-are-held-to-move-and-show-what-was-bought.md) | Member cards are held to move, and show what was bought there | D-154 |
 | [0080](0080-add-follows-the-page-and-a-streak-can-be-shared.md) | Add follows the page, and a streak can be shared | D-155 |
 | [0081](0081-a-bill-opens-in-its-stack.md) | A bill opens in its stack | D-156 |
+| [0082](0082-messages-and-confirmations-in-simpuls-own-form.md) | Messages and confirmations in Simpul's own form | D-157 |
