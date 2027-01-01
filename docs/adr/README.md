@@ -82,3 +82,5 @@ Format: Context, Decision, Consequences, Alternatives. Status is Accepted unless
 | [0075](0075-a-line-fills-the-form-it-stands-under-and-pages-that-show-they-load.md) | A line fills the form it stands under, and pages that show they load | D-150 |
 | [0076](0076-what-was-said-is-read-in-both-languages.md) | What was said is read in both languages | D-151 |
 | [0077](0077-rclone-for-backup-upload.md) | rclone to upload database backups to R2 | D-152 |
+| [0078](0078-a-member-card-opens-where-it-lies.md) | A member card opens where it lies and turns over to its code | D-153 |
+| [0079](0079-member-cards-are-held-to-move-and-show-what-was-bought.md) | Member cards are held to move, and show what was bought there | D-154 |

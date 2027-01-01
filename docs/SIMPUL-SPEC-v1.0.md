@@ -276,11 +276,11 @@ Challenges (v1.1), automatic crypto and stock prices, trade history and price hi
 | FR-CRD-01 | Create card: name, cardNumber up to 64 chars, codeFormat QR, CODE128, EAN13, CODE39, color, note. Validated per BR-40. | M | B A P |
 | FR-CRD-02 | The app renders the code locally from the stored number and caches cards for offline viewing (secure storage on Android, an encrypted IndexedDB blob with a non-extractable key on the PWA, available while the app is open; ADR-0025). | M | A P |
 | FR-CRD-03 | Delete card (soft delete). | M | B A P |
-| FR-CRD-04 | Card detail shows a large code; Android raises screen brightness to maximum and restores it on leave; PWA shows a hint to raise brightness. | S | A P |
+| FR-CRD-04 | The back of an open card and the full-screen page show a large code; while one is in sight Android raises screen brightness to maximum and restores it after; PWA shows a hint to raise brightness (ADR-0078). | S | A P |
 | FR-CRD-05 | Favorite flag and manual sort; favorites first. | S | B A P |
 | FR-CRD-06 | Card number encrypted at rest (AES-256-GCM, key from environment); last 4 stored for lists; plaintext returned only to the owner. | M | B |
 | FR-CRD-08 | A card has a category; the cards on Wallet are one stack or grouped by it (ADR-0045). | S | B A P |
-| FR-CRD-07 | Member cards are a group on Wallet and open as a sheet (ADR-0042). | S | A P |
+| FR-CRD-07 | Member cards have their own view on Wallet. A card opens where it lies, turns over to its code, and can fill the screen; the number is copied beside it (ADR-0078). Under it are the last expenses whose note names the shop; a card held for a moment moves within its stack (ADR-0079). | S | A P |
 
 **SEC (app security)**
 
@@ -2578,7 +2578,7 @@ Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)
 
 | Capability | Android APK | PWA (iOS, desktop) | iPhone build (owner only, ADR-0066) |
 | --- | --- | --- | --- |
-| Screen brightness on card detail | yes | no, show hint | no, show hint |
+| Screen brightness while a member code shows | yes | no, show hint | no, show hint |
 | Offline cards | yes (Keystore-backed secure storage) | yes, while the app is open (IndexedDB, AES-GCM, non-extractable key; ADR-0025) | yes (Keychain-backed secure storage) |
 | Secure token storage | flutter_secure_storage | refresh cookie + memory | flutter_secure_storage |
 | Install | APK from GitHub Releases | Add to Home Screen / browser install | cable from the Mac, 7 days with a free Apple ID |
@@ -3088,6 +3088,8 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-150 | Owner, 2026-12-31: quick line and voice like the manual form, with a microphone and sums, and an example with everything in it; pages of transactions behind a bar and a skeleton; the app's own calendar for assets; one size of ring; look for a stock API again. Implementer: 25 rows a page, 75 on Home, a guess of the category from the shop, no stock price source whose free terms allow it | owner, implementer | ADR-0075, BR-47 |
 | D-151 | Owner, 2026-12-31: a sentence in both languages is understood. Implementer: the sound is read in Indonesian and in English, the parser takes the reading that says more | owner, implementer | ADR-0076, BR-47 |
 | D-152 | TKT-02D: the backup image uses rclone to upload the age-encrypted dumps to R2 and to prune them; it stays confined to `infra/backup` (ADR-0077) | owner, 2026-12-22 | ADR-0009, ADR-0077 |
+| D-153 | Owner, 2027-01-01: a member card opens where it lies, turns over to its code, fills the screen, and its number is copied beside it; no list of merchants. Implementer: the screen is bright only while a code is in sight, and the detail sheet goes | owner, implementer | ADR-0078 |
+| D-154 | Owner, 2027-01-01: every suggestion marked in FigCraft pages 20 to 27 is taken. Built first: member cards held to move, what was bought at the shop, a clearer empty view. Later, each with its own ADR: Bank cards and bills that open in place; a calendar on Activity; admin fee and tags; skipping, changing or pausing a bill for a time; earlier months on a Budget; sharing a streak. Not taken: a list of shops, a pace label, an own tab for assets; credit cards wait for their own talk | owner | ADR-0079 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

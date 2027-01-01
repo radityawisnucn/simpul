@@ -1845,11 +1845,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get cardsFooter => 'Bisa dibuka tanpa internet. Favorit di atas.';
 
   @override
-  String get cardsEmptyTitle => 'Belum ada kartu.';
+  String get cardsEmptyTitle => 'Belum ada kartu member';
 
   @override
   String get cardsEmptyBody =>
-      'Simpan nomor kartu member, lalu tunjukkan kodenya di kasir.';
+      'Simpan nomornya sekali, lalu tunjukkan kodenya di kasir.';
 
   @override
   String cardsEndsIn(String last4) {
@@ -1860,7 +1860,49 @@ class AppLocalizationsId extends AppLocalizations {
   String get cardsFavorite => 'Favorit';
 
   @override
-  String get cardsDone => 'Selesai';
+  String get cardsSampleShop => 'Toko langganan';
+
+  @override
+  String get cardsSampleGym => 'Gym';
+
+  @override
+  String get cardsSampleCafe => 'Kedai kopi';
+
+  @override
+  String get cardsBought => 'Belanja di sini';
+
+  @override
+  String cardsBoughtCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transaksi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cardsBoughtMore => '50+ transaksi';
+
+  @override
+  String cardsBoughtAt(String name) {
+    return 'Belanja di $name';
+  }
+
+  @override
+  String get cardsFull => 'Layar penuh';
+
+  @override
+  String get cardsClose => 'Tutup kartu';
+
+  @override
+  String get cardsTurnToCode => 'Ketuk kartu untuk melihat kodenya.';
+
+  @override
+  String get cardsShowCode => 'Tampilkan kode';
+
+  @override
+  String get cardsShowFront => 'Tampilkan sisi depan';
 
   @override
   String get cardsDetailHint =>
@@ -2004,7 +2046,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get cardsBrightnessRaised =>
-      'Kecerahan layar dinaikkan selama kartu ini terbuka.';
+      'Kecerahan layar dinaikkan selama kode terlihat.';
 
   @override
   String tourStepOf(int n, int total) {

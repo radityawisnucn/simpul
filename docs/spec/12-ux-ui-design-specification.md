@@ -51,7 +51,7 @@ Every interactive or asserted widget is wrapped with `Semantics(identifier: ...)
 
 | Capability | Android APK | PWA (iOS, desktop) | iPhone build (owner only, ADR-0066) |
 | --- | --- | --- | --- |
-| Screen brightness on card detail | yes | no, show hint | no, show hint |
+| Screen brightness while a member code shows | yes | no, show hint | no, show hint |
 | Offline cards | yes (Keystore-backed secure storage) | yes, while the app is open (IndexedDB, AES-GCM, non-extractable key; ADR-0025) | yes (Keychain-backed secure storage) |
 | Secure token storage | flutter_secure_storage | refresh cookie + memory | flutter_secure_storage |
 | Install | APK from GitHub Releases | Add to Home Screen / browser install | cable from the Mac, 7 days with a free Apple ID |

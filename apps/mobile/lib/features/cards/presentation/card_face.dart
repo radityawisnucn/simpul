@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/design/motion.dart';
 import '../../../core/design/scrim.dart';
 import '../../../core/design/tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -264,71 +263,4 @@ class PatternPainter extends CustomPainter {
   @override
   bool shouldRepaint(PatternPainter old) =>
       old.design != design || old.tone != tone;
-}
-
-typedef StackedCard = ({String id, MemberCard card, VoidCallback onTap});
-
-/// Cards on top of each other; the last one lies in front, at full height.
-class CardStack extends StatelessWidget {
-  const CardStack({super.key, required this.cards, this.frontHeight = 180});
-
-  final List<StackedCard> cards;
-
-  /// Of the last one, which lies whole.
-  final double frontHeight;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [for (var i = 0; i < cards.length; i++) _layer(i)],
-  );
-
-  Widget _layer(int i) {
-    final item = cards[i];
-    final front = i == cards.length - 1;
-    final radius = BorderRadius.vertical(
-      top: const Radius.circular(22),
-      bottom: Radius.circular(front ? 22 : 0),
-    );
-    return Stack(
-      children: [
-        // The card above shows behind this one's round corners.
-        if (i > 0)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 22,
-            child: ColoredBox(
-              color: cardGradientOf(cards[i - 1].card.color).$2,
-            ),
-          ),
-        MergeSemantics(
-          child: Semantics(
-            identifier: item.id,
-            button: true,
-            child: PressScale(
-              child: Stack(
-                children: [
-                  CardFace(
-                    data: faceOf(item.card),
-                    stacked: i > 0,
-                    minHeight: front ? frontHeight : 64,
-                    radius: radius,
-                  ),
-                  // On top of the face, so focus and ripple show.
-                  Positioned.fill(
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(borderRadius: radius, onTap: item.onTap),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }

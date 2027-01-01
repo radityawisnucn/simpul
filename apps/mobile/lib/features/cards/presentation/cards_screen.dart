@@ -6,13 +6,17 @@ import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import 'card_deck.dart';
 import 'card_face.dart';
 import 'cards_controller.dart';
-import 'member_cards.dart' show CardsLoading;
+import 'member_cards.dart' show CardsLoading, MemberEmpty;
 
 /// S60: the member cards, stacked, favourites first.
 class CardsScreen extends ConsumerWidget {
-  const CardsScreen({super.key});
+  const CardsScreen({super.key, this.open});
+
+  /// The card that is open from the start, from the address.
+  final String? open;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,45 +78,13 @@ class CardsScreen extends ConsumerWidget {
             Semantics(
               identifier: SemanticsIds.cardsEmptyText,
               container: true,
-              child: SimpulCard(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 8,
-                    children: [
-                      ExcludeSemantics(
-                        child: Icon(
-                          Icons.credit_card_outlined,
-                          size: 32,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      Text(
-                        l10n.cardsEmptyTitle,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                      Text(
-                        l10n.cardsEmptyBody,
-                        style: theme.textTheme.bodyLarge!.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              child: const MemberEmpty(),
             )
           else
-            CardStack(
-              cards: [
-                for (final card in cards)
-                  (
-                    id: '${SemanticsIds.cardsCardItem}.${card.id}',
-                    card: card,
-                    onTap: () => context.push('/cards/${card.id}'),
-                  ),
-              ],
+            MemberDeck(
+              idPrefix: SemanticsIds.cardsCardItem,
+              groups: [(title: null, cards: cards)],
+              open: open,
             ),
         ],
       ],

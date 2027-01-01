@@ -1889,11 +1889,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsFooter => 'Opens without internet. Favourites on top.';
 
   @override
-  String get cardsEmptyTitle => 'No cards yet.';
+  String get cardsEmptyTitle => 'No member cards yet';
 
   @override
   String get cardsEmptyBody =>
-      'Save a member card number, then show its code at the till.';
+      'Save the number once, then show its code at the till.';
 
   @override
   String cardsEndsIn(String last4) {
@@ -1904,7 +1904,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsFavorite => 'Favourite';
 
   @override
-  String get cardsDone => 'Done';
+  String get cardsSampleShop => 'Corner shop';
+
+  @override
+  String get cardsSampleGym => 'Gym';
+
+  @override
+  String get cardsSampleCafe => 'Coffee place';
+
+  @override
+  String get cardsBought => 'Bought here';
+
+  @override
+  String cardsBoughtCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions',
+      one: '1 transaction',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cardsBoughtMore => '50+ transactions';
+
+  @override
+  String cardsBoughtAt(String name) {
+    return 'Bought at $name';
+  }
+
+  @override
+  String get cardsFull => 'Full screen';
+
+  @override
+  String get cardsClose => 'Close card';
+
+  @override
+  String get cardsTurnToCode => 'Tap the card to see its code.';
+
+  @override
+  String get cardsShowCode => 'Show the code';
+
+  @override
+  String get cardsShowFront => 'Show the front';
 
   @override
   String get cardsDetailHint =>
@@ -2047,7 +2090,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardsBrightnessRaised =>
-      'Screen brightness is raised while this card is open.';
+      'Screen brightness is raised while the code shows.';
 
   @override
   String tourStepOf(int n, int total) {
