@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/design/drop_menu.dart';
+import '../../../core/design/menu_pill.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/select_field.dart';
 import '../../../core/design/tokens.dart';
@@ -11,7 +15,12 @@ import 'accounts.dart';
 /// What the entry sheet records.
 enum EntryKind { expense, income, transfer }
 
-/// The pill in the head of the entry sheet; a small menu opens under it.
+/// How the form is filled: on the keypad, from a line that is typed, or one
+/// that is said. It is one form all the same (ADR-0075).
+enum EntryWay { manual, quick, voice }
+
+/// The pill in the head of the entry sheet; a small menu opens under it. A bill
+/// and an asset have a form of their own, in the same sheet (ADR-0065).
 class KindPill extends StatelessWidget {
   const KindPill({super.key, required this.kind, required this.onKind});
 
@@ -36,58 +45,61 @@ class KindPill extends StatelessWidget {
       EntryKind.income => l10n.addIncome,
       EntryKind.transfer => l10n.addTransfer,
     };
+    // Saved there, nothing is left to do here.
+    Future<void> open(String path) async {
+      final saved = await context.push<bool>(path);
+      if ((saved ?? false) && context.mounted) context.pop();
+    }
+
+    PopupMenuItem<VoidCallback> item(
+      String id,
+      IconData icon,
+      String label,
+      VoidCallback onTap, {
+      bool selected = false,
+    }) => PopupMenuItem(
+      value: onTap,
+      child: Semantics(
+        identifier: '${SemanticsIds.addKindItem}.$id',
+        selected: selected,
+        child: Row(
+          spacing: 12,
+          children: [
+            Icon(icon, size: 20, color: colors.onSurface),
+            Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+            if (selected) Icon(Icons.check, size: 20, color: colors.onSurface),
+          ],
+        ),
+      ),
+    );
     return Semantics(
       identifier: SemanticsIds.addKindButton,
-      child: PopupMenuButton<EntryKind>(
+      child: DropMenu<VoidCallback>(
         enabled: onKind != null,
         tooltip: l10n.addKind,
-        position: PopupMenuPosition.under,
-        color: colors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        onSelected: (k) {
-          if (k != kind) onKind?.call(k);
-        },
+        onSelected: (go) => go(),
         itemBuilder: (context) => [
-          for (final k in EntryKind.values) ...[
-            if (k == EntryKind.transfer) const PopupMenuDivider(),
-            PopupMenuItem(
-              value: k,
-              child: Semantics(
-                identifier: '${SemanticsIds.addKindItem}.${k.name}',
-                selected: k == kind,
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    Icon(_icons[k], size: 20, color: colors.onSurface),
-                    Expanded(
-                      child: Text(name(k), style: theme.textTheme.bodyLarge),
-                    ),
-                    if (k == kind)
-                      Icon(Icons.check, size: 20, color: colors.onSurface),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          for (final k in EntryKind.values)
+            item(k.name, _icons[k]!, name(k), () {
+              if (k != kind) onKind?.call(k);
+            }, selected: k == kind),
+          const PopupMenuDivider(),
+          item(
+            'bill',
+            Icons.event_repeat,
+            l10n.billsAdd,
+            () => open('/bills/new'),
+          ),
+          item(
+            'asset',
+            Icons.show_chart,
+            l10n.wealthAddAsset,
+            () => open('/wallet/assets/new'),
+          ),
         ],
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: ShapeDecoration(
-            shape: const StadiumBorder(),
-            color: colors.surface,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 6,
-            children: [
-              Icon(_icons[kind], size: 18, color: colors.onSurface),
-              Flexible(
-                child: Text(name(kind), style: theme.textTheme.titleMedium),
-              ),
-              Icon(Icons.unfold_more, size: 18, color: colors.onSurfaceVariant),
-            ],
-          ),
+        child: MenuPill(
+          icon: _icons[kind]!,
+          label: Text(name(kind), style: theme.textTheme.titleMedium),
         ),
       ),
     );
@@ -389,15 +401,51 @@ class PadSwitcher extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-    duration: const Duration(milliseconds: 220),
-    curve: Curves.easeOutCubic,
-    alignment: Alignment.topCenter,
-    child: AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
-      child: child,
-    ),
+  Widget build(BuildContext context) => SmoothSize(
+    child: AnimatedSwitcher(duration: motionOf(context), child: child),
   );
+}
+
+/// Scrolls to [child] when it comes on screen: what a swipe is about to do must
+/// not wait under the foot of the sheet.
+class InSight extends StatefulWidget {
+  const InSight({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<InSight> createState() => _InSightState();
+}
+
+class _InSightState extends State<InSight> with SingleTickerProviderStateMixin {
+  /// As long as the place it opens in takes to grow: the page can only scroll
+  /// as far as that has come, so it goes along.
+  late final _grow = AnimationController(vsync: this, duration: motionTime)
+    ..addListener(_show);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _show();
+      if (!MediaQuery.disableAnimationsOf(context)) _grow.forward();
+    });
+  }
+
+  void _show() => Scrollable.ensureVisible(
+    context,
+    alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+  );
+
+  @override
+  void dispose() {
+    _grow.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// One side of a move on its own card (ADR-0033): where, what is there and
@@ -440,7 +488,7 @@ class MoveSide extends StatelessWidget {
       top: from ? 10 : 0,
       bottom: from ? 0 : 10,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 22, 16, 26),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -464,7 +512,7 @@ class MoveSide extends StatelessWidget {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(vertical: 6),
               child: CustomPaint(
                 size: const Size.fromHeight(0),
                 painter: DashedPainter(ink.withValues(alpha: 0.28), width: 1),

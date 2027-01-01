@@ -18,13 +18,14 @@ type Category struct {
 	ID         uuid.UUID
 	Code, Type string // Type is INCOME or EXPENSE
 	Icon       string
+	Parent     string // code of the category it is part of; empty for a whole one
 }
 
 type Service struct{ pool *pgxpool.Pool }
 
 func NewService(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
-// List returns every category, EXPENSE first, in display order.
+// List returns every category, EXPENSE first, in display order, each followed by its parts.
 func (s *Service) List(ctx context.Context) ([]Category, error) {
 	rows, err := store.New(s.pool).ListCategories(ctx)
 	if err != nil {
@@ -32,7 +33,7 @@ func (s *Service) List(ctx context.Context) ([]Category, error) {
 	}
 	out := make([]Category, len(rows))
 	for i, r := range rows {
-		out[i] = Category{ID: r.ID, Code: r.Code, Type: r.Type, Icon: r.Icon}
+		out[i] = Category{ID: r.ID, Code: r.Code, Type: r.Type, Icon: r.Icon, Parent: r.ParentCode}
 	}
 	return out, nil
 }

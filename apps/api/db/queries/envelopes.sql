@@ -47,7 +47,7 @@ SELECT EXISTS (
 
 -- Cells of budgeted, active accounts only (BR-26), in account order.
 -- name: ListCells :many
-SELECT c.account_id, c.envelope_id, c.balance_minor, a.currency
+SELECT c.account_id, c.envelope_id, c.balance_minor, a.currency, a.parent_account_id
 FROM account_envelope_balances c
 JOIN accounts a ON a.id = c.account_id AND a.user_id = c.user_id
 WHERE c.user_id = $1 AND a.is_budgeted AND NOT a.is_archived

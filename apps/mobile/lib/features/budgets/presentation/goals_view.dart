@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/locale_controller.dart' show localeStorageProvider;
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/select_field.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -66,12 +67,8 @@ class GoalsViewPill extends StatelessWidget {
     };
     return Semantics(
       identifier: SemanticsIds.goalsViewButton,
-      child: PopupMenuButton<GoalsView>(
+      child: DropMenu<GoalsView>(
         tooltip: l10n.goalsView,
-        initialValue: view,
-        position: PopupMenuPosition.under,
-        color: colors.surface,
-        shape: menuShape,
         borderRadius: BorderRadius.circular(22),
         onSelected: onPick,
         itemBuilder: (context) => [

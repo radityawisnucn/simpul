@@ -14,6 +14,7 @@ part 'space.g.dart';
 /// * [id] 
 /// * [name] - Null for the main Space, the one that holds the login.
 /// * [isOnboarded] 
+/// * [isSample] - True for the Space with sample data, the only kind that can be removed.
 @BuiltValue()
 abstract class Space implements Built<Space, SpaceBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -25,6 +26,10 @@ abstract class Space implements Built<Space, SpaceBuilder> {
 
   @BuiltValueField(wireName: r'isOnboarded')
   bool get isOnboarded;
+
+  /// True for the Space with sample data, the only kind that can be removed.
+  @BuiltValueField(wireName: r'isSample')
+  bool get isSample;
 
   Space._();
 
@@ -62,6 +67,11 @@ class _$SpaceSerializer implements PrimitiveSerializer<Space> {
     yield r'isOnboarded';
     yield serializers.serialize(
       object.isOnboarded,
+      specifiedType: const FullType(bool),
+    );
+    yield r'isSample';
+    yield serializers.serialize(
+      object.isSample,
       specifiedType: const FullType(bool),
     );
   }
@@ -108,6 +118,13 @@ class _$SpaceSerializer implements PrimitiveSerializer<Space> {
             specifiedType: const FullType(bool),
           ) as bool;
           result.isOnboarded = valueDes;
+          break;
+        case r'isSample':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.isSample = valueDes;
           break;
         default:
           unhandled.add(key);

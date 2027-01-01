@@ -31,7 +31,7 @@ class CardsScreen extends ConsumerWidget {
     return SimpulPage(
       title: l10n.moreCards,
       backId: SemanticsIds.cardsBackButton,
-      onBack: () => context.canPop() ? context.pop() : context.go('/more'),
+      onBack: () => context.canPop() ? context.pop() : context.go('/home'),
       trailing: cards.isEmpty
           ? null
           : Semantics(

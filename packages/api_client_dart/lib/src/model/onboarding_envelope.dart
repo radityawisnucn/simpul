@@ -4,7 +4,9 @@
 
 // ignore_for_file: unused_element
 import 'package:simpul_api/src/model/envelope_kind.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
+import 'package:simpul_api/src/model/goal_part.dart';
 import 'package:simpul_api/src/model/date.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -18,10 +20,12 @@ part 'onboarding_envelope.g.dart';
 /// * [name] 
 /// * [kind] 
 /// * [icon] 
+/// * [categoryCode] - Code of the EXPENSE category its spending takes by default (BR-10); 400 UNKNOWN or WRONG_TYPE.
 /// * [budgetPeriod] 
 /// * [budgetLimitMinor] 
 /// * [targetMinor] 
 /// * [targetDate] 
+/// * [targetParts] - The plan of a goal, in order (BR-53).
 @BuiltValue()
 abstract class OnboardingEnvelope implements Built<OnboardingEnvelope, OnboardingEnvelopeBuilder> {
   @BuiltValueField(wireName: r'clientRef')
@@ -37,6 +41,10 @@ abstract class OnboardingEnvelope implements Built<OnboardingEnvelope, Onboardin
   @BuiltValueField(wireName: r'icon')
   String? get icon;
 
+  /// Code of the EXPENSE category its spending takes by default (BR-10); 400 UNKNOWN or WRONG_TYPE.
+  @BuiltValueField(wireName: r'categoryCode')
+  String? get categoryCode;
+
   @BuiltValueField(wireName: r'budgetPeriod')
   BudgetPeriod? get budgetPeriod;
   // enum budgetPeriodEnum {  NONE,  DAILY,  WEEKLY,  MONTHLY,  };
@@ -49,6 +57,10 @@ abstract class OnboardingEnvelope implements Built<OnboardingEnvelope, Onboardin
 
   @BuiltValueField(wireName: r'targetDate')
   Date? get targetDate;
+
+  /// The plan of a goal, in order (BR-53).
+  @BuiltValueField(wireName: r'targetParts')
+  BuiltList<GoalPart>? get targetParts;
 
   OnboardingEnvelope._();
 
@@ -95,6 +107,13 @@ class _$OnboardingEnvelopeSerializer implements PrimitiveSerializer<OnboardingEn
         specifiedType: const FullType(String),
       );
     }
+    if (object.categoryCode != null) {
+      yield r'categoryCode';
+      yield serializers.serialize(
+        object.categoryCode,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.budgetPeriod != null) {
       yield r'budgetPeriod';
       yield serializers.serialize(
@@ -121,6 +140,13 @@ class _$OnboardingEnvelopeSerializer implements PrimitiveSerializer<OnboardingEn
       yield serializers.serialize(
         object.targetDate,
         specifiedType: const FullType(Date),
+      );
+    }
+    if (object.targetParts != null) {
+      yield r'targetParts';
+      yield serializers.serialize(
+        object.targetParts,
+        specifiedType: const FullType(BuiltList, [FullType(GoalPart)]),
       );
     }
   }
@@ -175,6 +201,14 @@ class _$OnboardingEnvelopeSerializer implements PrimitiveSerializer<OnboardingEn
           if (valueDes == null) continue;
           result.icon = valueDes;
           break;
+        case r'categoryCode':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.categoryCode = valueDes;
+          break;
         case r'budgetPeriod':
           final valueDes = serializers.deserialize(
             value,
@@ -206,6 +240,14 @@ class _$OnboardingEnvelopeSerializer implements PrimitiveSerializer<OnboardingEn
           ) as Date?;
           if (valueDes == null) continue;
           result.targetDate = valueDes;
+          break;
+        case r'targetParts':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(GoalPart)]),
+          ) as BuiltList<GoalPart>?;
+          if (valueDes == null) continue;
+          result.targetParts.replace(valueDes);
           break;
         default:
           unhandled.add(key);

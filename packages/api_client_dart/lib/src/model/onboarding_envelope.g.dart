@@ -16,6 +16,8 @@ class _$OnboardingEnvelope extends OnboardingEnvelope {
   @override
   final String? icon;
   @override
+  final String? categoryCode;
+  @override
   final BudgetPeriod? budgetPeriod;
   @override
   final int? budgetLimitMinor;
@@ -23,6 +25,8 @@ class _$OnboardingEnvelope extends OnboardingEnvelope {
   final int? targetMinor;
   @override
   final Date? targetDate;
+  @override
+  final BuiltList<GoalPart>? targetParts;
 
   factory _$OnboardingEnvelope(
           [void Function(OnboardingEnvelopeBuilder)? updates]) =>
@@ -33,10 +37,12 @@ class _$OnboardingEnvelope extends OnboardingEnvelope {
       required this.name,
       required this.kind,
       this.icon,
+      this.categoryCode,
       this.budgetPeriod,
       this.budgetLimitMinor,
       this.targetMinor,
-      this.targetDate})
+      this.targetDate,
+      this.targetParts})
       : super._();
   @override
   OnboardingEnvelope rebuild(
@@ -55,10 +61,12 @@ class _$OnboardingEnvelope extends OnboardingEnvelope {
         name == other.name &&
         kind == other.kind &&
         icon == other.icon &&
+        categoryCode == other.categoryCode &&
         budgetPeriod == other.budgetPeriod &&
         budgetLimitMinor == other.budgetLimitMinor &&
         targetMinor == other.targetMinor &&
-        targetDate == other.targetDate;
+        targetDate == other.targetDate &&
+        targetParts == other.targetParts;
   }
 
   @override
@@ -68,10 +76,12 @@ class _$OnboardingEnvelope extends OnboardingEnvelope {
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, kind.hashCode);
     _$hash = $jc(_$hash, icon.hashCode);
+    _$hash = $jc(_$hash, categoryCode.hashCode);
     _$hash = $jc(_$hash, budgetPeriod.hashCode);
     _$hash = $jc(_$hash, budgetLimitMinor.hashCode);
     _$hash = $jc(_$hash, targetMinor.hashCode);
     _$hash = $jc(_$hash, targetDate.hashCode);
+    _$hash = $jc(_$hash, targetParts.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -83,10 +93,12 @@ class _$OnboardingEnvelope extends OnboardingEnvelope {
           ..add('name', name)
           ..add('kind', kind)
           ..add('icon', icon)
+          ..add('categoryCode', categoryCode)
           ..add('budgetPeriod', budgetPeriod)
           ..add('budgetLimitMinor', budgetLimitMinor)
           ..add('targetMinor', targetMinor)
-          ..add('targetDate', targetDate))
+          ..add('targetDate', targetDate)
+          ..add('targetParts', targetParts))
         .toString();
   }
 }
@@ -111,6 +123,10 @@ class OnboardingEnvelopeBuilder
   String? get icon => _$this._icon;
   set icon(String? icon) => _$this._icon = icon;
 
+  String? _categoryCode;
+  String? get categoryCode => _$this._categoryCode;
+  set categoryCode(String? categoryCode) => _$this._categoryCode = categoryCode;
+
   BudgetPeriod? _budgetPeriod;
   BudgetPeriod? get budgetPeriod => _$this._budgetPeriod;
   set budgetPeriod(BudgetPeriod? budgetPeriod) =>
@@ -129,6 +145,12 @@ class OnboardingEnvelopeBuilder
   Date? get targetDate => _$this._targetDate;
   set targetDate(Date? targetDate) => _$this._targetDate = targetDate;
 
+  ListBuilder<GoalPart>? _targetParts;
+  ListBuilder<GoalPart> get targetParts =>
+      _$this._targetParts ??= ListBuilder<GoalPart>();
+  set targetParts(ListBuilder<GoalPart>? targetParts) =>
+      _$this._targetParts = targetParts;
+
   OnboardingEnvelopeBuilder() {
     OnboardingEnvelope._defaults(this);
   }
@@ -140,10 +162,12 @@ class OnboardingEnvelopeBuilder
       _name = $v.name;
       _kind = $v.kind;
       _icon = $v.icon;
+      _categoryCode = $v.categoryCode;
       _budgetPeriod = $v.budgetPeriod;
       _budgetLimitMinor = $v.budgetLimitMinor;
       _targetMinor = $v.targetMinor;
       _targetDate = $v.targetDate;
+      _targetParts = $v.targetParts?.toBuilder();
       _$v = null;
     }
     return this;
@@ -163,20 +187,35 @@ class OnboardingEnvelopeBuilder
   OnboardingEnvelope build() => _build();
 
   _$OnboardingEnvelope _build() {
-    final _$result = _$v ??
-        _$OnboardingEnvelope._(
-          clientRef: BuiltValueNullFieldError.checkNotNull(
-              clientRef, r'OnboardingEnvelope', 'clientRef'),
-          name: BuiltValueNullFieldError.checkNotNull(
-              name, r'OnboardingEnvelope', 'name'),
-          kind: BuiltValueNullFieldError.checkNotNull(
-              kind, r'OnboardingEnvelope', 'kind'),
-          icon: icon,
-          budgetPeriod: budgetPeriod,
-          budgetLimitMinor: budgetLimitMinor,
-          targetMinor: targetMinor,
-          targetDate: targetDate,
-        );
+    _$OnboardingEnvelope _$result;
+    try {
+      _$result = _$v ??
+          _$OnboardingEnvelope._(
+            clientRef: BuiltValueNullFieldError.checkNotNull(
+                clientRef, r'OnboardingEnvelope', 'clientRef'),
+            name: BuiltValueNullFieldError.checkNotNull(
+                name, r'OnboardingEnvelope', 'name'),
+            kind: BuiltValueNullFieldError.checkNotNull(
+                kind, r'OnboardingEnvelope', 'kind'),
+            icon: icon,
+            categoryCode: categoryCode,
+            budgetPeriod: budgetPeriod,
+            budgetLimitMinor: budgetLimitMinor,
+            targetMinor: targetMinor,
+            targetDate: targetDate,
+            targetParts: _targetParts?.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'targetParts';
+        _targetParts?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'OnboardingEnvelope', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

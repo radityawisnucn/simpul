@@ -8,23 +8,56 @@ import '../core/design/simpul_page.dart';
 import '../core/semantics_ids.dart';
 import '../core/speech.dart';
 import '../features/money_view/money_view_provider.dart';
-import '../features/record/presentation/quick_sheet.dart';
-import '../features/record/presentation/voice_sheet.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'add_menu.dart';
 
 /// The four tabs under the bead bar; Add opens above them. Until the
 /// server's money has loaded once, the tabs wait or offer a retry.
-class TabShell extends ConsumerWidget {
+class TabShell extends ConsumerStatefulWidget {
   const TabShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TabShell> createState() => _TabShellState();
+}
+
+class _TabShellState extends ConsumerState<TabShell> {
+  /// The card of Add is open: the bead is under Add as long.
+  var _adding = false;
+
+  Future<void> _add() async {
+    setState(() => _adding = true);
+    final choice = await showAddMenu(
+      context,
+      voice: ref.read(speechAvailableProvider).value ?? false,
+    );
+    if (!mounted) return;
+    setState(() => _adding = false);
+    switch (choice) {
+      case null:
+        break;
+      case AddChoice.manual:
+        context.push('/add');
+      case AddChoice.asset:
+        context.push('/wallet/assets/new');
+      case AddChoice.bill:
+        context.push('/bills/new');
+      case AddChoice.quick:
+        context.push('/add?way=quick');
+      case AddChoice.voice:
+        context.push('/add?way=voice');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = widget.shell;
     final l10n = AppLocalizations.of(context);
     final load = ref.watch(moneyLoadProvider);
     void retry() => ref.invalidate(serverMoneyProvider);
+    // Known by the time Add is pressed, so its card opens at once.
+    ref.watch(speechAvailableProvider);
     final items = <NavItem>[
       (
         id: SemanticsIds.navHomeTab,
@@ -109,24 +142,27 @@ class TabShell extends ConsumerWidget {
       body: body,
       // Content scrolls behind the bar; screens keep clear of it by SafeArea.
       extendBody: true,
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-          child: SimpulNavBar(
-            items: items,
-            selected: selected,
-            onTap: (i) {
-              if (i == SimpulNavBar.addIndex) {
-                _add(context, ref);
-                return;
-              }
-              final branch = i > SimpulNavBar.addIndex ? i - 1 : i;
-              shell.goBranch(
-                branch,
-                initialLocation: branch == shell.currentIndex,
-              );
-            },
-          ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.fromLTRB(
+          SimpulNavBar.margin,
+          4,
+          SimpulNavBar.margin,
+          SimpulNavBar.lift(MediaQuery.paddingOf(context).bottom),
+        ),
+        child: SimpulNavBar(
+          items: items,
+          selected: _adding ? SimpulNavBar.addIndex : selected,
+          onTap: (i) {
+            if (i == SimpulNavBar.addIndex) {
+              _add();
+              return;
+            }
+            final branch = i > SimpulNavBar.addIndex ? i - 1 : i;
+            shell.goBranch(
+              branch,
+              initialLocation: branch == shell.currentIndex,
+            );
+          },
         ),
       ),
     );
@@ -184,33 +220,6 @@ class _TabMotionState extends State<_TabMotion>
       child: RepaintBoundary(child: widget.child),
     ),
   );
-}
-
-Future<void> _add(BuildContext context, WidgetRef ref) async {
-  final voice = await ref.read(speechAvailableProvider.future);
-  if (!context.mounted) return;
-  final choice = await showAddMenu(context, voice: voice);
-  if (choice == null || !context.mounted) return;
-  switch (choice) {
-    case AddChoice.manual:
-      context.push('/add');
-    case AddChoice.asset:
-      context.push('/wallet/assets/new');
-    case AddChoice.bill:
-      context.push('/bills/new');
-    case AddChoice.quick:
-      await _addLine(context, showQuickSheet);
-    case AddChoice.voice:
-      await _addLine(context, showVoiceSheet);
-  }
-}
-
-Future<void> _addLine(
-  BuildContext context,
-  Future<String?> Function(BuildContext) ask,
-) async {
-  final line = await ask(context);
-  if (line != null && context.mounted) context.push('/add', extra: line);
 }
 
 /// The shape of a tab before the money has loaded once.

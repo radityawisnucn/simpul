@@ -57,6 +57,7 @@ type Asset struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	FollowsMarket   bool
 }
 
 type AuditLog struct {
@@ -71,11 +72,12 @@ type AuditLog struct {
 }
 
 type Category struct {
-	ID   uuid.UUID
-	Code string
-	Type string
-	Icon string
-	Sort int16
+	ID       uuid.UUID
+	Code     string
+	Type     string
+	Icon     string
+	Sort     int16
+	ParentID *uuid.UUID
 }
 
 type Envelope struct {
@@ -131,6 +133,15 @@ type JournalEntry struct {
 	CreatedAt       time.Time
 	CategoryID      *uuid.UUID
 	RecurringItemID *uuid.UUID
+}
+
+type MarketPrice struct {
+	AssetClass string
+	Symbol     string
+	Usd        pgtype.Numeric
+	Idr        pgtype.Numeric
+	Source     string
+	FetchedAt  time.Time
 }
 
 type MemberCard struct {
@@ -227,4 +238,5 @@ type User struct {
 	UpdatedAt       time.Time
 	OwnerUserID     *uuid.UUID
 	SpaceName       *string
+	IsSample        bool
 }

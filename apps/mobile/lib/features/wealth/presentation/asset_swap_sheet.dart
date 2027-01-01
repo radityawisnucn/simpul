@@ -356,14 +356,61 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
         closeId: SemanticsIds.swapCloseButton,
         onClose: _close,
         middle: title,
-        confirmId: _reviewing ? null : SemanticsIds.swapReviewButton,
-        confirmLabel: l10n.transferReview,
-        onConfirm: ready
-            ? () => setState(() {
-                _open = null;
-                _reviewing = true;
-              })
-            : null,
+      ),
+      foot: PadSwitcher(
+        child: SizedBox(
+          key: ValueKey(_reviewing),
+          width: double.infinity,
+          child: _reviewing
+              ? Column(
+                  spacing: 8,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (failure != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          switch (problemCode(failure)) {
+                            'VERSION_CONFLICT' => l10n.wealthErrorConflict,
+                            'ARCHIVED' || 'NOT_FOUND' => l10n.wealthErrorGone,
+                            'VALIDATION_FAILED' => l10n.wealthErrorInvalid,
+                            _ =>
+                              rateLimitMessage(l10n, failure) ??
+                                  l10n.errorGeneric,
+                          },
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ),
+                    SwipeToConfirm(
+                      id: SemanticsIds.swapConfirmButton,
+                      label: _sending
+                          ? l10n.reviewSaving
+                          : selling
+                          ? l10n.assetSellSwipe
+                          : l10n.assetSwapSwipe,
+                      busy: _sending,
+                      onConfirm: !ready
+                          ? null
+                          : account != null
+                          ? () => _sell(from, account, out, received!)
+                          : () => _swap(from, to!, out, arrives!),
+                    ),
+                  ],
+                )
+              : Semantics(
+                  identifier: SemanticsIds.swapReviewButton,
+                  child: FilledButton(
+                    onPressed: ready
+                        ? () => setState(() {
+                            _open = null;
+                            _reviewing = true;
+                          })
+                        : null,
+                    child: Text(l10n.transferReview),
+                  ),
+                ),
+        ),
       ),
       children: [
         MovePair(
@@ -471,82 +518,50 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
               }),
               onClose: () => setState(() => _open = null),
             ),
-            null when _reviewing => Column(
+            null when _reviewing => InSight(
               key: const ValueKey('summary'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (ready) ...[
-                  line(
-                    _name(from),
-                    l10n.transferAfter(
-                      quantityLabel(
-                        l10n,
-                        from,
-                        _shown(from, subtractDecimal(from.quantity, out)),
-                      ),
-                    ),
-                  ),
-                  if (account != null)
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (ready) ...[
                     line(
-                      account.label,
-                      l10n.transferAfter(
-                        money(
-                          account.balanceMinor + received!,
-                          account.currency,
-                        ),
-                      ),
-                    )
-                  else
-                    line(
-                      _name(to!),
+                      _name(from),
                       l10n.transferAfter(
                         quantityLabel(
                           l10n,
-                          to,
-                          _shown(to, addDecimal(to.quantity, arrives!)),
+                          from,
+                          _shown(from, subtractDecimal(from.quantity, out)),
                         ),
                       ),
                     ),
-                ],
-                Text(
-                  selling ? l10n.assetSellNote : l10n.assetSwapNote,
-                  style: muted,
-                ),
-                if (failure != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        switch (problemCode(failure)) {
-                          'VERSION_CONFLICT' => l10n.wealthErrorConflict,
-                          'ARCHIVED' || 'NOT_FOUND' => l10n.wealthErrorGone,
-                          'VALIDATION_FAILED' => l10n.wealthErrorInvalid,
-                          _ =>
-                            rateLimitMessage(l10n, failure) ??
-                                l10n.errorGeneric,
-                        },
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: theme.colorScheme.error),
+                    if (account != null)
+                      line(
+                        account.label,
+                        l10n.transferAfter(
+                          money(
+                            account.balanceMinor + received!,
+                            account.currency,
+                          ),
+                        ),
+                      )
+                    else
+                      line(
+                        _name(to!),
+                        l10n.transferAfter(
+                          quantityLabel(
+                            l10n,
+                            to,
+                            _shown(to, addDecimal(to.quantity, arrives!)),
+                          ),
+                        ),
                       ),
-                    ),
+                  ],
+                  Text(
+                    selling ? l10n.assetSellNote : l10n.assetSwapNote,
+                    style: muted,
                   ),
-                const SizedBox(height: 16),
-                SwipeToConfirm(
-                  id: SemanticsIds.swapConfirmButton,
-                  label: _sending
-                      ? l10n.reviewSaving
-                      : selling
-                      ? l10n.assetSellSwipe
-                      : l10n.assetSwapSwipe,
-                  busy: _sending,
-                  onConfirm: !ready
-                      ? null
-                      : account != null
-                      ? () => _sell(from, account, out, received!)
-                      : () => _swap(from, to!, out, arrives!),
-                ),
-              ],
+                ],
+              ),
             ),
             null => _UnitPad(
               onKey: (k) => setState(() {

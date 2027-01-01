@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
+
 /// The rounded surface of the mockups.
 class SimpulCard extends StatelessWidget {
   const SimpulCard({super.key, required this.child});
@@ -111,7 +113,9 @@ class NavRow extends StatelessWidget {
         identifier: id,
         button: true,
         expanded: open,
-        child: InkWell(onTap: onTap, child: row),
+        child: PressScale(
+          child: InkWell(onTap: onTap, child: row),
+        ),
       ),
     );
   }
