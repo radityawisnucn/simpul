@@ -19,6 +19,7 @@ class AppConfig {
     required this.appEnv,
     required this.apiBaseUrl,
     this.googleWebClientId = '',
+    this.googleIosClientId = '',
   });
 
   factory AppConfig.fromEnvironment() => const AppConfig(
@@ -28,11 +29,16 @@ class AppConfig {
       defaultValue: 'http://localhost:8080/api/v1',
     ),
     googleWebClientId: String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
+    googleIosClientId: String.fromEnvironment('GOOGLE_IOS_CLIENT_ID'),
   );
 
   final String appEnv;
   final String apiBaseUrl;
 
-  /// OAuth web client id; empty hides Google sign-in.
+  /// OAuth web client id, for the web and Android; empty hides Google sign-in.
   final String googleWebClientId;
+
+  /// The one of the iPhone app. Its URL scheme is in `ios/Flutter/Signing.xcconfig`
+  /// and must be of the same client, or iOS ends the app when Google opens.
+  final String googleIosClientId;
 }

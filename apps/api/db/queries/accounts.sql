@@ -1,9 +1,10 @@
 -- name: CountActiveAccounts :one
 SELECT count(*) FROM accounts WHERE user_id = $1 AND NOT is_archived;
 
+-- clock_timestamp(): rows made in one transaction (onboarding) keep their order.
 -- name: InsertAccount :one
-INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO accounts (user_id, parent_account_id, name, type, institution_code, institution_name, currency, is_budgeted, color, card_design, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp())
 RETURNING *;
 
 -- The account and its direct children, locked in ascending id order (ledger lock rule).
@@ -30,6 +31,7 @@ UPDATE accounts SET
   color = COALESCE(sqlc.narg('color'), color),
   sort_order = COALESCE(sqlc.narg('sort_order'), sort_order),
   is_budgeted = COALESCE(sqlc.narg('is_budgeted'), is_budgeted),
+  card_design = CASE WHEN @set_card_design::boolean THEN sqlc.narg('card_design') ELSE card_design END,
   institution_code = CASE WHEN @set_institution::boolean THEN sqlc.narg('institution_code') ELSE institution_code END,
   institution_name = CASE WHEN @set_institution::boolean THEN @institution_name::text ELSE institution_name END,
   version = version + 1,

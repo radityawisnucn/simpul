@@ -46,6 +46,7 @@ Map<String, Object?> envelopeJson(
   int? target,
   String? targetDate,
   int? required,
+  List<Map<String, Object?>> parts = const [],
   int total = 0,
   bool archived = false,
   String? category,
@@ -60,6 +61,7 @@ Map<String, Object?> envelopeJson(
   'budgetLimitMinor': limit,
   'targetMinor': target,
   'targetDate': targetDate,
+  'targetParts': parts,
   'defaultCategoryId': category,
   'sortOrder': 0,
   'isArchived': archived,
@@ -103,6 +105,7 @@ Map<String, Object?> envelopeListJson(
 Map<String, Object?> currentBudgetJson({
   int safePerDay = 118000,
   int incomeDue = 1500000,
+  Map<String, int> spent = const {},
 }) => {
   'period': {
     'start': '2026-12-01',
@@ -117,7 +120,25 @@ Map<String, Object?> currentBudgetJson({
     'incomeDueMinor': incomeDue,
     'billsDueMinor': 0,
   },
-  'envelopes': <Object?>[],
+  'envelopes': [
+    for (final e in spent.entries)
+      {
+        'id': e.key,
+        'name': e.key,
+        'kind': 'NEEDS',
+        'totalMinor': 0,
+        'window': {
+          'period': 'MONTHLY',
+          'start': '2026-12-01',
+          'end': '2026-12-31',
+        },
+        'limitMinor': 300000,
+        'spentMinor': e.value,
+        'remainingMinor': 300000 - e.value,
+        'overspentCells': <Object?>[],
+        'requiredPerPeriodMinor': null,
+      },
+  ],
 };
 
 Map<String, Object?> reportSummaryJson({
@@ -185,12 +206,13 @@ Map<String, Object?> journalDetailJson(
   String? note,
   String? reversedAt,
   String? amendedBy,
+  String? category,
 }) => {
   'id': id,
   'type': type,
   'occurredAt': at,
   'note': note,
-  'categoryId': null,
+  'categoryId': category,
   'recurringItemId': null,
   'fxRate': null,
   'postings': postings,

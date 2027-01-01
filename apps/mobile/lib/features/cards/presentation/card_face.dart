@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/scrim.dart';
 import '../../../core/design/tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -269,9 +270,12 @@ typedef StackedCard = ({String id, MemberCard card, VoidCallback onTap});
 
 /// Cards on top of each other; the last one lies in front, at full height.
 class CardStack extends StatelessWidget {
-  const CardStack({super.key, required this.cards});
+  const CardStack({super.key, required this.cards, this.frontHeight = 180});
 
   final List<StackedCard> cards;
+
+  /// Of the last one, which lies whole.
+  final double frontHeight;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -303,22 +307,24 @@ class CardStack extends StatelessWidget {
           child: Semantics(
             identifier: item.id,
             button: true,
-            child: Stack(
-              children: [
-                CardFace(
-                  data: faceOf(item.card),
-                  stacked: i > 0,
-                  minHeight: front ? 180 : 64,
-                  radius: radius,
-                ),
-                // On top of the face, so focus and ripple show.
-                Positioned.fill(
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(borderRadius: radius, onTap: item.onTap),
+            child: PressScale(
+              child: Stack(
+                children: [
+                  CardFace(
+                    data: faceOf(item.card),
+                    stacked: i > 0,
+                    minHeight: front ? frontHeight : 64,
+                    radius: radius,
                   ),
-                ),
-              ],
+                  // On top of the face, so focus and ripple show.
+                  Positioned.fill(
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(borderRadius: radius, onTap: item.onTap),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

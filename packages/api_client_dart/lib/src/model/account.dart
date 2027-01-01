@@ -26,6 +26,7 @@ part 'account.g.dart';
 /// * [isBudgeted] 
 /// * [balance] 
 /// * [color] 
+/// * [cardDesign] - Name of the card art the user picked for a Wallet; null shows the default of its institution. Always null on a Pocket.
 /// * [sortOrder] 
 /// * [isArchived] 
 /// * [version] 
@@ -65,6 +66,10 @@ abstract class Account implements Built<Account, AccountBuilder> {
 
   @BuiltValueField(wireName: r'color')
   String get color;
+
+  /// Name of the card art the user picked for a Wallet; null shows the default of its institution. Always null on a Pocket.
+  @BuiltValueField(wireName: r'cardDesign')
+  String? get cardDesign;
 
   @BuiltValueField(wireName: r'sortOrder')
   int get sortOrder;
@@ -158,6 +163,11 @@ class _$AccountSerializer implements PrimitiveSerializer<Account> {
     yield serializers.serialize(
       object.color,
       specifiedType: const FullType(String),
+    );
+    yield r'cardDesign';
+    yield object.cardDesign == null ? null : serializers.serialize(
+      object.cardDesign,
+      specifiedType: const FullType.nullable(String),
     );
     yield r'sortOrder';
     yield serializers.serialize(
@@ -287,6 +297,14 @@ class _$AccountSerializer implements PrimitiveSerializer<Account> {
             specifiedType: const FullType(String),
           ) as String;
           result.color = valueDes;
+          break;
+        case r'cardDesign':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.cardDesign = valueDes;
           break;
         case r'sortOrder':
           final valueDes = serializers.deserialize(

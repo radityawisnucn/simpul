@@ -39,7 +39,8 @@ void main() {
 
     expect(byId(SemanticsIds.pocketBackButton), findsOneWidget);
     expect(find.text('Harian'), findsWidgets);
-    expect(find.text('Makan'), findsOneWidget);
+    // On the sheet, and on the Wallet's under it.
+    expect(find.text('Makan'), findsNWidgets(2));
   });
 
   testWidgets('a Pocket is renamed', (tester) async {

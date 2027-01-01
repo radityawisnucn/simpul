@@ -42,7 +42,10 @@ class _TourOverlayState extends ConsumerState<TourOverlay> {
     // The user, their money and their bills all arrive at different times.
     ref.listen(sessionControllerProvider, (_, _) => _maybeStart());
     ref.listen(moneyViewProvider, (_, _) => _maybeStart());
-    ref.listen(billsProvider, (_, _) => _maybeStart());
+    ref.listen(
+      billsProvider(ref.watch(sessionUserProvider)),
+      (_, _) => _maybeStart(),
+    );
     final tour = ref.watch(tourProvider);
 
     return Stack(
@@ -197,7 +200,9 @@ class _Summary extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final view = ref.watch(moneyViewProvider);
-    final bills = ref.watch(billsProvider).value?.bills ?? const <Bill>[];
+    final bills =
+        ref.watch(billsProvider(ref.watch(sessionUserProvider))).value?.bills ??
+        const <Bill>[];
     final envelopes = envelopesOf(view);
     final controller = ref.read(tourProvider.notifier);
     String money(int minor) =>
@@ -351,7 +356,7 @@ class _Summary extends ConsumerWidget {
                           SemanticsIds.tourMoreAssetsButton,
                           l10n.tourMoreAssets,
                           l10n.tourMoreAssetsNote,
-                          () => _leave(ref, '/wealth'),
+                          () => _leave(ref, '/wallet/assets'),
                         ),
                       ],
                     ),

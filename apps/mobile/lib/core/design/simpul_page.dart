@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import 'keep_height.dart';
+import 'sheet.dart';
+import 'simpul_theme.dart';
 
-/// Page shell from the mockups: round back button, large title, scrolling
+/// Page shell: the title beside a round back button (ADR-0054), scrolling
 /// content, and actions that sit at the bottom but scroll when space runs out.
 class SimpulPage extends StatelessWidget {
   const SimpulPage({
@@ -14,8 +17,9 @@ class SimpulPage extends StatelessWidget {
     this.onBack,
     this.trailing,
     this.actions = const [],
-    this.compact = false,
     this.backIcon = Icons.chevron_left,
+    this.centered = false,
+    this.titleHint,
   });
 
   final String? title;
@@ -30,20 +34,166 @@ class SimpulPage extends StatelessWidget {
   final List<Widget> children;
   final List<Widget> actions;
 
-  /// A small title beside the back button instead of the large one.
-  final bool compact;
-
-  /// The glyph of the back button; a form that closes shows a cross.
+  /// The glyph of the back button. A form that closes shows a cross and its
+  /// title small in the middle, like any other sheet.
   final IconData backIcon;
 
-  /// Phone width on wide screens (spec 12.1).
-  static const maxWidth = 430.0;
+  /// Title and subtitle in the middle and a bare back arrow: the setup steps.
+  final bool centered;
+
+  /// Read out after the title, not drawn.
+  final String? titleHint;
+
+  /// Phone width on wide screens (spec 12.1): the widest phone there is.
+  static const maxWidth = 440.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final sheet = InSheet.of(context);
+    // Every sheet has the same head: close or back, and the title in the middle.
+    final sheetTitle = sheet != null;
+    final middle = centered || sheetTitle;
+    final icon = !sheetTitle
+        ? backIcon
+        : sheet.step
+        ? Icons.chevron_left
+        : Icons.close;
+    final header = title == null && onBack == null && trailing == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+            child: ConstrainedBox(
+              // Every step starts at the same height.
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                spacing: 10,
+                children: [
+                  if (onBack != null)
+                    Semantics(
+                      identifier: backId,
+                      child: IconButton.filled(
+                        icon: Icon(icon),
+                        tooltip: icon == Icons.close
+                            ? AppLocalizations.of(context).close
+                            : AppLocalizations.of(context).back,
+                        style: IconButton.styleFrom(
+                          fixedSize: const Size.square(44),
+                          backgroundColor: centered
+                              ? Colors.transparent
+                              : theme.colorScheme.surface,
+                          foregroundColor: theme.colorScheme.onSurface,
+                        ),
+                        onPressed: onBack,
+                      ),
+                    )
+                  else if (middle)
+                    const SizedBox(width: 48),
+                  Expanded(
+                    child: title == null
+                        ? const SizedBox.shrink()
+                        : Semantics(
+                            header: true,
+                            hint: titleHint,
+                            child: Text(
+                              title!,
+                              // A question of setup is never cut short.
+                              maxLines: centered ? null : 2,
+                              overflow: centered ? null : TextOverflow.ellipsis,
+                              textAlign: middle ? TextAlign.center : null,
+                              style: sheetTitle
+                                  ? text.titleMedium
+                                  : text.headlineSmall,
+                            ),
+                          ),
+                  ),
+                  // As wide as the back button with its margin: the title stays in the middle.
+                  if (trailing != null)
+                    trailing!
+                  else if (middle)
+                    const SizedBox(width: 48),
+                ],
+              ),
+            ),
+          );
+    final fields = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (subtitle != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(4, 0, 4, centered ? 28 : 20),
+              child: Text(
+                subtitle!,
+                textAlign: centered ? TextAlign.center : null,
+                style: centered
+                    ? introBody(theme)
+                    : text.bodyLarge!.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+              ),
+            )
+          else if (centered)
+            const SizedBox(height: 18),
+          ...children,
+        ],
+      ),
+    );
+    final foot = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: actions,
+      ),
+    );
+    if (sheet != null && sheet.full) {
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?header,
+            Expanded(child: SingleChildScrollView(child: fields)),
+            foot,
+          ],
+        ),
+      );
+    }
+    final content = Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [if (sheet == null) ?header, fields],
+        ),
+        foot,
+      ],
+    );
+    if (sheet != null) {
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        // The head stays: closing and saving are always within reach.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?header,
+            Flexible(child: KeepHeightScroll(child: content)),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
+        // Content scrolls behind the tab bar and ends above it.
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: maxWidth),
@@ -51,97 +201,11 @@ class SimpulPage extends StatelessWidget {
               builder: (context, box) => SingleChildScrollView(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (onBack != null || trailing != null || compact)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
-                              child: Row(
-                                children: [
-                                  if (onBack != null)
-                                    Semantics(
-                                      identifier: backId,
-                                      child: IconButton.filled(
-                                        icon: Icon(backIcon),
-                                        tooltip: backIcon == Icons.close
-                                            ? AppLocalizations.of(context).close
-                                            : AppLocalizations.of(context).back,
-                                        style: IconButton.styleFrom(
-                                          fixedSize: const Size.square(44),
-                                          backgroundColor:
-                                              theme.colorScheme.surface,
-                                          foregroundColor:
-                                              theme.colorScheme.onSurface,
-                                        ),
-                                        onPressed: onBack,
-                                      ),
-                                    ),
-                                  Expanded(
-                                    child: compact && title != null
-                                        ? Semantics(
-                                            header: true,
-                                            child: Text(
-                                              title!,
-                                              textAlign: TextAlign.center,
-                                              style:
-                                                  theme.textTheme.titleMedium,
-                                            ),
-                                          )
-                                        : const SizedBox.shrink(),
-                                  ),
-                                  ?trailing,
-                                  // Keeps the small title centred.
-                                  if (compact && trailing == null)
-                                    const SizedBox(width: 44),
-                                ],
-                              ),
-                            ),
-                          Padding(
-                            padding: compact
-                                ? const EdgeInsets.fromLTRB(16, 10, 16, 8)
-                                : const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (title != null && !compact)
-                                  Semantics(
-                                    header: true,
-                                    child: Text(
-                                      title!,
-                                      style: theme.textTheme.headlineMedium,
-                                    ),
-                                  ),
-                                if (subtitle != null) ...[
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    subtitle!,
-                                    style: theme.textTheme.bodyLarge!.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                                if (title != null && !compact)
-                                  const SizedBox(height: 28),
-                                ...children,
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 8,
-                          children: actions,
-                        ),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.paddingOf(context).bottom,
+                    ),
+                    child: content,
                   ),
                 ),
               ),

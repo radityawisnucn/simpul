@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -11,6 +12,7 @@ import '../../money/data/money_repository.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../domain/month_trend.dart';
+import 'foreign_note.dart';
 
 typedef Month = (int year, int month);
 
@@ -86,7 +88,25 @@ class TrendCard extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               if (trend.isLoading && !trend.hasValue)
-                const Center(child: CircularProgressIndicator())
+                Loading(
+                  key: ValueKey(end),
+                  onRetry: () => ref.invalidate(monthTrendProvider(end)),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    spacing: 16,
+                    children: [
+                      for (final h in const [
+                        64.0,
+                        92.0,
+                        48.0,
+                        110.0,
+                        76.0,
+                        88.0,
+                      ])
+                        Expanded(child: Bone(height: h, radius: 6)),
+                    ],
+                  ),
+                )
               else if (trend.hasError && !trend.hasValue) ...[
                 Text(l10n.errorGeneric, textAlign: TextAlign.center),
                 Semantics(
@@ -96,11 +116,13 @@ class TrendCard extends ConsumerWidget {
                     child: Text(l10n.moneyRetry),
                   ),
                 ),
-              ] else if (trend.value case final t?)
+              ] else if (trend.value case final t?) ...[
                 if (t.isEmpty)
                   Text(l10n.reportTrendEmpty)
                 else
                   _Bars(trend: t, selected: selected, onSelect: onSelect),
+                ForeignNote(approximated: t.approximated),
+              ],
             ],
           ),
         ),

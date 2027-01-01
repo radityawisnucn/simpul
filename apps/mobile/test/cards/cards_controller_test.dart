@@ -240,11 +240,13 @@ void main() {
             number: '555',
             format: CodeFormat.code128,
             color: const Color(0xFF475569),
+            category: CardCategory.sport,
             note: '',
           );
 
       final a = s.container.read(cardsProvider).requireValue.cards.first;
       expect((a.id, a.name, a.number, a.note), ('a', 'Renamed', '555', null));
+      expect(a.category, CardCategory.sport);
     });
 
     test('toggleFavorite sends the flag and sorts favourites first', () async {
@@ -354,6 +356,20 @@ void main() {
     final state = await s.container.read(cardsProvider.future);
     expect(state.cards, isEmpty);
     expect(s.repo.calls, isEmpty);
+  });
+
+  test('an answer that comes late does not replace a newer one', () async {
+    final s = await _setup(remote: [_card('a')]);
+    await s.container.read(cardsProvider.future);
+    final cards = s.container.read(cardsProvider.notifier);
+    final slow = s.repo.gate = Completer<void>();
+    final first = cards.refresh();
+    s.repo.gate = null;
+    await cards.refresh();
+    s.repo.failures['list'] = _offline();
+    slow.complete();
+    await first;
+    expect(s.container.read(cardsProvider).requireValue.offline, isFalse);
   });
 
   test('logging out wipes the saved copy', () async {

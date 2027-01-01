@@ -27,6 +27,9 @@ bool _unreachable(Object e) =>
 /// and throws what it throws; the list changes only after it succeeded.
 class CardsController extends AsyncNotifier<CardsState> {
   late CardsRepository _repo;
+
+  /// Counts the loads: only the newest one may set the list or the copy.
+  var _asked = 0;
   String? _user;
 
   @override
@@ -38,11 +41,12 @@ class CardsController extends AsyncNotifier<CardsState> {
 
   Future<CardsState> _load() async {
     final user = _user;
+    final asked = ++_asked;
     // Signed out or still in setup: nothing to ask the server for.
     if (user == null) return const CardsState([]);
     try {
       final cards = await _repo.list();
-      await _remember(user, cards);
+      if (asked == _asked) await _remember(user, cards);
       return CardsState(cards);
     } catch (e) {
       if (_unreachable(e)) {
@@ -78,10 +82,15 @@ class CardsController extends AsyncNotifier<CardsState> {
     if (_user case final user?) await _remember(user, cards);
   }
 
-  /// Load again; the list on screen stays until the answer comes.
+  /// Load again; the list on screen stays until the answer comes. Without one
+  /// it is a first load again.
   Future<void> refresh() async {
     final before = state.value;
-    final next = await AsyncValue.guard(_load);
+    if (before == null) state = const AsyncLoading();
+    final load = _load();
+    final asked = _asked;
+    final next = await AsyncValue.guard(() => load);
+    if (!ref.mounted || asked != _asked) return;
     final error = next.error;
     state = before != null && error != null && _unreachable(error)
         ? AsyncData(CardsState(before.cards, offline: true))
@@ -93,6 +102,7 @@ class CardsController extends AsyncNotifier<CardsState> {
     required String number,
     required CodeFormat format,
     required Color color,
+    CardCategory category = CardCategory.other,
     String? note,
   }) async {
     final card = await _repo.create(
@@ -100,6 +110,7 @@ class CardsController extends AsyncNotifier<CardsState> {
       number: number,
       format: format,
       color: color,
+      category: category,
       note: note,
     );
     await _set([..._cards, card]);
@@ -113,6 +124,7 @@ class CardsController extends AsyncNotifier<CardsState> {
     required String number,
     required CodeFormat format,
     required Color color,
+    required CardCategory category,
     required String note,
   }) async {
     final card = await _repo.update(
@@ -121,6 +133,7 @@ class CardsController extends AsyncNotifier<CardsState> {
       number: number,
       format: format,
       color: color,
+      category: category,
       note: note,
     );
     await _set([for (final c in _cards) c.id == id ? card : c]);

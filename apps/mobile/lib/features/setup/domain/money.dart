@@ -3,8 +3,23 @@ import 'package:intl/intl.dart';
 /// Largest amount the app accepts (FR-ONB-13).
 const maxAmountMinor = 999999999999;
 
-/// Display format for [minor] units (BR-44). Integers only, never doubles.
+/// Amounts are hidden (ADR-0047). Set by `HideMoney` only.
+bool moneyHidden = false;
+
+/// What stands for the digits of a hidden amount, whatever its size.
+const hiddenDigits = '••••';
+
+/// An amount the user holds, spent or owes; dots while amounts are hidden.
 String formatMoney(int minor, String currency, String locale) {
+  final exact = exactMoney(minor, currency, locale);
+  return moneyHidden
+      ? exact.replaceFirst(RegExp(r'\d.*'), hiddenDigits)
+      : exact;
+}
+
+/// Display format for [minor] units (BR-44), hidden or not: for what the user
+/// is typing. Integers only, never doubles.
+String exactMoney(int minor, String currency, String locale) {
   final id = locale.startsWith('id');
   final grouped = NumberFormat.decimalPattern(id ? 'id' : 'en');
   final sign = minor < 0 ? '-' : '';

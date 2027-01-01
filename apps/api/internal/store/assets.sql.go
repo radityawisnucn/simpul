@@ -41,14 +41,35 @@ func (q *Queries) CountActiveAssets(ctx context.Context, userID uuid.UUID) (int6
 	return count, err
 }
 
+const getAssetLabel = `-- name: GetAssetLabel :one
+SELECT name, symbol FROM assets WHERE id = $1 AND user_id = $2
+`
+
+type GetAssetLabelParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+type GetAssetLabelRow struct {
+	Name   string
+	Symbol *string
+}
+
+func (q *Queries) GetAssetLabel(ctx context.Context, arg GetAssetLabelParams) (GetAssetLabelRow, error) {
+	row := q.db.QueryRow(ctx, getAssetLabel, arg.ID, arg.UserID)
+	var i GetAssetLabelRow
+	err := row.Scan(&i.Name, &i.Symbol)
+	return i, err
+}
+
 const insertAsset = `-- name: InsertAsset :one
 INSERT INTO assets (user_id, asset_class, name, symbol, quantity, avg_buy_price, current_price, quote_currency,
-                    maturity_date, interest_rate_pct, note)
+                    maturity_date, interest_rate_pct, note, follows_market, created_at)
 VALUES ($1, $2, $3, $4, $5::text::numeric, $6::text::numeric,
-        $7::text::numeric, $8, $9, $10::text::numeric, $11)
+        $7::text::numeric, $8, $9, $10::text::numeric, $11, $12, clock_timestamp())
 RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
           current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
-          note, price_updated_at, is_archived, version, created_at, updated_at
+          note, price_updated_at, is_archived, version, created_at, updated_at, follows_market
 `
 
 type InsertAssetParams struct {
@@ -63,6 +84,7 @@ type InsertAssetParams struct {
 	MaturityDate    pgtype.Date
 	InterestRatePct *string
 	Note            *string
+	FollowsMarket   bool
 }
 
 type InsertAssetRow struct {
@@ -83,8 +105,10 @@ type InsertAssetRow struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	FollowsMarket   bool
 }
 
+// clock_timestamp(): rows made in one transaction (onboarding) keep their order.
 func (q *Queries) InsertAsset(ctx context.Context, arg InsertAssetParams) (InsertAssetRow, error) {
 	row := q.db.QueryRow(ctx, insertAsset,
 		arg.UserID,
@@ -98,6 +122,7 @@ func (q *Queries) InsertAsset(ctx context.Context, arg InsertAssetParams) (Inser
 		arg.MaturityDate,
 		arg.InterestRatePct,
 		arg.Note,
+		arg.FollowsMarket,
 	)
 	var i InsertAssetRow
 	err := row.Scan(
@@ -118,6 +143,7 @@ func (q *Queries) InsertAsset(ctx context.Context, arg InsertAssetParams) (Inser
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FollowsMarket,
 	)
 	return i, err
 }
@@ -125,7 +151,7 @@ func (q *Queries) InsertAsset(ctx context.Context, arg InsertAssetParams) (Inser
 const listAssets = `-- name: ListAssets :many
 SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
        current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
-       note, price_updated_at, is_archived, version, created_at, updated_at
+       note, price_updated_at, is_archived, version, created_at, updated_at, follows_market
 FROM assets
 WHERE user_id = $1 AND ($2::boolean OR NOT is_archived)
   AND ($3::text IS NULL OR asset_class = $3::text)
@@ -156,6 +182,7 @@ type ListAssetsRow struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	FollowsMarket   bool
 }
 
 // Active assets first by class, then oldest first; the class filter is optional.
@@ -186,6 +213,7 @@ func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]ListA
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.FollowsMarket,
 		); err != nil {
 			return nil, err
 		}
@@ -200,7 +228,7 @@ func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]ListA
 const lockAsset = `-- name: LockAsset :one
 SELECT id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
        current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
-       note, price_updated_at, is_archived, version, created_at, updated_at
+       note, price_updated_at, is_archived, version, created_at, updated_at, follows_market
 FROM assets WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
@@ -227,6 +255,7 @@ type LockAssetRow struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	FollowsMarket   bool
 }
 
 func (q *Queries) LockAsset(ctx context.Context, arg LockAssetParams) (LockAssetRow, error) {
@@ -250,8 +279,31 @@ func (q *Queries) LockAsset(ctx context.Context, arg LockAssetParams) (LockAsset
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FollowsMarket,
 	)
 	return i, err
+}
+
+const setAssetFollowsMarket = `-- name: SetAssetFollowsMarket :exec
+UPDATE assets SET follows_market = $1, symbol = $2 WHERE id = $3 AND user_id = $4
+`
+
+type SetAssetFollowsMarketParams struct {
+	FollowsMarket bool
+	Symbol        *string
+	ID            uuid.UUID
+	UserID        uuid.UUID
+}
+
+// Before UpdateAsset in the same transaction, which checks the version.
+func (q *Queries) SetAssetFollowsMarket(ctx context.Context, arg SetAssetFollowsMarketParams) error {
+	_, err := q.db.Exec(ctx, setAssetFollowsMarket,
+		arg.FollowsMarket,
+		arg.Symbol,
+		arg.ID,
+		arg.UserID,
+	)
+	return err
 }
 
 const updateAsset = `-- name: UpdateAsset :one
@@ -262,7 +314,7 @@ UPDATE assets SET name = $1, symbol = $2, quantity = $3::text::numeric,
 WHERE id = $10 AND user_id = $11 AND version = $12 AND NOT is_archived
 RETURNING id, user_id, asset_class, name, symbol, quantity::text AS quantity, COALESCE(avg_buy_price::text, '')::text AS avg_buy_price,
           current_price::text AS current_price, quote_currency, maturity_date, COALESCE(interest_rate_pct::text, '')::text AS interest_rate_pct,
-          note, price_updated_at, is_archived, version, created_at, updated_at
+          note, price_updated_at, is_archived, version, created_at, updated_at, follows_market
 `
 
 type UpdateAssetParams struct {
@@ -298,6 +350,7 @@ type UpdateAssetRow struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	FollowsMarket   bool
 }
 
 // The service merges the patch over the locked row and writes every editable column.
@@ -335,6 +388,7 @@ func (q *Queries) UpdateAsset(ctx context.Context, arg UpdateAssetParams) (Updat
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FollowsMarket,
 	)
 	return i, err
 }

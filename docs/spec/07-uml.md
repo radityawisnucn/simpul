@@ -42,6 +42,7 @@ classDiagram
     long budgetLimitMinor
     long targetMinor
     date targetDate
+    GoalPart[] targetParts
     bool isArchived
   }
   class Cell {
@@ -116,7 +117,7 @@ classDiagram
   User "1" --> "*" MemberCard
 ```
 
-Note: INCOME, EXPENSE, ADJUSTMENT and OPENING_BALANCE journals have exactly 1 posting (the other side is outside the system); transfers and FX transfers have exactly 2; allocations have 2 or more; reversals mirror the original.
+Note: INCOME, EXPENSE, ADJUSTMENT, OPENING_BALANCE and ASSET_SALE journals have exactly 1 posting (the other side is outside the system); transfers and FX transfers have exactly 2; allocations have 2 or more; reversals mirror the original.
 
 ### 7.2 Sequence: record an expense
 
@@ -200,7 +201,7 @@ sequenceDiagram
   App->>O: POST /onboarding/complete (full draft, key K)
   O->>DB: BEGIN, advisory lock on key K
   O->>O: K stored? replay the first 201 (same body) or 422 IDEMPOTENCY_KEY_REUSED
-  O->>O: validate whole draft (assets and recurringItems must be empty)
+  O->>O: validate whole draft (assets must be empty)
   O->>DB: LockUserForAccountLimit (SELECT user FOR NO KEY UPDATE, never FOR UPDATE, BR-48)
   O->>O: is_onboarded already true? 409 ONBOARDING_ALREADY_COMPLETED
   O->>DB: UPDATE users (locale, currency, timezone, income)

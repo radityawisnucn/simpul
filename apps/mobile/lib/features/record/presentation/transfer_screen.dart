@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:simpul_api/simpul_api.dart' show JournalDetailTypeEnum;
 
+import '../../../core/design/keypad.dart';
+import '../../../core/design/range_calendar.dart';
 import '../../../core/design/row_card.dart';
-import '../../../core/design/picker_button.dart';
-import '../../../core/design/simpul_page.dart';
+import '../../../core/design/sheet.dart';
+import '../../../core/design/swipe_to_confirm.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../fx/domain/fx_math.dart';
@@ -18,20 +22,35 @@ import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../wealth/presentation/wealth_widgets.dart' show rateText;
 import 'accounts.dart';
+import 'entry_edit.dart';
+import 'entry_form.dart';
+import 'entry_parts.dart';
 import 'journal_attempt.dart';
-import 'keypad.dart';
+import 'saved_message.dart';
 
-/// S37, S38 and S40: move money between Budgets or Wallets, review, confirm.
+/// S37, S38 and S40: move money between Budgets or Wallets. Both sides stay on
+/// screen: the keypad gives way to what the move does and a swipe that sends it.
 class TransferScreen extends ConsumerStatefulWidget {
-  const TransferScreen({super.key});
+  const TransferScreen({super.key, required this.onKind, this.edit});
+
+  final ValueChanged<EntryKind> onKind;
+
+  /// Changes this journal instead of recording one.
+  final EntryEdit? edit;
 
   @override
   ConsumerState<TransferScreen> createState() => _TransferScreenState();
 }
 
+enum _Open { fromAccount, fromBudget, toAccount, toBudget, day }
+
 class _TransferScreenState extends ConsumerState<TransferScreen>
-    with JournalAttempt<TransferScreen> {
-  var _keys = '';
+    with JournalAttempt<TransferScreen>, JournalEditing<TransferScreen> {
+  late var _keys = widget.edit?.amountMinor.toString() ?? '';
+
+  /// Only a transfer being changed shows its note and its day.
+  late final _note = TextEditingController(text: widget.edit?.journal.note);
+  DateTime? _day;
 
   /// What arrives, typed; null follows the reference rate (FR-TRF-03).
   String? _inKeys;
@@ -40,9 +59,18 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
   var _typingIn = false;
   var _reviewing = false;
 
+  /// The choices shown in place of the keypad.
+  _Open? _open;
+
   /// Null until picked.
-  Place? _from;
-  Place? _to;
+  late Place? _from = widget.edit?.seed.from;
+  late Place? _to = widget.edit?.seed.to;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
 
   void _close() => context.canPop() ? context.pop() : context.go('/home');
 
@@ -138,16 +166,23 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final view = ref.watch(moneyViewProvider);
+    final edit = widget.edit;
+    final all = ref.watch(moneyViewProvider);
+    final view = edit?.narrowed(all) ?? all;
     final server = serverMode;
+    // A Budget transfer stays in one Wallet, whatever it becomes.
+    final budgetsOnly =
+        edit?.journal.type == JournalDetailTypeEnum.ENVELOPE_TRANSFER;
     final accounts = accountsOf(view);
     if (accounts.isEmpty) {
-      return SimpulPage(
-        compact: true,
-        title: l10n.addTransfer,
-        backId: SemanticsIds.addBackButton,
-        onBack: _close,
-        children: [Text(l10n.walletsNone)],
+      return SheetBody(
+        header: SheetHeader(
+          closeId: SemanticsIds.addBackButton,
+          onClose: _close,
+          // Without a Wallet a bill or an asset can still be added.
+          middle: KindPill(kind: EntryKind.transfer, onKind: widget.onKind),
+        ),
+        children: [Text(l10n.walletsNone, textAlign: TextAlign.center)],
       );
     }
 
@@ -158,10 +193,13 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
             )
             .firstOrNull ??
         fallback;
+    // A journal can be moved to a Budget the account holds nothing of (BR-03).
+    List<BudgetView> budgetsIn(Account a) =>
+        edit == null ? a.budgets : budgetsOn(view, a);
     Place placeOf(Account a, String? budget) => (
       walletId: a.walletId,
       pocket: a.pocket,
-      budget: a.budgeted && a.budgets.any((b) => b.key == budget)
+      budget: a.budgeted && budgetsIn(a).any((b) => b.key == budget)
           ? budget
           : null,
     );
@@ -183,11 +221,14 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
 
     String money(int minor) =>
         formatMoney(minor, source.currency, l10n.localeName);
+    // What is typed stays readable while amounts are hidden (ADR-0047).
+    String typed(int minor) =>
+        exactMoney(minor, source.currency, l10n.localeName);
     String moneyIn(int minor) =>
-        formatMoney(minor, target.currency, l10n.localeName);
+        exactMoney(minor, target.currency, l10n.localeName);
     String budgetName(Account a, Place p) => p.budget == null
         ? l10n.freeFunds
-        : a.budgets.firstWhere((b) => b.key == p.budget).name;
+        : budgetsIn(a).firstWhere((b) => b.key == p.budget).name;
     String cellName(Account a, Place p) =>
         a.budgeted ? budgetName(a, p) : a.label;
     final sameAccount =
@@ -230,7 +271,13 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           : l10n.transferTitle(source.label, target.label),
       detail: l10n.transferNotSpent,
     );
-    final error = checkEntry(view, entry);
+    // The balances already hold a journal being changed: only the server can
+    // tell whether there is enough.
+    final error = edit == null
+        ? checkEntry(view, entry)
+        : from == to
+        ? EntryError.samePlace
+        : null;
     final warning = amount == null || (fx && amountIn == null)
         ? l10n.addBadAmount
         : amount == 0
@@ -258,17 +305,8 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
       if (!a.budgeted) return a.balanceMinor;
       return p.budget == null
           ? a.freeFundsMinor
-          : a.budgets.firstWhere((b) => b.key == p.budget).remainingMinor;
+          : budgetsIn(a).firstWhere((b) => b.key == p.budget).remainingMinor;
     }
-
-    Widget amountText() => Semantics(
-      identifier: SemanticsIds.addAmountText,
-      liveRegion: true,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(money(amount ?? 0), style: theme.textTheme.displaySmall),
-      ),
-    );
 
     /// The rate in use, the reference one, and what to do about them.
     List<Widget> rateLines({required bool editable}) => [
@@ -320,55 +358,6 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
         ),
     ];
 
-    /// A tappable amount: the keypad types into the one that is selected.
-    Widget amountLine(
-      String id,
-      String label,
-      int? minor,
-      String Function(int) format,
-      bool selected,
-      VoidCallback onTap,
-    ) => Semantics(
-      identifier: id,
-      button: true,
-      selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            spacing: 12,
-            children: [
-              Text(label, style: muted),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      format(minor ?? 0),
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
     // A new account makes what was typed for the old one meaningless.
     ValueChanged<Place> picked(Place was, void Function(Place) set) => (p) {
       if (p.walletId != was.walletId || p.pocket != was.pocket) {
@@ -379,198 +368,344 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
     };
     final activeKeys = fx && _typingIn ? _inKeys ?? '' : _keys;
 
-    if (_reviewing) {
-      final after = accountsOf(applyEntry(view, entry));
-      Widget side(String label, Account a, Place p) => SimpulCard(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              Text(label, style: muted),
-              Text(a.label, style: theme.textTheme.titleMedium),
-              if (a.budgeted) Text(cellName(a, p)),
-              Text(
-                l10n.transferAfter(
-                  formatMoney(cellOf(after, p), a.currency, l10n.localeName),
-                ),
-                style: theme.textTheme.titleLarge,
-              ),
-            ],
-          ),
+    Future<void> send() async {
+      final message = SavedMessage.of(context);
+      JournalOutcome? outcome;
+      final value = amount!;
+      var saved = fx
+          ? l10n.transferFxSaved(typed(value), moneyIn(amountIn!))
+          : l10n.addSaved(l10n.addTransfer, typed(value));
+      if (server) {
+        outcome = await _post(view, from, to, value, fx ? amountIn : null);
+        if (outcome == null) return;
+        // The server judges against the rate of the day.
+        if (outcome.fxDeviation && !deviation) {
+          saved = '$saved ${l10n.transferFxDeviation}';
+        }
+        if (outcome.overspent) {
+          saved = l10n.addSavedOverspent(
+            l10n.addTransfer,
+            typed(value),
+            cellName(source, from),
+          );
+        }
+      } else {
+        ref.read(journalProvider.notifier).add(entry);
+      }
+      if (mounted) _close();
+      message.show(saved, journalId: outcome?.journalId);
+    }
+
+    Widget pick(_Open which, String id, String label, [Widget? leading]) =>
+        PickPill(
+          id: id,
+          label: label,
+          leading: leading,
+          open: _open == which,
+          onTap: () => setState(() => _open = _open == which ? null : which),
+        );
+
+    /// One side of the move: where, how much, what is there.
+    Widget side({
+      required bool from,
+      required Account account,
+      required Place place,
+      required (_Open, String) pickAccount,
+      required (_Open, String) pickBudget,
+      required int? minor,
+      required String amountId,
+      required bool typing,
+      required VoidCallback onAmount,
+    }) {
+      String shown(int m) => formatMoney(m, account.currency, l10n.localeName);
+      return MoveSide(
+        from: from,
+        label: from ? l10n.transferFrom : l10n.transferTo,
+        place: pick(
+          pickAccount.$1,
+          pickAccount.$2,
+          account.label,
+          accountSwatch(view, account),
         ),
+        held: '${l10n.transferBalance}\n${shown(cellOf(accounts, place))}',
+        part: account.budgeted
+            ? pick(pickBudget.$1, pickBudget.$2, budgetName(account, place))
+            : null,
+        amount: exactMoney(minor ?? 0, account.currency, l10n.localeName),
+        amountId: amountId,
+        typing: typing,
+        onAmount: onAmount,
       );
-      return SimpulPage(
-        compact: true,
-        title: l10n.transferReview,
-        backId: SemanticsIds.addBackButton,
-        onBack: () => setState(() => _reviewing = false),
-        actions: [
-          Semantics(
-            identifier: SemanticsIds.transferConfirmButton,
-            child: FilledButton(
-              onPressed: error != null || sending
-                  ? null
-                  : () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      final value = amount!;
-                      var saved = fx
-                          ? l10n.transferFxSaved(
-                              money(value),
-                              moneyIn(amountIn!),
-                            )
-                          : l10n.addSaved(l10n.addTransfer, money(value));
-                      if (server) {
-                        final outcome = await _post(
-                          view,
-                          from,
-                          to,
-                          value,
-                          fx ? amountIn : null,
-                        );
-                        if (outcome == null) return;
-                        // The server judges against the rate of the day.
-                        if (outcome.fxDeviation && !deviation) {
-                          saved = '$saved ${l10n.transferFxDeviation}';
-                        }
-                        if (outcome.overspent) {
-                          saved = l10n.addSavedOverspent(
-                            l10n.addTransfer,
-                            money(value),
-                            cellName(source, from),
-                          );
-                        }
-                      } else {
-                        ref.read(journalProvider.notifier).add(entry);
-                      }
-                      if (mounted) _close();
-                      messenger.showSnackBar(SnackBar(content: Text(saved)));
-                    },
-              child: saveLabel(l10n.transferConfirm),
+    }
+
+    void type({required bool received}) => setState(() {
+      _typingIn = received;
+      _reviewing = false;
+      _open = null;
+    });
+
+    /// What was the target becomes the source, with the amount it got.
+    void swap() => setState(() {
+      if (fx) {
+        _keys = amountIn == null || amountIn == 0
+            ? ''
+            : target.currency == 'USD'
+            ? plainMoney(amountIn, target.currency)
+            : '$amountIn';
+      }
+      _inKeys = null;
+      _typingIn = false;
+      _open = null;
+      _from = to;
+      _to = from;
+    });
+
+    Widget line(String label, String value, {bool strong = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: strong ? theme.textTheme.titleMedium : muted,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: strong
+                  ? theme.textTheme.titleMedium
+                  : theme.textTheme.bodyLarge,
             ),
           ),
         ],
+      ),
+    );
+
+    /// In place of the keypad: what the move does.
+    Widget summary() {
+      // A side changed since can make the move impossible: no figures then.
+      final after = error == null
+          ? accountsOf(applyEntry(view, entry))
+          : accounts;
+      String left(Account a, Place p) => l10n.transferAfter(
+        formatMoney(cellOf(after, p), a.currency, l10n.localeName),
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          amountText(),
-          if (fx) ...[
-            Text(
-              l10n.transferFxReceiveAmount(moneyIn(amountIn!)),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            ...rateLines(editable: false),
-          ],
-          ?failureText((from, to, amount, fx ? amountIn : null)),
-          const SizedBox(height: 16),
-          side(l10n.transferFrom, source, from),
-          const SizedBox(height: 8),
-          side(l10n.transferTo, target, to),
-          const SizedBox(height: 16),
-          Text(
-            l10n.transferNotSpent,
-            textAlign: TextAlign.center,
-            style: muted,
+          line(
+            source.budgeted
+                ? '${source.label} · ${budgetName(source, from)}'
+                : source.label,
+            left(source, from),
           ),
+          line(
+            target.budgeted
+                ? '${target.label} · ${budgetName(target, to)}'
+                : target.label,
+            left(target, to),
+          ),
+          if (fx && amountIn != null)
+            line(l10n.transferFxReceive, moneyIn(amountIn)),
+          const Divider(height: 17),
+          line(l10n.transferTotal, typed(amount ?? 0), strong: true),
+          Text(l10n.transferNotSpent, style: muted),
         ],
       );
     }
 
-    Widget side(
-      String label,
-      Account a,
-      Place p,
-      String accountId,
-      String budgetId,
-      ValueChanged<Place> onPicked,
-    ) => SimpulCard(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            Text('$label · ${money(cellOf(accounts, p))}', style: muted),
-            Wrap(
+    // Each side: its place, how to set it, and the title of its choices.
+    final isFrom = _open == _Open.fromAccount || _open == _Open.fromBudget;
+    final (sideAccount, sidePlace) = isFrom ? (source, from) : (target, to);
+    final setSide = isFrom
+        ? picked(from, (p) => _from = p)
+        : picked(to, (p) => _to = p);
+    void close() => setState(() => _open = null);
+    void choose(Place p) => setState(() {
+      setSide(p);
+      _open = null;
+    });
+    void chooseAccount(Account a) {
+      choose(placeOf(a, sidePlace.budget));
+      if (!budgetsOnly) return;
+      setState(() {
+        isFrom ? _to = placeOf(a, to.budget) : _from = placeOf(a, from.budget);
+      });
+    }
+
+    final at = _day == null || edit == null ? edit?.at : onDay(_day!, edit.at);
+    Future<void> change() async {
+      final corrected = await saveEdit(
+        edit!,
+        view: view,
+        from: from,
+        to: to,
+        amount: amount!,
+        at: at!,
+        note: _note.text.trim(),
+        category: null,
+        cell: cellName(source, from),
+      );
+      // The journal in this sheet is history now; its correction is another.
+      if (corrected && mounted) _close();
+    }
+
+    return SheetBody(
+      header: SheetHeader(
+        closeId: SemanticsIds.addBackButton,
+        onClose: _close,
+        middle: edit != null
+            ? Text(
+                journalTypeName(l10n, edit.journal.type),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              )
+            : KindPill(
+                kind: EntryKind.transfer,
+                onKind: sending ? null : widget.onKind,
+              ),
+        // First what it does, then the swipe that does it.
+        confirmId: edit != null
+            ? SemanticsIds.addSaveButton
+            : _reviewing && _open == null
+            ? null
+            : SemanticsIds.transferReviewButton,
+        confirmLabel: edit == null
+            ? l10n.transferReview
+            : sending
+            ? l10n.reviewSaving
+            : l10n.save,
+        busy: edit != null && sending,
+        onConfirm: amount == null || error != null || sending
+            ? null
+            : edit == null
+            ? () => setState(() {
+                _open = null;
+                _reviewing = true;
+              })
+            : amount <= 0
+            ? null
+            : change,
+      ),
+      foot: _reviewing && _open == null
+          ? Column(
               spacing: 8,
-              runSpacing: 8,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PickerButton(accountId, a.label, () async {
-                  final next = await pickAccount(context, view, label);
-                  if (next == null || !mounted) return;
-                  setState(() => onPicked(placeOf(next, p.budget)));
-                }),
-                if (a.budgeted)
-                  PickerButton(budgetId, budgetName(a, p), () async {
-                    final next = await pickBudget(context, a);
-                    if (next == null || !mounted) return;
-                    setState(() => onPicked(placeOf(a, next.budget)));
-                  }),
+                ?failureText((from, to, amount, fx ? amountIn : null)),
+                SwipeToConfirm(
+                  id: SemanticsIds.transferConfirmButton,
+                  label: sending ? l10n.reviewSaving : l10n.transferSwipe,
+                  busy: sending,
+                  onConfirm: amount == null || error != null ? null : send,
+                ),
               ],
+            )
+          : null,
+      bottom: PadSwitcher(
+        child: switch (_open) {
+          _Open.fromAccount || _Open.toAccount => PickPanel(
+            key: ValueKey(_open),
+            title: isFrom ? l10n.transferFrom : l10n.transferTo,
+            options: accountOptions(l10n, view, budgetedOnly: budgetsOnly),
+            selected: (a) =>
+                a.walletId == sideAccount.walletId &&
+                a.pocket == sideAccount.pocket,
+            onPick: chooseAccount,
+            onClose: close,
+          ),
+          _Open.fromBudget || _Open.toBudget => PickPanel(
+            key: ValueKey(_open),
+            title: l10n.addPickBudget(sideAccount.label),
+            options: budgetOptions(
+              l10n,
+              sideAccount,
+              budgets: budgetsIn(sideAccount),
+            ),
+            selected: (b) => b.budget == sidePlace.budget,
+            onPick: (b) => choose(placeOf(sideAccount, b.budget)),
+            onClose: close,
+          ),
+          null when _reviewing => InSight(
+            key: const ValueKey('summary'),
+            child: summary(),
+          ),
+          _Open.day => SimpulCard(
+            key: const ValueKey(_Open.day),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+              child: DayCalendar(
+                idPrefix: SemanticsIds.addDayItem,
+                day: at!,
+                first: edit!.firstDay(DateTime.now()),
+                last: DateUtils.dateOnly(DateTime.now()),
+                onPick: (d) => setState(() {
+                  _day = d == DateUtils.dateOnly(edit.at) ? null : d;
+                  _open = null;
+                }),
+              ),
+            ),
+          ),
+          null => Keypad(
+            itemId: SemanticsIds.addKeyItem,
+            summing: Keypad.isSum(fx && _typingIn ? _inKeys ?? '' : _keys),
+            onKey: (k) => setState(() {
+              if (fx && _typingIn) {
+                _inKeys = pressKey(_inKeys ?? '', k);
+              } else {
+                _keys = pressKey(_keys, k);
+              }
+            }),
+          ),
+        },
+      ),
+      children: [
+        MovePair(
+          turnId: SemanticsIds.transferSwapButton,
+          onTurn: sending ? null : swap,
+          sides: [
+            side(
+              from: true,
+              account: source,
+              place: from,
+              pickAccount: (
+                _Open.fromAccount,
+                SemanticsIds.transferFromAccountButton,
+              ),
+              pickBudget: (
+                _Open.fromBudget,
+                SemanticsIds.transferFromBudgetButton,
+              ),
+              minor: amount,
+              amountId: fx
+                  ? SemanticsIds.transferAmountOutButton
+                  : SemanticsIds.addAmountText,
+              typing: !_reviewing && !(fx && _typingIn),
+              onAmount: () => type(received: false),
+            ),
+            side(
+              from: false,
+              account: target,
+              place: to,
+              pickAccount: (
+                _Open.toAccount,
+                SemanticsIds.transferToAccountButton,
+              ),
+              pickBudget: (_Open.toBudget, SemanticsIds.transferToBudgetButton),
+              minor: fx ? amountIn : amount,
+              amountId: SemanticsIds.transferAmountInButton,
+              typing: !_reviewing && fx && _typingIn,
+              onAmount: () => type(received: fx),
             ),
           ],
         ),
-      ),
-    );
-
-    return SimpulPage(
-      compact: true,
-      title: l10n.addTransfer,
-      backId: SemanticsIds.addBackButton,
-      onBack: _close,
-      actions: [
-        Semantics(
-          identifier: SemanticsIds.transferReviewButton,
-          child: FilledButton(
-            onPressed: amount == null || error != null
-                ? null
-                : () => setState(() => _reviewing = true),
-            child: Text(l10n.transferReview),
-          ),
-        ),
-      ],
-      children: [
-        side(
-          l10n.transferFrom,
-          source,
-          from,
-          SemanticsIds.transferFromAccountButton,
-          SemanticsIds.transferFromBudgetButton,
-          picked(from, (p) => _from = p),
-        ),
-        const SizedBox(height: 8),
-        side(
-          l10n.transferTo,
-          target,
-          to,
-          SemanticsIds.transferToAccountButton,
-          SemanticsIds.transferToBudgetButton,
-          picked(to, (p) => _to = p),
-        ),
         const SizedBox(height: 12),
-        if (fx) ...[
-          amountLine(
-            SemanticsIds.transferAmountOutButton,
-            l10n.transferFxSend,
-            amount,
-            money,
-            !_typingIn,
-            () => setState(() => _typingIn = false),
-          ),
-          const SizedBox(height: 8),
-          amountLine(
-            SemanticsIds.transferAmountInButton,
-            l10n.transferFxReceive,
-            amountIn,
-            moneyIn,
-            _typingIn,
-            () => setState(() => _typingIn = true),
-          ),
-        ] else
-          amountText(),
-        if (RegExp('[+−×÷]').hasMatch(activeKeys))
+        if (!_reviewing && RegExp('[+−×÷]').hasMatch(activeKeys))
           Text(activeKeys, textAlign: TextAlign.center),
-        if (fx) ...rateLines(editable: true),
+        if (fx) ...rateLines(editable: !_reviewing),
         if (warning != null)
           Semantics(
             identifier: SemanticsIds.addWarningText,
@@ -583,16 +718,17 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
               ),
             ),
           ),
-        const SizedBox(height: 8),
-        Keypad(
-          onKey: (k) => setState(() {
-            if (fx && _typingIn) {
-              _inKeys = pressKey(_inKeys ?? '', k);
-            } else {
-              _keys = pressKey(_keys, k);
-            }
-          }),
-        ),
+        if (edit != null) ...[
+          NoteField(controller: _note, enabled: !sending),
+          Center(
+            child: pick(
+              _Open.day,
+              SemanticsIds.addDayButton,
+              DateFormat.yMMMMd(l10n.localeName).format(at!),
+            ),
+          ),
+          if (editRequest case final r?) ?failureText(r),
+        ],
       ],
     );
   }

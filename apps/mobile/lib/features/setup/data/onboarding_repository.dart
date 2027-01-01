@@ -8,8 +8,9 @@ abstract interface class OnboardingRepository {
   /// Sends the whole draft at once. The server saves all of it or none, so a
   /// retry with the same [idempotencyKey] after a timeout cannot create twice.
   /// [now] fixes the clock the body is built from, so a retry sends the same
-  /// body. Failures are the generated client's `DioException`.
-  Future<void> complete(
+  /// body. Failures are the generated client's `DioException`. Answers with
+  /// the server's id of each Wallet and Pocket of the draft.
+  Future<Map<String, String>> complete(
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
@@ -28,16 +29,17 @@ class ApiOnboardingRepository implements OnboardingRepository {
   final SimpulApi _api;
 
   @override
-  Future<void> complete(
+  Future<Map<String, String>> complete(
     SetupDraft draft, {
     required String locale,
     required String idempotencyKey,
     required DateTime now,
   }) async {
-    await _api.getOnboardingApi().completeOnboarding(
+    final answer = await _api.getOnboardingApi().completeOnboarding(
       idempotencyKey: idempotencyKey,
       onboardingComplete: buildCompleteRequest(draft, locale: locale, now: now),
     );
+    return {for (final a in answer.data!.accounts) a.clientRef: a.id};
   }
 
   @override
@@ -98,6 +100,7 @@ OnboardingComplete buildCompleteRequest(
               ..institutionCode = w.institutionCode
               ..institutionName = w.institutionName
               ..name = w.name
+              ..cardDesign = w.design
               ..currency = Currency.valueOf(w.currency)
               ..isBudgeted = draft.isBudgeted(w)
               // The Pockets take over the money of a Wallet that has them.
@@ -115,6 +118,23 @@ OnboardingComplete buildCompleteRequest(
       ])
       ..envelopes.addAll([
         for (final group in byName.values) _envelope(group, period),
+        for (final g in draft.activeGoals)
+          OnboardingEnvelope(
+            (e) => e
+              ..clientRef = g.id
+              ..name = g.name
+              ..kind = EnvelopeKind.SAVINGS
+              ..targetMinor = g.targetMinor
+              ..targetDate = g.date?.toDate()
+              ..targetParts.addAll([
+                for (final p in g.parts)
+                  GoalPart(
+                    (b) => b
+                      ..name = p.name
+                      ..amountMinor = p.amountMinor,
+                  ),
+              ]),
+          ),
       ])
       ..allocations.addAll([
         for (final group in byName.values)
@@ -126,7 +146,20 @@ OnboardingComplete buildCompleteRequest(
                 ..amountMinor = entry.value,
             ),
       ])
-      ..recurringItems.replace(const []),
+      // One item per Pocket line: the same bill on two Pockets is paid twice.
+      ..recurringItems.addAll([
+        for (final group in byName.values)
+          for (final b in group)
+            if (b.kind == BudgetKind.bill && b.dueDay != null)
+              OnboardingRecurringItem(
+                (r) => r
+                  ..name = b.name
+                  ..accountRef = b.leafId
+                  ..envelopeRef = group.first.id
+                  ..amountMinor = b.amountMinor
+                  ..dueDay = b.dueDay,
+              ),
+      ]),
   );
 }
 
@@ -138,6 +171,8 @@ OnboardingEnvelope _envelope(List<SetupBudget> group, BudgetPeriod period) {
     (e) => e
       ..clientRef = first.id
       ..name = first.name
+      ..icon = group.map((b) => b.icon).nonNulls.firstOrNull
+      ..categoryCode = group.map((b) => b.category).nonNulls.firstOrNull
       ..kind = switch (first.kind) {
         BudgetKind.saving => EnvelopeKind.SAVINGS,
         BudgetKind.bill => EnvelopeKind.NEEDS,

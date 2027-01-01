@@ -1,23 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/hide_money.dart';
+import '../../../core/design/fit_line.dart';
+import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/motion.dart';
+import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../activity/presentation/session_transactions.dart';
 import '../../auth/presentation/session_controller.dart';
-import '../../fx/presentation/rate_caption.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
-import '../../wealth/domain/asset.dart' show WealthSummary;
+import '../../streak/presentation/streak_chip.dart';
+import '../../wealth/domain/asset.dart' show FxStamp, WealthSummary;
 import '../../wealth/presentation/net_worth.dart';
+import '../../wealth/presentation/wealth_controller.dart';
+import '../../wealth/presentation/wealth_widgets.dart' show rateText;
+import '../../spaces/presentation/space_menu.dart';
 import 'active_card.dart';
 import 'home_blocks.dart';
+import 'home_flow.dart';
+import 'home_money.dart';
+import 'home_tiles.dart';
+import 'home_transactions.dart';
 
 /// S19 to S21: balance, active card, this month, budgets and transactions.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -28,19 +40,48 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  /// A Wallet id or [totalCard]; null until the user picks one.
-  String? _card;
+  final _scroll = ScrollController();
+  final _tiles = GlobalKey();
 
-  Future<void> _pickCard(MoneyView view) async {
-    final picked = await showCardSheet(
-      context,
-      view,
-      _card,
-      converted: ref.read(convertedTotalProvider),
+  /// Room under the page, so the tiles can be scrolled clear of the sheet that
+  /// picks them.
+  var _picking = false;
+  var _before = 0.0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _pickCard(String picked) => picked == manageWallets
+      ? context.go('/wallet')
+      : ref.read(activeCardProvider.notifier).pick(picked);
+
+  Future<void> _goTo(double offset) async {
+    if (MediaQuery.disableAnimationsOf(context)) return _scroll.jumpTo(offset);
+    await _scroll.animateTo(offset, duration: motionTime, curve: motionCurve);
+  }
+
+  /// The tiles go to the top while their sheet is open, and back after it.
+  Future<void> _onPicking(bool picking) async {
+    if (!picking) {
+      await _goTo(_before);
+      if (mounted) setState(() => _picking = false);
+      return;
+    }
+    _before = _scroll.offset;
+    setState(() => _picking = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final box = _tiles.currentContext!.findRenderObject()!;
+    final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    await _goTo(
+      (top - MediaQuery.paddingOf(context).top - 8).clamp(
+        0,
+        _scroll.position.maxScrollExtent,
+      ),
     );
-    if (!mounted || picked == null) return;
-    if (picked == manageWallets) return context.go('/wallet');
-    setState(() => _card = picked);
   }
 
   @override
@@ -48,6 +89,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final view = ref.watch(moneyViewProvider);
     final me = ref.watch(sessionControllerProvider).value;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final picked = ref.watch(activeCardProvider);
+    final card = walletOf(view, picked);
 
     return Scaffold(
       body: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -56,9 +99,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
             child: SingleChildScrollView(
+              controller: _scroll,
               // The tab bar floats over the content.
               padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + 16,
+                bottom:
+                    MediaQuery.paddingOf(context).bottom +
+                    16 +
+                    (_picking ? MediaQuery.sizeOf(context).height : 0),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -67,33 +114,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     view: view,
                     converted: ref.watch(convertedTotalProvider),
                     name: me?.displayName ?? '',
+                    space: me?.spaceName,
                     card: ActiveCard(
                       view: view,
-                      selected: _card,
+                      selected: picked,
                       converted: ref.watch(convertedTotalProvider),
-                      onTap: () => _pickCard(view),
+                      onPick: _pickCard,
                     ),
-                    onSwitch: () => _pickCard(view),
                   ),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: NetWorthCard(),
                   ),
+                  const SizedBox(height: 12),
+                  HomeTiles(
+                    key: _tiles,
+                    view: view,
+                    card: card,
+                    onPicking: _onPicking,
+                  ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (view.periodStart != null && view.periodEnd != null)
-                          _PeriodLabel(view.periodStart!, view.periodEnd!),
-                        HomeBlocks(
-                          view: view.copyWith(
-                            transactions: transactionsOf(
-                              ref,
-                              AppLocalizations.of(context),
-                            ),
-                          ),
-                        ),
+                        const HomeFlowCard(),
+                        HomeTransactions(account: card?.id),
                       ],
                     ),
                   ),
@@ -107,40 +153,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Which days Spent and Money in cover: the income period, not the month.
-class _PeriodLabel extends StatelessWidget {
-  const _PeriodLabel(this.start, this.end);
-
-  final DateTime start;
-  final DateTime end;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final day = DateFormat.MMMd(l10n.localeName);
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-      child: Semantics(
-        identifier: SemanticsIds.homePeriodText,
-        child: Text(
-          l10n.homePeriod(day.format(start), day.format(end)),
-          style: theme.textTheme.bodySmall!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
+class _Hero extends ConsumerStatefulWidget {
   const _Hero({
     required this.view,
     required this.converted,
     required this.name,
+    required this.space,
     required this.card,
-    required this.onSwitch,
   });
 
   final MoneyView view;
@@ -148,26 +167,69 @@ class _Hero extends StatelessWidget {
   /// The total in the currency picked on the toggle, when that is not the base.
   final WealthSummary? converted;
   final String name;
+
+  /// The Space on screen; null in the main one.
+  final String? space;
   final Widget card;
-  final VoidCallback onSwitch;
+
+  @override
+  ConsumerState<_Hero> createState() => _HeroState();
+}
+
+class _HeroState extends ConsumerState<_Hero> {
+  /// The rate was asked for with a tap on the total (ADR-0050).
+  var _rate = false;
+
+  /// The total moves into a button and out of it as the currency changes, and
+  /// has to be the same widget to change smoothly.
+  final _total = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
+    final _Hero(:view, :converted, :name, :space, :card) = widget;
+    ref.listen(shownCurrencyProvider, (_, _) => setState(() => _rate = false));
+    final server = ref.watch(serverUserProvider) != null;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final dark = theme.brightness == Brightness.dark;
-    final ink = dark ? WarnaDark.onHero : Warna.onHero;
-    final sub = dark ? WarnaDark.onHeroSub : Warna.onHeroSub;
-    final from = dark ? WarnaDark.heroFrom : Warna.heroFrom;
-    String money(int minor) =>
-        formatMoney(minor, view.currency, l10n.localeName);
+    final colors = theme.colorScheme;
+    final sub = colors.onSurfaceVariant;
+    final money = ref.watch(homeMoneyProvider).format(l10n.localeName);
     final free = view.freeFundsMinor;
-    final perDay = view.safePerDayMinor;
     final small = text.bodySmall!.copyWith(color: sub);
+    // The one figure above the type scale (ADR-0050).
+    final big = text.headlineLarge!.copyWith(fontSize: 36, height: 44 / 36);
+    final fx =
+        converted?.fx ??
+        view.fx ??
+        (server
+            ? ref.watch(wealthSummaryProvider(view.currency)).value?.fx
+            : null);
+    final asks = converted?.fx != null;
+    final total = FitLine(
+      key: _total,
+      style: big,
+      alignment: Alignment.center,
+      child: AmountText(
+        formatMoney(
+          converted?.accountsMinor ?? view.totalMinor,
+          converted?.currency ?? view.currency,
+          l10n.localeName,
+        ),
+        style: big,
+        smooth: true,
+        alignment: Alignment.center,
+      ),
+    );
+
+    final menu = _MenuButton(name: name, space: space);
+    // A label beside the avatar gets a line of its own when it needs one. A
+    // greeting does not: it is left out instead.
+    final stacked = largeText(context) && (space != null || view.sample);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
         child: DecoratedBox(
@@ -175,11 +237,15 @@ class _Hero extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [from, dark ? WarnaDark.heroTo : Warna.heroTo],
+              // A tint that ends in the page: amethyst is an accent here.
+              colors: [
+                dark ? Palet.amethyst900 : Palet.amethyst100,
+                theme.scaffoldBackgroundColor,
+              ],
             ),
           ),
           child: CustomPaint(
-            painter: _Rings(ink.withValues(alpha: 0.09)),
+            painter: _Rings(colors.primary.withValues(alpha: 0.06)),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -190,41 +256,39 @@ class _Hero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (stacked)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: menu,
+                    ),
                   Row(
-                    spacing: 10,
+                    spacing: 8,
                     children: [
-                      Semantics(
-                        identifier: SemanticsIds.homeAvatarButton,
-                        child: IconButton(
-                          tooltip: l10n.navMore,
-                          onPressed: () => context.push('/more'),
-                          style: IconButton.styleFrom(
-                            backgroundColor: ink,
-                            fixedSize: const Size.square(44),
-                          ),
-                          icon: Text(
-                            name.characters.take(1).toString().toUpperCase(),
-                            textScaler: TextScaler.noScaling,
-                            style: text.titleMedium!.copyWith(color: from),
-                          ),
-                        ),
-                      ),
                       Expanded(
-                        child: Semantics(
-                          identifier: SemanticsIds.homeGreetingText,
-                          child: Text(
-                            l10n.homeGreeting(name),
-                            style: text.titleMedium!.copyWith(color: ink),
-                          ),
-                        ),
+                        // The avatar and the mark on top of a half of the room.
+                        flex: view.sample && !stacked ? 2 : 1,
+                        child: stacked
+                            ? const SizedBox.shrink()
+                            : Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: menu,
+                              ),
                       ),
                       if (view.sample)
                         Flexible(
+                          flex: stacked ? 4 : 1,
                           child: Align(
                             alignment: Alignment.centerRight,
                             child: HomeChip(l10n.sampleData),
                           ),
                         ),
+                      const StreakChip(),
+                      if (server)
+                        const DisplayCurrencyToggle(
+                          idPrefix: SemanticsIds.homeCurrencyItem,
+                        )
+                      else
+                        OverviewButton(background: colors.surface),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -233,31 +297,56 @@ class _Hero extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: small,
                   ),
-                  Semantics(
-                    identifier: SemanticsIds.homeTotalText,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        converted == null
-                            ? money(view.totalMinor)
-                            : formatMoney(
-                                converted!.accountsMinor,
-                                converted!.currency,
-                                l10n.localeName,
-                              ),
-                        style: text.headlineLarge!.copyWith(color: ink),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // As wide as the eye, so the figure stays in the middle.
+                      const SizedBox(width: 44),
+                      Expanded(
+                        // Only the figure is the button, not the room beside it.
+                        child: Center(
+                          child: Semantics(
+                            // The web engine drops the identifier of a node that
+                            // turns into a button: another key, another node.
+                            key: ValueKey(asks),
+                            identifier: SemanticsIds.homeTotalText,
+                            button: asks,
+                            hint: asks ? l10n.homeRateHint : null,
+                            child: asks
+                                ? QuietTap(
+                                    onTap: () => setState(() => _rate = !_rate),
+                                    builder: (context, focused) => DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: focused
+                                            ? Border.all(
+                                                color: colors.primary,
+                                                width: 2,
+                                              )
+                                            : null,
+                                      ),
+                                      child: total,
+                                    ),
+                                  )
+                                : total,
+                          ),
+                        ),
                       ),
-                    ),
+                      const HideMoneyButton(id: SemanticsIds.homeHideButton),
+                    ],
                   ),
-                  if ((converted == null ? view.fx : converted!.fx)
-                      case final fx?)
-                    RateCaption(
+                  // Its room is always there: no card moves when it fills.
+                  FitLine(
+                    style: small,
+                    alignment: Alignment.center,
+                    child: _TotalLine(
                       fx: fx,
-                      rateId: SemanticsIds.homeRateText,
-                      staleId: SemanticsIds.homeRateStaleText,
+                      rate: _rate && asks,
+                      inBase: ref.watch(totalInBaseProvider),
+                      base: view.currency,
                       style: small,
                     ),
-                  BaseCurrencyHint(style: small),
+                  ),
                   if (converted == null && view.totalLeavesOutForeign)
                     Semantics(
                       identifier: SemanticsIds.homeTotalNoteText,
@@ -267,53 +356,10 @@ class _Hero extends StatelessWidget {
                         style: small,
                       ),
                     ),
-                  const SizedBox(height: 4),
+                  // Only what needs doing: the rest is on Overview.
                   if (free < 0)
-                    Center(child: HomeChip(l10n.freeFundsShort(money(-free))))
-                  else
-                    Text(
-                      perDay == null
-                          ? l10n.freeFundsAmount(money(free))
-                          : l10n.homeFreeLine(money(free), money(perDay)),
-                      textAlign: TextAlign.center,
-                      style: small,
-                    ),
-                  if (free > 0)
-                    Center(
-                      child: Semantics(
-                        container: true,
-                        identifier: SemanticsIds.homeAllocateButton,
-                        child: TextButton(
-                          style: TextButton.styleFrom(foregroundColor: ink),
-                          onPressed: () => context.push('/allocate'),
-                          child: Text(l10n.allocateAction),
-                        ),
-                      ),
-                    ),
+                    Center(child: HomeChip(l10n.freeFundsShort(money(-free)))),
                   const SizedBox(height: 8),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        l10n.activeCard,
-                        style: text.labelMedium!.copyWith(color: sub),
-                      ),
-                      Semantics(
-                        identifier: SemanticsIds.homeSwitchCardButton,
-                        child: TextButton.icon(
-                          onPressed: onSwitch,
-                          style: TextButton.styleFrom(
-                            foregroundColor: ink,
-                            textStyle: text.labelMedium,
-                          ),
-                          iconAlignment: IconAlignment.end,
-                          icon: const Icon(Icons.expand_more),
-                          label: Text(l10n.switchCard),
-                        ),
-                      ),
-                    ],
-                  ),
                   card,
                 ],
               ),
@@ -325,7 +371,150 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// The two rings of the mockup.
+/// The avatar with the greeting, or the Space on screen, and a mark that says
+/// it opens: one button (ADR-0065).
+class _MenuButton extends StatelessWidget {
+  const _MenuButton({required this.name, required this.space});
+
+  final String name;
+  final String? space;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final style = theme.textTheme.titleMedium!;
+    return MergeSemantics(
+      child: Semantics(
+        identifier: SemanticsIds.homeAvatarButton,
+        button: true,
+        label: l10n.homeMenuOpen,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () => showSpaceMenu(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  // On the avatar: beside the name it would take its room.
+                  child: Stack(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        margin: const EdgeInsets.all(2),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          name.characters.take(1).toString().toUpperCase(),
+                          textScaler: TextScaler.noScaling,
+                          style: style.copyWith(color: colors.onPrimary),
+                        ),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.expand_more,
+                          size: 18,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    // One of the two: the switch needs the room.
+                    child: space == null
+                        // Not a stump of a word where there is little room.
+                        ? LayoutBuilder(
+                            builder: (context, box) =>
+                                box.maxWidth <
+                                    MediaQuery.textScalerOf(context).scale(48)
+                                ? const SizedBox.shrink()
+                                : WholeWords(
+                                    l10n.homeGreeting(name),
+                                    maxLines: 2,
+                                    style: style.copyWith(
+                                      color: colors.onSurface,
+                                    ),
+                                  ),
+                          )
+                        : HomeChip(space!),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The line under the total: that it could not be converted, else the rate if
+/// asked for, else that the rate is old (FR-FX-03). Mostly empty.
+class _TotalLine extends StatelessWidget {
+  const _TotalLine({
+    required this.fx,
+    required this.rate,
+    required this.inBase,
+    required this.base,
+    required this.style,
+  });
+
+  final FxStamp? fx;
+  final bool rate;
+  final bool inBase;
+  final String base;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final stale = fx?.stale ?? false;
+    final date = fx == null
+        ? ''
+        : DateFormat.MMMd(l10n.localeName).format(fx!.rateDate);
+    final (id, text) = inBase
+        ? (SemanticsIds.homeTotalHintText, l10n.totalShownIn(base))
+        : rate
+        ? (
+            SemanticsIds.homeRateText,
+            l10n.fxReference(date, rateText(fx!.rate, l10n.localeName)),
+          )
+        : stale
+        ? (SemanticsIds.homeRateStaleText, l10n.fxStale(date))
+        : (null, '');
+    if (id == null) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        if (stale && !inBase)
+          Icon(Icons.warning_amber_rounded, size: 16, color: style.color),
+        Semantics(
+          identifier: id,
+          liveRegion: true,
+          child: Text(text, style: style),
+        ),
+      ],
+    );
+  }
+}
+
+/// The ring of the mockup.
 class _Rings extends CustomPainter {
   const _Rings(this.color);
 
@@ -342,7 +531,6 @@ class _Rings extends CustomPainter {
         ..strokeWidth = diameter * 0.1,
     );
     ring(Offset(size.width - 32, 27), 267);
-    ring(Offset(size.width - 8, size.height - 31), 155);
   }
 
   @override

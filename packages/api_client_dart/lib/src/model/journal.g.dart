@@ -24,6 +24,8 @@ const JournalTypeEnum _$journalTypeEnum_OPENING_BALANCE =
     const JournalTypeEnum._('OPENING_BALANCE');
 const JournalTypeEnum _$journalTypeEnum_REVERSAL =
     const JournalTypeEnum._('REVERSAL');
+const JournalTypeEnum _$journalTypeEnum_ASSET_SALE =
+    const JournalTypeEnum._('ASSET_SALE');
 
 JournalTypeEnum _$journalTypeEnumValueOf(String name) {
   switch (name) {
@@ -45,6 +47,8 @@ JournalTypeEnum _$journalTypeEnumValueOf(String name) {
       return _$journalTypeEnum_OPENING_BALANCE;
     case 'REVERSAL':
       return _$journalTypeEnum_REVERSAL;
+    case 'ASSET_SALE':
+      return _$journalTypeEnum_ASSET_SALE;
     default:
       throw ArgumentError(name);
   }
@@ -61,6 +65,7 @@ final BuiltSet<JournalTypeEnum> _$journalTypeEnumValues =
   _$journalTypeEnum_ADJUSTMENT,
   _$journalTypeEnum_OPENING_BALANCE,
   _$journalTypeEnum_REVERSAL,
+  _$journalTypeEnum_ASSET_SALE,
 ]);
 
 Serializer<JournalTypeEnum> _$journalTypeEnumSerializer =
@@ -78,6 +83,7 @@ class _$JournalTypeEnumSerializer
     'ADJUSTMENT': 'ADJUSTMENT',
     'OPENING_BALANCE': 'OPENING_BALANCE',
     'REVERSAL': 'REVERSAL',
+    'ASSET_SALE': 'ASSET_SALE',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
     'INCOME': 'INCOME',
@@ -89,6 +95,7 @@ class _$JournalTypeEnumSerializer
     'ADJUSTMENT': 'ADJUSTMENT',
     'OPENING_BALANCE': 'OPENING_BALANCE',
     'REVERSAL': 'REVERSAL',
+    'ASSET_SALE': 'ASSET_SALE',
   };
 
   @override

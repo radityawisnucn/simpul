@@ -36,13 +36,15 @@ Kode memakai token di kolom pertama, bukan hex. Nilainya berganti menurut mode.
 | `textSub` | batu/500 | batu/400 | teks pendukung |
 | `primary` | amethyst/500 | amethyst/400 | tombol utama, tautan, tab |
 | `onPrimary` | putih | putih | teks di atas `primary` |
-| `primaryContainer`, `chip` | amethyst/50, /100 | amethyst/900 | latar chip dan pilihan |
-| `onPrimaryContainer`, `onChip` | amethyst/700 | amethyst/200 | teks di atas container |
+| `primaryContainer` | amethyst/50 | amethyst/900 | latar pilihan |
+| `onPrimaryContainer` | amethyst/700 | amethyst/200 | teks di atas container |
+| `chip` | batu/100 | batu/800 | latar chip, netral sejak ADR-0046 |
+| `onChip` | tinta | batu/50 | teks chip |
 | `heroFrom` | amethyst/500 | amethyst/700 | hero solid dengan motif cincin (`heroTo` tidak dipakai lagi) |
 | `tile/*` | warna data | tint 50% | huruf monogram dan ikon kategori |
 | `chart2` | amethyst/300 | amethyst/200 | seri kedua di grafik |
 | `navBar` | tinta | batu/800 | pil navigasi |
-| `navActive` | amethyst/400 | amethyst/300 | lingkaran tab aktif di pil navigasi |
+| `navActive` | amethyst/500 | amethyst/400 | lingkaran tab aktif di pil navigasi |
 | `onNavActive` | putih | putih | ikon tab aktif |
 | `navIcon` | putih | batu/50 | ikon tab tidak aktif |
 | `navActive` dipakai juga untuk ikon + di tengah pil | | | `fab` dan `onFab` tidak dipakai lagi |

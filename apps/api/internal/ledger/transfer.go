@@ -75,42 +75,49 @@ type AccountTransferInput struct {
 	AmountMinor    int64
 	OccurredAt     time.Time
 	Note           *string
+	EnteredAt      *time.Time // set by the demo's sample data only (ADR-0038); nil is now
 }
 
 // AccountTransfer moves money between two accounts of the same currency.
 func (s *Service) AccountTransfer(ctx context.Context, userID uuid.UUID, key idempotency.Key, in AccountTransferInput) (TransferResult, error) {
 	res, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (TransferResult, error) {
-		// Validated inside Run, so a stored key answers first: a replay must not fail on a moved clock.
-		v, err := s.validate("TRANSFER", EntryInput{AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt, Note: in.Note})
-		if err != nil {
-			return TransferResult{}, err
-		}
-		in.Note = v.Note
-		if in.FromAccountID == in.ToAccountID {
-			return TransferResult{}, ErrSameSourceAndTarget
-		}
-		demo, err := begin(ctx, q, userID)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		accts, err := lockLeaves(ctx, q, userID, in.FromAccountID, in.ToAccountID)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		lines, err := accountTransferLines(ctx, q, userID, accts[0], accts[1], in)
-		if err != nil {
-			return TransferResult{}, err
-		}
-		j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "ACCOUNT_TRANSFER", OccurredAt: in.OccurredAt, Note: in.Note})
-		if err != nil {
-			return TransferResult{}, err
-		}
-		return write(ctx, q, userID, draft{j, lines})
+		return s.AccountTransferTx(ctx, q, userID, in)
 	})
 	if err != nil {
 		return TransferResult{}, fmt.Errorf("ledger: account transfer: %w", err)
 	}
 	return res, nil
+}
+
+// AccountTransferTx is AccountTransfer inside the caller's transaction, which must roll back on any error and
+// start with the idempotency key (idempotency.Run).
+func (s *Service) AccountTransferTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in AccountTransferInput) (TransferResult, error) {
+	// Validated inside Run, so a stored key answers first: a replay must not fail on a moved clock.
+	v, err := s.validate("TRANSFER", EntryInput{AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt, Note: in.Note})
+	if err != nil {
+		return TransferResult{}, err
+	}
+	in.Note = v.Note
+	if in.FromAccountID == in.ToAccountID {
+		return TransferResult{}, ErrSameSourceAndTarget
+	}
+	demo, err := begin(ctx, q, userID)
+	if err != nil {
+		return TransferResult{}, err
+	}
+	accts, err := lockLeaves(ctx, q, userID, in.FromAccountID, in.ToAccountID)
+	if err != nil {
+		return TransferResult{}, err
+	}
+	lines, err := accountTransferLines(ctx, q, userID, accts[0], accts[1], in)
+	if err != nil {
+		return TransferResult{}, err
+	}
+	j, err := insertJournal(ctx, q, demo, store.InsertJournalParams{UserID: userID, Type: "ACCOUNT_TRANSFER", OccurredAt: in.OccurredAt, Note: in.Note, CreatedAt: in.EnteredAt})
+	if err != nil {
+		return TransferResult{}, err
+	}
+	return write(ctx, q, userID, draft{j, lines})
 }
 
 // envelopeTransferLines takes from the source cell first (BR-04).

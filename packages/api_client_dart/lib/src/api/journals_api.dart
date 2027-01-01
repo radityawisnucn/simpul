@@ -445,7 +445,10 @@ class JournalsApi {
   /// * [type] - A journal type, as `Journal.type`; another value is 400 VALIDATION_FAILED.
   /// * [from] - First day of `occurredAt` in the user's timezone, inclusive.
   /// * [to] - Last day of `occurredAt` in the user's timezone, inclusive; not before `from`.
-  /// * [q] - Text contained in the note, ignoring case.
+  /// * [spentOn] - Only spending under these categories as BR-49 counts it, a reversal under the category its original has now. Category codes with commas between them, or `none` for spending without one; an unknown code matches nothing.
+  /// * [earnedOn] - The same for income; not together with `spentOn` (400 VALIDATION_FAILED).
+  /// * [q] - Text contained in the note or in the place of a posting (institution, Wallet, Pocket and Budget, one space between them), ignoring case (ADR-0048).
+  /// * [qCategories] - With `q`, a journal under one of these categories matches too, a reversal under the category its original has now. Category codes with commas between them, the ones whose name in the user's language contains `q`; ignored without `q`.
   /// * [limit] 
   /// * [cursor] - `nextCursor` of the previous page; opaque.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -464,7 +467,10 @@ class JournalsApi {
     String? type,
     Date? from,
     Date? to,
+    String? spentOn,
+    String? earnedOn,
     String? q,
+    String? qCategories,
     int? limit = 20,
     String? cursor,
     CancelToken? cancelToken,
@@ -500,7 +506,10 @@ class JournalsApi {
       if (type != null) r'type': encodeQueryParameter(_serializers, type, const FullType(String)),
       if (from != null) r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       if (to != null) r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+      if (spentOn != null) r'spentOn': encodeQueryParameter(_serializers, spentOn, const FullType(String)),
+      if (earnedOn != null) r'earnedOn': encodeQueryParameter(_serializers, earnedOn, const FullType(String)),
       if (q != null) r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
+      if (qCategories != null) r'qCategories': encodeQueryParameter(_serializers, qCategories, const FullType(String)),
       if (limit != null) r'limit': encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (cursor != null) r'cursor': encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };

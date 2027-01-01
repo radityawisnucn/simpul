@@ -216,7 +216,7 @@ void main() {
 
     await _tap(tester, SemanticsIds.setupReviewSaveButton);
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget); // ring only
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Menyimpan...'), findsNothing);
     expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
 

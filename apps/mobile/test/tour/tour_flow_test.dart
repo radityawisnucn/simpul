@@ -8,8 +8,10 @@ import 'package:simpul/features/money_view/money_view_provider.dart';
 import 'package:simpul/features/tour/data/tour_store.dart';
 
 import '../record/record_robot.dart';
+import '../record/server_fixture.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/fake_bills_repository.dart';
+import '../support/fake_money_repository.dart';
 import '../support/fake_tour_store.dart';
 import '../support/pump_app.dart';
 
@@ -57,6 +59,36 @@ void main() {
 
     expect(find.text('LANGKAH 1 DARI 4'), findsOneWidget);
     expect(find.text('Catat pengeluaran'), findsOneWidget);
+  });
+
+  testWidgets('it waits for bills that failed to load', (tester) async {
+    final bills = FakeBillsRepository(
+      bills: [
+        Bill(
+          id: 'b1',
+          name: 'Kos',
+          kind: BillKind.expense,
+          amountMinor: 1750000,
+          cycle: BillCycle.monthly,
+          nextDue: DateTime(2027),
+        ),
+      ],
+    )..listError = StateError('down');
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      overrides: [tourStoreProvider.overrideWithValue(FakeTourStore())],
+      money: FakeMoneyRepository(serverView),
+      bills: bills,
+    );
+    expect(byId(SemanticsIds.tourSkipButton), findsNothing);
+
+    bills.listError = null;
+    ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    ).invalidate(billsProvider);
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.tourSkipButton), findsOneWidget);
   });
 
   testWidgets('skipping ends it for good', (tester) async {
@@ -152,7 +184,7 @@ void main() {
     await tapId(tester, SemanticsIds.tourSkipButton);
 
     await tapId(tester, SemanticsIds.homeAvatarButton);
-    await tapId(tester, SemanticsIds.moreSettingsButton);
+    await tapId(tester, SemanticsIds.spaceSettingsButton);
     await tapId(tester, SemanticsIds.settingsTourButton);
 
     expect(find.text('LANGKAH 1 DARI 4'), findsOneWidget);

@@ -9,6 +9,7 @@ import 'package:simpul/app/router.dart';
 import 'package:simpul/core/platform_capabilities.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
+import 'package:simpul/features/cards/presentation/cards_screen.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_cards_cache.dart';
@@ -171,7 +172,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(byId(SemanticsIds.cardsLoadingIndicator), findsOneWidget);
-      expect(find.text('Memuat kartu...'), findsOneWidget);
+      expect(find.bySemanticsLabel('Memuat kartu...'), findsOneWidget);
 
       repo.gate!.complete();
       await tester.pumpAndSettle();
@@ -195,7 +196,14 @@ void main() {
         expect(byId(SemanticsIds.cardsEmptyText), findsNothing);
 
         repo.failures.remove('list');
-        await _tap(tester, SemanticsIds.cardsRetryButton);
+        repo.gate = Completer();
+        await tester.tap(byId(SemanticsIds.cardsRetryButton));
+        await tester.pump();
+        // It shows that it is trying.
+        expect(byId(SemanticsIds.cardsLoadingIndicator), findsOneWidget);
+        expect(byId(SemanticsIds.cardsErrorText), findsNothing);
+        repo.gate!.complete();
+        await tester.pumpAndSettle();
         expect(byId(_item('a')), findsOneWidget);
         expect(byId(SemanticsIds.cardsErrorText), findsNothing);
       },
@@ -251,6 +259,9 @@ void main() {
       await _cards(tester, sample: true);
       await _tap(tester, SemanticsIds.cardsAddButton);
       expect(find.text('Kartu baru'), findsOneWidget);
+      // A sheet over the cards, not a page of its own (ADR-0061).
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(CardsScreen), findsOneWidget);
       await _tap(tester, SemanticsIds.cardFormCloseButton);
       expect(byId(_item('s1')), findsOneWidget);
       await _tap(tester, SemanticsIds.cardsBackButton);
@@ -701,7 +712,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Menyimpan...'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(repo.calls.where((c) => c == 'create'), hasLength(1));
 
       repo.gate!.complete();
@@ -709,7 +720,7 @@ void main() {
       expect(await repo.list(), hasLength(1));
     });
 
-    testWidgets('editing a card happens on its own page, prefilled', (
+    testWidgets('editing a card swaps the sheet for the form, prefilled', (
       tester,
     ) async {
       final repo = FakeCardsRepository([
@@ -731,6 +742,22 @@ void main() {
       expect((await repo.list()).single.name, 'Alfamidi');
       expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
       expect(find.text('Alfamidi'), findsWidgets);
+    });
+
+    testWidgets('one swipe on the edit form leads back to the cards', (
+      tester,
+    ) async {
+      await _cards(tester, repo: FakeCardsRepository([_card('a', 'Alfamart')]));
+      await _tap(tester, _item('a'));
+      await _tap(tester, SemanticsIds.cardDetailMenuButton);
+      await _tap(tester, SemanticsIds.cardDetailEditItem);
+      await tester.fling(find.text('Ubah kartu'), const Offset(0, 500), 2000);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+      // The cards are there and work again.
+      await _tap(tester, _item('a'));
+      expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
     });
 
     testWidgets('editing a card from another client keeps its QR format', (

@@ -1,0 +1,48 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "set -a; . ./.env.example; set +a; cd apps/api && exec go run ./cmd/api"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5050",
+        "--bind",
+        "localhost",
+        "--directory",
+        "apps/mobile/build/web"
+      ],
+      "port": 5050
+    },
+    {
+      "name": "api-hp",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "set -a; . ./.env.example; set +a; export HTTP_ADDR=127.0.0.1:8090 APP_ORIGIN=http://air-m3-wir.local:5070 JWT_SECRET=$(openssl rand -hex 32); cd apps/api && exec go run ./cmd/api"
+      ],
+      "port": 8090
+    },
+    {
+      "name": "web-hp",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        ".claude/phone_server.py",
+        "5070",
+        "apps/mobile/build/web-hp",
+        "8090"
+      ],
+      "port": 5070
+    }
+  ]
+}

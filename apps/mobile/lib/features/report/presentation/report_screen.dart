@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -73,21 +74,25 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 
     Widget line(String label, String id, String amount) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: theme.textTheme.bodyLarge),
-          Semantics(
-            identifier: id,
-            child: Text(amount, style: theme.textTheme.titleMedium),
-          ),
-        ],
+      child: SizedBox(
+        width: double.infinity,
+        // Under each other once they no longer fit side by side.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            Text(label, style: theme.textTheme.bodyLarge),
+            Semantics(
+              identifier: id,
+              child: Text(amount, style: theme.textTheme.titleMedium),
+            ),
+          ],
+        ),
       ),
     );
 
     return SimpulPage(
-      compact: true,
-      title: l10n.moreReport,
+      title: l10n.overviewFlow,
       backId: SemanticsIds.reportBackButton,
       onBack: context.canPop() ? () => context.pop() : null,
       children: [
@@ -103,13 +108,16 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               )
             else
               const SizedBox(width: 48),
-            Semantics(
-              header: true,
-              child: Text(
-                DateFormat.yMMMM(
-                  l10n.localeName,
-                ).format(DateTime(_month.$1, _month.$2)),
-                style: theme.textTheme.titleMedium,
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  textAlign: TextAlign.center,
+                  DateFormat.yMMMM(
+                    l10n.localeName,
+                  ).format(DateTime(_month.$1, _month.$2)),
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
             ),
             if (server)
@@ -124,9 +132,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           ],
         ),
         if (report.isLoading && !report.hasValue)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+          Loading(
+            key: ValueKey(_month),
+            onRetry: () => ref.invalidate(monthReportProvider(_month)),
+            child: const SkeletonRows(3, mark: false),
           )
         else if (report.hasError && !report.hasValue) ...[
           Text(l10n.errorGeneric, textAlign: TextAlign.center),
@@ -166,7 +175,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(l10n.reportEmpty, textAlign: TextAlign.center),
             ),
-          if (r.foreignExcluded) ForeignNote(count: r.excludedCount),
+          ForeignNote(
+            excluded: r.foreignExcluded,
+            count: r.excludedCount,
+            approximated: r.approximated,
+          ),
         ],
         if (server)
           TrendCard(

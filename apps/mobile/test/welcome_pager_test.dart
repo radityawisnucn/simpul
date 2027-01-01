@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/simpul_theme.dart';
 import 'package:simpul/core/semantics_ids.dart';
@@ -9,11 +10,11 @@ import 'support/fake_auth_repository.dart';
 import 'support/pump_app.dart';
 
 const _titles = [
-  'Uangmu, diikat jadi satu simpul.',
-  'Semua uangmu di satu tempat.',
-  'Setiap rupiah punya tujuan.',
-  'Catat dalam tiga langkah.',
-  'Pencatat, bukan bank.',
+  'Uangmu, satu simpul.',
+  'Semua rekening rapi.',
+  'Tahu yang boleh dipakai.',
+  'Catat sekali ucap.',
+  'Lihat uangmu tumbuh.',
 ];
 
 String _dot(int i) => '${SemanticsIds.welcomeDotButton}.$i';
@@ -25,10 +26,9 @@ Future<void> _goTo(WidgetTester tester, int slide) async {
 
 void _expectActions() {
   for (final id in [
-    SemanticsIds.welcomeRegisterButton,
+    SemanticsIds.welcomeStartButton,
     SemanticsIds.welcomeLoginButton,
     SemanticsIds.welcomeTryDemoButton,
-    SemanticsIds.welcomeNoticeText,
   ]) {
     expect(byId(id), findsOneWidget, reason: id);
   }
@@ -49,18 +49,16 @@ void main() {
     _expectActions();
   });
 
-  testWidgets('Log in is a link below the main actions, not at the top', (
+  testWidgets('logging in and the sample are links under the buttons', (
     tester,
   ) async {
     await pumpApp(tester, FakeAuthRepository());
-    final register = tester.getTopLeft(
-      byId(SemanticsIds.welcomeRegisterButton),
-    );
+    final register = tester.getTopLeft(byId(SemanticsIds.welcomeStartButton));
     final demo = tester.getTopLeft(byId(SemanticsIds.welcomeTryDemoButton));
     final login = tester.getTopLeft(byId(SemanticsIds.welcomeLoginButton));
     expect(login.dy, greaterThan(register.dy));
-    expect(login.dy, greaterThan(demo.dy));
-    expect(find.text('Sudah punya akun?'), findsOneWidget);
+    // One line where both fit; the test's font is too wide for that.
+    expect(demo.dy, greaterThanOrEqualTo(login.dy));
   });
 
   testWidgets('the dots walk through the five slides, actions always there', (
@@ -93,30 +91,11 @@ void main() {
     }
   });
 
-  testWidgets('screen readers hear the three facts of the last slide', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    try {
-      await pumpApp(tester, FakeAuthRepository());
-      await _goTo(tester, 4);
-      for (final fact in [
-        'Tanpa akses ke rekening bank',
-        'Tidak ada uang yang berpindah',
-        'Hapus akun kapan saja',
-      ]) {
-        expect(find.bySemanticsLabel(fact), findsOneWidget);
-      }
-    } finally {
-      handle.dispose();
-    }
-  });
-
   testWidgets('the drawings play once and then stop', (tester) async {
     await pumpApp(tester, FakeAuthRepository());
     await _goTo(tester, 1);
     expect(tester.hasRunningAnimations, isFalse);
-    expect(_opacityOf(tester, 'Listrik'), 1);
+    expect(_opacityOf(tester, 'Total saldo'), 1);
   });
 
   testWidgets('reduce motion shows a drawing finished as the slide opens', (
@@ -130,7 +109,7 @@ void main() {
     await tester.tap(byId(_dot(1)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(_opacityOf(tester, 'Listrik'), 1);
+    expect(_opacityOf(tester, 'Total saldo'), 1);
   });
 
   testWidgets('jumping across slides plays only the one you land on', (
@@ -145,21 +124,9 @@ void main() {
     // Slide 2 was passed on the way, not seen: its drawing has not played.
     await tester.tap(byId(_dot(1)));
     await pumpFrames(tester, const Duration(milliseconds: 450));
-    expect(_opacityOf(tester, 'Listrik'), lessThan(1));
+    expect(_opacityOf(tester, 'Total saldo'), lessThan(1));
     await tester.pumpAndSettle();
-    expect(_opacityOf(tester, 'Listrik'), 1);
-  });
-
-  testWidgets('step order follows the record flow: amount, Wallet, Budget', (
-    tester,
-  ) async {
-    await pumpApp(tester, FakeAuthRepository());
-    await _goTo(tester, 3);
-    final y = [
-      for (final label in ['Jumlah', 'Wallet', 'Budget'])
-        tester.getTopLeft(find.text(label).first).dy,
-    ];
-    expect(y[0] < y[1] && y[1] < y[2], isTrue);
+    expect(_opacityOf(tester, 'Total saldo'), 1);
   });
 
   testWidgets('a tall phone shows the whole panel without scrolling', (
@@ -169,7 +136,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pumpApp(tester, FakeAuthRepository());
-    final notice = tester.getBottomRight(byId(SemanticsIds.welcomeNoticeText));
+    final notice = tester.getBottomRight(byId(SemanticsIds.welcomeLoginButton));
     expect(notice.dy, lessThanOrEqualTo(844));
     expect(tester.takeException(), isNull);
   });
@@ -202,7 +169,7 @@ void main() {
       await tester.ensureVisible(find.text(_titles[i]));
       expect(tester.takeException(), isNull, reason: 'slide $i');
     }
-    await tester.ensureVisible(byId(SemanticsIds.welcomeNoticeText));
+    await tester.ensureVisible(byId(SemanticsIds.welcomeLoginButton));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -218,14 +185,16 @@ void main() {
       );
       addTearDown(t.dispose);
       await tester.pumpWidget(
-        MaterialApp(
-          theme: simpulTheme(Brightness.light),
-          locale: const Locale('id'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: Center(
-              child: AnimatedBuilder(animation: t, builder: (_, _) => art(t)),
+        ProviderScope(
+          child: MaterialApp(
+            theme: simpulTheme(Brightness.light),
+            locale: const Locale('id'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Center(
+                child: AnimatedBuilder(animation: t, builder: (_, _) => art(t)),
+              ),
             ),
           ),
         ),
@@ -233,62 +202,35 @@ void main() {
       return t;
     }
 
-    testWidgets('cards: the example chips float in after the cards', (
-      tester,
-    ) async {
-      final t = await pumpArt(tester, (t) => IntroCardsArt(t: t));
-      expect(_opacityOf(tester, 'Makan siang'), 0);
-      t.value = 1;
-      await tester.pump();
-      expect(_opacityOf(tester, 'Makan siang'), 1);
-      expect(_opacityOf(tester, 'Listrik'), 1);
-    });
-
-    testWidgets('record: the amount is typed digit by digit', (tester) async {
-      final t = await pumpArt(tester, (t) => IntroRecordArt(t: t));
-      expect(find.text('Rp 45.000'), findsNothing);
-      t.value = 0.2;
-      await tester.pump();
-      final partial = find.textContaining('Rp');
-      expect(partial, findsOneWidget);
-      expect(find.text('Rp 45.000'), findsNothing);
-      t.value = 1;
-      await tester.pump();
-      expect(find.text('Rp 45.000'), findsOneWidget);
-    });
-
-    testWidgets('bank: every fact is on screen when the drawing ends', (
-      tester,
-    ) async {
-      final t = await pumpArt(tester, (t) => IntroBankArt(t: t));
-      t.value = 1;
-      await tester.pump();
-      for (final fact in [
-        'Tanpa akses ke rekening bank',
-        'Tidak ada uang yang berpindah',
-        'Hapus akun kapan saja',
-      ]) {
-        expect(find.text(fact), findsOneWidget);
-        expect(_opacityOf(tester, fact), 1);
+    testWidgets('every picture ends with what it is about', (tester) async {
+      for (final (art, words)
+          in <(Widget Function(Animation<double>), List<String>)>[
+            ((t) => IntroCardsArt(t: t), ['Rp 29.800.000']),
+            ((t) => IntroBudgetsArt(t: t), ['Dana Bebas', 'Rp 2.400.000']),
+            (
+              (t) => IntroRecordArt(t: t),
+              ['kopi 25rb pakai gopay', 'Rp 25.000'],
+            ),
+            ((t) => IntroGrowthArt(t: t), ['Liburan', 'Bitcoin', 'Listrik']),
+          ]) {
+        final t = await pumpArt(tester, art);
+        t.value = 1;
+        await tester.pump();
+        for (final w in words) {
+          expect(find.text(w), findsOneWidget, reason: w);
+        }
       }
     });
 
-    testWidgets('budgets: Dana Bebas is the last bar to fill', (tester) async {
-      final t = await pumpArt(tester, (t) => IntroBudgetsArt(t: t));
-      double factor(int bar) => tester
-          .widget<FractionallySizedBox>(
-            find.byType(FractionallySizedBox).at(bar),
-          )
-          .widthFactor!;
-
-      t.value = 0.5;
+    testWidgets('record: the sentence is typed before it is filled in', (
+      tester,
+    ) async {
+      final t = await pumpArt(tester, (t) => IntroRecordArt(t: t));
+      t.value = 0.3;
       await tester.pump();
-      expect(factor(0), greaterThan(0));
-      expect(factor(3), 0);
-
-      t.value = 1;
-      await tester.pump();
-      expect(factor(3), closeTo(0.30, 0.001));
+      expect(find.text('kopi 25rb pakai gopay'), findsNothing);
+      expect(find.textContaining('kopi'), findsOneWidget);
+      expect(_opacityOf(tester, 'Rp 25.000'), 0);
     });
   });
 }

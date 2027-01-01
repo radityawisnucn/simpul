@@ -13,15 +13,23 @@ class AuthSession {
   final Me user;
 }
 
+/// [register], [login] and [signInWithGoogle] with `keepDemo` take what the demo
+/// session on this device holds along to the account (ADR-0072). When they
+/// fail nothing has changed and the demo goes on.
 abstract interface class AuthRepository {
   Future<AuthSession> register({
     required String email,
     required String password,
     required String displayName,
+    bool keepDemo = false,
   });
-  Future<AuthSession> login({required String email, required String password});
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+    bool keepDemo = false,
+  });
   Future<AuthSession> startDemo();
-  Future<AuthSession> signInWithGoogle(String idToken);
+  Future<AuthSession> signInWithGoogle(String idToken, {bool keepDemo = false});
 
   /// Sets a first password (Google-only users) or changes it with [current].
   Future<void> setPassword({String? current, required String newPassword});
@@ -37,6 +45,19 @@ abstract interface class AuthRepository {
   /// Deletes the account, then clears the tokens locally: there is no
   /// session left to log out of.
   Future<void> deleteAccount({String? password, String? googleIdToken});
+
+  /// The Spaces of this login, the main one first (ADR-0030).
+  Future<List<Space>> spaces();
+  Future<Space> createSpace(String name);
+
+  /// The Space with sample data, made if there is none (ADR-0061).
+  Future<Space> createSampleSpace({required String idempotencyKey});
+
+  /// Removes the sample Space [id]; the server refuses any other.
+  Future<void> deleteSpace(String id);
+
+  /// Trades this session for one in the Space [id].
+  Future<AuthSession> switchSpace(String id);
 
   /// Refreshes with the stored token (Android) or the cookie (web).
   /// Null when there is no token or the API rejects it with 401.
@@ -62,6 +83,7 @@ class ApiAuthRepository implements AuthRepository {
     required String email,
     required String password,
     required String displayName,
+    bool keepDemo = false,
   }) async {
     final response = await _auth.postAuthRegister(
       xClient: _xClient,
@@ -69,7 +91,8 @@ class ApiAuthRepository implements AuthRepository {
         (b) => b
           ..email = email
           ..password = password
-          ..displayName = displayName,
+          ..displayName = displayName
+          ..demoToken = keepDemo ? _token.value : null,
       ),
     );
     return _keep(response.data!);
@@ -79,13 +102,15 @@ class ApiAuthRepository implements AuthRepository {
   Future<AuthSession> login({
     required String email,
     required String password,
+    bool keepDemo = false,
   }) async {
     final response = await _auth.postAuthLogin(
       xClient: _xClient,
       loginRequest: LoginRequest(
         (b) => b
           ..email = email
-          ..password = password,
+          ..password = password
+          ..demoToken = keepDemo ? _token.value : null,
       ),
     );
     return _keep(response.data!);
@@ -98,10 +123,17 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthSession> signInWithGoogle(String idToken) async {
+  Future<AuthSession> signInWithGoogle(
+    String idToken, {
+    bool keepDemo = false,
+  }) async {
     final response = await _auth.postAuthGoogle(
       xClient: _xClient,
-      googleRequest: GoogleRequest((b) => b..idToken = idToken),
+      googleRequest: GoogleRequest(
+        (b) => b
+          ..idToken = idToken
+          ..demoToken = keepDemo ? _token.value : null,
+      ),
     );
     return _keep(response.data!);
   }
@@ -150,6 +182,36 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<List<Space>> spaces() async =>
+      (await _auth.listSpaces()).data!.items.toList();
+
+  @override
+  Future<Space> createSpace(String name) async => (await _auth.createSpace(
+    spaceCreate: SpaceCreate((b) => b..name = name),
+  )).data!;
+
+  @override
+  Future<Space> createSampleSpace({required String idempotencyKey}) async =>
+      (await _auth.createSampleSpace(idempotencyKey: idempotencyKey)).data!;
+
+  @override
+  Future<void> deleteSpace(String id) => _auth.deleteSpace(spaceId: id);
+
+  @override
+  Future<AuthSession> switchSpace(String id) async {
+    final stored = await _store.read();
+    final response = await _auth.postAuthSpace(
+      xClient: _xClient,
+      spaceSwitchRequest: SpaceSwitchRequest(
+        (b) => b
+          ..spaceId = id
+          ..refreshToken = stored,
+      ),
+    );
+    return _keep(response.data!);
+  }
+
+  @override
   Future<AuthSession?> restore() async {
     final stored = await _store.read();
     if (!_platform.isWeb && stored == null) return null;
@@ -187,9 +249,11 @@ class ApiAuthRepository implements AuthRepository {
       : RefreshRequest((b) => b..refreshToken = refreshToken);
 
   Future<AuthSession> _keep(Session session) async {
-    _token.value = session.accessToken;
     final refresh = session.refreshToken;
     if (refresh != null) await _store.write(refresh);
+    _token
+      ..value = session.accessToken
+      ..userId = session.user.id;
     return AuthSession(accessToken: session.accessToken, user: session.user);
   }
 }

@@ -50,6 +50,9 @@ final tokenStoreProvider = Provider<TokenStore>(
 /// The short-lived access token, kept in memory only.
 class AccessTokenHolder {
   String? value;
+
+  /// Whose token [value] is.
+  String? userId;
 }
 
 final accessTokenHolderProvider = Provider<AccessTokenHolder>(

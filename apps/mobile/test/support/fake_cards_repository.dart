@@ -35,6 +35,7 @@ class FakeCardsRepository extends InMemoryCardsRepository {
     required String number,
     required CodeFormat format,
     required Color color,
+    CardCategory category = CardCategory.other,
     String? note,
   }) async {
     await _enter('create');
@@ -43,6 +44,7 @@ class FakeCardsRepository extends InMemoryCardsRepository {
       number: number,
       format: format,
       color: color,
+      category: category,
       note: note,
     );
   }
@@ -54,6 +56,7 @@ class FakeCardsRepository extends InMemoryCardsRepository {
     String? number,
     CodeFormat? format,
     Color? color,
+    CardCategory? category,
     String? note,
     bool? favorite,
     int? sortOrder,
@@ -65,6 +68,7 @@ class FakeCardsRepository extends InMemoryCardsRepository {
       number: number,
       format: format,
       color: color,
+      category: category,
       note: note,
       favorite: favorite,
       sortOrder: sortOrder,

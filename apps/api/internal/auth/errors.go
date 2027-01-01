@@ -9,6 +9,9 @@ var (
 	ErrEmailTaken         = errors.New("email taken")
 	ErrDemoRestricted     = errors.New("demo restricted")
 	ErrOTPInvalid         = errors.New("otp invalid")
+	ErrSpaceNotFound      = errors.New("space not found")
+	ErrSpaceLimit         = errors.New("space limit reached")
+	ErrSpaceRestricted    = errors.New("not available inside a space")
 )
 
 type FieldError struct{ Field, Code string }

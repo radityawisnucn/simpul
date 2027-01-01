@@ -66,28 +66,28 @@ func (e AllocationShortfallBasis) Valid() bool {
 
 // Defines values for AssetClass.
 const (
-	CRYPTO     AssetClass = "CRYPTO"
-	DEBT       AssetClass = "DEBT"
-	DEPOSIT    AssetClass = "DEPOSIT"
-	GOLD       AssetClass = "GOLD"
-	MUTUALFUND AssetClass = "MUTUAL_FUND"
-	STOCK      AssetClass = "STOCK"
+	AssetClassCRYPTO     AssetClass = "CRYPTO"
+	AssetClassDEBT       AssetClass = "DEBT"
+	AssetClassDEPOSIT    AssetClass = "DEPOSIT"
+	AssetClassGOLD       AssetClass = "GOLD"
+	AssetClassMUTUALFUND AssetClass = "MUTUAL_FUND"
+	AssetClassSTOCK      AssetClass = "STOCK"
 )
 
 // Valid indicates whether the value is a known member of the AssetClass enum.
 func (e AssetClass) Valid() bool {
 	switch e {
-	case CRYPTO:
+	case AssetClassCRYPTO:
 		return true
-	case DEBT:
+	case AssetClassDEBT:
 		return true
-	case DEPOSIT:
+	case AssetClassDEPOSIT:
 		return true
-	case GOLD:
+	case AssetClassGOLD:
 		return true
-	case MUTUALFUND:
+	case AssetClassMUTUALFUND:
 		return true
-	case STOCK:
+	case AssetClassSTOCK:
 		return true
 	default:
 		return false
@@ -249,6 +249,7 @@ const (
 	JournalTypeACCOUNTTRANSFER  JournalType = "ACCOUNT_TRANSFER"
 	JournalTypeADJUSTMENT       JournalType = "ADJUSTMENT"
 	JournalTypeALLOCATION       JournalType = "ALLOCATION"
+	JournalTypeASSETSALE        JournalType = "ASSET_SALE"
 	JournalTypeENVELOPETRANSFER JournalType = "ENVELOPE_TRANSFER"
 	JournalTypeEXPENSE          JournalType = "EXPENSE"
 	JournalTypeFXTRANSFER       JournalType = "FX_TRANSFER"
@@ -265,6 +266,8 @@ func (e JournalType) Valid() bool {
 	case JournalTypeADJUSTMENT:
 		return true
 	case JournalTypeALLOCATION:
+		return true
+	case JournalTypeASSETSALE:
 		return true
 	case JournalTypeENVELOPETRANSFER:
 		return true
@@ -288,6 +291,7 @@ const (
 	JournalDetailTypeACCOUNTTRANSFER  JournalDetailType = "ACCOUNT_TRANSFER"
 	JournalDetailTypeADJUSTMENT       JournalDetailType = "ADJUSTMENT"
 	JournalDetailTypeALLOCATION       JournalDetailType = "ALLOCATION"
+	JournalDetailTypeASSETSALE        JournalDetailType = "ASSET_SALE"
 	JournalDetailTypeENVELOPETRANSFER JournalDetailType = "ENVELOPE_TRANSFER"
 	JournalDetailTypeEXPENSE          JournalDetailType = "EXPENSE"
 	JournalDetailTypeFXTRANSFER       JournalDetailType = "FX_TRANSFER"
@@ -304,6 +308,8 @@ func (e JournalDetailType) Valid() bool {
 	case JournalDetailTypeADJUSTMENT:
 		return true
 	case JournalDetailTypeALLOCATION:
+		return true
+	case JournalDetailTypeASSETSALE:
 		return true
 	case JournalDetailTypeENVELOPETRANSFER:
 		return true
@@ -327,6 +333,7 @@ const (
 	JournalListItemTypeACCOUNTTRANSFER  JournalListItemType = "ACCOUNT_TRANSFER"
 	JournalListItemTypeADJUSTMENT       JournalListItemType = "ADJUSTMENT"
 	JournalListItemTypeALLOCATION       JournalListItemType = "ALLOCATION"
+	JournalListItemTypeASSETSALE        JournalListItemType = "ASSET_SALE"
 	JournalListItemTypeENVELOPETRANSFER JournalListItemType = "ENVELOPE_TRANSFER"
 	JournalListItemTypeEXPENSE          JournalListItemType = "EXPENSE"
 	JournalListItemTypeFXTRANSFER       JournalListItemType = "FX_TRANSFER"
@@ -343,6 +350,8 @@ func (e JournalListItemType) Valid() bool {
 	case JournalListItemTypeADJUSTMENT:
 		return true
 	case JournalListItemTypeALLOCATION:
+		return true
+	case JournalListItemTypeASSETSALE:
 		return true
 	case JournalListItemTypeENVELOPETRANSFER:
 		return true
@@ -493,6 +502,36 @@ func (e MeUpdateLocale) Valid() bool {
 	case MeUpdateLocaleEn:
 		return true
 	case MeUpdateLocaleId:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MemberCardCategory.
+const (
+	FOOD     MemberCardCategory = "FOOD"
+	FUN      MemberCardCategory = "FUN"
+	OTHER    MemberCardCategory = "OTHER"
+	SHOPPING MemberCardCategory = "SHOPPING"
+	SPORT    MemberCardCategory = "SPORT"
+	TRAVEL   MemberCardCategory = "TRAVEL"
+)
+
+// Valid indicates whether the value is a known member of the MemberCardCategory enum.
+func (e MemberCardCategory) Valid() bool {
+	switch e {
+	case FOOD:
+		return true
+	case FUN:
+		return true
+	case OTHER:
+		return true
+	case SHOPPING:
+		return true
+	case SPORT:
+		return true
+	case TRAVEL:
 		return true
 	default:
 		return false
@@ -922,6 +961,24 @@ func (e CreateAssetParamsXClient) Valid() bool {
 	}
 }
 
+// Defines values for SwapAssetsParamsXClient.
+const (
+	SwapAssetsParamsXClientAndroid SwapAssetsParamsXClient = "android"
+	SwapAssetsParamsXClientWeb     SwapAssetsParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SwapAssetsParamsXClient enum.
+func (e SwapAssetsParamsXClient) Valid() bool {
+	switch e {
+	case SwapAssetsParamsXClientAndroid:
+		return true
+	case SwapAssetsParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateAssetParamsXClient.
 const (
 	UpdateAssetParamsXClientAndroid UpdateAssetParamsXClient = "android"
@@ -952,6 +1009,24 @@ func (e ArchiveAssetParamsXClient) Valid() bool {
 	case ArchiveAssetParamsXClientAndroid:
 		return true
 	case ArchiveAssetParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SellAssetParamsXClient.
+const (
+	SellAssetParamsXClientAndroid SellAssetParamsXClient = "android"
+	SellAssetParamsXClientWeb     SellAssetParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SellAssetParamsXClient enum.
+func (e SellAssetParamsXClient) Valid() bool {
+	switch e {
+	case SellAssetParamsXClientAndroid:
+		return true
+	case SellAssetParamsXClientWeb:
 		return true
 	default:
 		return false
@@ -1096,6 +1171,24 @@ func (e PostAuthRegisterParamsXClient) Valid() bool {
 	case PostAuthRegisterParamsXClientAndroid:
 		return true
 	case PostAuthRegisterParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostAuthSpaceParamsXClient.
+const (
+	PostAuthSpaceParamsXClientAndroid PostAuthSpaceParamsXClient = "android"
+	PostAuthSpaceParamsXClientWeb     PostAuthSpaceParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PostAuthSpaceParamsXClient enum.
+func (e PostAuthSpaceParamsXClient) Valid() bool {
+	switch e {
+	case PostAuthSpaceParamsXClientAndroid:
+		return true
+	case PostAuthSpaceParamsXClientWeb:
 		return true
 	default:
 		return false
@@ -1480,6 +1573,42 @@ func (e ReverseJournalParamsXClient) Valid() bool {
 	}
 }
 
+// Defines values for GetMarketPriceParamsAssetClass.
+const (
+	GetMarketPriceParamsAssetClassCRYPTO GetMarketPriceParamsAssetClass = "CRYPTO"
+	GetMarketPriceParamsAssetClassGOLD   GetMarketPriceParamsAssetClass = "GOLD"
+)
+
+// Valid indicates whether the value is a known member of the GetMarketPriceParamsAssetClass enum.
+func (e GetMarketPriceParamsAssetClass) Valid() bool {
+	switch e {
+	case GetMarketPriceParamsAssetClassCRYPTO:
+		return true
+	case GetMarketPriceParamsAssetClassGOLD:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetMarketPriceParamsXClient.
+const (
+	GetMarketPriceParamsXClientAndroid GetMarketPriceParamsXClient = "android"
+	GetMarketPriceParamsXClientWeb     GetMarketPriceParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the GetMarketPriceParamsXClient enum.
+func (e GetMarketPriceParamsXClient) Valid() bool {
+	switch e {
+	case GetMarketPriceParamsXClientAndroid:
+		return true
+	case GetMarketPriceParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteMeParamsXClient.
 const (
 	DeleteMeParamsXClientAndroid DeleteMeParamsXClient = "android"
@@ -1699,6 +1828,42 @@ func (e GetReportCashflowParamsXClient) Valid() bool {
 	}
 }
 
+// Defines values for GetReportCategoriesParamsType.
+const (
+	GetReportCategoriesParamsTypeEXPENSE GetReportCategoriesParamsType = "EXPENSE"
+	GetReportCategoriesParamsTypeINCOME  GetReportCategoriesParamsType = "INCOME"
+)
+
+// Valid indicates whether the value is a known member of the GetReportCategoriesParamsType enum.
+func (e GetReportCategoriesParamsType) Valid() bool {
+	switch e {
+	case GetReportCategoriesParamsTypeEXPENSE:
+		return true
+	case GetReportCategoriesParamsTypeINCOME:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetReportCategoriesParamsXClient.
+const (
+	GetReportCategoriesParamsXClientAndroid GetReportCategoriesParamsXClient = "android"
+	GetReportCategoriesParamsXClientWeb     GetReportCategoriesParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the GetReportCategoriesParamsXClient enum.
+func (e GetReportCategoriesParamsXClient) Valid() bool {
+	switch e {
+	case GetReportCategoriesParamsXClientAndroid:
+		return true
+	case GetReportCategoriesParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetReportRatioParamsXClient.
 const (
 	GetReportRatioParamsXClientAndroid GetReportRatioParamsXClient = "android"
@@ -1717,6 +1882,24 @@ func (e GetReportRatioParamsXClient) Valid() bool {
 	}
 }
 
+// Defines values for GetReportStreakParamsXClient.
+const (
+	GetReportStreakParamsXClientAndroid GetReportStreakParamsXClient = "android"
+	GetReportStreakParamsXClientWeb     GetReportStreakParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the GetReportStreakParamsXClient enum.
+func (e GetReportStreakParamsXClient) Valid() bool {
+	switch e {
+	case GetReportStreakParamsXClientAndroid:
+		return true
+	case GetReportStreakParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetReportSummaryParamsXClient.
 const (
 	GetReportSummaryParamsXClientAndroid GetReportSummaryParamsXClient = "android"
@@ -1729,6 +1912,78 @@ func (e GetReportSummaryParamsXClient) Valid() bool {
 	case GetReportSummaryParamsXClientAndroid:
 		return true
 	case GetReportSummaryParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSpacesParamsXClient.
+const (
+	ListSpacesParamsXClientAndroid ListSpacesParamsXClient = "android"
+	ListSpacesParamsXClientWeb     ListSpacesParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the ListSpacesParamsXClient enum.
+func (e ListSpacesParamsXClient) Valid() bool {
+	switch e {
+	case ListSpacesParamsXClientAndroid:
+		return true
+	case ListSpacesParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateSpaceParamsXClient.
+const (
+	CreateSpaceParamsXClientAndroid CreateSpaceParamsXClient = "android"
+	CreateSpaceParamsXClientWeb     CreateSpaceParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateSpaceParamsXClient enum.
+func (e CreateSpaceParamsXClient) Valid() bool {
+	switch e {
+	case CreateSpaceParamsXClientAndroid:
+		return true
+	case CreateSpaceParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateSampleSpaceParamsXClient.
+const (
+	CreateSampleSpaceParamsXClientAndroid CreateSampleSpaceParamsXClient = "android"
+	CreateSampleSpaceParamsXClientWeb     CreateSampleSpaceParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateSampleSpaceParamsXClient enum.
+func (e CreateSampleSpaceParamsXClient) Valid() bool {
+	switch e {
+	case CreateSampleSpaceParamsXClientAndroid:
+		return true
+	case CreateSampleSpaceParamsXClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteSpaceParamsXClient.
+const (
+	DeleteSpaceParamsXClientAndroid DeleteSpaceParamsXClient = "android"
+	DeleteSpaceParamsXClientWeb     DeleteSpaceParamsXClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeleteSpaceParamsXClient enum.
+func (e DeleteSpaceParamsXClient) Valid() bool {
+	switch e {
+	case DeleteSpaceParamsXClientAndroid:
+		return true
+	case DeleteSpaceParamsXClientWeb:
 		return true
 	default:
 		return false
@@ -1810,6 +2065,9 @@ func (e GetWealthSummaryParamsXClient) Valid() bool {
 // Account defines model for Account.
 type Account struct {
 	Balance Money `json:"balance"`
+
+	// CardDesign Name of the card art the user picked for a Wallet; null shows the default of its institution. Always null on a Pocket.
+	CardDesign *string `json:"cardDesign"`
 
 	// Cells Only on GET /accounts/{id}; envelope money in this account or Pocket.
 	Cells           *[]AccountCell      `json:"cells,omitempty"`
@@ -1910,6 +2168,8 @@ type AccountType string
 
 // AccountUpdate Partial update; all fields except version are optional. institutionName without institutionCode clears the Wallet's institutionCode to null; send both to keep a code. institutionCode without institutionName is 400 REQUIRED on institutionName.
 type AccountUpdate struct {
+	// CardDesign Lowercase words joined by hyphens; an empty string goes back to the default. 400 NOT_ALLOWED on a Pocket.
+	CardDesign      *string `json:"cardDesign,omitempty"`
 	Color           *string `json:"color,omitempty"`
 	InstitutionCode *string `json:"institutionCode,omitempty"`
 	InstitutionName *string `json:"institutionName,omitempty"`
@@ -1963,9 +2223,12 @@ type Asset struct {
 	Cost      *Money    `json:"cost"`
 	CreatedAt time.Time `json:"createdAt"`
 
-	// CurrentPrice Price per unit in the quote currency, entered by hand (FR-WLT-06).
-	CurrentPrice string             `json:"currentPrice"`
-	Id           openapi_types.UUID `json:"id"`
+	// CurrentPrice Price per unit in the quote currency, entered by hand, or the market's with `followsMarket` (FR-WLT-06).
+	CurrentPrice string `json:"currentPrice"`
+
+	// FollowsMarket The server keeps `currentPrice` up to date (ADR-0073).
+	FollowsMarket bool               `json:"followsMarket"`
+	Id            openapi_types.UUID `json:"id"`
 
 	// InterestRatePct Percent per year, information only.
 	InterestRatePct *string             `json:"interestRatePct"`
@@ -1998,9 +2261,12 @@ type AssetClass string
 
 // AssetCreate defines model for AssetCreate.
 type AssetCreate struct {
-	AssetClass      AssetClass          `json:"assetClass"`
-	AvgBuyPrice     *string             `json:"avgBuyPrice,omitempty"`
-	CurrentPrice    string              `json:"currentPrice"`
+	AssetClass   AssetClass `json:"assetClass"`
+	AvgBuyPrice  *string    `json:"avgBuyPrice,omitempty"`
+	CurrentPrice string     `json:"currentPrice"`
+
+	// FollowsMarket Only for a CRYPTO or GOLD `symbol` that `GET /market/price` knows (400 NOT_ALLOWED).
+	FollowsMarket   *bool               `json:"followsMarket,omitempty"`
 	InterestRatePct *string             `json:"interestRatePct,omitempty"`
 	MaturityDate    *openapi_types.Date `json:"maturityDate,omitempty"`
 	Name            string              `json:"name"`
@@ -2025,11 +2291,54 @@ type AssetList struct {
 	Groups []AssetGroup `json:"groups"`
 }
 
+// AssetSale defines model for AssetSale.
+type AssetSale struct {
+	AccountBalanceMinor int64              `json:"accountBalanceMinor"`
+	Asset               Asset              `json:"asset"`
+	JournalId           openapi_types.UUID `json:"journalId"`
+}
+
+// AssetSell defines model for AssetSell.
+type AssetSell struct {
+	AccountId openapi_types.UUID `json:"accountId"`
+
+	// AmountMinor What was received, in the account's currency.
+	AmountMinor int64   `json:"amountMinor"`
+	Note        *string `json:"note,omitempty"`
+
+	// Quantity Units sold, shares for a stock.
+	Quantity string `json:"quantity"`
+	Version  *int64 `json:"version"`
+}
+
+// AssetSwap defines model for AssetSwap.
+type AssetSwap struct {
+	FromId openapi_types.UUID `json:"fromId"`
+
+	// FromQuantity Units taken, shares for a stock.
+	FromQuantity string             `json:"fromQuantity"`
+	FromVersion  *int64             `json:"fromVersion"`
+	ToId         openapi_types.UUID `json:"toId"`
+
+	// ToQuantity Units that arrive.
+	ToQuantity string `json:"toQuantity"`
+	ToVersion  *int64 `json:"toVersion"`
+}
+
+// AssetSwapResult defines model for AssetSwapResult.
+type AssetSwapResult struct {
+	From Asset `json:"from"`
+	To   Asset `json:"to"`
+}
+
 // AssetUpdate defines model for AssetUpdate.
 type AssetUpdate struct {
 	// AvgBuyPrice Empty string clears it.
 	AvgBuyPrice  *string `json:"avgBuyPrice,omitempty"`
 	CurrentPrice *string `json:"currentPrice,omitempty"`
+
+	// FollowsMarket Only for a CRYPTO or GOLD `symbol` that `GET /market/price` knows (400 NOT_ALLOWED).
+	FollowsMarket *bool `json:"followsMarket,omitempty"`
 
 	// InterestRatePct Empty string clears it.
 	InterestRatePct *string             `json:"interestRatePct,omitempty"`
@@ -2097,11 +2406,14 @@ type Catalog struct {
 
 // CatalogCategory defines model for CatalogCategory.
 type CatalogCategory struct {
-	// Code Stable code; clients localize the name by it.
-	Code string              `json:"code"`
-	Icon string              `json:"icon"`
-	Id   openapi_types.UUID  `json:"id"`
-	Type CatalogCategoryType `json:"type"`
+	// Code Stable code; clients localize the name by it. A part is named after its whole, `food_drinks.coffee_snacks`.
+	Code string             `json:"code"`
+	Icon string             `json:"icon"`
+	Id   openapi_types.UUID `json:"id"`
+
+	// Parent Code of the category this one is part of (ADR-0073); null for a whole one.
+	Parent *string             `json:"parent"`
+	Type   CatalogCategoryType `json:"type"`
 }
 
 // CatalogCategoryType defines model for CatalogCategory.Type.
@@ -2141,7 +2453,7 @@ type CurrentBudget struct {
 	Period     IncomePeriod     `json:"period"`
 	Projection BudgetProjection `json:"projection"`
 
-	// SafeToSpendPerDayMinor Free Funds and the positive NEEDS and WANTS cells over the days left, today included (BR-46).
+	// SafeToSpendPerDayMinor Free Funds and the positive NEEDS and WANTS cells over the days left, today included, without the Free Funds of a Pocket that holds money for a goal and none for NEEDS or WANTS (BR-46).
 	SafeToSpendPerDayMinor int64 `json:"safeToSpendPerDayMinor"`
 }
 
@@ -2188,8 +2500,11 @@ type Envelope struct {
 	SpentMinor  int64               `json:"spentMinor"`
 	TargetDate  *openapi_types.Date `json:"targetDate"`
 	TargetMinor *int64              `json:"targetMinor"`
-	Total       Money               `json:"total"`
-	Version     int                 `json:"version"`
+
+	// TargetParts The plan of a goal, in order (BR-53); empty without one.
+	TargetParts []GoalPart `json:"targetParts"`
+	Total       Money      `json:"total"`
+	Version     int        `json:"version"`
 
 	// Window Calendar days in the user's timezone, both included (BR-21, BR-23).
 	Window BudgetWindow `json:"window"`
@@ -2214,6 +2529,9 @@ type EnvelopeCreate struct {
 	Name              string              `json:"name"`
 	TargetDate        *openapi_types.Date `json:"targetDate,omitempty"`
 	TargetMinor       *int64              `json:"targetMinor,omitempty"`
+
+	// TargetParts Needs targetMinor; up to 20, together at most targetMinor (BR-53).
+	TargetParts *[]GoalPart `json:"targetParts,omitempty"`
 }
 
 // EnvelopeKind defines model for EnvelopeKind.
@@ -2251,7 +2569,10 @@ type EnvelopeUpdate struct {
 	SortOrder         *int32              `json:"sortOrder,omitempty"`
 	TargetDate        *openapi_types.Date `json:"targetDate,omitempty"`
 	TargetMinor       *int64              `json:"targetMinor,omitempty"`
-	Version           *int64              `json:"version"`
+
+	// TargetParts Replaces every part; an empty list removes them (BR-53).
+	TargetParts *[]GoalPart `json:"targetParts,omitempty"`
+	Version     *int64      `json:"version"`
 }
 
 // ExpenseCreate defines model for ExpenseCreate.
@@ -2337,9 +2658,22 @@ type FxTransferCreate struct {
 	ToEnvelopeId *openapi_types.UUID `json:"toEnvelopeId"`
 }
 
+// GoalPart defines model for GoalPart.
+type GoalPart struct {
+	AmountMinor int64  `json:"amountMinor"`
+	Name        string `json:"name"`
+
+	// Paid Covered in full, whatever is saved; false when absent (BR-53).
+	Paid *bool `json:"paid,omitempty"`
+}
+
 // GoogleRequest defines model for GoogleRequest.
 type GoogleRequest struct {
-	IdToken string `json:"idToken"`
+	// DemoToken The access token of a demo user whose data comes along (BR-42). An account that is not set up yet becomes the
+	// demo itself; another one gets it as a Space, and the session is in that Space. 400 VALIDATION_FAILED when the
+	// demo is gone, 409 LIMIT_REACHED when there is no room for its Spaces; then nothing has changed.
+	DemoToken *string `json:"demoToken,omitempty"`
+	IdToken   string  `json:"idToken"`
 }
 
 // HealthStatus defines model for HealthStatus.
@@ -2528,8 +2862,24 @@ type LastAllocation struct {
 
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	// DemoToken The access token of a demo user whose data comes along (BR-42). An account that is not set up yet becomes the
+	// demo itself; another one gets it as a Space, and the session is in that Space. 400 VALIDATION_FAILED when the
+	// demo is gone, 409 LIMIT_REACHED when there is no room for its Spaces; then nothing has changed.
+	DemoToken *string `json:"demoToken,omitempty"`
+	Email     string  `json:"email"`
+	Password  string  `json:"password"`
+}
+
+// MarketPrice defines model for MarketPrice.
+type MarketPrice struct {
+	FetchedAt time.Time `json:"fetchedAt"`
+	Idr       string    `json:"idr"`
+	Source    string    `json:"source"`
+	Stale     bool      `json:"stale"`
+	Symbol    string    `json:"symbol"`
+
+	// Usd Decimal string, per unit; per gram for gold.
+	Usd string `json:"usd"`
 }
 
 // Me defines model for Me.
@@ -2548,6 +2898,9 @@ type Me struct {
 	Locale          MeLocale             `json:"locale"`
 	Ratio           Ratio                `json:"ratio"`
 	Role            MeRole               `json:"role"`
+
+	// SpaceName Name of the Space this session is in; null in the main one. `id` is the Space's own user id.
+	SpaceName *string `json:"spaceName"`
 
 	// Timezone IANA timezone name
 	Timezone string `json:"timezone"`
@@ -2588,8 +2941,11 @@ type MemberCard struct {
 	CardNumber string `json:"cardNumber"`
 
 	// CardNumberLast4 The last four characters (the whole number when shorter), for masked display.
-	CardNumberLast4 string           `json:"cardNumberLast4"`
-	CodeFormat      MemberCardFormat `json:"codeFormat"`
+	CardNumberLast4 string `json:"cardNumberLast4"`
+
+	// Category What a card is for; OTHER when not given.
+	Category   MemberCardCategory `json:"category"`
+	CodeFormat MemberCardFormat   `json:"codeFormat"`
 
 	// Color #RRGGBB
 	Color      string             `json:"color"`
@@ -2602,11 +2958,17 @@ type MemberCard struct {
 	UpdatedAt  time.Time          `json:"updatedAt"`
 }
 
+// MemberCardCategory What a card is for; OTHER when not given.
+type MemberCardCategory string
+
 // MemberCardCreate A missing codeFormat is QR.
 type MemberCardCreate struct {
 	// CardNumber Trimmed, then 1 to 64 characters. EAN13 needs 13 digits with a valid check digit; CODE39 takes A-Z, 0-9, space and - . $ / + %; QR and CODE128 take printable ASCII (BR-40).
-	CardNumber string            `json:"cardNumber"`
-	CodeFormat *MemberCardFormat `json:"codeFormat,omitempty"`
+	CardNumber string `json:"cardNumber"`
+
+	// Category What a card is for; OTHER when not given.
+	Category   *MemberCardCategory `json:"category,omitempty"`
+	CodeFormat *MemberCardFormat   `json:"codeFormat,omitempty"`
 
 	// Color #RRGGBB; #14160F when absent.
 	Color *string `json:"color,omitempty"`
@@ -2624,11 +2986,14 @@ type MemberCardList struct {
 
 // MemberCardUpdate Partial update; every field is optional.
 type MemberCardUpdate struct {
-	CardNumber *string           `json:"cardNumber,omitempty"`
-	CodeFormat *MemberCardFormat `json:"codeFormat,omitempty"`
-	Color      *string           `json:"color,omitempty"`
-	IsFavorite *bool             `json:"isFavorite,omitempty"`
-	Name       *string           `json:"name,omitempty"`
+	CardNumber *string `json:"cardNumber,omitempty"`
+
+	// Category What a card is for; OTHER when not given.
+	Category   *MemberCardCategory `json:"category,omitempty"`
+	CodeFormat *MemberCardFormat   `json:"codeFormat,omitempty"`
+	Color      *string             `json:"color,omitempty"`
+	IsFavorite *bool               `json:"isFavorite,omitempty"`
+	Name       *string             `json:"name,omitempty"`
 
 	// Note Empty string clears the note.
 	Note      *string `json:"note,omitempty"`
@@ -2643,6 +3008,8 @@ type Money struct {
 
 // OnboardingAccount defines model for OnboardingAccount.
 type OnboardingAccount struct {
+	// CardDesign The card art picked for a Wallet, lowercase words joined by hyphens; absent shows the default. 400 NOT_ALLOWED on a Pocket.
+	CardDesign          *string   `json:"cardDesign,omitempty"`
 	ClientRef           string    `json:"clientRef"`
 	Currency            *Currency `json:"currency,omitempty"`
 	InstitutionCode     *string   `json:"institutionCode,omitempty"`
@@ -2676,20 +3043,26 @@ type OnboardingComplete struct {
 	Envelopes []OnboardingEnvelope `json:"envelopes"`
 	Profile   OnboardingProfile    `json:"profile"`
 
-	// RecurringItems Must be empty for now.
-	RecurringItems *[]map[string]any `json:"recurringItems,omitempty"`
+	// RecurringItems The Bills with a due day; each becomes a monthly expense item (BR-41).
+	RecurringItems *[]OnboardingRecurringItem `json:"recurringItems,omitempty"`
 }
 
 // OnboardingEnvelope defines model for OnboardingEnvelope.
 type OnboardingEnvelope struct {
-	BudgetLimitMinor *int64              `json:"budgetLimitMinor,omitempty"`
-	BudgetPeriod     *BudgetPeriod       `json:"budgetPeriod,omitempty"`
-	ClientRef        string              `json:"clientRef"`
-	Icon             *string             `json:"icon,omitempty"`
-	Kind             EnvelopeKind        `json:"kind"`
-	Name             string              `json:"name"`
-	TargetDate       *openapi_types.Date `json:"targetDate,omitempty"`
-	TargetMinor      *int64              `json:"targetMinor,omitempty"`
+	BudgetLimitMinor *int64        `json:"budgetLimitMinor,omitempty"`
+	BudgetPeriod     *BudgetPeriod `json:"budgetPeriod,omitempty"`
+
+	// CategoryCode Code of the EXPENSE category its spending takes by default (BR-10); 400 UNKNOWN or WRONG_TYPE.
+	CategoryCode *string             `json:"categoryCode,omitempty"`
+	ClientRef    string              `json:"clientRef"`
+	Icon         *string             `json:"icon,omitempty"`
+	Kind         EnvelopeKind        `json:"kind"`
+	Name         string              `json:"name"`
+	TargetDate   *openapi_types.Date `json:"targetDate,omitempty"`
+	TargetMinor  *int64              `json:"targetMinor,omitempty"`
+
+	// TargetParts The plan of a goal, in order (BR-53).
+	TargetParts *[]GoalPart `json:"targetParts,omitempty"`
 }
 
 // OnboardingProfile defines model for OnboardingProfile.
@@ -2710,6 +3083,18 @@ type OnboardingProfileIncomeFrequency string
 
 // OnboardingProfileLocale defines model for OnboardingProfile.Locale.
 type OnboardingProfileLocale string
+
+// OnboardingRecurringItem defines model for OnboardingRecurringItem.
+type OnboardingRecurringItem struct {
+	// AccountRef A budgeted Pocket, or a budgeted Wallet without Pockets.
+	AccountRef  string `json:"accountRef"`
+	AmountMinor int64  `json:"amountMinor"`
+
+	// DueDay 1 to 31; a shorter month clamps to its last day.
+	DueDay      int    `json:"dueDay"`
+	EnvelopeRef string `json:"envelopeRef"`
+	Name        string `json:"name"`
+}
 
 // OnboardingRef defines model for OnboardingRef.
 type OnboardingRef struct {
@@ -2869,9 +3254,13 @@ type RefreshRequest struct {
 
 // RegisterRequest defines model for RegisterRequest.
 type RegisterRequest struct {
-	DisplayName string `json:"displayName"`
-	Email       string `json:"email"`
-	Password    string `json:"password"`
+	// DemoToken The access token of a demo user whose data comes along (BR-42). An account that is not set up yet becomes the
+	// demo itself; another one gets it as a Space, and the session is in that Space. 400 VALIDATION_FAILED when the
+	// demo is gone, 409 LIMIT_REACHED when there is no room for its Spaces; then nothing has changed.
+	DemoToken   *string `json:"demoToken,omitempty"`
+	DisplayName string  `json:"displayName"`
+	Email       string  `json:"email"`
+	Password    string  `json:"password"`
 }
 
 // ReportCashflow defines model for ReportCashflow.
@@ -2900,6 +3289,32 @@ type ReportCashflowPoint struct {
 	NetMinor     int64              `json:"netMinor"`
 	OutflowMinor int64              `json:"outflowMinor"`
 	Start        openapi_types.Date `json:"start"`
+}
+
+// ReportCategories defines model for ReportCategories.
+type ReportCategories struct {
+	// Approximated True when a counted foreign-currency journal used a rate dated after its own day, the oldest stored rate (BR-35).
+	Approximated bool     `json:"approximated"`
+	Currency     Currency `json:"currency"`
+
+	// ExcludedJournalCount Live INCOME and EXPENSE journals of the range left out for want of a rate.
+	ExcludedJournalCount int `json:"excludedJournalCount"`
+
+	// ForeignCurrencyExcluded A foreign-currency journal is not in the figures because no rate is stored (BR-35).
+	ForeignCurrencyExcluded bool               `json:"foreignCurrencyExcluded"`
+	From                    openapi_types.Date `json:"from"`
+	Items                   []ReportCategory   `json:"items"`
+	To                      openapi_types.Date `json:"to"`
+
+	// TotalMinor Sum of `items`.
+	TotalMinor int64 `json:"totalMinor"`
+}
+
+// ReportCategory defines model for ReportCategory.
+type ReportCategory struct {
+	// Category Category code of the catalog; null for spending without a category.
+	Category   *string `json:"category"`
+	SpentMinor int64   `json:"spentMinor"`
 }
 
 // ReportExcluded defines model for ReportExcluded.
@@ -2942,14 +3357,30 @@ type ReportRatio struct {
 
 // ReportRatioKind defines model for ReportRatioKind.
 type ReportRatioKind struct {
-	Kind          ReportRatioKindKind `json:"kind"`
-	ShareTenths   int64               `json:"shareTenths"`
-	SpentMinor    int64               `json:"spentMinor"`
-	TargetPercent int                 `json:"targetPercent"`
+	Kind        ReportRatioKindKind `json:"kind"`
+	ShareTenths int64               `json:"shareTenths"`
+
+	// SpentMinor Spent on NEEDS and WANTS; on SAVINGS what was set aside (BR-39).
+	SpentMinor    int64 `json:"spentMinor"`
+	TargetPercent int   `json:"targetPercent"`
 }
 
 // ReportRatioKindKind defines model for ReportRatioKind.Kind.
 type ReportRatioKindKind string
+
+// ReportStreak defines model for ReportStreak.
+type ReportStreak struct {
+	// CurrentDays Days in a row up to today, or up to yesterday while nothing is recorded today.
+	CurrentDays int `json:"currentDays"`
+
+	// Days Ascending.
+	Days        []openapi_types.Date `json:"days"`
+	LongestDays int                  `json:"longestDays"`
+
+	// Today The user's local date.
+	Today     openapi_types.Date `json:"today"`
+	TotalDays int                `json:"totalDays"`
+}
 
 // ReportSummary defines model for ReportSummary.
 type ReportSummary struct {
@@ -2979,6 +3410,35 @@ type Session struct {
 	// RefreshToken Android only; absent for web, which gets the `simpul_refresh` cookie.
 	RefreshToken *string `json:"refreshToken,omitempty"`
 	User         Me      `json:"user"`
+}
+
+// Space defines model for Space.
+type Space struct {
+	Id          openapi_types.UUID `json:"id"`
+	IsOnboarded bool               `json:"isOnboarded"`
+
+	// IsSample True for the Space with sample data, the only kind that can be removed.
+	IsSample bool `json:"isSample"`
+
+	// Name Null for the main Space, the one that holds the login.
+	Name *string `json:"name"`
+}
+
+// SpaceCreate defines model for SpaceCreate.
+type SpaceCreate struct {
+	Name string `json:"name"`
+}
+
+// SpaceList defines model for SpaceList.
+type SpaceList struct {
+	Items []Space `json:"items"`
+}
+
+// SpaceSwitchRequest defines model for SpaceSwitchRequest.
+type SpaceSwitchRequest struct {
+	// RefreshToken Android only. Web sends the cookie instead.
+	RefreshToken *string            `json:"refreshToken,omitempty"`
+	SpaceId      openapi_types.UUID `json:"spaceId"`
 }
 
 // TransferResult defines model for TransferResult.
@@ -3229,6 +3689,15 @@ type CreateAssetParams struct {
 // CreateAssetParamsXClient defines parameters for CreateAsset.
 type CreateAssetParamsXClient string
 
+// SwapAssetsParams defines parameters for SwapAssets.
+type SwapAssetsParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *SwapAssetsParamsXClient `json:"X-Client,omitempty"`
+}
+
+// SwapAssetsParamsXClient defines parameters for SwapAssets.
+type SwapAssetsParamsXClient string
+
 // UpdateAssetParams defines parameters for UpdateAsset.
 type UpdateAssetParams struct {
 	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
@@ -3246,6 +3715,18 @@ type ArchiveAssetParams struct {
 
 // ArchiveAssetParamsXClient defines parameters for ArchiveAsset.
 type ArchiveAssetParamsXClient string
+
+// SellAssetParams defines parameters for SellAsset.
+type SellAssetParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *SellAssetParamsXClient `json:"X-Client,omitempty"`
+
+	// IdempotencyKey UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by every endpoint that creates a journal. Declared optional here because the server answers a missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key). The same key with the same request replays the first response for 24 hours; the same key with another request is 422 IDEMPOTENCY_KEY_REUSED.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// SellAssetParamsXClient defines parameters for SellAsset.
+type SellAssetParamsXClient string
 
 // PostAuthDemoParams defines parameters for PostAuthDemo.
 type PostAuthDemoParams struct {
@@ -3318,6 +3799,15 @@ type PostAuthRegisterParams struct {
 
 // PostAuthRegisterParamsXClient defines parameters for PostAuthRegister.
 type PostAuthRegisterParamsXClient string
+
+// PostAuthSpaceParams defines parameters for PostAuthSpace.
+type PostAuthSpaceParams struct {
+	// XClient Which app sends the request (spec 9.1). Decides where the refresh token travels.
+	XClient PostAuthSpaceParamsXClient `json:"X-Client"`
+}
+
+// PostAuthSpaceParamsXClient defines parameters for PostAuthSpace.
+type PostAuthSpaceParamsXClient string
 
 // GetCurrentBudgetParams defines parameters for GetCurrentBudget.
 type GetCurrentBudgetParams struct {
@@ -3461,9 +3951,18 @@ type ListJournalsParams struct {
 	// To Last day of `occurredAt` in the user's timezone, inclusive; not before `from`.
 	To *openapi_types.Date `form:"to,omitempty" json:"to,omitempty"`
 
-	// Q Text contained in the note, ignoring case.
-	Q     *string `form:"q,omitempty" json:"q,omitempty"`
-	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	// SpentOn Only spending under these categories as BR-49 counts it, a reversal under the category its original has now. Category codes with commas between them, or `none` for spending without one; an unknown code matches nothing.
+	SpentOn *string `form:"spentOn,omitempty" json:"spentOn,omitempty"`
+
+	// EarnedOn The same for income; not together with `spentOn` (400 VALIDATION_FAILED).
+	EarnedOn *string `form:"earnedOn,omitempty" json:"earnedOn,omitempty"`
+
+	// Q Text contained in the note or in the place of a posting (institution, Wallet, Pocket and Budget, one space between them), ignoring case (ADR-0048).
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// QCategories With `q`, a journal under one of these categories matches too, a reversal under the category its original has now. Category codes with commas between them, the ones whose name in the user's language contains `q`; ignored without `q`.
+	QCategories *string `form:"qCategories,omitempty" json:"qCategories,omitempty"`
+	Limit       *int    `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor `nextCursor` of the previous page; opaque.
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -3540,6 +4039,21 @@ type ReverseJournalParams struct {
 
 // ReverseJournalParamsXClient defines parameters for ReverseJournal.
 type ReverseJournalParamsXClient string
+
+// GetMarketPriceParams defines parameters for GetMarketPrice.
+type GetMarketPriceParams struct {
+	AssetClass GetMarketPriceParamsAssetClass `form:"assetClass" json:"assetClass"`
+	Symbol     string                         `form:"symbol" json:"symbol"`
+
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *GetMarketPriceParamsXClient `json:"X-Client,omitempty"`
+}
+
+// GetMarketPriceParamsAssetClass defines parameters for GetMarketPrice.
+type GetMarketPriceParamsAssetClass string
+
+// GetMarketPriceParamsXClient defines parameters for GetMarketPrice.
+type GetMarketPriceParamsXClient string
 
 // DeleteMeParams defines parameters for DeleteMe.
 type DeleteMeParams struct {
@@ -3646,6 +4160,9 @@ type GetReportCashflowParams struct {
 	To          openapi_types.Date                 `form:"to" json:"to"`
 	Granularity GetReportCashflowParamsGranularity `form:"granularity" json:"granularity"`
 
+	// AccountId Only this account and its Pockets; an account that is not the user's is 404.
+	AccountId *openapi_types.UUID `form:"accountId,omitempty" json:"accountId,omitempty"`
+
 	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
 	XClient *GetReportCashflowParamsXClient `json:"X-Client,omitempty"`
 }
@@ -3656,6 +4173,27 @@ type GetReportCashflowParamsGranularity string
 // GetReportCashflowParamsXClient defines parameters for GetReportCashflow.
 type GetReportCashflowParamsXClient string
 
+// GetReportCategoriesParams defines parameters for GetReportCategories.
+type GetReportCategoriesParams struct {
+	From openapi_types.Date `form:"from" json:"from"`
+	To   openapi_types.Date `form:"to" json:"to"`
+
+	// Type Which journals; with INCOME `spentMinor` is what was received.
+	Type *GetReportCategoriesParamsType `form:"type,omitempty" json:"type,omitempty"`
+
+	// AccountId Only this account and its Pockets; an account that is not the user's is 404.
+	AccountId *openapi_types.UUID `form:"accountId,omitempty" json:"accountId,omitempty"`
+
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *GetReportCategoriesParamsXClient `json:"X-Client,omitempty"`
+}
+
+// GetReportCategoriesParamsType defines parameters for GetReportCategories.
+type GetReportCategoriesParamsType string
+
+// GetReportCategoriesParamsXClient defines parameters for GetReportCategories.
+type GetReportCategoriesParamsXClient string
+
 // GetReportRatioParams defines parameters for GetReportRatio.
 type GetReportRatioParams struct {
 	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
@@ -3664,6 +4202,18 @@ type GetReportRatioParams struct {
 
 // GetReportRatioParamsXClient defines parameters for GetReportRatio.
 type GetReportRatioParamsXClient string
+
+// GetReportStreakParams defines parameters for GetReportStreak.
+type GetReportStreakParams struct {
+	From openapi_types.Date `form:"from" json:"from"`
+	To   openapi_types.Date `form:"to" json:"to"`
+
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *GetReportStreakParamsXClient `json:"X-Client,omitempty"`
+}
+
+// GetReportStreakParamsXClient defines parameters for GetReportStreak.
+type GetReportStreakParamsXClient string
 
 // GetReportSummaryParams defines parameters for GetReportSummary.
 type GetReportSummaryParams struct {
@@ -3676,6 +4226,45 @@ type GetReportSummaryParams struct {
 
 // GetReportSummaryParamsXClient defines parameters for GetReportSummary.
 type GetReportSummaryParamsXClient string
+
+// ListSpacesParams defines parameters for ListSpaces.
+type ListSpacesParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *ListSpacesParamsXClient `json:"X-Client,omitempty"`
+}
+
+// ListSpacesParamsXClient defines parameters for ListSpaces.
+type ListSpacesParamsXClient string
+
+// CreateSpaceParams defines parameters for CreateSpace.
+type CreateSpaceParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *CreateSpaceParamsXClient `json:"X-Client,omitempty"`
+}
+
+// CreateSpaceParamsXClient defines parameters for CreateSpace.
+type CreateSpaceParamsXClient string
+
+// CreateSampleSpaceParams defines parameters for CreateSampleSpace.
+type CreateSampleSpaceParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *CreateSampleSpaceParamsXClient `json:"X-Client,omitempty"`
+
+	// IdempotencyKey UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by every endpoint that creates a journal. Declared optional here because the server answers a missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key). The same key with the same request replays the first response for 24 hours; the same key with another request is 422 IDEMPOTENCY_KEY_REUSED.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// CreateSampleSpaceParamsXClient defines parameters for CreateSampleSpace.
+type CreateSampleSpaceParamsXClient string
+
+// DeleteSpaceParams defines parameters for DeleteSpace.
+type DeleteSpaceParams struct {
+	// XClient Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+	XClient *DeleteSpaceParamsXClient `json:"X-Client,omitempty"`
+}
+
+// DeleteSpaceParamsXClient defines parameters for DeleteSpace.
+type DeleteSpaceParamsXClient string
 
 // CreateAccountTransferParams defines parameters for CreateAccountTransfer.
 type CreateAccountTransferParams struct {
@@ -3739,8 +4328,14 @@ type CreateAllocationJSONRequestBody = AllocationCreate
 // CreateAssetJSONRequestBody defines body for CreateAsset for application/json ContentType.
 type CreateAssetJSONRequestBody = AssetCreate
 
+// SwapAssetsJSONRequestBody defines body for SwapAssets for application/json ContentType.
+type SwapAssetsJSONRequestBody = AssetSwap
+
 // UpdateAssetJSONRequestBody defines body for UpdateAsset for application/json ContentType.
 type UpdateAssetJSONRequestBody = AssetUpdate
+
+// SellAssetJSONRequestBody defines body for SellAsset for application/json ContentType.
+type SellAssetJSONRequestBody = AssetSell
 
 // PostAuthGoogleJSONRequestBody defines body for PostAuthGoogle for application/json ContentType.
 type PostAuthGoogleJSONRequestBody = GoogleRequest
@@ -3765,6 +4360,9 @@ type PostAuthRefreshJSONRequestBody = RefreshRequest
 
 // PostAuthRegisterJSONRequestBody defines body for PostAuthRegister for application/json ContentType.
 type PostAuthRegisterJSONRequestBody = RegisterRequest
+
+// PostAuthSpaceJSONRequestBody defines body for PostAuthSpace for application/json ContentType.
+type PostAuthSpaceJSONRequestBody = SpaceSwitchRequest
 
 // CreateCardJSONRequestBody defines body for CreateCard for application/json ContentType.
 type CreateCardJSONRequestBody = MemberCardCreate
@@ -3807,6 +4405,9 @@ type UpdateRecurringItemJSONRequestBody = RecurringItemUpdate
 
 // SettleRecurringItemJSONRequestBody defines body for SettleRecurringItem for application/json ContentType.
 type SettleRecurringItemJSONRequestBody = RecurringSettle
+
+// CreateSpaceJSONRequestBody defines body for CreateSpace for application/json ContentType.
+type CreateSpaceJSONRequestBody = SpaceCreate
 
 // CreateAccountTransferJSONRequestBody defines body for CreateAccountTransfer for application/json ContentType.
 type CreateAccountTransferJSONRequestBody = AccountTransferCreate
@@ -3855,13 +4456,19 @@ type ServerInterface interface {
 	// CreateAsset Create an asset or a debt (FR-WLT-01)
 	// (POST /assets)
 	CreateAsset(c *gin.Context, params CreateAssetParams)
+	// SwapAssets Move from one holding into another (ADR-0039)
+	// (POST /assets/swap)
+	SwapAssets(c *gin.Context, params SwapAssetsParams)
 	// UpdateAsset Update an asset
 	// (PATCH /assets/{id})
 	UpdateAsset(c *gin.Context, id AssetId, params UpdateAssetParams)
 	// ArchiveAsset Archive an asset
 	// (POST /assets/{id}/archive)
 	ArchiveAsset(c *gin.Context, id AssetId, params ArchiveAssetParams)
-	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours
+	// SellAsset Sell units of an asset into an account (ADR-0040)
+	// (POST /assets/{id}/sell)
+	SellAsset(c *gin.Context, id AssetId, params SellAssetParams)
+	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours, 30 days once it is set up
 	// (POST /auth/demo)
 	PostAuthDemo(c *gin.Context, params PostAuthDemoParams)
 	// PostAuthGoogle Sign in with a Google ID token
@@ -3891,6 +4498,9 @@ type ServerInterface interface {
 	// PostAuthRegister Register with email and password
 	// (POST /auth/register)
 	PostAuthRegister(c *gin.Context, params PostAuthRegisterParams)
+	// PostAuthSpace Switch to another Space of the same login
+	// (POST /auth/space)
+	PostAuthSpace(c *gin.Context, params PostAuthSpaceParams)
 	// GetCurrentBudget The current income period with every Budget
 	// (GET /budget/current)
 	GetCurrentBudget(c *gin.Context, params GetCurrentBudgetParams)
@@ -3954,6 +4564,9 @@ type ServerInterface interface {
 	// ReverseJournal Void a journal
 	// (POST /journals/{id}/reverse)
 	ReverseJournal(c *gin.Context, id JournalId, params ReverseJournalParams)
+	// GetMarketPrice Price of a coin, or of a gram of gold
+	// (GET /market/price)
+	GetMarketPrice(c *gin.Context, params GetMarketPriceParams)
 	// DeleteMe Delete the account and all its data
 	// (DELETE /me)
 	DeleteMe(c *gin.Context, params DeleteMeParams)
@@ -3987,12 +4600,30 @@ type ServerInterface interface {
 	// GetReportCashflow Inflow and outflow per day, week or month
 	// (GET /reports/cashflow)
 	GetReportCashflow(c *gin.Context, params GetReportCashflowParams)
-	// GetReportRatio Spending by Budget kind against the target ratio
+	// GetReportCategories Spending per category
+	// (GET /reports/categories)
+	GetReportCategories(c *gin.Context, params GetReportCategoriesParams)
+	// GetReportRatio Spending and saving by Budget kind against the target ratio
 	// (GET /reports/ratio)
 	GetReportRatio(c *gin.Context, params GetReportRatioParams)
+	// GetReportStreak Days in a row with something recorded
+	// (GET /reports/streak)
+	GetReportStreak(c *gin.Context, params GetReportStreakParams)
 	// GetReportSummary Net worth and the inflow and outflow of the current income period
 	// (GET /reports/summary)
 	GetReportSummary(c *gin.Context, params GetReportSummaryParams)
+	// ListSpaces Spaces of the signed-in login, the main one first
+	// (GET /spaces)
+	ListSpaces(c *gin.Context, params ListSpacesParams)
+	// CreateSpace Add an empty Space
+	// (POST /spaces)
+	CreateSpace(c *gin.Context, params CreateSpaceParams)
+	// CreateSampleSpace Add a Space filled with sample data (ADR-0061)
+	// (POST /spaces/sample)
+	CreateSampleSpace(c *gin.Context, params CreateSampleSpaceParams)
+	// DeleteSpace Remove a Space
+	// (DELETE /spaces/{spaceId})
+	DeleteSpace(c *gin.Context, spaceId openapi_types.UUID, params DeleteSpaceParams)
 	// CreateAccountTransfer Move money between two accounts
 	// (POST /transfers/account)
 	CreateAccountTransfer(c *gin.Context, params CreateAccountTransferParams)
@@ -4629,6 +5260,46 @@ func (siw *ServerInterfaceWrapper) CreateAsset(c *gin.Context) {
 	siw.Handler.CreateAsset(c, params)
 }
 
+// SwapAssets operation middleware
+func (siw *ServerInterfaceWrapper) SwapAssets(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SwapAssetsParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient SwapAssetsParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SwapAssets(c, params)
+}
+
 // UpdateAsset operation middleware
 func (siw *ServerInterfaceWrapper) UpdateAsset(c *gin.Context) {
 
@@ -4725,6 +5396,74 @@ func (siw *ServerInterfaceWrapper) ArchiveAsset(c *gin.Context) {
 	}
 
 	siw.Handler.ArchiveAsset(c, id, params)
+}
+
+// SellAsset operation middleware
+func (siw *ServerInterfaceWrapper) SellAsset(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id AssetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SellAssetParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient SellAssetParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SellAsset(c, id, params)
 }
 
 // PostAuthDemo operation middleware
@@ -5089,6 +5828,49 @@ func (siw *ServerInterfaceWrapper) PostAuthRegister(c *gin.Context) {
 	}
 
 	siw.Handler.PostAuthRegister(c, params)
+}
+
+// PostAuthSpace operation middleware
+func (siw *ServerInterfaceWrapper) PostAuthSpace(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PostAuthSpaceParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient PostAuthSpaceParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = XClient
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Client is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostAuthSpace(c, params)
 }
 
 // GetCurrentBudget operation middleware
@@ -5753,11 +6535,35 @@ func (siw *ServerInterfaceWrapper) ListJournals(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "spentOn" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "spentOn", c.Request.URL.Query(), &params.SpentOn, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter spentOn: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "earnedOn" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "earnedOn", c.Request.URL.Query(), &params.EarnedOn, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter earnedOn: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Optional query parameter "q" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", c.Request.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter q: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "qCategories" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "qCategories", c.Request.URL.Query(), &params.QCategories, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter qCategories: %w", err), http.StatusBadRequest)
 		return
 	}
 
@@ -6158,6 +6964,62 @@ func (siw *ServerInterfaceWrapper) ReverseJournal(c *gin.Context) {
 	}
 
 	siw.Handler.ReverseJournal(c, id, params)
+}
+
+// GetMarketPrice operation middleware
+func (siw *ServerInterfaceWrapper) GetMarketPrice(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMarketPriceParams
+
+	// ------------- Required query parameter "assetClass" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "assetClass", c.Request.URL.Query(), &params.AssetClass, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter assetClass: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "symbol" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "symbol", c.Request.URL.Query(), &params.Symbol, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter symbol: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient GetMarketPriceParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetMarketPrice(c, params)
 }
 
 // DeleteMe operation middleware
@@ -6680,6 +7542,14 @@ func (siw *ServerInterfaceWrapper) GetReportCashflow(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "accountId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "accountId", c.Request.URL.Query(), &params.AccountId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter accountId: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	headers := c.Request.Header
 
 	// ------------- Optional header parameter "X-Client" -------------
@@ -6709,6 +7579,78 @@ func (siw *ServerInterfaceWrapper) GetReportCashflow(c *gin.Context) {
 	}
 
 	siw.Handler.GetReportCashflow(c, params)
+}
+
+// GetReportCategories operation middleware
+func (siw *ServerInterfaceWrapper) GetReportCategories(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetReportCategoriesParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", c.Request.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter type: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "accountId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "accountId", c.Request.URL.Query(), &params.AccountId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter accountId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient GetReportCategoriesParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetReportCategories(c, params)
 }
 
 // GetReportRatio operation middleware
@@ -6749,6 +7691,62 @@ func (siw *ServerInterfaceWrapper) GetReportRatio(c *gin.Context) {
 	}
 
 	siw.Handler.GetReportRatio(c, params)
+}
+
+// GetReportStreak operation middleware
+func (siw *ServerInterfaceWrapper) GetReportStreak(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetReportStreakParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient GetReportStreakParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetReportStreak(c, params)
 }
 
 // GetReportSummary operation middleware
@@ -6797,6 +7795,194 @@ func (siw *ServerInterfaceWrapper) GetReportSummary(c *gin.Context) {
 	}
 
 	siw.Handler.GetReportSummary(c, params)
+}
+
+// ListSpaces operation middleware
+func (siw *ServerInterfaceWrapper) ListSpaces(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSpacesParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient ListSpacesParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListSpaces(c, params)
+}
+
+// CreateSpace operation middleware
+func (siw *ServerInterfaceWrapper) CreateSpace(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSpaceParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient CreateSpaceParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateSpace(c, params)
+}
+
+// CreateSampleSpace operation middleware
+func (siw *ServerInterfaceWrapper) CreateSampleSpace(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSampleSpaceParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient CreateSampleSpaceParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateSampleSpace(c, params)
+}
+
+// DeleteSpace operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSpace(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", c.Param("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter spaceId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteSpaceParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "X-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Client")]; found {
+		var XClient DeleteSpaceParamsXClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Client, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Client", valueList[0], &XClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Client: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XClient = &XClient
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteSpace(c, spaceId, params)
 }
 
 // CreateAccountTransfer operation middleware
@@ -7060,6 +8246,11 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/auth/password/forgot", wrapper.PostAuthPasswordForgot)
 	router.POST(options.BaseURL+"/auth/password/reset", wrapper.PostAuthPasswordReset)
 	router.POST(options.BaseURL+"/auth/refresh", wrapper.PostAuthRefresh)
+	router.POST(options.BaseURL+"/auth/space", wrapper.PostAuthSpace)
+	router.GET(options.BaseURL+"/spaces", wrapper.ListSpaces)
+	router.POST(options.BaseURL+"/spaces", wrapper.CreateSpace)
+	router.POST(options.BaseURL+"/spaces/sample", wrapper.CreateSampleSpace)
+	router.DELETE(options.BaseURL+"/spaces/:spaceId", wrapper.DeleteSpace)
 	router.POST(options.BaseURL+"/auth/logout", wrapper.PostAuthLogout)
 	router.GET(options.BaseURL+"/auth/me", wrapper.GetAuthMe)
 	router.DELETE(options.BaseURL+"/me", wrapper.DeleteMe)
@@ -7103,14 +8294,19 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/transfers/account", wrapper.CreateAccountTransfer)
 	router.POST(options.BaseURL+"/transfers/fx", wrapper.CreateFxTransfer)
 	router.GET(options.BaseURL+"/fx/latest", wrapper.GetFxLatest)
+	router.GET(options.BaseURL+"/market/price", wrapper.GetMarketPrice)
 	router.GET(options.BaseURL+"/assets", wrapper.ListAssets)
 	router.POST(options.BaseURL+"/assets", wrapper.CreateAsset)
+	router.POST(options.BaseURL+"/assets/swap", wrapper.SwapAssets)
 	router.PATCH(options.BaseURL+"/assets/:id", wrapper.UpdateAsset)
 	router.POST(options.BaseURL+"/assets/:id/archive", wrapper.ArchiveAsset)
+	router.POST(options.BaseURL+"/assets/:id/sell", wrapper.SellAsset)
 	router.GET(options.BaseURL+"/wealth/summary", wrapper.GetWealthSummary)
 	router.GET(options.BaseURL+"/reports/summary", wrapper.GetReportSummary)
 	router.GET(options.BaseURL+"/reports/cashflow", wrapper.GetReportCashflow)
 	router.GET(options.BaseURL+"/reports/ratio", wrapper.GetReportRatio)
+	router.GET(options.BaseURL+"/reports/categories", wrapper.GetReportCategories)
+	router.GET(options.BaseURL+"/reports/streak", wrapper.GetReportStreak)
 	router.GET(options.BaseURL+"/export/journals.csv", wrapper.ExportJournalsCsv)
 	router.POST(options.BaseURL+"/admin/reconcile", wrapper.Reconcile)
 }
@@ -9091,6 +10287,190 @@ func (response CreateAsset409ApplicationProblemPlusJSONResponse) VisitCreateAsse
 	return err
 }
 
+type SwapAssetsRequestObject struct {
+	Params SwapAssetsParams
+	Body   *SwapAssetsJSONRequestBody
+}
+
+type SwapAssetsResponseObject interface {
+	VisitSwapAssetsResponse(w http.ResponseWriter) error
+}
+
+type SwapAssets200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SwapAssets200JSONResponse struct {
+	Body    AssetSwapResult
+	Headers SwapAssets200ResponseHeaders
+}
+
+func (response SwapAssets200JSONResponse) VisitSwapAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwapAssets400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SwapAssets400ApplicationProblemPlusJSONResponse) VisitSwapAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwapAssets401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SwapAssets401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SwapAssets401ResponseHeaders
+}
+
+func (response SwapAssets401ApplicationProblemPlusJSONResponse) VisitSwapAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwapAssets403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SwapAssets403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SwapAssets403ResponseHeaders
+}
+
+func (response SwapAssets403ApplicationProblemPlusJSONResponse) VisitSwapAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwapAssets404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SwapAssets404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SwapAssets404ResponseHeaders
+}
+
+func (response SwapAssets404ApplicationProblemPlusJSONResponse) VisitSwapAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwapAssets409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SwapAssets409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SwapAssets409ResponseHeaders
+}
+
+func (response SwapAssets409ApplicationProblemPlusJSONResponse) VisitSwapAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type UpdateAssetRequestObject struct {
 	Id     AssetId `json:"id"`
 	Params UpdateAssetParams
@@ -9422,6 +10802,251 @@ func (response ArchiveAsset409ApplicationProblemPlusJSONResponse) VisitArchiveAs
 	return err
 }
 
+type SellAssetRequestObject struct {
+	Id     AssetId `json:"id"`
+	Params SellAssetParams
+	Body   *SellAssetJSONRequestBody
+}
+
+type SellAssetResponseObject interface {
+	VisitSellAssetResponse(w http.ResponseWriter) error
+}
+
+type SellAsset201ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SellAsset201JSONResponse struct {
+	Body    AssetSale
+	Headers SellAsset201ResponseHeaders
+}
+
+func (response SellAsset201JSONResponse) VisitSellAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SellAsset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SellAsset400ApplicationProblemPlusJSONResponse) VisitSellAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SellAsset401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SellAsset401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SellAsset401ResponseHeaders
+}
+
+func (response SellAsset401ApplicationProblemPlusJSONResponse) VisitSellAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SellAsset403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SellAsset403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SellAsset403ResponseHeaders
+}
+
+func (response SellAsset403ApplicationProblemPlusJSONResponse) VisitSellAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SellAsset404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SellAsset404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SellAsset404ResponseHeaders
+}
+
+func (response SellAsset404ApplicationProblemPlusJSONResponse) VisitSellAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SellAsset409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SellAsset409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SellAsset409ResponseHeaders
+}
+
+func (response SellAsset409ApplicationProblemPlusJSONResponse) VisitSellAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SellAsset422ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SellAsset422ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SellAsset422ResponseHeaders
+}
+
+func (response SellAsset422ApplicationProblemPlusJSONResponse) VisitSellAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SellAsset428ResponseHeaders struct {
+	XRequestId *string
+}
+
+type SellAsset428ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SellAsset428ResponseHeaders
+}
+
+func (response SellAsset428ApplicationProblemPlusJSONResponse) VisitSellAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAuthDemoRequestObject struct {
 	Params PostAuthDemoParams
 }
@@ -9653,6 +11278,36 @@ func (response PostAuthGoogle401ApplicationProblemPlusJSONResponse) VisitPostAut
 	return err
 }
 
+type PostAuthGoogle409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthGoogle409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthGoogle409ResponseHeaders
+}
+
+func (response PostAuthGoogle409ApplicationProblemPlusJSONResponse) VisitPostAuthGoogleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAuthLoginRequestObject struct {
 	Params PostAuthLoginParams
 	Body   *PostAuthLoginJSONRequestBody
@@ -9745,6 +11400,36 @@ func (response PostAuthLogin401ApplicationProblemPlusJSONResponse) VisitPostAuth
 		}
 	}
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthLogin409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthLogin409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthLogin409ResponseHeaders
+}
+
+func (response PostAuthLogin409ApplicationProblemPlusJSONResponse) VisitPostAuthLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -10382,6 +12067,162 @@ func (response PostAuthRegister409ApplicationProblemPlusJSONResponse) VisitPostA
 		}
 	}
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthSpaceRequestObject struct {
+	Params PostAuthSpaceParams
+	Body   *PostAuthSpaceJSONRequestBody
+}
+
+type PostAuthSpaceResponseObject interface {
+	VisitPostAuthSpaceResponse(w http.ResponseWriter) error
+}
+
+type PostAuthSpace200JSONResponse struct{ SessionJSONResponse }
+
+func (response PostAuthSpace200JSONResponse) VisitPostAuthSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthSpace400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PostAuthSpace400ApplicationProblemPlusJSONResponse) VisitPostAuthSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthSpace401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthSpace401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthSpace401ResponseHeaders
+}
+
+func (response PostAuthSpace401ApplicationProblemPlusJSONResponse) VisitPostAuthSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthSpace403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthSpace403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthSpace403ResponseHeaders
+}
+
+func (response PostAuthSpace403ApplicationProblemPlusJSONResponse) VisitPostAuthSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthSpace404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type PostAuthSpace404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers PostAuthSpace404ResponseHeaders
+}
+
+func (response PostAuthSpace404ApplicationProblemPlusJSONResponse) VisitPostAuthSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -13439,6 +15280,129 @@ func (response ReverseJournal428ApplicationProblemPlusJSONResponse) VisitReverse
 	return err
 }
 
+type GetMarketPriceRequestObject struct {
+	Params GetMarketPriceParams
+}
+
+type GetMarketPriceResponseObject interface {
+	VisitGetMarketPriceResponse(w http.ResponseWriter) error
+}
+
+type GetMarketPrice200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetMarketPrice200JSONResponse struct {
+	Body    MarketPrice
+	Headers GetMarketPrice200ResponseHeaders
+}
+
+func (response GetMarketPrice200JSONResponse) VisitGetMarketPriceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMarketPrice400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetMarketPrice400ApplicationProblemPlusJSONResponse) VisitGetMarketPriceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMarketPrice404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetMarketPrice404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetMarketPrice404ResponseHeaders
+}
+
+func (response GetMarketPrice404ApplicationProblemPlusJSONResponse) VisitGetMarketPriceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMarketPrice503ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetMarketPrice503ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetMarketPrice503ResponseHeaders
+}
+
+func (response GetMarketPrice503ApplicationProblemPlusJSONResponse) VisitGetMarketPriceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteMeRequestObject struct {
 	Params DeleteMeParams
 	Body   *DeleteMeJSONRequestBody
@@ -15095,6 +17059,189 @@ func (response GetReportCashflow403ApplicationProblemPlusJSONResponse) VisitGetR
 	return err
 }
 
+type GetReportCashflow404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetReportCashflow404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetReportCashflow404ResponseHeaders
+}
+
+func (response GetReportCashflow404ApplicationProblemPlusJSONResponse) VisitGetReportCashflowResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportCategoriesRequestObject struct {
+	Params GetReportCategoriesParams
+}
+
+type GetReportCategoriesResponseObject interface {
+	VisitGetReportCategoriesResponse(w http.ResponseWriter) error
+}
+
+type GetReportCategories200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetReportCategories200JSONResponse struct {
+	Body    ReportCategories
+	Headers GetReportCategories200ResponseHeaders
+}
+
+func (response GetReportCategories200JSONResponse) VisitGetReportCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportCategories400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetReportCategories400ApplicationProblemPlusJSONResponse) VisitGetReportCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportCategories401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetReportCategories401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetReportCategories401ResponseHeaders
+}
+
+func (response GetReportCategories401ApplicationProblemPlusJSONResponse) VisitGetReportCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportCategories403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetReportCategories403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetReportCategories403ResponseHeaders
+}
+
+func (response GetReportCategories403ApplicationProblemPlusJSONResponse) VisitGetReportCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportCategories404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetReportCategories404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetReportCategories404ResponseHeaders
+}
+
+func (response GetReportCategories404ApplicationProblemPlusJSONResponse) VisitGetReportCategoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetReportRatioRequestObject struct {
 	Params GetReportRatioParams
 }
@@ -15198,6 +17345,129 @@ type GetReportRatio403ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetReportRatio403ApplicationProblemPlusJSONResponse) VisitGetReportRatioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportStreakRequestObject struct {
+	Params GetReportStreakParams
+}
+
+type GetReportStreakResponseObject interface {
+	VisitGetReportStreakResponse(w http.ResponseWriter) error
+}
+
+type GetReportStreak200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetReportStreak200JSONResponse struct {
+	Body    ReportStreak
+	Headers GetReportStreak200ResponseHeaders
+}
+
+func (response GetReportStreak200JSONResponse) VisitGetReportStreakResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportStreak400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetReportStreak400ApplicationProblemPlusJSONResponse) VisitGetReportStreakResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportStreak401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetReportStreak401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetReportStreak401ResponseHeaders
+}
+
+func (response GetReportStreak401ApplicationProblemPlusJSONResponse) VisitGetReportStreakResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReportStreak403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type GetReportStreak403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetReportStreak403ResponseHeaders
+}
+
+func (response GetReportStreak403ApplicationProblemPlusJSONResponse) VisitGetReportStreakResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -15337,6 +17607,522 @@ func (response GetReportSummary403ApplicationProblemPlusJSONResponse) VisitGetRe
 		}
 	}
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpacesRequestObject struct {
+	Params ListSpacesParams
+}
+
+type ListSpacesResponseObject interface {
+	VisitListSpacesResponse(w http.ResponseWriter) error
+}
+
+type ListSpaces200ResponseHeaders struct {
+	XRequestId *string
+}
+
+type ListSpaces200JSONResponse struct {
+	Body    SpaceList
+	Headers ListSpaces200ResponseHeaders
+}
+
+func (response ListSpaces200JSONResponse) VisitListSpacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaces401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaces401ApplicationProblemPlusJSONResponse) VisitListSpacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceRequestObject struct {
+	Params CreateSpaceParams
+	Body   *CreateSpaceJSONRequestBody
+}
+
+type CreateSpaceResponseObject interface {
+	VisitCreateSpaceResponse(w http.ResponseWriter) error
+}
+
+type CreateSpace201ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateSpace201JSONResponse struct {
+	Body    Space
+	Headers CreateSpace201ResponseHeaders
+}
+
+func (response CreateSpace201JSONResponse) VisitCreateSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpace400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpace400ApplicationProblemPlusJSONResponse) VisitCreateSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpace401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateSpace401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateSpace401ResponseHeaders
+}
+
+func (response CreateSpace401ApplicationProblemPlusJSONResponse) VisitCreateSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpace403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateSpace403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateSpace403ResponseHeaders
+}
+
+func (response CreateSpace403ApplicationProblemPlusJSONResponse) VisitCreateSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpace409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateSpace409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateSpace409ResponseHeaders
+}
+
+func (response CreateSpace409ApplicationProblemPlusJSONResponse) VisitCreateSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSampleSpaceRequestObject struct {
+	Params CreateSampleSpaceParams
+}
+
+type CreateSampleSpaceResponseObject interface {
+	VisitCreateSampleSpaceResponse(w http.ResponseWriter) error
+}
+
+type CreateSampleSpace201ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateSampleSpace201JSONResponse struct {
+	Body    Space
+	Headers CreateSampleSpace201ResponseHeaders
+}
+
+func (response CreateSampleSpace201JSONResponse) VisitCreateSampleSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSampleSpace400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSampleSpace400ApplicationProblemPlusJSONResponse) VisitCreateSampleSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSampleSpace401ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateSampleSpace401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateSampleSpace401ResponseHeaders
+}
+
+func (response CreateSampleSpace401ApplicationProblemPlusJSONResponse) VisitCreateSampleSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSampleSpace409ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateSampleSpace409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateSampleSpace409ResponseHeaders
+}
+
+func (response CreateSampleSpace409ApplicationProblemPlusJSONResponse) VisitCreateSampleSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSampleSpace422ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateSampleSpace422ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateSampleSpace422ResponseHeaders
+}
+
+func (response CreateSampleSpace422ApplicationProblemPlusJSONResponse) VisitCreateSampleSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSampleSpace428ResponseHeaders struct {
+	XRequestId *string
+}
+
+type CreateSampleSpace428ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateSampleSpace428ResponseHeaders
+}
+
+func (response CreateSampleSpace428ApplicationProblemPlusJSONResponse) VisitCreateSampleSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpaceRequestObject struct {
+	SpaceId openapi_types.UUID `json:"spaceId"`
+	Params  DeleteSpaceParams
+}
+
+type DeleteSpaceResponseObject interface {
+	VisitDeleteSpaceResponse(w http.ResponseWriter) error
+}
+
+type DeleteSpace204ResponseHeaders struct {
+	XRequestId *string
+}
+
+type DeleteSpace204Response struct {
+	Headers DeleteSpace204ResponseHeaders
+}
+
+func (response DeleteSpace204Response) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSpace401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpace401ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace403ResponseHeaders struct {
+	XRequestId *string
+}
+
+type DeleteSpace403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers DeleteSpace403ResponseHeaders
+}
+
+func (response DeleteSpace403ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpace404ResponseHeaders struct {
+	XRequestId *string
+}
+
+type DeleteSpace404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers DeleteSpace404ResponseHeaders
+}
+
+func (response DeleteSpace404ApplicationProblemPlusJSONResponse) VisitDeleteSpaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.XRequestId != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *response.Headers.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header X-Request-Id: %w", err)
+			}
+			w.Header().Set("X-Request-Id", v)
+		}
+	}
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -16264,13 +19050,19 @@ type StrictServerInterface interface {
 	// CreateAsset Create an asset or a debt (FR-WLT-01)
 	// (POST /assets)
 	CreateAsset(ctx context.Context, request CreateAssetRequestObject) (CreateAssetResponseObject, error)
+	// SwapAssets Move from one holding into another (ADR-0039)
+	// (POST /assets/swap)
+	SwapAssets(ctx context.Context, request SwapAssetsRequestObject) (SwapAssetsResponseObject, error)
 	// UpdateAsset Update an asset
 	// (PATCH /assets/{id})
 	UpdateAsset(ctx context.Context, request UpdateAssetRequestObject) (UpdateAssetResponseObject, error)
 	// ArchiveAsset Archive an asset
 	// (POST /assets/{id}/archive)
 	ArchiveAsset(ctx context.Context, request ArchiveAssetRequestObject) (ArchiveAssetResponseObject, error)
-	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours
+	// SellAsset Sell units of an asset into an account (ADR-0040)
+	// (POST /assets/{id}/sell)
+	SellAsset(ctx context.Context, request SellAssetRequestObject) (SellAssetResponseObject, error)
+	// PostAuthDemo Start an isolated demo workspace that expires in 24 hours, 30 days once it is set up
 	// (POST /auth/demo)
 	PostAuthDemo(ctx context.Context, request PostAuthDemoRequestObject) (PostAuthDemoResponseObject, error)
 	// PostAuthGoogle Sign in with a Google ID token
@@ -16300,6 +19092,9 @@ type StrictServerInterface interface {
 	// PostAuthRegister Register with email and password
 	// (POST /auth/register)
 	PostAuthRegister(ctx context.Context, request PostAuthRegisterRequestObject) (PostAuthRegisterResponseObject, error)
+	// PostAuthSpace Switch to another Space of the same login
+	// (POST /auth/space)
+	PostAuthSpace(ctx context.Context, request PostAuthSpaceRequestObject) (PostAuthSpaceResponseObject, error)
 	// GetCurrentBudget The current income period with every Budget
 	// (GET /budget/current)
 	GetCurrentBudget(ctx context.Context, request GetCurrentBudgetRequestObject) (GetCurrentBudgetResponseObject, error)
@@ -16363,6 +19158,9 @@ type StrictServerInterface interface {
 	// ReverseJournal Void a journal
 	// (POST /journals/{id}/reverse)
 	ReverseJournal(ctx context.Context, request ReverseJournalRequestObject) (ReverseJournalResponseObject, error)
+	// GetMarketPrice Price of a coin, or of a gram of gold
+	// (GET /market/price)
+	GetMarketPrice(ctx context.Context, request GetMarketPriceRequestObject) (GetMarketPriceResponseObject, error)
 	// DeleteMe Delete the account and all its data
 	// (DELETE /me)
 	DeleteMe(ctx context.Context, request DeleteMeRequestObject) (DeleteMeResponseObject, error)
@@ -16396,12 +19194,30 @@ type StrictServerInterface interface {
 	// GetReportCashflow Inflow and outflow per day, week or month
 	// (GET /reports/cashflow)
 	GetReportCashflow(ctx context.Context, request GetReportCashflowRequestObject) (GetReportCashflowResponseObject, error)
-	// GetReportRatio Spending by Budget kind against the target ratio
+	// GetReportCategories Spending per category
+	// (GET /reports/categories)
+	GetReportCategories(ctx context.Context, request GetReportCategoriesRequestObject) (GetReportCategoriesResponseObject, error)
+	// GetReportRatio Spending and saving by Budget kind against the target ratio
 	// (GET /reports/ratio)
 	GetReportRatio(ctx context.Context, request GetReportRatioRequestObject) (GetReportRatioResponseObject, error)
+	// GetReportStreak Days in a row with something recorded
+	// (GET /reports/streak)
+	GetReportStreak(ctx context.Context, request GetReportStreakRequestObject) (GetReportStreakResponseObject, error)
 	// GetReportSummary Net worth and the inflow and outflow of the current income period
 	// (GET /reports/summary)
 	GetReportSummary(ctx context.Context, request GetReportSummaryRequestObject) (GetReportSummaryResponseObject, error)
+	// ListSpaces Spaces of the signed-in login, the main one first
+	// (GET /spaces)
+	ListSpaces(ctx context.Context, request ListSpacesRequestObject) (ListSpacesResponseObject, error)
+	// CreateSpace Add an empty Space
+	// (POST /spaces)
+	CreateSpace(ctx context.Context, request CreateSpaceRequestObject) (CreateSpaceResponseObject, error)
+	// CreateSampleSpace Add a Space filled with sample data (ADR-0061)
+	// (POST /spaces/sample)
+	CreateSampleSpace(ctx context.Context, request CreateSampleSpaceRequestObject) (CreateSampleSpaceResponseObject, error)
+	// DeleteSpace Remove a Space
+	// (DELETE /spaces/{spaceId})
+	DeleteSpace(ctx context.Context, request DeleteSpaceRequestObject) (DeleteSpaceResponseObject, error)
 	// CreateAccountTransfer Move money between two accounts
 	// (POST /transfers/account)
 	CreateAccountTransfer(ctx context.Context, request CreateAccountTransferRequestObject) (CreateAccountTransferResponseObject, error)
@@ -16882,6 +19698,50 @@ func (sh *strictHandler) CreateAsset(ctx *gin.Context, params CreateAssetParams)
 	}
 }
 
+// SwapAssets operation middleware
+func (sh *strictHandler) SwapAssets(ctx *gin.Context, params SwapAssetsParams) {
+	var request SwapAssetsRequestObject
+
+	request.Params = params
+
+	var body SwapAssetsJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.SwapAssets(ctx, request.(SwapAssetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SwapAssets")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(SwapAssetsResponseObject); ok {
+		if err := validResponse.VisitSwapAssetsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // UpdateAsset operation middleware
 func (sh *strictHandler) UpdateAsset(ctx *gin.Context, id AssetId, params UpdateAssetParams) {
 	var request UpdateAssetRequestObject
@@ -16947,6 +19807,51 @@ func (sh *strictHandler) ArchiveAsset(ctx *gin.Context, id AssetId, params Archi
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(ArchiveAssetResponseObject); ok {
 		if err := validResponse.VisitArchiveAssetResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SellAsset operation middleware
+func (sh *strictHandler) SellAsset(ctx *gin.Context, id AssetId, params SellAssetParams) {
+	var request SellAssetRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body SellAssetJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.SellAsset(ctx, request.(SellAssetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SellAsset")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(SellAssetResponseObject); ok {
+		if err := validResponse.VisitSellAssetResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -17353,6 +20258,50 @@ func (sh *strictHandler) PostAuthRegister(ctx *gin.Context, params PostAuthRegis
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(PostAuthRegisterResponseObject); ok {
 		if err := validResponse.VisitPostAuthRegisterResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostAuthSpace operation middleware
+func (sh *strictHandler) PostAuthSpace(ctx *gin.Context, params PostAuthSpaceParams) {
+	var request PostAuthSpaceRequestObject
+
+	request.Params = params
+
+	var body PostAuthSpaceJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.PostAuthSpace(ctx, request.(PostAuthSpaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostAuthSpace")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostAuthSpaceResponseObject); ok {
+		if err := validResponse.VisitPostAuthSpaceResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -18059,6 +21008,32 @@ func (sh *strictHandler) ReverseJournal(ctx *gin.Context, id JournalId, params R
 	}
 }
 
+// GetMarketPrice operation middleware
+func (sh *strictHandler) GetMarketPrice(ctx *gin.Context, params GetMarketPriceParams) {
+	var request GetMarketPriceRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetMarketPrice(ctx, request.(GetMarketPriceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMarketPrice")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetMarketPriceResponseObject); ok {
+		if err := validResponse.VisitGetMarketPriceResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteMe operation middleware
 func (sh *strictHandler) DeleteMe(ctx *gin.Context, params DeleteMeParams) {
 	var request DeleteMeRequestObject
@@ -18459,6 +21434,32 @@ func (sh *strictHandler) GetReportCashflow(ctx *gin.Context, params GetReportCas
 	}
 }
 
+// GetReportCategories operation middleware
+func (sh *strictHandler) GetReportCategories(ctx *gin.Context, params GetReportCategoriesParams) {
+	var request GetReportCategoriesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetReportCategories(ctx, request.(GetReportCategoriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReportCategories")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetReportCategoriesResponseObject); ok {
+		if err := validResponse.VisitGetReportCategoriesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetReportRatio operation middleware
 func (sh *strictHandler) GetReportRatio(ctx *gin.Context, params GetReportRatioParams) {
 	var request GetReportRatioRequestObject
@@ -18485,6 +21486,32 @@ func (sh *strictHandler) GetReportRatio(ctx *gin.Context, params GetReportRatioP
 	}
 }
 
+// GetReportStreak operation middleware
+func (sh *strictHandler) GetReportStreak(ctx *gin.Context, params GetReportStreakParams) {
+	var request GetReportStreakRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.GetReportStreak(ctx, request.(GetReportStreakRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReportStreak")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetReportStreakResponseObject); ok {
+		if err := validResponse.VisitGetReportStreakResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetReportSummary operation middleware
 func (sh *strictHandler) GetReportSummary(ctx *gin.Context, params GetReportSummaryParams) {
 	var request GetReportSummaryRequestObject
@@ -18504,6 +21531,129 @@ func (sh *strictHandler) GetReportSummary(ctx *gin.Context, params GetReportSumm
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetReportSummaryResponseObject); ok {
 		if err := validResponse.VisitGetReportSummaryResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSpaces operation middleware
+func (sh *strictHandler) ListSpaces(ctx *gin.Context, params ListSpacesParams) {
+	var request ListSpacesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListSpaces(ctx, request.(ListSpacesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSpaces")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListSpacesResponseObject); ok {
+		if err := validResponse.VisitListSpacesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSpace operation middleware
+func (sh *strictHandler) CreateSpace(ctx *gin.Context, params CreateSpaceParams) {
+	var request CreateSpaceRequestObject
+
+	request.Params = params
+
+	var body CreateSpaceJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateSpace(ctx, request.(CreateSpaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSpace")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateSpaceResponseObject); ok {
+		if err := validResponse.VisitCreateSpaceResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSampleSpace operation middleware
+func (sh *strictHandler) CreateSampleSpace(ctx *gin.Context, params CreateSampleSpaceParams) {
+	var request CreateSampleSpaceRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.CreateSampleSpace(ctx, request.(CreateSampleSpaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSampleSpace")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateSampleSpaceResponseObject); ok {
+		if err := validResponse.VisitCreateSampleSpaceResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSpace operation middleware
+func (sh *strictHandler) DeleteSpace(ctx *gin.Context, spaceId openapi_types.UUID, params DeleteSpaceParams) {
+	var request DeleteSpaceRequestObject
+
+	request.SpaceId = spaceId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.DeleteSpace(ctx, request.(DeleteSpaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSpace")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteSpaceResponseObject); ok {
+		if err := validResponse.VisitDeleteSpaceResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -18674,343 +21824,408 @@ func (sh *strictHandler) GetWealthSummary(ctx *gin.Context, params GetWealthSumm
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

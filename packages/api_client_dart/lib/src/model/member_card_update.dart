@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:simpul_api/src/model/member_card_category.dart';
 import 'package:simpul_api/src/model/member_card_format.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -15,6 +16,7 @@ part 'member_card_update.g.dart';
 /// * [name] 
 /// * [cardNumber] 
 /// * [codeFormat] 
+/// * [category] 
 /// * [color] 
 /// * [note] - Empty string clears the note.
 /// * [isFavorite] 
@@ -30,6 +32,10 @@ abstract class MemberCardUpdate implements Built<MemberCardUpdate, MemberCardUpd
   @BuiltValueField(wireName: r'codeFormat')
   MemberCardFormat? get codeFormat;
   // enum codeFormatEnum {  QR,  CODE128,  EAN13,  CODE39,  };
+
+  @BuiltValueField(wireName: r'category')
+  MemberCardCategory? get category;
+  // enum categoryEnum {  SHOPPING,  FOOD,  SPORT,  FUN,  TRAVEL,  OTHER,  };
 
   @BuiltValueField(wireName: r'color')
   String? get color;
@@ -86,6 +92,13 @@ class _$MemberCardUpdateSerializer implements PrimitiveSerializer<MemberCardUpda
       yield serializers.serialize(
         object.codeFormat,
         specifiedType: const FullType(MemberCardFormat),
+      );
+    }
+    if (object.category != null) {
+      yield r'category';
+      yield serializers.serialize(
+        object.category,
+        specifiedType: const FullType(MemberCardCategory),
       );
     }
     if (object.color != null) {
@@ -162,6 +175,14 @@ class _$MemberCardUpdateSerializer implements PrimitiveSerializer<MemberCardUpda
           ) as MemberCardFormat?;
           if (valueDes == null) continue;
           result.codeFormat = valueDes;
+          break;
+        case r'category':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(MemberCardCategory),
+          ) as MemberCardCategory?;
+          if (valueDes == null) continue;
+          result.category = valueDes;
           break;
         case r'color':
           final valueDes = serializers.deserialize(

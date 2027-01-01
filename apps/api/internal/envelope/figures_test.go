@@ -275,6 +275,44 @@ func TestFigures_RequiredCountsFromThePeriodStart(t *testing.T) {
 	want("350,000 left over 2 periods", 175_000)
 }
 
+// BR-29 with BR-53: a paid part is reached, and the money that paid for it is not saved as well.
+func TestFigures_RequiredWithPaidParts(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	target, date := int64(1_000_000), at(t, "2027-02-01T00:00:00Z")
+	trip := mustCreate(t, w.budgets, w.uid, envelope.CreateInput{
+		Name: "Bali", Kind: "SAVINGS", TargetMinor: &target, TargetDate: &date,
+		TargetParts: []envelope.GoalPart{{Name: "Tiket", AmountMinor: 400_000}, {Name: "Hotel", AmountMinor: 600_000}},
+	})
+	_, err := w.ledger.EnvelopeTransfer(ctx, w.uid, idempotency.Key{}, ledger.EnvelopeTransferInput{
+		AccountID: w.account, FromEnvelopeID: freeFunds(t, w.budgets, w.uid).ID, ToEnvelopeID: trip.ID,
+		AmountMinor: 500_000, OccurredAt: at(t, "2026-11-20T09:00:00+08:00"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := func(label string, v int64) {
+		t.Helper()
+		if got := w.get(t, trip.ID).RequiredPerPeriodMinor; got == nil || *got != v {
+			t.Errorf("%s: required %v, want %d", label, got, v)
+		}
+	}
+	want("500,000 left over 3 periods", 166_667)
+
+	paid := []envelope.GoalPart{{Name: "Tiket", AmountMinor: 400_000, Paid: true}, {Name: "Hotel", AmountMinor: 600_000}}
+	updated, err := w.budgets.Update(ctx, w.uid, trip.ID, envelope.UpdateInput{Version: trip.Version, TargetParts: &paid})
+	if err != nil || !updated.TargetParts[0].Paid || updated.TargetParts[1].Paid {
+		t.Fatalf("mark paid: %+v, %v", updated.TargetParts, err)
+	}
+	want("paid from elsewhere: 100,000 left", 33_334)
+
+	w.spend(t, trip.ID, 400_000, "2026-12-16T09:30:00+08:00")
+	want("paid from the goal: as before it was paid", 166_667)
+
+	w.now = at(t, "2026-12-25T08:00:00+08:00")
+	want("next period, 100,000 saved and 400,000 paid", 250_000)
+}
+
 // PATCH answers with figures too.
 func TestFigures_OnUpdate(t *testing.T) {
 	w := newWorld(t)

@@ -16,7 +16,7 @@ Future<void> _tap(WidgetTester tester, String id) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _more(
+Future<void> _menu(
   WidgetTester tester, {
   String name = 'Rani',
   bool isDemo = false,
@@ -30,48 +30,49 @@ Future<void> _more(
   await _tap(tester, SemanticsIds.homeAvatarButton);
 }
 
-const _notice = 'Simpul bukan bank dan tidak memindahkan uangmu.';
-
 void main() {
-  testWidgets('More shows the profile, the wallet count and the notice', (
+  testWidgets('the menu leads to the pages without a tab, and not to Report', (
     tester,
   ) async {
-    await _more(tester);
+    await _menu(tester);
+    expect(find.text('Laporan'), findsNothing);
 
-    expect(find.text('Lainnya'), findsOneWidget);
-    expect(find.text('R'), findsOneWidget);
-    expect(find.text('Rani'), findsOneWidget);
-    expect(find.text('a@example.com'), findsOneWidget);
-    expect(textIn(SemanticsIds.moreWalletButton, '4'), findsOneWidget);
-    expect(find.text(_notice), findsOneWidget);
-  });
+    await _tap(tester, SemanticsIds.spaceOverviewButton);
+    expect(byId(SemanticsIds.spaceOverviewButton), findsNothing);
+    expect(byId(SemanticsIds.overviewLeftTile), findsOneWidget);
+    await _tap(tester, SemanticsIds.overviewBackButton);
 
-  testWidgets('More rows lead to their screens', (tester) async {
-    await _more(tester);
-
-    await _tap(tester, SemanticsIds.moreBillsButton);
-    expect(find.text('Tagihan'), findsOneWidget);
+    await _tap(tester, SemanticsIds.homeAvatarButton);
+    await _tap(tester, SemanticsIds.spaceBillsButton);
     expect(byId(SemanticsIds.billsEmptyText), findsOneWidget);
     await _tap(tester, SemanticsIds.billsBackButton);
 
-    await _tap(tester, SemanticsIds.moreCardsButton);
+    await _tap(tester, SemanticsIds.homeAvatarButton);
+    await _tap(tester, SemanticsIds.spaceCardsButton);
     expect(find.text('Kartu member'), findsOneWidget);
     expect(byId(SemanticsIds.cardsEmptyText), findsOneWidget);
     await _tap(tester, SemanticsIds.cardsBackButton);
+    expect(byId(SemanticsIds.homeAvatarButton), findsOneWidget);
+  });
 
-    await _tap(tester, SemanticsIds.moreWalletButton);
-    expect(byId(SemanticsIds.walletTotalText), findsOneWidget);
+  testWidgets('a link to More lands on Home', (tester) async {
+    await _menu(tester);
+    await _tap(tester, SemanticsIds.spaceSettingsButton);
+    await openPath(tester, '/more');
+    expect(byId(SemanticsIds.homeAvatarButton), findsOneWidget);
   });
 
   testWidgets('Settings groups the rows that work', (tester) async {
-    await _more(tester);
-    await _tap(tester, SemanticsIds.moreSettingsButton);
+    await _menu(tester);
+    await _tap(tester, SemanticsIds.spaceSettingsButton);
 
     for (final text in [
       'Pengaturan',
       'Kamu',
       'Profil',
       'Rani',
+      'Email',
+      'a@example.com',
       'Bahasa',
       'Data',
       'Ubah kata sandi',
@@ -84,8 +85,8 @@ void main() {
   });
 
   testWidgets('a demo user cannot reach the password screen', (tester) async {
-    await _more(tester, isDemo: true);
-    await _tap(tester, SemanticsIds.moreSettingsButton);
+    await _menu(tester, isDemo: true);
+    await _tap(tester, SemanticsIds.spaceSettingsButton);
 
     expect(byId(SemanticsIds.settingsPasswordButton), findsNothing);
     expect(byId(SemanticsIds.homeDeleteAccountButton), findsNothing);
@@ -100,8 +101,8 @@ void main() {
   testWidgets('the password screen has the mockup copy and goes back', (
     tester,
   ) async {
-    await _more(tester);
-    await _tap(tester, SemanticsIds.moreSettingsButton);
+    await _menu(tester);
+    await _tap(tester, SemanticsIds.spaceSettingsButton);
     await _tap(tester, SemanticsIds.settingsPasswordButton);
 
     for (final text in [
@@ -125,8 +126,8 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await _more(tester, name: 'Rani Wulandari Kusumaningrum Hadiprasetyo');
-    await _tap(tester, SemanticsIds.moreSettingsButton);
+    await _menu(tester, name: 'Rani Wulandari Kusumaningrum Hadiprasetyo');
+    await _tap(tester, SemanticsIds.spaceSettingsButton);
     await _tap(tester, SemanticsIds.settingsPasswordButton);
     await _tap(tester, SemanticsIds.homeSetPasswordButton);
     await _tap(tester, SemanticsIds.settingsPasswordBackButton);
@@ -138,8 +139,8 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
 
-    await _more(tester);
-    await _tap(tester, SemanticsIds.moreSettingsButton);
+    await _menu(tester);
+    await _tap(tester, SemanticsIds.spaceSettingsButton);
     await _tap(tester, SemanticsIds.settingsPasswordButton);
     expect(byId(SemanticsIds.homeNewPasswordInput), findsOneWidget);
   });

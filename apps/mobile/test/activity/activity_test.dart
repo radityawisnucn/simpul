@@ -10,6 +10,7 @@ import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';
 
 Future<void> _app(WidgetTester tester, {bool sample = true}) async {
+  tallScreen(tester);
   await pumpApp(tester, FakeAuthRepository()..restored = fakeSession());
   if (!sample) return;
   ProviderScope.containerOf(
@@ -33,6 +34,7 @@ void main() {
   testWidgets('what is recorded comes first', (tester) async {
     await _app(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '10 000');
     await tapId(tester, SemanticsIds.addSaveButton);
     await tapId(tester, SemanticsIds.navActivityTab);
@@ -43,16 +45,15 @@ void main() {
     );
   });
 
-  testWidgets('Home keeps the last three and leads to the rest', (
-    tester,
-  ) async {
+  testWidgets('Home leads to the whole history', (tester) async {
     await _app(tester);
     await tapId(tester, SemanticsIds.navAddButton);
+    await tapId(tester, SemanticsIds.addMenuManualItem);
     await type(tester, '10 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
-    expect(find.text('Makan siang'), findsNothing);
     await tapId(tester, SemanticsIds.homeAllTransactionsButton);
+    expect(find.text('Kemarin'), findsOneWidget);
     expect(find.text('Makan siang'), findsOneWidget);
   });
 

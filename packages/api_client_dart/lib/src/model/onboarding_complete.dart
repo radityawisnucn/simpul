@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:simpul_api/src/model/onboarding_profile.dart';
 import 'package:simpul_api/src/model/onboarding_allocation.dart';
+import 'package:simpul_api/src/model/onboarding_recurring_item.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:simpul_api/src/model/onboarding_account.dart';
 import 'package:simpul_api/src/model/onboarding_envelope.dart';
@@ -22,7 +23,7 @@ part 'onboarding_complete.g.dart';
 /// * [envelopes] - Up to 30 Budgets (15 for demo users). Over the limit is 409 LIMIT_REACHED.
 /// * [allocations] 
 /// * [assets] - Must be empty for now.
-/// * [recurringItems] - Must be empty for now.
+/// * [recurringItems] - The Bills with a due day; each becomes a monthly expense item (BR-41).
 @BuiltValue()
 abstract class OnboardingComplete implements Built<OnboardingComplete, OnboardingCompleteBuilder> {
   @BuiltValueField(wireName: r'profile')
@@ -43,9 +44,9 @@ abstract class OnboardingComplete implements Built<OnboardingComplete, Onboardin
   @BuiltValueField(wireName: r'assets')
   BuiltList<JsonObject>? get assets;
 
-  /// Must be empty for now.
+  /// The Bills with a due day; each becomes a monthly expense item (BR-41).
   @BuiltValueField(wireName: r'recurringItems')
-  BuiltList<JsonObject>? get recurringItems;
+  BuiltList<OnboardingRecurringItem>? get recurringItems;
 
   OnboardingComplete._();
 
@@ -101,7 +102,7 @@ class _$OnboardingCompleteSerializer implements PrimitiveSerializer<OnboardingCo
       yield r'recurringItems';
       yield serializers.serialize(
         object.recurringItems,
-        specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+        specifiedType: const FullType(BuiltList, [FullType(OnboardingRecurringItem)]),
       );
     }
   }
@@ -166,8 +167,8 @@ class _$OnboardingCompleteSerializer implements PrimitiveSerializer<OnboardingCo
         case r'recurringItems':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [FullType(JsonObject)]),
-          ) as BuiltList<JsonObject>?;
+            specifiedType: const FullType.nullable(BuiltList, [FullType(OnboardingRecurringItem)]),
+          ) as BuiltList<OnboardingRecurringItem>?;
           if (valueDes == null) continue;
           result.recurringItems.replace(valueDes);
           break;

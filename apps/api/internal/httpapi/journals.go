@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -72,8 +73,17 @@ func (s *server) ListJournals(ctx context.Context, req ListJournalsRequestObject
 	if p.To != nil {
 		f.To = &p.To.Time
 	}
+	if p.SpentOn != nil {
+		f.SpentOn = strings.Split(*p.SpentOn, ",")
+	}
+	if p.EarnedOn != nil {
+		f.EarnedOn = strings.Split(*p.EarnedOn, ",")
+	}
 	if p.Q != nil {
 		f.Search = *p.Q
+	}
+	if p.QCategories != nil {
+		f.SearchCategories = strings.Split(*p.QCategories, ",")
 	}
 	if p.Cursor != nil {
 		f.Cursor = *p.Cursor

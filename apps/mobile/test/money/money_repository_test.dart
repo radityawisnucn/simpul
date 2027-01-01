@@ -502,6 +502,7 @@ void main() {
       name: 'Liburan',
       targetMinor: 8000000,
       targetDate: DateTime(2027, 6, 30),
+      parts: const [(name: 'Tiket', amountMinor: 3000000, paid: false)],
     );
 
     expect(id, 'e9');
@@ -513,6 +514,9 @@ void main() {
     expect(body['kind'], 'SAVINGS');
     expect(body['targetMinor'], 8000000);
     expect(body['targetDate'], '2027-06-30');
+    expect(body['targetParts'], [
+      {'name': 'Tiket', 'amountMinor': 3000000},
+    ]);
     expect(body.containsKey('budgetLimitMinor'), isFalse);
   });
 
@@ -649,7 +653,7 @@ void main() {
               'netMinor': 2850000,
             },
           ],
-          'approximated': false,
+          'approximated': true,
           'foreignCurrencyExcluded': true,
           'excludedJournalCount': 2,
         }),
@@ -666,6 +670,7 @@ void main() {
       expect(report.netMinor, 2850000);
       expect(report.foreignExcluded, isTrue);
       expect(report.excludedCount, 2);
+      expect(report.approximated, isTrue);
     },
   );
 
@@ -697,7 +702,7 @@ void main() {
             },
           ],
           'unassignedMinor': 40,
-          'approximated': false,
+          'approximated': true,
           'foreignCurrencyExcluded': true,
           'excludedJournalCount': 2,
         }),
@@ -718,6 +723,7 @@ void main() {
       expect(ratio.currency, 'IDR');
       expect(ratio.foreignExcluded, isTrue);
       expect(ratio.excludedCount, 2);
+      expect(ratio.approximated, isTrue);
     },
   );
 
@@ -744,7 +750,7 @@ void main() {
               'netMinor': i * 90,
             },
         ],
-        'approximated': false,
+        'approximated': true,
         'foreignCurrencyExcluded': false,
         'excludedJournalCount': 0,
       }),
@@ -767,6 +773,7 @@ void main() {
     ]);
     expect(trend.months.last.inflowMinor, 500);
     expect(trend.months.last.outflowMinor, 50);
+    expect(trend.approximated, isTrue);
   });
 
   test('journal reads one journal by id', () async {
@@ -851,21 +858,27 @@ void main() {
     expect(body.containsKey('accountId'), isFalse);
   });
 
-  test('updateNote sends an empty note to clear it', () async {
-    final (repo, adapter) = _repo(
-      (r) async => FakeReply(
-        200,
-        journalDetailJson('j1', 'EXPENSE', [postingJson('a1', 'e1', -100)]),
-      ),
-    );
+  test(
+    'updateJournal sends an empty note to clear it, and the category',
+    () async {
+      final (repo, adapter) = _repo(
+        (r) async => FakeReply(
+          200,
+          journalDetailJson('j1', 'EXPENSE', [postingJson('a1', 'e1', -100)]),
+        ),
+      );
 
-    await repo.updateNote('j1', '');
+      await repo.updateJournal('j1', note: '');
+      await repo.updateJournal('j1', note: 'Kopi', categoryId: 'c1');
 
-    final sent = adapter.requests.single;
-    expect(sent.method, 'PATCH');
-    expect(sent.path, '/journals/j1');
-    expect((sent.data as Map)['note'], '');
-  });
+      final sent = adapter.requests.first;
+      expect(sent.method, 'PATCH');
+      expect(sent.path, '/journals/j1');
+      expect((sent.data as Map)['note'], '');
+      expect((sent.data as Map).containsKey('categoryId'), isFalse);
+      expect((adapter.requests.last.data as Map)['categoryId'], 'c1');
+    },
+  );
 
   test('createWallet posts a Wallet with its opening balance', () async {
     final (repo, adapter) = _repo(
@@ -1075,6 +1088,17 @@ void main() {
     expect(adapter.requests.last.data, {
       'version': 3,
       'targetDate': '2027-03-09',
+    });
+  });
+
+  test('updateBudget sends an empty list to remove the parts', () async {
+    final (repo, adapter) = budgetRepo();
+
+    await repo.updateBudget('e1', parts: const []);
+
+    expect(adapter.requests.last.data, {
+      'version': 3,
+      'targetParts': <Object>[],
     });
   });
 

@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -153,6 +156,83 @@ func TestCreate_Validation(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			_, err := s.Create(context.Background(), uid, tc.in)
 			wantFields(t, err, tc.want...)
+		})
+	}
+}
+
+// BR-53.
+func TestGoalParts(t *testing.T) {
+	s, pool := setup(t)
+	uid := newUser(t, pool, false)
+	ctx := context.Background()
+	trip := []envelope.GoalPart{{Name: "Tiket", AmountMinor: 60}, {Name: "Hotel", AmountMinor: 40}}
+	e := mustCreate(t, s, uid, envelope.CreateInput{
+		Name: "Bali", Kind: "SAVINGS", TargetMinor: ptr(int64(100)), TargetParts: []envelope.GoalPart{{Name: "  Tiket ", AmountMinor: 60}, trip[1]},
+	})
+	if !slices.Equal(e.TargetParts, trip) {
+		t.Fatalf("created parts = %+v", e.TargetParts)
+	}
+	got, err := s.Get(ctx, uid, e.ID)
+	if err != nil || !slices.Equal(got.TargetParts, trip) {
+		t.Fatalf("read parts = %+v, %v", got.TargetParts, err)
+	}
+
+	update := func(in envelope.UpdateInput) (envelope.Envelope, error) {
+		in.Version = e.Version
+		return s.Update(ctx, uid, e.ID, in)
+	}
+	_, err = update(envelope.UpdateInput{TargetMinor: ptr(int64(99))})
+	wantFields(t, err, auth.FieldError{Field: "targetParts", Code: "INVALID"})
+
+	if e, err = update(envelope.UpdateInput{Name: ptr("Bali 2027")}); err != nil || len(e.TargetParts) != 2 {
+		t.Fatalf("a rename keeps the parts: %+v, %v", e, err)
+	}
+	more := append(slices.Clone(trip), envelope.GoalPart{Name: "Jajan", AmountMinor: 50})
+	if e, err = update(envelope.UpdateInput{TargetMinor: ptr(int64(150)), TargetParts: &more}); err != nil || !slices.Equal(e.TargetParts, more) {
+		t.Fatalf("a higher target with more parts: %+v, %v", e, err)
+	}
+	if e, err = update(envelope.UpdateInput{TargetParts: &[]envelope.GoalPart{}}); err != nil || len(e.TargetParts) != 0 || *e.TargetMinor != 150 {
+		t.Fatalf("no parts: %+v, %v", e, err)
+	}
+	for name, in := range map[string]envelope.UpdateInput{
+		"target removed": {TargetMinor: ptr(int64(0))},
+		"kind changed":   {Kind: ptr("WANTS")},
+	} {
+		goal := mustCreate(t, s, uid, envelope.CreateInput{Name: name, Kind: "SAVINGS", TargetMinor: ptr(int64(100)), TargetParts: trip})
+		in.Version = goal.Version
+		if goal, err = s.Update(ctx, uid, goal.ID, in); err != nil || len(goal.TargetParts) != 0 {
+			t.Errorf("%s: %+v, %v", name, goal, err)
+		}
+	}
+}
+
+func TestGoalParts_Validation(t *testing.T) {
+	part := func(name string, minor int64) envelope.GoalPart {
+		return envelope.GoalPart{Name: name, AmountMinor: minor}
+	}
+	many := make([]envelope.GoalPart, 21)
+	for i := range many {
+		many[i] = part("a", 1)
+	}
+	for name, tc := range map[string]struct {
+		target *int64
+		parts  []envelope.GoalPart
+		want   auth.FieldError
+	}{
+		"no target":     {nil, []envelope.GoalPart{part("a", 1)}, auth.FieldError{Field: "targetParts", Code: "NOT_ALLOWED"}},
+		"over":          {ptr(int64(10)), []envelope.GoalPart{part("a", 6), part("b", 5)}, auth.FieldError{Field: "targetParts", Code: "INVALID"}},
+		"no overflow":   {ptr(int64(10)), []envelope.GoalPart{part("a", math.MaxInt64), part("b", math.MaxInt64)}, auth.FieldError{Field: "targetParts[0].amountMinor", Code: "INVALID"}},
+		"too many":      {ptr(int64(100)), many, auth.FieldError{Field: "targetParts", Code: "TOO_LONG"}},
+		"no name":       {ptr(int64(10)), []envelope.GoalPart{part(" ", 1)}, auth.FieldError{Field: "targetParts[0].name", Code: "REQUIRED"}},
+		"long name":     {ptr(int64(10)), []envelope.GoalPart{part(strings.Repeat("x", 41), 1)}, auth.FieldError{Field: "targetParts[0].name", Code: "TOO_LONG"}},
+		"nothing to it": {ptr(int64(10)), []envelope.GoalPart{part("a", 0)}, auth.FieldError{Field: "targetParts[0].amountMinor", Code: "INVALID"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := envelope.ValidateCreate(envelope.CreateInput{Name: "x", Kind: "SAVINGS", TargetMinor: tc.target, TargetParts: tc.parts})
+			var ve *auth.ValidationError
+			if !errors.As(err, &ve) || !slices.Contains(ve.Fields, tc.want) {
+				t.Errorf("err = %+v, want %+v", err, tc.want)
+			}
 		})
 	}
 }

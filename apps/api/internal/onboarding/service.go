@@ -9,14 +9,18 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
+	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
@@ -40,7 +44,9 @@ type AccountInput struct {
 
 type EnvelopeInput struct {
 	ClientRef string
-	Envelope  envelope.CreateInput
+	// CategoryCode is the category its spending takes by default; the wizard knows codes, not ids.
+	CategoryCode *string
+	Envelope     envelope.CreateInput
 }
 
 type Allocation struct {
@@ -48,13 +54,21 @@ type Allocation struct {
 	AmountMinor             int64
 }
 
+// Bill is a monthly expense the wizard was given a due day for.
+type Bill struct {
+	Name, AccountRef, EnvelopeRef string
+	AmountMinor                   int64
+	DueDay                        int
+}
+
 type Input struct {
 	Profile     Profile
 	Accounts    []AccountInput
 	Envelopes   []EnvelopeInput
 	Allocations []Allocation
-	// Assets and RecurringItems count what was sent; both must be 0 until their tickets ship.
-	Assets, RecurringItems int
+	Bills       []Bill
+	// Assets counts what was sent; it must be 0 until its ticket ships.
+	Assets int
 }
 
 type Ref struct {
@@ -67,12 +81,23 @@ type Result struct {
 	Envelopes []Ref `json:"envelopes"`
 }
 
+// DemoKept is how long a demo lives once its user has set it up: as long as a session (BR-42, ADR-0072). The
+// sample keeps the 24 hours it started with.
+const DemoKept = auth.RefreshTTL
+
 type Service struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	cards *card.Service // nil leaves the member cards out of the sample
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool}
+}
+
+// WithCards lets the sample data hold member cards, whose numbers only the card service can seal.
+func (s *Service) WithCards(c *card.Service) *Service {
+	s.cards = c
+	return s
 }
 
 // Complete sets the profile, creates the accounts and Budgets, allocates and marks the user onboarded,
@@ -87,7 +112,15 @@ func (s *Service) Complete(ctx context.Context, userID uuid.UUID, key idempotenc
 		if err != nil {
 			return Result{}, err
 		}
-		return complete(ctx, q, userID, p)
+		out, err := complete(ctx, q, userID, p)
+		if err != nil {
+			return Result{}, err
+		}
+		until := time.Now().Add(DemoKept)
+		if err := q.ExtendDemo(ctx, store.ExtendDemoParams{ID: userID, Until: &until}); err != nil {
+			return Result{}, fmt.Errorf("extend demo: %w", err)
+		}
+		return out, nil
 	})
 	if err != nil {
 		return Result{}, fmt.Errorf("onboarding: complete: %w", err)
@@ -136,9 +169,6 @@ func validate(in Input) (plan, error) {
 	}
 	if in.Assets > 0 {
 		bad("assets", "NOT_ALLOWED")
-	}
-	if in.RecurringItems > 0 {
-		bad("recurringItems", "NOT_ALLOWED")
 	}
 
 	if len(in.Accounts) == 0 {
@@ -221,6 +251,24 @@ func validate(in Input) (plan, error) {
 		p.lines[l.AccountRef] = append(p.lines[l.AccountRef], l)
 	}
 
+	for i, b := range in.Bills {
+		at := fmt.Sprintf("recurringItems[%d].", i)
+		for _, f := range recurring.CheckMonthlyBill(b.Name, b.AmountMinor, b.DueDay) {
+			bad(at+f.Field, f.Code)
+		}
+		switch budgets, known := budgeted[b.AccountRef]; {
+		case !known:
+			bad(at+"accountRef", "UNKNOWN")
+		case !budgets:
+			bad(at+"accountRef", "NOT_BUDGETED")
+		case hasPockets[b.AccountRef]:
+			bad(at+"accountRef", "HAS_POCKETS")
+		}
+		if !envelopes[b.EnvelopeRef] {
+			bad(at+"envelopeRef", "UNKNOWN")
+		}
+	}
+
 	if len(fields) > 0 {
 		return plan{}, &auth.ValidationError{Fields: fields}
 	}
@@ -283,6 +331,20 @@ func complete(ctx context.Context, q *store.Queries, userID uuid.UUID, p plan) (
 
 	envIDs := map[string]uuid.UUID{}
 	for i, e := range p.in.Envelopes {
+		if e.CategoryCode != nil {
+			field := fmt.Sprintf("envelopes[%d].categoryCode", i)
+			id, err := q.GetCategoryIDByCode(ctx, *e.CategoryCode)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return Result{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: field, Code: "UNKNOWN"}}}
+			}
+			if err != nil {
+				return Result{}, fmt.Errorf("category by code: %w", err)
+			}
+			if err := category.Check(ctx, q, &id, "EXPENSE", field); err != nil {
+				return Result{}, err
+			}
+			e.Envelope.DefaultCategoryID = &id
+		}
 		out, err := envelope.CreateTx(ctx, q, userID, e.Envelope)
 		if err != nil {
 			return Result{}, err
@@ -316,6 +378,15 @@ func complete(ctx context.Context, q *store.Queries, userID uuid.UUID, p plan) (
 			lines[i] = ledger.AllocationLine{EnvelopeID: envIDs[l.EnvelopeRef], AmountMinor: l.AmountMinor}
 		}
 		if _, err := ledger.Allocate(ctx, q, userID, user.IsDemo, *acc, lines, at); err != nil {
+			return Result{}, err
+		}
+	}
+
+	for _, b := range p.in.Bills {
+		env := envIDs[b.EnvelopeRef]
+		if _, err := recurring.CreateMonthlyBillTx(ctx, q, userID, recurring.CreateInput{
+			Name: b.Name, AmountMinor: b.AmountMinor, AccountID: ids[b.AccountRef], EnvelopeID: &env,
+		}, b.DueDay, at); err != nil {
 			return Result{}, err
 		}
 	}

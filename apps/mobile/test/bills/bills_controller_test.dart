@@ -2,13 +2,16 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
+import 'package:simpul/features/auth/presentation/session_controller.dart';
 import 'package:simpul/features/bills/data/bills_repository.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
+import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_bills_repository.dart';
+import '../support/fake_money_repository.dart';
 
 final _timeout = DioException.connectionTimeout(
   timeout: const Duration(seconds: 1),
@@ -25,25 +28,32 @@ Bill _bill(String id, {DateTime? due, bool active = true}) => Bill(
   active: active,
 );
 
-ProviderContainer _container(FakeBillsRepository repo, {String? user = 'u1'}) {
+ProviderContainer _container(
+  FakeBillsRepository repo, {
+  String? user = 'u1',
+  FakeMoneyRepository? money,
+}) {
   final container = ProviderContainer(
     overrides: [
       authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
       serverUserProvider.overrideWithValue(user),
+      sessionUserProvider.overrideWithValue('u1'),
       billsApiRepositoryProvider.overrideWithValue(repo),
+      if (money != null) moneyRepositoryProvider.overrideWithValue(money),
     ],
   );
   addTearDown(container.dispose);
   return container;
 }
 
+final _mine = billsProvider('u1');
 final _on = DateTime(2026, 12, 21);
 
 void main() {
   test('a server user gets the list and the total', () async {
     final repo = FakeBillsRepository(bills: [_bill('b1')])
       ..monthlyTotalMinor = 100000;
-    final state = await _container(repo).read(billsProvider.future);
+    final state = await _container(repo).read(_mine.future);
 
     expect(state.bills.map((b) => b.id), ['b1']);
     expect(state.monthlyTotalMinor, 100000);
@@ -51,17 +61,51 @@ void main() {
 
   test('nobody on the server and no sample reads nothing', () async {
     final repo = FakeBillsRepository(bills: [_bill('b1')]);
-    final state = await _container(repo, user: null).read(billsProvider.future);
+    final state = await _container(repo, user: null).read(_mine.future);
 
     expect(state.bills, isEmpty);
     expect(repo.lists, 0);
   });
 
+  test('a settled bill reads the money again', () async {
+    final money = FakeMoneyRepository();
+    final container = _container(
+      FakeBillsRepository(bills: [_bill('b1')]),
+      money: money,
+    );
+    container.listen(serverMoneyProvider('u1'), (_, _) {});
+    await container.read(serverMoneyProvider('u1').future);
+    await container.read(_mine.future);
+
+    await container.read(_mine.notifier).settle(_bill('b1'), 100000, _on);
+    await container.read(serverMoneyProvider('u1').future);
+
+    expect(money.loads, 2);
+  });
+
+  test('a settle that may have committed reads the money again', () async {
+    final money = FakeMoneyRepository();
+    final repo = FakeBillsRepository(bills: [_bill('b1')])
+      ..settleError = _timeout;
+    final container = _container(repo, money: money);
+    container.listen(serverMoneyProvider('u1'), (_, _) {});
+    await container.read(serverMoneyProvider('u1').future);
+    await container.read(_mine.future);
+
+    await expectLater(
+      container.read(_mine.notifier).settle(_bill('b1'), 100000, _on),
+      throwsA(isA<DioException>()),
+    );
+    await container.read(serverMoneyProvider('u1').future);
+
+    expect(money.loads, 2);
+  });
+
   test('settle replays the same key and instant after a failure', () async {
     final repo = FakeBillsRepository(bills: [_bill('b1')]);
     final container = _container(repo);
-    final c = container.read(billsProvider.notifier);
-    await container.read(billsProvider.future);
+    final c = container.read(_mine.notifier);
+    await container.read(_mine.future);
     final bill = _bill('b1');
 
     repo.settleError = _timeout;
@@ -80,8 +124,8 @@ void main() {
   test('a changed amount gets a new key', () async {
     final repo = FakeBillsRepository(bills: [_bill('b1')]);
     final container = _container(repo);
-    final c = container.read(billsProvider.notifier);
-    await container.read(billsProvider.future);
+    final c = container.read(_mine.notifier);
+    await container.read(_mine.future);
     final bill = _bill('b1');
 
     repo.settleError = _timeout;
@@ -94,12 +138,12 @@ void main() {
   test('a settled bill moves on and the list is read again', () async {
     final repo = FakeBillsRepository(bills: [_bill('b1')]);
     final container = _container(repo);
-    final c = container.read(billsProvider.notifier);
-    await container.read(billsProvider.future);
+    final c = container.read(_mine.notifier);
+    await container.read(_mine.future);
 
     await c.settle(_bill('b1'), 100000, _on);
 
-    final state = container.read(billsProvider).value!;
+    final state = container.read(_mine).value!;
     expect(state.bills.single.nextDue, DateTime(2027, 1, 20));
     expect(repo.lists, 2);
   });
@@ -107,8 +151,8 @@ void main() {
   test('a paused item reloads the list and rethrows', () async {
     final repo = FakeBillsRepository(bills: [_bill('b1')]);
     final container = _container(repo);
-    final c = container.read(billsProvider.notifier);
-    await container.read(billsProvider.future);
+    final c = container.read(_mine.notifier);
+    await container.read(_mine.future);
     repo.bills = [_bill('b1', active: false)];
     repo.settleError = problemError(409, 'RECURRING_PAUSED');
 
@@ -117,7 +161,7 @@ void main() {
       throwsA(isA<DioException>()),
     );
 
-    expect(container.read(billsProvider).value!.bills.single.active, isFalse);
+    expect(container.read(_mine).value!.bills.single.active, isFalse);
   });
 
   test(
@@ -125,8 +169,8 @@ void main() {
     () async {
       final repo = FakeBillsRepository();
       final container = _container(repo);
-      final c = container.read(billsProvider.notifier);
-      await container.read(billsProvider.future);
+      final c = container.read(_mine.notifier);
+      await container.read(_mine.future);
 
       await c.create(
         BillInput(
@@ -138,12 +182,12 @@ void main() {
           anchorDate: DateTime(2026, 12, 28),
         ),
       );
-      final made = container.read(billsProvider).value!.bills.single;
+      final made = container.read(_mine).value!.bills.single;
       await c.setActive(made, false);
-      expect(container.read(billsProvider).value!.bills.single.active, isFalse);
+      expect(container.read(_mine).value!.bills.single.active, isFalse);
       await c.remove(made);
 
-      expect(container.read(billsProvider).value!.bills, isEmpty);
+      expect(container.read(_mine).value!.bills, isEmpty);
     },
   );
 
@@ -153,9 +197,9 @@ void main() {
     ) async {
       final repo = FakeBillsRepository(bills: bills);
       final container = _container(repo);
-      await container.read(billsProvider.future);
+      await container.read(_mine.future);
       repo.listError = Exception('offline');
-      return (repo, container, container.read(billsProvider.notifier));
+      return (repo, container, container.read(_mine.notifier));
     }
 
     test('a settle is not an error and the bill moves on', () async {
@@ -163,9 +207,9 @@ void main() {
 
       await c.settle(_bill('b1'), 100000, _on);
 
-      final state = container.read(billsProvider).value!;
+      final state = container.read(_mine).value!;
       expect(state.bills.single.nextDue, DateTime(2027, 1, 20));
-      expect(state.paidInMonth(_on), 100000);
+      expect(state.paid.single.amountMinor, 100000);
     });
 
     test('a created item is kept', () async {
@@ -182,7 +226,7 @@ void main() {
         ),
       );
 
-      expect(container.read(billsProvider).value!.bills.single.name, 'Gym');
+      expect(container.read(_mine).value!.bills.single.name, 'Gym');
     });
 
     test('a pause and a delete are kept', () async {
@@ -191,7 +235,7 @@ void main() {
       await c.setActive(_bill('b1'), false);
       await c.remove(_bill('b2'));
 
-      final bills = container.read(billsProvider).value!.bills;
+      final bills = container.read(_mine).value!.bills;
       expect(bills.map((b) => b.id), ['b1']);
       expect(bills.single.active, isFalse);
     });

@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/design/simpul_field.dart';
+import '../../../core/design/keep_height.dart';
+import '../../../core/design/range_calendar.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../setup/domain/money.dart';
+import '../../setup/presentation/amount_field.dart';
 import '../domain/bill.dart';
+import 'bill_mark.dart';
 
-/// S58: confirm the amount and the date. Resolves to both, or null when the
-/// sheet is dismissed.
-Future<({int amountMinor, DateTime on})?> showMarkPaidSheet(
+/// What was paid and when; [update] makes it the bill's amount from now on.
+typedef Paid = ({int amountMinor, DateTime on, bool update});
+
+/// S58: confirm the amount and the date; null when the sheet is dismissed.
+Future<Paid?> showMarkPaidSheet(
   BuildContext context,
   Bill bill,
   String currency,
   DateTime today,
-) => showModalBottomSheet<({int amountMinor, DateTime on})>(
+) => showModalBottomSheet<Paid>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
@@ -42,25 +47,20 @@ class _MarkPaidSheet extends StatefulWidget {
 
 class _MarkPaidSheetState extends State<_MarkPaidSheet> {
   late final _amount = TextEditingController(
-    text: plainMoney(widget.bill.amountMinor, widget.currency),
+    text: amountText(
+      widget.bill.amountMinor,
+      widget.currency,
+      AppLocalizations.of(context).localeName,
+    ),
   );
   late var _date = widget.today;
   var _invalid = false;
+  var _update = false;
 
   @override
   void dispose() {
     _amount.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(_date.year - 1),
-      lastDate: widget.today,
-    );
-    if (picked != null) setState(() => _date = picked);
   }
 
   void _save() {
@@ -69,7 +69,12 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
       setState(() => _invalid = true);
       return;
     }
-    Navigator.of(context).pop((amountMinor: minor, on: _date));
+    Navigator.of(context).pop((
+      amountMinor: minor,
+      on: _date,
+      // Switched on, then typed back to the bill's own: nothing to change.
+      update: _update && minor != widget.bill.amountMinor,
+    ));
   }
 
   @override
@@ -82,7 +87,7 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
     final income = widget.bill.kind == BillKind.income;
     final shown = parseMoney(_amount.text, widget.currency) ?? 0;
 
-    return SingleChildScrollView(
+    return KeepHeightScroll(
       padding: EdgeInsets.fromLTRB(
         16,
         0,
@@ -104,36 +109,68 @@ class _MarkPaidSheetState extends State<_MarkPaidSheet> {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              formatMoney(shown, widget.currency, l10n.localeName),
+              exactMoney(shown, widget.currency, l10n.localeName),
               style: theme.textTheme.headlineLarge,
             ),
           ),
-          Text(widget.bill.name, textAlign: TextAlign.center, style: muted),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 8,
+            children: [
+              BillMark(
+                name: widget.bill.name,
+                color: theme.colorScheme.outline,
+                size: 24,
+              ),
+              Flexible(child: Text(widget.bill.name, style: muted)),
+            ],
+          ),
           Semantics(
             identifier: SemanticsIds.billsPayAmountInput,
-            child: SimpulField(
+            child: MoneyField(
               label: l10n.billsAmount,
               controller: _amount,
-              keyboardType: TextInputType.number,
+              currency: widget.currency,
               error: _invalid ? l10n.billsAmountInvalid : null,
               onChanged: (_) => setState(() => _invalid = false),
             ),
           ),
-          Semantics(
-            identifier: SemanticsIds.billsPayDateButton,
-            button: true,
-            child: ListTile(
-              tileColor: theme.colorScheme.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+          if (shown > 0 && shown != widget.bill.amountMinor)
+            Semantics(
+              identifier: SemanticsIds.billsPayUpdateSwitch,
+              child: SwitchListTile(
+                tileColor: theme.colorScheme.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                title: Text(l10n.billsUpdateAmount),
+                subtitle: Text(
+                  l10n.billsUpdateFrom(
+                    exactMoney(
+                      widget.bill.amountMinor,
+                      widget.currency,
+                      l10n.localeName,
+                    ),
+                    exactMoney(shown, widget.currency, l10n.localeName),
+                  ),
+                  style: muted,
+                ),
+                value: _update,
+                onChanged: (on) => setState(() => _update = on),
               ),
-              title: Text(l10n.billsDate),
-              trailing: Text(
-                DateFormat.yMMMd(l10n.localeName).format(_date),
-                style: theme.textTheme.titleMedium,
-              ),
-              onTap: _pickDate,
             ),
+          DayRow(
+            id: SemanticsIds.billsPayDateButton,
+            dayPrefix: SemanticsIds.billsPayDayItem,
+            label: l10n.billsDate,
+            day: _date,
+            first: DateTime(
+              widget.today.year - 1,
+              widget.today.month,
+              widget.today.day,
+            ),
+            last: widget.today,
+            onPick: (day) => setState(() => _date = day),
           ),
           Text(
             l10n.billsNextDue(

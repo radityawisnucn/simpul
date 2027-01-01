@@ -26,7 +26,7 @@ func midday(t *testing.T, e *authEnv, u acctUser) {
 
 func TestReportsHTTP_RequireAuthAndOnboarding(t *testing.T) {
 	e := newAuthEnv(t, true)
-	for _, path := range []string{"/reports/summary", "/reports/cashflow?from=2026-12-01&to=2026-12-02&granularity=day", "/reports/ratio"} {
+	for _, path := range []string{"/reports/summary", "/reports/cashflow?from=2026-12-01&to=2026-12-02&granularity=day", "/reports/ratio", "/reports/categories?from=2026-12-01&to=2026-12-02", "/reports/streak?from=2026-12-01&to=2026-12-02"} {
 		wantProblem(t, send(e.r, http.MethodGet, "/api/v1"+path, "", "X-Client", "android"), http.StatusUnauthorized, "UNAUTHENTICATED")
 		wantProblem(t, registerUser(t, e, "fresh"+fmt.Sprint(len(path))+"@mail.com").call(e, http.MethodGet, path, ""), http.StatusForbidden, "ONBOARDING_REQUIRED")
 	}

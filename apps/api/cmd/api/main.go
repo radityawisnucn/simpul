@@ -29,6 +29,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/httpapi"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
 	"github.com/radityawisnucn/simpul/apps/api/internal/mail"
+	"github.com/radityawisnucn/simpul/apps/api/internal/market"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
@@ -98,6 +99,9 @@ func run() error {
 		platform.Every(jobCtx, 0, wait, log, "fx-sync", syncRates)
 	})
 
+	marketSvc := market.NewService(pool, market.NewClient(&http.Client{Timeout: fxTimeout}, market.DefaultCoinURL, market.DefaultGoldURL), time.Now, log)
+	jobs.Go(func() { platform.Every(jobCtx, market.Interval, jitter, log, "market-prices", marketSvc.Sync) })
+
 	// One assignment per line so two branches adding a service do not touch the same line.
 	authLimiter, userLimiter, demoLimiter := apiLimiters(cfg, time.Now)
 	deps := httpapi.Deps{
@@ -111,7 +115,8 @@ func run() error {
 	accounts := account.NewService(pool)
 	deps.Accounts = accounts
 	deps.Auth = authSvc
-	deps.Cards = card.NewService(pool, cardCipher)
+	cards := card.NewService(pool, cardCipher)
+	deps.Cards = cards
 	deps.Catalog = catalog.Source{}
 	deps.Categories = category.NewService(pool)
 	deps.Demo = demoSvc
@@ -119,7 +124,8 @@ func run() error {
 	deps.Export = export.NewService(pool, time.Now)
 	deps.Fx = fxSvc
 	deps.Journals = ledgerSvc
-	deps.Onboarding = onboarding.NewService(pool)
+	deps.Market = marketSvc
+	deps.Onboarding = onboarding.NewService(pool).WithCards(cards)
 	deps.Reconciler = ledgerSvc
 	deps.Recurring = recurring.NewService(pool, ledgerSvc, time.Now)
 	deps.Reports = report.NewService(pool, time.Now)

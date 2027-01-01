@@ -8,8 +8,8 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money/data/money_repository.dart';
 import '../../record/presentation/journal_attempt.dart';
-import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
+import '../../setup/presentation/amount_field.dart';
 
 /// Ids of the dialogs of one account screen.
 class AccountIds {
@@ -79,17 +79,15 @@ mixin AccountManage<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
   }
 
   Future<void> adjust(String id, int balanceMinor, String currency) async {
-    final text = await askText(
+    final balance = await askMoney(
       context,
       title: AppLocalizations.of(context).walletAdjustTitle,
       inputId: ids.balance,
       saveId: ids.save,
-      initial: plainMoney(balanceMinor, currency),
-      numeric: true,
-      valid: (t) => parseMoney(t, currency) != null,
+      currency: currency,
+      initialMinor: balanceMinor,
     );
-    if (text == null) return;
-    final balance = parseMoney(text, currency)!;
+    if (balance == null) return;
     await run(
       ('adjust', balance),
       (repo, key) => repo.adjustAccount(

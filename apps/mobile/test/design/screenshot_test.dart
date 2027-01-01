@@ -100,7 +100,7 @@ void main() {
 
   final screens = <String, Future<void> Function(WidgetTester)>{
     'welcome': (tester) async {},
-    'register': (tester) => tap(tester, SemanticsIds.welcomeRegisterButton),
+    'register': (tester) => openPath(tester, '/register'),
     'login': (tester) => tap(tester, SemanticsIds.welcomeLoginButton),
     'forgot': (tester) async {
       await tap(tester, SemanticsIds.welcomeLoginButton);
@@ -158,11 +158,11 @@ void main() {
     'o03a_empty': (t) => setup(t, 'wallets', sample: false),
     'o03b_pick': (t) async {
       await setup(t, 'wallets', sample: false);
-      await tap(t, SemanticsIds.setupWalletFirstButton);
+      await tap(t, SemanticsIds.setupWalletAddButton);
     },
     'o03c_detail': (t) async {
       await setup(t, 'wallets', sample: false);
-      await tap(t, SemanticsIds.setupWalletFirstButton);
+      await tap(t, SemanticsIds.setupWalletAddButton);
       await tap(t, '${SemanticsIds.setupInstitutionItem}.jago');
     },
     'o03d_list': (t) => setup(t, 'wallets'),
@@ -200,7 +200,7 @@ void main() {
       FakeAuthRepository()..restored = fakeSession(displayName: 'Rani'),
     );
     await tap(tester, SemanticsIds.homeAvatarButton);
-    await tap(tester, SemanticsIds.moreSettingsButton);
+    await tap(tester, SemanticsIds.spaceSettingsButton);
   }
 
   /// The tour at step [at], started the way Settings does.
@@ -236,25 +236,26 @@ void main() {
       await tap(t, SemanticsIds.navWalletTab);
       await tap(t, '${SemanticsIds.walletCardItem}.s1');
     },
-    's23_more': (t) async {
+    's23_menu': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
     },
     's57_bills': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
-      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, SemanticsIds.spaceBillsButton);
     },
     's58_mark_paid': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
-      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, SemanticsIds.spaceBillsButton);
       await tap(t, '${SemanticsIds.billsItem}.listrik');
+      await tap(t, SemanticsIds.billsPayAction);
     },
     's59_bill_form': (t) async {
       await home(t);
       await tap(t, SemanticsIds.homeAvatarButton);
-      await tap(t, SemanticsIds.moreBillsButton);
+      await tap(t, SemanticsIds.spaceBillsButton);
       await tap(t, SemanticsIds.billsAddButton);
     },
     't01_tour_record': (t) => tour(t, 0),

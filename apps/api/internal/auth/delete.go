@@ -37,6 +37,9 @@ func (s *Service) DeleteAccount(ctx context.Context, userID uuid.UUID, in Delete
 	if u.IsDemo {
 		return ErrDemoRestricted
 	}
+	if u.OwnerUserID != nil {
+		return ErrSpaceRestricted
+	}
 	if err := s.confirmDelete(ctx, u, in); err != nil {
 		return err
 	}
@@ -44,11 +47,18 @@ func (s *Service) DeleteAccount(ctx context.Context, userID uuid.UUID, in Delete
 		// Same order as every other money path: user row (NO KEY UPDATE, so a posting's foreign key
 		// check still passes), then every account in id order, then the delete. A plain FOR UPDATE
 		// on the user would deadlock with a posting that already holds an account lock.
-		if err := q.LockUserForAccountLimit(ctx, u.ID); err != nil {
+		// The user's Spaces go with it, so each is locked the same way.
+		spaces, err := q.ListSpaces(ctx, u.ID)
+		if err != nil {
 			return err
 		}
-		if _, err := q.LockUserAccounts(ctx, u.ID); err != nil {
-			return err
+		for _, sp := range spaces {
+			if err := q.LockUserForAccountLimit(ctx, sp.ID); err != nil {
+				return err
+			}
+			if _, err := q.LockUserAccounts(ctx, sp.ID); err != nil {
+				return err
+			}
 		}
 		if err := q.AllowPurge(ctx); err != nil {
 			return err

@@ -12,7 +12,9 @@ import 'package:simpul_api/src/api_util.dart';
 import 'package:simpul_api/src/model/date.dart';
 import 'package:simpul_api/src/model/problem.dart';
 import 'package:simpul_api/src/model/report_cashflow.dart';
+import 'package:simpul_api/src/model/report_categories.dart';
 import 'package:simpul_api/src/model/report_ratio.dart';
+import 'package:simpul_api/src/model/report_streak.dart';
 import 'package:simpul_api/src/model/report_summary.dart';
 
 class ReportsApi {
@@ -31,6 +33,7 @@ class ReportsApi {
   /// * [to] 
   /// * [granularity] 
   /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [accountId] - Only this account and its Pockets; an account that is not the user's is 404.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -45,6 +48,7 @@ class ReportsApi {
     required Date to,
     required String granularity,
     String? xClient,
+    String? accountId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -76,6 +80,7 @@ class ReportsApi {
       r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
       r'granularity': encodeQueryParameter(_serializers, granularity, const FullType(String)),
+      if (accountId != null) r'accountId': encodeQueryParameter(_serializers, accountId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -118,8 +123,106 @@ class ReportsApi {
     );
   }
 
-  /// Spending by Budget kind against the target ratio
-  /// BR-39. Spending of the current income period on NEEDS, WANTS and SAVINGS Budgets, voided spending netted out. &#x60;shareTenths&#x60; is the kind&#39;s part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with no spending every share is 0. Spending from Free Funds or a tracking account is &#x60;unassignedMinor&#x60; and no part of the shares. &#x60;targetPercent&#x60; is the user&#39;s ratio. The data comes whatever the &#x60;showRatioCard&#x60; setting says: it only hides the card on the client. Foreign-currency spending is converted as in the summary and counts as unassigned. 
+  /// Spending per category
+  /// BR-49. EXPENSE journals from &#x60;from&#x60; to &#x60;to&#x60;, local dates, both included, at most 366 days apart (400 VALIDATION_FAILED: &#x60;to&#x60; BEFORE_FROM or RANGE_TOO_LONG), largest first. Voided spending is netted out under the category its original has now, and a category with nothing left is not listed. Foreign currency and &#x60;approximated&#x60; are those of the summary; the figures are in the base currency. 
+  ///
+  /// Parameters:
+  /// * [from] 
+  /// * [to] 
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [type] - Which journals; with INCOME `spentMinor` is what was received.
+  /// * [accountId] - Only this account and its Pockets; an account that is not the user's is 404.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ReportCategories] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ReportCategories>> getReportCategories({ 
+    required Date from,
+    required Date to,
+    String? xClient,
+    String? type = 'EXPENSE',
+    String? accountId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/reports/categories';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
+      r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+      if (type != null) r'type': encodeQueryParameter(_serializers, type, const FullType(String)),
+      if (accountId != null) r'accountId': encodeQueryParameter(_serializers, accountId, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ReportCategories? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(ReportCategories),
+      ) as ReportCategories;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ReportCategories>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Spending and saving by Budget kind against the target ratio
+  /// BR-39. Spending of the current income period on NEEDS and WANTS Budgets, voided spending netted out, and what was set aside in SAVINGS Budgets: the net moved into them, expenses from them left out, never below zero. &#x60;shareTenths&#x60; is the kind&#39;s part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with nothing spent or set aside every share is 0. Spending from Free Funds or a tracking account is &#x60;unassignedMinor&#x60; and no part of the shares. &#x60;targetPercent&#x60; is the user&#39;s ratio. The data comes whatever the &#x60;showRatioCard&#x60; setting says: it only hides the card on the client. Foreign-currency spending is converted as in the summary and counts as unassigned. 
   ///
   /// Parameters:
   /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
@@ -189,6 +292,98 @@ class ReportsApi {
     }
 
     return Response<ReportRatio>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Days in a row with something recorded
+  /// BR-50. A day counts when the user recorded at least one journal on it: the local date it was entered, not &#x60;occurredAt&#x60;, so a backdated entry counts today. Opening balances, allocations, voids, edits of an earlier journal and journals the system writes do not count; a later edit or void takes nothing away. &#x60;days&#x60; lists the counting days from &#x60;from&#x60; to &#x60;to&#x60;, both included, at most 366 days apart (400 VALIDATION_FAILED: &#x60;to&#x60; BEFORE_FROM or RANGE_TOO_LONG); the other figures cover the whole history. 
+  ///
+  /// Parameters:
+  /// * [from] 
+  /// * [to] 
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ReportStreak] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ReportStreak>> getReportStreak({ 
+    required Date from,
+    required Date to,
+    String? xClient,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/reports/streak';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
+      r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ReportStreak? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(ReportStreak),
+      ) as ReportStreak;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ReportStreak>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

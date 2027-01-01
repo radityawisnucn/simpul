@@ -62,4 +62,19 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('label on top, value from the left', (tester) async {
+    final controller = TextEditingController(text: '5');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _host(SimpulField(label: 'Harga', prefix: 'Rp', controller: controller)),
+    );
+    final label = tester.getRect(find.text('Harga'));
+    final value = tester.getRect(find.byType(EditableText));
+    final box = tester.getRect(find.byType(TextField));
+    expect(label.top, greaterThanOrEqualTo(box.top));
+    expect(label.bottom, lessThanOrEqualTo(value.top + 1));
+    expect(label.left, closeTo(box.left + 16, 5));
+    expect(find.text('Rp '), findsOneWidget);
+  });
 }

@@ -16,6 +16,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/market"
 	"github.com/radityawisnucn/simpul/apps/api/internal/platform"
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
@@ -72,6 +73,8 @@ type Asset struct {
 	Value                     Money
 	Cost, PnL                 *Money
 	PnLPct                    *string
+	// FollowsMarket is a price the job keeps up to date (ADR-0073).
+	FollowsMarket bool
 }
 
 // Group is the assets of one class.
@@ -88,6 +91,7 @@ type CreateInput struct {
 	CurrentPrice, QuoteCurrency string
 	MaturityDate                *time.Time
 	InterestRatePct, Note       *string
+	FollowsMarket               bool
 }
 
 // UpdateInput is a patch: nil keeps a field. An empty string clears Symbol, AvgBuyPrice, InterestRatePct and Note;
@@ -98,6 +102,7 @@ type UpdateInput struct {
 	AvgBuyPrice, CurrentPrice *string
 	MaturityDate              *time.Time
 	InterestRatePct, Note     *string
+	FollowsMarket             *bool
 }
 
 type ListInput struct {
@@ -125,6 +130,7 @@ type fields struct {
 	class, quote, name, quantity, price string
 	symbol, avg, rate, note             *string
 	maturity                            *time.Time
+	follows                             bool
 }
 
 // calc is what a valid fields value works out to.
@@ -160,6 +166,16 @@ func (f fields) check() (calc, error) {
 	case "IDR", "USD":
 	default:
 		bad("quoteCurrency", "INVALID")
+	}
+
+	if f.follows {
+		if f.symbol != nil {
+			up := strings.ToUpper(*f.symbol)
+			f.symbol = &up
+		}
+		if f.symbol == nil || !market.Known(f.class, *f.symbol) {
+			bad("followsMarket", "NOT_ALLOWED")
+		}
 	}
 
 	debtLike := f.class == "DEPOSIT" || f.class == "DEBT"
@@ -260,49 +276,60 @@ func pgDate(t *time.Time) pgtype.Date {
 
 // Create adds an asset (FR-WLT-01). The user row lock serialises the BR-41 limit check across concurrent creates.
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Asset, error) {
+	var out Asset
+	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
+		var err error
+		out, err = CreateTx(ctx, q, userID, in)
+		return err
+	})
+	if err != nil {
+		var ve *auth.ValidationError
+		if errors.As(err, &ve) {
+			return Asset{}, err
+		}
+		return Asset{}, fmt.Errorf("wealth: create: %w", err)
+	}
+	return out, nil
+}
+
+// CreateTx is Create inside the caller's transaction, e.g. the demo's sample data.
+func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput) (Asset, error) {
 	c, err := fields{
 		class: in.Class, quote: in.QuoteCurrency, name: in.Name, quantity: in.Quantity, price: in.CurrentPrice,
 		symbol: in.Symbol, avg: in.AvgBuyPrice, rate: in.InterestRatePct, note: in.Note, maturity: in.MaturityDate,
+		follows: in.FollowsMarket,
 	}.check()
 	if err != nil {
 		return Asset{}, err
 	}
-	var out Asset
-	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
-			return fmt.Errorf("lock user: %w", err)
-		}
-		user, err := q.GetUserByID(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("get user: %w", err)
-		}
-		limit := int64(LimitUser)
-		if user.IsDemo {
-			limit = LimitDemo
-		}
-		n, err := q.CountActiveAssets(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("count: %w", err)
-		}
-		if n >= limit {
-			return ErrLimitReached
-		}
-		f := c.f
-		row, err := q.InsertAsset(ctx, store.InsertAssetParams{
-			UserID: userID, AssetClass: f.class, Name: f.name, Symbol: f.symbol, Quantity: f.quantity,
-			AvgBuyPrice: f.avg, CurrentPrice: f.price, QuoteCurrency: f.quote, MaturityDate: pgDate(f.maturity),
-			InterestRatePct: f.rate, Note: f.note,
-		})
-		if err != nil {
-			return err
-		}
-		out, err = toAsset(store.ListAssetsRow(row))
-		return err
+	if err := q.LockUserForAccountLimit(ctx, userID); err != nil {
+		return Asset{}, fmt.Errorf("lock user: %w", err)
+	}
+	user, err := q.GetUserByID(ctx, userID)
+	if err != nil {
+		return Asset{}, fmt.Errorf("get user: %w", err)
+	}
+	limit := int64(LimitUser)
+	if user.IsDemo {
+		limit = LimitDemo
+	}
+	n, err := q.CountActiveAssets(ctx, userID)
+	if err != nil {
+		return Asset{}, fmt.Errorf("count: %w", err)
+	}
+	if n >= limit {
+		return Asset{}, ErrLimitReached
+	}
+	f := c.f
+	row, err := q.InsertAsset(ctx, store.InsertAssetParams{
+		UserID: userID, AssetClass: f.class, Name: f.name, Symbol: f.symbol, Quantity: f.quantity,
+		AvgBuyPrice: f.avg, CurrentPrice: f.price, QuoteCurrency: f.quote, MaturityDate: pgDate(f.maturity),
+		InterestRatePct: f.rate, Note: f.note, FollowsMarket: f.follows,
 	})
 	if err != nil {
-		return Asset{}, fmt.Errorf("wealth: create: %w", err)
+		return Asset{}, err
 	}
-	return out, nil
+	return toAsset(store.ListAssetsRow(row))
 }
 
 // Update patches an asset under optimistic locking (spec 9.3). The patch is merged over the locked row and the
@@ -345,6 +372,9 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 		if in.MaturityDate != nil {
 			f.maturity = in.MaturityDate
 		}
+		if in.FollowsMarket != nil {
+			f.follows = *in.FollowsMarket
+		}
 		c, err := f.check()
 		if err != nil {
 			return err
@@ -357,6 +387,11 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 		priceAt := cur.PriceUpdatedAt
 		if f.price != before.CurrentPrice {
 			priceAt = s.clock()
+		}
+		if f.follows != cur.FollowsMarket {
+			if err := q.SetAssetFollowsMarket(ctx, store.SetAssetFollowsMarketParams{ID: id, UserID: userID, FollowsMarket: f.follows, Symbol: f.symbol}); err != nil {
+				return fmt.Errorf("follow the market: %w", err)
+			}
 		}
 		row, err := q.UpdateAsset(ctx, store.UpdateAssetParams{
 			ID: id, UserID: userID, Version: in.Version, Name: f.name, Symbol: f.symbol, Quantity: f.quantity,
@@ -441,7 +476,7 @@ func nilIfEmpty(s string) *string {
 func rowFields(r store.LockAssetRow) fields {
 	f := fields{
 		class: r.AssetClass, quote: r.QuoteCurrency, name: r.Name, quantity: r.Quantity, price: r.CurrentPrice,
-		symbol: r.Symbol, avg: nilIfEmpty(r.AvgBuyPrice), rate: nilIfEmpty(r.InterestRatePct), note: r.Note,
+		symbol: r.Symbol, avg: nilIfEmpty(r.AvgBuyPrice), rate: nilIfEmpty(r.InterestRatePct), note: r.Note, follows: r.FollowsMarket,
 	}
 	if r.MaturityDate.Valid {
 		d := r.MaturityDate.Time
@@ -452,7 +487,9 @@ func rowFields(r store.LockAssetRow) fields {
 
 // toAsset turns a stored row into an Asset with its BR-30 figures.
 func toAsset(r store.ListAssetsRow) (Asset, error) {
-	c, err := rowFields(store.LockAssetRow(r)).check()
+	stored := rowFields(store.LockAssetRow(r))
+	stored.follows = false // a coin the app stopped following keeps its last price
+	c, err := stored.check()
 	if err != nil {
 		return Asset{}, fmt.Errorf("stored asset %s is invalid: %w", r.ID, err)
 	}
@@ -461,7 +498,7 @@ func toAsset(r store.ListAssetsRow) (Asset, error) {
 		ID: r.ID, Class: f.class, Name: f.name, Symbol: f.symbol, Quantity: f.quantity, CurrentPrice: f.price,
 		AvgBuyPrice: f.avg, QuoteCurrency: f.quote, MaturityDate: f.maturity, InterestRatePct: f.rate, Note: f.note,
 		PriceUpdatedAt: r.PriceUpdatedAt, CreatedAt: r.CreatedAt, IsArchived: r.IsArchived, Version: r.Version,
-		Value: Money{AmountMinor: c.value, Currency: f.quote},
+		Value: Money{AmountMinor: c.value, Currency: f.quote}, FollowsMarket: r.FollowsMarket,
 	}
 	if c.hasCost {
 		pnl, pct := PnL(c.value, c.cost)

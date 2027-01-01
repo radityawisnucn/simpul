@@ -28,6 +28,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AssetCreate.serializer)
       ..add(AssetGroup.serializer)
       ..add(AssetList.serializer)
+      ..add(AssetSale.serializer)
+      ..add(AssetSell.serializer)
+      ..add(AssetSwap.serializer)
+      ..add(AssetSwapResult.serializer)
       ..add(AssetUpdate.serializer)
       ..add(BudgetEnvelope.serializer)
       ..add(BudgetPeriod.serializer)
@@ -55,6 +59,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(FxLatestQuoteEnum.serializer)
       ..add(FxRef.serializer)
       ..add(FxTransferCreate.serializer)
+      ..add(GoalPart.serializer)
       ..add(GoogleRequest.serializer)
       ..add(HealthStatus.serializer)
       ..add(HealthStatusStatusEnum.serializer)
@@ -76,6 +81,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(JournalUpdate.serializer)
       ..add(LastAllocation.serializer)
       ..add(LoginRequest.serializer)
+      ..add(MarketPrice.serializer)
       ..add(Me.serializer)
       ..add(MeBaseCurrencyEnum.serializer)
       ..add(MeIncomeFrequencyEnum.serializer)
@@ -85,6 +91,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(MeUpdateIncomeFrequencyEnum.serializer)
       ..add(MeUpdateLocaleEnum.serializer)
       ..add(MemberCard.serializer)
+      ..add(MemberCardCategory.serializer)
       ..add(MemberCardCreate.serializer)
       ..add(MemberCardFormat.serializer)
       ..add(MemberCardList.serializer)
@@ -97,6 +104,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(OnboardingProfile.serializer)
       ..add(OnboardingProfileIncomeFrequencyEnum.serializer)
       ..add(OnboardingProfileLocaleEnum.serializer)
+      ..add(OnboardingRecurringItem.serializer)
       ..add(OnboardingRef.serializer)
       ..add(OnboardingResult.serializer)
       ..add(OverspentCell.serializer)
@@ -118,12 +126,19 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ReportCashflow.serializer)
       ..add(ReportCashflowGranularityEnum.serializer)
       ..add(ReportCashflowPoint.serializer)
+      ..add(ReportCategories.serializer)
+      ..add(ReportCategory.serializer)
       ..add(ReportPeriod.serializer)
       ..add(ReportRatio.serializer)
       ..add(ReportRatioKind.serializer)
       ..add(ReportRatioKindKindEnum.serializer)
+      ..add(ReportStreak.serializer)
       ..add(ReportSummary.serializer)
       ..add(Session.serializer)
+      ..add(Space.serializer)
+      ..add(SpaceCreate.serializer)
+      ..add(SpaceList.serializer)
+      ..add(SpaceSwitchRequest.serializer)
       ..add(TransferResult.serializer)
       ..add(TransferResultBalances.serializer)
       ..add(TransferResultWarningsEnum.serializer)
@@ -188,14 +203,29 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Currency)]),
           () => ListBuilder<Currency>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Date)]),
+          () => ListBuilder<Date>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Envelope)]),
           () => ListBuilder<Envelope>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(EnvelopeCell)]),
-          () => ListBuilder<EnvelopeCell>())
-      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
           () => ListBuilder<FieldError>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(GoalPart)]),
+          () => ListBuilder<GoalPart>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(GoalPart)]),
+          () => ListBuilder<GoalPart>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(GoalPart)]),
+          () => ListBuilder<GoalPart>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(GoalPart)]),
+          () => ListBuilder<GoalPart>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(EnvelopeCell)]),
+          () => ListBuilder<EnvelopeCell>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(JournalListItem)]),
           () => ListBuilder<JournalListItem>())
@@ -229,8 +259,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(JsonObject)]),
           () => ListBuilder<JsonObject>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(JsonObject)]),
-          () => ListBuilder<JsonObject>())
+          const FullType(
+              BuiltList, const [const FullType(OnboardingRecurringItem)]),
+          () => ListBuilder<OnboardingRecurringItem>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(OnboardingRef)]),
           () => ListBuilder<OnboardingRef>())
@@ -248,8 +279,14 @@ Serializers _$serializers = (Serializers().toBuilder()
               BuiltList, const [const FullType(ReportCashflowPoint)]),
           () => ListBuilder<ReportCashflowPoint>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ReportCategory)]),
+          () => ListBuilder<ReportCategory>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ReportRatioKind)]),
           () => ListBuilder<ReportRatioKind>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Space)]),
+          () => ListBuilder<Space>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(TransferResultWarningsEnum)]),

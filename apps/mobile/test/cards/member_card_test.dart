@@ -148,6 +148,7 @@ void main() {
         ..cardNumberLast4 = '4821'
         ..codeFormat = format
         ..color = '#3B3EC4'
+        ..category = api.MemberCardCategory.FOOD
         ..note = note
         ..isFavorite = true
         ..sortOrder = 3
@@ -165,6 +166,7 @@ void main() {
       expect(card.note, 'Member');
       expect(card.favorite, isTrue);
       expect(card.sortOrder, 3);
+      expect(card.category, CardCategory.food);
     });
 
     test('maps all four formats and a missing note', () {

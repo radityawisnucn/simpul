@@ -6,7 +6,7 @@
 
 | Env | Where | Purpose |
 | --- | --- | --- |
-| local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome; no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
+| local | Docker Compose on the laptop (postgres) + `go run` + `flutter run` (iOS Simulator Safari for the PWA, Chrome, the owner's iPhone over a cable (ADR-0066); no local Android emulator, the APK is tested by the CI Android emulator, D-53) | development |
 | test | testcontainers in CI; the api image is smoke-tested with `infra/docker-compose.yml`, and the backup, restore drill, deployer and rollback are tested with local images | automated tests |
 | staging | compose project `simpul-staging` on the host (own database, own secrets) at `api-staging.simpul.my.id`; PWA on the Pages `staging` branch at `staging.simpul.my.id`; Android flavor `staging` (applicationId `id.simpul.simpul.staging`, installable next to production) | every merge to main lands here first; manual smoke test and QA automation run here; seeded with fake data only |
 | production | compose project `simpul-prod` on the same host at `api.simpul.my.id`; PWA on Pages production at `app.simpul.my.id` | real users and demo; only receives images already verified on staging |
@@ -42,7 +42,7 @@ GitHub repository settings, all unset until hosting exists (each job that needs 
 
 Demo start limit (FR-SYS-03): 10 per hour per client IP, fixed in code for v1.0 and not part of `RATE_LIMITS`. The client IP comes from `CLIENT_IP_HEADER` only when the direct peer is inside `TRUSTED_PROXY_CIDRS`: set both or neither. Behind cloudflared use `CLIENT_IP_HEADER=CF-Connecting-IP` and the compose network CIDR in `TRUSTED_PROXY_CIDRS`. If both are empty every visitor shares the proxy IP and the 11th demo start of the hour is refused for everyone.
 
-Google sign-in: the web client ID is also passed to the Flutter build with `--dart-define=GOOGLE_WEB_CLIENT_ID=<web id>` (web uses it as `clientId`; Android uses it as `serverClientId`, so both platforms produce tokens whose audience is the web client). Locally the web client must list `http://localhost:5050` as an authorized JavaScript origin. Setup steps: `docs/runbooks/google-oauth.md`.
+Google sign-in: the web client ID is also passed to the Flutter build with `--dart-define=GOOGLE_WEB_CLIENT_ID=<web id>` (web uses it as `clientId`; Android uses it as `serverClientId`, so both platforms produce tokens whose audience is the web client). Locally the web client must list `http://localhost:5050` as an authorized JavaScript origin. Setup steps: `docs/runbooks/google-oauth.md`. The iPhone build has a client of its own (type iOS, bundle `id.simpul.simpul`): `--dart-define=GOOGLE_IOS_CLIENT_ID=<ios id>`, the same id without `.apps.googleusercontent.com` as `GOOGLE_IOS_CLIENT` in the untracked `ios/Flutter/Signing.xcconfig` (its URL scheme), and the full id in `GOOGLE_CLIENT_IDS` of the API (ADR-0072).
 
 The refresh cookie is `Secure` in every environment except `APP_ENV=local`, where the API runs over plain http. For local web, the app must call the API through `localhost` (for example `http://localhost:18080/api/v1`), not `127.0.0.1`, so the `SameSite=Strict` cookie is same-site with the web app served on `localhost:5050`.
 
@@ -75,7 +75,7 @@ goose migrations are forward-only in production; each migration is tested in CI 
 
 Structured JSON logs (slog) with requestId; `/api/v1/health/ready` checked by UptimeRobot every 5 minutes with email alert; reconciliation result logged daily (info `reconciliation clean`, or one error record `reconciliation drift` per broken invariant); FX job failures logged. Runbook (`docs/runbooks/`): server unreachable (check tunnel, compose), database full, FX stale, reconciliation drift, restore from backup, move to a VPS.
 
-Backups: the `backup` service dumps each database nightly, encrypts it with age and uploads it to R2 with rclone (ADR-0028), keeping 14 daily and 8 weekly copies; the restore drill (`docs/runbooks/restore-from-backup.md`) runs each milestone.
+Backups: the `backup` service dumps each database nightly, encrypts it with age and uploads it to R2 with rclone (ADR-0077), keeping 14 daily and 8 weekly copies; the restore drill (`docs/runbooks/restore-from-backup.md`) runs each milestone.
 
 Deploys: a systemd timer on the host pulls `:staging` or `:prod` every 2 minutes; if the image changed it restarts the api, waits up to 90 s for `/api/v1/health/ready` and otherwise goes back to the previous image.
 

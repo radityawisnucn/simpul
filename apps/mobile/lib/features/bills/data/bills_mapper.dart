@@ -35,4 +35,6 @@ Bill billOf(api.RecurringItem i) => Bill(
   monthlyEquivalentMinor: i.monthlyEquivalentMinor,
   lastSettledAt: i.lastSettledAt,
   currency: i.currency.name,
+  categoryId: i.categoryId,
+  note: i.note,
 );

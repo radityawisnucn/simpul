@@ -13,7 +13,8 @@ part 'catalog_category.g.dart';
 ///
 /// Properties:
 /// * [id] 
-/// * [code] - Stable code; clients localize the name by it.
+/// * [code] - Stable code; clients localize the name by it. A part is named after its whole, `food_drinks.coffee_snacks`.
+/// * [parent] - Code of the category this one is part of (ADR-0073); null for a whole one.
 /// * [type] 
 /// * [icon] 
 @BuiltValue()
@@ -21,9 +22,13 @@ abstract class CatalogCategory implements Built<CatalogCategory, CatalogCategory
   @BuiltValueField(wireName: r'id')
   String get id;
 
-  /// Stable code; clients localize the name by it.
+  /// Stable code; clients localize the name by it. A part is named after its whole, `food_drinks.coffee_snacks`.
   @BuiltValueField(wireName: r'code')
   String get code;
+
+  /// Code of the category this one is part of (ADR-0073); null for a whole one.
+  @BuiltValueField(wireName: r'parent')
+  String? get parent;
 
   @BuiltValueField(wireName: r'type')
   CatalogCategoryTypeEnum get type;
@@ -64,6 +69,11 @@ class _$CatalogCategorySerializer implements PrimitiveSerializer<CatalogCategory
     yield serializers.serialize(
       object.code,
       specifiedType: const FullType(String),
+    );
+    yield r'parent';
+    yield object.parent == null ? null : serializers.serialize(
+      object.parent,
+      specifiedType: const FullType.nullable(String),
     );
     yield r'type';
     yield serializers.serialize(
@@ -111,6 +121,14 @@ class _$CatalogCategorySerializer implements PrimitiveSerializer<CatalogCategory
             specifiedType: const FullType(String),
           ) as String;
           result.code = valueDes;
+          break;
+        case r'parent':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.parent = valueDes;
           break;
         case r'type':
           final valueDes = serializers.deserialize(

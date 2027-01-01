@@ -4,6 +4,7 @@ import '../../fx/data/fx_repository.dart';
 import '../../money_view/activity_record.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
+import '../../setup/presentation/card_art.dart' show unsetCardColor;
 
 /// Maps the account and Budget lists into what the screens show.
 ///
@@ -61,6 +62,8 @@ MoneyView moneyViewOf({
               name: a.name,
               currency: a.currency.name,
               budgeted: a.isBudgeted,
+              design: a.cardDesign,
+              color: a.color == unsetCardColor ? null : a.color,
               balanceMinor: a.balance.amountMinor,
               // A Wallet with Pockets holds nothing of its own (INV-9).
               freeFundsMinor: pockets.isEmpty ? free(a.id) : 0,
@@ -85,6 +88,10 @@ MoneyView moneyViewOf({
     freeFundsMinor: freeFunds?.total.amountMinor ?? 0,
     freeFundsId: freeFunds?.id,
     spentMinor: summary?.periodOutflowMinor ?? 0,
+    budgetSpent: {
+      for (final e in current?.envelopes ?? const <BudgetEnvelope>[])
+        e.id: e.spentMinor,
+    },
     incomeMinor: summary?.periodInflowMinor ?? 0,
     plannedIncomeMinor:
         (summary?.periodInflowMinor ?? 0) +
@@ -130,16 +137,22 @@ List<BudgetView> _withEmpty(List<BudgetView> held, Iterable<Envelope> all) {
   return [
     ...held,
     for (final e in all)
-      if (!seen.contains(e.id)) _budget(e, 0, true),
+      if (!seen.contains(e.id)) _budget(e, 0, true, unfunded: true),
   ];
 }
 
-BudgetView _budget(Envelope e, int balanceMinor, bool first) {
+BudgetView _budget(
+  Envelope e,
+  int balanceMinor,
+  bool first, {
+  bool unfunded = false,
+}) {
   final goal = e.targetMinor ?? e.budgetLimitMinor;
   return BudgetView(
     id: e.id,
     name: e.name,
     remainingMinor: balanceMinor,
+    unfunded: unfunded,
     // Without a limit, what it holds is all there is to spend.
     // A SAVINGS Budget without a target has no goal to reach.
     limitMinor: goal == null
@@ -149,10 +162,15 @@ BudgetView _budget(Envelope e, int balanceMinor, bool first) {
     targetDate: e.targetDate == null
         ? null
         : DateTime(e.targetDate!.year, e.targetDate!.month, e.targetDate!.day),
+    parts: [
+      for (final p in e.targetParts)
+        (name: p.name, amountMinor: p.amountMinor, paid: p.paid ?? false),
+    ],
     requiredPerPeriodMinor: e.requiredPerPeriodMinor,
     kind: e.kind,
     period: e.budgetPeriod.name,
     defaultCategoryId: e.defaultCategoryId,
+    icon: e.icon,
   );
 }
 
@@ -211,6 +229,7 @@ List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
       JournalListItemTypeEnum.ALLOCATION => ActivityKind.allocation,
       JournalListItemTypeEnum.ADJUSTMENT => ActivityKind.adjustment,
       JournalListItemTypeEnum.OPENING_BALANCE => ActivityKind.openingBalance,
+      JournalListItemTypeEnum.ASSET_SALE => ActivityKind.assetSale,
       JournalListItemTypeEnum.REVERSAL => ActivityKind.reversal,
       _ => null,
     };

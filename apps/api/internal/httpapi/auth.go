@@ -15,9 +15,13 @@ type AuthService interface {
 	Login(context.Context, auth.LoginInput) (auth.Session, error)
 	Refresh(ctx context.Context, raw string, c auth.Client, ua string) (auth.Session, error)
 	Logout(ctx context.Context, raw string) error
+	SwitchSpace(ctx context.Context, raw string, to uuid.UUID, c auth.Client, ua string) (auth.Session, error)
+	Spaces(ctx context.Context, userID uuid.UUID) ([]auth.Space, error)
+	CreateSpace(ctx context.Context, userID uuid.UUID, name string) (auth.Space, error)
+	DeleteSpace(ctx context.Context, userID, id uuid.UUID) error
 	Me(ctx context.Context, userID uuid.UUID) (auth.Profile, error)
 	UpdateProfile(ctx context.Context, userID uuid.UUID, in auth.ProfileUpdate) (auth.Profile, error)
-	GoogleSignIn(ctx context.Context, idToken string, c auth.Client, ua string) (auth.Session, error)
+	GoogleSignIn(ctx context.Context, idToken, demoToken string, c auth.Client, ua string) (auth.Session, error)
 	SetPassword(ctx context.Context, userID uuid.UUID, current *string, newPassword string) error
 	RequestPasswordReset(ctx context.Context, email string) error
 	ResetPassword(ctx context.Context, email, code, newPassword string) error
@@ -84,7 +88,7 @@ func (s *server) PostAuthRegister(ctx context.Context, req PostAuthRegisterReque
 		return nil, err
 	}
 	sess, err := s.deps.Auth.Register(ctx, auth.RegisterInput{
-		Email: req.Body.Email, Password: req.Body.Password, DisplayName: req.Body.DisplayName,
+		Email: req.Body.Email, Password: req.Body.Password, DisplayName: req.Body.DisplayName, DemoToken: deref(req.Body.DemoToken),
 		Client: c, UserAgent: userAgent(ctx),
 	})
 	if err != nil {
@@ -99,7 +103,7 @@ func (s *server) PostAuthLogin(ctx context.Context, req PostAuthLoginRequestObje
 		return nil, err
 	}
 	sess, err := s.deps.Auth.Login(ctx, auth.LoginInput{
-		Email: req.Body.Email, Password: req.Body.Password, Client: c, UserAgent: userAgent(ctx),
+		Email: req.Body.Email, Password: req.Body.Password, Client: c, UserAgent: userAgent(ctx), DemoToken: deref(req.Body.DemoToken),
 	})
 	if err != nil {
 		return nil, err
@@ -166,7 +170,7 @@ func (s *server) PostAuthGoogle(ctx context.Context, req PostAuthGoogleRequestOb
 	if err != nil {
 		return nil, err
 	}
-	sess, err := s.deps.Auth.GoogleSignIn(ctx, req.Body.IdToken, c, userAgent(ctx))
+	sess, err := s.deps.Auth.GoogleSignIn(ctx, req.Body.IdToken, deref(req.Body.DemoToken), c, userAgent(ctx))
 	if err != nil {
 		return nil, err
 	}

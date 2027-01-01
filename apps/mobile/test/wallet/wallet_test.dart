@@ -9,6 +9,7 @@ import 'package:simpul/features/setup/domain/setup_draft.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_money_repository.dart';
+import '../support/fake_wealth_repository.dart';
 import '../support/pump_app.dart';
 
 Future<void> _tap(WidgetTester tester, String id) async {
@@ -27,6 +28,8 @@ Future<ProviderContainer> _wallet(
     tester,
     FakeAuthRepository()..restored = fakeSession(),
     overrides: [if (view != null) moneyViewProvider.overrideWithValue(view)],
+    // No summary: the total is the Wallets' own.
+    wealth: FakeWealthRepository()..summaryError = problemError(500, 'X'),
   );
   await _tap(tester, SemanticsIds.navWalletTab);
   return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
@@ -102,7 +105,7 @@ const _hugeView = MoneyView(
 );
 
 void main() {
-  testWidgets('the Wallet tab lists the total, the counts and every card', (
+  testWidgets('the Wallet tab shows one total and every card, no counts', (
     tester,
   ) async {
     await _wallet(tester, sampleMoneyView);
@@ -111,20 +114,13 @@ void main() {
       textIn(SemanticsIds.walletTotalText, 'Rp 9.662.500'),
       findsOneWidget,
     );
-    expect(find.text('Total aset'), findsOneWidget);
-    expect(find.text('4 wallet · 2 pocket · 6 budget'), findsOneWidget);
-    expect(textIn(_card('s1'), 'Utama'), findsOneWidget);
+    expect(find.text('Total aset'), findsNothing);
+    expect(find.textContaining('pocket'), findsNothing);
     expect(textIn(_card('s1'), 'Rp 3.250.000'), findsOneWidget);
-    expect(textIn(_card('s1'), '2 pocket'), findsOneWidget);
-    expect(textIn(_card('s2'), 'tanpa pocket'), findsOneWidget);
     // The first Wallet lies in front, at the bottom of the stack.
     expect(
       tester.getTopLeft(byId(_card('s1'))).dy,
       greaterThan(tester.getTopLeft(byId(_card('s3'))).dy),
-    );
-    expect(
-      find.text('Ketuk kartu untuk melihat pocket dan budget di dalamnya.'),
-      findsOneWidget,
     );
   });
 
@@ -133,6 +129,7 @@ void main() {
       tester,
       FakeAuthRepository()..restored = fakeSession(),
       money: FakeMoneyRepository(MoneyView.fromDraft(_draft)),
+      wealth: FakeWealthRepository()..summaryError = problemError(500, 'X'),
     );
     await _tap(tester, SemanticsIds.navWalletTab);
 
@@ -140,8 +137,7 @@ void main() {
       textIn(SemanticsIds.walletTotalText, 'Rp 3.250.000'),
       findsOneWidget,
     );
-    expect(find.text('1 wallet · 2 pocket · 1 budget'), findsOneWidget);
-    expect(textIn(_card('w1'), '2 pocket'), findsOneWidget);
+    expect(textIn(_card('w1'), 'Rp 3.250.000'), findsOneWidget);
   });
 
   testWidgets('no wallets shows one sentence and nothing to tap', (

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/bullet_line.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -73,7 +74,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       'EMAIL_TAKEN': l10n.registerFailed,
     }, serverFields);
     final googleFailed =
-        ref.watch(googleWebClientIdProvider).isNotEmpty &&
+        ref.watch(googleClientIdProvider).isNotEmpty &&
         ref.watch(googleSignInControllerProvider).hasError;
     final errorText = formError ?? (googleFailed ? l10n.googleFailed : null);
     String? errorFor(String field) => _edited.contains(field)
@@ -82,9 +83,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     return SimpulPage(
       title: l10n.registerTitle,
-      subtitle: l10n.registerSubtitle,
       backId: SemanticsIds.registerBackButton,
-      onBack: () => context.go('/welcome'),
+      onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
       actions: [
         Semantics(
           identifier: SemanticsIds.registerSubmitButton,
@@ -97,12 +97,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         Semantics(
           identifier: SemanticsIds.registerToLoginButton,
           child: TextButton(
-            onPressed: () => context.go('/login'),
+            onPressed: () => context.pushReplacement('/login'),
             child: Text(l10n.registerToLogin),
           ),
         ),
       ],
       children: [
+        for (final line in [
+          l10n.registerKept,
+          l10n.registerDevices,
+          l10n.registerNoBank,
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: BulletLine(line),
+          ),
+        const SizedBox(height: 8),
         AutofillGroup(
           child: Column(
             spacing: 10,

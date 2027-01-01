@@ -14,6 +14,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/fx"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
+	"github.com/radityawisnucn/simpul/apps/api/internal/market"
 	"github.com/radityawisnucn/simpul/apps/api/internal/onboarding"
 	"github.com/radityawisnucn/simpul/apps/api/internal/recurring"
 	"github.com/radityawisnucn/simpul/apps/api/internal/wealth"
@@ -39,6 +40,12 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusUnauthorized, "UNAUTHENTICATED", "authentication required")
 		case errors.Is(err, auth.ErrDemoRestricted):
 			writeProblem(c, http.StatusForbidden, "DEMO_RESTRICTED", "not available in the demo")
+		case errors.Is(err, auth.ErrSpaceRestricted):
+			writeProblem(c, http.StatusForbidden, "SPACE_RESTRICTED", "not possible for this Space")
+		case errors.Is(err, auth.ErrSpaceNotFound):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "space not found")
+		case errors.Is(err, auth.ErrSpaceLimit):
+			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "space limit reached")
 		case errors.Is(err, auth.ErrRefreshReused):
 			writeProblem(c, http.StatusUnauthorized, "REFRESH_REUSED", "refresh token reused; session revoked")
 		case errors.Is(err, auth.ErrOTPInvalid):
@@ -127,6 +134,10 @@ func handlerError(log *slog.Logger) func(*gin.Context, error) {
 			writeProblem(c, http.StatusBadRequest, "SAME_CURRENCY", "an FX transfer needs accounts of different currencies; use /transfers/account")
 		case errors.Is(err, fx.ErrNoRate):
 			writeProblem(c, http.StatusServiceUnavailable, "FX_UNAVAILABLE", "no reference rate stored yet")
+		case errors.Is(err, market.ErrUnknown):
+			writeProblem(c, http.StatusNotFound, "NOT_FOUND", "no market price for this symbol")
+		case errors.Is(err, market.ErrUnavailable):
+			writeProblem(c, http.StatusServiceUnavailable, "PRICE_UNAVAILABLE", "the price source did not answer")
 		case errors.Is(err, ledger.ErrLimitReached):
 			writeProblem(c, http.StatusConflict, "LIMIT_REACHED", "journal limit reached")
 		default:

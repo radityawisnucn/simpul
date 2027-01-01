@@ -2,20 +2,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/simpul_page.dart';
+import '../../../core/design/notched_card.dart';
+import '../../../core/design/pair_switch.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_step.dart';
 import 'wallet_card.dart';
 import 'wallet_sheets.dart';
+
+/// The Wallet step, opened from the review: both ways out lead back there.
+const walletsFromReview = '/setup/wallets?from=review';
 
 /// O03: the Wallets the user holds (FR-ONB-04, 05).
 class WalletsScreen extends ConsumerWidget {
   const WalletsScreen({super.key});
+
+  /// The details at once; "back" in them leads to the institutions.
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref,
+    Institution institution,
+  ) async {
+    final again = await showWalletSheet(context, institution: institution);
+    if ((again ?? false) && context.mounted) await _add(context, ref);
+  }
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
@@ -41,43 +56,46 @@ class WalletsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final draft = ref.watch(setupControllerProvider);
     final wallets = draft.wallets;
+    final fromReview =
+        GoRouterState.of(context).uri.queryParameters['from'] == 'review';
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
     String money(int minor, String currency) =>
-        formatMoney(minor, currency, l10n.localeName);
+        exactMoney(minor, currency, l10n.localeName);
 
-    return SimpulPage(
+    return SetupStep(
+      step: stepCount('/setup/wallets', draft.picks),
       title: l10n.walletsTitle,
       subtitle: wallets.isEmpty ? l10n.walletsSubtitle : null,
       backId: SemanticsIds.setupBackButton,
-      onBack: () => context.go('/setup/income'),
-      trailing: const StepRing(step: 2),
+      onBack: () => context.go(fromReview ? '/setup/review' : '/setup/choose'),
       actions: [
         wallets.isEmpty
             ? Semantics(
                 identifier: SemanticsIds.setupWalletAddButton,
                 child: FilledButton(
                   onPressed: () => _add(context, ref),
-                  child: Text(l10n.walletsAdd),
+                  child: Text(l10n.walletsFind),
                 ),
               )
             : Semantics(
                 identifier: SemanticsIds.setupNextButton,
                 child: FilledButton(
-                  onPressed: () => context.go('/setup/pockets'),
+                  onPressed: () => context.go(
+                    fromReview ? '/setup/review' : '/setup/pockets',
+                  ),
                   child: Text(l10n.next),
                 ),
               ),
       ],
       children: wallets.isEmpty
           ? [
-              DashedButton(
-                id: SemanticsIds.setupWalletFirstButton,
-                label: l10n.walletsAddFirst,
-                height: 210,
-                onPressed: () => _add(context, ref),
-              ),
+              for (final code in const ['bca', 'mandiri', 'gopay', 'cash'])
+                _Quick(
+                  institution: institutionFor(code),
+                  onTap: () => _open(context, ref, institutionFor(code)),
+                ),
             ]
           : [
               Wrap(
@@ -110,6 +128,10 @@ class WalletsScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
+              if (draft.currencies.length > 1) ...[
+                _BudgetCurrency(draft: draft),
+                const SizedBox(height: 16),
+              ],
               WalletStack(
                 cards: [
                   for (final wallet in wallets)
@@ -119,7 +141,10 @@ class WalletsScreen extends ConsumerWidget {
                       title: wallet.institutionName,
                       name: wallet.name,
                       balance: money(wallet.balanceMinor, wallet.currency),
-                      note: null,
+                      detail: null,
+                      design: wallet.design,
+                      color: null,
+                      mark: null,
                       onTap: () => showWalletSheet(
                         context,
                         institution: institutionFor(wallet.institutionCode),
@@ -136,6 +161,112 @@ class WalletsScreen extends ConsumerWidget {
                 onPressed: () => _add(context, ref),
               ),
             ],
+    );
+  }
+}
+
+/// Asked only of somebody with rupiah and dollars: Budgets use one currency.
+class _BudgetCurrency extends ConsumerWidget {
+  const _BudgetCurrency({required this.draft});
+
+  final SetupDraft draft;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final other = draft.currency == 'IDR' ? 'USD' : 'IDR';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(l10n.setupCurrency, style: theme.textTheme.titleSmall),
+                  Text(
+                    l10n.setupCurrencyHint(other),
+                    style: theme.textTheme.bodySmall!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            PairSwitch(
+              id: SemanticsIds.setupCurrencyButton,
+              label: l10n.setupCurrency,
+              options: const (('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')),
+              selected: draft.currency,
+              onChanged: (c) => ref
+                  .read(setupControllerProvider.notifier)
+                  .apply((d) => d.withBaseCurrency(c)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the common Wallets, a tap away from its details.
+class _Quick extends StatelessWidget {
+  const _Quick({required this.institution, required this.onTap});
+
+  final Institution institution;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: MergeSemantics(
+        child: Semantics(
+          identifier:
+              '${SemanticsIds.setupWalletQuickItem}.${institution.code}',
+          button: true,
+          child: Material(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 64),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      WalletSwatch(institution),
+                      Expanded(
+                        child: Text(
+                          institution.name,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      Icon(
+                        Icons.add,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -159,7 +290,7 @@ class DashedButton extends StatelessWidget {
     return Semantics(
       identifier: id,
       child: CustomPaint(
-        painter: _DashedBorder(Theme.of(context).colorScheme.primary),
+        painter: DashedPainter(Theme.of(context).colorScheme.outline),
         child: TextButton(
           style: TextButton.styleFrom(
             minimumSize: Size.fromHeight(height),
@@ -182,33 +313,4 @@ class DashedButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(1),
-          const Radius.circular(18),
-        ),
-      );
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (final metric in path.computeMetrics()) {
-      for (var start = 0.0; start < metric.length; start += 13) {
-        canvas.drawPath(metric.extractPath(start, start + 7), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }

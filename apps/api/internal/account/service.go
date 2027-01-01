@@ -28,7 +28,10 @@ const (
 	maxNameLen            = 40
 	maxInstitutionNameLen = 60
 	maxInstitutionCodeLen = 40
+	maxCardDesignLen      = 60
 )
+
+var cardDesignRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 var colorRe = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
@@ -47,6 +50,7 @@ type Account struct {
 	IsBudgeted      bool
 	Balance         Money
 	Color           string
+	CardDesign      *string // nil shows the institution's default art (ADR-0029)
 	SortOrder       int32
 	IsArchived      bool
 	Version         int64
@@ -70,6 +74,7 @@ type CreateInput struct {
 	Currency        string
 	IsBudgeted      *bool
 	Color           *string
+	CardDesign      *string // Wallets only; nil shows the default art
 	// OpeningBalanceMinor above zero posts an OPENING_BALANCE journal on the new account.
 	OpeningBalanceMinor int64
 	// Key makes the create safe to retry; the zero Key means no idempotency (internal callers).
@@ -97,7 +102,7 @@ func toAccount(row store.Account) Account {
 		InstitutionCode: row.InstitutionCode, InstitutionName: row.InstitutionName,
 		Currency: row.Currency, IsBudgeted: row.IsBudgeted,
 		Balance: Money{AmountMinor: row.BalanceMinor, Currency: row.Currency},
-		Color:   row.Color, SortOrder: row.SortOrder, IsArchived: row.IsArchived,
+		Color:   row.Color, CardDesign: row.CardDesign, SortOrder: row.SortOrder, IsArchived: row.IsArchived,
 		Version: row.Version, CreatedAt: row.CreatedAt,
 	}
 }
@@ -164,6 +169,7 @@ func create(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateIn
 		params.Currency = in.Currency
 		params.IsBudgeted = *in.IsBudgeted
 		params.Color = DefaultColor
+		params.CardDesign = in.CardDesign
 	}
 	if in.Color != nil {
 		params.Color = *in.Color
@@ -250,6 +256,9 @@ func ValidateCreate(in CreateInput) (CreateInput, error) {
 		if in.IsBudgeted != nil {
 			bad("isBudgeted", "NOT_ALLOWED")
 		}
+		if in.CardDesign != nil {
+			bad("cardDesign", "NOT_ALLOWED")
+		}
 	} else {
 		switch in.Type {
 		case "":
@@ -269,6 +278,9 @@ func ValidateCreate(in CreateInput) (CreateInput, error) {
 		}
 		if in.IsBudgeted == nil {
 			bad("isBudgeted", "REQUIRED")
+		}
+		if in.CardDesign != nil {
+			checkCardDesign(*in.CardDesign, bad)
 		}
 	}
 

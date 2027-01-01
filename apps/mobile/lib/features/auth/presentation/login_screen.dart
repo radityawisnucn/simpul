@@ -69,7 +69,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       'INVALID_CREDENTIALS': l10n.loginInvalid,
     }, serverFields);
     final googleFailed =
-        ref.watch(googleWebClientIdProvider).isNotEmpty &&
+        ref.watch(googleClientIdProvider).isNotEmpty &&
         ref.watch(googleSignInControllerProvider).hasError;
     final errorText = formError ?? (googleFailed ? l10n.googleFailed : null);
 
@@ -81,7 +81,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       title: l10n.login,
       subtitle: l10n.loginSubtitle,
       backId: SemanticsIds.loginBackButton,
-      onBack: () => context.go('/welcome'),
+      onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
       actions: [
         Semantics(
           identifier: SemanticsIds.loginSubmitButton,
@@ -94,7 +94,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Semantics(
           identifier: SemanticsIds.loginToRegisterButton,
           child: TextButton(
-            onPressed: () => context.go('/register'),
+            onPressed: () => context.pushReplacement('/register'),
             child: Text(l10n.loginToRegister),
           ),
         ),

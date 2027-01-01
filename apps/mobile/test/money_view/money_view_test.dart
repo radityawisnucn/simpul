@@ -210,6 +210,8 @@ void main() {
       kind: 'SAVINGS',
       period: 'MONTHLY',
       defaultCategoryId: 'c1',
+      icon: 'home',
+      parts: const [(name: 'Tiket', amountMinor: 5, paid: true)],
     );
     final c = b.copyWith(remainingMinor: 0, limitMinor: 7);
 
@@ -222,5 +224,6 @@ void main() {
       (c.kind, c.period, c.defaultCategoryId),
       ('SAVINGS', 'MONTHLY', 'c1'),
     );
+    expect((c.icon, c.parts), (b.icon, b.parts));
   });
 }

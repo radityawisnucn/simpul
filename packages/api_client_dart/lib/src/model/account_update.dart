@@ -16,6 +16,7 @@ part 'account_update.g.dart';
 /// * [color] 
 /// * [institutionCode] 
 /// * [institutionName] 
+/// * [cardDesign] - Lowercase words joined by hyphens; an empty string goes back to the default. 400 NOT_ALLOWED on a Pocket.
 /// * [sortOrder] 
 /// * [isBudgeted] 
 @BuiltValue()
@@ -34,6 +35,10 @@ abstract class AccountUpdate implements Built<AccountUpdate, AccountUpdateBuilde
 
   @BuiltValueField(wireName: r'institutionName')
   String? get institutionName;
+
+  /// Lowercase words joined by hyphens; an empty string goes back to the default. 400 NOT_ALLOWED on a Pocket.
+  @BuiltValueField(wireName: r'cardDesign')
+  String? get cardDesign;
 
   @BuiltValueField(wireName: r'sortOrder')
   int? get sortOrder;
@@ -94,6 +99,13 @@ class _$AccountUpdateSerializer implements PrimitiveSerializer<AccountUpdate> {
       yield r'institutionName';
       yield serializers.serialize(
         object.institutionName,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.cardDesign != null) {
+      yield r'cardDesign';
+      yield serializers.serialize(
+        object.cardDesign,
         specifiedType: const FullType(String),
       );
     }
@@ -172,6 +184,14 @@ class _$AccountUpdateSerializer implements PrimitiveSerializer<AccountUpdate> {
           ) as String?;
           if (valueDes == null) continue;
           result.institutionName = valueDes;
+          break;
+        case r'cardDesign':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.cardDesign = valueDes;
           break;
         case r'sortOrder':
           final valueDes = serializers.deserialize(

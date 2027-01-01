@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -13,7 +14,7 @@ import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/presentation/wallets_screen.dart' show DashedButton;
 
-/// S41: every Budget with what it has left.
+/// S41: every spending Budget with what it has left; targets have their own tab.
 class BudgetListScreen extends ConsumerWidget {
   const BudgetListScreen({super.key});
 
@@ -22,12 +23,11 @@ class BudgetListScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
-    final envelopes = envelopesOf(view);
+    final envelopes = envelopesOf(view).where((e) => !e.target).toList();
     String money(int minor) =>
         formatMoney(minor, view.currency, l10n.localeName);
 
     return SimpulPage(
-      compact: true,
       title: l10n.envelopeListTitle,
       backId: SemanticsIds.budgetsBackButton,
       onBack: () => context.go('/home'),
@@ -42,7 +42,7 @@ class BudgetListScreen extends ConsumerWidget {
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                money(envelopes.fold(0, (sum, e) => sum + e.remainingMinor)),
+                money(leftInBudgets(view)),
                 style: theme.textTheme.headlineLarge,
               ),
             ),
@@ -54,17 +54,20 @@ class BudgetListScreen extends ConsumerWidget {
                 Semantics(
                   identifier: '${SemanticsIds.budgetsItem}.${e.key}',
                   button: true,
-                  child: InkWell(
-                    onTap: () =>
-                        context.go('/budgets/${Uri.encodeComponent(e.key)}'),
-                    child: BudgetRow(
-                      BudgetView(
-                        name: e.name,
-                        remainingMinor: e.remainingMinor,
-                        limitMinor: e.limitMinor,
-                        target: e.target,
+                  child: PressScale(
+                    child: InkWell(
+                      onTap: () =>
+                          context.go('/budgets/${Uri.encodeComponent(e.key)}'),
+                      child: BudgetRow(
+                        BudgetView(
+                          name: e.name,
+                          remainingMinor: e.remainingMinor,
+                          limitMinor: e.limitMinor,
+                          unfunded: e.cells.isEmpty,
+                          icon: e.icon,
+                        ),
+                        money,
                       ),
-                      money,
                     ),
                   ),
                 ),
@@ -72,12 +75,16 @@ class BudgetListScreen extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 16),
-        DashedButton(
-          id: SemanticsIds.budgetsNewTargetButton,
-          label: l10n.budgetsNewTarget,
-          height: 52,
-          onPressed: () => context.push('/targets/new'),
-        ),
+        // shortcut: the sample keeps money in memory and cannot hold a
+        // Budget with nothing in it, so only server users get this.
+        if (ref.watch(serverUserProvider) != null) ...[
+          DashedButton(
+            id: SemanticsIds.budgetsNewButton,
+            label: l10n.budgetsNew,
+            height: 52,
+            onPressed: () => context.push('/envelopes/new'),
+          ),
+        ],
       ],
     );
   }

@@ -80,10 +80,14 @@ Class | Method | HTTP request | Description
 [*AllocationsApi*](doc/AllocationsApi.md) | [**createAllocation**](doc/AllocationsApi.md#createallocation) | **POST** /allocations | Allocate Free Funds of one account to Budgets
 [*AllocationsApi*](doc/AllocationsApi.md) | [**getAllocationShortfalls**](doc/AllocationsApi.md#getallocationshortfalls) | **GET** /allocations/shortfalls | Suggested amounts for the Budgets of an account (Fill shortfalls)
 [*AllocationsApi*](doc/AllocationsApi.md) | [**getLastAllocation**](doc/AllocationsApi.md#getlastallocation) | **GET** /allocations/last | The last allocation of an account (Repeat last)
+[*AuthApi*](doc/AuthApi.md) | [**createSampleSpace**](doc/AuthApi.md#createsamplespace) | **POST** /spaces/sample | Add a Space filled with sample data (ADR-0061)
+[*AuthApi*](doc/AuthApi.md) | [**createSpace**](doc/AuthApi.md#createspace) | **POST** /spaces | Add an empty Space
 [*AuthApi*](doc/AuthApi.md) | [**deleteMe**](doc/AuthApi.md#deleteme) | **DELETE** /me | Delete the account and all its data
+[*AuthApi*](doc/AuthApi.md) | [**deleteSpace**](doc/AuthApi.md#deletespace) | **DELETE** /spaces/{spaceId} | Remove a Space
 [*AuthApi*](doc/AuthApi.md) | [**getAuthMe**](doc/AuthApi.md#getauthme) | **GET** /auth/me | Profile of the signed-in user
+[*AuthApi*](doc/AuthApi.md) | [**listSpaces**](doc/AuthApi.md#listspaces) | **GET** /spaces | Spaces of the signed-in login, the main one first
 [*AuthApi*](doc/AuthApi.md) | [**patchMe**](doc/AuthApi.md#patchme) | **PATCH** /me | Change profile fields
-[*AuthApi*](doc/AuthApi.md) | [**postAuthDemo**](doc/AuthApi.md#postauthdemo) | **POST** /auth/demo | Start an isolated demo workspace that expires in 24 hours
+[*AuthApi*](doc/AuthApi.md) | [**postAuthDemo**](doc/AuthApi.md#postauthdemo) | **POST** /auth/demo | Start an isolated demo workspace that expires in 24 hours, 30 days once it is set up
 [*AuthApi*](doc/AuthApi.md) | [**postAuthGoogle**](doc/AuthApi.md#postauthgoogle) | **POST** /auth/google | Sign in with a Google ID token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthLogin**](doc/AuthApi.md#postauthlogin) | **POST** /auth/login | Log in with email and password
 [*AuthApi*](doc/AuthApi.md) | [**postAuthLogout**](doc/AuthApi.md#postauthlogout) | **POST** /auth/logout | Revoke the refresh token family
@@ -92,6 +96,7 @@ Class | Method | HTTP request | Description
 [*AuthApi*](doc/AuthApi.md) | [**postAuthPasswordReset**](doc/AuthApi.md#postauthpasswordreset) | **POST** /auth/password/reset | Set a new password with the mailed code
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRefresh**](doc/AuthApi.md#postauthrefresh) | **POST** /auth/refresh | Rotate the refresh token
 [*AuthApi*](doc/AuthApi.md) | [**postAuthRegister**](doc/AuthApi.md#postauthregister) | **POST** /auth/register | Register with email and password
+[*AuthApi*](doc/AuthApi.md) | [**postAuthSpace**](doc/AuthApi.md#postauthspace) | **POST** /auth/space | Switch to another Space of the same login
 [*BudgetApi*](doc/BudgetApi.md) | [**getCurrentBudget**](doc/BudgetApi.md#getcurrentbudget) | **GET** /budget/current | The current income period with every Budget
 [*CardsApi*](doc/CardsApi.md) | [**createCard**](doc/CardsApi.md#createcard) | **POST** /cards | Add a member card
 [*CardsApi*](doc/CardsApi.md) | [**deleteCard**](doc/CardsApi.md#deletecard) | **DELETE** /cards/{id} | Delete a member card (soft delete)
@@ -120,7 +125,9 @@ Class | Method | HTTP request | Description
 [*RecurringApi*](doc/RecurringApi.md) | [**settleRecurringItem**](doc/RecurringApi.md#settlerecurringitem) | **POST** /recurring-items/{id}/settle | Mark a bill as paid or income as received
 [*RecurringApi*](doc/RecurringApi.md) | [**updateRecurringItem**](doc/RecurringApi.md#updaterecurringitem) | **PATCH** /recurring-items/{id} | Edit, pause or resume a recurring item
 [*ReportsApi*](doc/ReportsApi.md) | [**getReportCashflow**](doc/ReportsApi.md#getreportcashflow) | **GET** /reports/cashflow | Inflow and outflow per day, week or month
-[*ReportsApi*](doc/ReportsApi.md) | [**getReportRatio**](doc/ReportsApi.md#getreportratio) | **GET** /reports/ratio | Spending by Budget kind against the target ratio
+[*ReportsApi*](doc/ReportsApi.md) | [**getReportCategories**](doc/ReportsApi.md#getreportcategories) | **GET** /reports/categories | Spending per category
+[*ReportsApi*](doc/ReportsApi.md) | [**getReportRatio**](doc/ReportsApi.md#getreportratio) | **GET** /reports/ratio | Spending and saving by Budget kind against the target ratio
+[*ReportsApi*](doc/ReportsApi.md) | [**getReportStreak**](doc/ReportsApi.md#getreportstreak) | **GET** /reports/streak | Days in a row with something recorded
 [*ReportsApi*](doc/ReportsApi.md) | [**getReportSummary**](doc/ReportsApi.md#getreportsummary) | **GET** /reports/summary | Net worth and the inflow and outflow of the current income period
 [*SystemApi*](doc/SystemApi.md) | [**getHealthLive**](doc/SystemApi.md#gethealthlive) | **GET** /health/live | Process is running
 [*SystemApi*](doc/SystemApi.md) | [**getHealthReady**](doc/SystemApi.md#gethealthready) | **GET** /health/ready | Database reachable
@@ -129,8 +136,11 @@ Class | Method | HTTP request | Description
 [*TransfersApi*](doc/TransfersApi.md) | [**createFxTransfer**](doc/TransfersApi.md#createfxtransfer) | **POST** /transfers/fx | Move money between a USD and an IDR account
 [*WealthApi*](doc/WealthApi.md) | [**archiveAsset**](doc/WealthApi.md#archiveasset) | **POST** /assets/{id}/archive | Archive an asset
 [*WealthApi*](doc/WealthApi.md) | [**createAsset**](doc/WealthApi.md#createasset) | **POST** /assets | Create an asset or a debt (FR-WLT-01)
+[*WealthApi*](doc/WealthApi.md) | [**getMarketPrice**](doc/WealthApi.md#getmarketprice) | **GET** /market/price | Price of a coin, or of a gram of gold
 [*WealthApi*](doc/WealthApi.md) | [**getWealthSummary**](doc/WealthApi.md#getwealthsummary) | **GET** /wealth/summary | Total investments, debts, net worth, allocation and unrealized PnL (FR-WLT-03, BR-32)
 [*WealthApi*](doc/WealthApi.md) | [**listAssets**](doc/WealthApi.md#listassets) | **GET** /assets | List assets grouped by class (FR-WLT-04)
+[*WealthApi*](doc/WealthApi.md) | [**sellAsset**](doc/WealthApi.md#sellasset) | **POST** /assets/{id}/sell | Sell units of an asset into an account (ADR-0040)
+[*WealthApi*](doc/WealthApi.md) | [**swapAssets**](doc/WealthApi.md#swapassets) | **POST** /assets/swap | Move from one holding into another (ADR-0039)
 [*WealthApi*](doc/WealthApi.md) | [**updateAsset**](doc/WealthApi.md#updateasset) | **PATCH** /assets/{id} | Update an asset
 
 
@@ -155,6 +165,10 @@ Class | Method | HTTP request | Description
  - [AssetCreate](doc/AssetCreate.md)
  - [AssetGroup](doc/AssetGroup.md)
  - [AssetList](doc/AssetList.md)
+ - [AssetSale](doc/AssetSale.md)
+ - [AssetSell](doc/AssetSell.md)
+ - [AssetSwap](doc/AssetSwap.md)
+ - [AssetSwapResult](doc/AssetSwapResult.md)
  - [AssetUpdate](doc/AssetUpdate.md)
  - [BudgetEnvelope](doc/BudgetEnvelope.md)
  - [BudgetPeriod](doc/BudgetPeriod.md)
@@ -179,6 +193,7 @@ Class | Method | HTTP request | Description
  - [FxLatest](doc/FxLatest.md)
  - [FxRef](doc/FxRef.md)
  - [FxTransferCreate](doc/FxTransferCreate.md)
+ - [GoalPart](doc/GoalPart.md)
  - [GoogleRequest](doc/GoogleRequest.md)
  - [HealthStatus](doc/HealthStatus.md)
  - [IncomeCreate](doc/IncomeCreate.md)
@@ -194,9 +209,11 @@ Class | Method | HTTP request | Description
  - [JournalUpdate](doc/JournalUpdate.md)
  - [LastAllocation](doc/LastAllocation.md)
  - [LoginRequest](doc/LoginRequest.md)
+ - [MarketPrice](doc/MarketPrice.md)
  - [Me](doc/Me.md)
  - [MeUpdate](doc/MeUpdate.md)
  - [MemberCard](doc/MemberCard.md)
+ - [MemberCardCategory](doc/MemberCardCategory.md)
  - [MemberCardCreate](doc/MemberCardCreate.md)
  - [MemberCardFormat](doc/MemberCardFormat.md)
  - [MemberCardList](doc/MemberCardList.md)
@@ -207,6 +224,7 @@ Class | Method | HTTP request | Description
  - [OnboardingComplete](doc/OnboardingComplete.md)
  - [OnboardingEnvelope](doc/OnboardingEnvelope.md)
  - [OnboardingProfile](doc/OnboardingProfile.md)
+ - [OnboardingRecurringItem](doc/OnboardingRecurringItem.md)
  - [OnboardingRef](doc/OnboardingRef.md)
  - [OnboardingResult](doc/OnboardingResult.md)
  - [OverspentCell](doc/OverspentCell.md)
@@ -227,12 +245,19 @@ Class | Method | HTTP request | Description
  - [RegisterRequest](doc/RegisterRequest.md)
  - [ReportCashflow](doc/ReportCashflow.md)
  - [ReportCashflowPoint](doc/ReportCashflowPoint.md)
+ - [ReportCategories](doc/ReportCategories.md)
+ - [ReportCategory](doc/ReportCategory.md)
  - [ReportExcluded](doc/ReportExcluded.md)
  - [ReportPeriod](doc/ReportPeriod.md)
  - [ReportRatio](doc/ReportRatio.md)
  - [ReportRatioKind](doc/ReportRatioKind.md)
+ - [ReportStreak](doc/ReportStreak.md)
  - [ReportSummary](doc/ReportSummary.md)
  - [Session](doc/Session.md)
+ - [Space](doc/Space.md)
+ - [SpaceCreate](doc/SpaceCreate.md)
+ - [SpaceList](doc/SpaceList.md)
+ - [SpaceSwitchRequest](doc/SpaceSwitchRequest.md)
  - [TransferResult](doc/TransferResult.md)
  - [TransferResultBalances](doc/TransferResultBalances.md)
  - [WealthAllocation](doc/WealthAllocation.md)

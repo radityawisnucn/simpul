@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import 'grouped_digits.dart';
+import 'money_keys.dart';
 
 /// Asks for one line of text. Returns it, or null when cancelled; the
 /// dialog stays open until [valid] accepts what was typed.
@@ -11,8 +13,9 @@ Future<String?> askText(
   required String saveId,
   String initial = '',
   required bool Function(String) valid,
-  bool numeric = false,
   int maxLength = 140,
+  String? prefix,
+  GroupedDigits? digits,
 }) => showDialog<String>(
   context: context,
   builder: (_) => _AskDialog(
@@ -21,8 +24,9 @@ Future<String?> askText(
     saveId: saveId,
     initial: initial,
     valid: valid,
-    numeric: numeric,
     maxLength: maxLength,
+    prefix: prefix,
+    digits: digits,
   ),
 );
 
@@ -33,8 +37,9 @@ class _AskDialog extends StatefulWidget {
     required this.saveId,
     required this.initial,
     required this.valid,
-    required this.numeric,
     required this.maxLength,
+    this.prefix,
+    this.digits,
   });
 
   final String title;
@@ -42,8 +47,11 @@ class _AskDialog extends StatefulWidget {
   final String saveId;
   final String initial;
   final bool Function(String) valid;
-  final bool numeric;
   final int maxLength;
+  final String? prefix;
+
+  /// Set for a number.
+  final GroupedDigits? digits;
 
   @override
   State<_AskDialog> createState() => _AskDialogState();
@@ -61,18 +69,28 @@ class _AskDialogState extends State<_AskDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final decoration = InputDecoration(
+      prefixText: widget.prefix,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+    );
     return AlertDialog(
       title: Text(widget.title),
       content: Semantics(
         identifier: widget.inputId,
-        child: TextField(
-          controller: _field,
-          autofocus: true,
-          keyboardType: widget.numeric
-              ? const TextInputType.numberWithOptions(decimal: true)
-              : null,
-          maxLength: widget.numeric ? null : widget.maxLength,
-        ),
+        child: switch (widget.digits) {
+          final digits? => MoneyTextField(
+            controller: _field,
+            digits: digits,
+            autofocus: true,
+            decoration: decoration,
+          ),
+          null => TextField(
+            controller: _field,
+            autofocus: true,
+            maxLength: widget.maxLength,
+            decoration: decoration,
+          ),
+        },
       ),
       actions: [
         TextButton(

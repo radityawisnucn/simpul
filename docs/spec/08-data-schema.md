@@ -24,7 +24,7 @@ erDiagram
   users ||--o{ audit_log : produces
 ```
 
-`fx_rates` and `categories` are global (no user_id).
+`fx_rates`, `market_prices` and `categories` are global (no user_id).
 
 ### 8.2 Conventions
 
@@ -56,8 +56,17 @@ CREATE TABLE users (
   demo_expires_at   timestamptz,
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
-  CHECK (is_demo OR email IS NOT NULL),
-  CHECK (is_demo OR password_hash IS NOT NULL OR google_sub IS NOT NULL),
+  -- ADR-0030: a Space is a row owned by the row that holds the login
+  owner_user_id     uuid REFERENCES users(id) ON DELETE CASCADE,
+  space_name        varchar(40),
+  is_sample         boolean NOT NULL DEFAULT false,  -- the Space with sample data (ADR-0061)
+  CONSTRAINT users_sample_is_space CHECK (NOT is_sample OR owner_user_id IS NOT NULL),
+  CONSTRAINT users_space_named CHECK ((owner_user_id IS NULL) = (space_name IS NULL)),
+  CONSTRAINT users_space_no_login CHECK (owner_user_id IS NULL
+    OR (email IS NULL AND password_hash IS NULL AND google_sub IS NULL AND role = 'USER')),
+  CONSTRAINT users_email_required CHECK (is_demo OR owner_user_id IS NOT NULL OR email IS NOT NULL),
+  CONSTRAINT users_login_required
+    CHECK (is_demo OR owner_user_id IS NOT NULL OR password_hash IS NOT NULL OR google_sub IS NOT NULL),
   CHECK ((is_demo AND demo_expires_at IS NOT NULL) OR (NOT is_demo AND demo_expires_at IS NULL)),
   CHECK (ratio_needs + ratio_wants + ratio_savings = 100),
   CHECK (ratio_needs % 5 = 0 AND ratio_wants % 5 = 0 AND ratio_savings % 5 = 0),
@@ -65,6 +74,8 @@ CREATE TABLE users (
   CHECK (income_frequency IS NULL OR income_frequency = 'DAILY' OR income_anchor IS NOT NULL)
 );
 CREATE INDEX ix_users_demo_expiry ON users (demo_expires_at) WHERE is_demo;
+CREATE INDEX ix_users_owner ON users (owner_user_id) WHERE owner_user_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_users_sample ON users (owner_user_id) WHERE is_sample;
 
 CREATE TABLE refresh_tokens (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -97,7 +108,8 @@ CREATE TABLE categories (
   code   varchar(40) NOT NULL UNIQUE,
   type   text NOT NULL CHECK (type IN ('INCOME','EXPENSE')),
   icon   varchar(40) NOT NULL,
-  sort   smallint NOT NULL DEFAULT 0
+  sort   smallint NOT NULL DEFAULT 0,
+  parent_id uuid REFERENCES categories(id)  -- 00019: the category this one is part of; its code starts with the parent's and a dot
 );
 
 CREATE TABLE accounts (
@@ -112,6 +124,7 @@ CREATE TABLE accounts (
   is_budgeted       boolean NOT NULL,
   balance_minor     bigint NOT NULL DEFAULT 0 CHECK (balance_minor >= 0),
   color             char(7) NOT NULL DEFAULT '#1F6FEB' CHECK (color ~ '^#[0-9A-Fa-f]{6}$'),
+  card_design       varchar(60) CHECK (card_design ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),  -- ADR-0029
   sort_order        int NOT NULL DEFAULT 0,
   is_archived       boolean NOT NULL DEFAULT false,
   version           bigint NOT NULL DEFAULT 0,
@@ -142,6 +155,7 @@ CREATE TABLE envelopes (
   budget_limit_minor   bigint CHECK (budget_limit_minor > 0),
   target_minor         bigint CHECK (target_minor > 0),
   target_date          date,
+  target_parts         jsonb NOT NULL DEFAULT '[]',  -- [{name, amountMinor, paid}], a plan only: 00016, ADR-0041
   sort_order           int NOT NULL DEFAULT 0,
   is_archived          boolean NOT NULL DEFAULT false,
   version              bigint NOT NULL DEFAULT 0,
@@ -151,7 +165,8 @@ CREATE TABLE envelopes (
   CHECK ((budget_period = 'NONE') = (budget_limit_minor IS NULL)),
   CHECK (NOT is_system OR (budget_period = 'NONE' AND target_minor IS NULL AND NOT is_archived)),
   CHECK (target_minor IS NULL OR kind = 'SAVINGS'),
-  CHECK (target_date IS NULL OR target_minor IS NOT NULL)
+  CHECK (target_date IS NULL OR target_minor IS NOT NULL),
+  CHECK (jsonb_typeof(target_parts) = 'array' AND (target_parts = '[]' OR target_minor IS NOT NULL))
 );
 CREATE UNIQUE INDEX ux_envelopes_user_name ON envelopes (user_id, lower(name)) WHERE NOT is_archived;
 CREATE UNIQUE INDEX ux_envelopes_one_system ON envelopes (user_id) WHERE is_system;
@@ -191,7 +206,7 @@ CREATE INDEX ix_recurring_due ON recurring_items (user_id, next_due_date) WHERE 
 CREATE TABLE journal_entries (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id            uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type               text NOT NULL CHECK (type IN ('INCOME','EXPENSE','ENVELOPE_TRANSFER','ALLOCATION','ACCOUNT_TRANSFER','FX_TRANSFER','ADJUSTMENT','OPENING_BALANCE','REVERSAL')),
+  type               text NOT NULL CHECK (type IN ('INCOME','EXPENSE','ENVELOPE_TRANSFER','ALLOCATION','ACCOUNT_TRANSFER','FX_TRANSFER','ADJUSTMENT','OPENING_BALANCE','REVERSAL','ASSET_SALE')),  -- ASSET_SALE: 00015, ADR-0040
   occurred_at        timestamptz NOT NULL,
   category_id        uuid REFERENCES categories(id),
   note               varchar(140),
@@ -284,10 +299,24 @@ CREATE TABLE assets (
   version            bigint NOT NULL DEFAULT 0,
   created_at         timestamptz NOT NULL DEFAULT now(),
   updated_at         timestamptz NOT NULL DEFAULT now(),
+  follows_market     boolean NOT NULL DEFAULT false,  -- 00019: the job writes current_price
+  CONSTRAINT assets_market_class CHECK (NOT follows_market OR (asset_class IN ('CRYPTO','GOLD') AND symbol IS NOT NULL)),
   CHECK (asset_class NOT IN ('DEPOSIT','DEBT') OR quantity = 1),
   CHECK (asset_class = 'DEPOSIT' OR (maturity_date IS NULL AND interest_rate_pct IS NULL) OR asset_class = 'DEBT')
 );
 CREATE INDEX ix_assets_user ON assets (user_id, asset_class) WHERE NOT is_archived;
+CREATE INDEX ix_assets_market ON assets (asset_class, symbol) WHERE follows_market AND NOT is_archived;
+
+-- 00019 (ADR-0073): one price for everybody
+CREATE TABLE market_prices (
+  asset_class  text NOT NULL CHECK (asset_class IN ('CRYPTO','GOLD')),
+  symbol       varchar(20) NOT NULL,
+  usd          numeric(20,4) NOT NULL CHECK (usd > 0),
+  idr          numeric(20,4) NOT NULL CHECK (idr > 0),
+  source       varchar(40) NOT NULL,
+  fetched_at   timestamptz NOT NULL,
+  PRIMARY KEY (asset_class, symbol)
+);
 
 CREATE TABLE member_cards (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -298,6 +327,7 @@ CREATE TABLE member_cards (
   code_format       text NOT NULL DEFAULT 'QR' CHECK (code_format IN ('QR','CODE128','EAN13','CODE39')),
   color             char(7) NOT NULL DEFAULT '#14160F' CHECK (color ~ '^#[0-9A-Fa-f]{6}$'),
   note              varchar(140),
+  category          text NOT NULL DEFAULT 'OTHER' CHECK (category IN ('SHOPPING','FOOD','SPORT','FUN','TRAVEL','OTHER')),  -- 00017, ADR-0045
   is_favorite       boolean NOT NULL DEFAULT false,
   sort_order        int NOT NULL DEFAULT 0,
   deleted_at        timestamptz,
@@ -378,7 +408,7 @@ WHERE w.balance_minor <> 0 AND EXISTS (SELECT 1 FROM accounts c WHERE c.parent_a
 
 - **Categories (system, names localized in ARB by code):** EXPENSE: food_drinks, groceries, transport, shopping, bills_utilities, housing, health, entertainment, education, subscriptions, family_gifts, fees_admin, other_expense. INCOME: salary, freelance, bonus, gift_income, interest, refund, other_income.
 - **Envelope presets:** Food (NEEDS), Groceries (NEEDS), Transport (NEEDS), Rent and bills (NEEDS), Fun (WANTS), Shopping (WANTS), Subscriptions (WANTS), Emergency fund (SAVINGS), Holiday (SAVINGS).
-- **Institution catalog (`apps/api/internal/catalog/catalog.json`, served by `GET /onboarding/catalog`):** each entry has code, name, account type (BANK, EWALLET or CASH), default currency and default budgeted flag. Monogram text, colors and card art live in the Flutter institution list, which a test keeps in step with the codes (D-75). Initial set: BCA, Mandiri, BRI, BNI, BSI, CIMB Niaga, Permata, Bank Jago, SeaBank, blu by BCA Digital, Jenius, Allo Bank, Superbank, Bank Neo Commerce; GoPay, OVO, DANA, ShopeePay, LinkAja; Bibit, Stockbit, Ajaib, Pluang, Indodax, Pintu, Tokocrypto, Bybit (USD), Binance (USD); Cash. Broker and exchange entries default to tracking. Entries are text and colors only; no official logos (D-27).
+- **Institution catalog (`apps/api/internal/catalog/catalog.json`, served by `GET /onboarding/catalog`):** each entry has code, name, account type (BANK, EWALLET or CASH), default currency and default budgeted flag. Monogram text, colors and card art live in the Flutter institution list, which a test keeps in step with the codes (D-75). Initial set: BCA, Mandiri, BRI, BNI, BSI, CIMB Niaga, Permata, Danamon, OCBC, Bank Mega, Bank Sinarmas, Bank Jago, SeaBank, blu by BCA Digital, Jenius, Allo Bank, Superbank, Bank Neo Commerce; GoPay, OVO, DANA, ShopeePay, LinkAja; Bibit, Stockbit, Ajaib, Pluang, Indodax, Pintu, Tokocrypto, Bybit (USD), Binance (USD); Cash. Broker and exchange entries default to tracking. Entries are text and colors only; no official logos (D-27).
 - **Recurring presets:** Netflix, Spotify, YouTube Premium, iCloud+, Google One, Disney+ Hotstar, rent (kos), electricity (PLN), internet, BPJS, gym.
 - **Test seed:** deterministic builders in Go test helpers; no real personal data.
 

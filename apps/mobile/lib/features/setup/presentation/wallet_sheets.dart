@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/design/choice_row.dart';
-import '../../../core/design/simpul_page.dart';
-import '../../../core/design/tokens.dart';
+import '../../../core/design/pair_switch.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../../money_view/money_view_provider.dart';
+import '../../record/presentation/journal_attempt.dart';
+import '../../wallet/presentation/card_edit_sheet.dart';
+import 'amount_field.dart';
+import 'card_art.dart';
 import 'setup_controller.dart';
 import 'wallet_card.dart';
 
@@ -24,85 +28,95 @@ String _typeLabel(AppLocalizations l10n, WalletType type) => switch (type) {
 };
 
 Future<T?> showSetupSheet<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
-      builder: (context) => child,
-    );
+    showSimpulSheet<T>(context, (_) => child);
 
 /// O03b: the chosen institution, or null when closed.
 Future<Institution?> showInstitutionSheet(BuildContext context) =>
     showSetupSheet(context, const _InstitutionSheet());
 
 /// O03c: adds a Wallet, or edits [wallet]. True when the user went back.
+/// [toServer]: setup is long done, so it is created at once (ADR-0044).
 Future<bool?> showWalletSheet(
   BuildContext context, {
   required Institution institution,
   SetupWallet? wallet,
+  bool toServer = false,
 }) => showSetupSheet(
   context,
-  _WalletSheet(institution: institution, wallet: wallet),
+  _WalletSheet(institution: institution, wallet: wallet, toServer: toServer),
 );
 
-/// Grab bar, header and scrolling content that stays above the keyboard.
+/// Header and scrolling content that stays above the keyboard.
 class SetupSheet extends StatelessWidget {
   const SetupSheet({
     super.key,
     required this.title,
     required this.leading,
     required this.children,
+    this.onSave,
+    this.saveId,
   });
 
   final String title;
   final Widget leading;
   final List<Widget> children;
 
+  /// The tick at the top right; without it the sheet has a button of its own.
+  final VoidCallback? onSave;
+  final String? saveId;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: keyboard),
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
+        child: ConstrainedBox(
+          // The short forms are all as high, whatever they ask for.
+          constraints: BoxConstraints(
+            minHeight: onSave == null
+                ? 0
+                : (MediaQuery.sizeOf(context).height * 0.62 - keyboard).clamp(
+                    0,
+                    double.infinity,
                   ),
-                ),
-              ),
-              Row(
-                spacing: 8,
-                children: [
-                  leading,
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    leading,
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 44),
-                ],
-              ),
-              ...children,
-            ],
+                    if (onSave == null)
+                      const SizedBox(width: 44)
+                    else
+                      ConfirmButton(
+                        id: saveId!,
+                        label: AppLocalizations.of(context).save,
+                        onPressed: onSave,
+                      ),
+                  ],
+                ),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),
@@ -253,20 +267,9 @@ class _InstitutionTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 6,
             children: [
-              Container(
-                height: 96,
-                decoration: BoxDecoration(
-                  color: Color(institution.color),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  institution.name.characters.first.toUpperCase(),
-                  textScaler: TextScaler.noScaling,
-                  style: Theme.of(context).textTheme.headlineMedium!.copyWith(
-                    color: institution.darkText ? Palet.tinta : Palet.putih,
-                  ),
-                ),
+              LayoutBuilder(
+                builder: (context, box) =>
+                    WalletSwatch(institution, width: box.maxWidth),
               ),
               Text(
                 institution.name,
@@ -279,10 +282,6 @@ class _InstitutionTile extends StatelessWidget {
     );
   }
 }
-
-/// [minor] as it is typed, without the symbol.
-String amountText(int minor, String currency, String locale) =>
-    formatMoney(minor, currency, locale).replaceFirst(RegExp(r'^\D+'), '');
 
 /// An input that assistive technology reads as one labelled field.
 class SetupInput extends StatelessWidget {
@@ -327,101 +326,14 @@ class SetupInput extends StatelessWidget {
   }
 }
 
-/// Money input: grouped digits, or free decimals for USD.
-class AmountField extends StatelessWidget {
-  const AmountField({
-    super.key,
-    required this.controller,
-    required this.currency,
-    required this.onChanged,
-    this.error,
-    this.style,
+class _WalletSheet extends ConsumerStatefulWidget {
+  const _WalletSheet({
+    required this.institution,
+    this.wallet,
+    this.toServer = false,
   });
 
-  final TextEditingController controller;
-  final String currency;
-  final ValueChanged<String> onChanged;
-  final String? error;
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = AppLocalizations.of(context).localeName;
-    final usd = currency == 'USD';
-    return TextField(
-      controller: controller,
-      keyboardType: TextInputType.numberWithOptions(decimal: usd),
-      inputFormatters: [
-        usd
-            ? FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))
-            : GroupedDigits(locale),
-      ],
-      style: style,
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        hintText: '0',
-        // Keeps the prefix visible while the field is empty.
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        // The symbol of the app's money format (BR-44).
-        prefixText: formatMoney(
-          0,
-          currency,
-          locale,
-        ).replaceFirst(RegExp(r'\d.*'), ''),
-        errorText: error,
-        errorMaxLines: 3,
-      ),
-    );
-  }
-}
-
-/// Digits grouped as typed (`3.250.000`), for currencies without cents.
-class GroupedDigits extends TextInputFormatter {
-  GroupedDigits(this.locale);
-
-  final String locale;
-
-  static final _nonDigit = RegExp(r'\D');
-  static final _cents = RegExp(r'[.,]\d{1,2}$');
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final pasted = newValue.text.length - oldValue.text.length > 1;
-    final typed = pasted
-        ? newValue.text.replaceFirst(_cents, '')
-        : newValue.text;
-    final digits = typed.replaceAll(_nonDigit, '');
-    if (digits.isEmpty) return TextEditingValue.empty;
-    final number = digits.length > 15 ? null : int.parse(digits);
-    // Refused here, so a stored amount is never out of range.
-    if (number == null || number > maxAmountMinor) return oldValue;
-    final text = NumberFormat.decimalPattern(
-      locale.startsWith('id') ? 'id' : 'en',
-    ).format(number);
-    // The cursor stays after the same number of digits.
-    var left = newValue.selection.end < 0 || typed != newValue.text
-        ? digits.length
-        : newValue.text
-              .substring(0, newValue.selection.end)
-              .replaceAll(_nonDigit, '')
-              .length;
-    var offset = 0;
-    while (offset < text.length && left > 0) {
-      if (!_nonDigit.hasMatch(text[offset])) left--;
-      offset++;
-    }
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: offset),
-    );
-  }
-}
-
-class _WalletSheet extends ConsumerStatefulWidget {
-  const _WalletSheet({required this.institution, this.wallet});
+  final bool toServer;
 
   final Institution institution;
   final SetupWallet? wallet;
@@ -430,9 +342,13 @@ class _WalletSheet extends ConsumerStatefulWidget {
   ConsumerState<_WalletSheet> createState() => _WalletSheetState();
 }
 
-class _WalletSheetState extends ConsumerState<_WalletSheet> {
+class _WalletSheetState extends ConsumerState<_WalletSheet>
+    with JournalAttempt<_WalletSheet> {
+  Object? _request;
+
   late var _type = widget.wallet?.type ?? widget.institution.type;
   late var _currency = widget.wallet?.currency ?? widget.institution.currency;
+  late var _design = widget.wallet?.design;
 
   /// The wish; a foreign currency overrides it without forgetting it (BR-11).
   late var _budgeted = widget.wallet?.budgeted ?? widget.institution.budgeted;
@@ -467,17 +383,57 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
   }
 
   void _setCurrency(String currency) {
-    // Whole units only: keeping the cents would multiply the amount by 100.
-    if (_currency == 'USD' && currency != 'USD') {
-      final whole = _balance.text.replaceFirst(RegExp(r'[.,]\d{0,2}$'), '');
-      _balance.value = GroupedDigits(
-        AppLocalizations.of(context).localeName,
-      ).formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: whole));
-    }
+    _balance.text = retyped(
+      _balance.text,
+      _currency,
+      currency,
+      AppLocalizations.of(context).localeName,
+    );
     setState(() {
       _currency = currency;
       _balanceError = null;
     });
+  }
+
+  Future<void> _pickSkin(String title) async {
+    final look = await showCardEditSheet(
+      context,
+      skin: widget.institution,
+      title: title,
+      design: _design,
+    );
+    if (look == null || !mounted) return;
+    setState(() => _design = look.design.isEmpty ? null : look.design);
+  }
+
+  Future<void> _create(
+    String code,
+    String institutionName,
+    String name,
+    int balance,
+  ) async {
+    // Only money in the base currency takes Budgets (BR-11).
+    final budgeted =
+        _budgeted && _currency == ref.read(moneyViewProvider).currency;
+    final (type, currency, design) = (_type, _currency, _design);
+    final request = (code, name, balance, type, currency, budgeted, design);
+    setState(() => _request = request);
+    final done = await post(
+      request,
+      null,
+      (repo, key, _) => repo.createWallet(
+        name: name,
+        type: type.name.toUpperCase(),
+        institutionCode: code,
+        institutionName: institutionName,
+        currency: currency,
+        budgeted: budgeted,
+        openingMinor: balance,
+        design: design,
+        idempotencyKey: key,
+      ),
+    );
+    if (done != null && mounted) Navigator.pop(context);
   }
 
   void _save() {
@@ -489,12 +445,21 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
     final institutionName = old?.institutionName ?? widget.institution.name;
     final name = _name.text.trim();
     final balance = parseMoney(_balance.text, _currency);
-    final taken = draft.wallets.any(
-      (w) =>
-          w.id != old?.id &&
-          w.institutionCode == code &&
-          w.name.toLowerCase() == name.toLowerCase(),
-    );
+    final taken = widget.toServer
+        ? ref
+              .read(moneyViewProvider)
+              .wallets
+              .any(
+                (w) =>
+                    w.institutionCode == code &&
+                    w.name.toLowerCase() == name.toLowerCase(),
+              )
+        : draft.wallets.any(
+            (w) =>
+                w.id != old?.id &&
+                w.institutionCode == code &&
+                w.name.toLowerCase() == name.toLowerCase(),
+          );
     setState(() {
       _nameError = name.isEmpty
           ? l10n.fieldRequired
@@ -503,11 +468,15 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
           : null;
       _balanceError = balance == null
           ? l10n.walletBalanceMax(
-              formatMoney(maxAmountMinor, _currency, l10n.localeName),
+              exactMoney(maxAmountMinor, _currency, l10n.localeName),
             )
           : null;
     });
     if (_nameError != null || balance == null) return;
+    if (widget.toServer) {
+      _create(code, institutionName, name, balance);
+      return;
+    }
     final wallet = SetupWallet(
       id: old?.id ?? controller.newId(),
       name: name,
@@ -517,6 +486,7 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
       currency: _currency,
       budgeted: _budgeted,
       balanceMinor: balance,
+      design: _design,
       // Pocket amounts mean nothing in another currency.
       pockets: old != null && old.currency == _currency
           ? old.pockets
@@ -530,11 +500,32 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final base = ref.watch(setupControllerProvider.select((d) => d.currency));
+    final base = widget.toServer
+        ? ref.watch(moneyViewProvider.select((v) => v.currency))
+        : ref.watch(
+            setupControllerProvider.select(
+              // As it will be with this Wallet in this currency.
+              (d) =>
+                  d.wallets.any(
+                    (w) => w.id != widget.wallet?.id && w.currency != _currency,
+                  )
+                  ? d.pickedCurrency
+                  : _currency,
+            ),
+          );
     final wallet = widget.wallet;
     final title = wallet?.institutionName ?? widget.institution.name;
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
+    );
+    final skins = designsOf(
+      widget.institution.code,
+      ref.watch(cardArtProvider).value ?? const [],
+    ).isNotEmpty;
+    final card = WalletCard(
+      skin: widget.institution,
+      title: title,
+      design: _design,
     );
 
     Widget labelled(String label, Widget child) => Column(
@@ -565,13 +556,27 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
         Center(
           child: SizedBox(
             width: 300,
-            child: WalletCard(
-              skin: widget.institution,
-              title: title,
-              minHeight: 170,
-            ),
+            // The button below says the same to assistive technology.
+            child: skins
+                ? GestureDetector(
+                    excludeFromSemantics: true,
+                    onTap: () => _pickSkin(title),
+                    child: card,
+                  )
+                : card,
           ),
         ),
+        if (skins)
+          Center(
+            child: Semantics(
+              identifier: SemanticsIds.setupWalletSkinButton,
+              child: TextButton.icon(
+                icon: const Icon(Icons.style_outlined, size: 20),
+                label: Text(l10n.cardSkinChange),
+                onPressed: () => _pickSkin(title),
+              ),
+            ),
+          ),
         ChoiceRow(
           idPrefix: SemanticsIds.setupWalletTypeItem,
           options: [
@@ -607,11 +612,15 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
         ),
         labelled(
           l10n.walletCurrency,
-          ChoiceRow(
-            idPrefix: SemanticsIds.setupWalletCurrencyItem,
-            options: const [('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')],
-            selected: _currency,
-            onSelected: _setCurrency,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PairSwitch(
+              id: SemanticsIds.setupWalletCurrencyButton,
+              label: l10n.walletCurrency,
+              options: const (('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')),
+              selected: _currency,
+              onChanged: _setCurrency,
+            ),
           ),
         ),
         Semantics(
@@ -631,11 +640,12 @@ class _WalletSheetState extends ConsumerState<_WalletSheet> {
             ),
           ),
         ),
+        ?(_request == null ? null : failureText(_request!)),
         Semantics(
           identifier: SemanticsIds.setupWalletSaveButton,
           child: FilledButton(
-            onPressed: _save,
-            child: Text(wallet == null ? l10n.walletsAdd : l10n.save),
+            onPressed: sending ? null : _save,
+            child: saveLabel(wallet == null ? l10n.walletsAdd : l10n.save),
           ),
         ),
         if (wallet != null)

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/app/app.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
@@ -161,7 +162,6 @@ void main() {
 
     expect(money.loads, 1);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.250.000'), findsOneWidget);
-    expect(find.text('Dana Bebas Rp 400.000'), findsOneWidget);
 
     await _tap(tester, SemanticsIds.navWalletTab);
     expect(byId('${SemanticsIds.walletCardItem}.a1'), findsOneWidget);
@@ -172,6 +172,7 @@ void main() {
     tester,
   ) async {
     await _signedIn(tester);
+    await _tap(tester, '${SemanticsIds.homeTile}.budgets');
     await _tap(tester, SemanticsIds.homeAllBudgetsButton);
 
     expect(byId('${SemanticsIds.budgetsItem}.Makan'), findsNothing);
@@ -210,12 +211,12 @@ void main() {
       splashDuration + const Duration(milliseconds: 500),
     );
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(Loading), findsOneWidget);
     expect(byId(SemanticsIds.homeTotalText), findsNothing);
 
     money.gate!.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(Loading), findsNothing);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 5.250.000'), findsOneWidget);
   });
 
@@ -292,9 +293,11 @@ void main() {
 
   testWidgets('a Budget in two Pockets is one row on Home', (tester) async {
     await _signedIn(tester, _mapped());
+    await _tap(tester, '${SemanticsIds.homeTile}.budgets');
 
     expect(find.text('Makan'), findsOneWidget);
-    expect(find.text('Rp 700.000'), findsOneWidget);
+    // The row, and the sum of all rows above it.
+    expect(find.text('Rp 700.000'), findsNWidgets(2));
     expect(find.text('tersisa dari Rp 1.000.000'), findsOneWidget);
     expect(find.text('tersisa dari Rp 0'), findsNothing);
   });
@@ -337,7 +340,7 @@ void main() {
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 0'), findsOneWidget);
   });
 
-  testWidgets('a demo that restarts before setup is back at the choice', (
+  testWidgets('a demo that restarts before setup is back in setup', (
     tester,
   ) async {
     final money = FakeMoneyRepository(_server);
@@ -353,7 +356,10 @@ void main() {
     );
 
     final router = _container(tester).read(routerProvider);
-    expect(router.routerDelegate.currentConfiguration.uri.path, '/setup/start');
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      '/setup/choose',
+    );
     expect(money.loads, 0);
   });
 }

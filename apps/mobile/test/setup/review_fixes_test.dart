@@ -4,7 +4,7 @@ import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/setup/domain/setup_draft.dart';
 import 'package:simpul/features/setup/presentation/setup_controller.dart';
-import 'package:simpul/features/setup/presentation/wallet_sheets.dart';
+import 'package:simpul/core/design/grouped_digits.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';
@@ -85,12 +85,24 @@ void main() {
   });
 
   test('switching the base currency away and back loses nothing', () {
-    var draft = _two().withBaseCurrency('USD');
-    expect(draft.budgetLeaves, isEmpty);
+    var draft = _two().saveWallet(
+      const SetupWallet(
+        id: 'usd',
+        name: 'Dolar',
+        institutionCode: 'other',
+        institutionName: 'Wise',
+        type: WalletType.bank,
+        currency: 'USD',
+        budgeted: true,
+        balanceMinor: 100,
+      ),
+    );
+    draft = draft.withBaseCurrency('USD');
+    expect(draft.budgetLeaves.map((l) => l.id), ['usd']);
     expect(draft.activeBudgets, isEmpty);
 
     draft = draft.withBaseCurrency('IDR');
-    expect(draft.budgetLeaves, hasLength(1));
+    expect(draft.budgetLeaves.map((l) => l.id), ['w1']);
     expect(draft.activeBudgets, hasLength(2));
   });
 
@@ -136,7 +148,10 @@ void main() {
   testWidgets('a two-week payday needs a date before continuing', (
     tester,
   ) async {
-    final container = await _open(tester, '/setup/income');
+    final container = await _open(tester, '/setup/choose');
+    container.read(setupControllerProvider.notifier).apply((_) => _two());
+    container.read(routerProvider).go('/setup/income');
+    await tester.pumpAndSettle();
     await tester.tap(byId('${SemanticsIds.setupFrequencyItem}.biweekly'));
     await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.setupNextButton));
@@ -149,7 +164,7 @@ void main() {
     tester,
   ) async {
     final container = await _open(tester, '/setup/nope');
-    expect(_location(container), '/setup/income');
+    expect(_location(container), '/setup/choose');
 
     container
         .read(setupControllerProvider.notifier)

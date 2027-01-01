@@ -34,6 +34,7 @@ Asset assetOf(api.Asset a) => Asset(
   costMinor: a.cost?.amountMinor,
   pnlMinor: a.unrealizedPnl?.amountMinor,
   pnlPct: a.unrealizedPnlPct,
+  followsMarket: a.followsMarket,
 );
 
 WealthSummary summaryOf(api.WealthSummary s) => WealthSummary(

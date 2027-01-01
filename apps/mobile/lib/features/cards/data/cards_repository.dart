@@ -16,6 +16,7 @@ abstract interface class CardsRepository {
     required String number,
     required CodeFormat format,
     required Color color,
+    CardCategory category = CardCategory.other,
     String? note,
   });
 
@@ -26,6 +27,7 @@ abstract interface class CardsRepository {
     String? number,
     CodeFormat? format,
     Color? color,
+    CardCategory? category,
     String? note,
     bool? favorite,
     int? sortOrder,
@@ -40,6 +42,9 @@ api.MemberCardFormat _wireFormat(CodeFormat f) => switch (f) {
   CodeFormat.ean13 => api.MemberCardFormat.EAN13,
   CodeFormat.code39 => api.MemberCardFormat.CODE39,
 };
+
+api.MemberCardCategory _wireCategory(CardCategory c) =>
+    api.MemberCardCategory.valueOf(c.name.toUpperCase());
 
 class ApiCardsRepository implements CardsRepository {
   ApiCardsRepository(this._api);
@@ -61,6 +66,7 @@ class ApiCardsRepository implements CardsRepository {
     required String number,
     required CodeFormat format,
     required Color color,
+    CardCategory category = CardCategory.other,
     String? note,
   }) async {
     final trimmedNote = note?.trim();
@@ -71,6 +77,7 @@ class ApiCardsRepository implements CardsRepository {
           ..cardNumber = number.trim()
           ..codeFormat = _wireFormat(format)
           ..color = hexOf(color)
+          ..category = _wireCategory(category)
           ..note = trimmedNote == null || trimmedNote.isEmpty
               ? null
               : trimmedNote,
@@ -86,6 +93,7 @@ class ApiCardsRepository implements CardsRepository {
     String? number,
     CodeFormat? format,
     Color? color,
+    CardCategory? category,
     String? note,
     bool? favorite,
     int? sortOrder,
@@ -98,6 +106,7 @@ class ApiCardsRepository implements CardsRepository {
           ..cardNumber = number?.trim()
           ..codeFormat = format == null ? null : _wireFormat(format)
           ..color = color == null ? null : hexOf(color)
+          ..category = category == null ? null : _wireCategory(category)
           ..note = note?.trim()
           ..isFavorite = favorite
           ..sortOrder = sortOrder,

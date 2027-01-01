@@ -312,6 +312,77 @@ func TestList_Filters(t *testing.T) {
 	}
 }
 
+// ADR-0048: the search reads the place of a journal and its category too, and never another user's.
+func TestList_SearchBeyondTheNote(t *testing.T) {
+	svc, pool := setup(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	user := newUser(t, pool, false)
+	jago, cash := newAccount(t, pool, user, true), newAccount(t, pool, user, true)
+	daily := newPocket(t, pool, user, jago)
+	food := newEnvelope(t, pool, user)
+	exec(`UPDATE accounts SET name = 'Utama', institution_name = 'Jago' WHERE id = $1`, jago)
+	exec(`UPDATE accounts SET name = 'Harian', institution_name = 'Jago' WHERE id = $1`, daily)
+	exec(`UPDATE accounts SET name = 'Dompet', institution_name = 'Tunai' WHERE id = $1`, cash)
+	exec(`UPDATE envelopes SET name = 'Makan' WHERE id = $1`, food)
+
+	pay := incomeAt(t, svc, user, daily, 10_000, now.Add(-4*time.Hour))
+	in := withEnvelope(entry(daily, 100), food)
+	in.OccurredAt = now.Add(-3 * time.Hour)
+	res, err := svc.Expense(ctx, user, noKey, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lunch := res.Journal.ID
+	coins := incomeAt(t, svc, user, cash, 70, now.Add(-2*time.Hour))
+	exec(`UPDATE journal_entries SET category_id = (SELECT id FROM categories WHERE code = 'food_drinks') WHERE id = $1`, lunch)
+	exec(`UPDATE journal_entries SET category_id = (SELECT id FROM categories WHERE code = 'salary') WHERE id = $1`, pay)
+
+	stranger := newUser(t, pool, false)
+	theirs := newAccount(t, pool, stranger, true)
+	exec(`UPDATE accounts SET institution_name = 'Jago' WHERE id = $1`, theirs)
+	incomeAt(t, svc, stranger, theirs, 5, now.Add(-time.Hour))
+
+	for _, tt := range []struct {
+		name string
+		f    ledger.HistoryFilter
+		want []uuid.UUID
+	}{
+		{"institution", ledger.HistoryFilter{Search: "jago"}, []uuid.UUID{lunch, pay}},
+		{"wallet of a pocket", ledger.HistoryFilter{Search: "utama"}, []uuid.UUID{lunch, pay}},
+		{"pocket", ledger.HistoryFilter{Search: "HARIAN"}, []uuid.UUID{lunch, pay}},
+		{"budget", ledger.HistoryFilter{Search: "makan"}, []uuid.UUID{lunch}},
+		{"pocket and budget as the row reads", ledger.HistoryFilter{Search: "harian makan"}, []uuid.UUID{lunch}},
+		{"another wallet", ledger.HistoryFilter{Search: "tunai"}, []uuid.UUID{coins}},
+		{"the system envelope has no name of its own", ledger.HistoryFilter{Search: "free funds"}, []uuid.UUID{}},
+		{"category by code", ledger.HistoryFilter{Search: "gaji", SearchCategories: []string{"salary"}}, []uuid.UUID{pay}},
+		{"category or place", ledger.HistoryFilter{Search: "makan", SearchCategories: []string{"salary"}}, []uuid.UUID{lunch, pay}},
+		{"categories without a search do nothing", ledger.HistoryFilter{SearchCategories: []string{"salary"}}, []uuid.UUID{coins, lunch, pay}},
+		{"with another filter", ledger.HistoryFilter{Search: "jago", Type: "EXPENSE"}, []uuid.UUID{lunch}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := ids(history(t, svc, user, tt.f)); !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+
+	// A void is found under the category of what it voids.
+	void, err := svc.Reverse(ctx, user, noKey, lunch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ids(history(t, svc, user, ledger.HistoryFilter{Search: "restoran", SearchCategories: []string{"food_drinks"}}))
+	if !slices.Equal(got, []uuid.UUID{void.Journal.ID, lunch}) {
+		t.Errorf("void: got %v", got)
+	}
+}
+
 // BR-07: only the newest journal of an amend chain is listed, labelled with the original amount.
 // A void is not folded: the journal and its REVERSAL both stay.
 func TestList_FoldsAmendChains(t *testing.T) {

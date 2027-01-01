@@ -46,12 +46,15 @@ type RegisterInput struct {
 	Email, Password, DisplayName string
 	Client                       Client
 	UserAgent                    string
+	// DemoToken is the access token of a demo whose data comes along; empty for none.
+	DemoToken string
 }
 
 type LoginInput struct {
 	Email, Password string
 	Client          Client
 	UserAgent       string
+	DemoToken       string // see RegisterInput
 }
 
 type Service struct {
@@ -137,6 +140,9 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (Session, erro
 		if err != nil {
 			return err
 		}
+		if u, err = s.keepDemo(ctx, q, u, in.DemoToken, s.now()); err != nil {
+			return err
+		}
 		sess, err = s.IssueSession(ctx, q, u, in.Client, in.UserAgent)
 		return err
 	})
@@ -168,7 +174,10 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
 
 	var sess Session
 	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		var err error
+		u, err := s.keepDemo(ctx, q, u, in.DemoToken, s.now())
+		if err != nil {
+			return err
+		}
 		sess, err = s.IssueSession(ctx, q, u, in.Client, in.UserAgent)
 		return err
 	})
@@ -182,8 +191,8 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
 var errGoogleRace = errors.New("auth: concurrent google sign-in")
 
 // GoogleSignIn signs in by Google sub, else links the account with the same email,
-// else creates a Google-only user.
-func (s *Service) GoogleSignIn(ctx context.Context, idToken string, c Client, ua string) (Session, error) {
+// else creates a Google-only user. demoToken is as in RegisterInput.
+func (s *Service) GoogleSignIn(ctx context.Context, idToken, demoToken string, c Client, ua string) (Session, error) {
 	if s.google == nil {
 		return Session{}, ErrInvalidCredentials
 	}
@@ -191,10 +200,10 @@ func (s *Service) GoogleSignIn(ctx context.Context, idToken string, c Client, ua
 	if err != nil {
 		return Session{}, ErrInvalidCredentials
 	}
-	sess, err := s.googleSignIn(ctx, id, c, ua)
+	sess, err := s.googleSignIn(ctx, id, demoToken, c, ua)
 	if errors.Is(err, errGoogleRace) {
 		// The winner has committed, so a second lookup finds its row.
-		sess, err = s.googleSignIn(ctx, id, c, ua)
+		sess, err = s.googleSignIn(ctx, id, demoToken, c, ua)
 	}
 	if err != nil {
 		return Session{}, fmt.Errorf("auth: google sign-in: %w", err)
@@ -202,11 +211,14 @@ func (s *Service) GoogleSignIn(ctx context.Context, idToken string, c Client, ua
 	return sess, nil
 }
 
-func (s *Service) googleSignIn(ctx context.Context, id GoogleIdentity, c Client, ua string) (Session, error) {
+func (s *Service) googleSignIn(ctx context.Context, id GoogleIdentity, demoToken string, c Client, ua string) (Session, error) {
 	var sess Session
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
 		u, err := googleUser(ctx, q, id, s.now())
 		if err != nil {
+			return err
+		}
+		if u, err = s.keepDemo(ctx, q, u, demoToken, s.now()); err != nil {
 			return err
 		}
 		sess, err = s.IssueSession(ctx, q, u, c, ua)
@@ -273,6 +285,9 @@ func (s *Service) SetPassword(ctx context.Context, userID uuid.UUID, current *st
 	if u.IsDemo {
 		return ErrDemoRestricted
 	}
+	if u.OwnerUserID != nil {
+		return ErrSpaceRestricted
+	}
 	var ve ValidationError
 	if u.PasswordHash != nil && current == nil {
 		ve.Fields = append(ve.Fields, FieldError{"currentPassword", "REQUIRED"})
@@ -320,6 +335,12 @@ func (s *Service) SetPassword(ctx context.Context, userID uuid.UUID, current *st
 
 // Refresh rotates a refresh token. Presenting an already rotated token revokes the whole family.
 func (s *Service) Refresh(ctx context.Context, raw string, c Client, ua string) (Session, error) {
+	return s.rotate(ctx, raw, c, ua, nil)
+}
+
+// rotate spends a refresh token for a new session: of the same user, or of the Space `to` of the
+// same login. A Space that is not the login's leaves the token unspent.
+func (s *Service) rotate(ctx context.Context, raw string, c Client, ua string, to *uuid.UUID) (Session, error) {
 	var sess Session
 	var reused bool
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
@@ -349,15 +370,25 @@ func (s *Service) Refresh(ctx context.Context, raw string, c Client, ua string) 
 		if u.IsDemo && u.DemoExpiresAt != nil && !u.DemoExpiresAt.After(now) {
 			return ErrUnauthenticated
 		}
+		family := rt.FamilyID
+		if to != nil && *to != u.ID {
+			if u, err = q.GetSpace(ctx, store.GetSpaceParams{ID: *to, MainID: mainID(u)}); errors.Is(err, pgx.ErrNoRows) {
+				return ErrSpaceNotFound
+			} else if err != nil {
+				return err
+			}
+			// A family belongs to one user_id, which is how reuse and logout revoke it.
+			family = uuid.New()
+		}
 		if err := q.MarkRefreshRotated(ctx, store.MarkRefreshRotatedParams{ID: rt.ID, RotatedAt: &now, UserID: rt.UserID}); err != nil {
 			return err
 		}
-		sess, err = s.issue(ctx, q, u, rt.FamilyID, c, ua)
+		sess, err = s.issue(ctx, q, u, family, c, ua)
 		return err
 	})
 	if err != nil {
-		if errors.Is(err, ErrUnauthenticated) {
-			return Session{}, ErrUnauthenticated
+		if errors.Is(err, ErrUnauthenticated) || errors.Is(err, ErrSpaceNotFound) {
+			return Session{}, err
 		}
 		return Session{}, fmt.Errorf("auth: refresh: %w", err)
 	}
