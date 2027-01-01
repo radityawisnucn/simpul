@@ -98,7 +98,10 @@ void main() {
     await signedIn(tester, view: _view);
     await quickAdd(tester, 'kopi kemarin');
     await tapId(tester, SemanticsIds.addDayButton);
-    await tapId(tester, _dayItem(DateTime.now()));
+    final today = DateTime.now();
+    // On the first of a month the calendar is at yesterday's month.
+    if (today.day == 1) await tapId(tester, '${SemanticsIds.addDayItem}.next');
+    await tapId(tester, _dayItem(today));
     expect(textIn(SemanticsIds.addDayButton, 'Hari ini'), findsOneWidget);
   });
 
