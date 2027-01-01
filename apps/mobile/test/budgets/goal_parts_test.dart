@@ -114,7 +114,7 @@ void main() {
     // Before the first comes the last: a new goal.
     expect(byId(SemanticsIds.targetSlider), findsNothing);
     await tapId(tester, SemanticsIds.budgetsNewTargetButton);
-    expect(byId(SemanticsIds.targetQuickInput), findsOneWidget);
+    expect(byId(SemanticsIds.targetNameInput), findsOneWidget);
   });
 
   testWidgets('parts above the target raise it in one request', (tester) async {
@@ -278,6 +278,9 @@ void main() {
       );
       unawaited(container.read(routerProvider).push('/targets/new'));
       await tester.pumpAndSettle();
+      // One sentence is an offer, not the first field.
+      expect(byId(SemanticsIds.targetQuickInput), findsNothing);
+      await tapId(tester, SemanticsIds.targetQuickButton);
       return money;
     }
 

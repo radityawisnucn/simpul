@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/hide_money.dart';
 import '../../../app/locale_controller.dart';
+import '../../../app/theme_mode.dart';
+import '../../../core/design/motion.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
+import '../../../core/sound.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../core/file_sharer.dart';
+import '../../auth/presentation/account_choices.dart';
 import '../../auth/presentation/auth_messages.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../export/data/export_repository.dart';
@@ -39,15 +43,30 @@ class SettingsScreen extends ConsumerWidget {
     );
 
     return SimpulPage(
-      compact: true,
       title: l10n.settings,
       backId: SemanticsIds.settingsBackButton,
       onBack: context.canPop() ? () => context.pop() : null,
       children: [
+        // Without an account, the first thing: what is here can be kept.
+        if (me?.isDemo ?? false) ...[
+          section(l10n.settingsConnect),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            child: Text(
+              l10n.settingsConnectHint,
+              style: theme.textTheme.bodyMedium!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const AccountChoices(),
+        ],
         section(l10n.settingsYou),
         RowCard(
           children: [
             NavRow(label: l10n.settingsProfile, value: me?.displayName ?? ''),
+            if (me?.email case final email? when email.isNotEmpty)
+              NavRow(label: l10n.fieldEmail, value: email),
             NavRow(
               id: SemanticsIds.settingsLanguageButton,
               label: l10n.settingsLanguage,
@@ -58,12 +77,22 @@ class SettingsScreen extends ConsumerWidget {
                 builder: (_) => const _LanguageSheet(),
               ),
             ),
+            NavRow(
+              id: SemanticsIds.settingsThemeButton,
+              label: l10n.settingsTheme,
+              value: _themeName(l10n, ref.watch(themeModeProvider)),
+              onTap: () =>
+                  showSimpulSheet<void>(context, (_) => const _ThemeSheet()),
+            ),
             Semantics(
-              identifier: SemanticsIds.settingsHideSwitch,
+              identifier: SemanticsIds.settingsSoundSwitch,
               child: SwitchListTile(
-                title: Text(l10n.amountsHide, style: theme.textTheme.bodyLarge),
-                value: ref.watch(hideMoneyProvider),
-                onChanged: (_) => ref.read(hideMoneyProvider.notifier).toggle(),
+                title: Text(
+                  l10n.settingsSound,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                value: ref.watch(soundOnProvider),
+                onChanged: (_) => ref.read(soundOnProvider.notifier).toggle(),
               ),
             ),
             NavRow(
@@ -110,6 +139,57 @@ class SettingsScreen extends ConsumerWidget {
           style: theme.textTheme.bodySmall!.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+String _themeName(AppLocalizations l10n, ThemeMode mode) => switch (mode) {
+  ThemeMode.system => l10n.themeSystem,
+  ThemeMode.light => l10n.themeLight,
+  ThemeMode.dark => l10n.themeDark,
+};
+
+class _ThemeSheet extends ConsumerWidget {
+  const _ThemeSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final mode = ref.watch(themeModeProvider);
+    return SheetBody(
+      header: SheetHeader(
+        closeId: SemanticsIds.settingsThemeCloseButton,
+        onClose: () => Navigator.pop(context),
+        middle: Text(l10n.settingsTheme, style: theme.textTheme.titleMedium),
+      ),
+      children: [
+        RowCard(
+          children: [
+            for (final (m, icon) in const [
+              (ThemeMode.system, Icons.brightness_auto_outlined),
+              (ThemeMode.light, Icons.light_mode_outlined),
+              (ThemeMode.dark, Icons.dark_mode_outlined),
+            ])
+              Semantics(
+                identifier: '${SemanticsIds.settingsThemeItem}.${m.name}',
+                inMutuallyExclusiveGroup: true,
+                checked: m == mode,
+                child: PressScale(
+                  child: ListTile(
+                    leading: Icon(icon),
+                    title: Text(
+                      _themeName(l10n, m),
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    trailing: m == mode ? const Icon(Icons.check) : null,
+                    onTap: () => ref.read(themeModeProvider.notifier).pick(m),
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );

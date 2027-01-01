@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../core/speech.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../money_view/money_view_provider.dart';
 
 /// One line to type or say (ADR-0041). Speech becomes text in the field,
 /// where it can be corrected; [onLine] gets it when it is done.
@@ -39,9 +40,13 @@ class _QuickTargetFieldState extends ConsumerState<QuickTargetField> {
   Future<void> _listen() async {
     final before = _line.text;
     FocusScope.of(context).unfocus();
-    final tag = AppLocalizations.of(context).localeName == 'id'
-        ? 'id-ID'
-        : 'en-US';
+    // One language: a goal is read once, with nothing to tell two readings by.
+    final languages = [
+      speechLanguages(
+        AppLocalizations.of(context).localeName,
+        currency: ref.read(moneyViewProvider).currency,
+      ).first,
+    ];
     setState(() {
       _listening = true;
       _failed = false;
@@ -50,12 +55,12 @@ class _QuickTargetFieldState extends ConsumerState<QuickTargetField> {
     String? said;
     var failed = false;
     try {
-      said = await _speech.listen(
-        tag,
+      said = (await _speech.listen(
+        languages,
         onHeard: (words) {
           if (mounted && _listening) _line.text = words;
         },
-      );
+      )).firstOrNull;
     } on SpeechFailed {
       failed = true;
     }

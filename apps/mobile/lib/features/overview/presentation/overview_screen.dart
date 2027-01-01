@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/motion.dart';
 import '../../budgets/domain/goal_parts.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../../core/design/loading.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -28,7 +30,7 @@ import '../../report/presentation/report_screen.dart' show monthReportProvider;
 import '../../report/presentation/trend_card.dart' show Month;
 import '../../setup/domain/money.dart';
 import '../../streak/presentation/streak_provider.dart';
-import '../../wealth/domain/asset.dart' show formatPercent;
+import '../../wealth/domain/asset.dart' show formatPercent, shareTenths;
 import '../../wealth/presentation/wealth_controller.dart';
 import '../domain/daily_spending.dart';
 import 'overview_tiles.dart';
@@ -61,8 +63,8 @@ class OverviewScreen extends ConsumerWidget {
     final today = DateTime(now.year, now.month, now.day);
     String money(int minor, [String? currency]) =>
         formatMoney(minor, currency ?? view.currency, locale);
-    String percent(double part) =>
-        formatPercent((part * 1000).round(), locale, signed: false);
+    String percent(int part, int whole) =>
+        formatPercent(shareTenths(part, whole), locale, signed: false);
 
     final envelopes = envelopesOf(view);
     final limits = envelopes.where((e) => !e.target).toList();
@@ -89,8 +91,22 @@ class OverviewScreen extends ConsumerWidget {
           );
     final days = daily?.value;
     final loads = [?daily, ?report, ?flowLoad];
-    final failed = loads.any((l) => l.hasError && !l.hasValue);
+    final user = ref.watch(sessionUserProvider);
+    final billsLoad = ref.watch(billsProvider(user));
+    // Its tile is left out while it loads; a failure is not "no bills".
+    final failed = [...loads, billsLoad].any(
+      // Asked again, it still holds the last error.
+      (l) => l.hasError && !l.hasValue && !l.isLoading,
+    );
     final loading = loads.any((l) => l.isLoading && !l.hasValue);
+    void again() {
+      ref.invalidate(dailySpendingProvider(month));
+      ref.invalidate(
+        categoryReportProvider((monthSpan(month.$1, month.$2), null, false)),
+      );
+      ref.invalidate(monthReportProvider(month));
+      if (billsLoad.hasError) ref.invalidate(billsProvider(user));
+    }
 
     final slices = slicesOf([
       if (server)
@@ -108,9 +124,7 @@ class OverviewScreen extends ConsumerWidget {
     final net = server
         ? ref.watch(wealthSummaryProvider(view.currency)).value
         : null;
-    final bills =
-        ref.watch(billsProvider(ref.watch(sessionUserProvider))).value?.bills ??
-        const <Bill>[];
+    final bills = billsLoad.value?.bills ?? const <Bill>[];
     final streak = ref.watch(streakProvider(month)).value;
 
     final free = view.freeFundsMinor;
@@ -120,7 +134,6 @@ class OverviewScreen extends ConsumerWidget {
         OverviewTile(
           id: SemanticsIds.overviewFreeTile,
           title: l10n.freeFunds,
-          tint: hues[0],
           onTap: () =>
               free > 0 ? context.push('/allocate') : context.go('/wallet'),
           children: [
@@ -142,14 +155,13 @@ class OverviewScreen extends ConsumerWidget {
           return OverviewTile(
             id: SemanticsIds.overviewCategoryTile,
             title: l10n.overviewCategory,
-            tint: hues[1],
             onTap: () => _showSpending(context),
             children: [
               TileFigure(
                 money(slices.first.minor, report?.value?.currency),
                 note:
                     '${name(slices.first)} · '
-                    '${percent(slices.first.minor / total)}',
+                    '${percent(slices.first.minor, total)}',
               ),
               const SizedBox(height: 10),
               if (slices.length > 1)
@@ -173,14 +185,13 @@ class OverviewScreen extends ConsumerWidget {
           return OverviewTile(
             id: SemanticsIds.overviewFlowTile,
             title: l10n.overviewFlow,
-            tint: hues[3],
             onTap: () => context.push('/report'),
             children: [
               TileFigure(
                 money(flow.netMinor, flow.currency),
                 note: flow.inflowMinor > 0 && flow.netMinor >= 0
                     ? l10n.overviewSaved(
-                        percent(flow.netMinor / flow.inflowMinor),
+                        percent(flow.netMinor, flow.inflowMinor),
                       )
                     : l10n.overviewNet,
               ),
@@ -209,7 +220,6 @@ class OverviewScreen extends ConsumerWidget {
           return OverviewTile(
             id: SemanticsIds.overviewGoalsTile,
             title: l10n.targetsTitle,
-            tint: hues[0],
             onTap: () => context.go('/goals'),
             children: [
               TileFigure(
@@ -233,7 +243,6 @@ class OverviewScreen extends ConsumerWidget {
           return OverviewTile(
             id: SemanticsIds.overviewBillsTile,
             title: l10n.navBills,
-            tint: hues[2],
             onTap: () => context.push('/bills'),
             children: [
               TileFigure(
@@ -244,7 +253,11 @@ class OverviewScreen extends ConsumerWidget {
               Row(
                 spacing: 8,
                 children: [
-                  BillMark(name: next.name, color: hues[2], size: 24),
+                  BillMark(
+                    name: next.name,
+                    color: theme.colorScheme.outline,
+                    size: 24,
+                  ),
                   Flexible(
                     child: Text(next.name, style: theme.textTheme.titleSmall),
                   ),
@@ -302,13 +315,12 @@ class OverviewScreen extends ConsumerWidget {
     final columns = MediaQuery.textScalerOf(context).scale(14) > 19 ? 1 : 2;
 
     return SimpulPage(
-      compact: true,
       title: '${l10n.overviewTitle} · ${DateFormat.MMMM(locale).format(now)}',
       backId: SemanticsIds.overviewBackButton,
       onBack: () => context.canPop() ? context.pop() : context.go('/home'),
       children: [
         _LeftTile(
-          left: limits.fold(0, (sum, e) => sum + math.max(e.remainingMinor, 0)),
+          left: leftInBudgets(view),
           spent: view.spentMinor,
           hasBudgets: limits.isNotEmpty,
           free: view.freeFundsMinor,
@@ -341,32 +353,26 @@ class OverviewScreen extends ConsumerWidget {
                 container: true,
                 identifier: SemanticsIds.overviewRetryButton,
                 child: TextButton(
-                  onPressed: () {
-                    ref.invalidate(dailySpendingProvider(month));
-                    ref.invalidate(
-                      categoryReportProvider((
-                        monthSpan(month.$1, month.$2),
-                        null,
-                        false,
-                      )),
-                    );
-                    ref.invalidate(monthReportProvider(month));
-                  },
+                  onPressed: again,
                   child: Text(l10n.moneyRetry),
                 ),
               ),
             ],
           )
         else if (loading)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Loading(
+              onRetry: again,
+              child: const SkeletonCard(
+                children: [Bone(height: 96, radius: 12)],
+              ),
+            ),
           ),
         if (daily?.value case final d?) ...[
           OverviewTile(
             id: SemanticsIds.overviewTrendTile,
             title: l10n.overviewTrend,
-            tint: hues[0],
             trailing: switch (d.changeTenths) {
               final int c => l10n.overviewChange(
                 formatPercent(c, locale),
@@ -500,44 +506,54 @@ class _LeftTile extends StatelessWidget {
       child: Semantics(
         identifier: SemanticsIds.overviewLeftTile,
         button: true,
-        child: Material(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: hasBudgets
-                ? () => showBudgetsSheet(context, null)
-                : () => context.push('/budgets'),
-            child: FilledPart(
-              part: hasBudgets && all > 0 ? spent / all : 0,
-              child: (ink) => SizedBox(
-                width: double.infinity,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.titleSmall!.copyWith(color: ink),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          money(hasBudgets ? left : free),
-                          style: theme.textTheme.displaySmall!.copyWith(
+        child: PressScale(
+          child: Material(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: hasBudgets
+                  ? () => showBudgetsSheet(context, null)
+                  : () => context.push('/budgets'),
+              child: FilledPart(
+                part: !hasBudgets || spent <= 0
+                    ? 0
+                    : all > spent
+                    ? spent / all
+                    : 1,
+                child: (ink) => SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          title,
+                          style: theme.textTheme.titleSmall!.copyWith(
                             color: ink,
-                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.overviewSpent(money(spent)),
-                        style: theme.textTheme.bodySmall!.copyWith(color: ink),
-                      ),
-                    ],
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            money(hasBudgets ? left : free),
+                            style: theme.textTheme.displaySmall!.copyWith(
+                              color: ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.overviewSpent(money(spent)),
+                          style: theme.textTheme.bodySmall!.copyWith(
+                            color: ink,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -20,6 +20,7 @@ part 'asset_create.g.dart';
 /// * [quantity] - Required except for DEPOSIT and DEBT, which take 1.
 /// * [avgBuyPrice] 
 /// * [currentPrice] 
+/// * [followsMarket] - Only for a CRYPTO or GOLD `symbol` that `GET /market/price` knows (400 NOT_ALLOWED).
 /// * [quoteCurrency] 
 /// * [maturityDate] 
 /// * [interestRatePct] 
@@ -45,6 +46,10 @@ abstract class AssetCreate implements Built<AssetCreate, AssetCreateBuilder> {
 
   @BuiltValueField(wireName: r'currentPrice')
   String get currentPrice;
+
+  /// Only for a CRYPTO or GOLD `symbol` that `GET /market/price` knows (400 NOT_ALLOWED).
+  @BuiltValueField(wireName: r'followsMarket')
+  bool? get followsMarket;
 
   @BuiltValueField(wireName: r'quoteCurrency')
   Currency get quoteCurrency;
@@ -118,6 +123,13 @@ class _$AssetCreateSerializer implements PrimitiveSerializer<AssetCreate> {
       object.currentPrice,
       specifiedType: const FullType(String),
     );
+    if (object.followsMarket != null) {
+      yield r'followsMarket';
+      yield serializers.serialize(
+        object.followsMarket,
+        specifiedType: const FullType(bool),
+      );
+    }
     yield r'quoteCurrency';
     yield serializers.serialize(
       object.quoteCurrency,
@@ -211,6 +223,14 @@ class _$AssetCreateSerializer implements PrimitiveSerializer<AssetCreate> {
             specifiedType: const FullType(String),
           ) as String;
           result.currentPrice = valueDes;
+          break;
+        case r'followsMarket':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.followsMarket = valueDes;
           break;
         case r'quoteCurrency':
           final valueDes = serializers.deserialize(

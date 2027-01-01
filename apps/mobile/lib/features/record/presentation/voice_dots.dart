@@ -17,7 +17,7 @@ class VoiceDots extends StatefulWidget {
     required this.gathered,
   });
 
-  static const height = 220.0;
+  static const height = 132.0;
 
   /// How much has been heard; every change lifts the wave.
   final int heard;
@@ -130,7 +130,7 @@ class _DotsPainter extends CustomPainter {
             (t.position -
                     const Offset(41, 38) +
                     Offset(-t.vector.dy, t.vector.dx) * side) *
-                1.7,
+                1.4,
   ];
 
   /// How many dots are piled up at [x] (0..1 across).

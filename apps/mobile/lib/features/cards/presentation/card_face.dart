@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/scrim.dart';
 import '../../../core/design/tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -306,22 +307,24 @@ class CardStack extends StatelessWidget {
           child: Semantics(
             identifier: item.id,
             button: true,
-            child: Stack(
-              children: [
-                CardFace(
-                  data: faceOf(item.card),
-                  stacked: i > 0,
-                  minHeight: front ? frontHeight : 64,
-                  radius: radius,
-                ),
-                // On top of the face, so focus and ripple show.
-                Positioned.fill(
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(borderRadius: radius, onTap: item.onTap),
+            child: PressScale(
+              child: Stack(
+                children: [
+                  CardFace(
+                    data: faceOf(item.card),
+                    stacked: i > 0,
+                    minHeight: front ? frontHeight : 64,
+                    radius: radius,
                   ),
-                ),
-              ],
+                  // On top of the face, so focus and ripple show.
+                  Positioned.fill(
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(borderRadius: radius, onTap: item.onTap),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

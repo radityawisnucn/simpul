@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'drop_menu.dart';
+
 typedef SelectOption<T> = ({
   T value,
 
@@ -80,19 +82,13 @@ class SelectField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final at = options.indexWhere((o) => o.value == selected);
     final current = at < 0 ? null : options[at];
     return LayoutBuilder(
       builder: (context, box) => Semantics(
         identifier: id,
-        child: PopupMenuButton<int>(
+        child: DropMenu<int>(
           tooltip: label,
-          initialValue: at < 0 ? null : at,
-          position: PopupMenuPosition.under,
-          color: colors.surface,
-          shape: menuShape,
           borderRadius: BorderRadius.circular(14),
           constraints: BoxConstraints(
             minWidth: box.maxWidth,
@@ -112,55 +108,86 @@ class SelectField<T> extends StatelessWidget {
                 ),
               ),
           ],
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 12, 8),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(14),
+          child: SelectRow(
+            label: label,
+            value: current?.label,
+            hint: hint,
+            leading: current?.leading,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The closed row of a choice: label on the left like `SimpulField`, what is
+/// picked on the right.
+class SelectRow extends StatelessWidget {
+  const SelectRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.hint = '',
+    this.leading,
+    this.open = false,
+  });
+
+  final String label;
+
+  /// Null shows [hint].
+  final String? value;
+  final String hint;
+  final Widget? leading;
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 12, 8),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        spacing: 10,
+        children: [
+          Expanded(
+            flex: 3,
+            child: Text(
+              label,
+              style: theme.textTheme.bodyLarge!.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
+          ),
+          Expanded(
+            flex: 4,
             child: Row(
-              spacing: 10,
+              mainAxisAlignment: MainAxisAlignment.end,
+              spacing: 8,
               children: [
-                Expanded(
-                  flex: 3,
+                ?leading,
+                Flexible(
                   child: Text(
-                    label,
-                    style: theme.textTheme.bodyLarge!.copyWith(
-                      color: colors.onSurfaceVariant,
+                    value ?? hint,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.titleMedium!.copyWith(
+                      color: value == null ? colors.onSurfaceVariant : null,
                     ),
                   ),
-                ),
-                Expanded(
-                  flex: 4,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    spacing: 8,
-                    children: [
-                      ?current?.leading,
-                      Flexible(
-                        child: Text(
-                          current?.label ?? hint,
-                          textAlign: TextAlign.end,
-                          style: theme.textTheme.titleMedium!.copyWith(
-                            color: current == null
-                                ? colors.onSurfaceVariant
-                                : null,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.expand_more,
-                  size: 20,
-                  color: colors.onSurfaceVariant,
                 ),
               ],
             ),
           ),
-        ),
+          Icon(
+            open ? Icons.expand_less : Icons.expand_more,
+            size: 20,
+            color: colors.onSurfaceVariant,
+          ),
+        ],
       ),
     );
   }

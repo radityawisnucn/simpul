@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
+	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
 	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
@@ -43,53 +44,85 @@ func (s *Service) Sample(ctx context.Context, userID uuid.UUID, key idempotency.
 		if !user.IsDemo {
 			return Result{}, ErrNotDemo
 		}
-		cats, err := sampleCategories(ctx, q)
-		if err != nil {
-			return Result{}, err
-		}
-		loc, err := time.LoadLocation(user.Timezone)
-		if err != nil {
-			loc = time.UTC
-		}
-		now := time.Now().In(loc)
-		p, err := validate(sampleInput(user, cats, now))
-		if err != nil {
-			return Result{}, err
-		}
-		res, err := complete(ctx, q, userID, p)
-		if err != nil {
-			return Result{}, err
-		}
-		w := sampleWriter{q: q, userID: userID, cats: cats, accounts: refs(res.Accounts), envelopes: refs(res.Envelopes), ledger: ledger.NewService(nil, time.Now), bills: map[string]*sampleBill{}}
-		if err := w.createBills(ctx, now); err != nil {
-			return Result{}, err
-		}
-		for _, e := range sampleEvents(now) {
-			if err := w.write(ctx, e); err != nil {
-				return Result{}, fmt.Errorf("sample %s %q: %w", e.kind, e.note, err)
-			}
-		}
-		if err := w.settleBills(ctx); err != nil {
-			return Result{}, err
-		}
-		for _, a := range sampleAssets(now) {
-			if _, err := wealth.CreateTx(ctx, q, userID, a); err != nil {
-				return Result{}, fmt.Errorf("sample asset %q: %w", a.Name, err)
-			}
-		}
-		if s.cards != nil {
-			for _, c := range sampleCards() {
-				if _, err := s.cards.CreateTx(ctx, q, userID, c); err != nil {
-					return Result{}, fmt.Errorf("sample card %q: %w", c.Name, err)
-				}
-			}
-		}
-		return res, nil
+		return s.seed(ctx, q, user)
 	})
 	if err != nil {
 		return Result{}, fmt.Errorf("onboarding: sample: %w", err)
 	}
 	return out, nil
+}
+
+// SampleSpace gives the login of userID a Space filled with the sample, or answers the one it has (ADR-0061).
+func (s *Service) SampleSpace(ctx context.Context, userID uuid.UUID, key idempotency.Key) (auth.Space, error) {
+	if key.ID == uuid.Nil {
+		return auth.Space{}, ErrKeyRequired
+	}
+	out, err := idempotency.Run(ctx, s.pool, userID, key, func(q *store.Queries) (auth.Space, error) {
+		sp, made, err := auth.CreateSampleSpaceTx(ctx, q, userID)
+		if err != nil || !made {
+			return sp, err
+		}
+		user, err := q.GetUserByID(ctx, sp.ID)
+		if err != nil {
+			return auth.Space{}, fmt.Errorf("get space: %w", err)
+		}
+		if _, err := s.seed(ctx, q, user); err != nil {
+			return auth.Space{}, err
+		}
+		sp.IsOnboarded = true
+		return sp, nil
+	})
+	if err != nil {
+		return auth.Space{}, fmt.Errorf("onboarding: sample space: %w", err)
+	}
+	return out, nil
+}
+
+// seed is the sample itself, for a user who has not been set up.
+func (s *Service) seed(ctx context.Context, q *store.Queries, user store.User) (Result, error) {
+	userID := user.ID
+	cats, err := sampleCategories(ctx, q)
+	if err != nil {
+		return Result{}, err
+	}
+	loc, err := time.LoadLocation(user.Timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	now := time.Now().In(loc)
+	p, err := validate(sampleInput(user, cats, now))
+	if err != nil {
+		return Result{}, err
+	}
+	res, err := complete(ctx, q, userID, p)
+	if err != nil {
+		return Result{}, err
+	}
+	w := sampleWriter{q: q, userID: userID, cats: cats, accounts: refs(res.Accounts), envelopes: refs(res.Envelopes), ledger: ledger.NewService(nil, time.Now), bills: map[string]*sampleBill{}}
+	if err := w.createBills(ctx, now); err != nil {
+		return Result{}, err
+	}
+	for _, e := range sampleEvents(now) {
+		if err := w.write(ctx, e); err != nil {
+			return Result{}, fmt.Errorf("sample %s %q: %w", e.kind, e.note, err)
+		}
+	}
+	if err := w.settleBills(ctx); err != nil {
+		return Result{}, err
+	}
+	for _, a := range sampleAssets(now) {
+		if _, err := wealth.CreateTx(ctx, q, userID, a); err != nil {
+			return Result{}, fmt.Errorf("sample asset %q: %w", a.Name, err)
+		}
+	}
+	if s.cards != nil {
+		for _, c := range sampleCards() {
+			if _, err := s.cards.CreateTx(ctx, q, userID, c); err != nil {
+				return Result{}, fmt.Errorf("sample card %q: %w", c.Name, err)
+			}
+		}
+	}
+	return res, nil
 }
 
 func ptr[T any](v T) *T { return &v }
@@ -142,13 +175,14 @@ type sampleGoal struct {
 var sampleGoals = []sampleGoal{
 	{"darurat", "Dana Darurat", 12_000_000, 700_000, 12, nil},
 	{"bali", "Liburan Bali", 8_000_000, 900_000, 4, []envelope.GoalPart{
-		{Name: "Tiket berangkat", AmountMinor: 1_400_000}, {Name: "Tiket pulang", AmountMinor: 1_400_000},
+		{Name: "Tiket berangkat", AmountMinor: 1_400_000, Paid: true}, {Name: "Tiket pulang", AmountMinor: 1_400_000},
 		{Name: "Penginapan", AmountMinor: 3_000_000}, {Name: "Jajan", AmountMinor: 1_500_000},
 	}},
 	{"laptop", "Laptop baru", 14_000_000, 500_000, 9, nil},
 }
 
-// sampleInput is the setup: Jago with two Pockets, BCA, GoPay and cash, all still empty. Names are Indonesian
+// sampleInput is the setup: Jago with two Pockets, BCA, GoPay, cash and a dollar Wallet that only tracks, all
+// still empty. Names are Indonesian
 // whatever the locale, as the mockups are. The profile keeps the user's locale and time zone; the income
 // period starts on the 1st of this month.
 func sampleInput(u store.User, cats map[string]uuid.UUID, now time.Time) Input {
@@ -170,6 +204,9 @@ func sampleInput(u store.User, cats map[string]uuid.UUID, now time.Time) Input {
 			bank("bca", "bca", "Gaji", "BCA", "BANK"),
 			bank("gopay", "gopay", "Harian", "GoPay", "EWALLET"),
 			bank("tunai", "cash", "Dompet", "Tunai", "CASH"),
+			{ClientRef: "dolar", Account: account.CreateInput{
+				Name: "Dolar", Type: "BANK", InstitutionName: "Wise", Currency: "USD", IsBudgeted: ptr(false),
+			}},
 		},
 	}
 	for _, b := range sampleBudgets {
@@ -263,6 +300,7 @@ var sampleSpends = []spend{
 	{8, 8, 15, "gopay", "ngopi", "food_drinks", 27_000, false, []string{"Cappuccino", "Matcha latte"}},
 	{9, 17, 30, "harian", "dapur", "groceries", 148_000, false, []string{"Belanja mingguan"}},
 	{10, 10, 0, "bca", "tagihan", "subscriptions", 54_990, true, []string{"Langganan musik"}},
+	{10, 10, 30, "dolar", "", "subscriptions", 1_100, true, []string{"Penyimpanan awan"}},
 	{10, 12, 30, "harian", "makan", "food_drinks", 35_000, false, []string{"Soto betawi", "Rawon", "Ketoprak"}},
 	{11, 18, 20, "harian", "transport", "transport", 22_000, false, []string{"Ojek online"}},
 	{12, 19, 0, "harian", "makan", "food_drinks", 45_000, false, []string{"Martabak", "Pizza", "Roti bakar"}},
@@ -290,8 +328,10 @@ var sampleSpends = []spend{
 }
 
 const (
-	sampleMonths = 5  // this month and the four before it
-	sampleStreak = 14 // the last days in a row with something recorded, today included
+	sampleMonths  = 5 // this month and the four before it
+	samplePay     = "Gaji"
+	samplePayHour = 9
+	sampleStreak  = 14 // the last days in a row with something recorded, today included
 )
 
 // sampleEvents is every journal of the sample in order of time, none after now, whose location is the
@@ -318,11 +358,11 @@ func sampleEvents(now time.Time) []sampleEvent {
 
 		var month []sampleEvent
 		if m == 0 {
-			for i, o := range []sampleLine{{"harian", 650_000}, {"tabungan", 2_400_000}, {"bca", 3_200_000}, {"gopay", 180_000}, {"tunai", 150_000}} {
+			for i, o := range []sampleLine{{"harian", 650_000}, {"tabungan", 2_400_000}, {"bca", 3_200_000}, {"gopay", 180_000}, {"tunai", 150_000}, {"dolar", 42_000}} {
 				month = append(month, sampleEvent{at: at(1, 8, i), kind: "OPENING", account: o.envelope, amount: o.amount})
 			}
 		}
-		month = append(month, sampleEvent{at: at(1, 9, 0), kind: "INCOME", account: "bca", category: "salary", note: "Gaji", amount: 8_000_000})
+		month = append(month, sampleEvent{at: at(1, samplePayHour, 0), kind: "INCOME", account: "bca", category: "salary", note: samplePay, amount: 8_000_000})
 		for i, t := range []struct {
 			to, note string
 			amount   int64
@@ -478,6 +518,28 @@ func (w sampleWriter) createBills(ctx context.Context, now time.Time) error {
 		}, s.day, from)
 		if err != nil {
 			return fmt.Errorf("sample bill %q: %w", s.notes[0], err)
+		}
+		w.bills[item.Name] = &sampleBill{item: item}
+	}
+	month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	payday := now
+	if now.Day() == 1 && now.Hour() >= samplePayHour {
+		payday = now.AddDate(0, 0, 1)
+	}
+	for _, r := range []struct {
+		from time.Time
+		in   recurring.CreateInput
+	}{
+		{payday, recurring.CreateInput{Kind: "INCOME", Name: samplePay, AmountMinor: 8_000_000, CategoryID: ptr(w.cats["salary"]), Cycle: recurring.Monthly, AnchorDate: month}},
+		{now, recurring.CreateInput{
+			Kind: "EXPENSE", Name: "Pajak motor", AmountMinor: 285_000, EnvelopeID: ptr(w.envelopes["transport"]),
+			CategoryID: ptr(w.cats["transport"]), Cycle: recurring.Yearly, AnchorDate: month.AddDate(0, 3, 14),
+		}},
+	} {
+		r.in.AccountID = w.accounts["bca"]
+		item, err := recurring.CreateTx(ctx, w.q, w.userID, r.in, r.from)
+		if err != nil {
+			return fmt.Errorf("sample bill %q: %w", r.in.Name, err)
 		}
 		w.bills[item.Name] = &sampleBill{item: item}
 	}

@@ -55,21 +55,27 @@ void main() {
   ) async {
     await pumpApp(tester, FakeAuthRepository());
 
-    expect(find.text('Uangmu, diikat jadi satu simpul.'), findsOneWidget);
+    expect(find.text('Uangmu, satu simpul.'), findsOneWidget);
     expect(
-      textIn(SemanticsIds.welcomeTryDemoButton, 'Coba tanpa akun'),
+      textIn(SemanticsIds.welcomeTryDemoButton, 'Coba data contoh'),
       findsOneWidget,
     );
-    expect(textIn(SemanticsIds.welcomeLoginButton, 'Masuk'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.welcomeLoginButton, 'Masuk dengan email'),
+      findsOneWidget,
+    );
     expect(textIn(SemanticsIds.welcomeStartButton, 'Mulai'), findsOneWidget);
   });
 
   testWidgets('welcome shows English copy for en locale', (tester) async {
     await pumpApp(tester, FakeAuthRepository(), locale: const Locale('en'));
 
-    expect(find.text('Your money, tied into one knot.'), findsOneWidget);
-    expect(find.text('Try without an account'), findsOneWidget);
-    expect(textIn(SemanticsIds.welcomeLoginButton, 'Log in'), findsOneWidget);
+    expect(find.text('Your money, one knot.'), findsOneWidget);
+    expect(find.text('Try sample data'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.welcomeLoginButton, 'Log in with email'),
+      findsOneWidget,
+    );
     expect(
       textIn(SemanticsIds.welcomeStartButton, 'Get started'),
       findsOneWidget,
@@ -90,22 +96,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.welcomeStartButton));
     await tester.pumpAndSettle();
-    expect(find.text('Kapan kamu gajian?'), findsOneWidget);
+    expect(byId('${SemanticsIds.setupPickItem}.goals'), findsOneWidget);
     expect(byId(SemanticsIds.setupLogoutButton), findsNothing);
 
     await tester.tap(byId(SemanticsIds.setupBackButton));
     await tester.pumpAndSettle();
     expect(byId(SemanticsIds.welcomeStartButton), findsOneWidget);
-  });
-
-  testWidgets('the four threads are named, then only the logo stays', (
-    tester,
-  ) async {
-    await pumpApp(tester, FakeAuthRepository(), locale: const Locale('en'));
-    // The drawing has played by now.
-    for (final label in ['Wallet', 'Pocket', 'Budget', 'Assets']) {
-      expect(find.text(label), findsNothing);
-    }
   });
 
   testWidgets('one tap on the language switch changes the language', (
@@ -136,7 +132,7 @@ void main() {
       tester.view.padding = FakeViewPadding(bottom: inset);
       await pumpApp(tester, FakeAuthRepository());
       final words = tester.getRect(
-        textIn(SemanticsIds.welcomeLoginButton, 'Masuk'),
+        textIn(SemanticsIds.welcomeTryDemoButton, 'Coba data contoh'),
       );
       final gap = 844 - words.bottom;
       expect(gap, inInclusiveRange(20, 40), reason: 'inset $inset');
@@ -158,10 +154,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('splash is the wordmark on the page colour', (tester) async {
+  testWidgets('splash is the logo without words on the page colour', (
+    tester,
+  ) async {
     await pumpApp(tester, _Restoring());
 
-    expect(find.text('Simpul'), findsOneWidget);
+    expect(find.text('Simpul'), findsNothing);
     expect(find.bySemanticsLabel('Simpul'), findsOneWidget);
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,

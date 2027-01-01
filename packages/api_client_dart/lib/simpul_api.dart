@@ -90,6 +90,7 @@ export 'package:simpul_api/src/model/journal_result_balances.dart';
 export 'package:simpul_api/src/model/journal_update.dart';
 export 'package:simpul_api/src/model/last_allocation.dart';
 export 'package:simpul_api/src/model/login_request.dart';
+export 'package:simpul_api/src/model/market_price.dart';
 export 'package:simpul_api/src/model/me.dart';
 export 'package:simpul_api/src/model/me_update.dart';
 export 'package:simpul_api/src/model/member_card.dart';
