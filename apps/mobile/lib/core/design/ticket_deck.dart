@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'motion.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'notched_card.dart';
 
@@ -248,39 +249,41 @@ class NewTicket extends StatelessWidget {
       container: true,
       identifier: id,
       button: true,
-      child: CustomPaint(
-        foregroundPainter: DashedPainter(colors.outline, radius: 32),
-        child: Material(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(32),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 12,
-                children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: colors.onSurface,
-                    foregroundColor: colors.surface,
-                    child: const Icon(Icons.add, size: 28),
-                  ),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium!.copyWith(
-                      color: colors.onSurfaceVariant,
+      child: PressScale(
+        child: CustomPaint(
+          foregroundPainter: DashedPainter(colors.outline, radius: 32),
+          child: Material(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(32),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 12,
+                  children: [
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundColor: colors.onSurface,
+                      foregroundColor: colors.surface,
+                      child: const Icon(Icons.add, size: 28),
                     ),
-                  ),
-                ],
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    Text(
+                      hint,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium!.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

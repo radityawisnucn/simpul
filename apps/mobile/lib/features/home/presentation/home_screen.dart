@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../app/hide_money.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/motion.dart';
 import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/design/tokens.dart';
@@ -38,18 +40,57 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  /// A Wallet id or [totalCard]; null until the user picks one.
-  String? _card;
+  final _scroll = ScrollController();
+  final _tiles = GlobalKey();
+
+  /// Room under the page, so the tiles can be scrolled clear of the sheet that
+  /// picks them.
+  var _picking = false;
+  var _before = 0.0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _pickCard(String picked) => picked == manageWallets
       ? context.go('/wallet')
-      : setState(() => _card = picked);
+      : ref.read(activeCardProvider.notifier).pick(picked);
+
+  Future<void> _goTo(double offset) async {
+    if (MediaQuery.disableAnimationsOf(context)) return _scroll.jumpTo(offset);
+    await _scroll.animateTo(offset, duration: motionTime, curve: motionCurve);
+  }
+
+  /// The tiles go to the top while their sheet is open, and back after it.
+  Future<void> _onPicking(bool picking) async {
+    if (!picking) {
+      await _goTo(_before);
+      if (mounted) setState(() => _picking = false);
+      return;
+    }
+    _before = _scroll.offset;
+    setState(() => _picking = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final box = _tiles.currentContext!.findRenderObject()!;
+    final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    await _goTo(
+      (top - MediaQuery.paddingOf(context).top - 8).clamp(
+        0,
+        _scroll.position.maxScrollExtent,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final view = ref.watch(moneyViewProvider);
     final me = ref.watch(sessionControllerProvider).value;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final picked = ref.watch(activeCardProvider);
+    final card = walletOf(view, picked);
 
     return Scaffold(
       body: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -58,9 +99,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
             child: SingleChildScrollView(
+              controller: _scroll,
               // The tab bar floats over the content.
               padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + 16,
+                bottom:
+                    MediaQuery.paddingOf(context).bottom +
+                    16 +
+                    (_picking ? MediaQuery.sizeOf(context).height : 0),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,7 +117,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     space: me?.spaceName,
                     card: ActiveCard(
                       view: view,
-                      selected: _card,
+                      selected: picked,
                       converted: ref.watch(convertedTotalProvider),
                       onPick: _pickCard,
                     ),
@@ -82,12 +127,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: NetWorthCard(),
                   ),
                   const SizedBox(height: 12),
-                  HomeTiles(view: view, card: walletOf(view, _card)),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  HomeTiles(
+                    key: _tiles,
+                    view: view,
+                    card: card,
+                    onPicking: _onPicking,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [HomeFlowCard(), HomeTransactions()],
+                      children: [
+                        const HomeFlowCard(),
+                        HomeTransactions(account: card?.id),
+                      ],
                     ),
                   ),
                 ],
@@ -141,7 +194,6 @@ class _HeroState extends ConsumerState<_Hero> {
     final text = theme.textTheme;
     final dark = theme.brightness == Brightness.dark;
     final colors = theme.colorScheme;
-    final ink = colors.onSurface;
     final sub = colors.onSurfaceVariant;
     final money = ref.watch(homeMoneyProvider).format(l10n.localeName);
     final free = view.freeFundsMinor;
@@ -171,6 +223,11 @@ class _HeroState extends ConsumerState<_Hero> {
       ),
     );
 
+    final menu = _MenuButton(name: name, space: space);
+    // A label beside the avatar gets a line of its own when it needs one. A
+    // greeting does not: it is left out instead.
+    final stacked = largeText(context) && (space != null || view.sample);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: ClipRRect(
@@ -199,58 +256,27 @@ class _HeroState extends ConsumerState<_Hero> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (stacked)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: menu,
+                    ),
                   Row(
                     spacing: 8,
                     children: [
-                      Semantics(
-                        identifier: SemanticsIds.homeAvatarButton,
-                        child: Builder(
-                          builder: (button) => IconButton(
-                            tooltip: l10n.spacesTitle,
-                            onPressed: () => showSpaceMenu(button),
-                            style: IconButton.styleFrom(
-                              backgroundColor: colors.primary,
-                              fixedSize: const Size.square(44),
-                            ),
-                            icon: Text(
-                              name.characters.take(1).toString().toUpperCase(),
-                              textScaler: TextScaler.noScaling,
-                              style: text.titleMedium!.copyWith(
-                                color: colors.onPrimary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      // One of the two: the switch needs the room.
                       Expanded(
-                        child: space == null
-                            ? Semantics(
-                                identifier: SemanticsIds.homeGreetingText,
-                                // Not a stump of a word on the smallest phones.
-                                child: LayoutBuilder(
-                                  builder: (context, box) => box.maxWidth < 48
-                                      ? const SizedBox.shrink()
-                                      : Text(
-                                          l10n.homeGreeting(name),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: text.titleMedium!.copyWith(
-                                            color: ink,
-                                          ),
-                                        ),
-                                ),
-                              )
+                        // The avatar and the mark on top of a half of the room.
+                        flex: view.sample && !stacked ? 2 : 1,
+                        child: stacked
+                            ? const SizedBox.shrink()
                             : Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: Semantics(
-                                  identifier: SemanticsIds.homeSpaceText,
-                                  child: HomeChip(space),
-                                ),
+                                child: menu,
                               ),
                       ),
                       if (view.sample)
                         Flexible(
+                          flex: stacked ? 4 : 1,
                           child: Align(
                             alignment: Alignment.centerRight,
                             child: HomeChip(l10n.sampleData),
@@ -277,30 +303,33 @@ class _HeroState extends ConsumerState<_Hero> {
                       // As wide as the eye, so the figure stays in the middle.
                       const SizedBox(width: 44),
                       Expanded(
-                        child: Semantics(
-                          // The web engine drops the identifier of a node that
-                          // turns into a button: another key, another node.
-                          key: ValueKey(asks),
-                          identifier: SemanticsIds.homeTotalText,
-                          button: asks,
-                          hint: asks ? l10n.homeRateHint : null,
-                          child: asks
-                              ? QuietTap(
-                                  onTap: () => setState(() => _rate = !_rate),
-                                  builder: (context, focused) => DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: focused
-                                          ? Border.all(
-                                              color: colors.primary,
-                                              width: 2,
-                                            )
-                                          : null,
+                        // Only the figure is the button, not the room beside it.
+                        child: Center(
+                          child: Semantics(
+                            // The web engine drops the identifier of a node that
+                            // turns into a button: another key, another node.
+                            key: ValueKey(asks),
+                            identifier: SemanticsIds.homeTotalText,
+                            button: asks,
+                            hint: asks ? l10n.homeRateHint : null,
+                            child: asks
+                                ? QuietTap(
+                                    onTap: () => setState(() => _rate = !_rate),
+                                    builder: (context, focused) => DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: focused
+                                            ? Border.all(
+                                                color: colors.primary,
+                                                width: 2,
+                                              )
+                                            : null,
+                                      ),
+                                      child: total,
                                     ),
-                                    child: total,
-                                  ),
-                                )
-                              : total,
+                                  )
+                                : total,
+                          ),
                         ),
                       ),
                       const HideMoneyButton(id: SemanticsIds.homeHideButton),
@@ -334,6 +363,98 @@ class _HeroState extends ConsumerState<_Hero> {
                   card,
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The avatar with the greeting, or the Space on screen, and a mark that says
+/// it opens: one button (ADR-0065).
+class _MenuButton extends StatelessWidget {
+  const _MenuButton({required this.name, required this.space});
+
+  final String name;
+  final String? space;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final style = theme.textTheme.titleMedium!;
+    return MergeSemantics(
+      child: Semantics(
+        identifier: SemanticsIds.homeAvatarButton,
+        button: true,
+        label: l10n.homeMenuOpen,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () => showSpaceMenu(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  // On the avatar: beside the name it would take its room.
+                  child: Stack(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        margin: const EdgeInsets.all(2),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          name.characters.take(1).toString().toUpperCase(),
+                          textScaler: TextScaler.noScaling,
+                          style: style.copyWith(color: colors.onPrimary),
+                        ),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.expand_more,
+                          size: 18,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    // One of the two: the switch needs the room.
+                    child: space == null
+                        // Not a stump of a word where there is little room.
+                        ? LayoutBuilder(
+                            builder: (context, box) =>
+                                box.maxWidth <
+                                    MediaQuery.textScalerOf(context).scale(48)
+                                ? const SizedBox.shrink()
+                                : WholeWords(
+                                    l10n.homeGreeting(name),
+                                    maxLines: 2,
+                                    style: style.copyWith(
+                                      color: colors.onSurface,
+                                    ),
+                                  ),
+                          )
+                        : HomeChip(space!),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

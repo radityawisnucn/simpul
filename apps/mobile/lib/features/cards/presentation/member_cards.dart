@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../app/locale_controller.dart' show localeStorageProvider;
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/notched_card.dart';
-import '../../../core/design/select_field.dart' show MenuRow, menuShape;
+import '../../../core/design/select_field.dart' show MenuRow;
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/member_card.dart';
@@ -125,11 +127,8 @@ class MemberCards extends ConsumerWidget {
             child: Semantics(
               container: true,
               identifier: SemanticsIds.walletMemberGroupButton,
-              child: PopupMenuButton<bool>(
+              child: DropMenu<bool>(
                 tooltip: l10n.memberGrouping,
-                position: PopupMenuPosition.under,
-                color: colors.surface,
-                shape: menuShape,
                 onSelected: ref.read(memberGroupingProvider.notifier).pick,
                 itemBuilder: (context) => [
                   for (final (value, id, label) in [
@@ -196,25 +195,27 @@ class MemberCards extends ConsumerWidget {
           container: true,
           identifier: SemanticsIds.walletMemberAddButton,
           button: true,
-          child: CustomPaint(
-            foregroundPainter: DashedPainter(colors.outline, radius: 22),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(22),
-              onTap: () => context.push('/cards/new'),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 8,
-                  children: [
-                    const Icon(Icons.add, size: 22),
-                    Flexible(
-                      child: Text(
-                        l10n.cardsAdd,
-                        style: theme.textTheme.titleMedium,
+          child: PressScale(
+            child: CustomPaint(
+              foregroundPainter: DashedPainter(colors.outline, radius: 22),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () => context.push('/cards/new'),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 8,
+                    children: [
+                      const Icon(Icons.add, size: 22),
+                      Flexible(
+                        child: Text(
+                          l10n.cardsAdd,
+                          style: theme.textTheme.titleMedium,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

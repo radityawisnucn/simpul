@@ -26,7 +26,7 @@ function bar(message) {
   return box;
 }
 
-// The splash (ADR-0034). External, so the CSP needs no inline-script allowance.
+// The splash (ADR-0068). External, so the CSP needs no inline-script allowance.
 (function () {
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var from = Date.now();
@@ -42,7 +42,7 @@ function bar(message) {
   var slow = setTimeout(fail, 45000);
 
   // Safari paints nothing while the page has downloads open, and blanks a moving drawing once Flutter starts: so
-  // paint, then download, then start Flutter when the drawing rests (1.2 s in index.html).
+  // paint, then download, then start Flutter when the drawing rests (1.5 s in index.html).
   function download(href, as) {
     var link = document.createElement('link');
     link.rel = 'preload';
@@ -60,19 +60,26 @@ function bar(message) {
       var start = document.createElement('script');
       start.src = 'flutter_bootstrap.js';
       document.body.appendChild(start);
-    }, still ? 0 : 1250);
+    }, still ? 0 : 1550);
   });
 
-  // It goes once Flutter has painted and the drawing had its 1.7 s.
+  // It goes once Flutter has painted and the drawing had its 1.8 s, or at once after a tap.
+  var painted = false, tapped = false;
+  function leave() {
+    var boot = document.getElementById('boot');
+    if (!boot || boot.className === 'gone') return;
+    boot.className = 'gone';
+    setTimeout(function () { boot.remove(); }, still ? 0 : 340);
+  }
+  window.addEventListener('pointerdown', function () {
+    tapped = true;
+    if (painted) leave();
+  });
   window.addEventListener('flutter-first-frame', function () {
     clearTimeout(slow);
     if (failed) failed.remove();
-    setTimeout(function () {
-      var boot = document.getElementById('boot');
-      if (!boot) return;
-      boot.className = 'gone';
-      setTimeout(function () { boot.remove(); }, still ? 0 : 340);
-    }, still ? 0 : Math.max(0, 1700 - (Date.now() - from)));
+    painted = true;
+    setTimeout(leave, still || tapped ? 0 : Math.max(0, 1800 - (Date.now() - from)));
   });
 })();
 

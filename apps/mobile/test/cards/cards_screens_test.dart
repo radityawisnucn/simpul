@@ -9,11 +9,12 @@ import 'package:simpul/app/router.dart';
 import 'package:simpul/core/platform_capabilities.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
-import 'package:simpul/features/money_view/money_view_provider.dart';
+import 'package:simpul/features/cards/presentation/cards_screen.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_cards_cache.dart';
 import '../support/fake_cards_repository.dart';
+import '../support/in_memory_cards_repository.dart' show sampleCards;
 import '../support/fake_screen_brightness.dart';
 import '../support/pump_app.dart';
 
@@ -56,8 +57,8 @@ typedef _Open = ({
   FakeScreenBrightness brightness,
 });
 
-/// Signed in, on the cards list pushed over Home. With [sample] the demo
-/// sample in memory; otherwise the server (the fake [repo]).
+/// Signed in, on the cards list pushed over Home. The server is the fake
+/// [repo]; [sample] gives it the five cards of the mockup.
 Future<_Open> _cards(
   WidgetTester tester, {
   bool sample = false,
@@ -66,7 +67,7 @@ Future<_Open> _cards(
   Locale locale = const Locale('id'),
   PlatformCapabilities? platform,
 }) async {
-  final api = repo ?? FakeCardsRepository();
+  final api = repo ?? FakeCardsRepository(sample ? sampleCards : const []);
   final brightness = FakeScreenBrightness();
   await pumpApp(
     tester,
@@ -80,7 +81,6 @@ Future<_Open> _cards(
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
   );
-  if (sample) container.read(sampleDataProvider.notifier).use();
   container.read(routerProvider).push('/cards');
   await tester.pumpAndSettle();
   return (container: container, repo: api, brightness: brightness);
@@ -259,6 +259,9 @@ void main() {
       await _cards(tester, sample: true);
       await _tap(tester, SemanticsIds.cardsAddButton);
       expect(find.text('Kartu baru'), findsOneWidget);
+      // A sheet over the cards, not a page of its own (ADR-0061).
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(CardsScreen), findsOneWidget);
       await _tap(tester, SemanticsIds.cardFormCloseButton);
       expect(byId(_item('s1')), findsOneWidget);
       await _tap(tester, SemanticsIds.cardsBackButton);
@@ -709,7 +712,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Menyimpan...'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(repo.calls.where((c) => c == 'create'), hasLength(1));
 
       repo.gate!.complete();
@@ -717,7 +720,7 @@ void main() {
       expect(await repo.list(), hasLength(1));
     });
 
-    testWidgets('editing a card happens on its own page, prefilled', (
+    testWidgets('editing a card swaps the sheet for the form, prefilled', (
       tester,
     ) async {
       final repo = FakeCardsRepository([
@@ -739,6 +742,22 @@ void main() {
       expect((await repo.list()).single.name, 'Alfamidi');
       expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
       expect(find.text('Alfamidi'), findsWidgets);
+    });
+
+    testWidgets('one swipe on the edit form leads back to the cards', (
+      tester,
+    ) async {
+      await _cards(tester, repo: FakeCardsRepository([_card('a', 'Alfamart')]));
+      await _tap(tester, _item('a'));
+      await _tap(tester, SemanticsIds.cardDetailMenuButton);
+      await _tap(tester, SemanticsIds.cardDetailEditItem);
+      await tester.fling(find.text('Ubah kartu'), const Offset(0, 500), 2000);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+      // The cards are there and work again.
+      await _tap(tester, _item('a'));
+      expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
     });
 
     testWidgets('editing a card from another client keeps its QR format', (

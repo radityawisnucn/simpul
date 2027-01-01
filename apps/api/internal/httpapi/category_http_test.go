@@ -29,7 +29,7 @@ func TestCatalogHTTP_ListsCategories(t *testing.T) {
 	e := newAuthEnv(t, true)
 	u := registerUser(t, e, "fresh@mail.com") // setup is not finished yet
 	cats := catalogCategories(t, e, u)
-	if len(cats) != 20 || cats["food_drinks"] == "" || cats["salary"] == "" {
+	if len(cats) != 89 || cats["food_drinks.coffee_snacks"] == "" || cats["food_drinks"] == "" || cats["salary"] == "" {
 		t.Errorf("categories = %v", cats)
 	}
 }

@@ -81,6 +81,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(JournalUpdate.serializer)
       ..add(LastAllocation.serializer)
       ..add(LoginRequest.serializer)
+      ..add(MarketPrice.serializer)
       ..add(Me.serializer)
       ..add(MeBaseCurrencyEnum.serializer)
       ..add(MeIncomeFrequencyEnum.serializer)
@@ -210,6 +211,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(FieldError)]),
           () => ListBuilder<FieldError>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(GoalPart)]),
+          () => ListBuilder<GoalPart>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(GoalPart)]),
           () => ListBuilder<GoalPart>())

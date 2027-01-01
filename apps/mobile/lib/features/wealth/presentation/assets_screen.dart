@@ -190,6 +190,8 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> with KeepsSummary {
                   children: [
                     for (final a in group)
                       AssetRow(
+                        // The other currency can change the order.
+                        key: ValueKey(a.id),
                         asset: a,
                         value: rowMoney(a),
                         id: '${SemanticsIds.wealthAssetsRowItem}.${a.id}',

@@ -3,6 +3,8 @@ package httpapi_test
 import (
 	"net/http"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 func TestSpacesHTTP_CreateSwitchAndIsolate(t *testing.T) {
@@ -57,5 +59,40 @@ func TestUpdateAccountHTTP_CardDesign(t *testing.T) {
 	w := u.call(e, http.MethodPatch, "/accounts/"+acc["id"].(string), `{"version":0,"cardDesign":"jago-card-landscape"}`)
 	if w.Code != http.StatusOK || decode(t, w)["cardDesign"] != "jago-card-landscape" {
 		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+}
+
+func TestSampleSpaceHTTP_MakeOpenRemove(t *testing.T) {
+	e := newAuthEnv(t, true)
+	u := onboardedUser(t, e, "a@mail.com")
+	createWallet(t, e, u, walletBody)
+
+	wantProblem(t, send(e.r, http.MethodPost, "/api/v1/spaces/sample", "", "Authorization", "Bearer "+u.token), http.StatusPreconditionRequired, "IDEMPOTENCY_KEY_REQUIRED")
+	w := send(e.r, http.MethodPost, "/api/v1/spaces/sample", "", "Authorization", "Bearer "+u.token, "Idempotency-Key", uuid.NewString())
+	if w.Code != http.StatusCreated {
+		t.Fatalf("sample: %d %s", w.Code, w.Body)
+	}
+	sp := decode(t, w)
+	if sp["isSample"] != true || sp["isOnboarded"] != true {
+		t.Fatalf("space = %v", sp)
+	}
+	id := sp["id"].(string)
+
+	own := decode(t, u.call(e, http.MethodPost, "/spaces", `{"name":"Usaha"}`))["id"].(string)
+	// The main Space is the account; any other can go.
+	main := decode(t, u.call(e, http.MethodGet, "/spaces", ""))["items"].([]any)[0].(map[string]any)["id"].(string)
+	wantProblem(t, u.call(e, http.MethodDelete, "/spaces/"+main, ""), http.StatusForbidden, "SPACE_RESTRICTED")
+	other := onboardedUser(t, e, "b@mail.com")
+	wantProblem(t, other.call(e, http.MethodDelete, "/spaces/"+id, ""), http.StatusNotFound, "NOT_FOUND")
+	for _, sp := range []string{id, own} {
+		if w := u.call(e, http.MethodDelete, "/spaces/"+sp, ""); w.Code != http.StatusNoContent {
+			t.Fatalf("remove: %d %s", w.Code, w.Body)
+		}
+	}
+	if items := decode(t, u.call(e, http.MethodGet, "/spaces", ""))["items"].([]any); len(items) != 1 {
+		t.Fatalf("spaces left: %v", items)
+	}
+	if groups := decode(t, u.call(e, http.MethodGet, "/accounts", ""))["groups"].([]any); len(groups) != 1 {
+		t.Fatalf("own Wallets: %v", groups)
 	}
 }

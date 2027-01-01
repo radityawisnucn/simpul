@@ -19,7 +19,7 @@ part 'current_budget.g.dart';
 /// * [period] 
 /// * [currency] 
 /// * [freeFundsTotalMinor] - Free Funds on budgeted, active accounts.
-/// * [safeToSpendPerDayMinor] - Free Funds and the positive NEEDS and WANTS cells over the days left, today included (BR-46).
+/// * [safeToSpendPerDayMinor] - Free Funds and the positive NEEDS and WANTS cells over the days left, today included, without the Free Funds of a Pocket that holds money for a goal and none for NEEDS or WANTS (BR-46).
 /// * [projection] 
 /// * [envelopes] 
 @BuiltValue()
@@ -35,7 +35,7 @@ abstract class CurrentBudget implements Built<CurrentBudget, CurrentBudgetBuilde
   @BuiltValueField(wireName: r'freeFundsTotalMinor')
   int get freeFundsTotalMinor;
 
-  /// Free Funds and the positive NEEDS and WANTS cells over the days left, today included (BR-46).
+  /// Free Funds and the positive NEEDS and WANTS cells over the days left, today included, without the Free Funds of a Pocket that holds money for a goal and none for NEEDS or WANTS (BR-46).
   @BuiltValueField(wireName: r'safeToSpendPerDayMinor')
   int get safeToSpendPerDayMinor;
 

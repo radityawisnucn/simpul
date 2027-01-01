@@ -30,6 +30,7 @@ type Deps struct {
 	Export       ExportService
 	Fx           FxService
 	Journals     JournalService
+	Market       MarketService
 	Onboarding   OnboardingService
 	Reconciler   Reconciler
 	Recurring    RecurringService

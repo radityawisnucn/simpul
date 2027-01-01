@@ -380,14 +380,105 @@ func TestRatio(t *testing.T) {
 	if r.UnassignedMinor != 5_000_000 || r.Period.Start != day(t, "2026-11-25") || len(r.Kinds) != 3 {
 		t.Fatalf("ratio = %+v", r)
 	}
+	// The 1,000,000 moved into Darurat, whatever was bought from it since.
 	for i, want := range []report.KindShare{
-		{Kind: "NEEDS", SpentMinor: 500_000, ShareTenths: 500, TargetPercent: 50},
-		{Kind: "WANTS", SpentMinor: 200_000, ShareTenths: 200, TargetPercent: 30},
-		{Kind: "SAVINGS", SpentMinor: 300_000, ShareTenths: 300, TargetPercent: 20},
+		{Kind: "NEEDS", SpentMinor: 500_000, ShareTenths: 294, TargetPercent: 50},
+		{Kind: "WANTS", SpentMinor: 200_000, ShareTenths: 118, TargetPercent: 30},
+		{Kind: "SAVINGS", SpentMinor: 1_000_000, ShareTenths: 588, TargetPercent: 20},
 	} {
 		if r.Kinds[i] != want {
 			t.Errorf("kind %d = %+v, want %+v", i, r.Kinds[i], want)
 		}
+	}
+}
+
+// BR-39: the SAVINGS row is what was set aside, not what was spent.
+func TestRatio_SavingsAreWhatWasSetAside(t *testing.T) {
+	const when = "2026-12-02T09:00:00+07:00"
+	allocate := func(t *testing.T, w *world, to uuid.UUID, amount int64, at time.Time) uuid.UUID {
+		t.Helper()
+		j, err := w.ledger.AllocateJournal(t.Context(), w.uid, idempotency.Key{}, ledger.AllocateInput{
+			AccountID: w.account, OccurredAt: at, Lines: []ledger.AllocationLine{{EnvelopeID: to, AmountMinor: amount}}})
+		if err != nil {
+			t.Fatalf("allocate: %v", err)
+		}
+		return j.ID
+	}
+	shift := func(t *testing.T, w *world, from, to uuid.UUID, amount int64) {
+		t.Helper()
+		if _, err := w.ledger.EnvelopeTransfer(t.Context(), w.uid, idempotency.Key{}, ledger.EnvelopeTransferInput{
+			AccountID: w.account, FromEnvelopeID: from, ToEnvelopeID: to, AmountMinor: amount, OccurredAt: at(t, when)}); err != nil {
+			t.Fatalf("envelope transfer: %v", err)
+		}
+	}
+	reverse := func(t *testing.T, w *world, id uuid.UUID) {
+		t.Helper()
+		if _, err := w.ledger.Reverse(t.Context(), w.uid, idempotency.Key{}, id); err != nil {
+			t.Fatalf("reverse: %v", err)
+		}
+	}
+
+	// Every case starts with 400,000 set aside in this period and 5,000,000 in the last one.
+	for _, c := range []struct {
+		name string
+		do   func(t *testing.T, w *world, goal, other uuid.UUID)
+		want int64
+	}{
+		{"an allocation counts", func(*testing.T, *world, uuid.UUID, uuid.UUID) {}, 400_000},
+		{"a voided allocation does not", func(t *testing.T, w *world, goal, _ uuid.UUID) {
+			reverse(t, w, allocate(t, w, goal, 90_000, at(t, when)))
+		}, 400_000},
+		{"a transfer from Free Funds counts", func(t *testing.T, w *world, goal, _ uuid.UUID) {
+			shift(t, w, w.freeFunds(t), goal, 50_000)
+		}, 450_000},
+		{"goal to goal nets to zero", func(t *testing.T, w *world, goal, other uuid.UUID) {
+			shift(t, w, goal, other, 300_000)
+		}, 400_000},
+		{"a goal carried to another Wallet nets to zero", func(t *testing.T, w *world, goal, _ uuid.UUID) {
+			if _, err := w.ledger.AccountTransfer(t.Context(), w.uid, idempotency.Key{}, ledger.AccountTransferInput{
+				FromAccountID: w.account, FromEnvelopeID: &goal, ToAccountID: w.wallet(t, "Kedua", "IDR", true),
+				AmountMinor: 250_000, OccurredAt: at(t, when)}); err != nil {
+				t.Fatal(err)
+			}
+		}, 400_000},
+		{"taking money out lowers it", func(t *testing.T, w *world, goal, _ uuid.UUID) {
+			shift(t, w, goal, w.freeFunds(t), 150_000)
+		}, 250_000},
+		{"never below zero", func(t *testing.T, w *world, goal, _ uuid.UUID) {
+			shift(t, w, goal, w.freeFunds(t), 1_000_000)
+		}, 0},
+		{"an expense from a goal counts nowhere", func(t *testing.T, w *world, goal, _ uuid.UUID) {
+			w.spend(t, w.account, goal, 120_000, when)
+		}, 400_000},
+		{"nor does a voided one", func(t *testing.T, w *world, goal, _ uuid.UUID) {
+			reverse(t, w, w.spend(t, w.account, goal, 120_000, when))
+		}, 400_000},
+		{"another user's savings do not count", func(t *testing.T, w *world, _, _ uuid.UUID) {
+			b := w.another(t)
+			b.income(t, b.account, 1_000_000, when)
+			allocate(t, b, b.budget(t, "Darurat", "SAVINGS"), 700_000, at(t, when))
+		}, 400_000},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			food, goal, other := w.budget(t, "Makan", "NEEDS"), w.budget(t, "Darurat", "SAVINGS"), w.budget(t, "Liburan", "SAVINGS")
+			w.income(t, w.account, 10_000_000, "2026-11-20T09:00:00+07:00")
+			allocate(t, w, goal, 5_000_000, at(t, "2026-11-24T23:59:00+07:00")) // the last minute of the last period
+			allocate(t, w, goal, 400_000, at(t, "2026-11-25T00:00:00+07:00"))
+			w.spend(t, w.account, food, 100_000, when)
+			c.do(t, w, goal, other)
+
+			r, err := w.reports.Ratio(t.Context(), w.uid)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := r.Kinds[2]; got.SpentMinor != c.want || got.ShareTenths != report.ShareTenths(c.want, c.want+100_000) {
+				t.Errorf("SAVINGS = %+v, want %d", got, c.want)
+			}
+			if r.Kinds[0].SpentMinor != 100_000 || r.Kinds[1].SpentMinor != 0 || r.UnassignedMinor != 0 {
+				t.Errorf("the rest = %+v, unassigned %d", r.Kinds[:2], r.UnassignedMinor)
+			}
+		})
 	}
 }
 
@@ -634,15 +725,15 @@ func TestCategories(t *testing.T) {
 	w.rate(t, "2026-12-01", "16000")
 	w.income(t, w.account, 500_000, "2026-12-01T09:00:00+07:00")
 	w.categorise(t, w.spend(t, w.account, uuid.Nil, 10_000, "2026-12-02T09:00:00+07:00"), "food_drinks")
-	w.categorise(t, w.spend(t, w.account, uuid.Nil, 5_000, "2026-12-03T09:00:00+07:00"), "food_drinks")
+	w.categorise(t, w.spend(t, w.account, uuid.Nil, 5_000, "2026-12-03T09:00:00+07:00"), "food_drinks.delivery") // a part counts under its whole
 	w.categorise(t, w.spend(t, w.account, uuid.Nil, 40_000, "2026-12-03T10:00:00+07:00"), "transport")
 	voided := w.spend(t, w.account, uuid.Nil, 90_000, "2026-12-03T11:00:00+07:00")
 	w.categorise(t, voided, "health")
 	if _, err := w.ledger.Reverse(ctx, w.uid, idempotency.Key{}, voided); err != nil {
 		t.Fatal(err)
 	}
-	w.categorise(t, w.spend(t, w.usdWallet(t), uuid.Nil, 100, "2026-12-04T09:00:00+07:00"), "food_drinks") // US$1.00
-	w.spend(t, w.account, uuid.Nil, 7_000, "2026-11-30T09:00:00+07:00")                                    // outside the range
+	w.categorise(t, w.spend(t, w.usdWallet(t), uuid.Nil, 100, "2026-12-04T09:00:00+07:00"), "food_drinks.coffee_snacks") // US$1.00
+	w.spend(t, w.account, uuid.Nil, 7_000, "2026-11-30T09:00:00+07:00")                                                  // outside the range
 	b := w.another(t)
 	b.income(t, b.account, 9_000, "2026-12-02T09:00:00+07:00")
 	b.spend(t, b.account, uuid.Nil, 9_000, "2026-12-02T10:00:00+07:00")

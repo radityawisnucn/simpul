@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/money_view/money_view.dart';
@@ -103,6 +105,30 @@ void main() {
     expect(byId(chip('education')), findsNothing);
   });
 
+  testWidgets('a category opens its parts, and a part keeps its Budget', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      catalog: [
+        ..._catalog,
+        (id: 'c-coffee', code: 'food_drinks.coffee_snacks', income: false),
+        (id: 'c-fuel', code: 'transport.fuel', income: false),
+      ],
+    );
+    String chip(String code) => '${SemanticsIds.addCategoryOption}.$code';
+    expect(byId(chip('transport.fuel')), findsNothing);
+    await tapId(tester, chip('transport'));
+    await tapId(tester, chip('transport.fuel'));
+    expect(isSelected(tester, chip('transport')), isTrue);
+    expect(isSelected(tester, chip('transport.fuel')), isTrue);
+    expect(find.text('Ongkos'), findsWidgets);
+    // Once more: the whole again.
+    await tapId(tester, chip('transport.fuel'));
+    expect(isSelected(tester, chip('transport')), isTrue);
+    expect(isSelected(tester, chip('transport.fuel')), isFalse);
+  });
+
   testWidgets('an expense takes the default category of its Budget', (
     tester,
   ) async {
@@ -201,6 +227,83 @@ void main() {
     await tapId(tester, SemanticsIds.addSaveButton);
 
     expect(money.calls.single.args['categoryId'], 'c-transport');
+  });
+
+  testWidgets('a category brings its Budget until the user picks one', (
+    tester,
+  ) async {
+    final money = await _open(tester);
+    String chip(String code) => '${SemanticsIds.addCategoryOption}.$code';
+    Finder budget(String name) => textIn(SemanticsIds.addBudgetButton, name);
+    expect(budget('Dana Bebas'), findsOneWidget);
+    await tapId(tester, chip('food_drinks'));
+    expect(budget('Makan'), findsOneWidget);
+    await tapId(tester, chip('transport'));
+    expect(budget('Ongkos'), findsOneWidget);
+    // No Budget is for it, and a second tap leaves none either.
+    await tapId(tester, chip('groceries'));
+    expect(budget('Dana Bebas'), findsOneWidget);
+    await tapId(tester, chip('food_drinks'));
+    await tapId(tester, chip('food_drinks'));
+    expect(budget('Dana Bebas'), findsOneWidget);
+
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    await tapId(tester, '${SemanticsIds.addBudgetOption}.free');
+    await tapId(tester, chip('food_drinks'));
+    expect(budget('Dana Bebas'), findsOneWidget);
+
+    await tapId(tester, SemanticsIds.addAccountButton);
+    await tapId(tester, '${SemanticsIds.addAccountOption}.a1');
+    await tapId(tester, chip('transport'));
+    await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+    expect(money.calls.single.args['categoryId'], 'c-transport');
+    expect(money.calls.single.args['budgetId'], 'e2');
+  });
+
+  testWidgets('the Budget of the last entry stays without its category', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.food_drinks');
+    await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+
+    await tapId(tester, SemanticsIds.navAddButton);
+
+    await tapId(tester, SemanticsIds.addMenuManualItem);
+    expect(_picked(tester), 'food_drinks');
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.food_drinks');
+    expect(_picked(tester), isNull);
+    expect(textIn(SemanticsIds.addBudgetButton, 'Makan'), findsOneWidget);
+  });
+
+  testWidgets('an expense of another day is saved on that day', (tester) async {
+    final money = await _open(tester);
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day - 2);
+    expect(textIn(SemanticsIds.addDayButton, 'Hari ini'), findsOneWidget);
+    await tapId(tester, SemanticsIds.addDayButton);
+    if (day.month != now.month) {
+      await tapId(tester, '${SemanticsIds.addDayItem}.prev');
+    }
+    await tapId(
+      tester,
+      '${SemanticsIds.addDayItem}.${DateFormat('yyyy-MM-dd').format(day)}',
+    );
+    expect(
+      textIn(
+        SemanticsIds.addDayButton,
+        DateFormat(
+          day.year == now.year ? 'd MMM' : 'd MMM y',
+          'id',
+        ).format(day),
+      ),
+      findsOneWidget,
+    );
+    await type(tester, '5 000');
+    await tapId(tester, SemanticsIds.addSaveButton);
+    expect(DateUtils.dateOnly(money.calls.single.at), day);
   });
 
   testWidgets('switching income and expense drops the pick', (tester) async {

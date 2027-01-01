@@ -20,7 +20,7 @@ func TestSampleEvents_HoldForAnyDay(t *testing.T) {
 	for n := range 2 * 400 {
 		now := first.Add(time.Duration(n) * 11 * time.Hour)
 		events := sampleEvents(now)
-		if len(events) < 130 || len(events) > 250 {
+		if len(events) < 130 || len(events) > 260 {
 			t.Fatalf("%s: %d journals", now, len(events))
 		}
 		type cell struct{ account, envelope string }

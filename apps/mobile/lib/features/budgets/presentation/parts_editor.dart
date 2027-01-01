@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/design/money_keys.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view.dart';
@@ -84,13 +85,10 @@ class PartsEditor extends StatelessWidget {
     // No currency sign: the target above has it, and here the room is short.
     Widget amount(int i, PartDraft r) => Semantics(
       identifier: '${SemanticsIds.goalPartAmountInput}.$i',
-      child: TextField(
+      child: MoneyTextField(
         controller: r.amount,
         textAlign: TextAlign.end,
-        keyboardType: TextInputType.numberWithOptions(
-          decimal: currency == 'USD',
-        ),
-        inputFormatters: [moneyDigits(currency, l10n.localeName)],
+        digits: moneyDigits(currency, l10n.localeName),
         onChanged: (_) => onChanged(),
         decoration: const InputDecoration(
           hintText: '0',

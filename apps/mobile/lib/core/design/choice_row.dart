@@ -11,7 +11,11 @@ class ChoiceRow<T> extends StatelessWidget {
     required this.onSelected,
     required this.idPrefix,
     this.more = const [],
+    this.centered = false,
   });
+
+  /// In the middle of the sheet.
+  final bool centered;
 
   /// Value, identifier suffix and label.
   final List<(T, String, String)> options;
@@ -25,7 +29,8 @@ class ChoiceRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Wrap(
+    final row = Wrap(
+      alignment: centered ? WrapAlignment.center : WrapAlignment.start,
       spacing: 8,
       children: [
         for (final (value, id, label) in options)
@@ -54,6 +59,7 @@ class ChoiceRow<T> extends StatelessWidget {
         ...more,
       ],
     );
+    return centered ? SizedBox(width: double.infinity, child: row) : row;
   }
 }
 

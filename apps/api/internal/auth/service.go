@@ -46,12 +46,15 @@ type RegisterInput struct {
 	Email, Password, DisplayName string
 	Client                       Client
 	UserAgent                    string
+	// DemoToken is the access token of a demo whose data comes along; empty for none.
+	DemoToken string
 }
 
 type LoginInput struct {
 	Email, Password string
 	Client          Client
 	UserAgent       string
+	DemoToken       string // see RegisterInput
 }
 
 type Service struct {
@@ -137,6 +140,9 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (Session, erro
 		if err != nil {
 			return err
 		}
+		if u, err = s.keepDemo(ctx, q, u, in.DemoToken, s.now()); err != nil {
+			return err
+		}
 		sess, err = s.IssueSession(ctx, q, u, in.Client, in.UserAgent)
 		return err
 	})
@@ -168,7 +174,10 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
 
 	var sess Session
 	err = platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
-		var err error
+		u, err := s.keepDemo(ctx, q, u, in.DemoToken, s.now())
+		if err != nil {
+			return err
+		}
 		sess, err = s.IssueSession(ctx, q, u, in.Client, in.UserAgent)
 		return err
 	})
@@ -182,8 +191,8 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
 var errGoogleRace = errors.New("auth: concurrent google sign-in")
 
 // GoogleSignIn signs in by Google sub, else links the account with the same email,
-// else creates a Google-only user.
-func (s *Service) GoogleSignIn(ctx context.Context, idToken string, c Client, ua string) (Session, error) {
+// else creates a Google-only user. demoToken is as in RegisterInput.
+func (s *Service) GoogleSignIn(ctx context.Context, idToken, demoToken string, c Client, ua string) (Session, error) {
 	if s.google == nil {
 		return Session{}, ErrInvalidCredentials
 	}
@@ -191,10 +200,10 @@ func (s *Service) GoogleSignIn(ctx context.Context, idToken string, c Client, ua
 	if err != nil {
 		return Session{}, ErrInvalidCredentials
 	}
-	sess, err := s.googleSignIn(ctx, id, c, ua)
+	sess, err := s.googleSignIn(ctx, id, demoToken, c, ua)
 	if errors.Is(err, errGoogleRace) {
 		// The winner has committed, so a second lookup finds its row.
-		sess, err = s.googleSignIn(ctx, id, c, ua)
+		sess, err = s.googleSignIn(ctx, id, demoToken, c, ua)
 	}
 	if err != nil {
 		return Session{}, fmt.Errorf("auth: google sign-in: %w", err)
@@ -202,11 +211,14 @@ func (s *Service) GoogleSignIn(ctx context.Context, idToken string, c Client, ua
 	return sess, nil
 }
 
-func (s *Service) googleSignIn(ctx context.Context, id GoogleIdentity, c Client, ua string) (Session, error) {
+func (s *Service) googleSignIn(ctx context.Context, id GoogleIdentity, demoToken string, c Client, ua string) (Session, error) {
 	var sess Session
 	err := platform.WithTx(ctx, s.pool, func(q *store.Queries) error {
 		u, err := googleUser(ctx, q, id, s.now())
 		if err != nil {
+			return err
+		}
+		if u, err = s.keepDemo(ctx, q, u, demoToken, s.now()); err != nil {
 			return err
 		}
 		sess, err = s.IssueSession(ctx, q, u, c, ua)

@@ -76,6 +76,7 @@ type GoalPart struct {
 type Cell struct {
 	AccountID uuid.UUID
 	Balance   account.Money
+	isPocket  bool
 }
 
 type List struct {
@@ -214,6 +215,7 @@ func (s *Service) fill(ctx context.Context, q *store.Queries, userID uuid.UUID, 
 			es[i].Cells = append(es[i].Cells, Cell{
 				AccountID: c.AccountID,
 				Balance:   account.Money{AmountMinor: c.BalanceMinor, Currency: c.Currency},
+				isPocket:  c.ParentAccountID != nil,
 			})
 		}
 	}

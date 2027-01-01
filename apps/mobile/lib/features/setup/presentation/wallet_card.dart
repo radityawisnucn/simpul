@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/knot_art.dart';
 import '../../../core/design/smooth_change.dart';
 import '../../../core/design/svg_path.dart';
@@ -444,21 +445,23 @@ class WalletStack extends StatelessWidget {
     ].join(', '),
     container: true,
     onTap: card.onTap,
-    child: Stack(
-      children: [
-        ExcludeSemantics(child: face),
-        // On top of the card, so focus and ripple show.
-        Positioned.fill(
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: const BorderRadius.vertical(top: _radius),
-              excludeFromSemantics: true,
-              onTap: card.onTap,
+    child: PressScale(
+      child: Stack(
+        children: [
+          ExcludeSemantics(child: face),
+          // On top of the card, so focus and ripple show.
+          Positioned.fill(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: const BorderRadius.vertical(top: _radius),
+                excludeFromSemantics: true,
+                onTap: card.onTap,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
