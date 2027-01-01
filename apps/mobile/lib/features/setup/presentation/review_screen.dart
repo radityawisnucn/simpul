@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/knot_loader.dart';
 import '../../../core/api_error.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -193,10 +194,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                     mainAxisSize: MainAxisSize.min,
                     spacing: 10,
                     children: [
-                      const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
+                      const KnotLoader(size: 20),
                       Text(l10n.reviewSaving),
                     ],
                   )

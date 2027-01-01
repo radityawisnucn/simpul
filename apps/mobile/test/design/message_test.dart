@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/message.dart';
 import 'package:simpul/core/design/simpul_theme.dart';
+import 'package:simpul/core/design/thread_bar.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/l10n/gen/app_localizations.dart';
 
@@ -76,8 +77,7 @@ void main() {
       actions: [(id: 'undo', label: 'Urungkan', onTap: () => undone++)],
     );
     await _in(tester);
-    double left() =>
-        tester.widget<MessageThread>(find.byType(MessageThread)).left;
+    double left() => tester.widget<ThreadBar>(find.byType(ThreadBar)).value;
     final first = left();
     await tester.pump(const Duration(seconds: 3));
     expect(left(), lessThan(first));
@@ -97,7 +97,7 @@ void main() {
       actions: [(id: 'undo', label: 'Urungkan', onTap: () {})],
     );
     await _in(tester);
-    expect(find.byType(MessageThread), findsNothing);
+    expect(find.byType(ThreadBar), findsNothing);
     await tester.pump(const Duration(seconds: 8));
     await tester.pumpAndSettle();
     expect(find.text('Makan siang'), findsNothing);
@@ -115,7 +115,7 @@ void main() {
     await _in(tester);
     await tester.pump(const Duration(minutes: 1));
     expect(byId('undo'), findsOneWidget);
-    expect(find.byType(MessageThread), findsNothing);
+    expect(find.byType(ThreadBar), findsNothing);
   });
 
   testWidgets('a failure stays until it is closed', (tester) async {

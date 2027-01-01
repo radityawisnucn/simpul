@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'knot_loader.dart';
 import 'tokens.dart';
 
 /// A pill whose knob is dragged to the end to confirm, so a stray touch moves
@@ -161,13 +162,7 @@ class _SwipeToConfirmState extends State<SwipeToConfirm>
                               shape: BoxShape.circle,
                             ),
                             child: widget.busy
-                                ? const SizedBox.square(
-                                    dimension: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Palet.amethyst900,
-                                    ),
-                                  )
+                                ? const KnotLoader(color: Palet.amethyst900)
                                 : const Icon(
                                     Icons.keyboard_double_arrow_right,
                                     color: Palet.amethyst900,

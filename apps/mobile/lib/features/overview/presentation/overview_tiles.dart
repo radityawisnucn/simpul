@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/design/thread_bar.dart';
 import '../../../core/design/motion.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/tokens.dart';
@@ -406,15 +407,7 @@ class FlowBar extends StatelessWidget {
       spacing: 4,
       children: [
         Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ExcludeSemantics(
-          child: LinearProgressIndicator(
-            value: part.clamp(0, 1),
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(4),
-            color: color,
-            backgroundColor: color.withValues(alpha: 0.18),
-          ),
-        ),
+        ThreadBar(part, color: color, track: color.withValues(alpha: 0.18)),
       ],
     ),
   );

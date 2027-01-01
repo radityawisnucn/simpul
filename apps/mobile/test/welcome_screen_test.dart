@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/knot_loader.dart';
 import 'package:simpul/app/locale_controller.dart';
 import 'package:simpul/core/design/tokens.dart';
 import 'package:simpul/core/semantics_ids.dart';
@@ -165,6 +166,6 @@ void main() {
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
       Warna.bg,
     );
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(KnotLoader), findsNothing);
   });
 }
