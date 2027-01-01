@@ -1904,7 +1904,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsFavorite => 'Favourite';
 
   @override
-  String get cardsDone => 'Done';
+  String get cardsFull => 'Full screen';
+
+  @override
+  String get cardsClose => 'Close card';
+
+  @override
+  String get cardsTurnToCode => 'Tap the card to see its code.';
+
+  @override
+  String get cardsShowCode => 'Show the code';
+
+  @override
+  String get cardsShowFront => 'Show the front';
 
   @override
   String get cardsDetailHint =>
@@ -2047,7 +2059,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardsBrightnessRaised =>
-      'Screen brightness is raised while this card is open.';
+      'Screen brightness is raised while the code shows.';
 
   @override
   String tourStepOf(int n, int total) {

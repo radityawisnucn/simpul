@@ -124,6 +124,10 @@ Future<void> openPath(WidgetTester tester, String path) async {
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 
+/// What a screen reader finds: nothing for what is built but folded away.
+SemanticsFinder reachable(String id) =>
+    find.semantics.byPredicate((node) => node.identifier == id);
+
 /// [text] rendered inside the widget tagged [id].
 Finder textIn(String id, String text) =>
     find.descendant(of: byId(id), matching: find.text(text));

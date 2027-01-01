@@ -27,6 +27,12 @@ Future<void> _tap(WidgetTester tester, String id) async {
 
 String _item(String id) => '${SemanticsIds.cardsCardItem}.$id';
 
+/// Opens the card and turns it over to its code.
+Future<void> _code(WidgetTester tester, String id) async {
+  await _tap(tester, _item(id));
+  await _tap(tester, _item(id));
+}
+
 MemberCard _card(
   String id,
   String name, {
@@ -279,20 +285,143 @@ void main() {
   });
 
   group('S61 detail', () {
-    testWidgets('shows the code, the number and closes with Selesai', (
+    testWidgets('a tap opens the card in place and the others fold away', (
       tester,
     ) async {
       await _cards(tester, sample: true);
-      await _tap(tester, _item('s1'));
+      final top = tester.getTopLeft(byId(_item('s1'))).dy;
+      await _tap(tester, _item('s3'));
 
-      expect(find.text('Alfamart'), findsWidgets);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.getTopLeft(byId(_item('s3'))).dy, moreOrLessEquals(top));
+      expect(reachable(_item('s1')), findsNothing);
+      expect(reachable(_item('s5')), findsNothing);
+      expect(find.text('Ketuk kartu untuk melihat kodenya.'), findsOneWidget);
+
+      await _tap(tester, SemanticsIds.cardDetailDoneButton);
+      expect(reachable(_item('s1')), findsOne);
+      expect(reachable(_item('s5')), findsOne);
+      expect(reachable(SemanticsIds.cardDetailDoneButton), findsNothing);
+    });
+
+    testWidgets('the back of the system closes the card, not the page', (
+      tester,
+    ) async {
+      await _cards(tester, sample: true);
+      await _tap(tester, _item('s2'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(reachable(_item('s1')), findsOne);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(CardsScreen), findsNothing);
+    });
+
+    testWidgets('a second tap turns to the code, a third back', (tester) async {
+      await _cards(tester, sample: true);
+      await _tap(tester, _item('s1'));
+      expect(byId(SemanticsIds.cardDetailBarcodeImage), findsNothing);
+
+      await _tap(tester, _item('s1'));
       expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
       expect(
         textIn(SemanticsIds.cardDetailNumberText, '8801 2276 4821'),
         findsOneWidget,
       );
+
+      await _tap(tester, _item('s1'));
+      expect(byId(SemanticsIds.cardDetailBarcodeImage), findsNothing);
+    });
+
+    testWidgets('a screen reader gets the card and "Copy" as two buttons', (
+      tester,
+    ) async {
+      await _cards(tester, sample: true);
+      await _code(tester, 's1');
+      expect(
+        tester.getSemantics(byId(_item('s1'))),
+        isSemantics(
+          isButton: true,
+          hasTapAction: true,
+          hint: 'Tampilkan sisi depan',
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byTooltip('Salin nomor')),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+    });
+
+    testWidgets('another card opens on its front', (tester) async {
+      await _cards(tester, sample: true);
+      await _code(tester, 's1');
       await _tap(tester, SemanticsIds.cardDetailDoneButton);
-      expect(byId(_item('s1')), findsOneWidget);
+      await _tap(tester, _item('s2'));
+      expect(byId(SemanticsIds.cardDetailBarcodeImage), findsNothing);
+    });
+
+    testWidgets('full screen shows the code and leads back to the card', (
+      tester,
+    ) async {
+      await _cards(tester, sample: true);
+      await _tap(tester, _item('s1'));
+      await _tap(tester, SemanticsIds.cardDetailFullButton);
+
+      expect(byId(SemanticsIds.cardCodeImage), findsOneWidget);
+      expect(
+        textIn(SemanticsIds.cardCodeNumberText, '8801 2276 4821'),
+        findsOneWidget,
+      );
+      await _tap(tester, SemanticsIds.cardCodeCloseButton);
+      expect(byId(SemanticsIds.cardCodeImage), findsNothing);
+      expect(reachable(SemanticsIds.cardDetailDoneButton), findsOne);
+    });
+
+    testWidgets('with Reduce Motion it opens and turns at once', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await _cards(tester, sample: true);
+      await tester.tap(byId(_item('s1')));
+      await tester.pump();
+      await tester.pump();
+      expect(reachable(_item('s2')), findsNothing);
+      await tester.tap(byId(_item('s1')));
+      await tester.pump();
+      await tester.pump();
+      expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
+    });
+
+    testWidgets('the address of a card opens it', (tester) async {
+      final open = await _cards(tester, sample: true);
+      open.container.read(routerProvider).go('/cards/s2');
+      await tester.pumpAndSettle();
+      expect(byId(_item('s2')), findsOneWidget);
+      expect(reachable(SemanticsIds.cardDetailDoneButton), findsOne);
+    });
+
+    testWidgets('the address opens the card once the cards are loaded', (
+      tester,
+    ) async {
+      final repo = FakeCardsRepository([_card('a', 'Alfamart')])
+        ..gate = Completer();
+      await pumpApp(
+        tester,
+        FakeAuthRepository()..restored = fakeSession(),
+        cards: repo,
+      );
+      ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      ).read(routerProvider).go('/cards/a');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      repo.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(reachable(SemanticsIds.cardDetailDoneButton), findsOne);
     });
 
     testWidgets('a QR card draws its code with the number below', (
@@ -304,7 +433,7 @@ void main() {
           _card('q', 'Bioskop', number: 'MEMBER-77', format: CodeFormat.qr),
         ]),
       );
-      await _tap(tester, _item('q'));
+      await _code(tester, 'q');
 
       expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
       expect(byId(SemanticsIds.cardDetailCodeUnavailableText), findsNothing);
@@ -323,8 +452,11 @@ void main() {
           _card('x', 'Odd', number: 'abc', format: CodeFormat.code39),
         ]),
       );
-      await _tap(tester, _item('x'));
+      await _code(tester, 'x');
       expect(byId(SemanticsIds.cardDetailCodeUnavailableText), findsOneWidget);
+      await _tap(tester, SemanticsIds.cardDetailFullButton);
+      expect(byId(SemanticsIds.cardCodeImage), findsNothing);
+      expect(textIn(SemanticsIds.cardCodeNumberText, 'abc'), findsOneWidget);
     });
 
     testWidgets('favourite goes to the API and the card moves up', (
@@ -341,7 +473,7 @@ void main() {
       await _tap(tester, SemanticsIds.cardDetailFavoriteItem);
 
       expect(repo.calls, contains('update:b'));
-      await _tap(tester, SemanticsIds.cardDetailBackButton);
+      await _tap(tester, SemanticsIds.cardDetailDoneButton);
       expect(
         tester.getTopLeft(byId(_item('b'))).dy,
         lessThan(tester.getTopLeft(byId(_item('a'))).dy),
@@ -415,7 +547,7 @@ void main() {
         find.text('Tidak ada koneksi. Sambungkan internet, lalu coba lagi.'),
         findsOneWidget,
       );
-      expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
+      expect(reachable(SemanticsIds.cardDetailDoneButton), findsOne);
     });
 
     testWidgets('copy number puts it on the clipboard and confirms', (
@@ -438,9 +570,8 @@ void main() {
         ),
       );
       await _cards(tester, sample: true);
-      await _tap(tester, _item('s1'));
-      await _tap(tester, SemanticsIds.cardDetailMenuButton);
-      await tester.tap(byId(SemanticsIds.cardDetailCopyItem));
+      await _code(tester, 's1');
+      await tester.tap(byId(SemanticsIds.cardDetailCopyButton));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(copied, ['880122764821']);
@@ -456,7 +587,7 @@ void main() {
 
     testWidgets('a Code39 card draws too', (tester) async {
       await _cards(tester, sample: true);
-      await _tap(tester, _item('s4'));
+      await _code(tester, 's4');
       expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
       expect(
         textIn(SemanticsIds.cardDetailNumberText, 'GYM-0264'),
@@ -466,7 +597,38 @@ void main() {
   });
 
   group('FR-CRD-04 brightness', () {
-    testWidgets('Android raises it on open and restores it on leave', (
+    testWidgets('Android raises it while the code is in sight', (tester) async {
+      final open = await _cards(
+        tester,
+        sample: true,
+        platform: const AndroidCapabilities(),
+      );
+      final calls = open.brightness.calls;
+      await _tap(tester, _item('s1'));
+      expect(calls, isEmpty, reason: 'the front has no code');
+
+      await _tap(tester, _item('s1'));
+      expect(calls, ['setMax']);
+      expect(
+        find.text('Kecerahan layar dinaikkan selama kode terlihat.'),
+        findsOneWidget,
+      );
+      // Still in sight in full screen, and after it.
+      await _tap(tester, SemanticsIds.cardDetailFullButton);
+      await _tap(tester, SemanticsIds.cardCodeCloseButton);
+      expect(calls, ['setMax']);
+
+      await _tap(tester, SemanticsIds.cardDetailDoneButton);
+      expect(calls, ['setMax', 'restore']);
+
+      await _tap(tester, _item('s1'));
+      await _tap(tester, SemanticsIds.cardDetailFullButton);
+      expect(calls, ['setMax', 'restore', 'setMax']);
+      await _tap(tester, SemanticsIds.cardCodeCloseButton);
+      expect(calls, ['setMax', 'restore', 'setMax', 'restore']);
+    });
+
+    testWidgets('leaving the page with the code in sight restores it', (
       tester,
     ) async {
       final open = await _cards(
@@ -474,15 +636,34 @@ void main() {
         sample: true,
         platform: const AndroidCapabilities(),
       );
-      await _tap(tester, _item('s1'));
-      expect(open.brightness.calls, ['setMax']);
-      expect(
-        find.text('Kecerahan layar dinaikkan selama kartu ini terbuka.'),
-        findsOneWidget,
-      );
-
-      await _tap(tester, SemanticsIds.cardDetailDoneButton);
+      await _code(tester, 's1');
+      await _tap(tester, SemanticsIds.cardsBackButton);
       expect(open.brightness.calls, ['setMax', 'restore']);
+    });
+
+    testWidgets('another tab dims it, and coming back raises it again', (
+      tester,
+    ) async {
+      final brightness = FakeScreenBrightness();
+      await pumpApp(
+        tester,
+        FakeAuthRepository()..restored = fakeSession(),
+        cards: FakeCardsRepository([_card('a', 'Alfamart')]),
+        brightness: brightness,
+        platform: const AndroidCapabilities(),
+      );
+      await _tap(tester, SemanticsIds.navWalletTab);
+      await _tap(tester, SemanticsIds.walletKindsButton);
+      await _tap(tester, '${SemanticsIds.walletKindsButton}.other');
+      const card = '${SemanticsIds.walletMemberItem}.a';
+      await _tap(tester, card);
+      await _tap(tester, card);
+      expect(brightness.calls, ['setMax']);
+
+      await _tap(tester, SemanticsIds.navHomeTab);
+      expect(brightness.calls, ['setMax', 'restore']);
+      await _tap(tester, SemanticsIds.navWalletTab);
+      expect(brightness.calls, ['setMax', 'restore', 'setMax']);
     });
 
     testWidgets('the PWA only shows a hint and never calls the platform', (
@@ -493,7 +674,7 @@ void main() {
         sample: true,
         platform: const WebCapabilities(),
       );
-      await _tap(tester, _item('s1'));
+      await _code(tester, 's1');
       expect(
         find.text('Naikkan kecerahan layar agar kode mudah dipindai.'),
         findsOneWidget,
@@ -728,8 +909,7 @@ void main() {
       ]);
       await _cards(tester, repo: repo);
       await _tap(tester, _item('a'));
-      await _tap(tester, SemanticsIds.cardDetailMenuButton);
-      await _tap(tester, SemanticsIds.cardDetailEditItem);
+      await _tap(tester, SemanticsIds.cardDetailEditButton);
 
       expect(find.text('Ubah kartu'), findsOneWidget);
       expect(find.text('Alfamart'), findsWidgets);
@@ -740,7 +920,7 @@ void main() {
 
       expect(repo.calls, contains('update:a'));
       expect((await repo.list()).single.name, 'Alfamidi');
-      expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
+      expect(reachable(SemanticsIds.cardDetailDoneButton), findsOne);
       expect(find.text('Alfamidi'), findsWidgets);
     });
 
@@ -749,15 +929,14 @@ void main() {
     ) async {
       await _cards(tester, repo: FakeCardsRepository([_card('a', 'Alfamart')]));
       await _tap(tester, _item('a'));
-      await _tap(tester, SemanticsIds.cardDetailMenuButton);
-      await _tap(tester, SemanticsIds.cardDetailEditItem);
+      await _tap(tester, SemanticsIds.cardDetailEditButton);
       await tester.fling(find.text('Ubah kartu'), const Offset(0, 500), 2000);
       await tester.pumpAndSettle();
 
       expect(find.byType(BottomSheet), findsNothing);
       // The cards are there and work again.
       await _tap(tester, _item('a'));
-      expect(byId(SemanticsIds.cardDetailDoneButton), findsOneWidget);
+      expect(reachable(SemanticsIds.cardDetailDoneButton), findsOne);
     });
 
     testWidgets('editing a card from another client keeps its QR format', (
@@ -768,8 +947,7 @@ void main() {
       ]);
       await _cards(tester, repo: repo);
       await _tap(tester, _item('q'));
-      await _tap(tester, SemanticsIds.cardDetailMenuButton);
-      await _tap(tester, SemanticsIds.cardDetailEditItem);
+      await _tap(tester, SemanticsIds.cardDetailEditButton);
       expect(byId('${SemanticsIds.cardFormFormatItem}.qr'), findsOneWidget);
     });
   });
@@ -781,8 +959,11 @@ void main() {
       _small(tester);
       await _cards(tester, sample: true);
       expect(byId(_item('s5')), findsOneWidget);
-      await _tap(tester, _item('s5'));
+      await _code(tester, 's5');
       expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
+      await _tap(tester, SemanticsIds.cardDetailFullButton);
+      expect(byId(SemanticsIds.cardCodeImage), findsOneWidget);
+      await _tap(tester, SemanticsIds.cardCodeCloseButton);
       await _tap(tester, SemanticsIds.cardDetailDoneButton);
       await _tap(tester, SemanticsIds.cardsAddButton);
       expect(byId(SemanticsIds.cardFormSaveButton), findsOneWidget);
@@ -796,16 +977,22 @@ void main() {
           _card('q', 'Bioskop', number: 'M' * 64, format: CodeFormat.qr),
         ]),
       );
-      await _tap(tester, _item('q'));
+      await _code(tester, 'q');
       expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
+      await _tap(tester, SemanticsIds.cardDetailFullButton);
+      expect(byId(SemanticsIds.cardCodeImage), findsOneWidget);
+      await _tap(tester, SemanticsIds.cardCodeCloseButton);
     });
 
     testWidgets('dark mode builds all three screens', (tester) async {
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       await _cards(tester, sample: true);
-      await _tap(tester, _item('s2'));
+      await _code(tester, 's2');
       expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
+      await _tap(tester, SemanticsIds.cardDetailFullButton);
+      expect(byId(SemanticsIds.cardCodeImage), findsOneWidget);
+      await _tap(tester, SemanticsIds.cardCodeCloseButton);
       await _tap(tester, SemanticsIds.cardDetailDoneButton);
       await _tap(tester, SemanticsIds.cardsAddButton);
       expect(find.text('Kartu baru'), findsOneWidget);

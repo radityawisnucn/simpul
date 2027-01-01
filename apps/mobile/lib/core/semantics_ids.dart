@@ -602,13 +602,13 @@ abstract final class SemanticsIds {
   static const cardsOfflineText = 'cards.offline.text';
   static const cardsOfflineRetryButton = 'cards.offlineRetry.button';
   static const cardsCardItem = 'cards.card.item';
-  static const cardDetailBackButton = 'cardDetail.back.button';
   static const cardDetailMenuButton = 'cardDetail.menu.button';
   static const cardDetailFavoriteItem = 'cardDetail.favorite.item';
-  static const cardDetailEditItem = 'cardDetail.edit.item';
+  static const cardDetailEditButton = 'cardDetail.edit.button';
+  static const cardDetailFullButton = 'cardDetail.full.button';
   static const cardDetailMoveUpItem = 'cardDetail.moveUp.item';
   static const cardDetailMoveDownItem = 'cardDetail.moveDown.item';
-  static const cardDetailCopyItem = 'cardDetail.copy.item';
+  static const cardDetailCopyButton = 'cardDetail.copy.button';
   static const cardDetailDeleteItem = 'cardDetail.delete.item';
   static const cardDetailDeleteConfirmButton =
       'cardDetail.deleteConfirm.button';
@@ -619,6 +619,11 @@ abstract final class SemanticsIds {
       'cardDetail.codeUnavailable.text';
   static const cardDetailHintText = 'cardDetail.hint.text';
   static const cardDetailDoneButton = 'cardDetail.done.button';
+  static const cardCodeCloseButton = 'cardCode.close.button';
+  static const cardCodeImage = 'cardCode.barcode.image';
+  static const cardCodeNumberText = 'cardCode.number.text';
+  static const cardCodeCopyButton = 'cardCode.copy.button';
+  static const cardCodeHintText = 'cardCode.hint.text';
   static const cardFormCloseButton = 'cardForm.close.button';
   static const cardFormPreviewImage = 'cardForm.preview.image';
   static const cardFormColorItem = 'cardForm.color.item';

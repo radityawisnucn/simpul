@@ -3194,11 +3194,35 @@ abstract class AppLocalizations {
   /// **'Favourite'**
   String get cardsFavorite;
 
-  /// No description provided for @cardsDone.
+  /// No description provided for @cardsFull.
   ///
   /// In en, this message translates to:
-  /// **'Done'**
-  String get cardsDone;
+  /// **'Full screen'**
+  String get cardsFull;
+
+  /// No description provided for @cardsClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close card'**
+  String get cardsClose;
+
+  /// No description provided for @cardsTurnToCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the card to see its code.'**
+  String get cardsTurnToCode;
+
+  /// No description provided for @cardsShowCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the code'**
+  String get cardsShowCode;
+
+  /// No description provided for @cardsShowFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the front'**
+  String get cardsShowFront;
 
   /// No description provided for @cardsDetailHint.
   ///
@@ -3455,7 +3479,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardsBrightnessRaised.
   ///
   /// In en, this message translates to:
-  /// **'Screen brightness is raised while this card is open.'**
+  /// **'Screen brightness is raised while the code shows.'**
   String get cardsBrightnessRaised;
 
   /// No description provided for @tourStepOf.

@@ -374,6 +374,8 @@ void main() {
     expect(byId(SemanticsIds.walletAddButton), findsNothing);
 
     await tapId(tester, card);
+    expect(reachable(SemanticsIds.walletMemberAddButton), findsNothing);
+    await tapId(tester, card);
     expect(byId(SemanticsIds.cardDetailBarcodeImage), findsOneWidget);
     await tapId(tester, SemanticsIds.cardDetailDoneButton);
 
@@ -420,6 +422,16 @@ void main() {
     expect(find.text('Hiburan'), findsNothing, reason: 'no card for it');
     // Shopping comes before sport.
     expect(y('buku'), lessThan(y('gym')));
+
+    // Open, a card is alone: no names of groups, no menu.
+    await tapId(tester, '${SemanticsIds.walletMemberItem}.gym');
+    expect(reachable('${SemanticsIds.walletMemberItem}.buku'), findsNothing);
+    expect(reachable(SemanticsIds.walletMemberGroupButton), findsNothing);
+    expect(
+      find.semantics.byPredicate((node) => node.label == 'Belanja'),
+      findsNothing,
+    );
+    await tapId(tester, SemanticsIds.cardDetailDoneButton);
 
     await tapId(tester, SemanticsIds.walletMemberGroupButton);
     await tapId(tester, '${SemanticsIds.walletMemberGroupItem}.stack');

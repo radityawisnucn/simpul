@@ -21,7 +21,6 @@ import '../features/budgets/presentation/budget_form_screen.dart';
 import '../features/budgets/presentation/budget_list_screen.dart';
 import '../features/budgets/presentation/goals_screen.dart';
 import '../features/budgets/presentation/target_form_screen.dart';
-import '../features/cards/presentation/card_detail_screen.dart';
 import '../features/cards/presentation/card_form_screen.dart';
 import '../features/cards/presentation/cards_controller.dart';
 import '../features/cards/presentation/cards_screen.dart';
@@ -484,7 +483,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/cards',
-        builder: (context, state) => const CardsScreen(),
+        builder: (context, state) =>
+            CardsScreen(open: state.uri.queryParameters['card']),
         routes: [
           // Before ':id', or "new" would be read as a card.
           GoRoute(
@@ -498,13 +498,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: ':id',
-            redirect: (context, state) =>
-                _hasCard(ref, state) ? null : '/cards',
-            pageBuilder: (context, state) => _sheet(
-              state,
-              CardDetailScreen(id: state.pathParameters['id']!),
-              under: '/cards',
-            ),
+            // A card has no page of its own: it opens in the list (ADR-0078).
+            redirect: (context, state) => state.uri.path.endsWith('/edit')
+                ? (_hasCard(ref, state) ? null : '/cards')
+                : Uri(
+                    path: '/cards',
+                    queryParameters: {'card': state.pathParameters['id']},
+                  ).toString(),
             routes: [
               GoRoute(
                 path: 'edit',

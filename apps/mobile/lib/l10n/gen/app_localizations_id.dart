@@ -1860,7 +1860,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get cardsFavorite => 'Favorit';
 
   @override
-  String get cardsDone => 'Selesai';
+  String get cardsFull => 'Layar penuh';
+
+  @override
+  String get cardsClose => 'Tutup kartu';
+
+  @override
+  String get cardsTurnToCode => 'Ketuk kartu untuk melihat kodenya.';
+
+  @override
+  String get cardsShowCode => 'Tampilkan kode';
+
+  @override
+  String get cardsShowFront => 'Tampilkan sisi depan';
 
   @override
   String get cardsDetailHint =>
@@ -2004,7 +2016,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get cardsBrightnessRaised =>
-      'Kecerahan layar dinaikkan selama kartu ini terbuka.';
+      'Kecerahan layar dinaikkan selama kode terlihat.';
 
   @override
   String tourStepOf(int n, int total) {
