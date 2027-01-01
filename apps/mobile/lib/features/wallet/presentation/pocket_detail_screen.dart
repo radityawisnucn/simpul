@@ -31,6 +31,9 @@ class PocketDetailScreen extends ConsumerStatefulWidget {
 class _PocketDetailScreenState extends ConsumerState<PocketDetailScreen>
     with JournalAttempt<PocketDetailScreen>, AccountManage<PocketDetailScreen> {
   @override
+  AccountIds get ids => AccountIds.pocket;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -52,16 +55,14 @@ class _PocketDetailScreenState extends ConsumerState<PocketDetailScreen>
     final back = '/wallet/${w.id}';
 
     return SimpulPage(
-      compact: true,
       title: '${w.name} · ${p.name}',
       backId: SemanticsIds.pocketBackButton,
-      onBack: () => context.go(back),
+      onBack: () => context.canPop() ? context.pop() : context.go(back),
       children: [
         RowCard(
           children: [
             IconRow(
               icon: Icons.account_balance_wallet_outlined,
-              color: tileColor(context, 0),
               amount: money(p.balanceMinor),
               children: [
                 Text(p.name, style: theme.textTheme.titleMedium),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
+
 /// The rounded surface of the mockups.
 class SimpulCard extends StatelessWidget {
   const SimpulCard({super.key, required this.child});
@@ -43,12 +45,17 @@ class NavRow extends StatelessWidget {
     this.value,
     this.id,
     this.onTap,
+    this.open,
   });
 
   final String label;
   final String? value;
   final String? id;
   final VoidCallback? onTap;
+
+  /// Whether what the row opens under itself is open; null when it leads
+  /// elsewhere.
+  final bool? open;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +72,15 @@ class NavRow extends StatelessWidget {
                 alignment: WrapAlignment.spaceBetween,
                 spacing: 8,
                 children: [
-                  Text(label, style: theme.textTheme.bodyLarge),
+                  Text(
+                    label,
+                    style: theme.textTheme.bodyLarge!.copyWith(
+                      // A field among fields, like SimpulField.
+                      color: open == null
+                          ? null
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   if (value != null)
                     Text(value!, style: theme.textTheme.titleMedium),
                 ],
@@ -73,7 +88,11 @@ class NavRow extends StatelessWidget {
             ),
             if (onTap != null)
               Icon(
-                Icons.chevron_right,
+                switch (open) {
+                  null => Icons.chevron_right,
+                  true => Icons.expand_less,
+                  false => Icons.expand_more,
+                },
                 size: 20,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -81,12 +100,22 @@ class NavRow extends StatelessWidget {
         ),
       ),
     );
-    if (onTap == null) return MergeSemantics(child: row);
+    if (onTap == null) {
+      return MergeSemantics(
+        // Another node than the button it can turn into: the web engine drops
+        // the identifier of one that changes its role.
+        key: const ValueKey('plain'),
+        child: Semantics(identifier: id, child: row),
+      );
+    }
     return MergeSemantics(
       child: Semantics(
         identifier: id,
         button: true,
-        child: InkWell(onTap: onTap, child: row),
+        expanded: open,
+        child: PressScale(
+          child: InkWell(onTap: onTap, child: row),
+        ),
       ),
     );
   }

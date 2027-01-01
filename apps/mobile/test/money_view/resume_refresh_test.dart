@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
@@ -64,9 +65,9 @@ void main() {
     money.gate = Completer();
     await _leaveAndReturn(tester, clock, resumeRefreshAfter);
     expect(money.loads, 2);
-    // Still loading: the figures stay on screen, no spinner over them.
+    // Still loading: the figures stay on screen, no skeleton over them.
     expect(byId(SemanticsIds.homeTotalText), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(Loading), findsNothing);
 
     money.gate!.complete();
     await tester.pumpAndSettle();

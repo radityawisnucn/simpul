@@ -9,6 +9,9 @@ enum CodeFormat { qr, code128, ean13, code39 }
 /// so a card takes one from its id.
 enum CardDesign { rings, waves, squares, plain }
 
+/// What a card is for, in the order the groups are shown (ADR-0045).
+enum CardCategory { shopping, food, sport, fun, travel, other }
+
 /// Error keys of the card form; the UI maps each to a localized message.
 abstract final class CardError {
   static const required = 'required';
@@ -21,9 +24,6 @@ abstract final class CardError {
 const maxCardNumberLength = 64;
 const maxCardNameLength = 60;
 const maxCardNoteLength = 140;
-
-/// BR-41: 50 cards per user.
-const maxCards = 50;
 
 /// The colours the form offers, as stored (`#RRGGBB`), the same in light and
 /// dark. A card from elsewhere may hold any other colour.
@@ -59,6 +59,7 @@ class MemberCard {
     required this.color,
     this.favorite = false,
     this.sortOrder = 0,
+    this.category = CardCategory.other,
   });
 
   final String id;
@@ -69,6 +70,7 @@ class MemberCard {
   final Color color;
   final bool favorite;
   final int sortOrder;
+  final CardCategory category;
 
   /// What the list shows instead of the number.
   String get lastFour =>
@@ -97,6 +99,7 @@ class MemberCard {
         color: color,
         favorite: favorite ?? this.favorite,
         sortOrder: sortOrder ?? this.sortOrder,
+        category: category,
       );
 }
 
@@ -119,6 +122,9 @@ MemberCard memberCardOf(api.MemberCard c) => MemberCard(
   color: colorOfHex(c.color),
   favorite: c.isFavorite,
   sortOrder: c.sortOrder,
+  category:
+      CardCategory.values.asNameMap()[c.category.name.toLowerCase()] ??
+      CardCategory.other,
 );
 
 String? validateCardName(String name) {

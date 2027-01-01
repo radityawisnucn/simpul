@@ -8,12 +8,47 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money/data/money_repository.dart';
 import '../../record/presentation/journal_attempt.dart';
-import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
+import '../../setup/presentation/amount_field.dart';
+
+/// Ids of the dialogs of one account screen.
+class AccountIds {
+  const AccountIds({
+    required this.name,
+    required this.balance,
+    required this.save,
+    required this.archiveConfirm,
+    required this.archiveCancel,
+  });
+
+  final String name;
+  final String balance;
+  final String save;
+  final String archiveConfirm;
+  final String archiveCancel;
+
+  static const wallet = AccountIds(
+    name: SemanticsIds.walletNameInput,
+    balance: SemanticsIds.walletBalanceInput,
+    save: SemanticsIds.walletDialogSaveButton,
+    archiveConfirm: SemanticsIds.walletArchiveConfirmButton,
+    archiveCancel: SemanticsIds.walletArchiveCancelButton,
+  );
+
+  static const pocket = AccountIds(
+    name: SemanticsIds.pocketNameInput,
+    balance: SemanticsIds.pocketBalanceInput,
+    save: SemanticsIds.pocketDialogSaveButton,
+    archiveConfirm: SemanticsIds.pocketArchiveConfirmButton,
+    archiveCancel: SemanticsIds.pocketArchiveCancelButton,
+  );
+}
 
 /// Rename, adjust and archive of one account; a Wallet and a Pocket take the
 /// same calls, only the ids and the archive wording differ.
 mixin AccountManage<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
+  AccountIds get ids;
+
   /// What the last action sent, for [failureText].
   Object? request;
 
@@ -31,8 +66,8 @@ mixin AccountManage<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
     final name = await askText(
       context,
       title: title,
-      inputId: SemanticsIds.walletNameInput,
-      saveId: SemanticsIds.walletDialogSaveButton,
+      inputId: ids.name,
+      saveId: ids.save,
       initial: current,
       maxLength: maxNameLength,
       valid: (t) => t.trim().isNotEmpty,
@@ -44,17 +79,15 @@ mixin AccountManage<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
   }
 
   Future<void> adjust(String id, int balanceMinor, String currency) async {
-    final text = await askText(
+    final balance = await askMoney(
       context,
       title: AppLocalizations.of(context).walletAdjustTitle,
-      inputId: SemanticsIds.walletBalanceInput,
-      saveId: SemanticsIds.walletDialogSaveButton,
-      initial: plainMoney(balanceMinor, currency),
-      numeric: true,
-      valid: (t) => parseMoney(t, currency) != null,
+      inputId: ids.balance,
+      saveId: ids.save,
+      currency: currency,
+      initialMinor: balanceMinor,
     );
-    if (text == null) return;
-    final balance = parseMoney(text, currency)!;
+    if (balance == null) return;
     await run(
       ('adjust', balance),
       (repo, key) => repo.adjustAccount(
@@ -77,8 +110,8 @@ mixin AccountManage<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
       title: title,
       body: body,
       confirmLabel: AppLocalizations.of(context).walletArchiveConfirm,
-      confirmId: SemanticsIds.walletArchiveConfirmButton,
-      cancelId: SemanticsIds.walletArchiveCancelButton,
+      confirmId: ids.archiveConfirm,
+      cancelId: ids.archiveCancel,
     );
     if (!sure) return;
     await run(

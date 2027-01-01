@@ -36,7 +36,7 @@ func toAccountDTO(a account.Account) Account {
 		Id: a.ID, ParentAccountId: a.ParentID, Name: a.Name, Type: AccountType(a.Type),
 		InstitutionCode: a.InstitutionCode, InstitutionName: a.InstitutionName,
 		Currency: Currency(a.Currency), IsBudgeted: a.IsBudgeted, Balance: toMoney(a.Balance),
-		Color: a.Color, SortOrder: a.SortOrder, IsArchived: a.IsArchived,
+		Color: a.Color, CardDesign: a.CardDesign, SortOrder: a.SortOrder, IsArchived: a.IsArchived,
 		Version: int(a.Version), CreatedAt: a.CreatedAt,
 	}
 	if a.Cells != nil {
@@ -133,7 +133,7 @@ func (s *server) UpdateAccount(ctx context.Context, req UpdateAccountRequestObje
 	in := account.UpdateInput{
 		Version: *b.Version, Name: b.Name, Color: b.Color,
 		InstitutionCode: b.InstitutionCode, InstitutionName: b.InstitutionName, IsBudgeted: b.IsBudgeted,
-		SortOrder: b.SortOrder,
+		SortOrder: b.SortOrder, CardDesign: b.CardDesign,
 	}
 	a, err := s.deps.Accounts.Update(ctx, userIDFrom(ctx), req.Id, in)
 	if err != nil {

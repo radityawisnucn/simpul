@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../features/auth/presentation/session_controller.dart';
-import '../features/money_view/money_view_provider.dart';
 import '../features/settings/data/profile_repository.dart';
 
 const _key = 'locale';
@@ -22,7 +21,7 @@ class LocaleController extends AsyncNotifier<Locale?> {
     String? code;
     try {
       code = await ref.read(localeStorageProvider).read(key: _key);
-    } on Exception {
+    } on Object {
       // Unreadable storage: follow the device instead of failing the app.
     }
     // An old or corrupt value falls back to the device language.
@@ -39,8 +38,9 @@ class LocaleController extends AsyncNotifier<Locale?> {
       } else {
         await storage.write(key: _key, value: locale.languageCode);
       }
-    } on Exception {
-      // Storage can fail (keystore, web); the choice still holds for this session.
+    } on Object {
+      // Storage can fail, on plain http:// with an Error; the choice still holds
+      // for this session.
     }
     state = AsyncData(locale);
   }
@@ -56,9 +56,6 @@ class LocaleController extends AsyncNotifier<Locale?> {
     final code = language == 'en' ? 'en' : 'id';
     // Without this, "follow device" would show the stale account language.
     session.localeChanged(code);
-    // The sample calls no endpoint (D-75 decision 6); the refresh after a
-    // PATCH would reset isOnboarded and bounce the demo to /setup/start.
-    if (ref.read(sampleDataProvider)) return;
     try {
       await ref.read(profileRepositoryProvider).setLocale(code);
       // A refresh during the call may have restored the account as it was

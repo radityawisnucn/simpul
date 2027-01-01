@@ -95,6 +95,48 @@ class FakeWealthRepository implements WealthRepository {
     return saved;
   }
 
+  /// What the last [swap] sent.
+  ({String from, String to, String out, String arrives})? swapped;
+
+  @override
+  Future<AssetSwapped> swap(
+    Asset from,
+    Asset to, {
+    required String out,
+    required String arrives,
+  }) async {
+    calls.add('swap');
+    swapped = (from: from.id, to: to.id, out: out, arrives: arrives);
+    if (writeError case final e?) throw e;
+    return (from: from, to: to);
+  }
+
+  /// What each [sell] sent, with its key.
+  final sold =
+      <
+        ({String id, String quantity, String account, int amount, String key})
+      >[];
+
+  @override
+  Future<Asset?> sell(
+    Asset asset, {
+    required String quantity,
+    required String accountId,
+    required int amountMinor,
+    required String idempotencyKey,
+  }) async {
+    calls.add('sell');
+    sold.add((
+      id: asset.id,
+      quantity: quantity,
+      account: accountId,
+      amount: amountMinor,
+      key: idempotencyKey,
+    ));
+    if (writeError case final e?) throw e;
+    return asset;
+  }
+
   @override
   Future<void> archive(String id) async {
     calls.add('archive:$id');

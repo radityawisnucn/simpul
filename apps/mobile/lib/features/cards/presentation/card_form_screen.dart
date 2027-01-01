@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api_error.dart';
+import '../../../core/design/select_field.dart';
 import '../../../core/design/simpul_field.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -11,25 +13,51 @@ import '../domain/member_card.dart';
 import 'card_face.dart';
 import 'cards_controller.dart';
 import 'cards_messages.dart';
+import 'member_cards.dart' show cardCategoryLabel;
 
-/// S62: a new card with a live preview; with an [id], the same page edits that
-/// card (an edit is a page of its own, never a popup).
+/// S62: a new card with a live preview, in a sheet; with an [id], the same
+/// form edits that card (ADR-0061).
 class CardFormScreen extends ConsumerStatefulWidget {
-  const CardFormScreen({super.key, this.id});
+  const CardFormScreen({
+    super.key,
+    this.id,
+    this.onInput,
+    this.name,
+    this.category,
+  });
 
   final String? id;
+
+  /// What a new one starts with.
+  final String? name;
+  final CardCategory? category;
+
+  /// Takes what was filled in instead of saving it: setup has no account yet
+  /// (ADR-0069).
+  final ValueChanged<
+    ({
+      String name,
+      String number,
+      CodeFormat format,
+      Color color,
+      CardCategory category,
+      String? note,
+    })
+  >?
+  onInput;
 
   @override
   ConsumerState<CardFormScreen> createState() => _CardFormScreenState();
 }
 
 class _CardFormScreenState extends ConsumerState<CardFormScreen> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.name);
   final _number = TextEditingController();
   final _note = TextEditingController();
   var _format = CodeFormat.code128;
   var _color = colorOfHex(cardPalette.first);
   CardDesign _design = CardDesign.rings;
+  late var _category = widget.category ?? CardCategory.other;
   // Errors show once the user has tried to save.
   var _submitted = false;
   var _sending = false;
@@ -56,6 +84,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
       _format = card.format;
       _color = card.color;
       _design = card.design;
+      _category = card.category;
     }
   }
 
@@ -96,6 +125,18 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
       setState(() => _submitted = true);
       return;
     }
+    if (widget.onInput case final take?) {
+      final note = _note.text.trim();
+      take((
+        name: _name.text.trim(),
+        number: _number.text.trim(),
+        format: _format,
+        color: _color,
+        category: _category,
+        note: note.isEmpty ? null : note,
+      ));
+      return _close();
+    }
     setState(() {
       _sending = true;
       _failure = null;
@@ -110,6 +151,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           number: _number.text,
           format: _format,
           color: _color,
+          category: _category,
           note: _note.text,
         );
       } else {
@@ -119,6 +161,7 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
           number: _number.text,
           format: _format,
           color: _color,
+          category: _category,
           note: _note.text,
         );
       }
@@ -166,11 +209,15 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
     ];
 
     return SimpulPage(
-      compact: true,
       title: editing ? l10n.cardsEditTitle : l10n.cardsNewTitle,
       backId: SemanticsIds.cardFormCloseButton,
-      backIcon: Icons.close,
       onBack: _close,
+      trailing: ConfirmButton(
+        id: SemanticsIds.cardFormSaveButton,
+        label: _sending ? l10n.reviewSaving : l10n.cardsSave,
+        busy: _sending,
+        onPressed: _sending ? null : _save,
+      ),
       actions: [
         if (_failure case final e?)
           Semantics(
@@ -182,25 +229,6 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
               style: theme.textTheme.bodySmall!.copyWith(color: colors.error),
             ),
           ),
-        Semantics(
-          identifier: SemanticsIds.cardFormSaveButton,
-          child: FilledButton(
-            onPressed: _sending ? null : _save,
-            child: _sending
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 10,
-                    children: [
-                      const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      Text(l10n.reviewSaving),
-                    ],
-                  )
-                : Text(l10n.cardsSave),
-          ),
-        ),
       ],
       children: [
         Semantics(
@@ -273,6 +301,22 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
             error: _message(l10n, 'note', noteError),
             onChanged: (_) => _edited('note'),
           ),
+        ),
+        const SizedBox(height: 8),
+        SelectField<CardCategory>(
+          id: SemanticsIds.cardFormCategoryButton,
+          label: l10n.cardsCategory,
+          selected: _category,
+          onSelected: (c) => setState(() => _category = c),
+          options: [
+            for (final c in CardCategory.values)
+              (
+                value: c,
+                id: '${SemanticsIds.cardFormCategoryItem}.${c.name}',
+                label: cardCategoryLabel(l10n, c),
+                leading: null,
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         Semantics(

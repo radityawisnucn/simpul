@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/welcome/presentation/welcome_screen.dart';
 
 import 'support/fake_auth_repository.dart';
 import 'support/pump_app.dart';
@@ -21,11 +22,13 @@ void main() {
         ),
       );
       await pumpApp(tester, repo);
-      await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+      await openPath(tester, '/register');
       await tester.pumpAndSettle();
       await enter(tester, SemanticsIds.registerNameInput, 'Rina');
       await enter(tester, SemanticsIds.registerEmailInput, 'rina@example.com');
       await enter(tester, SemanticsIds.registerPasswordInput, 'password123');
+      await tester.ensureVisible(byId(SemanticsIds.registerSubmitButton));
+      await tester.pumpAndSettle();
       await tester.tap(byId(SemanticsIds.registerSubmitButton));
       await tester.pumpAndSettle();
 
@@ -46,7 +49,7 @@ void main() {
       () async => throw problemError(409, 'EMAIL_TAKEN'),
     );
     await pumpApp(tester, repo);
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
     await enter(tester, SemanticsIds.registerNameInput, 'Rina');
     await enter(tester, SemanticsIds.registerEmailInput, 'rina@example.com');
@@ -55,6 +58,8 @@ void main() {
       SemanticsIds.registerPasswordInput,
       'a long passphrase',
     );
+    await tester.ensureVisible(byId(SemanticsIds.registerSubmitButton));
+    await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.registerSubmitButton));
     await tester.pumpAndSettle();
 
@@ -82,11 +87,13 @@ void main() {
       ),
     );
     await pumpApp(tester, repo);
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
     await enter(tester, SemanticsIds.registerNameInput, 'Rina');
     await enter(tester, SemanticsIds.registerEmailInput, 'rina@example.com');
     await enter(tester, SemanticsIds.registerPasswordInput, 'password123');
+    await tester.ensureVisible(byId(SemanticsIds.registerSubmitButton));
+    await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.registerSubmitButton));
     await tester.pumpAndSettle();
     const common = 'Kata sandi ini terlalu umum. Pilih yang lain.';
@@ -102,12 +109,12 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, FakeAuthRepository());
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
 
     expect(find.text('Buat akun'), findsOneWidget);
     expect(
-      find.text('Supaya datamu bisa dibuka di perangkat lain.'),
+      find.text('Bisa dibuka di perangkat lain dengan akun yang sama.'),
       findsOneWidget,
     );
     expect(find.text('Minimal 10 karakter.'), findsOneWidget);
@@ -124,9 +131,33 @@ void main() {
     expect(password.obscureText, isFalse);
   });
 
+  testWidgets('register lies over Welcome and leaves with it', (tester) async {
+    final repo = FakeAuthRepository(
+      () => throw UnimplementedError(),
+      () => throw UnimplementedError(),
+      () async => fakeSession(isOnboarded: false),
+    );
+    await pumpApp(tester, repo);
+    await openPath(tester, '/register');
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+
+    await enter(tester, SemanticsIds.registerNameInput, 'Rina');
+    await enter(tester, SemanticsIds.registerEmailInput, 'rina@example.com');
+    await enter(tester, SemanticsIds.registerPasswordInput, 'panjang sekali 1');
+    await tester.ensureVisible(byId(SemanticsIds.registerSubmitButton));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(SemanticsIds.registerSubmitButton));
+    await tester.pumpAndSettle();
+
+    expect(byId(SemanticsIds.registerSubmitButton), findsNothing);
+    expect(find.byType(WelcomeScreen), findsNothing);
+    expect(byId(SemanticsIds.setupNextButton), findsOneWidget);
+  });
+
   testWidgets('register back button lands on welcome', (tester) async {
     await pumpApp(tester, FakeAuthRepository());
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
     await tester.tap(byId(SemanticsIds.registerBackButton));
     await tester.pumpAndSettle();

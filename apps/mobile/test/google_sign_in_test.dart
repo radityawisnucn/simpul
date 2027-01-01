@@ -19,7 +19,7 @@ void main() {
       repo,
       overrides: [
         googleAuthProvider.overrideWithValue(FakeGoogleAuth()),
-        googleWebClientIdProvider.overrideWithValue('web-client-id'),
+        googleClientIdProvider.overrideWithValue('web-client-id'),
       ],
     );
     await tester.tap(byId(SemanticsIds.welcomeLoginButton));
@@ -29,7 +29,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sent, 'google-id-token');
-    expect(textIn(SemanticsIds.homeGreetingText, 'Halo, Rina'), findsOneWidget);
+    expect(textIn(SemanticsIds.homeAvatarButton, 'Halo, Rina'), findsOneWidget);
   });
 
   testWidgets('google button hidden without client id', (tester) async {
@@ -57,10 +57,10 @@ void main() {
       FakeAuthRepository(),
       overrides: [
         googleAuthProvider.overrideWithValue(FakeGoogleAuth()),
-        googleWebClientIdProvider.overrideWithValue('web-client-id'),
+        googleClientIdProvider.overrideWithValue('web-client-id'),
       ],
     );
-    await tester.tap(byId(SemanticsIds.welcomeRegisterButton));
+    await openPath(tester, '/register');
     await tester.pumpAndSettle();
 
     expect(byId(SemanticsIds.registerGoogleButton), findsOneWidget);
@@ -78,7 +78,7 @@ void main() {
       repo,
       overrides: [
         googleAuthProvider.overrideWithValue(google),
-        googleWebClientIdProvider.overrideWithValue('web-client-id'),
+        googleClientIdProvider.overrideWithValue('web-client-id'),
       ],
     );
     await tester.tap(byId(SemanticsIds.welcomeLoginButton));
@@ -106,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calls, 2);
-    expect(textIn(SemanticsIds.homeGreetingText, 'Halo, Rina'), findsOneWidget);
+    expect(textIn(SemanticsIds.homeAvatarButton, 'Halo, Rina'), findsOneWidget);
   });
 
   testWidgets('an error on the token stream shows the message', (tester) async {

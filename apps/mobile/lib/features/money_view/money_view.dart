@@ -8,6 +8,10 @@ import '../setup/domain/setup_draft.dart';
 import '../wealth/domain/asset.dart' show FxStamp;
 import 'activity_record.dart';
 
+/// One line of a goal's plan; it holds no money of its own (BR-53).
+/// [paid] is covered in full, whatever is saved.
+typedef GoalPart = ({String name, int amountMinor, bool paid});
+
 class BudgetView {
   const BudgetView({
     required this.name,
@@ -16,11 +20,13 @@ class BudgetView {
     this.unfunded = false,
     this.target = false,
     this.targetDate,
+    this.parts = const [],
     this.requiredPerPeriodMinor,
     this.id,
     this.kind,
     this.period,
     this.defaultCategoryId,
+    this.icon,
   });
 
   /// Tells two Budgets of one name apart; the name does when null.
@@ -38,6 +44,9 @@ class BudgetView {
   /// Calendar date a goal is due; null without one.
   final DateTime? targetDate;
 
+  /// The plan of a goal, in the order savings fill it.
+  final List<GoalPart> parts;
+
   /// To set aside each income period to reach the goal (BR-29), from the
   /// server; null without a date.
   final int? requiredPerPeriodMinor;
@@ -51,24 +60,31 @@ class BudgetView {
   /// without one and in the sample.
   final String? defaultCategoryId;
 
+  /// A key of `budgetIcons`; anything else follows the name.
+  final String? icon;
+
   /// No money was ever put in it: nothing is left, yet none of its limit is
   /// used.
   final bool unfunded;
 
   String get key => id ?? name;
 
-  BudgetView add(int delta) => BudgetView(
+  BudgetView copyWith({int? remainingMinor, int? limitMinor}) => BudgetView(
     id: id,
     name: name,
-    remainingMinor: remainingMinor + delta,
-    limitMinor: limitMinor,
+    remainingMinor: remainingMinor ?? this.remainingMinor,
+    limitMinor: limitMinor ?? this.limitMinor,
     target: target,
     targetDate: targetDate,
+    parts: parts,
     requiredPerPeriodMinor: requiredPerPeriodMinor,
     kind: kind,
     period: period,
     defaultCategoryId: defaultCategoryId,
+    icon: icon,
   );
+
+  BudgetView add(int delta) => copyWith(remainingMinor: remainingMinor + delta);
 }
 
 class PocketView {
@@ -104,6 +120,8 @@ class WalletView {
     this.pockets = const [],
     this.budgets = const [],
     this.digits,
+    this.design,
+    this.color,
   });
 
   final String id;
@@ -122,6 +140,12 @@ class WalletView {
   /// Last digits of the card, when known.
   final String? digits;
 
+  /// The card design picked (ADR-0029); null is the institution's default.
+  final String? design;
+
+  /// "#RRGGBB" of the plain card, when the user picked one.
+  final String? color;
+
   WalletView copyWith({
     required int balanceMinor,
     required int freeFundsMinor,
@@ -139,6 +163,8 @@ class WalletView {
     pockets: pockets,
     budgets: budgets,
     digits: digits,
+    design: design,
+    color: color,
   );
 }
 
@@ -199,6 +225,7 @@ class MoneyView {
     required this.freeFundsMinor,
     this.freeFundsId,
     this.spentMinor = 0,
+    this.budgetSpent = const {},
     this.incomeMinor = 0,
     this.plannedIncomeMinor = 0,
     this.safePerDayMinor,
@@ -232,6 +259,10 @@ class MoneyView {
   /// the sample and a draft).
   final String? freeFundsId;
   final int spentMinor;
+
+  /// Spent on each Budget in its window, by id, from the server (BR-24): not
+  /// the limit less what is left, once money moved in from elsewhere.
+  final Map<String, int> budgetSpent;
   final int incomeMinor;
   final int plannedIncomeMinor;
 
@@ -296,6 +327,7 @@ class MoneyView {
     List<BudgetView>? budgets,
     int? freeFundsMinor,
     int? spentMinor,
+    Map<String, int>? budgetSpent,
     int? incomeMinor,
     DateTime? periodStart,
     DateTime? periodEnd,
@@ -310,6 +342,7 @@ class MoneyView {
     freeFundsMinor: freeFundsMinor ?? this.freeFundsMinor,
     freeFundsId: freeFundsId,
     spentMinor: spentMinor ?? this.spentMinor,
+    budgetSpent: budgetSpent ?? this.budgetSpent,
     incomeMinor: incomeMinor ?? this.incomeMinor,
     plannedIncomeMinor: plannedIncomeMinor,
     safePerDayMinor: dropSafePerDay ? null : safePerDayMinor,
@@ -332,6 +365,7 @@ class MoneyView {
       remainingMinor: b.amountMinor,
       limitMinor: b.amountMinor,
       target: b.kind == BudgetKind.saving,
+      icon: b.icon,
     );
     final active = draft.activeBudgets;
     List<BudgetView> of(String leafId) => [

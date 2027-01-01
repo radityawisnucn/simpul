@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/painting.dart';
-import 'package:simpul/features/cards/data/cards_repository.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
+
+import 'in_memory_cards_repository.dart';
 
 /// The in-memory repository with a call log and failures on demand.
 /// [failures] maps a call (`list`, `create`, `update:<id>`, `delete:<id>`) to
@@ -34,6 +35,7 @@ class FakeCardsRepository extends InMemoryCardsRepository {
     required String number,
     required CodeFormat format,
     required Color color,
+    CardCategory category = CardCategory.other,
     String? note,
   }) async {
     await _enter('create');
@@ -42,6 +44,7 @@ class FakeCardsRepository extends InMemoryCardsRepository {
       number: number,
       format: format,
       color: color,
+      category: category,
       note: note,
     );
   }
@@ -53,6 +56,7 @@ class FakeCardsRepository extends InMemoryCardsRepository {
     String? number,
     CodeFormat? format,
     Color? color,
+    CardCategory? category,
     String? note,
     bool? favorite,
     int? sortOrder,
@@ -64,6 +68,7 @@ class FakeCardsRepository extends InMemoryCardsRepository {
       number: number,
       format: format,
       color: color,
+      category: category,
       note: note,
       favorite: favorite,
       sortOrder: sortOrder,

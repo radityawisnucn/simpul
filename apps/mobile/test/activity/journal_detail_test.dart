@@ -19,6 +19,7 @@ JournalDetail _detail(
   List<Map<String, Object?>> postings, {
   String? note = 'Kopi',
   String? reversedAt,
+  String? category,
 }) => standardSerializers.deserializeWith(
   JournalDetail.serializer,
   journalDetailJson(
@@ -28,6 +29,7 @@ JournalDetail _detail(
     at: _now,
     note: note,
     reversedAt: reversedAt,
+    category: category,
   ),
 )!;
 
@@ -40,6 +42,11 @@ Future<FakeMoneyRepository> _open(
 ]) async {
   final (money, _) = await signedIn(
     tester,
+    catalog: const [
+      (id: 'c1', code: 'food_drinks', income: false),
+      (id: 'c2', code: 'groceries', income: false),
+      (id: 'c3', code: 'salary', income: true),
+    ],
     activity: [
       ActivityRecord(
         kind: ActivityKind.expense,
@@ -76,9 +83,10 @@ void main() {
     await _open(tester);
 
     expect(find.text('Kopi'), findsWidgets);
-    expect(find.text('Jago · Utama'), findsOneWidget);
+    // On the filter of Activity under it, and in the sheet.
+    expect(find.text('Jago · Utama'), findsNWidgets(2));
     expect(find.text('Makan'), findsOneWidget);
-    expect(find.text('-Rp 25.000'), findsOneWidget);
+    expect(find.text('-Rp 25.000'), findsWidgets);
   });
 
   testWidgets('voiding asks first, then voids once and goes back', (
@@ -113,16 +121,108 @@ void main() {
     expect(byId(SemanticsIds.journalVoidButton), findsOneWidget);
   });
 
-  testWidgets('the note is saved in place', (tester) async {
+  testWidgets('it is a sheet that opens locked and unlocks in place', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _detail('EXPENSE', [postingJson('a1', 'e1', -25000)], category: 'c1'),
+    );
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Makan & minum'), findsOneWidget);
+    expect(byId(SemanticsIds.addNoteInput), findsNothing);
+    // Locked, a row does nothing.
+    await tapId(tester, SemanticsIds.addBudgetButton);
+    expect(byId('${SemanticsIds.addBudgetOption}.free'), findsNothing);
+
+    // The form that records one, with its keypad and what was recorded.
+    await tapId(tester, SemanticsIds.journalEditButton);
+    expect(byId(SemanticsIds.addNoteInput), findsOneWidget);
+    expect(byId('${SemanticsIds.addKeyItem}.5'), findsOneWidget);
+    expect(textIn(SemanticsIds.addAmountText, 'Rp 25.000'), findsOneWidget);
+    expect(
+      isSelected(tester, '${SemanticsIds.addCategoryOption}.food_drinks'),
+      isTrue,
+    );
+    expect(byId(SemanticsIds.journalVoidButton), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
+  });
+
+  testWidgets('the note and the category are saved without a correction', (
+    tester,
+  ) async {
     final money = await _open(tester);
 
-    await tapId(tester, SemanticsIds.journalNoteButton);
-    await _fill(tester, SemanticsIds.journalNoteInput, 'Es kopi');
-    await tapId(tester, SemanticsIds.journalDialogSaveButton);
+    await tapId(tester, SemanticsIds.journalEditButton);
+    await _fill(tester, SemanticsIds.addNoteInput, 'Es kopi');
+    // Only the categories of its kind.
+    expect(byId('${SemanticsIds.addCategoryOption}.salary'), findsNothing);
+    await tapId(tester, '${SemanticsIds.addCategoryOption}.groceries');
+    await tapId(tester, SemanticsIds.addSaveButton);
 
-    expect(money.notes, [('j1', 'Es kopi')]);
+    expect(money.updates, [(id: 'j1', note: 'Es kopi', categoryId: 'c2')]);
     expect(money.calls, isEmpty);
+    // Locked again, on the same journal.
+    expect(byId(SemanticsIds.journalEditButton), findsOneWidget);
+    expect(find.text('Es kopi'), findsWidgets);
     expect(byId(SemanticsIds.journalVoidButton), findsOneWidget);
+  });
+
+  testWidgets('a tick without changes only locks', (tester) async {
+    final money = await _open(tester);
+    await tapId(tester, SemanticsIds.journalEditButton);
+    await tapId(tester, SemanticsIds.addSaveButton);
+    expect(money.updates, isEmpty);
+    expect(money.calls, isEmpty);
+    expect(byId(SemanticsIds.journalEditButton), findsOneWidget);
+  });
+
+  testWidgets('a note the server refuses stays typed and says why', (
+    tester,
+  ) async {
+    final money = await _open(tester);
+    await tapId(tester, SemanticsIds.journalEditButton);
+    await _fill(tester, SemanticsIds.addNoteInput, 'Es kopi');
+    money.journalError = problemError(503, 'UNAVAILABLE');
+    await tapId(tester, SemanticsIds.addSaveButton);
+    expect(errorText(tester), 'Gagal terhubung ke server. Coba lagi.');
+    expect(find.text('Es kopi'), findsOneWidget);
+    expect(byId(SemanticsIds.addSaveButton), findsOneWidget);
+  });
+
+  testWidgets('voiding is asked for at the bottom of the sheet', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _open(tester);
+    final sheet = tester.getRect(find.byType(BottomSheet));
+    final button = tester.getRect(byId(SemanticsIds.journalVoidButton));
+    expect(sheet.bottom - button.bottom, lessThan(40));
+    await tapId(tester, SemanticsIds.journalVoidButton);
+    expect(find.byType(Dialog), findsNothing);
+    // It asks where it was, and nothing moves.
+    expect(tester.getRect(find.byType(BottomSheet)), sheet);
+    expect(
+      tester.getRect(byId(SemanticsIds.journalVoidConfirmButton)).bottom,
+      closeTo(button.bottom, 1),
+    );
+  });
+
+  testWidgets('the sheet fits a small phone with large text', (tester) async {
+    await _open(tester);
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpAndSettle();
+    await tapId(tester, SemanticsIds.journalVoidButton);
+    await tapId(tester, SemanticsIds.journalVoidCancelButton);
+    await tapId(tester, SemanticsIds.journalEditButton);
+    await tapId(tester, SemanticsIds.addDayButton);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a voided journal offers no changes', (tester) async {
@@ -136,10 +236,9 @@ void main() {
     expect(find.text('Transaksi ini sudah dibatalkan.'), findsOneWidget);
     expect(byId(SemanticsIds.journalVoidButton), findsNothing);
     expect(byId(SemanticsIds.journalEditButton), findsNothing);
-    expect(byId(SemanticsIds.journalNoteButton), findsNothing);
   });
 
-  testWidgets('a transfer can be edited, voided or noted', (tester) async {
+  testWidgets('a transfer can be edited or voided', (tester) async {
     await _open(
       tester,
       _detail('ENVELOPE_TRANSFER', [
@@ -149,7 +248,6 @@ void main() {
     );
 
     expect(byId(SemanticsIds.journalVoidButton), findsOneWidget);
-    expect(byId(SemanticsIds.journalNoteButton), findsOneWidget);
     expect(byId(SemanticsIds.journalEditButton), findsOneWidget);
   });
 

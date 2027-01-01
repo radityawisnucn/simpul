@@ -63,15 +63,16 @@ void main() {
     );
   });
 
-  test('the first amount is at least 1 and at most Free Funds (R2)', () {
+  test('the first amount is optional and at most Free Funds (R2)', () {
     expect(_check(_form(amount: null)), {TargetError.amount});
-    expect(_check(_form(amount: 0)), {TargetError.amount});
+    expect(_check(_form(amount: 0)), isEmpty);
     expect(_check(_form(amount: 200001)), {TargetError.over});
     expect(_check(_form(amount: 200000)), isEmpty);
   });
 
   test('without an account there is nothing to take from', () {
     expect(_check(_form(account: null)), {TargetError.account});
+    expect(_check(_form(account: null, amount: 0)), isEmpty);
   });
 
   test('the request is the same value while the form is', () {

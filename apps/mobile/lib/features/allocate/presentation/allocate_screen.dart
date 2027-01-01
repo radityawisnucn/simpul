@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/money_keys.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -11,9 +12,10 @@ import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
+import '../../record/presentation/entry_parts.dart' show WalletField;
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
-import '../../setup/presentation/wallet_sheets.dart' show amountText;
+import '../../setup/presentation/amount_field.dart';
 import '../domain/allocation.dart';
 import '../domain/allocation_form.dart';
 
@@ -87,14 +89,8 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
     });
   }
 
-  Future<void> _pickAccount(MoneyView view, AppLocalizations l10n) async {
-    final picked = await pickAccount(
-      context,
-      view,
-      l10n.allocateTitle,
-      budgetedOnly: true,
-    );
-    if (!mounted || picked == null || _keyOf(picked) == _picked) return;
+  void _pick(Account picked, Account now) {
+    if (_keyOf(picked) == _keyOf(now)) return;
     for (final c in _controllers.values) {
       c.clear();
     }
@@ -262,7 +258,7 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
 
     final key = _keyOf(account);
     String money(int minor) =>
-        formatMoney(minor, account.currency, l10n.localeName);
+        exactMoney(minor, account.currency, l10n.localeName);
     // A reload can drop a Budget: its line goes with it.
     final known = {for (final b in account.budgets) b.key};
     final form = AllocationForm(
@@ -292,17 +288,26 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
 
     return page(
       [
-        Center(
-          child: Semantics(
-            container: true,
-            identifier: SemanticsIds.allocateAccountButton,
-            child: OutlinedButton.icon(
-              onPressed: () => _pickAccount(view, l10n),
-              icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-              label: Text(
-                '${account.label} · ${money(account.freeFundsMinor)}',
+        WalletField(
+          id: SemanticsIds.allocateAccountButton,
+          label: l10n.navWallet,
+          view: view,
+          selected: account,
+          options: accountOptions(l10n, view, budgetedOnly: true),
+          onSelected: (a) => _pick(a, account),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l10n.freeFundsAmount(
+              formatMoney(
+                account.freeFundsMinor,
+                account.currency,
+                l10n.localeName,
               ),
             ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
           ),
         ),
         if (account.freeFundsMinor == 0)
@@ -382,19 +387,28 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
                       ),
                     ),
                     SizedBox(
-                      width: 132,
+                      width: 156,
                       child: MergeSemantics(
                         child: Semantics(
                           identifier:
                               '${SemanticsIds.allocateRowInput}.${b.key}',
                           label: b.name,
-                          child: TextField(
+                          child: MoneyTextField(
                             controller: _controller(b.key),
-                            keyboardType: TextInputType.number,
                             textAlign: TextAlign.end,
                             style: theme.textTheme.titleMedium,
-                            decoration: const InputDecoration(
+                            digits: moneyDigits(
+                              account.currency,
+                              l10n.localeName,
+                            ),
+                            decoration: InputDecoration(
                               hintText: '0',
+                              prefixText: moneySymbol(
+                                account.currency,
+                                l10n.localeName,
+                              ),
+                              floatingLabelBehavior:
+                                  FloatingLabelBehavior.always,
                               isDense: true,
                             ),
                             onChanged: (text) {

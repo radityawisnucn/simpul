@@ -25,6 +25,7 @@ Map<String, Object?> _wire(String id, {String? note, bool favorite = false}) =>
       'cardNumberLast4': '4821',
       'codeFormat': 'CODE128',
       'color': '#3B3EC4',
+      'category': 'SHOPPING',
       'note': note,
       'isFavorite': favorite,
       'sortOrder': 2,

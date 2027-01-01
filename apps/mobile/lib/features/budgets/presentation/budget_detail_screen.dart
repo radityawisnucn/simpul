@@ -1,11 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/choose_dialog.dart';
 import '../../../core/design/confirm_dialog.dart';
 import '../../../core/design/row_card.dart';
+import '../../../core/design/select_field.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -14,21 +20,34 @@ import '../../home/presentation/home_blocks.dart';
 import '../../money/data/money_repository.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/money_view_provider.dart';
+import '../../record/presentation/accounts.dart';
 import '../../record/presentation/journal_attempt.dart';
+import '../../record/presentation/saved_message.dart';
 import '../../setup/domain/money.dart';
 import '../../setup/domain/setup_draft.dart';
+import '../../setup/presentation/amount_field.dart';
+import '../domain/goal_parts.dart';
 import '../domain/target_progress.dart';
-import 'budget_choice_dialog.dart';
+import '../../../core/design/color_stack.dart';
+import 'budget_form_screen.dart';
+import 'goal_parts_list.dart';
 import 'target_date_picker.dart';
 
 /// S42 and S43: one Budget, where its money is and what moved it. A server
 /// user can also rename it, change its type, limit, period or target, or
 /// archive it.
 class BudgetDetailScreen extends ConsumerStatefulWidget {
-  const BudgetDetailScreen({super.key, required this.budgetKey});
+  const BudgetDetailScreen({
+    super.key,
+    required this.budgetKey,
+    this.list = '/budgets',
+  });
 
   /// The Budget's key: the server id, the name only in the sample.
   final String budgetKey;
+
+  /// Where back leads: the Budgets, or the Target tab.
+  final String list;
 
   @override
   ConsumerState<BudgetDetailScreen> createState() => _BudgetDetailScreenState();
@@ -45,7 +64,7 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
   }) async {
     _request = request;
     final outcome = await post(request, null, (repo, _, _) => send(repo));
-    if (outcome != null && leave && mounted) context.go('/budgets');
+    if (outcome != null && leave && mounted) context.go(widget.list);
   }
 
   Future<void> _rename(Envelope e) async {
@@ -66,30 +85,25 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
     ), (repo) => repo.updateBudget(widget.budgetKey, name: name.trim()));
   }
 
-  /// A limit, or for a savings goal its target; zero removes a limit.
+  /// The target of a goal; a Budget has a sheet for all of it.
   Future<void> _amount(Envelope e) async {
     final l10n = AppLocalizations.of(context);
     final currency = ref.read(moneyViewProvider).currency;
-    final text = await askText(
+    final minor = await askMoney(
       context,
-      title: e.target ? l10n.budgetEditTargetTitle : l10n.budgetEditLimitTitle,
+      title: l10n.budgetEditTargetTitle,
       inputId: SemanticsIds.budgetLimitInput,
       saveId: SemanticsIds.budgetDialogSaveButton,
-      initial: plainMoney(e.limitMinor, currency),
-      numeric: true,
-      valid: (t) {
-        final minor = parseMoney(t, currency);
-        return minor != null && (!e.target || minor > 0);
-      },
+      currency: currency,
+      initialMinor: e.limitMinor,
+      // The parts always fit in the target (BR-53).
+      valid: (minor) => minor > 0 && minor >= partsTotal(e.parts),
     );
-    if (text == null) return;
-    final minor = parseMoney(text, currency)!;
-    await _run(
-      ('amount', minor),
-      (repo) => e.target
-          ? repo.updateBudget(widget.budgetKey, targetMinor: minor)
-          : repo.updateBudget(widget.budgetKey, limitMinor: minor),
-    );
+    if (minor == null) return;
+    await _run((
+      'amount',
+      minor,
+    ), (repo) => repo.updateBudget(widget.budgetKey, targetMinor: minor));
   }
 
   Future<void> _kind(Envelope e) async {
@@ -98,9 +112,9 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       context,
       title: l10n.budgetKindTitle,
       options: [
-        ('NEEDS', 'NEEDS', l10n.reportRatioNeeds),
-        ('WANTS', 'WANTS', l10n.reportRatioWants),
-        ('SAVINGS', 'SAVINGS', l10n.reportRatioSavings),
+        ChoiceOption('NEEDS', l10n.budgetKindNeeds),
+        ChoiceOption('WANTS', l10n.budgetKindWants),
+        ChoiceOption('SAVINGS', l10n.budgetKindSavings),
       ],
       selected: e.kind,
       idPrefix: SemanticsIds.budgetKindOption,
@@ -165,45 +179,6 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
     ), (repo) => repo.updateBudget(e.key, targetMinor: 0));
   }
 
-  /// A period keeps the limit; a Budget with none is asked for one first.
-  Future<void> _period(Envelope e) async {
-    final l10n = AppLocalizations.of(context);
-    final currency = ref.read(moneyViewProvider).currency;
-    final period = await chooseDialog(
-      context,
-      title: l10n.budgetPeriodTitle,
-      hint: l10n.budgetPeriodHint,
-      options: [
-        ('NONE', 'NONE', l10n.budgetPeriodNone),
-        ('DAILY', 'DAILY', l10n.freqDaily),
-        ('WEEKLY', 'WEEKLY', l10n.freqWeekly),
-        ('MONTHLY', 'MONTHLY', l10n.freqMonthly),
-      ],
-      selected: e.period,
-      idPrefix: SemanticsIds.budgetPeriodOption,
-    );
-    if (period == null || period == e.period || !mounted) return;
-    int? limit;
-    if (period != 'NONE' && e.period == 'NONE') {
-      final text = await askText(
-        context,
-        title: l10n.budgetEditLimitTitle,
-        inputId: SemanticsIds.budgetLimitInput,
-        saveId: SemanticsIds.budgetDialogSaveButton,
-        initial: '',
-        numeric: true,
-        valid: (t) => (parseMoney(t, currency) ?? 0) > 0,
-      );
-      if (text == null) return;
-      limit = parseMoney(text, currency);
-    }
-    await _run((
-      'period',
-      period,
-      limit,
-    ), (repo) => repo.updateBudget(e.key, period: period, limitMinor: limit));
-  }
-
   Future<void> _date(Envelope e) async {
     final date = await pickTargetDate(
       context,
@@ -215,6 +190,35 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       'date',
       date,
     ), (repo) => repo.updateBudget(e.key, targetDate: date));
+  }
+
+  /// Moves what [minor] says from Free Funds of [account] into the Budget.
+  Future<void> _cover(Envelope e, Account account, int minor) async {
+    final l10n = AppLocalizations.of(context);
+    final view = ref.read(moneyViewProvider);
+    final message = SavedMessage.of(context);
+    final accountId = account.pocket ?? account.walletId;
+    final request = _request = ('cover', accountId, minor);
+    final done = await post(
+      request,
+      null,
+      (repo, key, at) => repo.transferBudgets(
+        accountId: accountId,
+        fromBudgetId: view.freeFundsId!,
+        toBudgetId: e.key,
+        amountMinor: minor,
+        idempotencyKey: key,
+        occurredAt: at,
+      ),
+    );
+    if (done == null) return;
+    message.show(
+      l10n.budgetCovered(
+        exactMoney(minor, view.currency, l10n.localeName),
+        e.name,
+      ),
+      journalId: done.journalId,
+    );
   }
 
   Future<void> _archive() async {
@@ -258,74 +262,103 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
       ),
     );
 
-    Widget action(String id, String label, VoidCallback onTap) => Semantics(
-      container: true,
-      identifier: id,
-      child: OutlinedButton(
-        onPressed: sending ? null : onTap,
-        child: Text(label),
+    PopupMenuItem<VoidCallback> action(
+      String id,
+      String label,
+      VoidCallback onTap, {
+      bool danger = false,
+    }) => PopupMenuItem(
+      value: onTap,
+      child: MenuRow(
+        id: id,
+        label: label,
+        color: danger ? theme.colorScheme.error : null,
       ),
     );
 
-    final reached = e != null && targetReached(e.remainingMinor, e.limitMinor);
+    final reached = e != null && targetReached(e.coveredMinor, e.limitMinor);
     final percent = e == null
         ? 0
-        : targetProgressPercent(e.remainingMinor, e.limitMinor);
+        : targetProgressPercent(e.coveredMinor, e.limitMinor);
 
     return SimpulPage(
-      compact: true,
       title: e?.name,
       backId: SemanticsIds.budgetDetailBackButton,
-      onBack: () => context.go('/budgets'),
+      onBack: () => context.go(widget.list),
+      trailing: e == null || !serverMode
+          ? null
+          : Semantics(
+              identifier: SemanticsIds.budgetEditButton,
+              child: !e.target
+                  ? IconButton(
+                      tooltip: l10n.goalEdit,
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      style: IconButton.styleFrom(
+                        fixedSize: const Size.square(44),
+                        backgroundColor: theme.colorScheme.surface,
+                        foregroundColor: theme.colorScheme.onSurface,
+                      ),
+                      onPressed: sending
+                          ? null
+                          : () => showSimpulSheet<void>(
+                              context,
+                              (_) => BudgetFormScreen(
+                                edit: e,
+                                onArchive: _archive,
+                              ),
+                            ),
+                    )
+                  : DropMenu<VoidCallback>(
+                      enabled: !sending,
+                      tooltip: l10n.goalEdit,
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      style: IconButton.styleFrom(
+                        fixedSize: const Size.square(44),
+                        backgroundColor: theme.colorScheme.surface,
+                        foregroundColor: theme.colorScheme.onSurface,
+                      ),
+                      onSelected: (edit) => edit(),
+                      itemBuilder: (context) => [
+                        action(
+                          SemanticsIds.budgetRenameButton,
+                          l10n.budgetRename,
+                          () => _rename(e),
+                        ),
+                        action(
+                          SemanticsIds.budgetTargetButton,
+                          l10n.budgetEditTarget,
+                          () => _amount(e),
+                        ),
+                        action(
+                          SemanticsIds.budgetKindButton,
+                          l10n.budgetKind,
+                          () => _kind(e),
+                        ),
+                        if (e.limitMinor > 0)
+                          action(
+                            SemanticsIds.budgetDateButton,
+                            l10n.budgetEditDate,
+                            () => _date(e),
+                          ),
+                        if (e.limitMinor > 0)
+                          action(
+                            SemanticsIds.budgetTargetRemoveButton,
+                            l10n.budgetTargetRemove,
+                            () => _removeTarget(e),
+                          ),
+                        action(
+                          SemanticsIds.budgetArchiveButton,
+                          l10n.budgetArchive,
+                          _archive,
+                          danger: true,
+                        ),
+                      ],
+                    ),
+            ),
       children: e == null
           ? [Text(l10n.envelopeListEmpty)]
           : [
               if (serverMode) ...[
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    action(
-                      SemanticsIds.budgetRenameButton,
-                      l10n.budgetRename,
-                      () => _rename(e),
-                    ),
-                    action(
-                      e.target
-                          ? SemanticsIds.budgetTargetButton
-                          : SemanticsIds.budgetLimitButton,
-                      e.target ? l10n.budgetEditTarget : l10n.budgetEditLimit,
-                      () => _amount(e),
-                    ),
-                    action(
-                      SemanticsIds.budgetKindButton,
-                      l10n.budgetKind,
-                      () => _kind(e),
-                    ),
-                    if (!e.target)
-                      action(
-                        SemanticsIds.budgetPeriodButton,
-                        l10n.budgetPeriod,
-                        () => _period(e),
-                      ),
-                    if (e.target && e.limitMinor > 0)
-                      action(
-                        SemanticsIds.budgetDateButton,
-                        l10n.budgetEditDate,
-                        () => _date(e),
-                      ),
-                    if (e.target && e.limitMinor > 0)
-                      action(
-                        SemanticsIds.budgetTargetRemoveButton,
-                        l10n.budgetTargetRemove,
-                        () => _removeTarget(e),
-                      ),
-                    action(
-                      SemanticsIds.budgetArchiveButton,
-                      l10n.budgetArchive,
-                      _archive,
-                    ),
-                  ],
-                ),
                 ?(_request == null ? null : failureText(_request!)),
                 const SizedBox(height: 12),
               ],
@@ -355,6 +388,11 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                       label: l10n.budgetSaved,
                       value: money(e.remainingMinor),
                     ),
+                    if (e.coveredMinor > e.remainingMinor)
+                      NavRow(
+                        label: l10n.goalPartPaid,
+                        value: money(e.coveredMinor - e.remainingMinor),
+                      ),
                     NavRow(label: l10n.budgetGoal, value: money(e.limitMinor)),
                     if (e.targetDate != null)
                       NavRow(
@@ -380,12 +418,39 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                     ),
                     NavRow(
                       label: l10n.spent,
-                      value: money(e.limitMinor - e.remainingMinor),
+                      value: money(
+                        view.budgetSpent[e.key] ??
+                            e.limitMinor - e.remainingMinor,
+                      ),
                     ),
                     NavRow(label: l10n.budgetLimit, value: money(e.limitMinor)),
                   ],
                 ],
               ),
+              if (serverMode && view.freeFundsId != null)
+                for (final a in accountsOf(view))
+                  for (final b in a.budgets)
+                    if (b.key == e.key && b.remainingMinor < 0)
+                      _Shortfall(
+                        account: a,
+                        missingMinor: -b.remainingMinor,
+                        busy: sending,
+                        onCover: (minor) => _cover(e, a, minor),
+                      ),
+              if (e.target) ...[
+                const SizedBox(height: 12),
+                GoalPartsList(
+                  target: e,
+                  color: stackFill(
+                    envelopesOf(view)
+                        .where((e) => e.target)
+                        .toList()
+                        .indexWhere((t) => t.key == e.key),
+                  ),
+                  currency: view.currency,
+                  editable: serverMode,
+                ),
+              ],
               section(l10n.budgetInWallets),
               RowCard(
                 children: [
@@ -398,6 +463,66 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen>
                 TransactionCard(history),
               ],
             ],
+    );
+  }
+}
+
+/// What the Budget is short of in one account, and the button that takes it
+/// from the Free Funds there (ADR-0064).
+class _Shortfall extends StatelessWidget {
+  const _Shortfall({
+    required this.account,
+    required this.missingMinor,
+    required this.busy,
+    required this.onCover,
+  });
+
+  final Account account;
+  final int missingMinor;
+  final bool busy;
+  final ValueChanged<int> onCover;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    String money(int minor) =>
+        formatMoney(minor, account.currency, l10n.localeName);
+    final free = math.max(account.freeFundsMinor, 0);
+    final cover = math.min(missingMinor, free);
+    final id = account.pocket ?? account.walletId;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Text(
+            cover == missingMinor
+                ? l10n.budgetShort(account.label, money(missingMinor))
+                : l10n.budgetShortFree(
+                    account.label,
+                    money(missingMinor),
+                    money(free),
+                  ),
+            style: theme.textTheme.bodyMedium!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Semantics(
+            identifier: '${SemanticsIds.budgetCoverButton}.$id',
+            child: cover == 0
+                ? OutlinedButton(
+                    onPressed: () => context.push('/transfer'),
+                    child: Text(l10n.budgetCoverTransfer),
+                  )
+                : FilledButton(
+                    onPressed: busy ? null : () => onCover(cover),
+                    child: Text(l10n.budgetCover(money(cover))),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

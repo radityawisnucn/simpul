@@ -6,7 +6,6 @@ import '../../../core/idempotency_key.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../money_view/money_view_provider.dart';
 import '../data/bills_repository.dart';
-import '../data/sample_bills_repository.dart';
 import '../domain/bill.dart';
 
 /// Today, replaceable in tests.
@@ -23,20 +22,17 @@ class BillsState {
 
   final List<Bill> bills;
 
-  /// The base currency of the total and of what was paid.
+  /// The base currency of the totals.
   final String currency;
 
   /// What the active expenses cost a month (FR-REC-02).
   final int monthlyTotalMinor;
   final bool excludesForeign;
 
-  /// Every expense settled, with the day it was paid.
-  final List<({int amountMinor, DateTime on})> paid;
+  /// Every expense settled, in any currency.
+  final List<Payment> paid;
 
-  BillsState copyWith({
-    List<Bill>? bills,
-    List<({int amountMinor, DateTime on})>? paid,
-  }) => BillsState(
+  BillsState copyWith({List<Bill>? bills, List<Payment>? paid}) => BillsState(
     bills: bills ?? this.bills,
     monthlyTotalMinor: monthlyTotalMinor,
     excludesForeign: excludesForeign,
@@ -44,33 +40,23 @@ class BillsState {
     currency: currency,
   );
 
-  /// What was paid in the calendar month of [today].
-  int paidInMonth(DateTime today) => paid
-      .where((p) => p.on.year == today.year && p.on.month == today.month)
+  /// What was paid from [first] up to [end], the last one first.
+  List<Payment> paymentsIn(DateTime first, DateTime end) => [
+    for (final p in paid)
+      if (!p.on.isBefore(first) && p.on.isBefore(end)) p,
+  ]..sort((a, b) => b.on.compareTo(a.on));
+
+  /// The sum of it in the base currency.
+  int paidIn(DateTime first, DateTime end) => paymentsIn(first, end)
+      .where((p) => p.bill.currency == currency)
       .fold(0, (sum, p) => sum + p.amountMinor);
 }
 
-/// Bills have data to read: an onboarded user on the server, or a demo on
-/// sample data. Signed out, or still in setup, there is nothing to ask for.
+/// Bills have data to read for an onboarded user on the server. Signed out,
+/// or still in setup, there is nothing to ask for.
 final billsEnabledProvider = Provider<bool>(
-  (ref) =>
-      ref.watch(serverUserProvider) != null || ref.watch(sampleDataProvider),
+  (ref) => ref.watch(serverUserProvider) != null,
 );
-
-/// A demo on sample data keeps its items in memory and never calls the
-/// server (D-75); everyone else goes to the API.
-final billsRepositoryProvider = Provider<BillsRepository>((ref) {
-  if (!ref.watch(sampleDataProvider)) {
-    return ref.watch(billsApiRepositoryProvider);
-  }
-  final now = ref.read(billsClockProvider);
-  final today = DateUtils.dateOnly(now());
-  return SampleBillsRepository(
-    seed: _sample(today),
-    now: now,
-    paid: [(amountMinor: 270000, on: today)],
-  );
-});
 
 /// Failures that say the item on screen is not what the server holds.
 const _gone = {'VERSION_CONFLICT', 'ARCHIVED', 'NOT_FOUND', 'RECURRING_PAUSED'};
@@ -79,20 +65,28 @@ const _gone = {'VERSION_CONFLICT', 'ARCHIVED', 'NOT_FOUND', 'RECURRING_PAUSED'};
 /// for the screen to read; when it says the item changed, the list reloads
 /// first.
 class BillsController extends AsyncNotifier<BillsState> {
+  BillsController(this.userId);
+
+  /// Whose data this is: a rebuild keeps the previous value, which must never
+  /// be another user's or Space's.
+  final String? userId;
+
   /// The key and instant of a settle that has not succeeded yet, by what
   /// was asked: a retry replays instead of settling twice.
   final _attempts = <Object, ({String key, DateTime at})>{};
 
   @override
   Future<BillsState> build() async {
-    // Another user starts over.
-    ref.watch(sessionControllerProvider.select((s) => s.value?.id));
+    // Left behind by a switch or a sign-out: asking now would answer with
+    // someone else's list.
+    final now = ref.watch(sessionUserProvider);
+    if (userId == null || now != userId) return const BillsState();
     _attempts.clear();
     if (!ref.watch(billsEnabledProvider)) return const BillsState();
-    return _stateOf(await ref.watch(billsRepositoryProvider).list());
+    return _stateOf(await ref.watch(billsApiRepositoryProvider).list());
   }
 
-  BillsRepository get _repo => ref.read(billsRepositoryProvider);
+  BillsRepository get _repo => ref.read(billsApiRepositoryProvider);
 
   BillsState _stateOf(BillList list) => BillsState(
     bills: list.bills,
@@ -193,8 +187,8 @@ class BillsController extends AsyncNotifier<BillsState> {
         ],
         paid: [
           ...s.paid,
-          if (bill.kind == BillKind.expense && bill.currency == s.currency)
-            (amountMinor: amountMinor, on: on),
+          if (bill.kind == BillKind.expense)
+            (bill: bill, amountMinor: amountMinor, on: on),
         ],
       ),
     );
@@ -210,32 +204,9 @@ class BillsController extends AsyncNotifier<BillsState> {
   }
 }
 
-final billsProvider = AsyncNotifierProvider<BillsController, BillsState>(
-  BillsController.new,
-);
-
-List<Bill> _sample(DateTime today) {
-  DateTime day(int n) => DateTime(today.year, today.month, today.day + n);
-  Bill bill(
-    String id,
-    String name,
-    int amount,
-    DateTime due, {
-    BillKind kind = BillKind.expense,
-  }) => Bill(
-    id: id,
-    name: name,
-    kind: kind,
-    amountMinor: amount,
-    cycle: BillCycle.monthly,
-    nextDue: due,
-    monthlyEquivalentMinor: amount,
-  );
-  return [
-    bill('internet', 'Internet', 350000, day(-3)),
-    bill('listrik', 'Listrik', 320000, day(1)),
-    bill('streaming', 'Streaming', 69000, day(10)),
-    bill('bpjs', 'BPJS', 150000, day(33)),
-    bill('gaji', 'Gaji', 7500000, day(17), kind: BillKind.income),
-  ];
-}
+final billsProvider =
+    AsyncNotifierProvider.family<BillsController, BillsState, String?>(
+      BillsController.new,
+      // The screens offer a retry; no silent retries behind it.
+      retry: (_, _) => null,
+    );

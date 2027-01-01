@@ -3,14 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
+import 'amount_field.dart';
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_step.dart';
 import 'wallet_card.dart';
 import 'wallet_sheets.dart';
 
@@ -41,17 +42,18 @@ class PocketsScreen extends ConsumerWidget {
           (w) => w.pockets.every((p) => _nameError(l10n, w.pockets, p) == null),
         );
 
-    return SimpulPage(
+    return SetupStep(
+      step: stepCount('/setup/pockets', draft.picks),
       title: l10n.pocketsTitle,
-      subtitle: l10n.pocketsSubtitle,
       backId: SemanticsIds.setupBackButton,
       onBack: () => context.go('/setup/wallets'),
-      trailing: const StepRing(step: 3),
       actions: [
         Semantics(
           identifier: SemanticsIds.setupNextButton,
           child: FilledButton(
-            onPressed: valid ? () => context.go('/setup/budgets') : null,
+            onPressed: valid
+                ? () => context.go(stepAfter('/setup/pockets', draft.picks))
+                : null,
             child: Text(l10n.next),
           ),
         ),
@@ -106,11 +108,9 @@ class _WalletPockets extends ConsumerWidget {
     );
     final pockets = wallet.pockets;
     final split = pockets.isNotEmpty;
-    final gap = ref.watch(
-      setupControllerProvider.select((d) => d.pocketGap(wallet.id)),
-    );
+    final label = '${wallet.institutionName} · ${wallet.name}';
     String money(int minor) =>
-        formatMoney(minor, wallet.currency, l10n.localeName);
+        exactMoney(minor, wallet.currency, l10n.localeName);
 
     return Material(
       color: colors.surface,
@@ -124,38 +124,51 @@ class _WalletPockets extends ConsumerWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
-              Semantics(
-                identifier:
-                    '${SemanticsIds.setupPocketSplitToggle}.${wallet.id}',
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: WalletSwatch(
+              Row(
+                spacing: 12,
+                children: [
+                  WalletSwatch(
                     institutionFor(wallet.institutionCode),
+                    design: wallet.design,
                   ),
-                  title: Text(
-                    '${wallet.institutionName} · ${wallet.name}',
-                    style: theme.textTheme.titleMedium,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: theme.textTheme.titleMedium),
+                        Text(money(wallet.balanceMinor), style: muted),
+                      ],
+                    ),
                   ),
-                  subtitle: Text(money(wallet.balanceMinor), style: muted),
-                  value: split,
-                  onChanged: (on) {
-                    if (!on) return _set(ref, const []);
-                    if (!_room(context, ref, 2)) return;
-                    _set(ref, [
-                      _pocket(
-                        ref,
-                        l10n.pocketDefaultDaily,
-                        wallet.balanceMinor,
+                  // Only the switch splits: a tap on the row does nothing.
+                  MergeSemantics(
+                    child: Semantics(
+                      identifier:
+                          '${SemanticsIds.setupPocketSplitToggle}.${wallet.id}',
+                      label: label,
+                      child: Switch(
+                        value: split,
+                        onChanged: (on) {
+                          if (!on) return _set(ref, const []);
+                          if (!_room(context, ref, 2)) return;
+                          _set(ref, [
+                            _pocket(
+                              ref,
+                              l10n.pocketDefaultDaily,
+                              wallet.balanceMinor,
+                            ),
+                            _pocket(ref, l10n.pocketDefaultSavings, 0),
+                          ]);
+                        },
                       ),
-                      _pocket(ref, l10n.pocketDefaultSavings, 0),
-                    ]);
-                  },
-                ),
+                    ),
+                  ),
+                ],
               ),
               if (!split)
                 Text(l10n.pocketsSingle, style: muted)
@@ -170,27 +183,15 @@ class _WalletPockets extends ConsumerWidget {
                     onChanged: (changed) => _set(ref, [
                       for (final p in pockets) p.id == changed.id ? changed : p,
                     ]),
-                    // Fewer than two pockets is what the switch is for.
-                    onRemove: pockets.length > 2
+                    rest: pocket == pockets.first,
+                    // Fewer than two pockets is what the switch is for, and
+                    // what is left over always has a place.
+                    onRemove: pockets.length > 2 && pocket != pockets.first
                         ? () => _set(ref, [
                             for (final p in pockets)
                               if (p.id != pocket.id) p,
                           ])
                         : null,
-                  ),
-                if (gap != 0)
-                  Semantics(
-                    identifier:
-                        '${SemanticsIds.setupPocketGapText}.${wallet.id}',
-                    liveRegion: true,
-                    child: Text(
-                      gap > 0
-                          ? l10n.pocketLeft(money(gap))
-                          : l10n.pocketOver(money(-gap)),
-                      style: muted.copyWith(
-                        color: gap > 0 ? null : colors.error,
-                      ),
-                    ),
                   ),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -233,8 +234,11 @@ class _PocketRow extends StatefulWidget {
     required this.nameError,
     required this.onChanged,
     required this.onRemove,
+    required this.rest,
   });
 
+  /// Holds what the others leave: its amount is shown, not typed.
+  final bool rest;
   final SetupPocket pocket;
   final String currency;
   final String? nameError;
@@ -283,6 +287,40 @@ class _PocketRowState extends State<_PocketRow> {
     );
   }
 
+  Widget _rest(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final left = widget.pocket.amountMinor;
+    String money(int minor) =>
+        exactMoney(minor, widget.currency, l10n.localeName);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            identifier:
+                '${SemanticsIds.setupPocketRestText}.${widget.pocket.id}',
+            liveRegion: true,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                money(left < 0 ? 0 : left),
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+          ),
+          Text(
+            left < 0 ? l10n.pocketOver(money(-left)) : l10n.pocketRest,
+            style: theme.textTheme.bodySmall!.copyWith(
+              color: left < 0 ? colors.error : colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -303,22 +341,28 @@ class _PocketRowState extends State<_PocketRow> {
         ),
       ),
     );
-    final amount = SetupInput(
-      id: '${SemanticsIds.setupPocketAmountInput}.$id',
-      label: l10n.pocketAmount,
-      showLabel: false,
-      field: AmountField(
-        controller: _amount!,
-        currency: widget.currency,
-        style: Theme.of(context).textTheme.titleMedium,
-        error: parseMoney(_amount!.text, widget.currency) == null
-            ? l10n.walletBalanceMax(
-                formatMoney(maxAmountMinor, widget.currency, l10n.localeName),
-              )
-            : null,
-        onChanged: (_) => _changed(),
-      ),
-    );
+    final amount = widget.rest
+        ? _rest(l10n)
+        : SetupInput(
+            id: '${SemanticsIds.setupPocketAmountInput}.$id',
+            label: l10n.pocketAmount,
+            showLabel: false,
+            field: AmountField(
+              controller: _amount!,
+              currency: widget.currency,
+              style: Theme.of(context).textTheme.titleMedium,
+              error: parseMoney(_amount!.text, widget.currency) == null
+                  ? l10n.walletBalanceMax(
+                      exactMoney(
+                        maxAmountMinor,
+                        widget.currency,
+                        l10n.localeName,
+                      ),
+                    )
+                  : null,
+              onChanged: (_) => _changed(),
+            ),
+          );
     final remove = widget.onRemove == null
         ? null
         : Semantics(

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../money/data/money_repository.dart';
 import '../../money_view/money_view.dart';
+import '../../setup/domain/institutions.dart';
 import '../../setup/domain/money.dart';
-import 'categories.dart';
+import '../../setup/presentation/wallet_card.dart';
+import '../../wealth/domain/money_kind.dart';
+import '../../wealth/presentation/kind_menu.dart' show kindLabel;
 
 /// Where money can be posted: a Pocket, or a Wallet without Pockets.
 typedef Account = ({
@@ -60,127 +61,93 @@ List<BudgetView> budgetsOn(MoneyView view, Account account) => [
   if (account.budgeted)
     for (final b in view.budgets)
       account.budgets.where((c) => c.key == b.key).firstOrNull ??
-          BudgetView(
-            id: b.id,
-            name: b.name,
-            remainingMinor: 0,
-            limitMinor: 0,
-            target: b.target,
-            kind: b.kind,
-            period: b.period,
-            defaultCategoryId: b.defaultCategoryId,
-          ),
+          b.copyWith(remainingMinor: 0, limitMinor: 0),
 ];
 
-/// Resolves to the picked account, or null.
-Future<Account?> pickAccount(
-  BuildContext context,
-  MoneyView view,
-  String title, {
+/// One choice of a [PickPanel].
+typedef PickOption<T> = ({
+  String id,
+  String label,
+
+  /// Under the label beside a [leading], else at the end of the row.
+  String? value,
+  Widget? leading,
+
+  /// Choices of one group stand together; null has none.
+  String? group,
+  T result,
+});
+
+/// Where money can be posted, by kind of Wallet as on the Wallet tab
+/// (ADR-0059). [idOf] names a choice.
+List<PickOption<Account>> accountOptions(
+  AppLocalizations l10n,
+  MoneyView view, {
   bool budgetedOnly = false,
-}) {
-  final l10n = AppLocalizations.of(context);
-  return _sheet(context, title, [
+  String Function(Account)? idOf,
+}) => [
+  for (final kind in MoneyKind.values.where((k) => k.isWallet))
     for (final a in accountsOf(view))
-      if (!budgetedOnly || a.budgeted)
+      if ((!budgetedOnly || a.budgeted) &&
+          kind ==
+              kindOfWallet(view.wallets.firstWhere((w) => w.id == a.walletId)))
         (
           id:
+              idOf?.call(a) ??
               '${SemanticsIds.addAccountOption}.${a.walletId}'
-              '${a.pocket == null ? '' : '.${a.pocket}'}',
+                  '${a.pocket == null ? '' : '.${a.pocket}'}',
           label: a.label,
-          value: formatMoney(a.balanceMinor, a.currency, l10n.localeName),
+          value:
+              '${l10n.transferBalance} '
+              '${formatMoney(a.balanceMinor, a.currency, l10n.localeName)}',
+          leading: accountSwatch(view, a),
+          group: kindLabel(l10n, kind),
           result: a,
         ),
-  ]);
+];
+
+/// The card of the Wallet [a] sits in, in small.
+Widget accountSwatch(MoneyView view, Account a) {
+  final w = view.wallets.firstWhere((w) => w.id == a.walletId);
+  return WalletSwatch(
+    institutionFor(w.institutionCode),
+    design: w.design,
+    color: w.color,
+  );
 }
 
-/// Resolves to (budget key, or null for Dana Bebas), or null when dismissed.
-Future<({String? budget})?> pickBudget(
-  BuildContext context,
+/// The Budgets of [account]: those with money first, goals apart (ADR-0065). A
+/// null key is Dana Bebas.
+List<PickOption<({String? budget})>> budgetOptions(
+  AppLocalizations l10n,
   Account account, {
   List<BudgetView>? budgets,
 }) {
-  final l10n = AppLocalizations.of(context);
   String money(int minor) =>
       formatMoney(minor, account.currency, l10n.localeName);
-  return _sheet(context, l10n.addPickBudget(account.label), [
+  final all = budgets ?? account.budgets;
+  return [
     (
       id: '${SemanticsIds.addBudgetOption}.free',
       label: l10n.freeFunds,
       value: money(account.freeFundsMinor),
+      leading: null,
+      group: null,
       result: (budget: null),
     ),
-    for (final b in budgets ?? account.budgets)
+    for (final b in [
+      // An overspent one is in use here too.
+      ...all.where((b) => !b.target && b.remainingMinor != 0),
+      ...all.where((b) => !b.target && b.remainingMinor == 0),
+      ...all.where((b) => b.target),
+    ])
       (
         id: '${SemanticsIds.addBudgetOption}.${b.key}',
         label: b.name,
         value: money(b.remainingMinor),
+        leading: null,
+        group: b.target ? l10n.targetsTitle : null,
         result: (budget: b.key),
       ),
-  ]);
+  ];
 }
-
-/// Resolves to the picked category (a null id is "none"), or null when
-/// dismissed.
-Future<({String? id})?> pickCategory(
-  BuildContext context,
-  List<JournalCategory> categories,
-) {
-  final l10n = AppLocalizations.of(context);
-  return _sheet(context, l10n.addPickCategory, [
-    (
-      id: '${SemanticsIds.addCategoryOption}.none',
-      label: l10n.addNoCategory,
-      value: null,
-      result: (id: null),
-    ),
-    for (final c in categories)
-      (
-        id: '${SemanticsIds.addCategoryOption}.${c.code}',
-        label: categoryName(l10n, c.code),
-        value: null,
-        result: (id: c.id),
-      ),
-  ]);
-}
-
-Future<T?> _sheet<T>(
-  BuildContext context,
-  String title,
-  List<({String id, String label, String? value, T result})> options,
-) => showModalBottomSheet<T>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-  builder: (context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-        ),
-        RowCard(
-          children: [
-            for (final o in options)
-              NavRow(
-                id: o.id,
-                label: o.label,
-                value: o.value,
-                onTap: () => Navigator.pop(context, o.result),
-              ),
-          ],
-        ),
-      ],
-    ),
-  ),
-);

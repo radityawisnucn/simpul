@@ -9,11 +9,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
+	"github.com/radityawisnucn/simpul/apps/api/internal/category"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
@@ -41,7 +44,9 @@ type AccountInput struct {
 
 type EnvelopeInput struct {
 	ClientRef string
-	Envelope  envelope.CreateInput
+	// CategoryCode is the category its spending takes by default; the wizard knows codes, not ids.
+	CategoryCode *string
+	Envelope     envelope.CreateInput
 }
 
 type Allocation struct {
@@ -76,12 +81,23 @@ type Result struct {
 	Envelopes []Ref `json:"envelopes"`
 }
 
+// DemoKept is how long a demo lives once its user has set it up: as long as a session (BR-42, ADR-0072). The
+// sample keeps the 24 hours it started with.
+const DemoKept = auth.RefreshTTL
+
 type Service struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	cards *card.Service // nil leaves the member cards out of the sample
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool}
+}
+
+// WithCards lets the sample data hold member cards, whose numbers only the card service can seal.
+func (s *Service) WithCards(c *card.Service) *Service {
+	s.cards = c
+	return s
 }
 
 // Complete sets the profile, creates the accounts and Budgets, allocates and marks the user onboarded,
@@ -96,7 +112,15 @@ func (s *Service) Complete(ctx context.Context, userID uuid.UUID, key idempotenc
 		if err != nil {
 			return Result{}, err
 		}
-		return complete(ctx, q, userID, p)
+		out, err := complete(ctx, q, userID, p)
+		if err != nil {
+			return Result{}, err
+		}
+		until := time.Now().Add(DemoKept)
+		if err := q.ExtendDemo(ctx, store.ExtendDemoParams{ID: userID, Until: &until}); err != nil {
+			return Result{}, fmt.Errorf("extend demo: %w", err)
+		}
+		return out, nil
 	})
 	if err != nil {
 		return Result{}, fmt.Errorf("onboarding: complete: %w", err)
@@ -307,6 +331,20 @@ func complete(ctx context.Context, q *store.Queries, userID uuid.UUID, p plan) (
 
 	envIDs := map[string]uuid.UUID{}
 	for i, e := range p.in.Envelopes {
+		if e.CategoryCode != nil {
+			field := fmt.Sprintf("envelopes[%d].categoryCode", i)
+			id, err := q.GetCategoryIDByCode(ctx, *e.CategoryCode)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return Result{}, &auth.ValidationError{Fields: []auth.FieldError{{Field: field, Code: "UNKNOWN"}}}
+			}
+			if err != nil {
+				return Result{}, fmt.Errorf("category by code: %w", err)
+			}
+			if err := category.Check(ctx, q, &id, "EXPENSE", field); err != nil {
+				return Result{}, err
+			}
+			e.Envelope.DefaultCategoryID = &id
+		}
 		out, err := envelope.CreateTx(ctx, q, userID, e.Envelope)
 		if err != nil {
 			return Result{}, err
@@ -346,7 +384,7 @@ func complete(ctx context.Context, q *store.Queries, userID uuid.UUID, p plan) (
 
 	for _, b := range p.in.Bills {
 		env := envIDs[b.EnvelopeRef]
-		if err := recurring.CreateMonthlyBillTx(ctx, q, userID, recurring.CreateInput{
+		if _, err := recurring.CreateMonthlyBillTx(ctx, q, userID, recurring.CreateInput{
 			Name: b.Name, AmountMinor: b.AmountMinor, AccountID: ids[b.AccountRef], EnvelopeID: &env,
 		}, b.DueDay, at); err != nil {
 			return Result{}, err

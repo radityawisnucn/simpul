@@ -98,8 +98,9 @@ void main() {
   testWidgets('the type changes with the Budget\'s own PATCH', (tester) async {
     final money = await _show(tester, 'e1', [_needs]);
 
-    await tapId(tester, SemanticsIds.budgetKindButton);
-    await tapId(tester, '${SemanticsIds.budgetKindOption}.WANTS');
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    await tapId(tester, '${SemanticsIds.budgetFormKindItem}.WANTS');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(_sent(money), {'id': 'e1', 'kind': 'WANTS'});
   });
@@ -109,6 +110,7 @@ void main() {
   ) async {
     final money = await _show(tester, 'e3', [_goal]);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetKindButton);
     await tapId(tester, '${SemanticsIds.budgetKindOption}.NEEDS');
     expect(_inDialog('Rp 6.000.000'), findsOneWidget);
@@ -116,6 +118,7 @@ void main() {
     await tapId(tester, SemanticsIds.budgetKindCancelButton);
     expect(money.calls, isEmpty);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetKindButton);
     await tapId(tester, '${SemanticsIds.budgetKindOption}.NEEDS');
     await tapId(tester, SemanticsIds.budgetKindConfirmButton);
@@ -135,6 +138,7 @@ void main() {
       ),
     ]);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetKindButton);
     await tapId(tester, '${SemanticsIds.budgetKindOption}.NEEDS');
 
@@ -147,6 +151,7 @@ void main() {
   ) async {
     final money = await _show(tester, 'e4', [_bare]);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetKindButton);
     await tapId(tester, '${SemanticsIds.budgetKindOption}.WANTS');
 
@@ -156,30 +161,31 @@ void main() {
   testWidgets('a new period keeps the limit', (tester) async {
     final money = await _show(tester, 'e1', [_needs]);
 
-    await tapId(tester, SemanticsIds.budgetPeriodButton);
-    await tapId(tester, '${SemanticsIds.budgetPeriodOption}.WEEKLY');
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    await tapId(tester, '${SemanticsIds.budgetFormPeriodItem}.WEEKLY');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(_sent(money), {'id': 'e1', 'period': 'WEEKLY'});
   });
 
-  testWidgets('no period removes the limit', (tester) async {
-    final money = await _show(tester, 'e1', [_needs]);
+  testWidgets('a Budget keeps a period: "none" is not offered', (tester) async {
+    await _show(tester, 'e1', [_needs]);
 
-    await tapId(tester, SemanticsIds.budgetPeriodButton);
-    await tapId(tester, '${SemanticsIds.budgetPeriodOption}.NONE');
+    await tapId(tester, SemanticsIds.budgetEditButton);
 
-    expect(_sent(money), {'id': 'e1', 'period': 'NONE'});
+    expect(byId('${SemanticsIds.budgetFormPeriodItem}.WEEKLY'), findsOneWidget);
+    expect(byId('${SemanticsIds.budgetFormPeriodItem}.NONE'), findsNothing);
   });
 
-  testWidgets('a period for a Budget with no limit asks for the limit', (
+  testWidgets('a Budget without a period gets one with its limit', (
     tester,
   ) async {
     final money = await _show(tester, 'e2', [_open]);
 
-    await tapId(tester, SemanticsIds.budgetPeriodButton);
-    await tapId(tester, '${SemanticsIds.budgetPeriodOption}.DAILY');
-    await _fill(tester, SemanticsIds.budgetLimitInput, '30000');
-    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    await tapId(tester, '${SemanticsIds.budgetFormPeriodItem}.DAILY');
+    await _fill(tester, SemanticsIds.budgetFormLimitInput, '30000');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(_sent(money), {'id': 'e2', 'period': 'DAILY', 'limitMinor': 30000});
   });
@@ -187,10 +193,10 @@ void main() {
   testWidgets('a zero limit for that period sends nothing', (tester) async {
     final money = await _show(tester, 'e2', [_open]);
 
-    await tapId(tester, SemanticsIds.budgetPeriodButton);
-    await tapId(tester, '${SemanticsIds.budgetPeriodOption}.DAILY');
-    await _fill(tester, SemanticsIds.budgetLimitInput, '0');
-    await tapId(tester, SemanticsIds.budgetDialogSaveButton);
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    await tapId(tester, '${SemanticsIds.budgetFormPeriodItem}.DAILY');
+    await _fill(tester, SemanticsIds.budgetFormLimitInput, '0');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
     expect(money.calls, isEmpty);
   });
@@ -198,9 +204,10 @@ void main() {
   testWidgets('the target date of a goal is picked', (tester) async {
     final money = await _show(tester, 'e3', [_goal]);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     await tapId(tester, SemanticsIds.budgetDateButton);
-    await tester.tap(find.text('OKE'));
-    await tester.pumpAndSettle();
+    expect(byId('${SemanticsIds.targetDayItem}.2030-06-15'), findsOneWidget);
+    await tapId(tester, SemanticsIds.targetDateSaveButton);
 
     expect(_sent(money), {'id': 'e3', 'targetDate': DateTime(2030, 6, 15)});
   });
@@ -210,8 +217,8 @@ void main() {
   ) async {
     await _show(tester, 'e4', [_bare]);
 
+    await tapId(tester, SemanticsIds.budgetEditButton);
     expect(byId(SemanticsIds.budgetDateButton), findsNothing);
-    expect(byId(SemanticsIds.budgetPeriodButton), findsNothing);
     expect(byId(SemanticsIds.budgetKindButton), findsOneWidget);
   });
 
@@ -228,10 +235,11 @@ void main() {
       final money = await _show(tester, 'e1', [_needs]);
       money.journalError = problemError(409, key);
 
-      await tapId(tester, SemanticsIds.budgetKindButton);
-      await tapId(tester, '${SemanticsIds.budgetKindOption}.WANTS');
+      await tapId(tester, SemanticsIds.budgetEditButton);
+      await tapId(tester, '${SemanticsIds.budgetFormKindItem}.WANTS');
+      await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
-      expect(errorText(tester), value);
+      expect(textIn(SemanticsIds.budgetFormErrorText, value), findsOne);
     });
   }
 
@@ -239,17 +247,23 @@ void main() {
     final money = await _show(tester, 'e1', [_needs]);
     money.journalError = Exception('offline');
 
-    await tapId(tester, SemanticsIds.budgetKindButton);
-    await tapId(tester, '${SemanticsIds.budgetKindOption}.WANTS');
+    await tapId(tester, SemanticsIds.budgetEditButton);
+    await tapId(tester, '${SemanticsIds.budgetFormKindItem}.WANTS');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
 
-    expect(errorText(tester), 'Gagal terhubung ke server. Coba lagi.');
+    expect(
+      textIn(
+        SemanticsIds.budgetFormErrorText,
+        'Gagal terhubung ke server. Coba lagi.',
+      ),
+      findsOne,
+    );
   });
 
   testWidgets('Free Funds offers no changes', (tester) async {
     await _show(tester, 'ff', [_needs]);
 
-    expect(byId(SemanticsIds.budgetKindButton), findsNothing);
-    expect(byId(SemanticsIds.budgetPeriodButton), findsNothing);
+    expect(byId(SemanticsIds.budgetEditButton), findsNothing);
   });
 
   testWidgets('the sample offers no type or period', (tester) async {
@@ -263,7 +277,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(byId(SemanticsIds.budgetDetailBackButton), findsOneWidget);
-    expect(byId(SemanticsIds.budgetKindButton), findsNothing);
-    expect(byId(SemanticsIds.budgetPeriodButton), findsNothing);
+    expect(byId(SemanticsIds.budgetEditButton), findsNothing);
   });
 }

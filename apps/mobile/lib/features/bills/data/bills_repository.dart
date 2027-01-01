@@ -54,10 +54,12 @@ class ApiBillsRepository implements BillsRepository {
       // when Reports show what was paid.
       paid: [
         for (final b in bills)
-          if (b.kind == BillKind.expense &&
-              b.currency == data.currency.name &&
-              b.lastSettledAt != null)
-            (amountMinor: b.amountMinor, on: b.lastSettledAt!.toLocal()),
+          if (b.kind == BillKind.expense && b.lastSettledAt != null)
+            (
+              bill: b,
+              amountMinor: b.amountMinor,
+              on: b.lastSettledAt!.toLocal(),
+            ),
       ],
     );
   }
@@ -74,6 +76,8 @@ class ApiBillsRepository implements BillsRepository {
           ..amountMinor = i.amountMinor
           ..accountId = i.accountId
           ..envelopeId = i.budgetId
+          ..categoryId = i.categoryId
+          ..note = i.note
           ..cycle = apiCycleOf(i.cycle)
           ..anchorDate = api.Date(
             i.anchorDate.year,
@@ -95,6 +99,8 @@ class ApiBillsRepository implements BillsRepository {
           ..name = e.name
           ..amountMinor = e.amountMinor
           ..envelopeId = e.budgetId
+          ..categoryId = e.categoryId
+          ..note = e.note
           ..cycle = apiCycleOf(e.cycle)
           ..anchorDate = a == null ? null : api.Date(a.year, a.month, a.day),
       ),
@@ -131,8 +137,7 @@ class ApiBillsRepository implements BillsRepository {
   );
 }
 
-/// The server's repository. Widget tests override this one; the sample data
-/// swaps it out one level up (`billsRepositoryProvider`).
+/// The server's repository. Widget tests override this one.
 final billsApiRepositoryProvider = Provider<BillsRepository>(
   (ref) => ApiBillsRepository(ref.watch(simpulApiProvider)),
 );

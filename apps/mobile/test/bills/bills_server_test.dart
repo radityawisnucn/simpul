@@ -3,14 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
+import 'package:simpul/features/bills/presentation/found_bills.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
+import 'package:simpul_api/simpul_api.dart'
+    show Currency, JournalListItem, JournalListItemTypeEnum, JournalPosting;
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_bills_repository.dart';
+import '../support/fake_money_repository.dart';
 import '../support/pump_app.dart';
 
 Future<void> _tap(WidgetTester tester, String id) async {
@@ -37,29 +42,80 @@ Bill _bill(
   monthlyEquivalentMinor: amount,
 );
 
+/// Nothing waved away yet; the phone's storage does not answer in a test.
+class _Waved extends WavedBills {
+  @override
+  Future<Set<String>> build() async => {};
+}
+
 /// A server user on the Bills screen, the clock fixed on 8 Dec 2026.
 Future<ProviderContainer> _open(
   WidgetTester tester,
-  FakeBillsRepository repo,
-) async {
+  FakeBillsRepository repo, {
+  FakeMoneyRepository? money,
+}) async {
   await pumpApp(
     tester,
     FakeAuthRepository()..restored = fakeSession(),
     bills: repo,
+    money: money,
     overrides: [
       moneyViewProvider.overrideWithValue(sampleMoneyView),
+      wavedBillsProvider.overrideWith(_Waved.new),
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
   return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
 }
 
 String _row(String id) => '${SemanticsIds.billsItem}.$id';
 
 void main() {
-  testWidgets('a spinner shows while the list loads', (tester) async {
+  testWidgets('what was paid like a bill is offered as one', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    JournalListItem paid(String note, DateTime on) => JournalListItem(
+      (b) => b
+        ..id = '$note${on.month}'
+        ..type = JournalListItemTypeEnum.EXPENSE
+        ..occurredAt = on.toUtc()
+        ..note = note
+        ..postings.add(
+          JournalPosting(
+            (p) => p
+              ..accountId = 'a1'
+              ..amountMinor = -54990
+              ..currency = Currency.IDR,
+          ),
+        ),
+    );
+    final money = FakeMoneyRepository()
+      ..spanJournals = [
+        paid('Spotify', DateTime(2026, 11, 20, 12)),
+        paid('Netflix', DateTime(2026, 11, 25, 12)),
+        paid('Makan siang', DateTime(2026, 12, 1, 12)),
+      ];
+    final container = await _open(tester, FakeBillsRepository(), money: money);
+    const row = SemanticsIds.billsFoundItem;
+    expect(textIn('$row.0', 'Spotify'), findsOneWidget);
+    expect(textIn('$row.1', 'Netflix'), findsOneWidget);
+    expect(byId('$row.2'), findsNothing);
+
+    // Also while there is no bill at all yet.
+    expect(byId(SemanticsIds.billsEmptyText), findsOneWidget);
+    await _tap(tester, '${SemanticsIds.billsFoundWaveButton}.0');
+    expect(textIn('$row.0', 'Netflix'), findsOneWidget);
+    expect(container.read(wavedBillsProvider).value, {'Spotify'});
+
+    // The form starts with what was found.
+    await _tap(tester, '$row.0');
+    expect(textIn(SemanticsIds.billFormAmountInput, '54.990'), findsOneWidget);
+    expect(textIn(SemanticsIds.billFormNameInput, 'Netflix'), findsOneWidget);
+  });
+
+  testWidgets('a skeleton shows while the list loads', (tester) async {
     final repo = FakeBillsRepository()..gate = Completer();
     await pumpApp(
       tester,
@@ -68,14 +124,44 @@ void main() {
       overrides: [moneyViewProvider.overrideWithValue(sampleMoneyView)],
     );
     await _tap(tester, SemanticsIds.homeAvatarButton);
-    await tester.tap(byId(SemanticsIds.moreBillsButton));
+    await tester.tap(byId(SemanticsIds.spaceBillsButton));
     await tester.pump();
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(Loading), findsOneWidget);
     repo.gate!.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(Loading), findsNothing);
+  });
+
+  testWidgets('a list that takes too long can be asked for again', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    final slow = repo.gate = Completer<void>();
+    await _open(tester, repo);
+    expect(byId(SemanticsIds.loadingSlowText), findsOneWidget);
+    expect(repo.lists, 1, reason: 'nothing is asked for on its own');
+
+    repo.gate = null;
+    await _tap(tester, SemanticsIds.loadingRetryButton);
+    expect(repo.lists, 2);
+    expect(byId(_row('listrik')), findsOneWidget);
+    slow.complete();
+    await tester.pumpAndSettle();
+    expect(byId(_row('listrik')), findsOneWidget);
+  });
+
+  testWidgets('a late answer takes the place of the message by itself', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    final slow = repo.gate = Completer<void>();
+    await _open(tester, repo);
+    slow.complete();
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.loadingSlowText), findsNothing);
+    expect(byId(_row('listrik')), findsOneWidget);
   });
 
   testWidgets('a failed load offers a retry that reloads', (tester) async {
@@ -118,9 +204,14 @@ void main() {
     await _open(tester, repo);
 
     expect(find.text('Dijeda'), findsOneWidget);
-    expect(find.text('Terlambat'), findsNothing, reason: 'paused is not late');
+    expect(
+      find.textContaining('lewat'),
+      findsNothing,
+      reason: 'paused is not late',
+    );
     await _tap(tester, _row('gym'));
-    expect(find.text('Tandai dibayar'), findsNothing);
+    expect(byId(SemanticsIds.billsResumeAction), findsOneWidget);
+    expect(byId(SemanticsIds.billsPayAction), findsNothing);
   });
 
   testWidgets('mark paid settles through the repository once', (tester) async {
@@ -128,6 +219,7 @@ void main() {
     await _open(tester, repo);
 
     await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     final call = repo.calls.single;
@@ -138,6 +230,57 @@ void main() {
     expect(repo.lists, 2, reason: 'the list is read again');
   });
 
+  testWidgets('another amount can become the bill\'s own', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    await _open(tester, repo);
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
+    // Nothing to offer while the amount is the bill's.
+    expect(byId(SemanticsIds.billsPayUpdateSwitch), findsNothing);
+
+    await enter(tester, SemanticsIds.billsPayAmountInput, '350000');
+    await tester.pump();
+    await _tap(tester, SemanticsIds.billsPayUpdateSwitch);
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(repo.calls.map((c) => c.method), ['settle', 'update']);
+    expect(repo.edited!.amountMinor, 350000);
+    expect(repo.edited!.anchorDate, isNull, reason: 'the due date stays');
+    expect(repo.bills.single.nextDue, DateTime(2027, 1, 9));
+  });
+
+  testWidgets('another amount alone leaves the bill as it is', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
+    await _open(tester, repo);
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
+    await enter(tester, SemanticsIds.billsPayAmountInput, '350000');
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(repo.calls.single.method, 'settle');
+    expect(repo.bills.single.amountMinor, 320000);
+  });
+
+  testWidgets('a payment stands when the bill could not be changed', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository(bills: [_bill('listrik', 1)])
+      ..writeError = Exception('offline');
+    await _open(tester, repo);
+    await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
+    await enter(tester, SemanticsIds.billsPayAmountInput, '350000');
+    await tester.pump();
+    await _tap(tester, SemanticsIds.billsPayUpdateSwitch);
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    expect(
+      find.text('Pembayaran tersimpan, tapi nominal tagihan belum berubah.'),
+      findsOneWidget,
+    );
+    expect(byId('${SemanticsIds.billsPaidItem}.listrik'), findsOneWidget);
+  });
+
   testWidgets('a paused answer says so and reloads the list', (tester) async {
     final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
     await _open(tester, repo);
@@ -145,6 +288,7 @@ void main() {
     repo.settleError = problemError(409, 'RECURRING_PAUSED');
 
     await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(
@@ -176,6 +320,7 @@ void main() {
 
     expect(find.text('US\$3,50'), findsOneWidget);
     await _tap(tester, _row('netflix'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(repo.calls.single.amountMinor, 350);
@@ -187,9 +332,14 @@ void main() {
     repo.settleError = Exception('timeout');
 
     await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
     repo.settleError = null;
+    // The message lies over the row until it goes.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await _tap(tester, _row('listrik'));
+    await _tap(tester, SemanticsIds.billsPayAction);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(repo.calls, hasLength(2));

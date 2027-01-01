@@ -2,23 +2,62 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/design/loading.dart';
 import '../core/design/nav_bar.dart';
+import '../core/design/simpul_page.dart';
 import '../core/semantics_ids.dart';
+import '../core/speech.dart';
 import '../features/money_view/money_view_provider.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'add_menu.dart';
 
 /// The four tabs under the bead bar; Add opens above them. Until the
 /// server's money has loaded once, the tabs wait or offer a retry.
-class TabShell extends ConsumerWidget {
+class TabShell extends ConsumerStatefulWidget {
   const TabShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TabShell> createState() => _TabShellState();
+}
+
+class _TabShellState extends ConsumerState<TabShell> {
+  /// The card of Add is open: the bead is under Add as long.
+  var _adding = false;
+
+  Future<void> _add() async {
+    setState(() => _adding = true);
+    final choice = await showAddMenu(
+      context,
+      voice: ref.read(speechAvailableProvider).value ?? false,
+    );
+    if (!mounted) return;
+    setState(() => _adding = false);
+    switch (choice) {
+      case null:
+        break;
+      case AddChoice.manual:
+        context.push('/add');
+      case AddChoice.asset:
+        context.push('/wallet/assets/new');
+      case AddChoice.bill:
+        context.push('/bills/new');
+      case AddChoice.quick:
+        context.push('/add?way=quick');
+      case AddChoice.voice:
+        context.push('/add?way=voice');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = widget.shell;
     final l10n = AppLocalizations.of(context);
     final load = ref.watch(moneyLoadProvider);
     void retry() => ref.invalidate(serverMoneyProvider);
+    // Known by the time Add is pressed, so its card opens at once.
+    ref.watch(speechAvailableProvider);
     final items = <NavItem>[
       (
         id: SemanticsIds.navHomeTab,
@@ -48,15 +87,18 @@ class TabShell extends ConsumerWidget {
         id: SemanticsIds.navActivityTab,
         label: l10n.navActivity,
         icon:
-            'M1.5 3.5L14 3.5 M10.5 0L14 3.5L10.5 7 M12.5 13.5L0 13.5 '
-            'M3.5 10L0 13.5L3.5 17',
-        at: const Offset(5, 3.5),
+            // A list, not two arrows: those mean a transfer.
+            'M0 1.5L1 1.5 M5 1.5L16 1.5 M0 7.5L1 7.5 M5 7.5L16 7.5 '
+            'M0 13.5L1 13.5 M5 13.5L12 13.5',
+        at: const Offset(4, 5),
       ),
       (
-        id: SemanticsIds.navWealthTab,
-        label: l10n.navWealth,
-        icon: 'M0 10L6 4L9.5 7.5L16 0 M11 0L16 0L16 5',
-        at: const Offset(4, 7),
+        id: SemanticsIds.navGoalsTab,
+        label: l10n.navGoals,
+        icon:
+            'M1 17L1 0 M1 1.5L12.5 1.5C13.3 1.5 13.8 2.4 13.3 3.1L11.5 6L13.3 '
+            '8.9C13.8 9.6 13.3 10.5 12.5 10.5L1 10.5',
+        at: const Offset(5, 3.5),
       ),
     ];
     // Add sits between the second and third branch.
@@ -76,45 +118,167 @@ class TabShell extends ConsumerWidget {
                 // otherwise drop the banner painted before it.
                 child: Semantics(
                   container: true,
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeTop: stale,
-                    child: shell,
+                  // The context below the Scaffold: its bottom padding holds
+                  // the height of the bar that floats over the tabs.
+                  child: Builder(
+                    builder: (context) => MediaQuery.removePadding(
+                      context: context,
+                      removeTop: stale,
+                      child: _TabMotion(
+                        index: shell.currentIndex,
+                        child: shell,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
           )
         : load.isLoading
-        ? const Center(child: CircularProgressIndicator())
+        ? _FirstLoad(tab: shell.currentIndex, onRetry: retry)
         : _LoadFailed(onRetry: retry);
 
     return Scaffold(
       body: body,
       // Content scrolls behind the bar; screens keep clear of it by SafeArea.
       extendBody: true,
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: SimpulNavBar(
-            items: items,
-            selected: selected,
-            onTap: (i) {
-              if (i == SimpulNavBar.addIndex) {
-                context.push('/add');
-                return;
-              }
-              final branch = i > SimpulNavBar.addIndex ? i - 1 : i;
-              shell.goBranch(
-                branch,
-                initialLocation: branch == shell.currentIndex,
-              );
-            },
-          ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.fromLTRB(
+          SimpulNavBar.margin,
+          4,
+          SimpulNavBar.margin,
+          SimpulNavBar.lift(MediaQuery.paddingOf(context).bottom),
+        ),
+        child: SimpulNavBar(
+          items: items,
+          selected: _adding ? SimpulNavBar.addIndex : selected,
+          onTap: (i) {
+            if (i == SimpulNavBar.addIndex) {
+              _add();
+              return;
+            }
+            final branch = i > SimpulNavBar.addIndex ? i - 1 : i;
+            shell.goBranch(
+              branch,
+              initialLocation: branch == shell.currentIndex,
+            );
+          },
         ),
       ),
     );
   }
+}
+
+/// The tab picked comes in from its side of the bar.
+class _TabMotion extends StatefulWidget {
+  const _TabMotion({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_TabMotion> createState() => _TabMotionState();
+}
+
+class _TabMotionState extends State<_TabMotion>
+    with SingleTickerProviderStateMixin {
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+  late final _in = CurvedAnimation(parent: _clock, curve: Curves.easeOutCubic);
+  var _side = 1.0;
+
+  @override
+  void didUpdateWidget(_TabMotion old) {
+    super.didUpdateWidget(old);
+    if (old.index == widget.index || MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    _side = widget.index > old.index ? 1 : -1;
+    _clock.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    // Never fully gone: a screen reader would lose the page for a moment.
+    opacity: _in.drive(Tween(begin: 0.2, end: 1)),
+    child: AnimatedBuilder(
+      animation: _in,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(48 * _side * (1 - _in.value), 0),
+        child: child,
+      ),
+      child: RepaintBoundary(child: widget.child),
+    ),
+  );
+}
+
+/// The shape of a tab before the money has loaded once.
+class _FirstLoad extends StatelessWidget {
+  const _FirstLoad({required this.tab, required this.onRetry});
+
+  final int tab;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          child: Loading(
+            // Another tab keeps the time: it waits for the same answer.
+            onRetry: onRetry,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: tab == 0 ? _home : _list,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  static const _home = <Widget>[
+    Row(
+      spacing: 12,
+      children: [
+        Bone.circle(44),
+        Bone(width: 104),
+        Spacer(),
+        Bone(width: 88, height: 32, radius: 16),
+      ],
+    ),
+    Center(child: Bone(width: 72, height: 10, radius: 5)),
+    Center(child: Bone(width: 208, height: 36, radius: 12)),
+    SkeletonRows(1),
+    SkeletonCard(),
+    Row(
+      spacing: 10,
+      children: [
+        Expanded(child: SkeletonCard()),
+        Expanded(child: SkeletonCard()),
+      ],
+    ),
+    SkeletonRows(3),
+  ];
+
+  static const _list = <Widget>[
+    Bone(width: 128, height: 28, radius: 10),
+    SkeletonCard(),
+    SkeletonRows(4),
+  ];
 }
 
 /// The first load failed: nothing to show yet.

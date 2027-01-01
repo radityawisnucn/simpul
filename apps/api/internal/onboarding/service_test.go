@@ -13,6 +13,7 @@ import (
 
 	"github.com/radityawisnucn/simpul/apps/api/internal/account"
 	"github.com/radityawisnucn/simpul/apps/api/internal/auth"
+	"github.com/radityawisnucn/simpul/apps/api/internal/card"
 	"github.com/radityawisnucn/simpul/apps/api/internal/envelope"
 	"github.com/radityawisnucn/simpul/apps/api/internal/idempotency"
 	"github.com/radityawisnucn/simpul/apps/api/internal/ledger"
@@ -214,26 +215,58 @@ func count(t *testing.T, pool *pgxpool.Pool, query string, args ...any) int {
 // all through the ledger, and the books balance.
 func TestSample_SeedsThroughTheLedger(t *testing.T) {
 	pool := testdb.New(t)
-	svc := onboarding.NewService(pool)
+	cipher, err := card.NewCipher(make([]byte, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := onboarding.NewService(pool).WithCards(card.NewService(pool, cipher))
 	uid := newDemo(t, pool)
 
 	res, err := svc.Sample(context.Background(), uid, sampleKey(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Accounts) != 5 || len(res.Envelopes) != 6 {
+	if len(res.Accounts) != 7 || len(res.Envelopes) != 11 {
 		t.Fatalf("result = %d accounts, %d Budgets", len(res.Accounts), len(res.Envelopes))
 	}
-	if n := count(t, pool, `SELECT count(*) FROM users WHERE id = $1 AND is_onboarded`, uid); n != 1 {
-		t.Errorf("user not onboarded")
-	}
-	for typ, want := range map[string]int{"INCOME": 1, "EXPENSE": 4, "ALLOCATION": 3, "OPENING_BALANCE": 4} {
-		if n := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = $2`, uid, typ); n != want {
-			t.Errorf("%s journals = %d, want %d", typ, n, want)
+	for what, c := range map[string]struct {
+		query    string
+		min, max int
+	}{
+		"onboarded user":        {`SELECT count(*) FROM users WHERE id = $1 AND is_onboarded`, 1, 1},
+		"opening balances":      {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = 'OPENING_BALANCE'`, 6, 6},
+		"pay of past months":    {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = 'INCOME' AND note = 'Gaji'`, 4, 5},
+		"months with spending":  {`SELECT count(DISTINCT date_trunc('month', occurred_at AT TIME ZONE 'Asia/Jakarta')) FROM journal_entries WHERE user_id = $1 AND type = 'EXPENSE'`, 4, 5},
+		"journals ahead of now": {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND occurred_at > now()`, 0, 0},
+		// The demo user must still have most of the 500 to try things with (BR-41).
+		"all journals":             {`SELECT count(*) FROM journal_entries WHERE user_id = $1`, 130, 260},
+		"entries without a kind":   {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type IN ('INCOME', 'EXPENSE') AND category_id IS NULL`, 0, 0},
+		"days of entry (BR-50)":    {`SELECT count(DISTINCT (created_at AT TIME ZONE 'Asia/Jakarta')::date) FROM journal_entries WHERE user_id = $1 AND type = 'EXPENSE'`, 90, 150},
+		"overspent cells":          {`SELECT count(*) FROM account_envelope_balances WHERE user_id = $1 AND balance_minor < 0`, 0, 0},
+		"targets":                  {`SELECT count(*) FROM envelopes WHERE user_id = $1 AND kind = 'SAVINGS' AND target_minor IS NOT NULL`, 3, 3},
+		"asset classes":            {`SELECT count(DISTINCT asset_class) FROM assets WHERE user_id = $1`, 6, 6},
+		"shares in dollars":        {`SELECT count(*) FROM assets WHERE user_id = $1 AND symbol = 'AAPL' AND quote_currency = 'USD'`, 1, 1},
+		"bills, none of them late": {`SELECT count(*) FROM recurring_items WHERE user_id = $1 AND next_due_date >= (now() AT TIME ZONE 'Asia/Jakarta')::date`, 7, 7},
+		"payments of bills":        {`SELECT count(*) FROM journal_entries WHERE user_id = $1 AND recurring_item_id IS NOT NULL`, 24, 30},
+		"bills paid before":        {`SELECT count(*) FROM recurring_items WHERE user_id = $1 AND last_settled_at <= now()`, 6, 6},
+		"pay and a yearly bill":    {`SELECT count(DISTINCT kind || cycle) FROM recurring_items WHERE user_id = $1`, 3, 3},
+		"dollars spent":            {`SELECT count(*) FROM journal_entries j JOIN postings p ON p.journal_id = j.id WHERE j.user_id = $1 AND j.type = 'EXPENSE' AND p.currency = 'USD'`, 4, 5},
+		"a goal part paid":         {`SELECT count(*) FROM envelopes WHERE user_id = $1 AND target_parts @> '[{"paid": true}]'`, 1, 1},
+		"cards":                    {`SELECT count(*) FROM member_cards WHERE user_id = $1`, 5, 5},
+	} {
+		if n := count(t, pool, c.query, uid); n < c.min || n > c.max {
+			t.Errorf("%s = %d, want %d to %d", what, n, c.min, c.max)
 		}
 	}
-	if n := count(t, pool, `SELECT count(*) FROM envelopes WHERE user_id = $1 AND kind = 'SAVINGS' AND target_minor IS NOT NULL`, uid); n != 2 {
-		t.Errorf("savings targets = %d, want 2", n)
+	// Budgets are listed in the order they were given, although one transaction made them all.
+	envs, err := envelope.NewService(pool, time.Now).List(context.Background(), uid, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, ref := range res.Envelopes {
+		if got := envs.Items[i+1]; got.ID != ref.ID { // after Free Funds
+			t.Errorf("Budget %d is %q, want %q", i, got.Name, ref.ClientRef)
+		}
 	}
 	if broken, err := ledger.Reconcile(context.Background(), pool); err != nil || len(broken) > 0 {
 		t.Errorf("reconcile: %v %v", broken, err)
@@ -251,12 +284,13 @@ func TestSample_ReplayAndSecondCall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	seeded := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1`, uid)
 	again, err := svc.Sample(context.Background(), uid, k)
 	if err != nil || fmt.Sprint(again) != fmt.Sprint(first) {
 		t.Fatalf("replay = %+v, %v; want %+v", again, err, first)
 	}
-	if n := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1 AND type = 'INCOME'`, uid); n != 1 {
-		t.Errorf("replay seeded again: %d income journals", n)
+	if n := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1`, uid); n != seeded {
+		t.Errorf("replay seeded again: %d journals, had %d", n, seeded)
 	}
 	if _, err := svc.Sample(context.Background(), uid, sampleKey(t)); !errors.Is(err, onboarding.ErrAlreadyCompleted) {
 		t.Errorf("second call = %v, want ErrAlreadyCompleted", err)
@@ -273,6 +307,46 @@ func TestSample_NotForRegisteredUsers(t *testing.T) {
 	}
 	if n := count(t, pool, `SELECT count(*) FROM accounts WHERE user_id = $1`, uid); n != 0 {
 		t.Errorf("%d accounts left behind", n)
+	}
+}
+
+// Somebody signed in gets the sample in a Space of its own; what they have stays as it was (ADR-0061).
+func TestSampleSpace_LeavesTheUserAlone(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	svc := onboarding.NewService(pool)
+	uid := newUser(t, pool)
+	k := sampleKey(t)
+
+	sp, err := svc.SampleSpace(ctx, uid, k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sp.IsSample || !sp.IsOnboarded || sp.ID == uid {
+		t.Fatalf("space = %+v", sp)
+	}
+	seeded := count(t, pool, `SELECT count(*) FROM journal_entries WHERE user_id = $1`, sp.ID)
+	if seeded < 130 {
+		t.Errorf("%d journals in the sample", seeded)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM accounts WHERE user_id = $1`, uid); n != 0 {
+		t.Errorf("the user got %d accounts", n)
+	}
+	// The same key, and a new one, both answer the Space there is.
+	for _, key := range []idempotency.Key{k, sampleKey(t)} {
+		again, err := svc.SampleSpace(ctx, uid, key)
+		if err != nil || again.ID != sp.ID || !again.IsOnboarded {
+			t.Fatalf("again = %+v, %v", again, err)
+		}
+	}
+	if n := count(t, pool, `SELECT count(*) FROM journal_entries`); n != seeded {
+		t.Errorf("%d journals, had %d", n, seeded)
+	}
+	if broken, err := ledger.Reconcile(ctx, pool); err != nil || len(broken) > 0 {
+		t.Errorf("reconcile: %v %v", broken, err)
+	}
+	if _, err := svc.SampleSpace(ctx, uid, idempotency.Key{}); !errors.Is(err, onboarding.ErrKeyRequired) {
+		t.Errorf("no key: %v", err)
 	}
 }
 
@@ -342,5 +416,49 @@ func TestComplete_BillFieldErrors(t *testing.T) {
 		if got[field] != code {
 			t.Errorf("%s = %q, want %q (all %v)", field, got[field], code, got)
 		}
+	}
+}
+
+// What a demo user filled in themselves stays as long as a session; the sample does not (ADR-0072).
+func TestComplete_KeepsADemoLonger(t *testing.T) {
+	pool := testdb.New(t)
+	svc := onboarding.NewService(pool)
+	days := func(id uuid.UUID) int {
+		return count(t, pool, `SELECT round(extract(epoch FROM demo_expires_at - now()) / 86400)::int FROM users WHERE id = $1`, id)
+	}
+	own, sample := newDemo(t, pool), newDemo(t, pool)
+	if _, err := svc.Complete(context.Background(), own, key(t), input()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Sample(context.Background(), sample, key(t)); err != nil {
+		t.Fatal(err)
+	}
+	if a, b := days(own), days(sample); a != 30 || b != 1 {
+		t.Fatalf("days left: own %d, sample %d", a, b)
+	}
+}
+
+// ADR-0073: a Budget of the wizard names its category by code.
+func TestComplete_BudgetCategory(t *testing.T) {
+	pool := testdb.New(t)
+	svc := onboarding.NewService(pool)
+	uid := newUser(t, pool)
+	for code, want := range map[string]string{"nope": "UNKNOWN", "salary": "WRONG_TYPE"} {
+		in := input()
+		in.Envelopes[0].CategoryCode = ptr(code)
+		_, err := svc.Complete(context.Background(), uid, key(t), in)
+		var ve *auth.ValidationError
+		if !errors.As(err, &ve) || len(ve.Fields) != 1 || ve.Fields[0] != (auth.FieldError{Field: "envelopes[0].categoryCode", Code: want}) {
+			t.Errorf("%s: err = %v", code, err)
+		}
+	}
+	in := input()
+	in.Envelopes[0].CategoryCode = ptr("food_drinks.coffee_snacks")
+	res, err := svc.Complete(context.Background(), uid, key(t), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM envelopes e JOIN categories c ON c.id = e.default_category_id WHERE e.id = $1 AND c.code = 'food_drinks.coffee_snacks'`, res.Envelopes[0].ID); n != 1 {
+		t.Error("the Budget has no default category")
 	}
 }

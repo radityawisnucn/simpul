@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
@@ -50,14 +51,13 @@ Future<void> _list(WidgetTester tester, FakeBillsRepository repo) async {
       billsClockProvider.overrideWithValue(() => DateTime(2026, 12, 8)),
     ],
   );
-  await _tap(tester, SemanticsIds.homeAvatarButton);
-  await _tap(tester, SemanticsIds.moreBillsButton);
+  await openPath(tester, '/bills');
 }
 
 /// A server user on the edit form of the item.
 Future<void> _edit(WidgetTester tester, FakeBillsRepository repo) async {
   await _list(tester, repo);
-  await _tap(tester, '${SemanticsIds.billsMoreButton}.listrik');
+  await _tap(tester, '${SemanticsIds.billsItem}.listrik');
   await _tap(tester, SemanticsIds.billsEditAction);
 }
 
@@ -88,6 +88,7 @@ Future<ProviderContainer> _deepLink(
 Future<void> _receive(WidgetTester tester, FakeBillsRepository repo) async {
   await _list(tester, repo);
   await _tap(tester, '${SemanticsIds.billsItem}.listrik');
+  await _tap(tester, SemanticsIds.billsPayAction);
   await _tap(tester, SemanticsIds.billsPaySaveButton);
 }
 
@@ -108,7 +109,7 @@ void main() {
 
     expect(find.text('Ubah tagihan'), findsOneWidget);
     expect(_fieldText(tester, SemanticsIds.billFormNameInput), 'Listrik');
-    expect(_fieldText(tester, SemanticsIds.billFormAmountInput), '320000');
+    expect(_fieldText(tester, SemanticsIds.billFormAmountInput), '320.000');
     expect(
       byId('${SemanticsIds.billFormBudgetItem}.e1'),
       findsOneWidget,
@@ -122,6 +123,7 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill()]);
     await _edit(tester, repo);
     await enter(tester, SemanticsIds.billFormAmountInput, '350000');
+    await _tap(tester, SemanticsIds.billFormCycleButton);
     await _tap(tester, _cycle('yearly'));
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
@@ -207,21 +209,7 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill()]);
     await _edit(tester, repo);
     await _tap(tester, SemanticsIds.billFormStartButton);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(DatePickerDialog),
-        matching: find.text('20'),
-      ),
-    );
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(DatePickerDialog),
-            matching: find.byType(TextButton),
-          )
-          .last,
-    );
-    await tester.pumpAndSettle();
+    await _tap(tester, '${SemanticsIds.billFormDayItem}.2026-12-20');
     await _tap(tester, SemanticsIds.billFormSaveButton);
 
     expect(repo.edited!.anchorDate, DateTime(2026, 12, 20));
@@ -239,6 +227,21 @@ void main() {
     expect(find.text('Bagikan pemasukan'), findsOneWidget);
   });
 
+  testWidgets('the day of a payment is picked in the sheet', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill()]);
+    await _list(tester, repo);
+    await _tap(tester, '${SemanticsIds.billsItem}.listrik');
+    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsPayDateButton);
+    expect(find.byType(DatePickerDialog), findsNothing);
+    await _tap(tester, '${SemanticsIds.billsPayDayItem}.2026-12-05');
+    await _tap(tester, SemanticsIds.billsPaySaveButton);
+
+    final at = repo.calls.single;
+    expect(at.method, 'settle');
+    expect(DateUtils.dateOnly(at.at!.toLocal()), DateTime(2026, 12, 5));
+  });
+
   testWidgets('paying an expense does not open Allocate', (tester) async {
     final repo = FakeBillsRepository(bills: [_bill()]);
     await _receive(tester, repo);
@@ -254,6 +257,17 @@ void main() {
     await _receive(tester, repo);
 
     expect(find.text('Bagikan pemasukan'), findsNothing);
+  });
+
+  testWidgets('a rate limit on Paid says how long to wait', (tester) async {
+    final repo = FakeBillsRepository(bills: [_bill()])
+      ..settleError = problemError(429, 'RATE_LIMITED', retryAfter: '30');
+    await _receive(tester, repo);
+
+    expect(
+      find.text('Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('an income on a tracking Wallet has nothing to allocate', (
@@ -274,7 +288,11 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill()])..gate = Completer();
     await _deepLink(tester, repo);
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(
+      find.byType(Loading),
+      // The form's, and Bills' own under the sheet.
+      findsWidgets,
+    );
     expect(find.textContaining('sudah berubah atau dihapus'), findsNothing);
 
     repo.gate!.complete();

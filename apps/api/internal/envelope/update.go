@@ -2,6 +2,7 @@ package envelope
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -16,7 +17,7 @@ import (
 	"github.com/radityawisnucn/simpul/apps/api/internal/store"
 )
 
-// UpdateInput patches the fields that are set. TargetMinor 0 removes the target and its date.
+// UpdateInput patches the fields that are set. TargetMinor 0 removes the target, its date and its parts.
 type UpdateInput struct {
 	Version     int64
 	Name, Kind  *string
@@ -25,6 +26,7 @@ type UpdateInput struct {
 	LimitMinor  *int64
 	TargetMinor *int64
 	TargetDate  *time.Time
+	TargetParts *[]GoalPart // replaces them all
 	SortOrder   *int32
 
 	// DefaultCategoryID is applied only when SetDefaultCategory is on; nil then clears it.
@@ -35,13 +37,14 @@ type UpdateInput struct {
 // changesIdentity says whether the patch touches what Free Funds may not change (FR-ENV-01).
 func (in UpdateInput) changesIdentity() bool {
 	return in.Name != nil || in.Kind != nil || in.Period != nil || in.LimitMinor != nil ||
-		in.TargetMinor != nil || in.TargetDate != nil || in.SetDefaultCategory
+		in.TargetMinor != nil || in.TargetDate != nil || in.TargetParts != nil || in.SetDefaultCategory
 }
 
-func (in UpdateInput) apply(row store.Envelope) fields {
+func (in UpdateInput) apply(row store.Envelope, parts []GoalPart) fields {
 	f := fields{
 		Name: row.Name, Kind: row.Kind, Icon: row.Icon, Color: row.Color, Period: row.BudgetPeriod,
 		LimitMinor: row.BudgetLimitMinor, TargetMinor: row.TargetMinor, TargetDate: fromDate(row.TargetDate),
+		TargetParts: parts,
 	}
 	set(&f.Name, in.Name)
 	set(&f.Icon, in.Icon)
@@ -49,7 +52,7 @@ func (in UpdateInput) apply(row store.Envelope) fields {
 	if in.Kind != nil {
 		f.Kind = in.Kind
 		if *in.Kind != "SAVINGS" {
-			f.TargetMinor, f.TargetDate = nil, nil
+			f.TargetMinor, f.TargetDate, f.TargetParts = nil, nil, nil
 		}
 	}
 	if in.Period != nil {
@@ -63,13 +66,16 @@ func (in UpdateInput) apply(row store.Envelope) fields {
 	}
 	switch {
 	case in.TargetMinor != nil && *in.TargetMinor == 0:
-		f.TargetMinor, f.TargetDate = nil, nil
+		f.TargetMinor, f.TargetDate, f.TargetParts = nil, nil, nil
 	case in.TargetMinor != nil:
 		f.TargetMinor = in.TargetMinor
 	}
 	// A date sent without any target is rejected by validate.
 	if in.TargetDate != nil {
 		f.TargetDate = in.TargetDate
+	}
+	if in.TargetParts != nil {
+		f.TargetParts = *in.TargetParts
 	}
 	return f
 }
@@ -95,8 +101,16 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 		case row.IsSystem && in.changesIdentity():
 			return ErrSystem
 		}
-		f := in.apply(row)
+		old, err := toEnvelope(row)
+		if err != nil {
+			return err
+		}
+		f := in.apply(row, old.TargetParts)
 		if err := f.validate(); err != nil {
+			return err
+		}
+		parts, err := encodeParts(f.TargetParts)
+		if err != nil {
 			return err
 		}
 		defaultCategory := row.DefaultCategoryID
@@ -114,12 +128,16 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 			Name: f.Name, Kind: f.Kind, Icon: f.Icon, Color: f.Color,
 			BudgetPeriod: f.Period, BudgetLimitMinor: f.LimitMinor,
 			TargetMinor: f.TargetMinor, TargetDate: toDate(f.TargetDate),
-			SortOrder: sortOrder, DefaultCategoryID: defaultCategory, ID: id, UserID: userID,
+			SortOrder: sortOrder, DefaultCategoryID: defaultCategory, TargetParts: parts, ID: id, UserID: userID,
 		})
 		if err != nil {
 			return err
 		}
-		out = []Envelope{toEnvelope(row)}
+		e, err := toEnvelope(row)
+		if err != nil {
+			return err
+		}
+		out = []Envelope{e}
 		_, err = s.fill(ctx, q, userID, out, false)
 		return err
 	})
@@ -197,11 +215,16 @@ func fromDate(d pgtype.Date) *time.Time {
 	return &d.Time
 }
 
-func toEnvelope(r store.Envelope) Envelope {
+func toEnvelope(r store.Envelope) (Envelope, error) {
+	var parts []GoalPart
+	if err := json.Unmarshal(r.TargetParts, &parts); err != nil {
+		return Envelope{}, fmt.Errorf("decode goal parts: %w", err)
+	}
 	return Envelope{
 		ID: r.ID, Name: r.Name, IsSystem: r.IsSystem, Kind: r.Kind, Icon: r.Icon, Color: r.Color,
 		Period: r.BudgetPeriod, LimitMinor: r.BudgetLimitMinor, TargetMinor: r.TargetMinor,
 		TargetDate: fromDate(r.TargetDate), DefaultCategoryID: r.DefaultCategoryID, SortOrder: r.SortOrder, IsArchived: r.IsArchived,
 		Version: r.Version, CreatedAt: r.CreatedAt,
-	}
+		TargetParts: parts,
+	}, nil
 }

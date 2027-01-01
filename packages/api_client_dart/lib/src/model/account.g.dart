@@ -28,6 +28,8 @@ class _$Account extends Account {
   @override
   final String color;
   @override
+  final String? cardDesign;
+  @override
   final int sortOrder;
   @override
   final bool isArchived;
@@ -54,6 +56,7 @@ class _$Account extends Account {
       required this.isBudgeted,
       required this.balance,
       required this.color,
+      this.cardDesign,
       required this.sortOrder,
       required this.isArchived,
       required this.version,
@@ -82,6 +85,7 @@ class _$Account extends Account {
         isBudgeted == other.isBudgeted &&
         balance == other.balance &&
         color == other.color &&
+        cardDesign == other.cardDesign &&
         sortOrder == other.sortOrder &&
         isArchived == other.isArchived &&
         version == other.version &&
@@ -103,6 +107,7 @@ class _$Account extends Account {
     _$hash = $jc(_$hash, isBudgeted.hashCode);
     _$hash = $jc(_$hash, balance.hashCode);
     _$hash = $jc(_$hash, color.hashCode);
+    _$hash = $jc(_$hash, cardDesign.hashCode);
     _$hash = $jc(_$hash, sortOrder.hashCode);
     _$hash = $jc(_$hash, isArchived.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
@@ -126,6 +131,7 @@ class _$Account extends Account {
           ..add('isBudgeted', isBudgeted)
           ..add('balance', balance)
           ..add('color', color)
+          ..add('cardDesign', cardDesign)
           ..add('sortOrder', sortOrder)
           ..add('isArchived', isArchived)
           ..add('version', version)
@@ -182,6 +188,10 @@ class AccountBuilder implements Builder<Account, AccountBuilder> {
   String? get color => _$this._color;
   set color(String? color) => _$this._color = color;
 
+  String? _cardDesign;
+  String? get cardDesign => _$this._cardDesign;
+  set cardDesign(String? cardDesign) => _$this._cardDesign = cardDesign;
+
   int? _sortOrder;
   int? get sortOrder => _$this._sortOrder;
   set sortOrder(int? sortOrder) => _$this._sortOrder = sortOrder;
@@ -225,6 +235,7 @@ class AccountBuilder implements Builder<Account, AccountBuilder> {
       _isBudgeted = $v.isBudgeted;
       _balance = $v.balance.toBuilder();
       _color = $v.color;
+      _cardDesign = $v.cardDesign;
       _sortOrder = $v.sortOrder;
       _isArchived = $v.isArchived;
       _version = $v.version;
@@ -270,6 +281,7 @@ class AccountBuilder implements Builder<Account, AccountBuilder> {
             balance: balance.build(),
             color: BuiltValueNullFieldError.checkNotNull(
                 color, r'Account', 'color'),
+            cardDesign: cardDesign,
             sortOrder: BuiltValueNullFieldError.checkNotNull(
                 sortOrder, r'Account', 'sortOrder'),
             isArchived: BuiltValueNullFieldError.checkNotNull(

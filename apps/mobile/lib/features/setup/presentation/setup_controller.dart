@@ -6,21 +6,51 @@ import '../domain/setup_draft.dart';
 
 typedef SetupAttempt = ({String key, DateTime now, String locale});
 
-/// Holds the draft for the signed-in user; another user starts empty.
+/// Holds the draft, also before there is a user. Signing in keeps it, and so
+/// does a session that expires; another user or an account that is already set
+/// up starts empty (ADR-0034).
 class SetupController extends Notifier<SetupDraft> {
+  static const _empty = SetupDraft();
+
   var _ids = 0;
   SetupAttempt? _attempt;
+  String? _owner;
+
+  /// The user chose how to keep the draft and is signing in to send it.
+  var keeping = false;
 
   @override
   SetupDraft build() {
-    ref.watch(sessionControllerProvider.select((s) => s.value?.id));
-    _attempt = null;
-    return const SetupDraft();
+    _owner = ref.read(sessionControllerProvider).value?.id;
+    ref.listen(sessionControllerProvider.select((s) => s.value), (_, me) {
+      if (me == null) {
+        // A session that expires in the middle leaves its draft to its own
+        // user. With nothing filled in, whoever comes next starts one.
+        if (identical(state, _empty)) _owner = null;
+        return;
+      }
+      if (me.isOnboarded || _owner != null && _owner != me.id) drop();
+      _owner = me.id;
+    });
+    return _empty;
+  }
+
+  void drop() {
+    _owner = null;
+    apply((_) => _empty);
+  }
+
+  /// Whether the review should send at once; asking uses the answer up.
+  bool takeKeeping() {
+    final take = keeping;
+    keeping = false;
+    return take;
   }
 
   /// Every change goes through a rule on [SetupDraft].
   void apply(SetupDraft Function(SetupDraft draft) change) {
     _attempt = null;
+    keeping = false;
     state = change(state);
   }
 

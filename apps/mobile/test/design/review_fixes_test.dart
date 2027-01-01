@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/simpul_theme.dart';
 import 'package:simpul/core/semantics_ids.dart';
-import 'package:simpul/features/welcome/presentation/knot_art.dart';
-import 'package:simpul/l10n/gen/app_localizations.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/pump_app.dart';
@@ -104,21 +102,5 @@ void main() {
     await _tap(tester, SemanticsIds.forgotPasswordResendButton);
 
     expect(_code(tester).text, isEmpty);
-  });
-
-  testWidgets('knot labels never cover their dots in English', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: Center(child: KnotArt())),
-      ),
-    );
-    final left = tester.getTopLeft(find.byType(KnotArt)).dx;
-
-    // Left edges of the right-hand dots inside the art.
-    expect(tester.getRect(find.text('Pocket')).right - left, lessThan(318));
-    expect(tester.getRect(find.text('Assets')).right - left, lessThan(314));
   });
 }

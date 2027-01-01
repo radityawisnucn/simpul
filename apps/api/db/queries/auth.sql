@@ -38,8 +38,10 @@ RETURNING *;
 -- name: UpdatePasswordHash :exec
 UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1;
 
+-- Also ends the sessions of the user's Spaces: they are opened from the same login.
 -- name: RevokeAllUserRefresh :exec
-UPDATE refresh_tokens SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL;
+UPDATE refresh_tokens SET revoked_at = @revoked_at
+WHERE user_id IN (SELECT u.id FROM users u WHERE u.id = @user_id OR u.owner_user_id = @user_id) AND revoked_at IS NULL;
 
 -- Sets the flag the append-only triggers will read to let cascade deletes pass until the transaction
 -- ends. The triggers arrive with the journal tables (spec 8.3); until then it has no effect.

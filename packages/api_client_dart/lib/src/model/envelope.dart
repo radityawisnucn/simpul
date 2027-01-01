@@ -6,6 +6,7 @@
 import 'package:simpul_api/src/model/envelope_cell.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:simpul_api/src/model/budget_period.dart';
+import 'package:simpul_api/src/model/goal_part.dart';
 import 'package:simpul_api/src/model/money.dart';
 import 'package:simpul_api/src/model/date.dart';
 import 'package:simpul_api/src/model/budget_window.dart';
@@ -27,6 +28,7 @@ part 'envelope.g.dart';
 /// * [budgetLimitMinor] 
 /// * [targetMinor] 
 /// * [targetDate] 
+/// * [targetParts] - The plan of a goal, in order (BR-53); empty without one.
 /// * [defaultCategoryId] - An EXPENSE category; an expense on this Budget without a category takes it (BR-10).
 /// * [sortOrder] 
 /// * [isArchived] 
@@ -73,6 +75,10 @@ abstract class Envelope implements Built<Envelope, EnvelopeBuilder> {
 
   @BuiltValueField(wireName: r'targetDate')
   Date? get targetDate;
+
+  /// The plan of a goal, in order (BR-53); empty without one.
+  @BuiltValueField(wireName: r'targetParts')
+  BuiltList<GoalPart> get targetParts;
 
   /// An EXPENSE category; an expense on this Budget without a category takes it (BR-10).
   @BuiltValueField(wireName: r'defaultCategoryId')
@@ -188,6 +194,11 @@ class _$EnvelopeSerializer implements PrimitiveSerializer<Envelope> {
     yield object.targetDate == null ? null : serializers.serialize(
       object.targetDate,
       specifiedType: const FullType.nullable(Date),
+    );
+    yield r'targetParts';
+    yield serializers.serialize(
+      object.targetParts,
+      specifiedType: const FullType(BuiltList, [FullType(GoalPart)]),
     );
     yield r'defaultCategoryId';
     yield object.defaultCategoryId == null ? null : serializers.serialize(
@@ -347,6 +358,13 @@ class _$EnvelopeSerializer implements PrimitiveSerializer<Envelope> {
           ) as Date?;
           if (valueDes == null) continue;
           result.targetDate = valueDes;
+          break;
+        case r'targetParts':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(GoalPart)]),
+          ) as BuiltList<GoalPart>;
+          result.targetParts.replace(valueDes);
           break;
         case r'defaultCategoryId':
           final valueDes = serializers.deserialize(

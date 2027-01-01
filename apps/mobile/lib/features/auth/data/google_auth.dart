@@ -15,9 +15,9 @@ abstract interface class GoogleAuth {
 }
 
 class PluginGoogleAuth implements GoogleAuth {
-  PluginGoogleAuth(this._webClientId, this._platform);
+  PluginGoogleAuth(this._clientId, this._platform);
 
-  final String _webClientId;
+  final String _clientId;
   final PlatformCapabilities _platform;
   Future<void>? _init;
 
@@ -26,10 +26,10 @@ class PluginGoogleAuth implements GoogleAuth {
   /// The plugin may only be initialized once per app run.
   @override
   Future<void> init() => _init ??= _google.initialize(
-    // Web takes the web client id as its own; Android needs it as the server
-    // id so the ID token's audience is the one the API verifies.
-    clientId: _platform.isWeb ? _webClientId : null,
-    serverClientId: _platform.isWeb ? null : _webClientId,
+    // Android names the web's id as the server's, so the ID token's audience is
+    // the one the API verifies. The API knows the web's and the iPhone's own.
+    clientId: _platform.hasOwnGoogleClient ? _clientId : null,
+    serverClientId: _platform.hasOwnGoogleClient ? null : _clientId,
   );
 
   @override
@@ -58,13 +58,18 @@ class PluginGoogleAuth implements GoogleAuth {
       _google.authenticate().then((_) {}, onError: (_) {});
 }
 
-final googleWebClientIdProvider = Provider<String>(
-  (ref) => AppConfig.fromEnvironment().googleWebClientId,
-);
+/// The client id this platform signs in with; empty where there is none.
+final googleClientIdProvider = Provider<String>((ref) {
+  final config = AppConfig.fromEnvironment();
+  final platform = ref.watch(platformCapabilitiesProvider);
+  return platform.hasOwnGoogleClient && !platform.isWeb
+      ? config.googleIosClientId
+      : config.googleWebClientId;
+});
 
 final googleAuthProvider = Provider<GoogleAuth>(
   (ref) => PluginGoogleAuth(
-    ref.watch(googleWebClientIdProvider),
+    ref.watch(googleClientIdProvider),
     ref.watch(platformCapabilitiesProvider),
   ),
 );

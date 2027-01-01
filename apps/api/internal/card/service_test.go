@@ -317,3 +317,29 @@ func TestList_RefusesASwappedBlob(t *testing.T) {
 		t.Fatalf("err = %v, want ErrDecrypt", err)
 	}
 }
+
+// ADR-0045.
+func TestCategory(t *testing.T) {
+	s, pool := setup(t)
+	uid := newUser(t, pool, false)
+	ctx := context.Background()
+	c := create(t, s, uid, "Gym", "123")
+	if c.Category != card.DefaultCategory {
+		t.Fatalf("not given: %q", c.Category)
+	}
+	sport, name, wrong := "SPORT", "Gym 2", "GOLF"
+	c, err := s.Update(ctx, uid, c.ID, card.UpdateInput{Category: &sport})
+	if err != nil || c.Category != sport {
+		t.Fatalf("changed: %+v, %v", c, err)
+	}
+	if c, err = s.Update(ctx, uid, c.ID, card.UpdateInput{Name: &name}); err != nil || c.Category != sport {
+		t.Fatalf("a rename keeps it: %+v, %v", c, err)
+	}
+	if got := list(t, s, uid); got[0].Category != sport {
+		t.Errorf("listed: %q", got[0].Category)
+	}
+	var ve *auth.ValidationError
+	if _, err = s.Create(ctx, uid, card.CreateInput{Name: "x", Number: "1", Category: &wrong}); !errors.As(err, &ve) || ve.Fields[0].Field != "category" {
+		t.Errorf("unknown category: %v", err)
+	}
+}

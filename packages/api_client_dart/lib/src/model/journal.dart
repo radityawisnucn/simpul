@@ -26,7 +26,7 @@ abstract class Journal implements Built<Journal, JournalBuilder> {
 
   @BuiltValueField(wireName: r'type')
   JournalTypeEnum get type;
-  // enum typeEnum {  INCOME,  EXPENSE,  ENVELOPE_TRANSFER,  ALLOCATION,  ACCOUNT_TRANSFER,  FX_TRANSFER,  ADJUSTMENT,  OPENING_BALANCE,  REVERSAL,  };
+  // enum typeEnum {  INCOME,  EXPENSE,  ENVELOPE_TRANSFER,  ALLOCATION,  ACCOUNT_TRANSFER,  FX_TRANSFER,  ADJUSTMENT,  OPENING_BALANCE,  REVERSAL,  ASSET_SALE,  };
 
   @BuiltValueField(wireName: r'occurredAt')
   DateTime get occurredAt;
@@ -213,6 +213,8 @@ class JournalTypeEnum extends EnumClass {
   static const JournalTypeEnum OPENING_BALANCE = _$journalTypeEnum_OPENING_BALANCE;
   @BuiltValueEnumConst(wireName: r'REVERSAL')
   static const JournalTypeEnum REVERSAL = _$journalTypeEnum_REVERSAL;
+  @BuiltValueEnumConst(wireName: r'ASSET_SALE')
+  static const JournalTypeEnum ASSET_SALE = _$journalTypeEnum_ASSET_SALE;
 
   static Serializer<JournalTypeEnum> get serializer => _$journalTypeEnumSerializer;
 

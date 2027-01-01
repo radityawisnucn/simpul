@@ -24,6 +24,8 @@ class _$EnvelopeCreate extends EnvelopeCreate {
   @override
   final Date? targetDate;
   @override
+  final BuiltList<GoalPart>? targetParts;
+  @override
   final String? defaultCategoryId;
 
   factory _$EnvelopeCreate([void Function(EnvelopeCreateBuilder)? updates]) =>
@@ -38,6 +40,7 @@ class _$EnvelopeCreate extends EnvelopeCreate {
       this.budgetLimitMinor,
       this.targetMinor,
       this.targetDate,
+      this.targetParts,
       this.defaultCategoryId})
       : super._();
   @override
@@ -59,6 +62,7 @@ class _$EnvelopeCreate extends EnvelopeCreate {
         budgetLimitMinor == other.budgetLimitMinor &&
         targetMinor == other.targetMinor &&
         targetDate == other.targetDate &&
+        targetParts == other.targetParts &&
         defaultCategoryId == other.defaultCategoryId;
   }
 
@@ -73,6 +77,7 @@ class _$EnvelopeCreate extends EnvelopeCreate {
     _$hash = $jc(_$hash, budgetLimitMinor.hashCode);
     _$hash = $jc(_$hash, targetMinor.hashCode);
     _$hash = $jc(_$hash, targetDate.hashCode);
+    _$hash = $jc(_$hash, targetParts.hashCode);
     _$hash = $jc(_$hash, defaultCategoryId.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -89,6 +94,7 @@ class _$EnvelopeCreate extends EnvelopeCreate {
           ..add('budgetLimitMinor', budgetLimitMinor)
           ..add('targetMinor', targetMinor)
           ..add('targetDate', targetDate)
+          ..add('targetParts', targetParts)
           ..add('defaultCategoryId', defaultCategoryId))
         .toString();
   }
@@ -132,6 +138,12 @@ class EnvelopeCreateBuilder
   Date? get targetDate => _$this._targetDate;
   set targetDate(Date? targetDate) => _$this._targetDate = targetDate;
 
+  ListBuilder<GoalPart>? _targetParts;
+  ListBuilder<GoalPart> get targetParts =>
+      _$this._targetParts ??= ListBuilder<GoalPart>();
+  set targetParts(ListBuilder<GoalPart>? targetParts) =>
+      _$this._targetParts = targetParts;
+
   String? _defaultCategoryId;
   String? get defaultCategoryId => _$this._defaultCategoryId;
   set defaultCategoryId(String? defaultCategoryId) =>
@@ -152,6 +164,7 @@ class EnvelopeCreateBuilder
       _budgetLimitMinor = $v.budgetLimitMinor;
       _targetMinor = $v.targetMinor;
       _targetDate = $v.targetDate;
+      _targetParts = $v.targetParts?.toBuilder();
       _defaultCategoryId = $v.defaultCategoryId;
       _$v = null;
     }
@@ -172,20 +185,34 @@ class EnvelopeCreateBuilder
   EnvelopeCreate build() => _build();
 
   _$EnvelopeCreate _build() {
-    final _$result = _$v ??
-        _$EnvelopeCreate._(
-          name: BuiltValueNullFieldError.checkNotNull(
-              name, r'EnvelopeCreate', 'name'),
-          kind: BuiltValueNullFieldError.checkNotNull(
-              kind, r'EnvelopeCreate', 'kind'),
-          icon: icon,
-          color: color,
-          budgetPeriod: budgetPeriod,
-          budgetLimitMinor: budgetLimitMinor,
-          targetMinor: targetMinor,
-          targetDate: targetDate,
-          defaultCategoryId: defaultCategoryId,
-        );
+    _$EnvelopeCreate _$result;
+    try {
+      _$result = _$v ??
+          _$EnvelopeCreate._(
+            name: BuiltValueNullFieldError.checkNotNull(
+                name, r'EnvelopeCreate', 'name'),
+            kind: BuiltValueNullFieldError.checkNotNull(
+                kind, r'EnvelopeCreate', 'kind'),
+            icon: icon,
+            color: color,
+            budgetPeriod: budgetPeriod,
+            budgetLimitMinor: budgetLimitMinor,
+            targetMinor: targetMinor,
+            targetDate: targetDate,
+            targetParts: _targetParts?.build(),
+            defaultCategoryId: defaultCategoryId,
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'targetParts';
+        _targetParts?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'EnvelopeCreate', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

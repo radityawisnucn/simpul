@@ -42,6 +42,7 @@ classDiagram
     long budgetLimitMinor
     long targetMinor
     date targetDate
+    GoalPart[] targetParts
     bool isArchived
   }
   class Cell {
@@ -116,7 +117,7 @@ classDiagram
   User "1" --> "*" MemberCard
 ```
 
-Note: INCOME, EXPENSE, ADJUSTMENT and OPENING_BALANCE journals have exactly 1 posting (the other side is outside the system); transfers and FX transfers have exactly 2; allocations have 2 or more; reversals mirror the original.
+Note: INCOME, EXPENSE, ADJUSTMENT, OPENING_BALANCE and ASSET_SALE journals have exactly 1 posting (the other side is outside the system); transfers and FX transfers have exactly 2; allocations have 2 or more; reversals mirror the original.
 
 ### 7.2 Sequence: record an expense
 

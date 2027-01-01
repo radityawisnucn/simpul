@@ -19,6 +19,7 @@ part 'onboarding_account.g.dart';
 /// * [institutionCode] 
 /// * [institutionName] 
 /// * [name] 
+/// * [cardDesign] - The card art picked for a Wallet, lowercase words joined by hyphens; absent shows the default. 400 NOT_ALLOWED on a Pocket.
 /// * [currency] 
 /// * [isBudgeted] 
 /// * [openingBalanceMinor] 
@@ -43,6 +44,10 @@ abstract class OnboardingAccount implements Built<OnboardingAccount, OnboardingA
 
   @BuiltValueField(wireName: r'name')
   String get name;
+
+  /// The card art picked for a Wallet, lowercase words joined by hyphens; absent shows the default. 400 NOT_ALLOWED on a Pocket.
+  @BuiltValueField(wireName: r'cardDesign')
+  String? get cardDesign;
 
   @BuiltValueField(wireName: r'currency')
   Currency? get currency;
@@ -115,6 +120,13 @@ class _$OnboardingAccountSerializer implements PrimitiveSerializer<OnboardingAcc
       object.name,
       specifiedType: const FullType(String),
     );
+    if (object.cardDesign != null) {
+      yield r'cardDesign';
+      yield serializers.serialize(
+        object.cardDesign,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.currency != null) {
       yield r'currency';
       yield serializers.serialize(
@@ -204,6 +216,14 @@ class _$OnboardingAccountSerializer implements PrimitiveSerializer<OnboardingAcc
             specifiedType: const FullType(String),
           ) as String;
           result.name = valueDes;
+          break;
+        case r'cardDesign':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.cardDesign = valueDes;
           break;
         case r'currency':
           final valueDes = serializers.deserialize(

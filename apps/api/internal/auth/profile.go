@@ -27,6 +27,8 @@ type Profile struct {
 	HasPassword     bool
 	HasGoogle       bool
 	DemoExpiresAt   *time.Time
+	// SpaceName is nil in the main Space (ADR-0030).
+	SpaceName *string
 }
 
 // ProfileFromUser maps a stored user to its handler-facing profile.
@@ -53,5 +55,6 @@ func ProfileFromUser(u store.User) Profile {
 		HasPassword:     u.PasswordHash != nil,
 		HasGoogle:       u.GoogleSub != nil,
 		DemoExpiresAt:   u.DemoExpiresAt,
+		SpaceName:       u.SpaceName,
 	}
 }

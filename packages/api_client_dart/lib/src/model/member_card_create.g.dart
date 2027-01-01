@@ -14,6 +14,8 @@ class _$MemberCardCreate extends MemberCardCreate {
   @override
   final MemberCardFormat? codeFormat;
   @override
+  final MemberCardCategory? category;
+  @override
   final String? color;
   @override
   final String? note;
@@ -26,6 +28,7 @@ class _$MemberCardCreate extends MemberCardCreate {
       {required this.name,
       required this.cardNumber,
       this.codeFormat,
+      this.category,
       this.color,
       this.note})
       : super._();
@@ -44,6 +47,7 @@ class _$MemberCardCreate extends MemberCardCreate {
         name == other.name &&
         cardNumber == other.cardNumber &&
         codeFormat == other.codeFormat &&
+        category == other.category &&
         color == other.color &&
         note == other.note;
   }
@@ -54,6 +58,7 @@ class _$MemberCardCreate extends MemberCardCreate {
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, cardNumber.hashCode);
     _$hash = $jc(_$hash, codeFormat.hashCode);
+    _$hash = $jc(_$hash, category.hashCode);
     _$hash = $jc(_$hash, color.hashCode);
     _$hash = $jc(_$hash, note.hashCode);
     _$hash = $jf(_$hash);
@@ -66,6 +71,7 @@ class _$MemberCardCreate extends MemberCardCreate {
           ..add('name', name)
           ..add('cardNumber', cardNumber)
           ..add('codeFormat', codeFormat)
+          ..add('category', category)
           ..add('color', color)
           ..add('note', note))
         .toString();
@@ -89,6 +95,10 @@ class MemberCardCreateBuilder
   set codeFormat(MemberCardFormat? codeFormat) =>
       _$this._codeFormat = codeFormat;
 
+  MemberCardCategory? _category;
+  MemberCardCategory? get category => _$this._category;
+  set category(MemberCardCategory? category) => _$this._category = category;
+
   String? _color;
   String? get color => _$this._color;
   set color(String? color) => _$this._color = color;
@@ -107,6 +117,7 @@ class MemberCardCreateBuilder
       _name = $v.name;
       _cardNumber = $v.cardNumber;
       _codeFormat = $v.codeFormat;
+      _category = $v.category;
       _color = $v.color;
       _note = $v.note;
       _$v = null;
@@ -135,6 +146,7 @@ class MemberCardCreateBuilder
           cardNumber: BuiltValueNullFieldError.checkNotNull(
               cardNumber, r'MemberCardCreate', 'cardNumber'),
           codeFormat: codeFormat,
+          category: category,
           color: color,
           note: note,
         );

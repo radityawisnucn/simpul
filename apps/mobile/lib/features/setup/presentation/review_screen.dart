@@ -3,17 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api_error.dart';
-import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../data/onboarding_repository.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
+import 'list_steps.dart' show assetWorth;
 import 'setup_controller.dart';
-import 'step_ring.dart';
+import 'setup_extras.dart';
+import 'setup_step.dart';
 import 'wallet_card.dart';
+import 'wallets_screen.dart' show walletsFromReview;
 
 /// O06: the whole structure before saving it (FR-ONB-13).
 class ReviewScreen extends ConsumerStatefulWidget {
@@ -25,7 +29,22 @@ class ReviewScreen extends ConsumerStatefulWidget {
 
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   bool _sending = false;
+
+  /// The user has just said how to keep it: Home is next, not another page.
+  var _keeping = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Just signed in to keep the draft: send it without another tap.
+    _keeping = ref.read(setupControllerProvider.notifier).takeKeeping();
+    if (_keeping && ref.read(sessionControllerProvider).value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _save();
+      });
+    }
+  }
 
   Future<void> _save() async {
     if (_sending) return;
@@ -38,8 +57,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       _sending = true;
       _error = null;
     });
+    var accounts = const <String, String>{};
+    // Read now: the screen can be left while it is sending.
+    final extras = ref.read(setupExtrasProvider.notifier);
     try {
-      await ref
+      accounts = await ref
           .read(onboardingRepositoryProvider)
           .complete(
             draft,
@@ -60,7 +82,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         return;
       }
     }
+    await extras.send(draft, accounts);
     if (!mounted) return;
+    if (_keeping && ref.read(setupExtrasProvider).unsaved == 0) {
+      return ref.read(sessionControllerProvider.notifier).setupFinished();
+    }
     context.go('/setup/done');
   }
 
@@ -71,6 +97,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final colors = theme.colorScheme;
     final text = theme.textTheme;
     final draft = ref.watch(setupControllerProvider);
+    final signedIn = ref.watch(sessionControllerProvider).value != null;
     final code = _error == null ? null : problemCode(_error!);
     // Only an edit fixes these, so the button stays "Save and start".
     final failed =
@@ -94,9 +121,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     List<Widget> under(SetupLeaf leaf, int depth) {
       if (!draft.isBudgeted(leaf.wallet)) return const [];
       String money(int minor) =>
-          formatMoney(minor, leaf.wallet.currency, l10n.localeName);
+          exactMoney(minor, leaf.wallet.currency, l10n.localeName);
       return [
-        for (final b in draft.budgets)
+        for (final b in draft.activeBudgets)
           if (b.leafId == leaf.id)
             _Line(
               label: b.name,
@@ -116,12 +143,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
 
     List<Widget> walletLines(SetupWallet w) {
-      String money(int minor) =>
-          formatMoney(minor, w.currency, l10n.localeName);
+      String money(int minor) => exactMoney(minor, w.currency, l10n.localeName);
       final leaves = draft.leaves.where((l) => l.wallet.id == w.id);
       return [
         _Line(
-          leading: WalletSwatch(institutionFor(w.institutionCode)),
+          leading: WalletSwatch(
+            institutionFor(w.institutionCode),
+            design: w.design,
+          ),
           label: '${w.institutionName} · ${w.name}',
           note: w.pockets.isEmpty ? l10n.reviewNoPocket : null,
           amount: money(w.balanceMinor),
@@ -141,18 +170,24 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ];
     }
 
-    return SimpulPage(
+    return SetupStep(
+      step: stepCount('/setup/review', draft.picks),
       title: l10n.reviewTitle,
       backId: SemanticsIds.setupBackButton,
-      onBack: () => context.go('/setup/budgets'),
-      trailing: const StepRing(step: 5),
+      onBack: () => context.go(stepBefore('/setup/review', draft.picks)),
       actions: [
         Semantics(
-          identifier: failed
+          identifier: !signedIn
+              ? SemanticsIds.setupNextButton
+              : failed
               ? SemanticsIds.setupReviewRetryButton
               : SemanticsIds.setupReviewSaveButton,
           child: FilledButton(
-            onPressed: _sending ? null : _save,
+            onPressed: !signedIn
+                ? () => context.go('/setup/keep')
+                : _sending
+                ? null
+                : _save,
             child: _sending
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
@@ -165,13 +200,19 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       Text(l10n.reviewSaving),
                     ],
                   )
-                : Text(failed ? l10n.reviewRetry : l10n.reviewSave),
+                : Text(
+                    !signedIn
+                        ? l10n.next
+                        : failed
+                        ? l10n.reviewRetry
+                        : l10n.reviewSave,
+                  ),
           ),
         ),
         Semantics(
           identifier: SemanticsIds.setupReviewAddWalletButton,
           child: TextButton(
-            onPressed: () => context.go('/setup/wallets'),
+            onPressed: () => context.go(walletsFromReview),
             child: Text(l10n.walletsAddMore),
           ),
         ),
@@ -190,7 +231,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 }) ...[
                   _Line(
                     label: l10n.walletsTotal,
-                    amount: formatMoney(
+                    amount: exactMoney(
                       draft.totalMinor(currency),
                       currency,
                       l10n.localeName,
@@ -204,6 +245,69 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             ),
           ),
         ),
+        for (final (title, rows) in [
+          (
+            l10n.targetsTitle,
+            [
+              for (final g in draft.activeGoals)
+                (
+                  g.name,
+                  null,
+                  exactMoney(g.targetMinor, draft.currency, l10n.localeName),
+                ),
+            ],
+          ),
+          (
+            l10n.setupPickBills,
+            [
+              for (final b in draft.activeBills)
+                (
+                  b.name,
+                  l10n.setupBillDay(b.dueDay),
+                  exactMoney(
+                    b.amountMinor,
+                    draft.leafOf(b)?.wallet.currency ?? draft.currency,
+                    l10n.localeName,
+                  ),
+                ),
+            ],
+          ),
+          (
+            l10n.setupPickAssets,
+            [
+              for (final a in draft.activeAssets)
+                (a.input.name, null, assetWorth(a.input, l10n.localeName)),
+            ],
+          ),
+          (
+            l10n.moreCards,
+            [for (final c in draft.activeCards) (c.name, null, '')],
+          ),
+        ])
+          if (rows.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Material(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(18),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(title, style: text.titleMedium),
+                      for (final (name, note, amount) in rows)
+                        _Line(
+                          label: name,
+                          note: note,
+                          amount: amount,
+                          style: small,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         const SizedBox(height: 16),
         Text(l10n.reviewHint, style: muted),
         if (errorText != null) ...[

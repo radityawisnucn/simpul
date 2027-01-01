@@ -19,6 +19,8 @@ type UpdateInput struct {
 	InstitutionCode, InstitutionName *string
 	SortOrder                        *int32
 	IsBudgeted                       *bool
+	// CardDesign names the card art; empty goes back to the default.
+	CardDesign *string
 }
 
 // Update patches an account under optimistic locking; every call bumps version (spec 9.3).
@@ -80,6 +82,13 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 			}
 		}
 
+		if in.CardDesign != nil {
+			params.SetCardDesign = true
+			if *in.CardDesign != "" {
+				params.CardDesign = in.CardDesign
+			}
+		}
+
 		if _, err := q.UpdateAccount(ctx, params); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrVersionConflict
@@ -122,6 +131,10 @@ func validateUpdate(in UpdateInput) (UpdateInput, error) {
 		in.Name = &name
 	}
 	checkColor(in.Color, bad)
+	// Empty goes back to the default.
+	if d := in.CardDesign; d != nil && *d != "" {
+		checkCardDesign(*d, bad)
+	}
 	if in.InstitutionName != nil {
 		name := checkInstitutionName(*in.InstitutionName, bad)
 		in.InstitutionName = &name
@@ -134,6 +147,12 @@ func validateUpdate(in UpdateInput) (UpdateInput, error) {
 	return in, nil
 }
 
+func checkCardDesign(d string, bad func(field, code string)) {
+	if len(d) > maxCardDesignLen || !cardDesignRe.MatchString(d) {
+		bad("cardDesign", "INVALID")
+	}
+}
+
 // pocketRestrictions rejects the fields a Pocket inherits from its Wallet.
 func pocketRestrictions(in UpdateInput) error {
 	var fields []auth.FieldError
@@ -142,6 +161,9 @@ func pocketRestrictions(in UpdateInput) error {
 	}
 	if in.InstitutionCode != nil {
 		fields = append(fields, auth.FieldError{Field: "institutionCode", Code: "NOT_ALLOWED"})
+	}
+	if in.CardDesign != nil {
+		fields = append(fields, auth.FieldError{Field: "cardDesign", Code: "NOT_ALLOWED"})
 	}
 	if in.IsBudgeted != nil {
 		fields = append(fields, auth.FieldError{Field: "isBudgeted", Code: "NOT_ALLOWED"})

@@ -38,3 +38,6 @@ docs/design/references/**/*.PNG
 docs/design/references/**/*.jpg
 docs/design/references/**/*.jpeg
 docs/design/references/**/*.webp
+
+# Bank card art stays out of the public repo (ADR-0029)
+apps/mobile/assets/cards/*.webp

@@ -258,6 +258,8 @@ class _$Me extends Me {
   final bool hasGoogle;
   @override
   final DateTime? demoExpiresAt;
+  @override
+  final String? spaceName;
 
   factory _$Me([void Function(MeBuilder)? updates]) =>
       (MeBuilder()..update(updates))._build();
@@ -277,7 +279,8 @@ class _$Me extends Me {
       required this.isDemo,
       required this.hasPassword,
       required this.hasGoogle,
-      this.demoExpiresAt})
+      this.demoExpiresAt,
+      this.spaceName})
       : super._();
   @override
   Me rebuild(void Function(MeBuilder) updates) =>
@@ -304,7 +307,8 @@ class _$Me extends Me {
         isDemo == other.isDemo &&
         hasPassword == other.hasPassword &&
         hasGoogle == other.hasGoogle &&
-        demoExpiresAt == other.demoExpiresAt;
+        demoExpiresAt == other.demoExpiresAt &&
+        spaceName == other.spaceName;
   }
 
   @override
@@ -325,6 +329,7 @@ class _$Me extends Me {
     _$hash = $jc(_$hash, hasPassword.hashCode);
     _$hash = $jc(_$hash, hasGoogle.hashCode);
     _$hash = $jc(_$hash, demoExpiresAt.hashCode);
+    _$hash = $jc(_$hash, spaceName.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -346,7 +351,8 @@ class _$Me extends Me {
           ..add('isDemo', isDemo)
           ..add('hasPassword', hasPassword)
           ..add('hasGoogle', hasGoogle)
-          ..add('demoExpiresAt', demoExpiresAt))
+          ..add('demoExpiresAt', demoExpiresAt)
+          ..add('spaceName', spaceName))
         .toString();
   }
 }
@@ -417,6 +423,10 @@ class MeBuilder implements Builder<Me, MeBuilder> {
   set demoExpiresAt(DateTime? demoExpiresAt) =>
       _$this._demoExpiresAt = demoExpiresAt;
 
+  String? _spaceName;
+  String? get spaceName => _$this._spaceName;
+  set spaceName(String? spaceName) => _$this._spaceName = spaceName;
+
   MeBuilder() {
     Me._defaults(this);
   }
@@ -439,6 +449,7 @@ class MeBuilder implements Builder<Me, MeBuilder> {
       _hasPassword = $v.hasPassword;
       _hasGoogle = $v.hasGoogle;
       _demoExpiresAt = $v.demoExpiresAt;
+      _spaceName = $v.spaceName;
       _$v = null;
     }
     return this;
@@ -485,6 +496,7 @@ class MeBuilder implements Builder<Me, MeBuilder> {
             hasGoogle: BuiltValueNullFieldError.checkNotNull(
                 hasGoogle, r'Me', 'hasGoogle'),
             demoExpiresAt: demoExpiresAt,
+            spaceName: spaceName,
           );
     } catch (_) {
       late String _$failedField;

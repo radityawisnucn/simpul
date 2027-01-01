@@ -4,6 +4,7 @@ import '../../fx/data/fx_repository.dart';
 import '../../money_view/activity_record.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view.dart';
+import '../../setup/presentation/card_art.dart' show unsetCardColor;
 
 /// Maps the account and Budget lists into what the screens show.
 ///
@@ -61,6 +62,8 @@ MoneyView moneyViewOf({
               name: a.name,
               currency: a.currency.name,
               budgeted: a.isBudgeted,
+              design: a.cardDesign,
+              color: a.color == unsetCardColor ? null : a.color,
               balanceMinor: a.balance.amountMinor,
               // A Wallet with Pockets holds nothing of its own (INV-9).
               freeFundsMinor: pockets.isEmpty ? free(a.id) : 0,
@@ -85,6 +88,10 @@ MoneyView moneyViewOf({
     freeFundsMinor: freeFunds?.total.amountMinor ?? 0,
     freeFundsId: freeFunds?.id,
     spentMinor: summary?.periodOutflowMinor ?? 0,
+    budgetSpent: {
+      for (final e in current?.envelopes ?? const <BudgetEnvelope>[])
+        e.id: e.spentMinor,
+    },
     incomeMinor: summary?.periodInflowMinor ?? 0,
     plannedIncomeMinor:
         (summary?.periodInflowMinor ?? 0) +
@@ -115,17 +122,9 @@ List<BudgetView> _perBudget(List<BudgetView> cells) {
     final seen = byId[c.key];
     byId[c.key] = seen == null
         ? c
-        : BudgetView(
-            id: c.id,
-            name: c.name,
+        : c.copyWith(
             remainingMinor: seen.remainingMinor + c.remainingMinor,
             limitMinor: seen.limitMinor + c.limitMinor,
-            target: c.target,
-            targetDate: c.targetDate,
-            requiredPerPeriodMinor: c.requiredPerPeriodMinor,
-            kind: c.kind,
-            period: c.period,
-            defaultCategoryId: c.defaultCategoryId,
           );
   }
   return [...byId.values];
@@ -163,10 +162,15 @@ BudgetView _budget(
     targetDate: e.targetDate == null
         ? null
         : DateTime(e.targetDate!.year, e.targetDate!.month, e.targetDate!.day),
+    parts: [
+      for (final p in e.targetParts)
+        (name: p.name, amountMinor: p.amountMinor, paid: p.paid ?? false),
+    ],
     requiredPerPeriodMinor: e.requiredPerPeriodMinor,
     kind: e.kind,
     period: e.budgetPeriod.name,
     defaultCategoryId: e.defaultCategoryId,
+    icon: e.icon,
   );
 }
 
@@ -225,6 +229,7 @@ List<ActivityRecord> activityOf(List<JournalListItem> items, MoneyView view) {
       JournalListItemTypeEnum.ALLOCATION => ActivityKind.allocation,
       JournalListItemTypeEnum.ADJUSTMENT => ActivityKind.adjustment,
       JournalListItemTypeEnum.OPENING_BALANCE => ActivityKind.openingBalance,
+      JournalListItemTypeEnum.ASSET_SALE => ActivityKind.assetSale,
       JournalListItemTypeEnum.REVERSAL => ActivityKind.reversal,
       _ => null,
     };

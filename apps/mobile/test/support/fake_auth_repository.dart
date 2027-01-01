@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:simpul/features/auth/data/auth_repository.dart';
 import 'package:simpul_api/simpul_api.dart';
@@ -27,6 +29,7 @@ AuthSession fakeSession({
   bool isDemo = false,
   bool isOnboarded = true,
   String locale = 'id',
+  String? spaceName,
 }) => AuthSession(
   accessToken: 'a',
   user: fakeMe(
@@ -35,7 +38,7 @@ AuthSession fakeSession({
     isDemo: isDemo,
     isOnboarded: isOnboarded,
     locale: locale,
-  ),
+  ).rebuild((b) => b..spaceName = spaceName),
 );
 
 /// A failed API call carrying a problem+json body.
@@ -84,6 +87,9 @@ class FakeAuthRepository implements AuthRepository {
   AuthSession? restored;
   Object? restoreError;
   int demoCalls = 0;
+
+  /// `keepDemo` of every way to an account that was taken.
+  final keptDemo = <bool>[];
   int loginCalls = 0;
   int logoutCalls = 0;
 
@@ -106,8 +112,13 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthSession> login({required String email, required String password}) {
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+    bool keepDemo = false,
+  }) {
     loginCalls++;
+    keptDemo.add(keepDemo);
     return onLogin();
   }
 
@@ -116,10 +127,20 @@ class FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
     required String displayName,
-  }) => onRegister();
+    bool keepDemo = false,
+  }) {
+    keptDemo.add(keepDemo);
+    return onRegister();
+  }
 
   @override
-  Future<AuthSession> signInWithGoogle(String idToken) => onGoogle(idToken);
+  Future<AuthSession> signInWithGoogle(
+    String idToken, {
+    bool keepDemo = false,
+  }) {
+    keptDemo.add(keepDemo);
+    return onGoogle(idToken);
+  }
 
   @override
   Future<void> setPassword({String? current, required String newPassword}) {
@@ -142,4 +163,64 @@ class FakeAuthRepository implements AuthRepository {
     await onDeleteAccount(password: password, googleIdToken: googleIdToken);
     restored = null;
   }
+
+  List<Space> spaceList = const [];
+  Object? spacesError;
+  Future<AuthSession> Function(String id) onSwitch = (_) => _unscripted();
+  final createdSpaces = <String>[];
+
+  /// Holds a new Space back, as a slow network would.
+  Completer<void>? createGate;
+
+  @override
+  Future<List<Space>> spaces() async {
+    if (spacesError case final e?) throw e;
+    return spaceList;
+  }
+
+  @override
+  Future<Space> createSpace(String name) async {
+    createdSpaces.add(name);
+    await createGate?.future;
+    final made = Space(
+      (b) => b
+        ..id = 'space-$name'
+        ..name = name
+        ..isOnboarded = false
+        ..isSample = false,
+    );
+    spaceList = [...spaceList, made];
+    return made;
+  }
+
+  final sampleKeys = <String>[];
+  Object? sampleError;
+  final deletedSpaces = <String>[];
+
+  @override
+  Future<Space> createSampleSpace({required String idempotencyKey}) async {
+    sampleKeys.add(idempotencyKey);
+    if (sampleError case final e?) throw e;
+    final made = Space(
+      (b) => b
+        ..id = 'sample'
+        ..name = 'Contoh'
+        ..isOnboarded = true
+        ..isSample = true,
+    );
+    spaceList = [...spaceList, made];
+    return made;
+  }
+
+  @override
+  Future<void> deleteSpace(String id) async {
+    deletedSpaces.add(id);
+    spaceList = [
+      for (final s in spaceList)
+        if (s.id != id) s,
+    ];
+  }
+
+  @override
+  Future<AuthSession> switchSpace(String id) => onSwitch(id);
 }

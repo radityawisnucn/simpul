@@ -28,6 +28,7 @@ type Account struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	CardDesign      *string
 }
 
 type AccountEnvelopeBalance struct {
@@ -56,6 +57,7 @@ type Asset struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	FollowsMarket   bool
 }
 
 type AuditLog struct {
@@ -70,11 +72,12 @@ type AuditLog struct {
 }
 
 type Category struct {
-	ID   uuid.UUID
-	Code string
-	Type string
-	Icon string
-	Sort int16
+	ID       uuid.UUID
+	Code     string
+	Type     string
+	Icon     string
+	Sort     int16
+	ParentID *uuid.UUID
 }
 
 type Envelope struct {
@@ -95,6 +98,7 @@ type Envelope struct {
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	DefaultCategoryID *uuid.UUID
+	TargetParts       []byte
 }
 
 type FxRate struct {
@@ -131,6 +135,15 @@ type JournalEntry struct {
 	RecurringItemID *uuid.UUID
 }
 
+type MarketPrice struct {
+	AssetClass string
+	Symbol     string
+	Usd        pgtype.Numeric
+	Idr        pgtype.Numeric
+	Source     string
+	FetchedAt  time.Time
+}
+
 type MemberCard struct {
 	ID              uuid.UUID
 	UserID          uuid.UUID
@@ -145,6 +158,7 @@ type MemberCard struct {
 	DeletedAt       *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	Category        string
 }
 
 type PasswordResetOtp struct {
@@ -222,4 +236,7 @@ type User struct {
 	DemoExpiresAt   *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	OwnerUserID     *uuid.UUID
+	SpaceName       *string
+	IsSample        bool
 }
