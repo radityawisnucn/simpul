@@ -45,6 +45,16 @@ class Streak {
   final Set<DateTime> days;
 
   bool get recordedToday => days.contains(today);
+
+  /// The day the run that is going on was [count] days long; null when it is
+  /// not that long.
+  DateTime? reachedOn(int count) => count < 1 || count > current
+      ? null
+      : DateTime(
+          today.year,
+          today.month,
+          today.day - (recordedToday ? 0 : 1) - current + count,
+        );
 }
 
 /// The runs worth reaching (ADR-0060); the first three light a new flame.

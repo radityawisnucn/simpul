@@ -2796,6 +2796,44 @@ class AppLocalizationsId extends AppLocalizations {
       'Belum ada target. Beri nama, tentukan jumlahnya, lalu sisihkan sedikit demi sedikit.';
 
   @override
+  String get addMenuCard => 'Kartu member baru';
+
+  @override
+  String get addMenuWallet => 'Wallet baru';
+
+  @override
+  String get addMenuGoal => 'Target baru';
+
+  @override
+  String get streakShareTitle => 'Bagikan streak';
+
+  @override
+  String get streakShareSquare => 'Persegi, untuk postingan';
+
+  @override
+  String get streakShareNote => 'Nominal dan nama Wallet tidak ikut.';
+
+  @override
+  String streakShareLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hari beruntun mencatat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakSince(String date) {
+    return 'Sejak $date';
+  }
+
+  @override
+  String streakReachedOn(int days, String date) {
+    return '$days hari, tercapai $date';
+  }
+
+  @override
   String get streakTitle => 'Streak';
 
   @override
@@ -2851,11 +2889,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get streakDayWord => 'hari';
-
-  @override
-  String streakReached(int days) {
-    return '$days hari, tercapai';
-  }
 
   @override
   String get streakMore => 'Buka penuh';

@@ -2875,6 +2875,45 @@ class AppLocalizationsEn extends AppLocalizations {
       'No goals yet. Name one, set the amount, then put money aside bit by bit.';
 
   @override
+  String get addMenuCard => 'New member card';
+
+  @override
+  String get addMenuWallet => 'New Wallet';
+
+  @override
+  String get addMenuGoal => 'New goal';
+
+  @override
+  String get streakShareTitle => 'Share streak';
+
+  @override
+  String get streakShareSquare => 'Square, for a post';
+
+  @override
+  String get streakShareNote => 'No amounts or Wallet names are on it.';
+
+  @override
+  String streakShareLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days in a row recorded',
+      one: 'day recorded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakSince(String date) {
+    return 'Since $date';
+  }
+
+  @override
+  String streakReachedOn(int days, String date) {
+    return '$days days, reached $date';
+  }
+
+  @override
   String get streakTitle => 'Streak';
 
   @override
@@ -2955,11 +2994,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get streakDayWord => 'days';
-
-  @override
-  String streakReached(int days) {
-    return '$days days, reached';
-  }
 
   @override
   String get streakMore => 'Open fully';

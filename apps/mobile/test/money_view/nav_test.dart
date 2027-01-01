@@ -56,6 +56,35 @@ void main() {
     });
   }
 
+  testWidgets('the card of Add starts with what the page is about', (
+    tester,
+  ) async {
+    await signedIn(tester);
+    Future<String?> here() async {
+      await _tap(tester, SemanticsIds.navAddButton);
+      final found = byId(SemanticsIds.addMenuHereItem);
+      final label = found.evaluate().isEmpty
+          ? null
+          : tester.getSemantics(found).label;
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      return label;
+    }
+
+    expect(await here(), isNull);
+    await _tap(tester, SemanticsIds.navWalletTab);
+    expect(await here(), 'Wallet baru');
+    await _tap(tester, SemanticsIds.walletKindsButton);
+    await _tap(tester, '${SemanticsIds.walletKindsButton}.other');
+    expect(await here(), 'Kartu member baru');
+    await _tap(tester, SemanticsIds.navGoalsTab);
+    expect(await here(), 'Target baru');
+
+    await _tap(tester, SemanticsIds.navAddButton);
+    await _tap(tester, SemanticsIds.addMenuHereItem);
+    expect(byId(SemanticsIds.targetNameInput), findsOneWidget);
+  });
+
   testWidgets('the bead is under Add while its card is open', (tester) async {
     await signedIn(tester, speech: FakeSpeech());
     double bead() => tester

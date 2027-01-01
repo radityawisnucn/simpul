@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:simpul/core/design/loading.dart';
+import 'package:simpul/core/design/sheet.dart';
+import 'package:simpul/core/file_sharer.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/streak/domain/streak.dart';
 import 'package:simpul/features/streak/presentation/streak_provider.dart';
@@ -37,7 +41,32 @@ Future<void> _open(WidgetTester tester, List<DateTime> recorded) async {
 String _label(WidgetTester tester, String id) =>
     tester.getSemantics(byId(id)).label;
 
+class _Sharer implements FileSharer {
+  final files = <({String name, Uint8List bytes, String mimeType})>[];
+
+  @override
+  Future<ShareOutcome> shareFile({
+    required String name,
+    required Uint8List bytes,
+    required String mimeType,
+  }) async {
+    files.add((name: name, bytes: bytes, mimeType: mimeType));
+    return ShareOutcome.shared;
+  }
+}
+
 void main() {
+  test('a milestone is dated from the run that is going on', () {
+    final today = DateTime(2026, 3, 10);
+    final s = Streak.of([
+      for (var i = 1; i <= 8; i++) DateTime(2026, 3, 10 - i),
+    ], today);
+    expect((s.current, s.recordedToday), (8, false));
+    expect(s.reachedOn(1), DateTime(2026, 3, 2));
+    expect(s.reachedOn(7), DateTime(2026, 3, 8));
+    expect(s.reachedOn(30), isNull);
+  });
+
   test('a run that reaches yesterday is alive, a missed day ends it', () {
     final today = DateTime(2026, 3, 2);
     Streak of(List<DateTime> days) => Streak.of(days, today);
@@ -170,8 +199,53 @@ void main() {
       textIn(SemanticsIds.streakNextText, '63 hari menuju 100'),
       findsOneWidget,
     );
-    expect([tile(30), tile(100)], ['30 hari, tercapai', '100 hari']);
+    final on = DateFormat.yMMMMd('id').format(_ago(7));
+    expect([tile(30), tile(100)], ['30 hari, tercapai $on', '100 hari']);
     expect(bar(), closeTo(0.1, 0.001));
+  });
+
+  testWidgets('a streak is shared as a picture, tall or square', (
+    tester,
+  ) async {
+    final sharer = _Sharer();
+    final money = FakeMoneyRepository(serverView)
+      ..recorded = [for (var i = 0; i < 9; i++) _ago(i)];
+    await pumpApp(
+      tester,
+      FakeAuthRepository()..restored = fakeSession(),
+      money: money,
+      overrides: [fileSharerProvider.overrideWithValue(sharer)],
+    );
+    await openPath(tester, '/streak');
+    await tapId(tester, SemanticsIds.streakShareButton);
+    final since = DateFormat.yMMMMd('id').format(_ago(8));
+    expect(find.text('Sejak $since'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SheetBody),
+        matching: find.textContaining('Rp'),
+      ),
+      findsNothing,
+    );
+    await tapId(tester, SemanticsIds.streakShareSquareSwitch);
+
+    await tester.ensureVisible(byId(SemanticsIds.streakShareSendButton));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(byId(SemanticsIds.streakShareSendButton));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    await tester.pumpAndSettle();
+    final file = sharer.files.single;
+    expect(file.name, 'simpul-streak-9.png');
+    // Width and height in the head of a PNG.
+    final head = ByteData.sublistView(file.bytes, 16, 24);
+    expect(head.getUint32(0), head.getUint32(4));
+  });
+
+  testWidgets('without a streak there is nothing to share', (tester) async {
+    await _open(tester, const []);
+    expect(byId(SemanticsIds.streakShareButton), findsNothing);
   });
 
   testWidgets('it fits a small phone with large text', (tester) async {
