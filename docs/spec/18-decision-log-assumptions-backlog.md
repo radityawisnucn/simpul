@@ -132,6 +132,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-151 | Owner, 2026-12-31: a sentence in both languages is understood. Implementer: the sound is read in Indonesian and in English, the parser takes the reading that says more | owner, implementer | ADR-0076, BR-47 |
 | D-152 | TKT-02D: the backup image uses rclone to upload the age-encrypted dumps to R2 and to prune them; it stays confined to `infra/backup` (ADR-0077) | owner, 2026-12-22 | ADR-0009, ADR-0077 |
 | D-153 | Owner, 2027-01-01: a member card opens where it lies, turns over to its code, fills the screen, and its number is copied beside it; no list of merchants. Implementer: the screen is bright only while a code is in sight, and the detail sheet goes | owner, implementer | ADR-0078 |
+| D-154 | Owner, 2027-01-01: every suggestion marked in FigCraft pages 20 to 27 is taken. Built first: member cards held to move, what was bought at the shop, a clearer empty view. Later, each with its own ADR: Bank cards and bills that open in place; a calendar on Activity; admin fee and tags; skipping, changing or pausing a bill for a time; earlier months on a Budget; sharing a streak. Not taken: a list of shops, a pace label, an own tab for assets; credit cards wait for their own talk | owner | ADR-0079 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 

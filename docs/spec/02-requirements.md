@@ -180,7 +180,7 @@
 | FR-CRD-05 | Favorite flag and manual sort; favorites first. | S | B A P |
 | FR-CRD-06 | Card number encrypted at rest (AES-256-GCM, key from environment); last 4 stored for lists; plaintext returned only to the owner. | M | B |
 | FR-CRD-08 | A card has a category; the cards on Wallet are one stack or grouped by it (ADR-0045). | S | B A P |
-| FR-CRD-07 | Member cards have their own view on Wallet. A card opens where it lies, turns over to its code, and can fill the screen; the number is copied beside it (ADR-0078). | S | A P |
+| FR-CRD-07 | Member cards have their own view on Wallet. A card opens where it lies, turns over to its code, and can fill the screen; the number is copied beside it (ADR-0078). Under it are the last expenses whose note names the shop; a card held for a moment moves within its stack (ADR-0079). | S | A P |
 
 **SEC (app security)**
 

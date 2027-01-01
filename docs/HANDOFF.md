@@ -9,7 +9,7 @@ Dicek dengan `gh` dan git pada 2026-12-31. Rincian per tiket ada di spec 16, kep
 | Bagian | Status |
 | --- | --- |
 | Spec | v1.0 frozen dengan update v1.1. Sumber kebenaran: `docs/spec/`. Salinan satu file: `docs/SIMPUL-SPEC-v1.0.md` (generated, `make spec`). |
-| ADR | `docs/adr/`, nomor 0001 s.d. 0078 (tanpa 0014, yang hanya ada di branch `tkt-00-design-system`). 0023 masih Proposed. 0025 Accepted hanya untuk bagian PWA; bagian Android masih menunggu review. |
+| ADR | `docs/adr/`, nomor 0001 s.d. 0079 (tanpa 0014, yang hanya ada di branch `tkt-00-design-system`). 0023 masih Proposed. 0025 Accepted hanya untuk bagian PWA; bagian Android masih menunggu review. |
 | Kode di `main` | (2026-12-31) Semua PR sampai #89 sudah di-merge (kecuali #4, ditutup tanpa merge): backend, layar mobile, TKT-02D bagian tanpa server, TKT-31 s.d. TKT-52. Migrasi terakhir 00019. Tumpukan TKT-52 (#73 s.d. #89) masuk sebelum direview baris demi baris: lihat "Review baris demi baris yang menunggu owner" di bawah. |
 | PR terbuka | Tidak ada. Tidak ada issue terbuka. |
 | Belum dikerjakan | TKT-22 sisa (ikon, uji iOS Safari), TKT-02D (deploy), TKT-25 (rilis APK; `build.gradle.kts` masih memakai signing `debug`), lalu TKT-26 s.d. TKT-30. |
