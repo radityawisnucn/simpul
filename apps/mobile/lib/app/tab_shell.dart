@@ -8,6 +8,9 @@ import '../core/design/simpul_page.dart';
 import '../core/semantics_ids.dart';
 import '../core/speech.dart';
 import '../features/money_view/money_view_provider.dart';
+import '../features/wallet/presentation/add_sheet.dart' show addWallet;
+import '../features/wallet/presentation/wallet_screen.dart'
+    show memberViewProvider;
 import '../l10n/gen/app_localizations.dart';
 import 'add_menu.dart';
 
@@ -28,15 +31,38 @@ class _TabShellState extends ConsumerState<TabShell> {
 
   Future<void> _add() async {
     setState(() => _adding = true);
+    final l10n = AppLocalizations.of(context);
+    final member = ref.read(memberViewProvider);
+    final (AddHere, VoidCallback)? here = switch (widget.shell.currentIndex) {
+      1 when member => (
+        (icon: Icons.card_membership, label: l10n.addMenuCard),
+        () => context.push('/cards/new'),
+      ),
+      1 => (
+        (
+          icon: Icons.account_balance_wallet_outlined,
+          label: l10n.addMenuWallet,
+        ),
+        () => addWallet(context),
+      ),
+      3 => (
+        (icon: Icons.flag_outlined, label: l10n.addMenuGoal),
+        () => context.push('/targets/new'),
+      ),
+      _ => null,
+    };
     final choice = await showAddMenu(
       context,
       voice: ref.read(speechAvailableProvider).value ?? false,
+      here: here?.$1,
     );
     if (!mounted) return;
     setState(() => _adding = false);
     switch (choice) {
       case null:
         break;
+      case AddChoice.here:
+        here?.$2();
       case AddChoice.manual:
         context.push('/add');
       case AddChoice.asset:

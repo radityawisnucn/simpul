@@ -262,6 +262,10 @@ abstract final class SemanticsIds {
   static const streakWeekCard = 'streak.week.item';
   static const streakNextText = 'streak.next.text';
   static const streakCloseButton = 'streak.close.button';
+  static const streakShareButton = 'streak.share.button';
+  static const streakShareCloseButton = 'streakShare.close.button';
+  static const streakShareSquareSwitch = 'streakShare.square.switch';
+  static const streakShareSendButton = 'streakShare.send.button';
   static const streakPullButton = 'streak.pull.button';
   static const streakMonthText = 'streak.month.text';
   static const streakMilestoneItem = 'streak.milestone.item';
@@ -327,6 +331,7 @@ abstract final class SemanticsIds {
   static const addBudgetButton = 'add.budget.button';
   static const addCategoryButton = 'add.category.button';
   static const addNoteInput = 'add.note.input';
+  static const addMenuHereItem = 'addMenu.here.item';
   static const addMenuQuickItem = 'addMenu.quick.item';
   static const addMenuManualItem = 'addMenu.manual.item';
   static const addMenuAssetItem = 'addMenu.asset.item';

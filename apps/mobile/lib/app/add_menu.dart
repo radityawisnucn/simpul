@@ -6,21 +6,28 @@ import '../core/design/nav_bar.dart';
 import '../core/semantics_ids.dart';
 import '../l10n/gen/app_localizations.dart';
 
-enum AddChoice { manual, quick, voice, bill, asset }
+enum AddChoice { here, manual, quick, voice, bill, asset }
 
 /// The card that grows out of the Add button (ADR-0070): ways to record, then
 /// under a line what is added now and then. [voice] is left
 /// out where no speech recogniser exists.
-Future<AddChoice?> showAddMenu(BuildContext context, {required bool voice}) =>
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(_AddMenuRoute(voice, AppLocalizations.of(context).addMenuClose));
+/// [here] is what the page is about; it comes first (ADR-0080).
+Future<AddChoice?> showAddMenu(
+  BuildContext context, {
+  required bool voice,
+  AddHere? here,
+}) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(_AddMenuRoute(voice, here, AppLocalizations.of(context).addMenuClose));
+
+typedef AddHere = ({IconData icon, String label});
 
 class _AddMenuRoute extends PopupRoute<AddChoice> {
-  _AddMenuRoute(this.voice, this.barrierLabel);
+  _AddMenuRoute(this.voice, this.here, this.barrierLabel);
 
   final bool voice;
+  final AddHere? here;
 
   @override
   final String barrierLabel;
@@ -58,7 +65,7 @@ class _AddMenuRoute extends PopupRoute<AddChoice> {
             16,
             SimpulNavBar.lift(media.padding.bottom) + bar + 8,
           ),
-          child: _Menu(voice: voice),
+          child: _Menu(voice: voice, here: here),
         ),
       ),
     );
@@ -86,9 +93,10 @@ class _AddMenuRoute extends PopupRoute<AddChoice> {
 }
 
 class _Menu extends StatelessWidget {
-  const _Menu({required this.voice});
+  const _Menu({required this.voice, this.here});
 
   final bool voice;
+  final AddHere? here;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +153,15 @@ class _Menu extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (here case final here?) ...[
+                  item(
+                    AddChoice.here,
+                    SemanticsIds.addMenuHereItem,
+                    here.icon,
+                    here.label,
+                  ),
+                  const Divider(height: 17, indent: 20, endIndent: 20),
+                ],
                 item(
                   AddChoice.manual,
                   SemanticsIds.addMenuManualItem,

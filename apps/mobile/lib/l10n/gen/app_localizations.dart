@@ -4772,6 +4772,60 @@ abstract class AppLocalizations {
   /// **'No goals yet. Name one, set the amount, then put money aside bit by bit.'**
   String get targetsEmpty;
 
+  /// No description provided for @addMenuCard.
+  ///
+  /// In en, this message translates to:
+  /// **'New member card'**
+  String get addMenuCard;
+
+  /// No description provided for @addMenuWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'New Wallet'**
+  String get addMenuWallet;
+
+  /// No description provided for @addMenuGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'New goal'**
+  String get addMenuGoal;
+
+  /// No description provided for @streakShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share streak'**
+  String get streakShareTitle;
+
+  /// No description provided for @streakShareSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square, for a post'**
+  String get streakShareSquare;
+
+  /// No description provided for @streakShareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No amounts or Wallet names are on it.'**
+  String get streakShareNote;
+
+  /// No description provided for @streakShareLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day recorded} other{days in a row recorded}}'**
+  String streakShareLine(int count);
+
+  /// No description provided for @streakSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}'**
+  String streakSince(String date);
+
+  /// No description provided for @streakReachedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days, reached {date}'**
+  String streakReachedOn(int days, String date);
+
   /// No description provided for @streakTitle.
   ///
   /// In en, this message translates to:
@@ -4855,12 +4909,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'days'**
   String get streakDayWord;
-
-  /// No description provided for @streakReached.
-  ///
-  /// In en, this message translates to:
-  /// **'{days} days, reached'**
-  String streakReached(int days);
 
   /// No description provided for @streakMore.
   ///
