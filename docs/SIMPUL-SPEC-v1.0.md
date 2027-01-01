@@ -3093,6 +3093,7 @@ D-01 to D-22 are in 6.3. Product and domain decisions:
 | D-155 | Implementer, from D-154: the card of Add starts with what the page is about; a milestone says when it was reached; a streak is shared as a picture without amounts | owner, implementer | ADR-0080 |
 | D-156 | Implementer, from D-154: in the stack of bills a tap opens the bill in its place, one at a time; the sheet stays behind Detail | owner, implementer | ADR-0081 |
 | D-157 | Owner, 2027-01-01, from FigCraft page 28: messages are a floating card with a thread for the time left, and deleting asks in a sheet that shows the thing; these two first, the other six components after. Implementer: a failure stays until closed; with a screen reader a message with an action does not leave by itself | owner, implementer | ADR-0082 |
+| D-158 | Owner, 2027-01-01: build the other six components of FigCraft page 28. Implementer: switches stay Material's with our theme; skeletons stay; no mark for today on a goal's bar | owner, implementer | ADR-0083 |
 
 ### 18.2 Details reviewed in round R8 (2026-12-03)
 
