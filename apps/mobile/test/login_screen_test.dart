@@ -69,7 +69,7 @@ void main() {
 
     pending.complete(fakeSession(displayName: 'Rina'));
     await tester.pumpAndSettle();
-    expect(textIn(SemanticsIds.homeGreetingText, 'Halo, Rina'), findsOneWidget);
+    expect(textIn(SemanticsIds.homeAvatarButton, 'Halo, Rina'), findsOneWidget);
     expect(repo.loginCalls, 1);
   });
 

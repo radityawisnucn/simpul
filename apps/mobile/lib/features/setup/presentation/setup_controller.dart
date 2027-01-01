@@ -10,6 +10,8 @@ typedef SetupAttempt = ({String key, DateTime now, String locale});
 /// does a session that expires; another user or an account that is already set
 /// up starts empty (ADR-0034).
 class SetupController extends Notifier<SetupDraft> {
+  static const _empty = SetupDraft();
+
   var _ids = 0;
   SetupAttempt? _attempt;
   String? _owner;
@@ -21,16 +23,21 @@ class SetupController extends Notifier<SetupDraft> {
   SetupDraft build() {
     _owner = ref.read(sessionControllerProvider).value?.id;
     ref.listen(sessionControllerProvider.select((s) => s.value), (_, me) {
-      if (me == null) return;
+      if (me == null) {
+        // A session that expires in the middle leaves its draft to its own
+        // user. With nothing filled in, whoever comes next starts one.
+        if (identical(state, _empty)) _owner = null;
+        return;
+      }
       if (me.isOnboarded || _owner != null && _owner != me.id) drop();
       _owner = me.id;
     });
-    return const SetupDraft();
+    return _empty;
   }
 
   void drop() {
     _owner = null;
-    apply((_) => const SetupDraft());
+    apply((_) => _empty);
   }
 
   /// Whether the review should send at once; asking uses the answer up.

@@ -13,7 +13,7 @@ part 'report_ratio_kind.g.dart';
 ///
 /// Properties:
 /// * [kind] 
-/// * [spentMinor] 
+/// * [spentMinor] - Spent on NEEDS and WANTS; on SAVINGS what was set aside (BR-39).
 /// * [shareTenths] 
 /// * [targetPercent] 
 @BuiltValue()
@@ -22,6 +22,7 @@ abstract class ReportRatioKind implements Built<ReportRatioKind, ReportRatioKind
   ReportRatioKindKindEnum get kind;
   // enum kindEnum {  NEEDS,  WANTS,  SAVINGS,  };
 
+  /// Spent on NEEDS and WANTS; on SAVINGS what was set aside (BR-39).
   @BuiltValueField(wireName: r'spentMinor')
   int get spentMinor;
 

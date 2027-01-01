@@ -10,11 +10,13 @@ import '../../../core/design/tokens.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../allocate/domain/allocation.dart';
+import '../../money/data/money_repository.dart';
 import '../../money_view/envelopes.dart';
 import '../../money_view/journal.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
 import '../../record/presentation/journal_attempt.dart';
+import '../../record/presentation/saved_message.dart';
 import '../../setup/domain/money.dart';
 import '../domain/slide_amount.dart';
 import '../domain/goal_parts.dart';
@@ -114,13 +116,14 @@ class _TargetSaverState extends ConsumerState<TargetSaver> with JournalAttempt {
 
   Future<void> _save(Account from, int amount, bool server) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final message = SavedMessage.of(context);
+    JournalOutcome? done;
     final view = ref.read(moneyViewProvider);
     final t = widget.target;
     if (server) {
       final account = from.pocket ?? from.walletId;
       final lines = [BudgetShare(budgetId: t.key, amountMinor: amount)];
-      final done = await post(
+      done = await post(
         (account, t.key, amount),
         null,
         (repo, key, at) => repo.allocate(
@@ -150,15 +153,12 @@ class _TargetSaverState extends ConsumerState<TargetSaver> with JournalAttempt {
     }
     HapticFeedback.mediumImpact();
     if (mounted) setState(() => _stop = 0);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          l10n.targetAdded(
-            exactMoney(amount, view.currency, l10n.localeName),
-            t.name,
-          ),
-        ),
+    message.show(
+      l10n.targetAdded(
+        exactMoney(amount, view.currency, l10n.localeName),
+        t.name,
       ),
+      journalId: done?.journalId,
     );
   }
 

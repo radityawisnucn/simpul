@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/pair_switch.dart';
-import '../../../core/design/simpul_page.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
@@ -28,16 +28,7 @@ String _typeLabel(AppLocalizations l10n, WalletType type) => switch (type) {
 };
 
 Future<T?> showSetupSheet<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
-      context: context,
-      // Above the tab bar when opened from a tab.
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      constraints: const BoxConstraints(maxWidth: SimpulPage.maxWidth),
-      builder: (context) => child,
-    );
+    showSimpulSheet<T>(context, (_) => child);
 
 /// O03b: the chosen institution, or null when closed.
 Future<Institution?> showInstitutionSheet(BuildContext context) =>
@@ -55,62 +46,77 @@ Future<bool?> showWalletSheet(
   _WalletSheet(institution: institution, wallet: wallet, toServer: toServer),
 );
 
-/// Grab bar, header and scrolling content that stays above the keyboard.
+/// Header and scrolling content that stays above the keyboard.
 class SetupSheet extends StatelessWidget {
   const SetupSheet({
     super.key,
     required this.title,
     required this.leading,
     required this.children,
+    this.onSave,
+    this.saveId,
   });
 
   final String title;
   final Widget leading;
   final List<Widget> children;
 
+  /// The tick at the top right; without it the sheet has a button of its own.
+  final VoidCallback? onSave;
+  final String? saveId;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: keyboard),
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
+        child: ConstrainedBox(
+          // The short forms are all as high, whatever they ask for.
+          constraints: BoxConstraints(
+            minHeight: onSave == null
+                ? 0
+                : (MediaQuery.sizeOf(context).height * 0.62 - keyboard).clamp(
+                    0,
+                    double.infinity,
                   ),
-                ),
-              ),
-              Row(
-                spacing: 8,
-                children: [
-                  leading,
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    leading,
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 44),
-                ],
-              ),
-              ...children,
-            ],
+                    if (onSave == null)
+                      const SizedBox(width: 44)
+                    else
+                      ConfirmButton(
+                        id: saveId!,
+                        label: AppLocalizations.of(context).save,
+                        onPressed: onSave,
+                      ),
+                  ],
+                ),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),
@@ -496,7 +502,17 @@ class _WalletSheetState extends ConsumerState<_WalletSheet>
     final theme = Theme.of(context);
     final base = widget.toServer
         ? ref.watch(moneyViewProvider.select((v) => v.currency))
-        : ref.watch(setupControllerProvider.select((d) => d.currency));
+        : ref.watch(
+            setupControllerProvider.select(
+              // As it will be with this Wallet in this currency.
+              (d) =>
+                  d.wallets.any(
+                    (w) => w.id != widget.wallet?.id && w.currency != _currency,
+                  )
+                  ? d.pickedCurrency
+                  : _currency,
+            ),
+          );
     final wallet = widget.wallet;
     final title = wallet?.institutionName ?? widget.institution.name;
     final muted = theme.textTheme.bodySmall!.copyWith(

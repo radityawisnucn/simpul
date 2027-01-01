@@ -44,15 +44,22 @@ class SimpulPage extends StatelessWidget {
   /// Read out after the title, not drawn.
   final String? titleHint;
 
-  /// Phone width on wide screens (spec 12.1).
-  static const maxWidth = 430.0;
+  /// Phone width on wide screens (spec 12.1): the widest phone there is.
+  static const maxWidth = 440.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.textTheme;
-    final sheetTitle = backIcon == Icons.close;
+    final sheet = InSheet.of(context);
+    // Every sheet has the same head: close or back, and the title in the middle.
+    final sheetTitle = sheet != null;
     final middle = centered || sheetTitle;
+    final icon = !sheetTitle
+        ? backIcon
+        : sheet.step
+        ? Icons.chevron_left
+        : Icons.close;
     final header = title == null && onBack == null && trailing == null
         ? null
         : Padding(
@@ -67,8 +74,8 @@ class SimpulPage extends StatelessWidget {
                     Semantics(
                       identifier: backId,
                       child: IconButton.filled(
-                        icon: Icon(backIcon),
-                        tooltip: sheetTitle
+                        icon: Icon(icon),
+                        tooltip: icon == Icons.close
                             ? AppLocalizations.of(context).close
                             : AppLocalizations.of(context).back,
                         style: IconButton.styleFrom(
@@ -142,7 +149,6 @@ class SimpulPage extends StatelessWidget {
         children: actions,
       ),
     );
-    final sheet = InSheet.of(context);
     if (sheet != null && sheet.full) {
       return Padding(
         padding: EdgeInsets.only(
@@ -164,7 +170,7 @@ class SimpulPage extends StatelessWidget {
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [?header, fields],
+          children: [if (sheet == null) ?header, fields],
         ),
         foot,
       ],
@@ -174,7 +180,14 @@ class SimpulPage extends StatelessWidget {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: KeepHeightScroll(child: content),
+        // The head stays: closing and saving are always within reach.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?header,
+            Flexible(child: KeepHeightScroll(child: content)),
+          ],
+        ),
       );
     }
     return Scaffold(

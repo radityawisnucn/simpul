@@ -90,6 +90,7 @@ lib/src/model/journal_result_balances.dart
 lib/src/model/journal_update.dart
 lib/src/model/last_allocation.dart
 lib/src/model/login_request.dart
+lib/src/model/market_price.dart
 lib/src/model/me.dart
 lib/src/model/me_update.dart
 lib/src/model/member_card.dart

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/appear.dart';
 import '../../../core/design/simpul_page.dart';
+import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../domain/setup_path.dart';
 
 /// One setup screen, one question: a centred title and one dark button
-/// (ADR-0032). [step] is only read out, not drawn.
+/// (ADR-0032). [step], which one of how many, is only read out, not drawn.
 class SetupStep extends StatelessWidget {
   const SetupStep({
     super.key,
@@ -19,7 +22,7 @@ class SetupStep extends StatelessWidget {
     this.trailing,
   });
 
-  final int? step;
+  final (int, int)? step;
   final String title;
   final String? subtitle;
   final String? backId;
@@ -34,47 +37,82 @@ class SetupStep extends StatelessWidget {
     return SimpulPage(
       centered: true,
       title: title,
-      titleHint: step == null ? null : l10n.setupStep(step!),
+      titleHint: step == null ? null : l10n.setupStep(step!.$1, step!.$2),
       subtitle: subtitle,
       backId: backId,
       onBack: onBack,
       trailing: trailing,
       actions: actions,
-      children: children,
+      children: [
+        for (final (i, child) in children.indexed)
+          Appear(key: child.key, index: i, child: child),
+      ],
     );
   }
 }
 
 /// The next question fades in over the last, a little from the side.
-Page<void> setupPage(GoRouterState state, Widget child) => CustomTransitionPage(
-  key: state.pageKey,
-  transitionDuration: const Duration(milliseconds: 380),
-  reverseTransitionDuration: const Duration(milliseconds: 220),
-  transitionsBuilder: (context, animation, _, child) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
-    // The old page is gone before the new words are readable.
-    final t = CurvedAnimation(
-      parent: animation,
-      curve: const Interval(0.25, 1, curve: Curves.easeOutCubic),
-    );
-    return ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor.withValues(
-        alpha: (animation.value * 4).clamp(0, 1),
-      ),
-      child: FadeTransition(
-        opacity: t,
-        child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0.06, 0),
-            end: Offset.zero,
-          ).animate(t),
-          child: child,
+/// Going back it comes from the other one.
+Page<void> setupPage(GoRouterState state, Widget child) {
+  final at = _order.indexOf(state.uri.path);
+  if (at != _at) _back = at < _at;
+  _at = at;
+  final from = _back ? -0.08 : 0.08;
+  return CustomTransitionPage(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 380),
+    reverseTransitionDuration: const Duration(milliseconds: 220),
+    transitionsBuilder: (context, animation, _, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return child;
+      // The old page is gone before the new words are readable.
+      final t = CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.25, 1, curve: Curves.easeOutCubic),
+      );
+      return ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor.withValues(
+          alpha: (animation.value * 4).clamp(0, 1),
         ),
-      ),
-    );
-  },
-  child: child,
-);
+        child: FadeTransition(
+          opacity: t,
+          child: SlideTransition(
+            position: Tween(
+              begin: Offset(from, 0),
+              end: Offset.zero,
+            ).animate(t),
+            child: child,
+          ),
+        ),
+      );
+    },
+    child: child,
+  );
+}
+
+/// The steps in their order, and the last one shown.
+final _order = [
+  for (final (path, _) in setupSteps) path,
+  '/setup/keep',
+  '/setup/done',
+];
+var _at = -1;
+var _back = false;
+
+/// Goes on without the step.
+class SetupSkip extends StatelessWidget {
+  const SetupSkip({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    identifier: SemanticsIds.setupSkipButton,
+    child: TextButton(
+      onPressed: onPressed,
+      child: Text(AppLocalizations.of(context).setupSkip),
+    ),
+  );
+}
 
 /// A large answer. Picking it turns it dark and opens its [child] inside.
 class SetupChoice extends StatelessWidget {

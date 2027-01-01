@@ -18,6 +18,7 @@ part 'asset_update.g.dart';
 /// * [quantity] 
 /// * [avgBuyPrice] - Empty string clears it.
 /// * [currentPrice] 
+/// * [followsMarket] - Only for a CRYPTO or GOLD `symbol` that `GET /market/price` knows (400 NOT_ALLOWED).
 /// * [maturityDate] 
 /// * [interestRatePct] - Empty string clears it.
 /// * [note] - Empty string clears it.
@@ -42,6 +43,10 @@ abstract class AssetUpdate implements Built<AssetUpdate, AssetUpdateBuilder> {
 
   @BuiltValueField(wireName: r'currentPrice')
   String? get currentPrice;
+
+  /// Only for a CRYPTO or GOLD `symbol` that `GET /market/price` knows (400 NOT_ALLOWED).
+  @BuiltValueField(wireName: r'followsMarket')
+  bool? get followsMarket;
 
   @BuiltValueField(wireName: r'maturityDate')
   Date? get maturityDate;
@@ -115,6 +120,13 @@ class _$AssetUpdateSerializer implements PrimitiveSerializer<AssetUpdate> {
       yield serializers.serialize(
         object.currentPrice,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.followsMarket != null) {
+      yield r'followsMarket';
+      yield serializers.serialize(
+        object.followsMarket,
+        specifiedType: const FullType(bool),
       );
     }
     if (object.maturityDate != null) {
@@ -207,6 +219,14 @@ class _$AssetUpdateSerializer implements PrimitiveSerializer<AssetUpdate> {
           ) as String?;
           if (valueDes == null) continue;
           result.currentPrice = valueDes;
+          break;
+        case r'followsMarket':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.followsMarket = valueDes;
           break;
         case r'maturityDate':
           final valueDes = serializers.deserialize(

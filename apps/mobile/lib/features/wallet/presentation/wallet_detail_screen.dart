@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/motion.dart';
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/ask_text_dialog.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/row_card.dart';
@@ -40,13 +42,16 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
   /// Journals shown before "See all".
   static const _recent = 5;
 
+  @override
+  AccountIds get ids => AccountIds.wallet;
+
   Future<void> _pocket() async {
     final l10n = AppLocalizations.of(context);
     final name = await askText(
       context,
       title: l10n.pocketName,
-      inputId: SemanticsIds.walletNameInput,
-      saveId: SemanticsIds.walletDialogSaveButton,
+      inputId: AccountIds.pocket.name,
+      saveId: AccountIds.pocket.save,
       maxLength: maxNameLength,
       valid: (t) => t.trim().isNotEmpty,
     );
@@ -87,12 +92,9 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       identifier: SemanticsIds.walletMenuButton,
-      child: PopupMenuButton<VoidCallback>(
+      child: DropMenu<VoidCallback>(
         enabled: !sending,
         tooltip: l10n.walletMenu,
-        position: PopupMenuPosition.under,
-        color: colors.surface,
-        shape: menuShape,
         icon: const Icon(Icons.more_horiz),
         style: IconButton.styleFrom(
           fixedSize: const Size.square(44),
@@ -180,9 +182,11 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
       return Semantics(
         identifier: '${SemanticsIds.walletPocketItem}.$id',
         button: true,
-        child: InkWell(
-          onTap: () => context.push('/wallet/${w.id}/pocket/$id'),
-          child: row,
+        child: PressScale(
+          child: InkWell(
+            onTap: () => context.push('/wallet/${w.id}/pocket/$id'),
+            child: row,
+          ),
         ),
       );
     }

@@ -63,35 +63,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a prefix stands right before the value, wherever it ends', (
-    tester,
-  ) async {
+  testWidgets('label on top, value from the left', (tester) async {
     final controller = TextEditingController(text: '5');
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _host(
-        SimpulField(label: 'Nominal', controller: controller, prefix: 'Rp'),
-      ),
+      _host(SimpulField(label: 'Harga', prefix: 'Rp', controller: controller)),
     );
-    double gap() =>
-        tester.getTopLeft(find.byType(EditableText)).dx -
-        tester.getTopRight(find.text('Rp')).dx;
-    double end() => tester.getTopRight(find.byType(EditableText)).dx;
-    final (first, right) = (gap(), end());
-    expect(first, inInclusiveRange(2, 8));
-
-    await tester.enterText(find.byType(TextField), '1.250.000');
-    await tester.pump();
-    expect(gap(), first);
-    expect(end(), right);
-
-    // The whole row types into it, not only the digits.
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pump();
-    await tester.tap(find.text('Nominal'));
-    await tester.pump();
-    expect(_textField(tester).focusNode!.hasFocus, isTrue);
-    // One frame, around the row and not around the digits too.
-    expect(_textField(tester).decoration!.focusedBorder, InputBorder.none);
+    final label = tester.getRect(find.text('Harga'));
+    final value = tester.getRect(find.byType(EditableText));
+    final box = tester.getRect(find.byType(TextField));
+    expect(label.top, greaterThanOrEqualTo(box.top));
+    expect(label.bottom, lessThanOrEqualTo(value.top + 1));
+    expect(label.left, closeTo(box.left + 16, 5));
+    expect(find.text('Rp '), findsOneWidget);
   });
 }
