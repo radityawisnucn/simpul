@@ -176,11 +176,11 @@
 | FR-CRD-01 | Create card: name, cardNumber up to 64 chars, codeFormat QR, CODE128, EAN13, CODE39, color, note. Validated per BR-40. | M | B A P |
 | FR-CRD-02 | The app renders the code locally from the stored number and caches cards for offline viewing (secure storage on Android, an encrypted IndexedDB blob with a non-extractable key on the PWA, available while the app is open; ADR-0025). | M | A P |
 | FR-CRD-03 | Delete card (soft delete). | M | B A P |
-| FR-CRD-04 | Card detail shows a large code; Android raises screen brightness to maximum and restores it on leave; PWA shows a hint to raise brightness. | S | A P |
+| FR-CRD-04 | The back of an open card and the full-screen page show a large code; while one is in sight Android raises screen brightness to maximum and restores it after; PWA shows a hint to raise brightness (ADR-0078). | S | A P |
 | FR-CRD-05 | Favorite flag and manual sort; favorites first. | S | B A P |
 | FR-CRD-06 | Card number encrypted at rest (AES-256-GCM, key from environment); last 4 stored for lists; plaintext returned only to the owner. | M | B |
 | FR-CRD-08 | A card has a category; the cards on Wallet are one stack or grouped by it (ADR-0045). | S | B A P |
-| FR-CRD-07 | Member cards are a group on Wallet and open as a sheet (ADR-0042). | S | A P |
+| FR-CRD-07 | Member cards have their own view on Wallet. A card opens where it lies, turns over to its code, and can fill the screen; the number is copied beside it (ADR-0078). | S | A P |
 
 **SEC (app security)**
 
