@@ -618,6 +618,8 @@ abstract final class SemanticsIds {
   static const cardDetailCodeUnavailableText =
       'cardDetail.codeUnavailable.text';
   static const cardDetailHintText = 'cardDetail.hint.text';
+  static const cardDetailBoughtButton = 'cardDetail.bought.button';
+  static const cardDetailBoughtCloseButton = 'cardDetail.boughtClose.button';
   static const cardDetailDoneButton = 'cardDetail.done.button';
   static const cardCodeCloseButton = 'cardCode.close.button';
   static const cardCodeImage = 'cardCode.barcode.image';

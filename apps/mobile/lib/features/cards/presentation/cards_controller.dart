@@ -147,17 +147,30 @@ class CardsController extends AsyncNotifier<CardsState> {
 
   /// One place up ([delta] -1) or down (1) among the cards of the same
   /// favourite kind; a no-op at the edge.
-  // shortcut: the whole list is renumbered to its positions, one PATCH per card
-  // whose number differs (at most 50), until the API takes a move.
   Future<void> move(String id, int delta) async {
     final cards = _cards;
     final i = cards.indexWhere((c) => c.id == id);
     final j = i + delta;
     if (i < 0 || j < 0 || j >= cards.length) return;
     if (cards[i].favorite != cards[j].favorite) return;
-    final next = [...cards]
-      ..[i] = cards[j]
-      ..[j] = cards[i];
+    await reorder(
+      [for (final c in cards) c.id]
+        ..[i] = cards[j].id
+        ..[j] = id,
+    );
+  }
+
+  /// The cards in the order of [ids]; the rest keep their places.
+  // shortcut: the whole list is renumbered to its positions, one PATCH per card
+  // whose number differs (at most 50), until the API takes a move.
+  Future<void> reorder(List<String> ids) async {
+    final moved = [
+      for (final id in ids) ..._cards.where((c) => c.id == id),
+    ].iterator;
+    final next = [
+      for (final c in _cards)
+        if (ids.contains(c.id)) (moved..moveNext()).current else c,
+    ];
     try {
       for (final (k, c) in next.indexed) {
         if (c.sortOrder != k) await _repo.update(c.id, sortOrder: k);

@@ -11,11 +11,17 @@ import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/cards/domain/member_card.dart';
 import 'package:simpul/features/cards/presentation/cards_screen.dart';
 
+import 'package:simpul_api/simpul_api.dart'
+    show JournalList, JournalListItem, standardSerializers;
+
+import '../record/server_fixture.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/fake_cards_cache.dart';
 import '../support/fake_cards_repository.dart';
 import '../support/in_memory_cards_repository.dart' show sampleCards;
+import '../support/fake_money_repository.dart';
 import '../support/fake_screen_brightness.dart';
+import '../support/money_fixtures.dart';
 import '../support/pump_app.dart';
 
 Future<void> _tap(WidgetTester tester, String id) async {
@@ -51,6 +57,24 @@ MemberCard _card(
   favorite: favorite,
   sortOrder: order,
 );
+
+List<JournalListItem> _expenses(List<(String, String)> rows) =>
+    standardSerializers
+        .deserializeWith(
+          JournalList.serializer,
+          journalListJson([
+            for (final (id, note) in rows)
+              journalItemJson(
+                id,
+                'EXPENSE',
+                [postingJson('a1', 'e1', -15000)],
+                at: DateTime.now().toUtc().toIso8601String(),
+                note: note,
+              ),
+          ]),
+        )!
+        .items
+        .toList();
 
 DioException _offline() => DioException.connectionError(
   requestOptions: RequestOptions(path: '/cards'),
@@ -253,7 +277,7 @@ void main() {
       await _cards(tester);
 
       expect(byId(SemanticsIds.cardsEmptyText), findsOneWidget);
-      expect(find.text('Belum ada kartu.'), findsOneWidget);
+      expect(find.text('Belum ada kartu member'), findsOneWidget);
       expect(byId(SemanticsIds.cardsAddButton), findsNothing);
       await _tap(tester, SemanticsIds.cardsEmptyAddButton);
       expect(find.text('Kartu baru'), findsOneWidget);
@@ -593,6 +617,124 @@ void main() {
         textIn(SemanticsIds.cardDetailNumberText, 'GYM-0264'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('hold to move', () {
+    Future<FakeCardsRepository> three(
+      WidgetTester tester, {
+      bool favoriteFirst = false,
+    }) async {
+      final repo = FakeCardsRepository([
+        _card('a', 'A', favorite: favoriteFirst),
+        _card('b', 'B', order: 1),
+        _card('c', 'C', order: 2),
+      ]);
+      await _cards(tester, repo: repo);
+      return repo;
+    }
+
+    /// Holds [from], then lets it go over [to].
+    Future<void> hold(WidgetTester tester, String from, String to) async {
+      final g = await tester.startGesture(
+        tester.getTopLeft(byId(_item(from))) + const Offset(60, 30),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await g.moveTo(tester.getTopLeft(byId(_item(to))) + const Offset(60, 34));
+      await tester.pump(const Duration(milliseconds: 50));
+      await g.moveBy(const Offset(0, 2));
+      await tester.pumpAndSettle();
+      await g.up();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a card let go over another takes its place', (tester) async {
+      final repo = await three(tester);
+      await hold(tester, 'a', 'c');
+      expect([for (final c in await repo.list()) c.id], ['b', 'c', 'a']);
+      expect(
+        tester.getTopLeft(byId(_item('a'))).dy,
+        greaterThan(tester.getTopLeft(byId(_item('c'))).dy),
+      );
+      expect(reachable(SemanticsIds.cardDetailDoneButton), findsNothing);
+    });
+
+    testWidgets('a favourite stays among the favourites', (tester) async {
+      final repo = await three(tester, favoriteFirst: true);
+      await hold(tester, 'c', 'a');
+      expect([for (final c in await repo.list()) c.id], ['a', 'b', 'c']);
+      expect(repo.calls.where((c) => c.startsWith('update')), isEmpty);
+    });
+
+    testWidgets('without a connection the old order returns, with a message', (
+      tester,
+    ) async {
+      final repo = await three(tester);
+      for (final id in ['a', 'b', 'c']) {
+        repo.failures['update:$id'] = _offline();
+      }
+      await hold(tester, 'a', 'b');
+      expect(
+        find.text('Tidak ada koneksi. Sambungkan internet, lalu coba lagi.'),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(byId(_item('a'))).dy,
+        lessThan(tester.getTopLeft(byId(_item('b'))).dy),
+      );
+    });
+  });
+
+  group('bought there', () {
+    Future<FakeMoneyRepository> at(
+      WidgetTester tester,
+      List<(String, String)> rows, {
+      Object? error,
+    }) async {
+      final money = FakeMoneyRepository(serverView)..historyError = error;
+      await pumpApp(
+        tester,
+        FakeAuthRepository()..restored = fakeSession(),
+        money: money,
+        cards: FakeCardsRepository([_card('a', 'Alfamart')]),
+      );
+      money.history = {'': (items: _expenses(rows), nextCursor: null)};
+      ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      ).read(routerProvider).push('/cards');
+      await tester.pumpAndSettle();
+      await _tap(tester, _item('a'));
+      return money;
+    }
+
+    testWidgets('the last three with that name, and how many', (tester) async {
+      final money = await at(tester, [
+        for (final i in [1, 2, 3, 4]) ('j$i', 'Camilan $i di alfamart'),
+        // Found by the name of a Budget, not by the note.
+        ('x', 'Beras'),
+      ]);
+      expect(money.filtersAsked, contains(('EXPENSE', 'Alfamart')));
+      expect(find.text('Belanja di sini'), findsOneWidget);
+      expect(find.text('4 transaksi'), findsOneWidget);
+      expect(find.text('Camilan 1 di alfamart'), findsOneWidget);
+      expect(find.text('Camilan 4 di alfamart'), findsNothing);
+      expect(find.text('Beras'), findsNothing);
+
+      await _tap(tester, SemanticsIds.cardDetailBoughtButton);
+      expect(find.text('Camilan 4 di alfamart'), findsOneWidget);
+    });
+
+    testWidgets('nothing bought, or no answer: nothing is said', (
+      tester,
+    ) async {
+      await at(tester, [('x', 'Beras')]);
+      expect(find.text('Belanja di sini'), findsNothing);
+    });
+
+    testWidgets('a failed search does not disturb the card', (tester) async {
+      await at(tester, const [], error: _offline());
+      expect(find.text('Belanja di sini'), findsNothing);
+      expect(reachable(SemanticsIds.cardDetailFullButton), findsOne);
     });
   });
 

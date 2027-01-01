@@ -12,6 +12,7 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/member_card.dart';
 import 'card_deck.dart';
+import 'card_face.dart';
 import 'cards_controller.dart';
 
 String cardCategoryLabel(AppLocalizations l10n, CardCategory c) => switch (c) {
@@ -181,10 +182,8 @@ class MemberCards extends ConsumerWidget {
             ],
           ),
         if (cards.isEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 32),
-            child: Text(l10n.cardsEmptyBody, style: theme.textTheme.bodyLarge),
-          ),
+          const MemberEmpty(),
+          const SizedBox(height: 24),
           add,
         ] else
           MemberDeck(
@@ -234,4 +233,67 @@ class CardsLoading extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// What the view looks like with cards in it, faded, and what it is for.
+class MemberEmpty extends StatelessWidget {
+  const MemberEmpty({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    Widget card(String name, int color, double height) => CardFace(
+      data: (
+        name: name,
+        note: null,
+        lastFour: '',
+        favorite: false,
+        color: colorOfHex(cardPalette[color]),
+        design: CardDesign.plain,
+      ),
+      minHeight: height,
+      stacked: true,
+    );
+    return Column(
+      children: [
+        const SizedBox(height: 16),
+        ExcludeSemantics(
+          child: Opacity(
+            opacity: 0.45,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: Stack(
+                children: [
+                  card(l10n.cardsSampleShop, 1, 120),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 52),
+                    child: card(l10n.cardsSampleGym, 5, 120),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 104),
+                    child: card(l10n.cardsSampleCafe, 2, 110),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          l10n.cardsEmptyTitle,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.cardsEmptyBody,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
 }

@@ -3173,13 +3173,13 @@ abstract class AppLocalizations {
   /// No description provided for @cardsEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'No cards yet.'**
+  /// **'No member cards yet'**
   String get cardsEmptyTitle;
 
   /// No description provided for @cardsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Save a member card number, then show its code at the till.'**
+  /// **'Save the number once, then show its code at the till.'**
   String get cardsEmptyBody;
 
   /// No description provided for @cardsEndsIn.
@@ -3193,6 +3193,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favourite'**
   String get cardsFavorite;
+
+  /// No description provided for @cardsSampleShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner shop'**
+  String get cardsSampleShop;
+
+  /// No description provided for @cardsSampleGym.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym'**
+  String get cardsSampleGym;
+
+  /// No description provided for @cardsSampleCafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Coffee place'**
+  String get cardsSampleCafe;
+
+  /// No description provided for @cardsBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought here'**
+  String get cardsBought;
+
+  /// No description provided for @cardsBoughtCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transaction} other{{count} transactions}}'**
+  String cardsBoughtCount(int count);
+
+  /// No description provided for @cardsBoughtMore.
+  ///
+  /// In en, this message translates to:
+  /// **'50+ transactions'**
+  String get cardsBoughtMore;
+
+  /// No description provided for @cardsBoughtAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought at {name}'**
+  String cardsBoughtAt(String name);
 
   /// No description provided for @cardsFull.
   ///

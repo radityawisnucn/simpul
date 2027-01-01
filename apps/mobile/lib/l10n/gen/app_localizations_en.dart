@@ -1889,11 +1889,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsFooter => 'Opens without internet. Favourites on top.';
 
   @override
-  String get cardsEmptyTitle => 'No cards yet.';
+  String get cardsEmptyTitle => 'No member cards yet';
 
   @override
   String get cardsEmptyBody =>
-      'Save a member card number, then show its code at the till.';
+      'Save the number once, then show its code at the till.';
 
   @override
   String cardsEndsIn(String last4) {
@@ -1902,6 +1902,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardsFavorite => 'Favourite';
+
+  @override
+  String get cardsSampleShop => 'Corner shop';
+
+  @override
+  String get cardsSampleGym => 'Gym';
+
+  @override
+  String get cardsSampleCafe => 'Coffee place';
+
+  @override
+  String get cardsBought => 'Bought here';
+
+  @override
+  String cardsBoughtCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions',
+      one: '1 transaction',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cardsBoughtMore => '50+ transactions';
+
+  @override
+  String cardsBoughtAt(String name) {
+    return 'Bought at $name';
+  }
 
   @override
   String get cardsFull => 'Full screen';

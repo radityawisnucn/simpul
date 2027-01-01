@@ -15,6 +15,7 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/member_card.dart';
 import 'barcode_painter.dart';
+import 'bought_here.dart';
 import 'card_code_page.dart';
 import 'card_face.dart';
 import 'cards_controller.dart';
@@ -70,6 +71,10 @@ class _MemberDeckState extends ConsumerState<MemberDeck> {
   late final ScreenBrightness _brightness;
   late final bool _raisesBrightness;
   var _lit = false;
+
+  /// The card in the air, and its group as it would be if let go now.
+  String? _held;
+  List<String>? _order;
 
   @override
   void initState() {
@@ -165,6 +170,42 @@ class _MemberDeckState extends ConsumerState<MemberDeck> {
     await _try(() => ref.read(cardsProvider.notifier).remove(card.id));
   }
 
+  /// [group] with the held card where it is now.
+  List<MemberCard> _shown(CardGroup group) {
+    final order = _order;
+    if (order == null || !group.cards.any((c) => c.id == order.first)) {
+      return group.cards;
+    }
+    return [for (final id in order) ...group.cards.where((c) => c.id == id)];
+  }
+
+  /// The held card is at [top] on the screen, over [target] in [at]. They
+  /// change places once it is past the middle of the row of [target]: cards
+  /// that are still growing must not send it back.
+  void _over(CardGroup group, MemberCard target, double top, BuildContext at) {
+    final shown = _shown(group);
+    final from = shown.indexWhere((c) => c.id == _held);
+    final to = shown.indexOf(target);
+    // Within the group, and a favourite among favourites.
+    if (from < 0 || from == to || shown[from].favorite != target.favorite) {
+      return;
+    }
+    final box = at.findRenderObject()! as RenderBox;
+    final past = top - box.localToGlobal(Offset.zero).dy;
+    if (to > from ? past < 0 : past > 0) return;
+    HapticFeedback.selectionClick();
+    final ids = [for (final c in shown) c.id];
+    setState(() => _order = ids..insert(to, ids.removeAt(from)));
+  }
+
+  Future<void> _drop() async {
+    final order = _order;
+    setState(() => _held = null);
+    if (order == null) return;
+    await _try(() => ref.read(cardsProvider.notifier).reorder(order));
+    if (mounted && _order == order) setState(() => _order = null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final card = _card;
@@ -194,11 +235,11 @@ class _MemberDeckState extends ConsumerState<MemberDeck> {
                   ),
                 ),
               ),
-            for (final (i, c) in group.cards.indexed)
+            for (final (i, c) in _shown(group).indexed)
               _Fold(
                 key: ValueKey(c.id),
                 gone: open && c.id != card.id,
-                child: _layer(group, i),
+                child: _movable(group, c, open, _layer(group, i)),
               ),
           ],
           _Fold(
@@ -215,13 +256,44 @@ class _MemberDeckState extends ConsumerState<MemberDeck> {
     );
   }
 
+  /// Comes loose when held, and makes way for one that is.
+  Widget _movable(CardGroup group, MemberCard card, bool open, Widget child) {
+    if (group.cards.length < 2) return child;
+    return Builder(
+      builder: (at) => DragTarget<String>(
+        onWillAcceptWithDetails: (_) => _held != null && _held != card.id,
+        onMove: (held) => _over(group, card, held.offset.dy, at),
+        builder: (context, _, _) => LayoutBuilder(
+          builder: (context, box) => LongPressDraggable<String>(
+            data: card.id,
+            maxSimultaneousDrags: open ? 0 : 1,
+            axis: Axis.vertical,
+            onDragStarted: () => setState(() => _held = card.id),
+            onDragEnd: (_) => _drop(),
+            feedback: _Held(
+              width: box.maxWidth,
+              child: CardFace(
+                data: faceOf(card),
+                stacked: true,
+                minHeight: 112,
+              ),
+            ),
+            // Stays where it is, or the finger would lose what it is on.
+            child: Opacity(opacity: _held == card.id ? 0.25 : 1, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// One card of a stack; the last one lies in front, at full height.
   Widget _layer(CardGroup group, int i) {
     final l10n = AppLocalizations.of(context);
-    final card = group.cards[i];
+    final cards = _shown(group);
+    final card = cards[i];
     final open = card.id == _open;
     final turned = open && _turned;
-    final front = i == group.cards.length - 1;
+    final front = i == cards.length - 1;
     final radius = BorderRadius.vertical(
       top: const Radius.circular(22),
       bottom: Radius.circular(front || open ? 22 : 0),
@@ -242,9 +314,7 @@ class _MemberDeckState extends ConsumerState<MemberDeck> {
             right: 0,
             top: 0,
             height: 22,
-            child: ColoredBox(
-              color: cardGradientOf(group.cards[i - 1].color).$2,
-            ),
+            child: ColoredBox(color: cardGradientOf(cards[i - 1].color).$2),
           ),
         Semantics(
           identifier: '${widget.idPrefix}.${card.id}',
@@ -406,6 +476,7 @@ class _MemberDeckState extends ConsumerState<MemberDeck> {
             onPressed: _close,
           ),
         ),
+        BoughtHere(name: card.name),
       ],
     );
   }
@@ -415,6 +486,27 @@ class _MemberDeckState extends ConsumerState<MemberDeck> {
         value: action,
         child: Semantics(identifier: id, child: Text(label)),
       );
+}
+
+/// A card in the air: a little larger than it lies.
+class _Held extends StatelessWidget {
+  const _Held({required this.width, required this.child});
+
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 1, end: 1.04),
+    duration: motionOf(context),
+    curve: motionCurve,
+    builder: (context, scale, child) =>
+        Transform.scale(scale: scale, child: child),
+    child: SizedBox(
+      width: width,
+      child: Material(type: MaterialType.transparency, child: child),
+    ),
+  );
 }
 
 /// Shrinks to nothing and back. What is gone cannot be reached or read.
