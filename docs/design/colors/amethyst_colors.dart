@@ -84,7 +84,7 @@ abstract final class WarnaDark {
   static const Color line = Color(0xFF303037);
   static const Color text = Color(0xFFF6F6F8);
   static const Color textSub = Color(0xFFA1A1AA);
-  static const Color outline = Color(0xFF52525B);
+  static const Color outline = Color(0xFF6B6B76);
   static const Color primary = Color(0xFF6E4DE0);
   static const Color onPrimary = Color(0xFFFFFFFF);
   static const Color primaryPressed = Color(0xFF9279E8);

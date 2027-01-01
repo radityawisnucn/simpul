@@ -23,6 +23,14 @@ class SessionController extends AsyncNotifier<Me?> {
     state = AsyncData(session.user);
   }
 
+  /// Whether signing in now takes what this session holds along: it is one
+  /// without an account. Renews its token first, which is what proves it.
+  Future<bool> bringsDemo() async {
+    if (!(state.value?.isDemo ?? false)) return false;
+    await refreshAccess();
+    return state.value?.isDemo ?? false;
+  }
+
   void passwordSet() {
     final me = state.value;
     if (me != null) state = AsyncData(me.rebuild((b) => b..hasPassword = true));

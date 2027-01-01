@@ -39,8 +39,8 @@ void main() {
         expect(out['reloads'], 1);
         expect(out['barsAfterThird'], 1, reason: 'one bar, not a stack');
         expect(out['bootRemoved'], isTrue);
-        // Flutter was early: the splash still gets its 1.7 s.
-        expect(out['bootWait'], allOf(greaterThan(1000), lessThan(1701)));
+        // Flutter was early: the splash still gets its 1.8 s.
+        expect(out['bootWait'], allOf(greaterThan(1000), lessThan(1801)));
         // The engine downloads at once and starts when the drawing rests.
         expect(out['wasm'], 'canvaskit/canvaskit.wasm');
         expect(out['preloads'], ['main.dart.js']);

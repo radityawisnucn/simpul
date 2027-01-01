@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/home/presentation/home_flow.dart';
 import 'package:simpul/features/home/presentation/home_transactions.dart';
@@ -94,6 +95,34 @@ void main() {
       );
       expect(byId(SemanticsIds.homeRateText), findsNothing);
       expect(repo.summariesAsked, ['IDR']);
+    });
+
+    testWidgets('no filter changes the size of the card', (tester) async {
+      await _pump(
+        tester,
+        wealth: FakeWealthRepository(
+          summaries: {'IDR': _idr(), 'USD': _usd()},
+          assets: [
+            Asset(
+              id: 'emas',
+              version: 1,
+              klass: AssetClass.gold,
+              name: 'Emas',
+              quantity: '1',
+              currentPrice: '1940000',
+              currency: 'IDR',
+              priceUpdatedAt: DateTime(2026, 12, 7),
+              valueMinor: 1940000,
+            ),
+          ],
+        ),
+      );
+      final size = tester.getSize(find.byType(NetWorthCard));
+      for (final kinds in ['investments', 'cash', 'all']) {
+        await _tap(tester, SemanticsIds.homeNetKindsButton);
+        await _tap(tester, '${SemanticsIds.homeNetKindsButton}.$kinds');
+        expect(tester.getSize(find.byType(NetWorthCard)), size, reason: kinds);
+      }
     });
 
     testWidgets(
@@ -327,13 +356,13 @@ void main() {
           wealth: repo..gate = gate,
         ),
       );
-      // The splash and the restore take a few frames; the spinner is ours.
+      // The splash and the restore take a few frames; the skeleton is ours.
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
       expect(byId(SemanticsIds.homeNetWorthText), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(Loading), findsOneWidget);
       gate.complete();
       await tester.pumpAndSettle();
       expect(byId(SemanticsIds.homeNetWorthText), findsOneWidget);
@@ -390,21 +419,85 @@ void main() {
     expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsOne);
   });
 
-  testWidgets('the Wallet total shows progress while the conversion loads', (
+  for (final (page, wallet, eye, usd) in [
+    (
+      'Wallet',
+      true,
+      SemanticsIds.walletHideButton,
+      '${SemanticsIds.walletCurrencyItem}.usd',
+    ),
+    (
+      'Home',
+      false,
+      SemanticsIds.homeHideButton,
+      '${SemanticsIds.homeCurrencyItem}.usd',
+    ),
+  ]) {
+    testWidgets('on $page the eye does not move with the figure', (
+      tester,
+    ) async {
+      await _pump(tester, wallet: wallet);
+      final before = tester.getRect(byId(eye));
+      // At the far right of its page.
+      final page = tester.getRect(find.byType(Scaffold).last);
+      expect(page.right - before.right, inInclusiveRange(0, 200));
+      await tester.tap(byId(usd));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(byId(eye)), before);
+    });
+  }
+
+  testWidgets('beside the total nothing asks for the rate', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester);
+    await tester.tap(byId('${SemanticsIds.homeCurrencyItem}.usd'));
+    await tester.pumpAndSettle();
+    final figure = tester.getRect(
+      textIn(SemanticsIds.homeTotalText, r'US$344,62'),
+    );
+    expect(
+      tester.getRect(byId(SemanticsIds.homeTotalText)).width,
+      closeTo(figure.width, 2),
+    );
+  });
+
+  testWidgets('the total of Home changes smoothly, both ways', (tester) async {
+    await _pump(tester);
+    for (final (to, from) in [('usd', 'Rp 5.600.000'), ('idr', r'US$344,62')]) {
+      await tester.tap(byId('${SemanticsIds.homeCurrencyItem}.$to'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(textIn(SemanticsIds.homeTotalText, from), findsOne);
+      await tester.pumpAndSettle();
+      expect(textIn(SemanticsIds.homeTotalText, from), findsNothing);
+    }
+  });
+
+  testWidgets('the Wallet keeps its figures until the conversion is here', (
     tester,
   ) async {
     final repo = await _pump(tester, wallet: true);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    final card = tester.getRect(byId(SemanticsIds.walletAddButton));
 
     repo.gate = Completer<void>();
     await tester.tap(byId('${SemanticsIds.walletCurrencyItem}.usd'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsOne);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(tester.getRect(byId(SemanticsIds.walletAddButton)), card);
 
     repo.gate!.complete();
-    await tester.pumpAndSettle();
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Both, on their way out and in.
+    expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsOne);
     expect(textIn(SemanticsIds.walletTotalText, r'US$464,00'), findsOne);
+    expect(tester.getRect(byId(SemanticsIds.walletAddButton)), card);
+    await tester.pumpAndSettle();
+    expect(textIn(SemanticsIds.walletTotalText, 'Rp 7.540.000'), findsNothing);
   });
 
   testWidgets('FX_UNAVAILABLE leaves the Wallet total in the base currency', (

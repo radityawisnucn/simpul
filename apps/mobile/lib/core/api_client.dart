@@ -9,6 +9,7 @@ import 'http_credentials.dart';
 import 'platform_capabilities.dart';
 
 /// Value of the `X-Client` header (spec 9.1); session endpoints take it as a parameter.
+/// The iPhone build says android too: both keep the refresh token themselves (ADR-0066).
 String xClientFor(PlatformCapabilities platform) =>
     platform.isWeb ? 'web' : 'android';
 

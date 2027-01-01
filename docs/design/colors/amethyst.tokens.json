@@ -691,7 +691,7 @@
       "$extensions": {
         "ai.storyteller.figcraft": {
           "modes": {
-            "Dark": "{Palet.batu.600}",
+            "Dark": "{Palet.batu.500}",
             "Light": "{Palet.batu.500}"
           }
         }

@@ -11,31 +11,27 @@ Future<void> _pump(WidgetTester tester, AuthRepository repo) =>
     pumpApp(tester, repo);
 
 /// The test surface is short and wide, so the button can start below the fold.
-Future<void> _openSheet(WidgetTester tester) async {
-  final button = find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton);
+Future<void> _tapDemo(WidgetTester tester) async {
+  final button = byId(SemanticsIds.welcomeTryDemoButton);
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);
   await tester.pumpAndSettle();
 }
 
-Future<void> _tapDemo(WidgetTester tester) async {
-  await _openSheet(tester);
-  await tester.tap(byId(SemanticsIds.welcomeDemoContinueButton));
-  await tester.pumpAndSettle();
-}
-
 void main() {
-  testWidgets('welcome demo signs in and lands on home', (tester) async {
-    await _pump(tester, FakeAuthRepository(() async => fakeSession()));
-
+  testWidgets('one tap opens Home with the sample in it', (tester) async {
+    final repo = FakeAuthRepository(
+      () async => fakeSession(isDemo: true, isOnboarded: false),
+    )..onSwitch = (id) async => fakeSession(isDemo: true, spaceName: 'Contoh');
+    await _pump(tester, repo);
     await _tapDemo(tester);
 
-    final greeting = find.bySemanticsIdentifier(SemanticsIds.homeGreetingText);
-    expect(
-      find.descendant(of: greeting, matching: find.text('Halo, Demo')),
-      findsOneWidget,
-    );
+    expect(repo.demoCalls, 1);
+    expect(repo.sampleKeys, hasLength(1));
+    expect(byId(SemanticsIds.homeTotalText), findsOneWidget);
+    expect(find.text('Contoh'), findsOneWidget);
+    expect(find.textContaining('setelah 24 jam'), findsOneWidget);
   });
 
   testWidgets('demo button shows error when API fails', (tester) async {
@@ -60,15 +56,16 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.textContaining('setelah 24 jam'), findsNothing);
     expect(tester.takeException(), isNull);
-    final button = tester.widget<FilledButton>(
+    final button = tester.widget<InkWell>(
       find.descendant(
-        of: find.bySemanticsIdentifier(SemanticsIds.welcomeTryDemoButton),
-        matching: find.byType(FilledButton),
+        of: byId(SemanticsIds.welcomeTryDemoButton),
+        matching: find.byType(InkWell),
       ),
     );
     expect(
-      button.onPressed,
+      button.onTap,
       isNotNull,
       reason: 'button must not stay disabled after an error',
     );
@@ -118,30 +115,4 @@ void main() {
       );
     },
   );
-
-  testWidgets('a sheet explains the demo before it starts', (tester) async {
-    final repo = FakeAuthRepository(() async => fakeSession());
-    await _pump(tester, repo);
-    await _openSheet(tester);
-
-    expect(find.text('Disimpan di server Simpul.'), findsOneWidget);
-    expect(find.text('Dihapus otomatis setelah 24 jam.'), findsOneWidget);
-    expect(find.text('Tidak bisa dijadikan akun permanen.'), findsOneWidget);
-    expect(
-      textIn(SemanticsIds.welcomeDemoContinueButton, 'Mulai demo'),
-      findsOneWidget,
-    );
-    expect(repo.demoCalls, 0);
-  });
-
-  testWidgets('Cancel closes the sheet and starts nothing', (tester) async {
-    final repo = FakeAuthRepository(() async => fakeSession());
-    await _pump(tester, repo);
-    await _openSheet(tester);
-    await tester.tap(byId(SemanticsIds.welcomeDemoCancelButton));
-    await tester.pumpAndSettle();
-
-    expect(byId(SemanticsIds.welcomeDemoContinueButton), findsNothing);
-    expect(repo.demoCalls, 0);
-  });
 }

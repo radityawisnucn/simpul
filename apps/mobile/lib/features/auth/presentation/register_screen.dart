@@ -74,7 +74,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       'EMAIL_TAKEN': l10n.registerFailed,
     }, serverFields);
     final googleFailed =
-        ref.watch(googleWebClientIdProvider).isNotEmpty &&
+        ref.watch(googleClientIdProvider).isNotEmpty &&
         ref.watch(googleSignInControllerProvider).hasError;
     final errorText = formError ?? (googleFailed ? l10n.googleFailed : null);
     String? errorFor(String field) => _edited.contains(field)
@@ -84,7 +84,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return SimpulPage(
       title: l10n.registerTitle,
       backId: SemanticsIds.registerBackButton,
-      backIcon: Icons.close,
       onBack: () => context.canPop() ? context.pop() : context.go('/welcome'),
       actions: [
         Semantics(

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart' show Me;
 
+import '../core/design/motion.dart';
 import '../core/design/sheet.dart';
 import '../core/platform_capabilities.dart';
 import '../features/activity/presentation/activity_screen.dart';
@@ -12,6 +13,7 @@ import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
+import '../features/bills/domain/bill_finder.dart' show FoundBill;
 import '../features/bills/presentation/bill_form_screen.dart';
 import '../features/bills/presentation/bills_screen.dart';
 import '../features/budgets/presentation/budget_detail_screen.dart';
@@ -31,12 +33,13 @@ import '../features/report/presentation/report_screen.dart';
 import '../features/overview/presentation/overview_screen.dart';
 import '../features/record/presentation/entry_parts.dart';
 import '../features/record/presentation/entry_sheet.dart';
-import '../features/settings/presentation/more_screen.dart';
 import '../features/settings/presentation/password_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/setup/domain/setup_draft.dart';
+import '../features/setup/domain/setup_path.dart';
 import '../features/setup/presentation/budgets_screen.dart';
-import '../features/setup/presentation/demo_start_screen.dart';
+import '../features/setup/presentation/choose_screen.dart';
+import '../features/setup/presentation/list_steps.dart';
 import '../features/setup/presentation/done_screen.dart';
 import '../features/setup/presentation/income_screen.dart';
 import '../features/setup/presentation/keep_screen.dart';
@@ -45,7 +48,7 @@ import '../features/setup/presentation/review_screen.dart';
 import '../features/setup/presentation/setup_controller.dart';
 import '../features/setup/presentation/setup_step.dart';
 import '../features/setup/presentation/wallets_screen.dart';
-import '../features/streak/presentation/streak_screen.dart';
+import '../features/streak/presentation/streak_sheet.dart';
 import '../features/wallet/presentation/pocket_detail_screen.dart';
 import '../features/wallet/presentation/wallet_detail_screen.dart';
 import '../features/wallet/presentation/wallet_screen.dart';
@@ -56,28 +59,25 @@ import '../features/wealth/presentation/asset_swap_sheet.dart';
 import '../features/wealth/presentation/assets_screen.dart';
 import '../features/wealth/presentation/class_sheet.dart';
 import '../features/welcome/presentation/splash_screen.dart';
+import '../features/welcome/presentation/welcome_controller.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
 import 'auth_redirect.dart';
 import 'tab_shell.dart';
-
-const _setupSteps = {
-  '/setup/income',
-  '/setup/wallets',
-  '/setup/pockets',
-  '/setup/budgets',
-  '/setup/review',
-  '/setup/keep',
-  '/setup/done',
-};
 
 SheetPage<void> _sheet(
   GoRouterState state,
   Widget child, {
   String under = '/home',
+  bool full = false,
+  bool answers = false,
+  bool handle = true,
 }) => SheetPage(
   key: state.pageKey,
   location: state.uri.toString(),
   under: under,
+  full: full,
+  answers: answers,
+  handle: handle,
   child: child,
 );
 
@@ -86,12 +86,17 @@ final _groups = {'money', for (final c in AssetClass.values) c.name};
 
 /// Sends a setup deep link or reload to a step the draft can support.
 String? _setupGate(String location, SetupDraft draft) {
-  if (!location.startsWith('/setup') || location == '/setup/start') return null;
-  if (!_setupSteps.contains(location)) return '/setup/income';
-  final step = _setupSteps.toList().indexOf(location);
+  if (!location.startsWith('/setup')) return null;
+  final steps = [
+    for (final (path, _) in setupSteps) path,
+    '/setup/keep',
+    '/setup/done',
+  ];
+  final step = steps.indexOf(location);
+  if (step < 0) return steps.first;
   if (step >= 2 && draft.wallets.isEmpty) return '/setup/wallets';
   if (step >= 3 && !draft.pocketsBalanced) return '/setup/pockets';
-  if (step >= 4 && !draft.budgetsFit) return '/setup/budgets';
+  if (step >= 5 && !draft.budgetsFit) return '/setup/budgets';
   return null;
 }
 
@@ -152,14 +157,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/',
         builder: (context, state) => SplashScreen(
           played: ref.read(platformCapabilitiesProvider).isWeb,
+          ready: () => !ref.read(sessionControllerProvider).isLoading,
           onDone: () {
+            ref.read(splashKnotProvider).waiting = true;
             if (!done.isCompleted) done.complete();
           },
         ),
       ),
       GoRoute(
         path: '/welcome',
-        builder: (context, state) => const WelcomeScreen(),
+        // From the splash it is there at once: the knot goes on where it was.
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          transitionDuration: ref.read(splashKnotProvider).waiting
+              ? Duration.zero
+              : motionTime,
+          transitionsBuilder: (context, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
+          child: const WelcomeScreen(),
+        ),
       ),
       GoRoute(
         // Over Welcome, like the demo's notice (ADR-0032).
@@ -182,10 +198,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             _sheet(state, const RegisterScreen(), under: '/welcome'),
       ),
       GoRoute(
-        path: '/setup/start',
-        pageBuilder: (context, state) =>
-            setupPage(state, const DemoStartScreen()),
+        path: '/setup/choose',
+        pageBuilder: (context, state) => setupPage(state, const ChooseScreen()),
       ),
+      for (final (path, screen) in const [
+        ('/setup/goals', GoalsStep()),
+        ('/setup/bills', BillsStep()),
+        ('/setup/assets', AssetsStep()),
+        ('/setup/cards', CardsStep()),
+      ])
+        GoRoute(
+          path: path,
+          pageBuilder: (context, state) => setupPage(state, screen),
+        ),
       GoRoute(
         path: '/setup/income',
         pageBuilder: (context, state) => setupPage(state, const IncomeScreen()),
@@ -284,8 +309,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Entry opens as sheets over the current tab (ADR-0028).
       GoRoute(
         path: '/add',
-        pageBuilder: (context, state) =>
-            _sheet(state, EntrySheet(line: state.extra as String?)),
+        pageBuilder: (context, state) => _sheet(
+          state,
+          EntrySheet(
+            way:
+                EntryWay.values.asNameMap()[state.uri.queryParameters['way']] ??
+                EntryWay.manual,
+            line: state.extra as String?,
+          ),
+          handle: false,
+        ),
       ),
       GoRoute(
         path: '/allocate',
@@ -294,8 +327,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/transfer',
-        pageBuilder: (context, state) =>
-            _sheet(state, const EntrySheet(kind: EntryKind.transfer)),
+        pageBuilder: (context, state) => _sheet(
+          state,
+          const EntrySheet(kind: EntryKind.transfer),
+          handle: false,
+        ),
       ),
       // Above the tabs like Add, so the bar never covers its Save button.
       GoRoute(
@@ -375,7 +411,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/wealth/assets',
         redirect: (context, state) => '/wallet/assets',
       ),
-      GoRoute(path: '/more', builder: (context, state) => const MoreScreen()),
+      // Links from before its rows moved into the menu of the avatar (ADR-0065).
+      GoRoute(path: '/more', redirect: (context, state) => '/home'),
       GoRoute(
         path: '/journal/:id',
         pageBuilder: (context, state) => _sheet(
@@ -396,8 +433,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Not under /budgets, where the segment is a Budget's key.
       GoRoute(
         path: '/envelopes/new',
-        pageBuilder: (context, state) =>
-            _sheet(state, const BudgetFormScreen(), under: '/budgets'),
+        pageBuilder: (context, state) => _sheet(
+          state,
+          const BudgetFormScreen(),
+          under: '/budgets',
+          answers: true,
+        ),
       ),
       GoRoute(
         path: '/targets/new',
@@ -410,13 +451,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/streak',
-        builder: (context, state) => const StreakScreen(),
+        pageBuilder: (context, state) => SheetPage(
+          key: state.pageKey,
+          location: state.uri.toString(),
+          handle: false,
+          child: const StreakSheet(),
+        ),
       ),
       GoRoute(path: '/bills', builder: (context, state) => const BillsScreen()),
       GoRoute(
         path: '/bills/new',
-        pageBuilder: (context, state) =>
-            _sheet(state, const BillFormScreen(), under: '/bills'),
+        pageBuilder: (context, state) => _sheet(
+          state,
+          BillFormScreen(
+            found: switch (state.extra) {
+              final FoundBill found => found,
+              _ => null,
+            },
+          ),
+          under: '/bills',
+          full: true,
+        ),
       ),
       GoRoute(
         path: '/bills/:id/edit',
@@ -424,6 +479,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           BillFormScreen(id: state.pathParameters['id']),
           under: '/bills',
+          full: true,
         ),
       ),
       GoRoute(
@@ -433,7 +489,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Before ':id', or "new" would be read as a card.
           GoRoute(
             path: 'new',
-            builder: (context, state) => const CardFormScreen(),
+            pageBuilder: (context, state) => _sheet(
+              state,
+              const CardFormScreen(),
+              under: '/cards',
+              full: true,
+            ),
           ),
           GoRoute(
             path: ':id',
@@ -447,8 +508,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'edit',
-                builder: (context, state) =>
-                    CardFormScreen(id: state.pathParameters['id']),
+                pageBuilder: (context, state) => _sheet(
+                  state,
+                  CardFormScreen(id: state.pathParameters['id']),
+                  under: '/cards',
+                  full: true,
+                ),
               ),
             ],
           ),

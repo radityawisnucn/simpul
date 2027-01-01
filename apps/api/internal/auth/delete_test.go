@@ -101,7 +101,7 @@ func TestDelete_PasswordUserNeedsPassword(t *testing.T) {
 	s := f.register(t, "a@mail.com", auth.ClientWeb)
 	// Also linked to Google: the password is still required.
 	f.withGoogle(fakeVerifier{"tok": {Sub: "sub-1", Email: "a@mail.com", IssuedAt: *f.now}})
-	if _, err := f.svc.GoogleSignIn(context.Background(), "tok", auth.ClientWeb, ""); err != nil {
+	if _, err := f.svc.GoogleSignIn(context.Background(), "tok", "", auth.ClientWeb, ""); err != nil {
 		t.Fatal(err)
 	}
 	// Linking cleared the password; set a new one.
@@ -142,7 +142,7 @@ func (f *fixture) googleOnly(t *testing.T, ids fakeVerifier) uuid.UUID {
 	t.Helper()
 	ids["signin"] = auth.GoogleIdentity{Sub: "sub-1", Email: "g@mail.com", IssuedAt: *f.now}
 	f.withGoogle(ids)
-	s, err := f.svc.GoogleSignIn(context.Background(), "signin", auth.ClientWeb, "")
+	s, err := f.svc.GoogleSignIn(context.Background(), "signin", "", auth.ClientWeb, "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -49,21 +49,34 @@ func (s *Service) Current(ctx context.Context, userID uuid.UUID) (Current, error
 		Period: cal.schedule.Period(cal.today), Budgets: []Envelope{},
 	}
 	var pool int64
+	var freeFunds []Cell
+	saving, spending := map[uuid.UUID]bool{}, map[uuid.UUID]bool{} // accounts with money for a goal, for NEEDS or WANTS
 	for _, e := range es {
 		// Every cell of a budgeted account, so this adds up to their balances (INV-2).
 		out.ExpectedLeftMinor += e.Total.AmountMinor
 		if e.IsSystem {
 			out.FreeFundsTotalMinor = e.Total.AmountMinor
-			pool += e.Total.AmountMinor
+			freeFunds = e.Cells
 			continue
 		}
 		out.Budgets = append(out.Budgets, e)
-		if *e.Kind == "SAVINGS" {
+		for _, c := range e.Cells {
+			switch {
+			case c.Balance.AmountMinor <= 0:
+			case *e.Kind == "SAVINGS":
+				saving[c.AccountID] = true
+			default:
+				spending[c.AccountID] = true
+				pool += c.Balance.AmountMinor
+			}
+		}
+	}
+	for _, c := range freeFunds {
+		// A Pocket for saving adds nothing (BR-46); what it is short of still counts.
+		if c.isPocket && c.Balance.AmountMinor > 0 && saving[c.AccountID] && !spending[c.AccountID] {
 			continue
 		}
-		for _, c := range e.Cells {
-			pool += max(c.Balance.AmountMinor, 0)
-		}
+		pool += c.Balance.AmountMinor
 	}
 	out.IncomeDueMinor, out.BillsDueMinor, err = recurring.DueBy(ctx, q, userID, cal.today, out.Period.End)
 	if err != nil {
