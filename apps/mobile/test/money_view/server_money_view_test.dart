@@ -269,7 +269,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 0'), findsOneWidget);
-    expect(find.text('Belum ada transaksi.'), findsOneWidget);
+    expect(find.text('Belum ada transaksi'), findsOneWidget);
   });
 
   testWidgets('another user gets their own data, never the last one', (

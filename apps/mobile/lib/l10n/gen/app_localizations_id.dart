@@ -686,7 +686,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get recentTransactions => 'Transaksi terbaru';
 
   @override
-  String get noTransactions => 'Belum ada transaksi.';
+  String get noTransactions => 'Belum ada transaksi';
 
   @override
   String get moneyLoadFailed =>
@@ -697,10 +697,40 @@ class AppLocalizationsId extends AppLocalizations {
       'Gagal memperbarui. Angka di bawah mungkin belum terbaru.';
 
   @override
-  String get moneyRetry => 'Coba lagi';
+  String get failedTitle => 'Belum bisa dimuat';
 
   @override
-  String get recordFirst => 'Catat pengeluaran pertamamu.';
+  String get noTransactionsBody =>
+      'Catatanmu muncul di sini begitu kamu menyimpannya.';
+
+  @override
+  String get activityNoMatchBody => 'Ubah kata pencarian atau filternya.';
+
+  @override
+  String get activityAllWallets => 'Lihat semua Wallet';
+
+  @override
+  String get activityClear => 'Hapus filter';
+
+  @override
+  String get targetsEmptyBody =>
+      'Beri nama, tentukan jumlahnya, lalu sisihkan sedikit demi sedikit.';
+
+  @override
+  String get walletsNoneBody =>
+      'Tambahkan tempat uangmu berada: bank, e-wallet, atau tunai.';
+
+  @override
+  String get billsEmptyBody => 'Tambahkan yang rutin supaya tidak terlewat.';
+
+  @override
+  String get nameSalary => 'Gaji';
+
+  @override
+  String get nameBusiness => 'Usaha';
+
+  @override
+  String get moneyRetry => 'Coba lagi';
 
   @override
   String get recordFirstHint =>
@@ -713,7 +743,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get settings => 'Pengaturan';
 
   @override
-  String get walletsNone => 'Belum ada wallet.';
+  String get walletsNone => 'Belum ada Wallet';
 
   @override
   String budgetTarget(String amount) {
@@ -1539,8 +1569,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsIncome => 'Pemasukan rutin';
 
   @override
-  String get billsEmpty =>
-      'Belum ada tagihan. Tambahkan yang rutin supaya tidak terlewat.';
+  String get billsEmpty => 'Belum ada tagihan';
 
   @override
   String get billsAdd => 'Tambah tagihan';
@@ -2716,7 +2745,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get activityWalletAll => 'Semua Wallet';
 
   @override
-  String get activityNoMatch => 'Tidak ada yang cocok dengan filter ini.';
+  String get activityNoMatch => 'Tidak ada yang cocok';
 
   @override
   String get activityWalletPick => 'Pilih wallet';
@@ -2785,7 +2814,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get categoryNoRows => 'Belum ada transaksi di sini.';
+  String get categoryNoRows => 'Belum ada transaksi di sini';
 
   @override
   String get targetsTitle => 'Target';
@@ -2844,8 +2873,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get navGoals => 'Target';
 
   @override
-  String get targetsEmpty =>
-      'Belum ada target. Beri nama, tentukan jumlahnya, lalu sisihkan sedikit demi sedikit.';
+  String get targetsEmpty => 'Belum ada target';
 
   @override
   String get addMenuCard => 'Kartu member baru';

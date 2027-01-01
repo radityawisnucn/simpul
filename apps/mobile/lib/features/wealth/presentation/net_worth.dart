@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/states.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
@@ -138,6 +139,14 @@ class SummaryProblem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final unavailable = problemCode(error) == 'FX_UNAVAILABLE';
+    if (!unavailable) {
+      return FailedLine(
+        text: l10n.wealthSummaryFailed,
+        textId: textId,
+        retryId: retryId,
+        onRetry: () => ref.invalidate(wealthSummaryProvider),
+      );
+    }
     final base = ref.watch(moneyViewProvider.select((v) => v.currency));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,7 +156,7 @@ class SummaryProblem extends ConsumerWidget {
           identifier: textId,
           liveRegion: true,
           child: Text(
-            unavailable ? l10n.wealthFxUnavailable : l10n.wealthSummaryFailed,
+            l10n.wealthFxUnavailable,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ),
@@ -162,7 +171,7 @@ class SummaryProblem extends ConsumerWidget {
                 child: Text(l10n.moneyRetry),
               ),
             ),
-            if (unavailable && ref.watch(shownCurrencyProvider) != base)
+            if (ref.watch(shownCurrencyProvider) != base)
               Semantics(
                 identifier: baseId,
                 container: true,

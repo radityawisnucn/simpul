@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart'
     show JournalDetail, JournalDetailTypeEnum, JournalPosting;
 
+import '../../../core/design/states.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/motion.dart';
 import '../../../core/design/sheet.dart';
@@ -164,16 +165,12 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen>
               children: [SkeletonCard(), SkeletonRows(4, mark: false)],
             ),
           )
-        else ...[
-          Text(l10n.errorGeneric, textAlign: TextAlign.center),
-          Semantics(
-            identifier: SemanticsIds.journalRetryButton,
-            child: TextButton(
-              onPressed: () => ref.invalidate(journalDetailProvider(widget.id)),
-              child: Text(l10n.moneyRetry),
-            ),
+        else
+          FailedView(
+            text: l10n.errorGeneric,
+            retryId: SemanticsIds.journalRetryButton,
+            onRetry: () => ref.invalidate(journalDetailProvider(widget.id)),
           ),
-        ],
       ],
     );
   }

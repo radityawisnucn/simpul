@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/states.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
@@ -138,13 +139,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             child: const SkeletonRows(3, mark: false),
           )
         else if (report.hasError && !report.hasValue) ...[
-          Text(l10n.errorGeneric, textAlign: TextAlign.center),
-          Semantics(
-            identifier: SemanticsIds.reportRetryButton,
-            child: TextButton(
-              onPressed: () => ref.invalidate(monthReportProvider(_month)),
-              child: Text(l10n.moneyRetry),
-            ),
+          FailedView(
+            text: l10n.errorGeneric,
+            retryId: SemanticsIds.reportRetryButton,
+            onRetry: () => ref.invalidate(monthReportProvider(_month)),
           ),
         ] else if (report.value case final r?) ...[
           SimpulCard(

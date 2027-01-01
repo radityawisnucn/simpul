@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalDetailTypeEnum;
 
+import '../../../core/design/states.dart';
 import '../../../core/design/keypad.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/row_card.dart';
@@ -182,7 +183,9 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           // Without a Wallet a bill or an asset can still be added.
           middle: KindPill(kind: EntryKind.transfer, onKind: widget.onKind),
         ),
-        children: [Text(l10n.walletsNone, textAlign: TextAlign.center)],
+        children: [
+          EmptyView(title: l10n.walletsNone, body: l10n.walletsNoneBody),
+        ],
       );
     }
 

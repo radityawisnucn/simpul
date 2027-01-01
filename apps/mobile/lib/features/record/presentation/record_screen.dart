@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/states.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/budget_icons.dart';
 import '../../../core/design/icon_pill.dart';
@@ -296,7 +297,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           // Without a Wallet a bill or an asset can still be added.
           middle: KindPill(kind: widget.kind, onKind: widget.onKind),
         ),
-        children: [Text(l10n.walletsNone, textAlign: TextAlign.center)],
+        children: [
+          EmptyView(title: l10n.walletsNone, body: l10n.walletsNoneBody),
+        ],
       );
     }
 

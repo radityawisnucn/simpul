@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/thread_bar.dart';
+import '../../../core/design/states.dart';
 import '../../../core/design/drop_menu.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/range_calendar.dart';
@@ -199,18 +201,10 @@ class HomeFlowCard extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: failed
-                ? Column(
-                    children: [
-                      Text(l10n.periodFailed, textAlign: TextAlign.center),
-                      Semantics(
-                        identifier: SemanticsIds.homePeriodRetryButton,
-                        child: TextButton(
-                          onPressed: () =>
-                              ref.invalidate(flowProvider((span!, null))),
-                          child: Text(l10n.moneyRetry),
-                        ),
-                      ),
-                    ],
+                ? FailedLine(
+                    text: l10n.periodFailed,
+                    retryId: SemanticsIds.homePeriodRetryButton,
+                    onRetry: () => ref.invalidate(flowProvider((span!, null))),
                   )
                 : IntrinsicHeight(
                     child: Row(
@@ -314,14 +308,7 @@ class _Flow extends StatelessWidget {
           ),
           // Bars line up when one label wraps and the other does not.
           const Spacer(),
-          ExcludeSemantics(
-            child: LinearProgressIndicator(
-              value: (percent / 100).clamp(0, 1),
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(3),
-              backgroundColor: theme.colorScheme.secondaryContainer,
-            ),
-          ),
+          ThreadBar(percent / 100),
         ],
       ],
     );

@@ -293,6 +293,9 @@ abstract final class SemanticsIds {
   // The Wallet filter ends in .<wallet id> or .all.
   static const activityAccountItem = 'activity.account.item';
   static const activityMoreButton = 'activity.more.button';
+  static const activityRecordButton = 'activity.record.button';
+  static const activityAllWalletsButton = 'activity.allWallets.button';
+  static const activityClearButton = 'activity.clear.button';
   static const activityRetryButton = 'activity.retry.button';
 
   // Ends in .<journal id>.
@@ -340,6 +343,8 @@ abstract final class SemanticsIds {
   static const addQuickButton = 'add.quick.button';
   static const addVoiceButton = 'add.voice.button';
   static const addQuickInput = 'add.quick.input';
+  static const askCloseButton = 'ask.close.button';
+  static const askIdeaItem = 'ask.idea.item';
   static const messageCard = 'message.card.item';
   static const messageNextButton = 'message.next.button';
   static const messageCloseButton = 'message.close.button';
@@ -514,6 +519,7 @@ abstract final class SemanticsIds {
   static const billsAddButton = 'bills.add.button';
   static const billsUnpaidText = 'bills.unpaid.text';
   static const billsPaidText = 'bills.paid.text';
+  static const billsEmptyAddButton = 'bills.emptyAdd.button';
   static const billsEmptyText = 'bills.empty.text';
   static const billsLoadErrorText = 'bills.loadError.text';
   static const billsRetryButton = 'bills.retry.button';

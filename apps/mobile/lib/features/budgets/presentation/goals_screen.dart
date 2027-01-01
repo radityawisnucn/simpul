@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/states.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -24,9 +25,6 @@ class GoalsScreen extends ConsumerWidget {
     final view = ref.watch(moneyViewProvider);
     final shown = ref.watch(goalsViewProvider).value ?? GoalsView.ticket;
     final targets = envelopesOf(view).where((e) => e.target).toList();
-    final muted = theme.textTheme.bodyLarge!.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
 
     return SimpulPage(
       children: [
@@ -50,18 +48,18 @@ class GoalsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         if (targets.isEmpty) ...[
-          Semantics(
-            container: true,
-            identifier: SemanticsIds.goalsEmptyText,
-            child: Text(l10n.targetsEmpty, style: muted),
-          ),
-          const SizedBox(height: 24),
-          Semantics(
-            identifier: SemanticsIds.budgetsNewTargetButton,
-            child: FilledButton(
-              onPressed: () => context.push('/targets/new'),
-              child: Text(l10n.budgetsNewTarget),
-            ),
+          const SizedBox(height: 16),
+          EmptyView(
+            id: SemanticsIds.goalsEmptyText,
+            title: l10n.targetsEmpty,
+            body: l10n.targetsEmptyBody,
+            actions: [
+              (
+                id: SemanticsIds.budgetsNewTargetButton,
+                label: l10n.budgetsNewTarget,
+                onTap: () => context.push('/targets/new'),
+              ),
+            ],
           ),
         ] else ...[
           const SizedBox(height: 16),

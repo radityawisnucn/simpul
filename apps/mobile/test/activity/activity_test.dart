@@ -61,7 +61,7 @@ void main() {
     await _app(tester, sample: false);
     await tapId(tester, SemanticsIds.navActivityTab);
 
-    expect(find.text('Belum ada transaksi.'), findsOneWidget);
+    expect(find.text('Belum ada transaksi'), findsOneWidget);
   });
 
   testWidgets('server mode lists the journals of the server', (tester) async {
@@ -96,7 +96,7 @@ void main() {
     await signedIn(tester);
     await tapId(tester, SemanticsIds.navActivityTab);
 
-    expect(find.text('Belum ada transaksi.'), findsOneWidget);
+    expect(find.text('Belum ada transaksi'), findsOneWidget);
   });
 
   testWidgets('a day total counts live income and spending only', (

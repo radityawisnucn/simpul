@@ -728,7 +728,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentTransactions => 'Recent transactions';
 
   @override
-  String get noTransactions => 'No transactions yet.';
+  String get noTransactions => 'No transactions yet';
 
   @override
   String get moneyLoadFailed =>
@@ -739,10 +739,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not refresh. The numbers below may be out of date.';
 
   @override
-  String get moneyRetry => 'Try again';
+  String get failedTitle => 'Could not load';
 
   @override
-  String get recordFirst => 'Record your first expense.';
+  String get noTransactionsBody =>
+      'What you record shows up here once you save it.';
+
+  @override
+  String get activityNoMatchBody => 'Change the search or the filters.';
+
+  @override
+  String get activityAllWallets => 'Show every Wallet';
+
+  @override
+  String get activityClear => 'Clear filters';
+
+  @override
+  String get targetsEmptyBody =>
+      'Name it, set the amount, then put a little aside at a time.';
+
+  @override
+  String get walletsNoneBody =>
+      'Add where your money is: a bank, an e-wallet or cash.';
+
+  @override
+  String get billsEmptyBody => 'Add the regular ones so none is missed.';
+
+  @override
+  String get nameSalary => 'Salary';
+
+  @override
+  String get nameBusiness => 'Business';
+
+  @override
+  String get moneyRetry => 'Try again';
 
   @override
   String get recordFirstHint =>
@@ -755,7 +785,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
-  String get walletsNone => 'No wallets yet.';
+  String get walletsNone => 'No Wallets yet';
 
   @override
   String budgetTarget(String amount) {
@@ -1583,8 +1613,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsIncome => 'Recurring income';
 
   @override
-  String get billsEmpty =>
-      'No bills yet. Add the recurring ones so none slips by.';
+  String get billsEmpty => 'No bills yet';
 
   @override
   String get billsAdd => 'Add bill';
@@ -2788,7 +2817,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityWalletAll => 'All Wallets';
 
   @override
-  String get activityNoMatch => 'Nothing matches this filter.';
+  String get activityNoMatch => 'Nothing matches';
 
   @override
   String get activityWalletPick => 'Pick a wallet';
@@ -2863,7 +2892,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get categoryNoRows => 'No transactions here yet.';
+  String get categoryNoRows => 'No transactions here yet';
 
   @override
   String get targetsTitle => 'Goals';
@@ -2922,8 +2951,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navGoals => 'Goals';
 
   @override
-  String get targetsEmpty =>
-      'No goals yet. Name one, set the amount, then put money aside bit by bit.';
+  String get targetsEmpty => 'No goals yet';
 
   @override
   String get addMenuCard => 'New member card';

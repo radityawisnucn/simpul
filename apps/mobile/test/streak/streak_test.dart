@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:simpul/core/design/thread_bar.dart';
 import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/design/sheet.dart';
 import 'package:simpul/core/file_sharer.dart';
@@ -186,13 +187,13 @@ void main() {
     String tile(int m) =>
         _label(tester, '${SemanticsIds.streakMilestoneItem}.$m');
     double bar() => tester
-        .widget<LinearProgressIndicator>(
+        .widget<ThreadBar>(
           find.descendant(
             of: find.byType(DraggableScrollableSheet),
-            matching: find.byType(LinearProgressIndicator),
+            matching: find.byType(ThreadBar),
           ),
         )
-        .value!;
+        .value;
     await _open(tester, [for (var i = 0; i < 37; i++) _ago(i)]);
     await tapId(tester, SemanticsIds.streakPullButton);
     expect(

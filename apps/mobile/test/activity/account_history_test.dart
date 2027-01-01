@@ -151,7 +151,7 @@ void main() {
     await signedIn(tester);
     await _openJago(tester);
 
-    expect(find.text('Belum ada transaksi.'), findsOneWidget);
+    expect(find.text('Belum ada transaksi'), findsOneWidget);
   });
 
   testWidgets('All goes back to every Wallet', (tester) async {
@@ -434,7 +434,7 @@ void main() {
       };
       await _openJago(tester);
 
-      expect(find.text('Belum ada transaksi.'), findsNothing);
+      expect(find.text('Belum ada transaksi'), findsNothing);
       expect(find.text('Kopi'), findsOneWidget);
     },
   );

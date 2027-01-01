@@ -1139,7 +1139,7 @@ abstract class AppLocalizations {
   /// No description provided for @noTransactions.
   ///
   /// In en, this message translates to:
-  /// **'No transactions yet.'**
+  /// **'No transactions yet'**
   String get noTransactions;
 
   /// No description provided for @moneyLoadFailed.
@@ -1154,17 +1154,71 @@ abstract class AppLocalizations {
   /// **'Could not refresh. The numbers below may be out of date.'**
   String get moneyStale;
 
+  /// No description provided for @failedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load'**
+  String get failedTitle;
+
+  /// No description provided for @noTransactionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you record shows up here once you save it.'**
+  String get noTransactionsBody;
+
+  /// No description provided for @activityNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the search or the filters.'**
+  String get activityNoMatchBody;
+
+  /// No description provided for @activityAllWallets.
+  ///
+  /// In en, this message translates to:
+  /// **'Show every Wallet'**
+  String get activityAllWallets;
+
+  /// No description provided for @activityClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get activityClear;
+
+  /// No description provided for @targetsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Name it, set the amount, then put a little aside at a time.'**
+  String get targetsEmptyBody;
+
+  /// No description provided for @walletsNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add where your money is: a bank, an e-wallet or cash.'**
+  String get walletsNoneBody;
+
+  /// No description provided for @billsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the regular ones so none is missed.'**
+  String get billsEmptyBody;
+
+  /// No description provided for @nameSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary'**
+  String get nameSalary;
+
+  /// No description provided for @nameBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get nameBusiness;
+
   /// No description provided for @moneyRetry.
   ///
   /// In en, this message translates to:
   /// **'Try again'**
   String get moneyRetry;
-
-  /// No description provided for @recordFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Record your first expense.'**
-  String get recordFirst;
 
   /// No description provided for @recordFirstHint.
   ///
@@ -1187,7 +1241,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletsNone.
   ///
   /// In en, this message translates to:
-  /// **'No wallets yet.'**
+  /// **'No Wallets yet'**
   String get walletsNone;
 
   /// No description provided for @budgetTarget.
@@ -2609,7 +2663,7 @@ abstract class AppLocalizations {
   /// No description provided for @billsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No bills yet. Add the recurring ones so none slips by.'**
+  /// **'No bills yet'**
   String get billsEmpty;
 
   /// No description provided for @billsAdd.
@@ -4631,7 +4685,7 @@ abstract class AppLocalizations {
   /// No description provided for @activityNoMatch.
   ///
   /// In en, this message translates to:
-  /// **'Nothing matches this filter.'**
+  /// **'Nothing matches'**
   String get activityNoMatch;
 
   /// No description provided for @activityWalletPick.
@@ -4745,7 +4799,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoryNoRows.
   ///
   /// In en, this message translates to:
-  /// **'No transactions here yet.'**
+  /// **'No transactions here yet'**
   String get categoryNoRows;
 
   /// No description provided for @targetsTitle.
@@ -4835,7 +4889,7 @@ abstract class AppLocalizations {
   /// No description provided for @targetsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No goals yet. Name one, set the amount, then put money aside bit by bit.'**
+  /// **'No goals yet'**
   String get targetsEmpty;
 
   /// No description provided for @addMenuCard.

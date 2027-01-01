@@ -123,10 +123,10 @@ void main() {
     await tapId(tester, SemanticsIds.activityFilterButton);
     await tapId(tester, '${SemanticsIds.activityKindItem}.transfer');
 
-    expect(
-      find.text('Tidak ada yang cocok dengan filter ini.'),
-      findsOneWidget,
-    );
+    expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+    await tapId(tester, SemanticsIds.activityClearButton);
+    expect(find.text('Tidak ada yang cocok'), findsNothing);
+    expect(find.text('Kopi'), findsOneWidget);
   });
 
   testWidgets('the chart names each part with its amount and share', (
@@ -172,6 +172,8 @@ void main() {
       of: find.textContaining('per hari'),
       matching: find.byType(CustomPaint),
     );
+    await tester.ensureVisible(ring.first);
+    await tester.pumpAndSettle();
     await tester.tapAt(tester.getCenter(ring.first) + const Offset(92, 0));
     await tester.pumpAndSettle();
     expect(find.text('Rp 300.000'), findsNWidgets(2));
