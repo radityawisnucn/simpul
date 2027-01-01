@@ -1525,6 +1525,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsTomorrow => 'Besok';
 
   @override
+  String get billsCardDetail => 'Detail';
+
+  @override
+  String get billsCardClose => 'Tutup tagihan';
+
+  @override
+  String billsFrom(String wallet) {
+    return 'Dari $wallet';
+  }
+
+  @override
+  String billsFromBudget(String wallet, String budget) {
+    return 'Dari $wallet, Budget $budget';
+  }
+
+  @override
   String get billsMarkPaid => 'Tandai dibayar';
 
   @override

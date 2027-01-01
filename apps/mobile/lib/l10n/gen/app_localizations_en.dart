@@ -1569,6 +1569,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsTomorrow => 'Tomorrow';
 
   @override
+  String get billsCardDetail => 'Details';
+
+  @override
+  String get billsCardClose => 'Close bill';
+
+  @override
+  String billsFrom(String wallet) {
+    return 'From $wallet';
+  }
+
+  @override
+  String billsFromBudget(String wallet, String budget) {
+    return 'From $wallet, Budget $budget';
+  }
+
+  @override
   String get billsMarkPaid => 'Mark as paid';
 
   @override

@@ -219,7 +219,7 @@ void main() {
     await _open(tester, repo);
 
     await _tap(tester, _row('listrik'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     final call = repo.calls.single;
@@ -234,7 +234,7 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
     await _open(tester, repo);
     await _tap(tester, _row('listrik'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     // Nothing to offer while the amount is the bill's.
     expect(byId(SemanticsIds.billsPayUpdateSwitch), findsNothing);
 
@@ -253,7 +253,7 @@ void main() {
     final repo = FakeBillsRepository(bills: [_bill('listrik', 1)]);
     await _open(tester, repo);
     await _tap(tester, _row('listrik'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     await enter(tester, SemanticsIds.billsPayAmountInput, '350000');
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
@@ -268,7 +268,7 @@ void main() {
       ..writeError = Exception('offline');
     await _open(tester, repo);
     await _tap(tester, _row('listrik'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     await enter(tester, SemanticsIds.billsPayAmountInput, '350000');
     await tester.pump();
     await _tap(tester, SemanticsIds.billsPayUpdateSwitch);
@@ -288,7 +288,7 @@ void main() {
     repo.settleError = problemError(409, 'RECURRING_PAUSED');
 
     await _tap(tester, _row('listrik'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(
@@ -320,7 +320,7 @@ void main() {
 
     expect(find.text('US\$3,50'), findsOneWidget);
     await _tap(tester, _row('netflix'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(repo.calls.single.amountMinor, 350);
@@ -332,14 +332,14 @@ void main() {
     repo.settleError = Exception('timeout');
 
     await _tap(tester, _row('listrik'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
     repo.settleError = null;
     // The message lies over the row until it goes.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await _tap(tester, _row('listrik'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    // Not paid, so the card is still open.
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
     expect(repo.calls, hasLength(2));

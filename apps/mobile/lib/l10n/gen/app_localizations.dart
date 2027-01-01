@@ -2594,6 +2594,30 @@ abstract class AppLocalizations {
   /// **'Tomorrow'**
   String get billsTomorrow;
 
+  /// No description provided for @billsCardDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get billsCardDetail;
+
+  /// No description provided for @billsCardClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close bill'**
+  String get billsCardClose;
+
+  /// No description provided for @billsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {wallet}'**
+  String billsFrom(String wallet);
+
+  /// No description provided for @billsFromBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'From {wallet}, Budget {budget}'**
+  String billsFromBudget(String wallet, String budget);
+
   /// No description provided for @billsMarkPaid.
   ///
   /// In en, this message translates to:

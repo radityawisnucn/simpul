@@ -384,9 +384,12 @@ typedef StackedWallet = ({
 
 /// Cards on top of each other; the last one lies in front, whole.
 class WalletStack extends StatelessWidget {
-  const WalletStack({super.key, required this.cards});
+  const WalletStack({super.key, required this.cards, this.open});
 
   final List<StackedWallet> cards;
+
+  /// Drawn in place of the card with this id, between the others.
+  final (String id, Widget card)? open;
 
   /// How far a card reaches under the next one's round corners.
   static const _tuck = 24.0;
@@ -403,21 +406,28 @@ class WalletStack extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, card) in cards.indexed)
-          _button(
-            // Another card in this place does not change smoothly into it.
-            ValueKey((i, card.id)),
-            card,
-            i == cards.length - 1
-                ? _face(card, null)
-                : SizedBox(
-                    height: strip,
-                    child: OverflowBox(
-                      alignment: Alignment.topCenter,
-                      maxHeight: strip + _tuck,
-                      child: _face(card, strip + _tuck),
+          if (open case (final id, final opened) when id == card.id)
+            Padding(
+              key: ValueKey(('open', id)),
+              padding: EdgeInsets.only(bottom: i == cards.length - 1 ? 0 : 8),
+              child: opened,
+            )
+          else
+            _button(
+              // Another card in this place does not change smoothly into it.
+              ValueKey((i, card.id)),
+              card,
+              i == cards.length - 1
+                  ? _face(card, null)
+                  : SizedBox(
+                      height: strip,
+                      child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        maxHeight: strip + _tuck,
+                        child: _face(card, strip + _tuck),
+                      ),
                     ),
-                  ),
-          ),
+            ),
       ],
     );
   }

@@ -99,7 +99,7 @@ void main() {
     await _bills(tester);
 
     await _tap(tester, _row('listrik'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     expect(byId(SemanticsIds.billsPayAmountInput), findsOneWidget);
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
@@ -117,7 +117,7 @@ void main() {
     await _bills(tester);
 
     await _tap(tester, _row('listrik'));
-    await _tap(tester, SemanticsIds.billsPayAction);
+    await _tap(tester, SemanticsIds.billsCardPayButton);
     await enter(tester, SemanticsIds.billsPayAmountInput, '300000');
     await _tap(tester, SemanticsIds.billsPaySaveButton);
 
