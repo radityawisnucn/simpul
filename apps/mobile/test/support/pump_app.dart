@@ -15,11 +15,13 @@ import 'package:simpul/features/fx/data/fx_repository.dart';
 import 'package:simpul/features/fx/presentation/fx_provider.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
 import 'package:simpul/features/setup/presentation/card_art.dart';
+import 'package:simpul/features/wealth/data/market_repository.dart';
 import 'package:simpul/features/wealth/data/wealth_repository.dart';
 
 import 'fake_bills_repository.dart';
 import 'fake_cards_cache.dart';
 import 'fake_cards_repository.dart';
+import 'fake_market.dart';
 import 'fake_money_repository.dart';
 import 'fake_screen_brightness.dart';
 import 'fake_speech.dart';
@@ -40,8 +42,11 @@ Widget appUnderTest(
   FxRepository? fx,
   List<String> art = const [],
   SpeechInput? speech,
+  MarketRepository? market,
 }) => ProviderScope(
   overrides: [
+    // `enterText` types on the phone's keyboard; a test of the pad turns it on.
+    ownNumberPadProvider.overrideWithValue(false),
     authRepositoryProvider.overrideWithValue(repo),
     // Never the real API in a widget test; an empty server by default.
     moneyRepositoryProvider.overrideWithValue(money ?? FakeMoneyRepository()),
@@ -57,6 +62,7 @@ Widget appUnderTest(
     wealthApiRepositoryProvider.overrideWithValue(
       wealth ?? FakeWealthRepository(),
     ),
+    marketRepositoryProvider.overrideWithValue(market ?? FakeMarket()),
     billsApiRepositoryProvider.overrideWithValue(
       bills ?? FakeBillsRepository(),
     ),
@@ -85,6 +91,7 @@ Future<void> pumpApp(
   FxRepository? fx,
   List<String> art = const [],
   SpeechInput? speech,
+  MarketRepository? market,
 }) async {
   await tester.pumpWidget(
     appUnderTest(
@@ -101,6 +108,7 @@ Future<void> pumpApp(
       fx: fx,
       art: art,
       speech: speech,
+      market: market,
     ),
   );
   await tester.pumpAndSettle();

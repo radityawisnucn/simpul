@@ -1,0 +1,3 @@
+NSLocalNetworkUsageDescription = "Simpul terhubung ke server di Mac kamu lewat jaringan Wi-Fi ini.";
+NSMicrophoneUsageDescription = "Simpul mendengarkan saat kamu menyebut apa yang mau dicatat.";
+NSSpeechRecognitionUsageDescription = "Ucapanmu diubah jadi teks transaksi. Simpul tidak menyimpan suaranya.";

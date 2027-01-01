@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/row_card.dart';
-import '../../../core/design/simpul_field.dart';
+import '../../../core/design/choice_row.dart';
+import '../../../core/design/icon_pill.dart';
+import '../../../core/design/motion.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -18,8 +21,10 @@ import '../../record/presentation/accounts.dart';
 import '../../record/presentation/entry_parts.dart' show WalletField;
 import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/money.dart';
-import '../../setup/domain/setup_draft.dart' show freeFundsServerName;
+import '../../setup/domain/setup_draft.dart'
+    show SetupGoal, freeFundsServerName, maxNameLength;
 import '../../setup/presentation/amount_field.dart';
+import '../../setup/presentation/figure_head.dart';
 import '../domain/goal_parts.dart';
 import '../domain/quick_target.dart';
 import '../domain/target_form.dart';
@@ -33,8 +38,27 @@ String _keyOf(Account a) => a.pocket ?? a.walletId;
 /// hand or from one line typed or said (ADR-0041). A
 /// first amount from the Free Funds of one Wallet is optional (ADR-0018,
 /// FR-ENV-02).
+///
+/// Setup uses the same form (ADR-0073): with [onGoal] what was filled in goes
+/// there, to become a Budget with the rest. There is no Wallet to save from yet.
 class TargetFormScreen extends ConsumerStatefulWidget {
-  const TargetFormScreen({super.key});
+  const TargetFormScreen({
+    super.key,
+    this.goal,
+    this.currency,
+    this.taken = const {},
+    this.onGoal,
+    this.onRemove,
+  });
+
+  /// What it starts with.
+  final SetupGoal? goal;
+  final String? currency;
+
+  /// Names of the draft's other Budgets.
+  final Set<String> taken;
+  final ValueChanged<SetupGoal>? onGoal;
+  final VoidCallback? onRemove;
 
   @override
   ConsumerState<TargetFormScreen> createState() => _TargetFormScreenState();
@@ -51,10 +75,41 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
   /// The target follows the parts until the user types one.
   var _follows = true;
 
+  /// One sentence can be typed or said to fill in the rest.
+  var _quick = false;
+
   /// The calendar is open in the sheet.
   var _picking = false;
   String? _account;
   var _errors = <TargetError>{};
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.goal case final goal?) {
+      _name.text = goal.name;
+      _date = goal.date;
+      _follows = goal.targetMinor == partsTotal(goal.parts);
+    }
+  }
+
+  var _filled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final goal = widget.goal;
+    if (_filled || goal == null) return;
+    _filled = true;
+    final locale = AppLocalizations.of(context).localeName;
+    final currency = widget.currency!;
+    if (goal.targetMinor > 0) {
+      _target.text = amountText(goal.targetMinor, currency, locale);
+    }
+    _parts.addAll([
+      for (final p in goal.parts) PartDraft.of(p, currency, locale),
+    ]);
+  }
 
   /// The Budget a failed attempt already made: a retry funds it instead of
   /// making a second one, whatever the first amount became.
@@ -148,6 +203,18 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
       form.targetDate!,
       form.amountMinor!,
     );
+    if (widget.onGoal case final give?) {
+      give(
+        SetupGoal(
+          id: widget.goal!.id,
+          name: name,
+          targetMinor: target,
+          date: date,
+          parts: form.parts,
+        ),
+      );
+      return _close();
+    }
     if (server) {
       final outcome = await post(form.request, null, (repo, key, at) async {
         final made = _created;
@@ -206,25 +273,30 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final view = ref.watch(moneyViewProvider);
+    final setup = widget.onGoal != null;
     final server = serverMode;
     final today = DateUtils.dateOnly(DateTime.now());
     final accounts = [
-      for (final a in accountsOf(view))
-        if (a.budgeted && a.currency == view.currency) a,
+      if (!setup)
+        for (final a in accountsOf(view))
+          if (a.budgeted && a.currency == view.currency) a,
     ];
 
-    Widget page(List<Widget> children, [List<Widget> actions = const []]) =>
-        SimpulPage(
-          title: l10n.targetFormTitle,
-          backId: SemanticsIds.targetBackButton,
-          backIcon: Icons.close,
-          onBack: _close,
-          actions: actions,
-          children: children,
-        );
+    Widget page(
+      List<Widget> children, {
+      List<Widget> actions = const [],
+      Widget? trailing,
+    }) => SimpulPage(
+      trailing: trailing,
+      title: l10n.targetFormTitle,
+      backId: SemanticsIds.targetBackButton,
+      onBack: _close,
+      actions: actions,
+      children: children,
+    );
 
     // Money in memory hangs on a Wallet; the server takes a goal without one.
-    if (accounts.isEmpty && !server) {
+    if (accounts.isEmpty && !server && !setup) {
       return page([
         Semantics(
           identifier: SemanticsIds.targetEmptyText,
@@ -238,10 +310,11 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
         ([...accounts]
               ..sort((a, b) => b.freeFundsMinor.compareTo(a.freeFundsMinor)))
             .firstOrNull;
-    final currency = view.currency;
+    final currency = widget.currency ?? view.currency;
     String money(int minor) => formatMoney(minor, currency, l10n.localeName);
     final taken = {
-      ...[for (final e in envelopesOf(view)) e.name],
+      if (!setup) ...[for (final e in envelopesOf(view)) e.name],
+      ...widget.taken,
       l10n.freeFunds,
       freeFundsServerName,
     };
@@ -278,27 +351,38 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
           children: [
-            QuickTargetField(onLine: (line) => _fill(line, currency, today)),
-            Semantics(
-              identifier: SemanticsIds.targetNameInput,
-              child: SimpulField(
-                label: l10n.fieldName,
-                controller: _name,
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => edited(),
-              ),
+            FigureHead(
+              currency: currency,
+              amount: _target,
+              amountId: SemanticsIds.targetAmountInput,
+              amountLabel: l10n.targetAmount,
+              onAmount: (text) {
+                _follows = text.isEmpty;
+                edited();
+              },
+              name: _name,
+              nameId: SemanticsIds.targetNameInput,
+              nameHint: l10n.targetNameHint,
+              maxName: maxNameLength,
+              onName: (_) => edited(),
+              error: message,
+              errorId: SemanticsIds.targetErrorText,
             ),
-            Semantics(
-              identifier: SemanticsIds.targetAmountInput,
-              child: MoneyField(
-                label: l10n.targetAmount,
-                controller: _target,
-                currency: currency,
-                onChanged: (text) {
-                  _follows = text.isEmpty;
-                  edited();
-                },
-              ),
+            // Another way to fill it: out of the way until it is asked for.
+            SmoothSize(
+              child: _quick
+                  ? QuickTargetField(
+                      onLine: (line) => _fill(line, currency, today),
+                    )
+                  : PillWrap(
+                      children: [
+                        DashedPill(
+                          id: SemanticsIds.targetQuickButton,
+                          label: l10n.targetQuickAdd,
+                          onPressed: () => setState(() => _quick = true),
+                        ),
+                      ],
+                    ),
             ),
             RowCard(
               children: [
@@ -330,6 +414,28 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
                       }),
                     )
                   : const SizedBox(width: double.infinity),
+            ),
+            PillWrap(
+              children: [
+                for (final (i, months) in const [3, 6, 12, 24].indexed)
+                  () {
+                    final day = DateTime(
+                      today.year,
+                      today.month + months + 1,
+                      0,
+                    );
+                    return IconPill(
+                      id: '${SemanticsIds.targetDateItem}.$i',
+                      label: DateFormat.yMMM(l10n.localeName).format(day),
+                      selected: _date == day,
+                      onTap: () => setState(() {
+                        _date = day;
+                        _picking = false;
+                        _errors = {};
+                      }),
+                    );
+                  }(),
+              ],
             ),
             _Label(l10n.goalPartsTitle),
             PartsEditor(
@@ -378,27 +484,30 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
           ],
         ),
       ],
-      [
-        if (message != null)
+      trailing: ConfirmButton(
+        id: SemanticsIds.targetSaveButton,
+        label: sending ? l10n.reviewSaving : l10n.targetSave,
+        busy: sending,
+        onPressed: sending
+            ? null
+            : () => _save(account, currency, today, taken, server: server),
+      ),
+      actions: [
+        ?failureText(form.request),
+        if (widget.onRemove case final remove?)
           Semantics(
-            identifier: SemanticsIds.targetErrorText,
-            liveRegion: true,
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: theme.colorScheme.error),
+            identifier: SemanticsIds.targetRemoveButton,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+              ),
+              onPressed: () {
+                _close();
+                remove();
+              },
+              child: Text(l10n.setupItemRemove(widget.goal!.name)),
             ),
           ),
-        ?failureText(form.request),
-        Semantics(
-          identifier: SemanticsIds.targetSaveButton,
-          child: FilledButton(
-            onPressed: sending
-                ? null
-                : () => _save(account, currency, today, taken, server: server),
-            child: saveLabel(l10n.targetSave),
-          ),
-        ),
       ],
     );
   }

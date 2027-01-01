@@ -108,7 +108,7 @@ void main() {
     expect(byId(SemanticsIds.streakLevelText), findsOneWidget);
     expect(container.read(streakSeenProvider), (level: StreakLevel.flame));
 
-    await tapId(tester, SemanticsIds.streakBackButton);
+    await tapId(tester, SemanticsIds.streakCloseButton);
     await tapId(tester, SemanticsIds.homeStreakButton);
     expect(sound.played, hasLength(1));
     expect(byId(SemanticsIds.streakLevelText), findsNothing);
@@ -206,7 +206,7 @@ void main() {
     await tester.tap(byId(SemanticsIds.homeStreakButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(byId(SemanticsIds.streakBackButton));
+    await tester.tap(byId(SemanticsIds.streakCloseButton));
     await tester.pumpAndSettle();
     expect(sound.played, isEmpty);
     expect(container.read(streakSeenProvider), (level: null));

@@ -22,29 +22,34 @@ bool _unreachable(Object e) =>
     e is DioException &&
     (e.response == null || (e.response!.statusCode ?? 0) >= 500);
 
-/// The user's member cards. Server users load from `GET /cards` and keep the
-/// last list on the device; the sample and a not-yet-onboarded user use memory
-/// (see `cardsRepositoryProvider`). Every write goes to the repository first
+/// The user's member cards, loaded from `GET /cards`; the last list stays on
+/// the device. Every write goes to the repository first
 /// and throws what it throws; the list changes only after it succeeded.
 class CardsController extends AsyncNotifier<CardsState> {
   late CardsRepository _repo;
+
+  /// Counts the loads: only the newest one may set the list or the copy.
+  var _asked = 0;
   String? _user;
 
   @override
   Future<CardsState> build() async {
-    _repo = ref.watch(cardsRepositoryProvider);
+    _repo = ref.watch(apiCardsRepositoryProvider);
     _user = ref.watch(serverUserProvider);
     return _load();
   }
 
   Future<CardsState> _load() async {
     final user = _user;
+    final asked = ++_asked;
+    // Signed out or still in setup: nothing to ask the server for.
+    if (user == null) return const CardsState([]);
     try {
       final cards = await _repo.list();
-      if (user != null) await _remember(user, cards);
+      if (asked == _asked) await _remember(user, cards);
       return CardsState(cards);
     } catch (e) {
-      if (user != null && _unreachable(e)) {
+      if (_unreachable(e)) {
         final copy = await _saved(user);
         if (copy != null) return CardsState(copy, offline: true);
       }
@@ -82,7 +87,10 @@ class CardsController extends AsyncNotifier<CardsState> {
   Future<void> refresh() async {
     final before = state.value;
     if (before == null) state = const AsyncLoading();
-    final next = await AsyncValue.guard(_load);
+    final load = _load();
+    final asked = _asked;
+    final next = await AsyncValue.guard(() => load);
+    if (!ref.mounted || asked != _asked) return;
     final error = next.error;
     state = before != null && error != null && _unreachable(error)
         ? AsyncData(CardsState(before.cards, offline: true))

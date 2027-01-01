@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/color_stack.dart';
 import '../../../core/design/rolling_text.dart';
 import '../../../core/design/tokens.dart';
@@ -50,24 +51,26 @@ class _TargetStackState extends State<TargetStack> {
             button: true,
             child: Material(
               color: theme.colorScheme.secondaryContainer,
-              child: InkWell(
-                onTap: () => context.push('/targets/new'),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 18,
-                  ),
-                  child: Row(
-                    spacing: 12,
-                    children: [
-                      const Icon(Icons.add, size: 22),
-                      Expanded(
-                        child: Text(
-                          l10n.budgetsNewTarget,
-                          style: theme.textTheme.titleMedium,
+              child: PressScale(
+                child: InkWell(
+                  onTap: () => context.push('/targets/new'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 18,
+                    ),
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        const Icon(Icons.add, size: 22),
+                        Expanded(
+                          child: Text(
+                            l10n.budgetsNewTarget,
+                            style: theme.textTheme.titleMedium,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -131,48 +134,50 @@ class _Band extends ConsumerWidget {
                     expanded: open,
                     child: Material(
                       type: MaterialType.transparency,
-                      child: InkWell(
-                        onTap: onToggle,
-                        child: AnimatedPadding(
-                          duration: time,
-                          curve: Curves.easeOutCubic,
-                          padding: EdgeInsetsDirectional.fromSTEB(
-                            open ? 20 : 18 + _small + 12,
-                            18,
-                            open ? _large + 28 : 18,
-                            open ? 4 : 18,
-                          ),
-                          child: Row(
-                            spacing: 12,
-                            children: [
-                              Expanded(
-                                child: AnimatedDefaultTextStyle(
-                                  duration: time,
-                                  curve: Curves.easeOutCubic,
-                                  style:
-                                      (open
-                                              ? text.titleLarge
-                                              : text.titleMedium)!
-                                          .copyWith(color: ink),
-                                  child: Text(t.name),
-                                ),
-                              ),
-                              if (!open)
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 140,
+                      child: PressScale(
+                        child: InkWell(
+                          onTap: onToggle,
+                          child: AnimatedPadding(
+                            duration: time,
+                            curve: Curves.easeOutCubic,
+                            padding: EdgeInsetsDirectional.fromSTEB(
+                              open ? 20 : 18 + _small + 12,
+                              18,
+                              open ? _large + 28 : 18,
+                              open ? 4 : 18,
+                            ),
+                            child: Row(
+                              spacing: 12,
+                              children: [
+                                Expanded(
+                                  child: AnimatedDefaultTextStyle(
+                                    duration: time,
+                                    curve: Curves.easeOutCubic,
+                                    style:
+                                        (open
+                                                ? text.titleLarge
+                                                : text.titleMedium)!
+                                            .copyWith(color: ink),
+                                    child: Text(t.name),
                                   ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      money(t.coveredMinor),
-                                      style: text.titleMedium!.copyWith(
-                                        color: ink,
+                                ),
+                                if (!open)
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 140,
+                                    ),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        money(t.coveredMinor),
+                                        style: text.titleMedium!.copyWith(
+                                          color: ink,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

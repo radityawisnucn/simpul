@@ -18,7 +18,7 @@ class FakeBillsRepository implements BillsRepository {
   FakeBillsRepository({List<Bill> bills = const []}) : bills = [...bills];
 
   List<Bill> bills;
-  final paid = <Payment>[];
+  List<Payment> paid = [];
   int monthlyTotalMinor = 0;
   bool excludesForeign = false;
   Object? listError;

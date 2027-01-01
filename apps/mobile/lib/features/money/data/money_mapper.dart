@@ -88,6 +88,10 @@ MoneyView moneyViewOf({
     freeFundsMinor: freeFunds?.total.amountMinor ?? 0,
     freeFundsId: freeFunds?.id,
     spentMinor: summary?.periodOutflowMinor ?? 0,
+    budgetSpent: {
+      for (final e in current?.envelopes ?? const <BudgetEnvelope>[])
+        e.id: e.spentMinor,
+    },
     incomeMinor: summary?.periodInflowMinor ?? 0,
     plannedIncomeMinor:
         (summary?.periodInflowMinor ?? 0) +
@@ -118,19 +122,9 @@ List<BudgetView> _perBudget(List<BudgetView> cells) {
     final seen = byId[c.key];
     byId[c.key] = seen == null
         ? c
-        : BudgetView(
-            id: c.id,
-            name: c.name,
+        : c.copyWith(
             remainingMinor: seen.remainingMinor + c.remainingMinor,
             limitMinor: seen.limitMinor + c.limitMinor,
-            target: c.target,
-            targetDate: c.targetDate,
-            parts: c.parts,
-            requiredPerPeriodMinor: c.requiredPerPeriodMinor,
-            kind: c.kind,
-            period: c.period,
-            defaultCategoryId: c.defaultCategoryId,
-            icon: c.icon,
           );
   }
   return [...byId.values];

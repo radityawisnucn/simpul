@@ -66,6 +66,8 @@ class _$CatalogCategory extends CatalogCategory {
   @override
   final String code;
   @override
+  final String? parent;
+  @override
   final CatalogCategoryTypeEnum type;
   @override
   final String icon;
@@ -76,6 +78,7 @@ class _$CatalogCategory extends CatalogCategory {
   _$CatalogCategory._(
       {required this.id,
       required this.code,
+      this.parent,
       required this.type,
       required this.icon})
       : super._();
@@ -92,6 +95,7 @@ class _$CatalogCategory extends CatalogCategory {
     return other is CatalogCategory &&
         id == other.id &&
         code == other.code &&
+        parent == other.parent &&
         type == other.type &&
         icon == other.icon;
   }
@@ -101,6 +105,7 @@ class _$CatalogCategory extends CatalogCategory {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, code.hashCode);
+    _$hash = $jc(_$hash, parent.hashCode);
     _$hash = $jc(_$hash, type.hashCode);
     _$hash = $jc(_$hash, icon.hashCode);
     _$hash = $jf(_$hash);
@@ -112,6 +117,7 @@ class _$CatalogCategory extends CatalogCategory {
     return (newBuiltValueToStringHelper(r'CatalogCategory')
           ..add('id', id)
           ..add('code', code)
+          ..add('parent', parent)
           ..add('type', type)
           ..add('icon', icon))
         .toString();
@@ -130,6 +136,10 @@ class CatalogCategoryBuilder
   String? get code => _$this._code;
   set code(String? code) => _$this._code = code;
 
+  String? _parent;
+  String? get parent => _$this._parent;
+  set parent(String? parent) => _$this._parent = parent;
+
   CatalogCategoryTypeEnum? _type;
   CatalogCategoryTypeEnum? get type => _$this._type;
   set type(CatalogCategoryTypeEnum? type) => _$this._type = type;
@@ -147,6 +157,7 @@ class CatalogCategoryBuilder
     if ($v != null) {
       _id = $v.id;
       _code = $v.code;
+      _parent = $v.parent;
       _type = $v.type;
       _icon = $v.icon;
       _$v = null;
@@ -174,6 +185,7 @@ class CatalogCategoryBuilder
               id, r'CatalogCategory', 'id'),
           code: BuiltValueNullFieldError.checkNotNull(
               code, r'CatalogCategory', 'code'),
+          parent: parent,
           type: BuiltValueNullFieldError.checkNotNull(
               type, r'CatalogCategory', 'type'),
           icon: BuiltValueNullFieldError.checkNotNull(

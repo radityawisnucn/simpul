@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/locale_controller.dart' show localeStorageProvider;
+import '../../../core/design/drop_menu.dart';
 import '../../../core/design/check_card.dart';
-import '../../../core/design/select_field.dart' show menuShape;
 import '../../../core/design/sheet.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/money_kind.dart';
@@ -176,11 +176,8 @@ class KindMenu extends ConsumerWidget {
     return Semantics(
       identifier: id,
       hint: l10n.kindsHint,
-      child: PopupMenuButton<KindPreset?>(
+      child: DropMenu<KindPreset?>(
         tooltip: l10n.kindsHint,
-        position: PopupMenuPosition.under,
-        color: colors.surface,
-        shape: menuShape,
         borderRadius: BorderRadius.circular(12),
         constraints: const BoxConstraints(minWidth: 240, maxWidth: 300),
         // The entry aside has no value: it acts by its own tap.

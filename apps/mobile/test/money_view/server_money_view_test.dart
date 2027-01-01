@@ -340,7 +340,7 @@ void main() {
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 0'), findsOneWidget);
   });
 
-  testWidgets('a demo that restarts before setup is back at the choice', (
+  testWidgets('a demo that restarts before setup is back in setup', (
     tester,
   ) async {
     final money = FakeMoneyRepository(_server);
@@ -356,7 +356,10 @@ void main() {
     );
 
     final router = _container(tester).read(routerProvider);
-    expect(router.routerDelegate.currentConfiguration.uri.path, '/setup/start');
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      '/setup/choose',
+    );
     expect(money.loads, 0);
   });
 }

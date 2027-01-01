@@ -19,6 +19,7 @@ import 'package:simpul_api/src/model/asset_swap.dart';
 import 'package:simpul_api/src/model/asset_swap_result.dart';
 import 'package:simpul_api/src/model/asset_update.dart';
 import 'package:simpul_api/src/model/currency.dart';
+import 'package:simpul_api/src/model/market_price.dart';
 import 'package:simpul_api/src/model/problem.dart';
 import 'package:simpul_api/src/model/wealth_summary.dart';
 
@@ -179,6 +180,92 @@ class WealthApi {
     }
 
     return Response<Asset>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Price of a coin, or of a gram of gold
+  /// ADR-0073. Open to anyone, since setup has no session yet; it says nothing about a user. The answer is at most ten minutes old, or &#x60;stale&#x60; when the source did not answer. Coins come from CoinGecko; gold (&#x60;XAU&#x60;) is the world price of a gram, from gold-api.com. 404 &#x60;NOT_FOUND&#x60; for a symbol that is not followed, 503 &#x60;PRICE_UNAVAILABLE&#x60; when there is no price yet. 
+  ///
+  /// Parameters:
+  /// * [assetClass] 
+  /// * [symbol] 
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [MarketPrice] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<MarketPrice>> getMarketPrice({ 
+    required String assetClass,
+    required String symbol,
+    String? xClient,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/market/price';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'assetClass': encodeQueryParameter(_serializers, assetClass, const FullType(String)),
+      r'symbol': encodeQueryParameter(_serializers, symbol, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    MarketPrice? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(MarketPrice),
+      ) as MarketPrice;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<MarketPrice>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

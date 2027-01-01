@@ -91,10 +91,13 @@ class _PartsSheetState extends ConsumerState<_PartsSheet>
         closeId: SemanticsIds.goalPartsCloseButton,
         onClose: () => Navigator.pop(context),
         middle: Text(l10n.goalPartsTitle, style: theme.textTheme.titleMedium),
-        confirmId: SemanticsIds.goalPartsSaveButton,
-        confirmLabel: l10n.goalPartsSave,
-        busy: sending,
-        onConfirm: sending || tooMuch ? null : () => _save(target),
+      ),
+      foot: Semantics(
+        identifier: SemanticsIds.goalPartsSaveButton,
+        child: FilledButton(
+          onPressed: sending || tooMuch ? null : () => _save(target),
+          child: saveLabel(l10n.goalPartsSave),
+        ),
       ),
       children: [
         Semantics(

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/allocate/domain/allocation.dart';
@@ -36,16 +37,17 @@ Future<void> _fill(
   await tapId(tester, SemanticsIds.targetDateButton);
   // The calendar opens in the sheet, on tomorrow.
   expect(find.byType(Dialog), findsNothing);
-  final tomorrow = find.descendant(
-    of: find.byType(CalendarDatePicker),
-    matching: find.text('${DateTime.now().add(const Duration(days: 1)).day}'),
+  final now = DateTime.now();
+  final day = DateTime(now.year, now.month, now.day + 1);
+  final tomorrow = byId(
+    '${SemanticsIds.targetDayItem}.${DateFormat('yyyy-MM-dd').format(day)}',
   );
   // Late in the month it is in a row below the test's short screen.
   await tester.ensureVisible(tomorrow);
   await tester.pumpAndSettle();
   await tester.tap(tomorrow);
   await tester.pumpAndSettle();
-  expect(find.byType(CalendarDatePicker), findsNothing);
+  expect(tomorrow, findsNothing);
   await tapId(tester, SemanticsIds.targetAccountButton);
   await tapId(tester, '${SemanticsIds.targetAccountItem}.$account');
   await enter(tester, SemanticsIds.targetFirstInput, first);

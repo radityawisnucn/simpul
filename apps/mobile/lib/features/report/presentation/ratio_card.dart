@@ -13,7 +13,7 @@ import '../../setup/domain/money.dart';
 import '../domain/ratio_report.dart';
 import 'foreign_note.dart';
 
-/// The income period's spending by Budget kind; reloads after a journal.
+/// The income period's spending and saving by Budget kind; reloads after a journal.
 final ratioReportProvider = FutureProvider.autoDispose<RatioReport>((ref) {
   final user = ref.watch(serverUserProvider);
   if (user != null) {
@@ -161,6 +161,7 @@ class _KindRow extends StatelessWidget {
       ),
       _ => (l10n.reportRatioSavings, SemanticsIds.reportRatioSavingsText),
     };
+    final amount = formatMoney(kind.spentMinor, currency, l10n.localeName);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -175,7 +176,9 @@ class _KindRow extends StatelessWidget {
                   children: [
                     Text(label, style: theme.textTheme.bodyLarge),
                     Text(
-                      formatMoney(kind.spentMinor, currency, l10n.localeName),
+                      kind.kind == EnvelopeKind.SAVINGS
+                          ? l10n.reportRatioSetAside(amount)
+                          : amount,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

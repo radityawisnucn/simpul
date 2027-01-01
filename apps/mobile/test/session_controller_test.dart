@@ -32,6 +32,13 @@ class _FakeRepo implements AuthRepository {
   @override
   Future<Space> createSpace(String name) => throw UnimplementedError();
 
+  @override
+  Future<Space> createSampleSpace({required String idempotencyKey}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deleteSpace(String id) => throw UnimplementedError();
+
   Completer<AuthSession> switched = Completer();
 
   @override
@@ -47,6 +54,7 @@ class _FakeRepo implements AuthRepository {
   Future<AuthSession> login({
     required String email,
     required String password,
+    bool keepDemo = false,
   }) => throw UnimplementedError();
 
   @override
@@ -54,14 +62,17 @@ class _FakeRepo implements AuthRepository {
     required String email,
     required String password,
     required String displayName,
+    bool keepDemo = false,
   }) => throw UnimplementedError();
 
   @override
   Future<AuthSession> startDemo() => throw UnimplementedError();
 
   @override
-  Future<AuthSession> signInWithGoogle(String idToken) =>
-      throw UnimplementedError();
+  Future<AuthSession> signInWithGoogle(
+    String idToken, {
+    bool keepDemo = false,
+  }) => throw UnimplementedError();
 
   @override
   Future<void> setPassword({String? current, required String newPassword}) =>

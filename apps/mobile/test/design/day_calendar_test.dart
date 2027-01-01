@@ -57,6 +57,18 @@ void main() {
     expect(day, DateTime(2026, 11, 20));
     expect(tester.getSize(find.byType(DayRow)), open, reason: 'any month');
 
+    // The name of the month opens the months of a year.
+    await tap('x.day.months');
+    expect(byId('x.day.2026-11-20'), findsNothing);
+    await tap('x.day.prev');
+    expect(byId('x.day.2026-11'), findsOneWidget, reason: 'no 2025 here');
+    await tap('x.day.next');
+    await tap('x.day.2027-02');
+    expect(byId('x.day.2027-02'), findsOneWidget, reason: 'after the last day');
+    await tap('x.day.2027-01');
+    await tap('x.day.2027-01-15');
+    expect(day, DateTime(2027, 1, 15));
+
     await tap('x.date');
     expect(byId('x.day.2026-11-20'), findsNothing);
   });

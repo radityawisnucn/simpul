@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/money_keys.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -392,14 +393,14 @@ class _AllocateScreenState extends ConsumerState<AllocateScreen>
                           identifier:
                               '${SemanticsIds.allocateRowInput}.${b.key}',
                           label: b.name,
-                          child: TextField(
+                          child: MoneyTextField(
                             controller: _controller(b.key),
-                            keyboardType: TextInputType.number,
                             textAlign: TextAlign.end,
                             style: theme.textTheme.titleMedium,
-                            inputFormatters: [
-                              moneyDigits(account.currency, l10n.localeName),
-                            ],
+                            digits: moneyDigits(
+                              account.currency,
+                              l10n.localeName,
+                            ),
                             decoration: InputDecoration(
                               hintText: '0',
                               prefixText: moneySymbol(
