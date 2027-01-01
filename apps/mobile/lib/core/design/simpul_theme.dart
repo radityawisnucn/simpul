@@ -115,6 +115,35 @@ ThemeData simpulTheme(Brightness brightness) {
               ),
       ),
     ),
+    // The bead of the navigation bar; the tick says it without the colour
+    // (ADR-0083).
+    switchTheme: SwitchThemeData(
+      thumbIcon: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Icon(Icons.check, color: colors.primary)
+            : null,
+      ),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? colors.onPrimary
+            : colors.onSurfaceVariant,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? colors.primary
+            : Colors.transparent,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Colors.transparent
+            : colors.onSurfaceVariant,
+      ),
+    ),
+    // Here, not on each sheet: an open one follows a change of light or dark.
+    bottomSheetTheme: BottomSheetThemeData(
+      modalBackgroundColor: dark ? WarnaDark.bg : Warna.bg,
+      surfaceTintColor: Colors.transparent,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surface,

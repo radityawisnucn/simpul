@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../semantics_ids.dart';
 import 'keep_height.dart';
+import 'knot_loader.dart';
 import 'motion.dart';
 import 'simpul_page.dart';
 
@@ -51,7 +52,6 @@ _SheetRoute<T> _route<T>(
       full ? SizedBox.expand(child: builder(context)) : builder(context),
   full: full,
   handle: handle,
-  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
   barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
 );
 
@@ -66,7 +66,6 @@ class _SheetRoute<T> extends ModalBottomSheetRoute<T> {
     required this.answers,
     required this.clear,
     super.settings,
-    super.backgroundColor,
     super.barrierLabel,
   }) : super(
          builder: (context) {
@@ -789,15 +788,7 @@ class ConfirmButton extends StatelessWidget {
     return Semantics(
       identifier: id,
       child: IconButton.filled(
-        icon: busy
-            ? SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: colors.onSurface,
-                ),
-              )
-            : Icon(icon),
+        icon: busy ? KnotLoader(color: colors.onSurface) : Icon(icon),
         tooltip: label,
         style: IconButton.styleFrom(
           fixedSize: const Size.square(44),
