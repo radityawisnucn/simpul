@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/range_calendar.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/bills/domain/bill.dart';
 import 'package:simpul/features/bills/presentation/bills_controller.dart';
 import 'package:simpul/features/money_view/money_view.dart';
 import 'package:simpul/features/money_view/money_view_provider.dart';
 
+import '../record/record_robot.dart' show isSelected;
 import '../record/server_fixture.dart' show serverView;
 import '../support/fake_auth_repository.dart';
 import '../support/fake_bills_repository.dart';
@@ -59,6 +61,28 @@ Future<void> _fillIn(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a name fills in the rest until it is chosen by hand', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo);
+    String kind(String k) => '${SemanticsIds.billFormKindItem}.$k';
+    await enter(tester, SemanticsIds.billFormNameInput, 'Gaji');
+    await tester.pumpAndSettle();
+    expect(isSelected(tester, kind('income')), isTrue);
+    await enter(tester, SemanticsIds.billFormNameInput, 'net');
+    await tester.pumpAndSettle();
+    expect(isSelected(tester, kind('expense')), isTrue);
+    await _tap(tester, '${SemanticsIds.billFormSuggestItem}.netflix');
+    expect(find.text('Dikenali: Langganan · Video'), findsOneWidget);
+    await enter(tester, SemanticsIds.billFormNameInput, 'Pajak mobil');
+    await enter(tester, SemanticsIds.billFormAmountInput, '2500000');
+    await _pickWallet(tester, 'a1');
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+    expect(repo.created!.cycle, BillCycle.yearly);
+    expect(repo.created!.kind, BillKind.expense);
+  });
+
   testWidgets('only a Pocket or a Wallet without Pockets is offered', (
     tester,
   ) async {
@@ -98,6 +122,31 @@ void main() {
     );
   });
 
+  testWidgets('a bill saved from the entry form closes that form too', (
+    tester,
+  ) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo);
+    await openPath(tester, '/home');
+    for (final save in [false, true]) {
+      await _tap(tester, SemanticsIds.navAddButton);
+      await _tap(tester, SemanticsIds.addMenuManualItem);
+      await _tap(tester, SemanticsIds.addKindButton);
+      await _tap(tester, '${SemanticsIds.addKindItem}.bill');
+      if (save) {
+        await _fillIn(tester);
+        await _tap(tester, SemanticsIds.billFormSaveButton);
+        expect(repo.createCalls, 1);
+        expect(find.byType(BottomSheet), findsNothing);
+      } else {
+        // Without saving, the arrow goes back to the entry.
+        await _tap(tester, SemanticsIds.billFormBackButton);
+        expect(byId(SemanticsIds.addSaveButton), findsOneWidget);
+        await _tap(tester, SemanticsIds.addBackButton);
+      }
+    }
+  });
+
   testWidgets('a Budget goes with an expense on a budgeted account only', (
     tester,
   ) async {
@@ -110,7 +159,8 @@ void main() {
 
     await _pickWallet(tester, 'a1');
     await _tap(tester, '${SemanticsIds.billFormKindItem}.income');
-    expect(byId(_budget('e1')), findsNothing, reason: 'income');
+    // Its place is kept, empty.
+    expect(byId(_budget('e1')).hitTestable(), findsNothing, reason: 'income');
   });
 
   testWidgets('the amount follows the currency of the account', (tester) async {
@@ -153,6 +203,19 @@ void main() {
       findsOneWidget,
     );
     expect(byId(SemanticsIds.billFormSaveButton), findsOneWidget);
+  });
+
+  testWidgets('a rate limit on save says how long to wait', (tester) async {
+    final repo = FakeBillsRepository()
+      ..writeError = problemError(429, 'RATE_LIMITED', retryAfter: '30');
+    await _form(tester, repo);
+    await _fillIn(tester);
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+
+    expect(
+      find.text('Terlalu banyak percobaan. Coba lagi dalam 30 detik.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a demo user is told the limit is 25', (tester) async {
@@ -202,7 +265,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await _form(tester, FakeBillsRepository());
+    await _pickWallet(tester, 'a1');
     double top(String id) => tester.getTopLeft(byId(id)).dy;
+    Rect save() => tester.getRect(byId(SemanticsIds.billFormSaveButton));
+    final foot = save();
     final before = (
       top(SemanticsIds.billFormBackButton),
       top(SemanticsIds.billFormNameInput),
@@ -215,6 +281,7 @@ void main() {
       top(SemanticsIds.billFormNameInput),
       top(SemanticsIds.billFormStartButton),
     ), before);
+    expect(save(), foot);
   });
 
   /// Eight Budgets, of which the account holds only "e1".
@@ -290,38 +357,85 @@ void main() {
     expect(repo.created!.anchorDate, DateTime(2026, 12, 20));
   });
 
-  testWidgets('a calendar closed again leaves Save on the screen', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await _form(tester, FakeBillsRepository(), view: many());
-    await _tap(tester, SemanticsIds.billFormStartButton);
-    final sheet = tester.getRect(find.byType(BottomSheet));
-    await _tap(tester, SemanticsIds.billFormStartButton);
-    expect(tester.getRect(find.byType(BottomSheet)), sheet);
-    // Back at the top of the form.
-    await Scrollable.ensureVisible(
-      tester.element(byId(SemanticsIds.billFormBackButton)),
-    );
-    await tester.pumpAndSettle();
-    final save = tester.getRect(byId(SemanticsIds.billFormSaveButton));
-    expect(sheet.bottom - save.bottom, inInclusiveRange(0, 24));
-  });
+  for (final path in ['/bills/new', '/bills/b1/edit']) {
+    testWidgets('$path fills the screen and only its fields move', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _form(
+        tester,
+        FakeBillsRepository(
+          bills: [
+            Bill(
+              id: 'b1',
+              name: 'Kos',
+              kind: BillKind.expense,
+              amountMinor: 1750000,
+              cycle: BillCycle.monthly,
+              nextDue: DateTime(2027),
+              accountId: 'a1',
+              budgetId: 'e1',
+            ),
+          ],
+        ),
+        view: many(),
+      );
+      await _tap(tester, SemanticsIds.billFormBackButton);
+      await openPath(tester, path);
+      final around = [
+        SemanticsIds.billFormBackButton,
+        SemanticsIds.billFormSaveButton,
+      ];
+      List<Rect> rects() => [
+        tester.getRect(find.byType(BottomSheet)),
+        for (final id in around) tester.getRect(byId(id)),
+      ];
+      final before = rects();
+      expect(before.first, const Rect.fromLTRB(0, 0, 390, 844));
 
-  testWidgets('what a row drops down is told by an arrow at its end', (
+      await _tap(tester, SemanticsIds.billFormStartButton);
+      expect(rects(), before);
+      // The whole calendar is in sight without scrolling to it.
+      final calendar = tester.getRect(find.byType(DayCalendar));
+      expect(calendar.top, greaterThanOrEqualTo(before[1].bottom));
+      expect(calendar.bottom, lessThanOrEqualTo(844));
+      await _tap(tester, SemanticsIds.billFormStartButton);
+      expect(rects(), before);
+    });
+  }
+
+  testWidgets('an income says where the money goes instead of a Budget', (
     tester,
   ) async {
     await _form(tester, FakeBillsRepository());
-    final row = tester.getRect(byId(SemanticsIds.billFormCycleButton));
-    final arrow = tester.getRect(
-      find.descendant(
-        of: byId(SemanticsIds.billFormCycleButton),
-        matching: find.byIcon(Icons.expand_more),
-      ),
-    );
-    expect(row.right - arrow.right, closeTo(12, 1));
+    await _pickWallet(tester, 'a1');
+    expect(find.textContaining('Masuk ke Dana Bebas'), findsNothing);
+    await _tap(tester, '${SemanticsIds.billFormKindItem}.income');
+    expect(find.textContaining('Masuk ke Dana Bebas'), findsOneWidget);
+  });
+
+  testWidgets('one pill opens at a time, under the row', (tester) async {
+    await _form(tester, FakeBillsRepository());
+    await _tap(tester, SemanticsIds.billFormCycleButton);
+    expect(byId('${SemanticsIds.billFormCycleItem}.yearly'), findsOneWidget);
+    await _tap(tester, SemanticsIds.billFormWalletButton);
+    expect(byId('${SemanticsIds.billFormCycleItem}.yearly'), findsNothing);
+    expect(byId(_wallet('a1')), findsOneWidget);
+    await _tap(tester, SemanticsIds.billFormWalletButton);
+    expect(byId(_wallet('a1')), findsNothing);
+  });
+
+  testWidgets('a note goes along', (tester) async {
+    final repo = FakeBillsRepository();
+    await _form(tester, repo);
+    await _fillIn(tester);
+    await _pickWallet(tester, 'a1');
+    await _tap(tester, SemanticsIds.billFormNoteButton);
+    await enter(tester, SemanticsIds.billFormNoteInput, ' ID 5123 ');
+    await _tap(tester, SemanticsIds.billFormSaveButton);
+    expect(repo.created!.note, 'ID 5123');
   });
 
   testWidgets('the form fits a small phone with large text', (tester) async {

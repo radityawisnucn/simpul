@@ -87,8 +87,13 @@ func TestListJournalsHTTP_SpentOn(t *testing.T) {
 	acc := fundedWallet(t, e, u, 100_000)
 	food := postJournal(t, e, u, "/journals/expense", journalBody(acc, fmt.Sprintf(`,"categoryId":%q`, cats["food_drinks"]), 4_000))
 	bare := postJournal(t, e, u, "/journals/expense", journalBody(acc, "", 1_000))
+	fuel := postJournal(t, e, u, "/journals/expense", journalBody(acc, fmt.Sprintf(`,"categoryId":%q`, cats["transport.fuel"]), 2_000))
 
 	for query, want := range map[string]string{
+		// A whole category holds its parts; a part only itself (ADR-0073).
+		"spentOn=transport":        fmt.Sprint([]string{fuel}),
+		"spentOn=transport.fuel":   fmt.Sprint([]string{fuel}),
+		"spentOn=transport.public": fmt.Sprint([]string{}),
 		"spentOn=food_drinks":      fmt.Sprint([]string{food}),
 		"spentOn=none":             fmt.Sprint([]string{bare}),
 		"spentOn=food_drinks,none": fmt.Sprint([]string{bare, food}),

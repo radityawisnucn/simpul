@@ -287,8 +287,13 @@ void main() {
     expect(money.calls.single.args['accountId'], 't1');
     expect(find.text('Tunai · Dompet Rp 5.000 disimpan'), findsOneWidget);
     await tapId(tester, SemanticsIds.navActivityTab);
-    // The row's title and detail.
-    expect(find.text('Tunai · Dompet'), findsNWidgets(2));
+    await pickId(
+      tester,
+      SemanticsIds.activityAccountButton,
+      '${SemanticsIds.activityAccountItem}.t1',
+    );
+    // The filter, and the row's title and detail.
+    expect(find.text('Tunai · Dompet'), findsNWidgets(3));
     expect(find.text('Dana Bebas'), findsNothing);
   });
 
@@ -424,7 +429,7 @@ void main() {
     await type(tester, '100 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
-    await tester.tap(find.widgetWithText(SnackBarAction, 'Alokasikan'));
+    await tester.tap(byId(SemanticsIds.savedNextButton));
     await tester.pumpAndSettle();
 
     expect(find.text('Bagikan pemasukan'), findsOneWidget);
@@ -438,7 +443,7 @@ void main() {
     await type(tester, '5 000');
     await tapId(tester, SemanticsIds.addSaveButton);
 
-    expect(find.byType(SnackBarAction), findsNothing);
+    expect(byId(SemanticsIds.savedNextButton), findsNothing);
   });
 
   testWidgets('sample mode posts nothing to the API', (tester) async {

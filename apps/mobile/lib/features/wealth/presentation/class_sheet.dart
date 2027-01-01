@@ -34,7 +34,6 @@ class ClassSheet extends ConsumerWidget {
     void close() => context.canPop() ? context.pop() : context.go('/wallet');
 
     return SimpulPage(
-      compact: true,
       title: kind == null ? l10n.walletGroupMoney : assetClassLabel(l10n, kind),
       backId: SemanticsIds.classBackButton,
       onBack: close,
@@ -98,14 +97,20 @@ class ClassSheet extends ConsumerWidget {
                         color: w.color,
                       ),
                       Expanded(
-                        child: Text(
-                          '${w.institutionName} · ${w.name}',
-                          style: Theme.of(context).textTheme.bodyLarge,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 12,
+                          children: [
+                            Text(
+                              '${w.institutionName} · ${w.name}',
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                            Text(
+                              formatMoney(w.balanceMinor, w.currency, locale),
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ],
                         ),
-                      ),
-                      Text(
-                        formatMoney(w.balanceMinor, w.currency, locale),
-                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ],
                   ),
@@ -136,7 +141,11 @@ class ClassSheet extends ConsumerWidget {
     if (list.isEmpty) {
       return [
         state.isLoading
-            ? const WealthLoading()
+            ? WealthLoading(
+                onRetry: () => ref.invalidate(
+                  assetsProvider(ref.read(sessionUserProvider)),
+                ),
+              )
             : Text(l10n.wealthInvestmentsEmpty),
       ];
     }

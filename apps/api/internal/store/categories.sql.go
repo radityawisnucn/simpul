@@ -12,7 +12,7 @@ import (
 )
 
 const getCategory = `-- name: GetCategory :one
-SELECT id, code, type, icon, sort FROM categories WHERE id = $1
+SELECT id, code, type, icon, sort, parent_id FROM categories WHERE id = $1
 `
 
 func (q *Queries) GetCategory(ctx context.Context, id uuid.UUID) (Category, error) {
@@ -24,29 +24,56 @@ func (q *Queries) GetCategory(ctx context.Context, id uuid.UUID) (Category, erro
 		&i.Type,
 		&i.Icon,
 		&i.Sort,
+		&i.ParentID,
 	)
 	return i, err
 }
 
-const listCategories = `-- name: ListCategories :many
-SELECT id, code, type, icon, sort FROM categories ORDER BY type, sort, code
+const getCategoryIDByCode = `-- name: GetCategoryIDByCode :one
+SELECT id FROM categories WHERE code = $1
 `
 
-func (q *Queries) ListCategories(ctx context.Context) ([]Category, error) {
+func (q *Queries) GetCategoryIDByCode(ctx context.Context, code string) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getCategoryIDByCode, code)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const listCategories = `-- name: ListCategories :many
+SELECT c.id, c.code, c.type, c.icon, c.sort, c.parent_id, COALESCE(p.code, '')::text AS parent_code
+FROM categories c LEFT JOIN categories p ON p.id = c.parent_id
+ORDER BY c.type, COALESCE(p.sort, c.sort), COALESCE(p.code, c.code), c.parent_id IS NOT NULL, c.sort, c.code
+`
+
+type ListCategoriesRow struct {
+	ID         uuid.UUID
+	Code       string
+	Type       string
+	Icon       string
+	Sort       int16
+	ParentID   *uuid.UUID
+	ParentCode string
+}
+
+// Each with its parts right after it.
+func (q *Queries) ListCategories(ctx context.Context) ([]ListCategoriesRow, error) {
 	rows, err := q.db.Query(ctx, listCategories)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Category
+	var items []ListCategoriesRow
 	for rows.Next() {
-		var i Category
+		var i ListCategoriesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Code,
 			&i.Type,
 			&i.Icon,
 			&i.Sort,
+			&i.ParentID,
+			&i.ParentCode,
 		); err != nil {
 			return nil, err
 		}

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/color_stack.dart';
 import '../../../core/design/rolling_text.dart';
 import '../../../core/design/ticket_deck.dart';
@@ -224,38 +225,40 @@ class _WheelRow extends StatelessWidget {
         identifier: '${SemanticsIds.budgetsItem}.${t?.key ?? 'new'}',
         button: true,
         selected: front,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              spacing: 12,
-              children: [
-                Icon(
-                  t == null ? Icons.add_circle : targetIcon(t.name),
-                  size: 22,
-                  color: colors.onSurface,
-                ),
-                Expanded(
-                  child: Text(
-                    t?.name ?? AppLocalizations.of(context).budgetsNewTarget,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: front
-                        ? theme.textTheme.titleMedium
-                        : theme.textTheme.bodyLarge,
+        child: PressScale(
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                spacing: 12,
+                children: [
+                  Icon(
+                    t == null ? Icons.add_circle : targetIcon(t.name),
+                    size: 22,
+                    color: colors.onSurface,
                   ),
-                ),
-                if (amount != null)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 130),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(amount!, style: theme.textTheme.titleSmall),
+                  Expanded(
+                    child: Text(
+                      t?.name ?? AppLocalizations.of(context).budgetsNewTarget,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: front
+                          ? theme.textTheme.titleMedium
+                          : theme.textTheme.bodyLarge,
                     ),
                   ),
-              ],
+                  if (amount != null)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 130),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(amount!, style: theme.textTheme.titleSmall),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

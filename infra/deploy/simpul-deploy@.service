@@ -1,0 +1,10 @@
+# Instance name is the environment: simpul-deploy@staging, simpul-deploy@prod. The checkout lives in /opt/simpul.
+[Unit]
+Description=Deploy the simpul api (%i) if its image changed
+Requires=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/simpul/infra/deploy/deploy.sh %i

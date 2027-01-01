@@ -10,11 +10,16 @@ class LoginController extends Notifier<AsyncValue<void>> {
   Future<void> submit({required String email, required String password}) async {
     if (state.isLoading) return;
     state = const AsyncLoading();
+    final session = ref.read(sessionControllerProvider.notifier);
     final result = await AsyncValue.guard(() async {
-      final session = await ref
+      final signedIn = await ref
           .read(authRepositoryProvider)
-          .login(email: email, password: password);
-      await ref.read(sessionControllerProvider.notifier).signedIn(session);
+          .login(
+            email: email,
+            password: password,
+            keepDemo: await session.bringsDemo(),
+          );
+      await session.signedIn(signedIn);
     });
     // Signing in navigates away, which may dispose this controller.
     if (ref.mounted) state = result;

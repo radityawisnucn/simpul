@@ -40,6 +40,9 @@ class RangeCalendar extends StatefulWidget {
 class _RangeCalendarState extends State<RangeCalendar> {
   late var _month = _monthOf(widget.end ?? widget.start);
 
+  /// The months of a year in place of the days, for a day far away.
+  var _far = false;
+
   static DateTime _monthOf(DateTime d) => DateTime(d.year, d.month);
 
   @override
@@ -68,69 +71,167 @@ class _RangeCalendarState extends State<RangeCalendar> {
     final weeks = widget.steady ? 6 : (_month.weekday - 1 + days + 6) ~/ 7;
     final first = widget.first;
 
+    // Whether any day of the month at [m] can be picked.
+    bool open(DateTime m) =>
+        !m.isAfter(widget.last) &&
+        (first == null || !DateTime(m.year, m.month + 1, 0).isBefore(first));
+
     Widget arrow(String id, IconData icon, String tip, int by) {
-      final to = DateTime(_month.year, _month.month + by);
+      var to = DateTime(_month.year, _month.month + by);
+      if (_far) {
+        // The month nearest to the same one a year on.
+        to = DateTime(_month.year + by, _month.month);
+        if (to.isAfter(widget.last)) to = _monthOf(widget.last);
+        if (first != null && to.isBefore(first)) to = _monthOf(first);
+        // No other year that way: past the end, so the arrow is off.
+        if (to.year == _month.year) to = DateTime(widget.last.year + 1);
+      }
       return Semantics(
         identifier: '${widget.idPrefix}.$id',
         child: IconButton(
           icon: Icon(icon),
           tooltip: tip,
-          onPressed:
-              to.isAfter(widget.last) ||
-                  (by < 0 && first != null && !_month.isAfter(first))
-              ? null
-              : () => setState(() => _month = to),
+          onPressed: open(to) ? () => setState(() => _month = to) : null,
+        ),
+      );
+    }
+
+    final name = (_far ? DateFormat.y(locale) : DateFormat.yMMMM(locale))
+        .format(_month);
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            arrow(
+              'prev',
+              Icons.chevron_left,
+              _far ? l10n.calendarPrevYear : l10n.billsPrevMonth,
+              -1,
+            ),
+            Expanded(
+              child: Semantics(
+                identifier: '${widget.idPrefix}.months',
+                expanded: _far,
+                child: TextButton.icon(
+                  iconAlignment: IconAlignment.end,
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.onSurface,
+                    textStyle: theme.textTheme.titleMedium,
+                  ),
+                  icon: Icon(
+                    _far ? Icons.expand_less : Icons.expand_more,
+                    size: 18,
+                  ),
+                  onPressed: () => setState(() => _far = !_far),
+                  label: Text(name),
+                ),
+              ),
+            ),
+            arrow(
+              'next',
+              Icons.chevron_right,
+              _far ? l10n.calendarNextYear : l10n.billsNextMonth,
+              1,
+            ),
+          ],
+        ),
+        if (_far)
+          _months(theme, locale, open)
+        else ...[
+          ExcludeSemantics(
+            child: Row(
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Text(
+                      DateFormat.E(
+                        locale,
+                      ).format(DateTime(from.year, from.month, from.day + i)),
+                      textAlign: TextAlign.center,
+                      textScaler: TextScaler.noScaling,
+                      style: theme.textTheme.labelSmall!.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (var w = 0; w < weeks; w++)
+            Row(
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: _day(
+                      theme,
+                      locale,
+                      DateTime(from.year, from.month, from.day + w * 7 + i),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _months(ThemeData theme, String locale, bool Function(DateTime) open) {
+    final colors = theme.colorScheme;
+    Widget month(DateTime m) {
+      final on = m == _month;
+      void pick() => setState(() {
+        _month = m;
+        _far = false;
+      });
+      return Semantics(
+        identifier:
+            '${widget.idPrefix}.${DateFormat('yyyy-MM', 'en').format(m)}',
+        button: true,
+        enabled: open(m),
+        selected: on,
+        label: DateFormat.yMMMM(locale).format(m),
+        excludeSemantics: true,
+        onTap: open(m) ? pick : null,
+        child: Material(
+          color: on ? colors.onSurface : Colors.transparent,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: open(m) ? pick : null,
+            child: SizedBox(
+              height: 48,
+              child: Center(
+                child: Text(
+                  DateFormat.MMM(locale).format(m),
+                  textScaler: TextScaler.noScaling,
+                  style: theme.textTheme.labelLarge!.copyWith(
+                    color: on
+                        ? colors.surface
+                        : open(m)
+                        ? colors.onSurface
+                        : colors.outlineVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       );
     }
 
     return Column(
       children: [
-        Row(
-          children: [
-            arrow('prev', Icons.chevron_left, l10n.billsPrevMonth, -1),
-            Expanded(
-              child: Text(
-                DateFormat.yMMMM(locale).format(_month),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
+        for (var row = 0; row < 4; row++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                for (var i = 1; i <= 3; i++)
+                  Expanded(child: month(DateTime(_month.year, row * 3 + i))),
+              ],
             ),
-            arrow('next', Icons.chevron_right, l10n.billsNextMonth, 1),
-          ],
-        ),
-        ExcludeSemantics(
-          child: Row(
-            children: [
-              for (var i = 0; i < 7; i++)
-                Expanded(
-                  child: Text(
-                    DateFormat.E(
-                      locale,
-                    ).format(DateTime(from.year, from.month, from.day + i)),
-                    textAlign: TextAlign.center,
-                    textScaler: TextScaler.noScaling,
-                    style: theme.textTheme.labelSmall!.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        for (var w = 0; w < weeks; w++)
-          Row(
-            children: [
-              for (var i = 0; i < 7; i++)
-                Expanded(
-                  child: _day(
-                    theme,
-                    locale,
-                    DateTime(from.year, from.month, from.day + w * 7 + i),
-                  ),
-                ),
-            ],
           ),
       ],
     );
@@ -243,6 +344,8 @@ class DayRow extends StatefulWidget {
     required this.first,
     required this.last,
     required this.onPick,
+    this.empty,
+    this.opensAt,
   });
 
   final String id;
@@ -250,7 +353,11 @@ class DayRow extends StatefulWidget {
   /// See [RangeCalendar.idPrefix].
   final String dayPrefix;
   final String label;
-  final DateTime day;
+
+  /// Null shows [empty], and the calendar opens on [opensAt].
+  final DateTime? day;
+  final String? empty;
+  final DateTime? opensAt;
   final DateTime first;
   final DateTime last;
   final ValueChanged<DateTime> onPick;
@@ -260,6 +367,8 @@ class DayRow extends StatefulWidget {
 }
 
 class _DayRowState extends State<DayRow> {
+  static const _time = Duration(milliseconds: 220);
+
   var _open = false;
 
   @override
@@ -267,7 +376,17 @@ class _DayRowState extends State<DayRow> {
     final locale = AppLocalizations.of(context).localeName;
     return SimpulCard(
       child: AnimatedSize(
-        duration: const Duration(milliseconds: 220),
+        duration: _time,
+        // Only now is it known how far the calendar reaches.
+        onEnd: () {
+          if (!_open) return;
+          Scrollable.ensureVisible(
+            context,
+            duration: _time,
+            curve: Curves.easeOutCubic,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          );
+        },
         curve: Curves.easeOutCubic,
         alignment: Alignment.topCenter,
         child: Column(
@@ -276,7 +395,10 @@ class _DayRowState extends State<DayRow> {
             NavRow(
               id: widget.id,
               label: widget.label,
-              value: DateFormat.yMMMMd(locale).format(widget.day),
+              value: switch (widget.day) {
+                null => widget.empty,
+                final day => DateFormat.yMMMMd(locale).format(day),
+              },
               open: _open,
               onTap: () {
                 FocusManager.instance.primaryFocus?.unfocus();
@@ -288,7 +410,7 @@ class _DayRowState extends State<DayRow> {
                 padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
                 child: DayCalendar(
                   idPrefix: widget.dayPrefix,
-                  day: widget.day,
+                  day: widget.day ?? widget.opensAt ?? widget.first,
                   first: widget.first,
                   last: widget.last,
                   onPick: widget.onPick,

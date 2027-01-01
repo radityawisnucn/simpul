@@ -13,11 +13,17 @@ class _$Space extends Space {
   final String? name;
   @override
   final bool isOnboarded;
+  @override
+  final bool isSample;
 
   factory _$Space([void Function(SpaceBuilder)? updates]) =>
       (SpaceBuilder()..update(updates))._build();
 
-  _$Space._({required this.id, this.name, required this.isOnboarded})
+  _$Space._(
+      {required this.id,
+      this.name,
+      required this.isOnboarded,
+      required this.isSample})
       : super._();
   @override
   Space rebuild(void Function(SpaceBuilder) updates) =>
@@ -32,7 +38,8 @@ class _$Space extends Space {
     return other is Space &&
         id == other.id &&
         name == other.name &&
-        isOnboarded == other.isOnboarded;
+        isOnboarded == other.isOnboarded &&
+        isSample == other.isSample;
   }
 
   @override
@@ -41,6 +48,7 @@ class _$Space extends Space {
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, isOnboarded.hashCode);
+    _$hash = $jc(_$hash, isSample.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -50,7 +58,8 @@ class _$Space extends Space {
     return (newBuiltValueToStringHelper(r'Space')
           ..add('id', id)
           ..add('name', name)
-          ..add('isOnboarded', isOnboarded))
+          ..add('isOnboarded', isOnboarded)
+          ..add('isSample', isSample))
         .toString();
   }
 }
@@ -70,6 +79,10 @@ class SpaceBuilder implements Builder<Space, SpaceBuilder> {
   bool? get isOnboarded => _$this._isOnboarded;
   set isOnboarded(bool? isOnboarded) => _$this._isOnboarded = isOnboarded;
 
+  bool? _isSample;
+  bool? get isSample => _$this._isSample;
+  set isSample(bool? isSample) => _$this._isSample = isSample;
+
   SpaceBuilder() {
     Space._defaults(this);
   }
@@ -80,6 +93,7 @@ class SpaceBuilder implements Builder<Space, SpaceBuilder> {
       _id = $v.id;
       _name = $v.name;
       _isOnboarded = $v.isOnboarded;
+      _isSample = $v.isSample;
       _$v = null;
     }
     return this;
@@ -105,6 +119,8 @@ class SpaceBuilder implements Builder<Space, SpaceBuilder> {
           name: name,
           isOnboarded: BuiltValueNullFieldError.checkNotNull(
               isOnboarded, r'Space', 'isOnboarded'),
+          isSample: BuiltValueNullFieldError.checkNotNull(
+              isSample, r'Space', 'isSample'),
         );
     replace(_$result);
     return _$result;

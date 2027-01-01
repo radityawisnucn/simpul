@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
 import 'notched_card.dart';
+import 'smooth_change.dart';
 
 /// A summary that opens (ADR-0042): a card with a tab at its bottom edge that
 /// fills the cut in the top of the next one, so a column of them locks
@@ -86,126 +88,140 @@ class JoinedGroup extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: _gap),
-      child: CustomPaint(
-        painter: _GroupShape(colors.surface, first ? 0 : cut),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            MergeSemantics(
-              child: Semantics(
-                identifier: id,
-                button: true,
-                expanded: open,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(28),
-                    // Ink would light up the box and not the tab below it, as
-                    // if the two were apart. Keyboard focus still shows.
-                    splashFactory: NoSplash.splashFactory,
-                    highlightColor: Colors.transparent,
-                    hoverColor: Colors.transparent,
-                    onTap: onToggle,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(16, first ? 18 : 22, 18, 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: 18,
-                        children: [
-                          Row(
-                            spacing: 10,
-                            children: [
-                              CircleAvatar(
-                                radius: 15,
-                                backgroundColor: colors.primary,
-                                child: Icon(
-                                  icon,
-                                  size: 17,
-                                  color: colors.onPrimary,
+      child: PressScale(
+        child: CustomPaint(
+          painter: _GroupShape(colors.surface, first ? 0 : cut),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              MergeSemantics(
+                child: Semantics(
+                  identifier: id,
+                  button: true,
+                  expanded: open,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(28),
+                      // Ink would light up the box and not the tab below it, as
+                      // if the two were apart. Keyboard focus still shows.
+                      splashFactory: NoSplash.splashFactory,
+                      highlightColor: Colors.transparent,
+                      hoverColor: Colors.transparent,
+                      onTap: onToggle,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          first ? 18 : 22,
+                          18,
+                          14,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 18,
+                          children: [
+                            Row(
+                              spacing: 10,
+                              children: [
+                                CircleAvatar(
+                                  radius: 15,
+                                  backgroundColor: colors.primary,
+                                  child: Icon(
+                                    icon,
+                                    size: 17,
+                                    color: colors.onPrimary,
+                                  ),
                                 ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  label,
-                                  style: text.titleMedium!.copyWith(color: ink),
-                                ),
-                              ),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 130,
-                                ),
-                                child: Text(
-                                  corner,
-                                  textAlign: TextAlign.end,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: text.bodyMedium!.copyWith(color: ink),
-                                ),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            spacing: 12,
-                            children: [
-                              Expanded(
-                                flex: 5,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  spacing: 4,
-                                  children: [
-                                    if (pill != null) _Pill(pill!),
-                                    if (note != null)
-                                      Text(
-                                        note!,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: text.bodySmall!.copyWith(
-                                          color: soft,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              if (amount != null)
                                 Expanded(
-                                  flex: 6,
-                                  child: Semantics(
-                                    identifier: amountId,
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerRight,
-                                      child: AmountText(
-                                        amount!,
-                                        style: text.headlineMedium!.copyWith(
-                                          color: ink,
+                                  child: Text(
+                                    label,
+                                    style: text.titleMedium!.copyWith(
+                                      color: ink,
+                                    ),
+                                  ),
+                                ),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 130,
+                                  ),
+                                  child: Text(
+                                    corner,
+                                    textAlign: TextAlign.end,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.bodyMedium!.copyWith(
+                                      color: ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              spacing: 12,
+                              children: [
+                                Expanded(
+                                  flex: 5,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    spacing: 4,
+                                    children: [
+                                      if (pill != null) _Pill(pill!),
+                                      if (note != null)
+                                        Text(
+                                          note!,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: text.bodySmall!.copyWith(
+                                            color: soft,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                if (amount != null)
+                                  Expanded(
+                                    flex: 6,
+                                    child: Semantics(
+                                      identifier: amountId,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: AmountText(
+                                          amount!,
+                                          smooth: true,
+                                          alignment: Alignment.centerRight,
+                                          style: text.headlineMedium!.copyWith(
+                                            color: ink,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: -cut + 1,
-              child: IgnorePointer(
-                child: AnimatedRotation(
-                  turns: open ? 0.5 : 0,
-                  duration: time,
-                  child: Icon(Icons.expand_more, size: 22, color: soft),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: -cut + 1,
+                child: IgnorePointer(
+                  child: AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: time,
+                    child: Icon(Icons.expand_more, size: 22, color: soft),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -266,17 +282,27 @@ class _Pill extends StatelessWidget {
 /// An amount whose currency sign is smaller than the figure and steps back
 /// behind it.
 class AmountText extends StatelessWidget {
-  const AmountText(this.amount, {super.key, required this.style});
+  const AmountText(
+    this.amount, {
+    super.key,
+    required this.style,
+    this.smooth = false,
+    this.alignment = AlignmentDirectional.centerStart,
+  });
 
   final String amount;
   final TextStyle style;
+
+  /// Changes with a [SmoothChange]; [alignment] is where it stands on its line.
+  final bool smooth;
+  final AlignmentGeometry alignment;
 
   @override
   Widget build(BuildContext context) {
     final at = amount.indexOf(RegExp(r'[\d•]'));
     // A minus is part of the figure, not of the sign.
     final from = at > 0 && RegExp('[-−]').hasMatch(amount[0]) ? 1 : 0;
-    return Text.rich(
+    final text = Text.rich(
       TextSpan(
         children: [
           if (from > 0) TextSpan(text: amount.substring(0, from)),
@@ -293,5 +319,8 @@ class AmountText extends StatelessWidget {
       ),
       style: style,
     );
+    return smooth
+        ? SmoothChange(amount, alignment: alignment, child: text)
+        : text;
   }
 }

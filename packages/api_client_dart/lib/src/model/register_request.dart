@@ -14,6 +14,7 @@ part 'register_request.g.dart';
 /// * [email] 
 /// * [password] 
 /// * [displayName] 
+/// * [demoToken] - The access token of a demo user whose data comes along (BR-42). An account that is not set up yet becomes the demo itself; another one gets it as a Space, and the session is in that Space. 400 VALIDATION_FAILED when the demo is gone, 409 LIMIT_REACHED when there is no room for its Spaces; then nothing has changed. 
 @BuiltValue()
 abstract class RegisterRequest implements Built<RegisterRequest, RegisterRequestBuilder> {
   @BuiltValueField(wireName: r'email')
@@ -24,6 +25,10 @@ abstract class RegisterRequest implements Built<RegisterRequest, RegisterRequest
 
   @BuiltValueField(wireName: r'displayName')
   String get displayName;
+
+  /// The access token of a demo user whose data comes along (BR-42). An account that is not set up yet becomes the demo itself; another one gets it as a Space, and the session is in that Space. 400 VALIDATION_FAILED when the demo is gone, 409 LIMIT_REACHED when there is no room for its Spaces; then nothing has changed. 
+  @BuiltValueField(wireName: r'demoToken')
+  String? get demoToken;
 
   RegisterRequest._();
 
@@ -63,6 +68,13 @@ class _$RegisterRequestSerializer implements PrimitiveSerializer<RegisterRequest
       object.displayName,
       specifiedType: const FullType(String),
     );
+    if (object.demoToken != null) {
+      yield r'demoToken';
+      yield serializers.serialize(
+        object.demoToken,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -106,6 +118,14 @@ class _$RegisterRequestSerializer implements PrimitiveSerializer<RegisterRequest
             specifiedType: const FullType(String),
           ) as String;
           result.displayName = valueDes;
+          break;
+        case r'demoToken':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.demoToken = valueDes;
           break;
         default:
           unhandled.add(key);

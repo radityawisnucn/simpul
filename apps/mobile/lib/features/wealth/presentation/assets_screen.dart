@@ -15,18 +15,22 @@ import 'wealth_controller.dart';
 import 'wealth_widgets.dart';
 
 /// S55: every holding, grouped by class, with the unrealised gain.
-class AssetsScreen extends ConsumerWidget {
+class AssetsScreen extends ConsumerStatefulWidget {
   const AssetsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AssetsScreen> createState() => _AssetsScreenState();
+}
+
+class _AssetsScreenState extends ConsumerState<AssetsScreen> with KeepsSummary {
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final locale = l10n.localeName;
-    final shown = ref.watch(shownCurrencyProvider);
     final assets = ref.watch(assetsProvider(ref.watch(sessionUserProvider)));
-    final summary = ref.watch(wealthSummaryProvider(shown));
+    final summary = watchSummary();
     final s = summary.value;
     final values = s?.valueById ?? const <String, int>{};
 
@@ -34,7 +38,7 @@ class AssetsScreen extends ConsumerWidget {
     // the asset's own currency, so the list stays usable without a rate.
     int valueOf(Asset a) => values[a.id] ?? a.valueMinor;
     String rowMoney(Asset a) => values.containsKey(a.id)
-        ? formatMoney(values[a.id]!, shown, locale)
+        ? formatMoney(values[a.id]!, s!.currency, locale)
         : formatMoney(a.valueMinor, a.currency, locale);
 
     Widget retry(String id, VoidCallback onPressed) => Semantics(
@@ -44,7 +48,6 @@ class AssetsScreen extends ConsumerWidget {
 
     final list = assets.value;
     return SimpulPage(
-      compact: true,
       title: l10n.wealthAssetsTitle,
       backId: SemanticsIds.wealthAssetsBackButton,
       onBack: () => context.canPop() ? context.pop() : context.go('/wallet'),
@@ -64,7 +67,11 @@ class AssetsScreen extends ConsumerWidget {
       children: list == null
           ? [
               if (assets.isLoading)
-                const WealthLoading()
+                WealthLoading(
+                  onRetry: () => ref.invalidate(
+                    assetsProvider(ref.read(sessionUserProvider)),
+                  ),
+                )
               else
                 WealthNotice(
                   message: l10n.wealthAssetsFailed,
@@ -125,6 +132,16 @@ class AssetsScreen extends ConsumerWidget {
                         ),
                         value: rateText(fx.rate, locale),
                         id: SemanticsIds.wealthRateText,
+                      )
+                    else
+                      // Its room, so the list below stays where it is when
+                      // the other currency has one.
+                      const Visibility(
+                        visible: false,
+                        maintainSize: true,
+                        maintainAnimation: true,
+                        maintainState: true,
+                        child: WealthLine(label: ' ', value: ' ', id: ''),
                       ),
                   ],
                 ),
@@ -136,7 +153,10 @@ class AssetsScreen extends ConsumerWidget {
                     id: SemanticsIds.wealthRateStaleText,
                   ),
               ] else if (summary.isLoading)
-                const WealthLoading()
+                WealthLoading(
+                  rows: 0,
+                  onRetry: () => ref.invalidate(wealthSummaryProvider),
+                )
               else
                 SimpulCard(
                   child: Padding(
@@ -170,6 +190,8 @@ class AssetsScreen extends ConsumerWidget {
                   children: [
                     for (final a in group)
                       AssetRow(
+                        // The other currency can change the order.
+                        key: ValueKey(a.id),
                         asset: a,
                         value: rowMoney(a),
                         id: '${SemanticsIds.wealthAssetsRowItem}.${a.id}',

@@ -8,6 +8,7 @@ import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'card_face.dart';
 import 'cards_controller.dart';
+import 'member_cards.dart' show CardsLoading;
 
 /// S60: the member cards, stacked, favourites first.
 class CardsScreen extends ConsumerWidget {
@@ -28,10 +29,9 @@ class CardsScreen extends ConsumerWidget {
     void retry() => ref.read(cardsProvider.notifier).refresh();
 
     return SimpulPage(
-      compact: true,
       title: l10n.moreCards,
       backId: SemanticsIds.cardsBackButton,
-      onBack: () => context.canPop() ? context.pop() : context.go('/more'),
+      onBack: () => context.canPop() ? context.pop() : context.go('/home'),
       trailing: cards.isEmpty
           ? null
           : Semantics(
@@ -53,7 +53,7 @@ class CardsScreen extends ConsumerWidget {
           Text(l10n.cardsFooter, textAlign: TextAlign.center, style: muted),
       ],
       children: [
-        if (state == null && async.hasError)
+        if (state == null && async.hasError && !async.isLoading)
           _Notice(
             id: SemanticsIds.cardsErrorText,
             message: l10n.cardsLoadFailed,
@@ -61,24 +61,7 @@ class CardsScreen extends ConsumerWidget {
             onRetry: retry,
           )
         else if (state == null)
-          Semantics(
-            identifier: SemanticsIds.cardsLoadingIndicator,
-            container: true,
-            liveRegion: true,
-            label: l10n.cardsLoading,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48),
-              child: Column(
-                spacing: 12,
-                children: [
-                  const ExcludeSemantics(child: CircularProgressIndicator()),
-                  ExcludeSemantics(
-                    child: Text(l10n.cardsLoading, style: muted),
-                  ),
-                ],
-              ),
-            ),
-          )
+          CardsLoading(onRetry: retry)
         else ...[
           if (state.offline)
             _Notice(

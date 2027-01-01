@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/motion.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../app/hide_money.dart';
+import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart';
+import '../../../core/design/loading.dart';
 import '../../../core/design/notched_card.dart';
 import '../../../core/design/simpul_page.dart';
 import '../../../core/semantics_ids.dart';
@@ -41,13 +44,19 @@ final memberViewProvider = NotifierProvider<MemberView, bool>(MemberView.new);
 /// S90: one total, then the money in Wallets and each asset class as joined
 /// cards, one open at a time (ADR-0036, ADR-0039). The title picks what
 /// shows, member cards too (ADR-0044).
-class WalletScreen extends ConsumerWidget {
+class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key});
 
   static const kinds = 'wallet';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends ConsumerState<WalletScreen> with KeepsSummary {
+  @override
+  Widget build(BuildContext context) {
+    const kinds = WalletScreen.kinds;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -58,8 +67,7 @@ class WalletScreen extends ConsumerWidget {
     final view = ref.watch(moneyViewProvider);
     final wallets = view.wallets;
     final server = ref.watch(serverUserProvider) != null;
-    final shown = ref.watch(shownCurrencyProvider);
-    final summary = ref.watch(wealthSummaryProvider(shown));
+    final summary = watchSummary();
     final s = summary.value;
     final assets =
         ref.watch(assetsProvider(ref.watch(sessionUserProvider))).value ??
@@ -145,14 +153,15 @@ class WalletScreen extends ConsumerWidget {
             if (total != null)
               Row(
                 children: [
-                  Flexible(
+                  // The eye keeps its place however wide the figure is.
+                  Expanded(
                     child: Semantics(
                       identifier: SemanticsIds.walletTotalText,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
+                      child: FitLine(
+                        style: theme.textTheme.headlineLarge!,
                         child: AmountText(
                           total,
+                          smooth: true,
                           style: theme.textTheme.headlineLarge!.copyWith(
                             color: colors.onSurface,
                           ),
@@ -166,11 +175,6 @@ class WalletScreen extends ConsumerWidget {
             if (kindsNote(l10n, hidden, held) case final note?)
               Text(note, style: muted),
           ],
-          if (summary.isLoading && s == null)
-            Semantics(
-              label: l10n.wealthLoading,
-              child: const LinearProgressIndicator(),
-            ),
           if (summary.hasError && !summary.isLoading)
             SummaryProblem(
               error: summary.error!,
@@ -188,7 +192,22 @@ class WalletScreen extends ConsumerWidget {
               identifier: SemanticsIds.walletTotalNoteText,
               child: Text(l10n.fxTotalPartial, style: muted),
             ),
-          const SizedBox(height: 20),
+          // The figure above is the Wallets' alone until the assets are known.
+          // In the gap to the groups, so nothing moves when they are.
+          if (summary.isLoading && s == null)
+            Loading(
+              label: l10n.wealthLoading,
+              onRetry: () => ref.invalidate(wealthSummaryProvider),
+              child: const SizedBox(
+                height: 20,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Bone(width: 120, height: 8, radius: 4),
+                ),
+              ),
+            )
+          else
+            const SizedBox(height: 20),
           if (wallets.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 20),
@@ -222,30 +241,32 @@ class _AddWallet extends StatelessWidget {
       container: true,
       identifier: SemanticsIds.walletAddButton,
       button: true,
-      child: CustomPaint(
-        painter: DashedPainter(
-          theme.colorScheme.outline,
-          top: JoinedGroup.cut,
-          share: JoinedGroup.share,
-          radius: 28,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(28),
-          onTap: () => showAddSheet(context),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 32, 16, 20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 8,
-              children: [
-                const Icon(Icons.add, size: 22),
-                Flexible(
-                  child: Text(
-                    l10n.walletGroupAdd,
-                    style: theme.textTheme.titleMedium,
+      child: PressScale(
+        child: CustomPaint(
+          painter: DashedPainter(
+            theme.colorScheme.outline,
+            top: JoinedGroup.cut,
+            share: JoinedGroup.share,
+            radius: 28,
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(28),
+            onTap: () => showAddSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 32, 16, 20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 8,
+                children: [
+                  const Icon(Icons.add, size: 22),
+                  Flexible(
+                    child: Text(
+                      l10n.walletGroupAdd,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -276,12 +297,7 @@ const classColors = {
 /// Part [minor] of [all] as "33,6%"; null when there is no whole to be part of.
 String? shareOf(int minor, int all, String locale) => all <= 0 || minor < 0
     ? null
-    : formatPercent(
-        // BigInt: a rupiah total times 1000 can pass 2^53 on web.
-        (BigInt.from(minor) * BigInt.from(1000) ~/ BigInt.from(all)).toInt(),
-        locale,
-        signed: false,
-      );
+    : formatPercent(shareTenths(minor, all), locale, signed: false);
 
 /// The plain card of an asset, in the colour of its class. A holding is no
 /// bank card: no chip.
@@ -486,6 +502,7 @@ class _GroupsState extends ConsumerState<_Groups> {
               detail: null,
               design: w.design,
               color: w.color,
+              mark: null,
               onTap: () => context.push('/wallet/${w.id}'),
             ),
         ],
@@ -577,6 +594,7 @@ class _GroupsState extends ConsumerState<_Groups> {
               detail: null,
               design: null,
               color: null,
+              mark: null,
               onTap: () =>
                   context.push('/wallet/assets/${Uri.encodeComponent(a.id)}'),
             ),

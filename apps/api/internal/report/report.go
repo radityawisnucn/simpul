@@ -411,8 +411,8 @@ func (s *Service) Categories(ctx context.Context, userID uuid.UUID, accountID *u
 
 type KindShare struct {
 	Kind          string // NEEDS, WANTS or SAVINGS
-	SpentMinor    int64
-	ShareTenths   int64 // tenths of a percent of the three kinds together: 333 is 33.3%
+	SpentMinor    int64  // on SAVINGS what was set aside
+	ShareTenths   int64  // tenths of a percent of the three kinds together: 333 is 33.3%
 	TargetPercent int
 }
 
@@ -437,7 +437,8 @@ func ShareTenths(part, total int64) int64 {
 	return q
 }
 
-// Ratio is BR-39: the spending of the current income period by Budget kind against the user's target.
+// Ratio is BR-39: spending on NEEDS and WANTS and what was set aside in SAVINGS in the current income period, against
+// the user's target.
 func (s *Service) Ratio(ctx context.Context, userID uuid.UUID) (Ratio, error) {
 	var out Ratio
 	err := s.read(ctx, userID, "", func(q *store.Queries, cal calendar) error {

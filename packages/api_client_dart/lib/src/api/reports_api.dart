@@ -221,8 +221,8 @@ class ReportsApi {
     );
   }
 
-  /// Spending by Budget kind against the target ratio
-  /// BR-39. Spending of the current income period on NEEDS, WANTS and SAVINGS Budgets, voided spending netted out. &#x60;shareTenths&#x60; is the kind&#39;s part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with no spending every share is 0. Spending from Free Funds or a tracking account is &#x60;unassignedMinor&#x60; and no part of the shares. &#x60;targetPercent&#x60; is the user&#39;s ratio. The data comes whatever the &#x60;showRatioCard&#x60; setting says: it only hides the card on the client. Foreign-currency spending is converted as in the summary and counts as unassigned. 
+  /// Spending and saving by Budget kind against the target ratio
+  /// BR-39. Spending of the current income period on NEEDS and WANTS Budgets, voided spending netted out, and what was set aside in SAVINGS Budgets: the net moved into them, expenses from them left out, never below zero. &#x60;shareTenths&#x60; is the kind&#39;s part of the three together in tenths of a percent (333 is 33.3%), computed in integer math and rounded half to even; with nothing spent or set aside every share is 0. Spending from Free Funds or a tracking account is &#x60;unassignedMinor&#x60; and no part of the shares. &#x60;targetPercent&#x60; is the user&#39;s ratio. The data comes whatever the &#x60;showRatioCard&#x60; setting says: it only hides the card on the client. Foreign-currency spending is converted as in the summary and counts as unassigned. 
   ///
   /// Parameters:
   /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.

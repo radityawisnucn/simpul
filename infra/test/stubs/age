@@ -1,0 +1,22 @@
+#!/bin/sh
+# Test stand-in for age: a header line instead of encryption.
+set -eu
+decrypt=0 identity='' out=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -d) decrypt=1 ;;
+    -i) identity=$2; shift ;;
+    -r) shift ;;
+    -o) out=$2; shift ;;
+    *) exec <"$1" ;;
+  esac
+  shift
+done
+[ -z "$out" ] || exec >"$out"
+if [ "$decrypt" = 1 ]; then
+  [ -r "$identity" ] || { echo "age stub: no identity" >&2; exit 1; }
+  IFS= read -r _ # the shell reads byte by byte, so the dump after the header stays intact
+  exec cat
+fi
+echo AGE-STUB
+exec cat

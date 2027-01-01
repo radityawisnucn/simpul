@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/motion.dart';
 import '../../../core/design/knot_art.dart';
+import '../../../core/design/smooth_change.dart';
 import '../../../core/design/svg_path.dart';
 import '../../../core/design/tokens.dart';
 import '../domain/institutions.dart';
@@ -33,6 +35,7 @@ class WalletCard extends ConsumerWidget {
     this.color,
     this.peek,
     this.detail,
+    this.mark,
   });
 
   final Institution skin;
@@ -51,6 +54,9 @@ class WalletCard extends ConsumerWidget {
   /// A small line under the title of a plain card.
   final String? detail;
 
+  /// Beside the title of a plain card instead of the knot, 22 wide.
+  final Widget? mark;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final names = ref.watch(cardArtProvider).value ?? const <String>[];
@@ -66,6 +72,7 @@ class WalletCard extends ConsumerWidget {
         fill: fill,
         ink: ink,
         chip: skin.type != WalletType.cash,
+        knot: mark == null,
       ),
       child: Align(
         alignment: Alignment.topLeft,
@@ -119,6 +126,7 @@ class WalletCard extends ConsumerWidget {
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => plain,
           ),
+        if (mark case final m?) Positioned(left: 14, top: 16, child: m),
         if (balance != null)
           Align(
             alignment: Alignment.topRight,
@@ -156,11 +164,19 @@ class WalletCard extends ConsumerWidget {
 /// the name, a chip, and the knot again, large and faint, in the corner
 /// (ADR-0035).
 class _MetalCard extends CustomPainter {
-  const _MetalCard({required this.fill, required this.ink, required this.chip});
+  const _MetalCard({
+    required this.fill,
+    required this.ink,
+    required this.chip,
+    required this.knot,
+  });
 
   final Color fill;
   final Color ink;
   final bool chip;
+
+  /// Beside the name.
+  final bool knot;
 
   void _knot(Canvas canvas, Offset middle, double width, Paint paint) {
     canvas
@@ -215,14 +231,16 @@ class _MetalCard extends CustomPainter {
         ..color = ink.withValues(alpha: 0.13),
     );
     // Beside the name, whose size does not follow the card.
-    _knot(
-      canvas,
-      const Offset(28, 27),
-      21,
-      Paint()
-        ..strokeWidth = 10
-        ..color = ink,
-    );
+    if (knot) {
+      _knot(
+        canvas,
+        const Offset(28, 27),
+        21,
+        Paint()
+          ..strokeWidth = 10
+          ..color = ink,
+      );
+    }
 
     if (chip) {
       final plate = Rect.fromLTWH(18, card.height * 0.42, 40 * u, 30 * u);
@@ -306,7 +324,10 @@ class _MetalCard extends CustomPainter {
 
   @override
   bool shouldRepaint(_MetalCard old) =>
-      old.fill != fill || old.ink != ink || old.chip != chip;
+      old.fill != fill ||
+      old.ink != ink ||
+      old.chip != chip ||
+      old.knot != knot;
 }
 
 /// The balance on a card: a dark pill reads on every art and colour.
@@ -325,11 +346,15 @@ class BalancePill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(
+        child: SmoothChange(
           text,
-          style: Theme.of(context).textTheme.titleMedium!.copyWith(
-            color: Palet.putih,
-            fontFeatures: const [FontFeature.tabularFigures()],
+          alignment: Alignment.centerRight,
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+              color: Palet.putih,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ),
@@ -351,6 +376,9 @@ typedef StackedWallet = ({
   String? detail,
   String? design,
   String? color,
+
+  /// See [WalletCard.mark].
+  Widget? mark,
   VoidCallback onTap,
 });
 
@@ -376,6 +404,8 @@ class WalletStack extends StatelessWidget {
       children: [
         for (final (i, card) in cards.indexed)
           _button(
+            // Another card in this place does not change smoothly into it.
+            ValueKey((i, card.id)),
             card,
             i == cards.length - 1
                 ? _face(card, null)
@@ -400,9 +430,11 @@ class WalletStack extends StatelessWidget {
     color: card.color,
     peek: peek,
     detail: card.detail,
+    mark: card.mark,
   );
 
-  Widget _button(StackedWallet card, Widget face) => Semantics(
+  Widget _button(Key key, StackedWallet card, Widget face) => Semantics(
+    key: key,
     identifier: card.id,
     button: true,
     label: [
@@ -413,21 +445,23 @@ class WalletStack extends StatelessWidget {
     ].join(', '),
     container: true,
     onTap: card.onTap,
-    child: Stack(
-      children: [
-        ExcludeSemantics(child: face),
-        // On top of the card, so focus and ripple show.
-        Positioned.fill(
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: const BorderRadius.vertical(top: _radius),
-              excludeFromSemantics: true,
-              onTap: card.onTap,
+    child: PressScale(
+      child: Stack(
+        children: [
+          ExcludeSemantics(child: face),
+          // On top of the card, so focus and ripple show.
+          Positioned.fill(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: const BorderRadius.vertical(top: _radius),
+                excludeFromSemantics: true,
+                onTap: card.onTap,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

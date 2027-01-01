@@ -18,7 +18,7 @@ class GoogleButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(googleWebClientIdProvider).isEmpty) {
+    if (ref.watch(googleClientIdProvider).isEmpty) {
       return const SizedBox.shrink();
     }
     // Watching keeps the controller listening for ID tokens.
