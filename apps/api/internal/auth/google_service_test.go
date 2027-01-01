@@ -30,7 +30,7 @@ func (f *fixture) withGoogle(ids fakeVerifier) { f.svc.WithGoogle(ids) }
 func TestGoogle_NewUserCreated(t *testing.T) {
 	f := newFixture(t)
 	f.withGoogle(fakeVerifier{"tok": {Sub: "sub-1", Email: "new@mail.com", Name: "  Rani Putri  "}})
-	s, err := f.svc.GoogleSignIn(context.Background(), "tok", auth.ClientAndroid, "ua")
+	s, err := f.svc.GoogleSignIn(context.Background(), "tok", "", auth.ClientAndroid, "ua")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestGoogle_NewUserCreated(t *testing.T) {
 	if id, err := f.tokens.ParseAccess(s.AccessToken); err != nil || id != s.User.ID {
 		t.Fatalf("access: %v %v", id, err)
 	}
-	again, err := f.svc.GoogleSignIn(context.Background(), "tok", auth.ClientWeb, "")
+	again, err := f.svc.GoogleSignIn(context.Background(), "tok", "", auth.ClientWeb, "")
 	if err != nil || again.User.ID != s.User.ID {
 		t.Fatalf("second sign-in: id=%v err=%v", again.User.ID, err)
 	}
@@ -54,11 +54,11 @@ func TestGoogle_DisplayNameFallbackAndTrim(t *testing.T) {
 		"blank": {Sub: "sub-1", Email: "rani.p@mail.com", Name: "   "},
 		"long":  {Sub: "sub-2", Email: "long@mail.com", Name: long},
 	})
-	s, err := f.svc.GoogleSignIn(context.Background(), "blank", auth.ClientWeb, "")
+	s, err := f.svc.GoogleSignIn(context.Background(), "blank", "", auth.ClientWeb, "")
 	if err != nil || s.User.DisplayName != "rani.p" {
 		t.Fatalf("blank name: %q %v", s.User.DisplayName, err)
 	}
-	s, err = f.svc.GoogleSignIn(context.Background(), "long", auth.ClientWeb, "")
+	s, err = f.svc.GoogleSignIn(context.Background(), "long", "", auth.ClientWeb, "")
 	if err != nil || s.User.DisplayName != strings.Repeat("é", 60) {
 		t.Fatalf("long name: %q %v", s.User.DisplayName, err)
 	}
@@ -69,7 +69,7 @@ func TestGoogle_LinksExistingEmailUser(t *testing.T) {
 	f := newFixture(t)
 	reg := f.register(t, "user@mail.com", auth.ClientWeb)
 	f.withGoogle(fakeVerifier{"tok": {Sub: "sub-1", Email: "user@mail.com", Name: "Other"}})
-	s, err := f.svc.GoogleSignIn(context.Background(), "tok", auth.ClientWeb, "")
+	s, err := f.svc.GoogleSignIn(context.Background(), "tok", "", auth.ClientWeb, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestGoogle_LinkClearsPasswordAndSessions(t *testing.T) {
 	f := newFixture(t)
 	reg := f.register(t, "user@mail.com", auth.ClientWeb)
 	f.withGoogle(fakeVerifier{"tok": {Sub: "sub-1", Email: "user@mail.com"}})
-	s, err := f.svc.GoogleSignIn(ctx, "tok", auth.ClientWeb, "")
+	s, err := f.svc.GoogleSignIn(ctx, "tok", "", auth.ClientWeb, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestGoogle_LinkClearsPasswordAndSessions(t *testing.T) {
 		t.Fatalf("google session refresh: %v", err)
 	}
 	// A second sign-in by sub leaves the Google session alone.
-	s2, err := f.svc.GoogleSignIn(ctx, "tok", auth.ClientWeb, "")
+	s2, err := f.svc.GoogleSignIn(ctx, "tok", "", auth.ClientWeb, "")
 	if err != nil || s2.User.ID != reg.User.ID {
 		t.Fatalf("second sign-in: %+v %v", s2.User, err)
 	}
@@ -115,18 +115,18 @@ func TestGoogle_EmailLinkedToOtherSub(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.withGoogle(fakeVerifier{"tok": {Sub: "sub-new", Email: "g@mail.com", Name: "G"}})
-	if _, err := f.svc.GoogleSignIn(context.Background(), "tok", auth.ClientWeb, ""); !errors.Is(err, auth.ErrInvalidCredentials) {
+	if _, err := f.svc.GoogleSignIn(context.Background(), "tok", "", auth.ClientWeb, ""); !errors.Is(err, auth.ErrInvalidCredentials) {
 		t.Fatalf("err = %v", err)
 	}
 }
 
 func TestGoogle_InvalidTokenOrNoVerifier(t *testing.T) {
 	f := newFixture(t)
-	if _, err := f.svc.GoogleSignIn(context.Background(), "tok", auth.ClientWeb, ""); !errors.Is(err, auth.ErrInvalidCredentials) {
+	if _, err := f.svc.GoogleSignIn(context.Background(), "tok", "", auth.ClientWeb, ""); !errors.Is(err, auth.ErrInvalidCredentials) {
 		t.Fatalf("no verifier: err = %v", err)
 	}
 	f.withGoogle(fakeVerifier{})
-	if _, err := f.svc.GoogleSignIn(context.Background(), "bad", auth.ClientWeb, ""); !errors.Is(err, auth.ErrInvalidCredentials) {
+	if _, err := f.svc.GoogleSignIn(context.Background(), "bad", "", auth.ClientWeb, ""); !errors.Is(err, auth.ErrInvalidCredentials) {
 		t.Fatalf("bad token: err = %v", err)
 	}
 }
@@ -141,7 +141,7 @@ func TestGoogle_ConcurrentFirstSignIn(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			s, err := f.svc.GoogleSignIn(context.Background(), "tok", auth.ClientWeb, "")
+			s, err := f.svc.GoogleSignIn(context.Background(), "tok", "", auth.ClientWeb, "")
 			ids[i], errs[i] = s.User.ID, err
 		}()
 	}
@@ -154,7 +154,7 @@ func TestGoogle_ConcurrentFirstSignIn(t *testing.T) {
 func TestSetPassword_GoogleOnlyUserThenLogin(t *testing.T) {
 	f := newFixture(t)
 	f.withGoogle(fakeVerifier{"tok": {Sub: "sub-1", Email: "g@mail.com", Name: "G"}})
-	s, err := f.svc.GoogleSignIn(context.Background(), "tok", auth.ClientWeb, "")
+	s, err := f.svc.GoogleSignIn(context.Background(), "tok", "", auth.ClientWeb, "")
 	if err != nil {
 		t.Fatal(err)
 	}

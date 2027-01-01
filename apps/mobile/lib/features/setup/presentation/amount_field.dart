@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/design/ask_text_dialog.dart';
 import '../../../core/design/grouped_digits.dart';
+import '../../../core/design/money_keys.dart';
 import '../../../core/design/simpul_field.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/money.dart';
@@ -25,8 +25,7 @@ String retyped(String text, String from, String to, String locale) {
 }
 
 /// Groups the thousands of an amount while it is typed.
-TextInputFormatter moneyDigits(String currency, String locale) =>
-    currency == 'USD'
+GroupedDigits moneyDigits(String currency, String locale) => currency == 'USD'
     ? GroupedDigits(
         locale,
         decimals: 2,
@@ -58,10 +57,9 @@ class AmountField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = AppLocalizations.of(context).localeName;
-    return TextField(
+    return MoneyTextField(
       controller: controller,
-      keyboardType: TextInputType.numberWithOptions(decimal: currency == 'USD'),
-      inputFormatters: [moneyDigits(currency, locale)],
+      digits: moneyDigits(currency, locale),
       style: style,
       onChanged: onChanged,
       decoration: InputDecoration(
@@ -103,8 +101,7 @@ class MoneyField extends StatelessWidget {
       error: error,
       hint: '0',
       prefix: moneySymbol(currency, locale).trim(),
-      keyboardType: TextInputType.numberWithOptions(decimal: currency == 'USD'),
-      formatters: [moneyDigits(currency, locale)],
+      digits: moneyDigits(currency, locale),
       onChanged: onChanged,
     );
   }
@@ -130,9 +127,8 @@ Future<int?> askMoney(
     initial: initialMinor == null
         ? ''
         : amountText(initialMinor, currency, locale),
-    numeric: true,
     prefix: moneySymbol(currency, locale),
-    formatters: [moneyDigits(currency, locale)],
+    digits: moneyDigits(currency, locale),
     valid: (t) {
       final minor = parseMoney(t, currency);
       return minor != null && (valid?.call(minor) ?? true);

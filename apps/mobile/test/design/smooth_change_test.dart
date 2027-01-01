@@ -49,6 +49,7 @@ void main() {
     await show(tester, 'Rp 1', still: true);
     await show(tester, 'Rp 2', still: true);
     expect(find.text('Rp 1'), findsNothing);
+    expect(find.text('Rp 2'), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 

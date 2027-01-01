@@ -60,6 +60,7 @@ void main() {
     await tapId(tester, SemanticsIds.navAddButton);
 
     await tapId(tester, SemanticsIds.addMenuManualItem);
+
     expect(textIn(SemanticsIds.addBudgetButton, 'Makan'), findsOneWidget);
   });
 

@@ -40,8 +40,11 @@ class Asset {
     this.costMinor,
     this.pnlMinor,
     this.pnlPct,
+    this.followsMarket = false,
   });
 
+  /// The server keeps [currentPrice] up to date (ADR-0073).
+  final bool followsMarket;
   final String id;
 
   /// Sent back on every update; a stale one is a 409.
@@ -61,7 +64,7 @@ class Asset {
   final String? interestRatePct;
   final String? note;
 
-  /// The day the user last filled in the current price (FR-WLT-06).
+  /// When the current price was last filled in (FR-WLT-06).
   final DateTime priceUpdatedAt;
 
   final int valueMinor;
@@ -95,8 +98,10 @@ class AssetInput {
     this.maturityDate,
     this.interestRatePct,
     this.note,
+    this.followsMarket = false,
   });
 
+  final bool followsMarket;
   final AssetClass klass;
   final String name;
   final String? symbol;
@@ -122,8 +127,10 @@ class AssetPatch {
     this.maturityDate,
     this.interestRatePct,
     this.note,
+    this.followsMarket,
   });
 
+  final bool? followsMarket;
   final String? name;
   final String? symbol;
   final String? quantity;
@@ -200,6 +207,13 @@ List<(AssetClass, List<Asset>)> groupAssets(
       ),
 ];
 
+/// [part] of [whole] in tenths of a percent, rounded half up.
+int shareTenths(int part, int whole) =>
+    // BigInt: a month in rupiah times 1000 can pass 2^53 on web.
+    ((BigInt.from(part) * BigInt.from(2000) + BigInt.from(whole)) ~/
+            (BigInt.from(whole) * BigInt.two))
+        .toInt();
+
 /// "+3,2%": [tenths] is tenths of a percent, so it prints without floating point.
 String formatPercent(int tenths, String locale, {bool signed = true}) {
   final mark = locale.startsWith('id') ? ',' : '.';
@@ -210,29 +224,4 @@ String formatPercent(int tenths, String locale, {bool signed = true}) {
       : '';
   final abs = tenths.abs();
   return '$sign${abs ~/ 10}$mark${abs % 10}%';
-}
-
-int _divRound(int n, int d) => ((n.abs() * 2 + d) ~/ (2 * d)) * n.sign;
-
-/// The USD/IDR reference rate: rupiah per dollar, a whole number. Only the
-/// sample data converts on the device; the server converts everything else.
-class FxRate {
-  const FxRate({required this.idrPerUsd, required this.asOf});
-
-  final int idrPerUsd;
-  final DateTime asOf;
-
-  /// [minor] of one currency in the other (IDR has no decimals, USD has
-  /// cents), rounded half away from zero. Other currencies stay as they are.
-  int convert(int minor, {required String from, required String to}) {
-    if (from == to) return minor;
-    final up = from == 'IDR' && to == 'USD';
-    if (!up && !(from == 'USD' && to == 'IDR')) return minor;
-    if (up) return _divRound(minor * 100, idrPerUsd);
-    // Split at the cents so the product stays below 2^53 on the web even at
-    // the largest amount the app takes.
-    final sign = minor < 0 ? -1 : 1;
-    final whole = minor.abs() ~/ 100, cents = minor.abs() % 100;
-    return sign * (whole * idrPerUsd + _divRound(cents * idrPerUsd, 100));
-  }
 }

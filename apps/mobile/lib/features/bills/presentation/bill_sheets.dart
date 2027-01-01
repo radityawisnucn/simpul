@@ -10,6 +10,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../record/presentation/accounts.dart';
 import '../../setup/domain/money.dart';
+import '../../record/presentation/categories.dart';
 import '../domain/bill.dart';
 import 'bill_mark.dart';
 
@@ -71,6 +72,15 @@ class _Detail extends ConsumerWidget {
     final budget = account?.budgets
         .where((b) => b.key == bill.budgetId)
         .firstOrNull;
+    final user = ref.watch(serverUserProvider);
+    final category = user == null
+        ? null
+        : ref
+              .watch(categoriesProvider(user))
+              .value
+              ?.where((c) => c.id == bill.categoryId)
+              .firstOrNull
+              ?.code;
     final late = bill.active && bill.nextDue.isBefore(today);
     final income = bill.kind == BillKind.income;
 
@@ -140,11 +150,18 @@ class _Detail extends ConsumerWidget {
             ),
             if (account != null)
               NavRow(label: l10n.billsWallet, value: account.label),
+            if (category != null)
+              NavRow(
+                label: l10n.cardsCategory,
+                value: categoryName(l10n, category),
+              ),
             if (budget != null)
               NavRow(label: l10n.billsBudget, value: budget.name),
             if (bill.monthlyEquivalentMinor case final m?
                 when bill.cycle != BillCycle.monthly)
               NavRow(label: l10n.billsMonthly, value: money(m)),
+            if (bill.note case final note?)
+              NavRow(label: l10n.wealthNoteAdd, value: note),
             if (bill.lastSettledAt case final at?)
               NavRow(
                 label: l10n.billsLastPaid,

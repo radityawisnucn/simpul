@@ -21,7 +21,7 @@ GROUP BY 1;
 -- name: ListForeignFlow :many
 SELECT (j.occurred_at AT TIME ZONE sqlc.arg('timezone')::text)::date AS day, p.currency::text AS currency,
   (j.type IN ('INCOME', 'EXPENSE') AND j.reversed_at IS NULL)::boolean AS live,
-  COALESCE((SELECT c.code FROM categories c WHERE c.id = COALESCE(o.category_id, j.category_id)), '')::text AS category,
+  COALESCE((SELECT COALESCE(pc.code, c.code) FROM categories c LEFT JOIN categories pc ON pc.id = c.parent_id WHERE c.id = COALESCE(o.category_id, j.category_id)), '')::text AS category,
   COALESCE(sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'INCOME'), 0)::bigint AS inflow_minor,
   COALESCE(-sum(p.amount_minor) FILTER (WHERE COALESCE(o.type, j.type) = 'EXPENSE'), 0)::bigint AS outflow_minor
 FROM postings p
@@ -46,9 +46,11 @@ FROM accounts a
 WHERE a.user_id = $1 AND NOT a.is_archived
   AND NOT EXISTS (SELECT 1 FROM accounts c WHERE c.parent_account_id = a.id AND c.user_id = a.user_id AND NOT c.is_archived);
 
--- BR-39: a NULL kind is Free Funds or a tracking account: "Unassigned".
+-- BR-39: a NULL kind is Free Funds or a tracking account: "Unassigned". NEEDS, WANTS and NULL are the net spending;
+-- SAVINGS is what was set aside, the net of every posting but expenses and their reversals (told apart as in BR-24).
+-- No account filter, for the reason at ListNetSince: only budgeted accounts post to an envelope.
 -- name: ListSpentByKind :many
-SELECT e.kind AS kind, (-sum(p.amount_minor))::bigint AS spent_minor
+SELECT e.kind AS kind, (CASE WHEN e.kind = 'SAVINGS' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS spent_minor
 FROM postings p
 JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
 LEFT JOIN LATERAL (SELECT oj.type FROM journal_entries oj WHERE oj.id = j.reversal_of AND oj.user_id = j.user_id) o ON true
@@ -56,16 +58,18 @@ LEFT JOIN envelopes e ON e.id = p.envelope_id AND e.user_id = p.user_id
 WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::text
   AND j.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text
-  AND COALESCE(o.type, j.type) = 'EXPENSE'
+  AND (COALESCE(o.type, j.type) = 'EXPENSE') = (e.kind IS DISTINCT FROM 'SAVINGS')
 GROUP BY 1;
 
--- BR-49: EXPENSE or INCOME per category in one currency; a reversal counts under the category its original has now.
+-- BR-49: EXPENSE or INCOME per category in one currency; a reversal counts under the category its original has now,
+-- and a part under the whole it belongs to (ADR-0073).
 -- name: ListFlowByCategory :many
-SELECT COALESCE(c.code, '')::text AS category, (CASE WHEN @flow_type::text = 'INCOME' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS amount_minor
+SELECT COALESCE(pc.code, c.code, '')::text AS category, (CASE WHEN @flow_type::text = 'INCOME' THEN sum(p.amount_minor) ELSE -sum(p.amount_minor) END)::bigint AS amount_minor
 FROM postings p
 JOIN journal_entries j ON j.id = p.journal_id AND j.user_id = p.user_id
 LEFT JOIN journal_entries o ON o.id = j.reversal_of AND o.user_id = j.user_id
 LEFT JOIN categories c ON c.id = COALESCE(o.category_id, j.category_id)
+LEFT JOIN categories pc ON pc.id = c.parent_id
 WHERE p.user_id = sqlc.arg('user_id') AND p.currency = sqlc.arg('currency')::text
   AND j.occurred_at >= sqlc.arg('from_date')::date::timestamp AT TIME ZONE sqlc.arg('timezone')::text
   AND j.occurred_at < (sqlc.arg('to_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('timezone')::text

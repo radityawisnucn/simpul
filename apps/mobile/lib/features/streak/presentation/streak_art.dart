@@ -40,84 +40,54 @@ class StreakFire {
   static const burst = 0.3;
 }
 
-/// A bead runs down a thread, the thread ties itself into the Simpul knot, the
-/// colour floods the page from it and the knot catches [burning]. [t] is the
-/// page's opening clock.
+/// A bead runs down a thread, the thread ties itself into the Simpul knot, and
+/// on the streak sheet the knot catches [burning]. [t] is the opening clock.
 class StreakArt extends CustomPainter {
-  StreakArt(
+  /// Beside the count: the flame fills the height of its box.
+  StreakArt.burning(
     this.t, {
     required this.from,
-    required Color this.to,
-    required ScrollController this.scroll,
-    required StreakFire this.burning,
-  }) : fromMiddle = null,
-       super(
+    required this.ground,
+    required this.mode,
+    required this.burning,
+  }) : super(
          repaint: Listenable.merge([
            t,
-           scroll,
            burning.heat,
            burning.fire,
            burning.rise,
          ]),
        );
 
-  /// The splash: no flood, and the knot sits [fromMiddle] of the page.
-  StreakArt.plain(this.t, {required this.from, required double this.fromMiddle})
-    : to = null,
-      scroll = null,
-      burning = null,
-      super(repaint: t);
-
   final Animation<double> t;
   final Color from;
 
-  /// Where the flood ends; null leaves the page as it is.
-  final Color? to;
-  final double? fromMiddle;
+  /// What the flame lies on: its thread is left open to it.
+  final Color ground;
+  final Brightness mode;
+  final StreakFire burning;
 
-  /// Null on the splash, whose knot stays a knot.
-  final StreakFire? burning;
+  /// The height of a full flame that jumps, and where the knot's middle is
+  /// above its foot.
+  static const _room = 152.0;
+  static const _foot = 55.0;
 
-  /// The knot leaves with the content, or the words would run over it.
-  final ScrollController? scroll;
-
-  /// Where the knot sits, from the top of the page.
-  static const centre = 168.0;
   static final Path _knot = svgPath(
     KnotPaths.knot.$2,
   ).shift(const Offset(-41, -38));
 
   @override
   void paint(Canvas canvas, Size size) {
-    final v = t.value;
-    final scrolled = scroll?.hasClients ?? false ? scroll!.offset : 0.0;
-    final mid = Offset(
-      size.width / 2,
-      fromMiddle == null ? centre - scrolled : size.height / 2 + fromMiddle!,
-    );
-    final reach = size.longestSide * 1.2;
+    final zoom = size.height / _room;
+    canvas
+      ..save()
+      ..scale(zoom);
+    _draw(canvas, Offset(size.width / 2 / zoom, _room - _foot));
+    canvas.restore();
+  }
 
-    final to = this.to;
-    final flood = to == null ? 0.0 : span(v, 0.3, 0.52, Curves.easeInOutCubic);
-    if (to != null && flood > 0) {
-      canvas.save();
-      if (flood < 1) {
-        canvas.clipPath(
-          Path()..addOval(Rect.fromCircle(center: mid, radius: reach * flood)),
-        );
-      }
-      canvas.drawRect(
-        Offset.zero & size,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [from, to],
-          ).createShader(Offset.zero & size),
-      );
-      _rays(canvas, mid, reach, v);
-      canvas.restore();
-    }
+  void _draw(Canvas canvas, Offset mid) {
+    final v = t.value;
 
     // The thread and its bead, before the knot is tied.
     final fall = span(v, 0, 0.2, Curves.easeInCubic);
@@ -141,8 +111,8 @@ class StreakArt extends CustomPainter {
 
     final tie = span(v, 0.18, 0.42, Curves.easeInOut);
     if (tie == 0) return;
-    if (burning case final b? when tie == 1 && b.now != null) {
-      if (_flame(canvas, mid, b)) return;
+    if (tie == 1 && burning.now != null && _flame(canvas, mid, burning)) {
+      return;
     }
     // A little past its size and back, once.
     final grow = 1.35 * (0.6 + 0.4 * span(v, 0.3, 0.55, Curves.easeOutBack));
@@ -150,11 +120,8 @@ class StreakArt extends CustomPainter {
       ..save()
       ..translate(mid.dx, mid.dy)
       ..scale(grow);
-    final ink = to == null
-        ? from
-        : Color.lerp(from, Palet.putih, span(v, 0.3, 0.36))!;
     final line = Paint()
-      ..color = ink
+      ..color = from
       ..style = PaintingStyle.stroke
       ..strokeWidth = 9
       ..strokeCap = StrokeCap.round
@@ -176,8 +143,8 @@ class StreakArt extends CustomPainter {
     final now = b.now!, was = b.was ?? now;
     double between(double a, double z) => a + (z - a) * turned;
     final color = Color.lerp(
-      flameColor(was, Brightness.dark),
-      flameColor(now, Brightness.dark),
+      flameColor(was, mode),
+      flameColor(now, mode),
       turned,
     )!;
 
@@ -222,7 +189,7 @@ class StreakArt extends CustomPainter {
             begin: Alignment.bottomCenter,
             end: Alignment.topCenter,
             colors: [
-              Color.lerp(color, Palet.putih, 0.35)!.withValues(alpha: heat),
+              Color.lerp(color, Palet.putih, 0.2)!.withValues(alpha: heat),
               color.withValues(alpha: heat),
             ],
           ).createShader(const Rect.fromLTRB(-50, -126, 50, 0)),
@@ -230,14 +197,14 @@ class StreakArt extends CustomPainter {
     if (now == StreakLevel.star && turned == 1 || was == StreakLevel.star) {
       canvas.drawPath(
         KnotFlame.heart,
-        Paint()..color = Palet.putih.withValues(alpha: heat),
+        Paint()..color = Palet.amethyst100.withValues(alpha: heat),
       );
     }
     canvas
       ..drawPath(
         path,
         Paint()
-          ..color = Palet.putih
+          ..color = Color.lerp(from, ground, heat)!
           ..style = PaintingStyle.stroke
           ..strokeWidth = 9 - 2.5 * heat
           ..strokeJoin = StrokeJoin.round,
@@ -253,7 +220,7 @@ class StreakArt extends CustomPainter {
       from,
       50 + 190 * out,
       Paint()
-        ..color = Palet.putih.withValues(alpha: 0.5 * (1 - out))
+        ..color = color.withValues(alpha: 0.5 * (1 - out))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 5 * (1 - out) + 0.5,
     );
@@ -265,40 +232,17 @@ class StreakArt extends CustomPainter {
       canvas.drawCircle(
         from + Offset(math.cos(a) * far, math.sin(a) * far - 46 * x * x),
         (2.4 + 2.2 * math.cos(i * 3.1).abs()) * (1 - x),
-        Paint()..color = i.isEven ? Palet.putih : color,
-      );
-    }
-  }
-
-  void _rays(Canvas canvas, Offset mid, double reach, double v) {
-    const count = 12;
-    // Slows to a stop: nothing moves once the page is read.
-    final turn = 0.5 * span(v, 0.3, 1);
-    final show = span(v, 0.45, 0.65);
-    final ray = Paint()..color = Palet.putih.withValues(alpha: 0.05 * show);
-    const half = math.pi / count / 2;
-    for (var i = 0; i < count; i++) {
-      final a = turn + i * 2 * math.pi / count;
-      canvas.drawPath(
-        Path()
-          ..moveTo(mid.dx, mid.dy)
-          ..lineTo(
-            mid.dx + reach * math.cos(a - half),
-            mid.dy + reach * math.sin(a - half),
-          )
-          ..lineTo(
-            mid.dx + reach * math.cos(a + half),
-            mid.dy + reach * math.sin(a + half),
-          )
-          ..close(),
-        ray,
+        Paint()..color = i.isEven ? this.from : color,
       );
     }
   }
 
   @override
   bool shouldRepaint(StreakArt old) =>
-      old.from != from || old.to != to || old.burning != burning;
+      old.from != from ||
+      old.ground != ground ||
+      old.mode != mode ||
+      old.burning != burning;
 }
 
 /// The ring and the sparks a flame throws out as it lands.

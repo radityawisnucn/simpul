@@ -354,6 +354,15 @@ func CreateMonthlyBillTx(ctx context.Context, q *store.Queries, userID uuid.UUID
 	return create(ctx, q, userID, cal, in, FirstOnOrAfter(anchor, Monthly, cal.today))
 }
 
+// CreateTx is Create in the caller's transaction, with the first due date the first of the cycle from now on.
+func CreateTx(ctx context.Context, q *store.Queries, userID uuid.UUID, in CreateInput, now time.Time) (Item, error) {
+	cal, err := calendarAt(ctx, q, userID, now)
+	if err != nil {
+		return Item{}, err
+	}
+	return create(ctx, q, userID, cal, in, FirstOnOrAfter(in.AnchorDate, in.Cycle, cal.today))
+}
+
 func create(ctx context.Context, q *store.Queries, userID uuid.UUID, cal calendar, in CreateInput, nextDue time.Time) (Item, error) {
 	st := state{kind: in.Kind, name: in.Name, amount: in.AmountMinor, cycle: in.Cycle, anchor: in.AnchorDate, note: in.Note, hasEnvelope: in.EnvelopeID != nil}
 	if err := st.validate(cal.today, true); err != nil {

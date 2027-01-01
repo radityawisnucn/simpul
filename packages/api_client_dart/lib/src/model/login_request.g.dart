@@ -11,11 +11,15 @@ class _$LoginRequest extends LoginRequest {
   final String email;
   @override
   final String password;
+  @override
+  final String? demoToken;
 
   factory _$LoginRequest([void Function(LoginRequestBuilder)? updates]) =>
       (LoginRequestBuilder()..update(updates))._build();
 
-  _$LoginRequest._({required this.email, required this.password}) : super._();
+  _$LoginRequest._(
+      {required this.email, required this.password, this.demoToken})
+      : super._();
   @override
   LoginRequest rebuild(void Function(LoginRequestBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -28,7 +32,8 @@ class _$LoginRequest extends LoginRequest {
     if (identical(other, this)) return true;
     return other is LoginRequest &&
         email == other.email &&
-        password == other.password;
+        password == other.password &&
+        demoToken == other.demoToken;
   }
 
   @override
@@ -36,6 +41,7 @@ class _$LoginRequest extends LoginRequest {
     var _$hash = 0;
     _$hash = $jc(_$hash, email.hashCode);
     _$hash = $jc(_$hash, password.hashCode);
+    _$hash = $jc(_$hash, demoToken.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -44,7 +50,8 @@ class _$LoginRequest extends LoginRequest {
   String toString() {
     return (newBuiltValueToStringHelper(r'LoginRequest')
           ..add('email', email)
-          ..add('password', password))
+          ..add('password', password)
+          ..add('demoToken', demoToken))
         .toString();
   }
 }
@@ -61,6 +68,10 @@ class LoginRequestBuilder
   String? get password => _$this._password;
   set password(String? password) => _$this._password = password;
 
+  String? _demoToken;
+  String? get demoToken => _$this._demoToken;
+  set demoToken(String? demoToken) => _$this._demoToken = demoToken;
+
   LoginRequestBuilder() {
     LoginRequest._defaults(this);
   }
@@ -70,6 +81,7 @@ class LoginRequestBuilder
     if ($v != null) {
       _email = $v.email;
       _password = $v.password;
+      _demoToken = $v.demoToken;
       _$v = null;
     }
     return this;
@@ -95,6 +107,7 @@ class LoginRequestBuilder
               email, r'LoginRequest', 'email'),
           password: BuiltValueNullFieldError.checkNotNull(
               password, r'LoginRequest', 'password'),
+          demoToken: demoToken,
         );
     replace(_$result);
     return _$result;

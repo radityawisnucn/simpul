@@ -1,25 +1,34 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
-import '../../streak/presentation/streak_art.dart';
+import 'cards_art.dart';
 
 /// How long the whole intro takes when frames come on time.
-const splashDuration = Duration(milliseconds: 1700);
+const splashDuration = Duration(milliseconds: 2000);
 
-/// The part of the streak page's clock (2.8 s) that ties the knot.
-const _tied = 0.6;
+/// With Reduce Motion the logo only fades in.
+const splashFade = Duration(milliseconds: 250);
 
-/// Shown while the session restores: a bead runs down a thread, the thread
-/// ties the knot and goes, then the name settles in (ADR-0034).
+/// Shown while the session restores: cards go round, become one and tie into
+/// the knot (ADR-0068), which Welcome takes over from here (ADR-0074). A tap
+/// skips the rest once the app is ready.
 /// `web/index.html` draws the same, a little quicker.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key, required this.onDone, this.played = false});
+  const SplashScreen({
+    super.key,
+    required this.onDone,
+    this.played = false,
+    this.ready,
+  });
 
-  /// Called once, when the intro has played (at once with reduce motion).
+  /// Called once, when the intro has played or was skipped.
   final VoidCallback onDone;
 
   /// The page has drawn the intro already: show how it ends.
   final bool played;
+
+  /// Whether there is somewhere to go yet; null is always.
+  final bool Function()? ready;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -32,14 +41,13 @@ class _SplashScreenState extends State<SplashScreen>
     vsync: this,
     duration: splashDuration,
   );
-  late final _knot = _intro.drive(Tween(begin: 0.0, end: _tied));
-  late final _name = CurvedAnimation(
-    parent: _intro,
-    curve: const Interval(0.72, 1, curve: Curves.easeOutCubic),
-  );
   late final _clock = createTicker(_tick);
   var _last = Duration.zero;
   var _done = false;
+
+  /// Tapped: go on as soon as the app is ready.
+  var _skip = false;
+  var _still = false;
 
   // A stall while the app starts (fonts, first paint on a slow phone) would
   // otherwise jump the intro to its end: one frame moves it by this much.
@@ -50,8 +58,10 @@ class _SplashScreenState extends State<SplashScreen>
     _last = elapsed;
     _intro.value +=
         (step > _maxStep ? _maxStep : step).inMicroseconds /
-        splashDuration.inMicroseconds;
-    if (_intro.value >= 1) _finish();
+        (_still ? splashFade : splashDuration).inMicroseconds;
+    if (_intro.value >= 1 || _skip && (widget.ready?.call() ?? true)) {
+      _finish();
+    }
   }
 
   void _finish() {
@@ -64,7 +74,8 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (widget.played || MediaQuery.disableAnimationsOf(context)) {
+    _still = MediaQuery.disableAnimationsOf(context);
+    if (widget.played) {
       _intro.value = 1;
       _finish();
     } else if (!_done && !_clock.isActive) {
@@ -75,7 +86,6 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _clock.dispose();
-    _name.dispose();
     _intro.dispose();
     super.dispose();
   }
@@ -87,41 +97,26 @@ class _SplashScreenState extends State<SplashScreen>
     return Scaffold(
       // The page colour, so the way to Welcome or Home is not a flash.
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: Semantics(
-        label: name,
-        child: ExcludeSemantics(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: StreakArt.plain(
-                      _knot,
-                      from: theme.colorScheme.primary,
-                      fromMiddle: -40,
-                    ),
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: () => _skip = true,
+        child: Semantics(
+          label: name,
+          child: ExcludeSemantics(
+            child: FadeTransition(
+              opacity: _still ? _intro : kAlwaysCompleteAnimation,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: CardsArt(
+                    _still ? kAlwaysCompleteAnimation : _intro,
+                    theme.colorScheme,
+                    theme.scaffoldBackgroundColor,
                   ),
                 ),
               ),
-              Align(
-                child: Transform.translate(
-                  offset: const Offset(0, 56),
-                  child: FadeTransition(
-                    opacity: _name,
-                    child: SlideTransition(
-                      position: _name.drive(
-                        Tween(begin: const Offset(0, 0.25), end: Offset.zero),
-                      ),
-                      child: Text(
-                        name,
-                        textScaler: TextScaler.noScaling,
-                        style: theme.textTheme.headlineLarge,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

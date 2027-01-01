@@ -25,15 +25,15 @@ Future<void> _pump(WidgetTester tester, Size size) async {
 }
 
 void main() {
-  // Spec 12.1: above 430 px the app is a 430 px column on a neutral background.
-  testWidgets('a wide screen gets a centred 430 px column', (tester) async {
+  // Spec 12.1: above 440 px the app is a 440 px column on a neutral background.
+  testWidgets('a wide screen gets a centred 440 px column', (tester) async {
     await _pump(tester, const Size(1280, 800));
 
     final box = tester.getRect(find.byType(SizedBox).last);
-    expect(box.width, 430);
+    expect(box.width, 440);
     expect(box.center.dx, 640);
     // What the app inside measures is the column, not the window.
-    expect(find.text('seen 430'), findsOneWidget);
+    expect(find.text('seen 440'), findsOneWidget);
   });
 
   testWidgets('a phone-sized screen is left alone', (tester) async {
@@ -51,7 +51,7 @@ void main() {
   });
 
   testWidgets('one pixel over the column is no longer a phone', (tester) async {
-    await _pump(tester, const Size(430, 800));
+    await _pump(tester, const Size(440, 800));
     expect(
       find.descendant(
         of: find.byType(PhoneFrame),
@@ -60,12 +60,14 @@ void main() {
       findsNothing,
     );
 
-    await _pump(tester, const Size(431, 800));
+    await _pump(tester, const Size(441, 800));
     await tester.pump();
-    expect(find.text('seen 430'), findsOneWidget);
+    expect(find.text('seen 440'), findsOneWidget);
   });
 
-  testWidgets('the tab bar keeps its size in a wide window', (tester) async {
+  testWidgets('the tab bar is no wider than the column in a wide window', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(560, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -73,7 +75,7 @@ void main() {
 
     final home = tester.getCenter(byId(SemanticsIds.navHomeTab));
     final goals = tester.getCenter(byId(SemanticsIds.navGoalsTab));
-    expect(goals.dx - home.dx, closeTo(268, 1));
+    expect(goals.dx - home.dx, closeTo(268 * 416 / 328, 1));
   });
 
   testWidgets('an unreported home indicator gets room, a reported one or an '
