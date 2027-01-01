@@ -41,7 +41,13 @@ class AssetDetailSheet extends ConsumerWidget {
         backId: SemanticsIds.assetBackButton,
         onBack: close,
         children: [
-          state.isLoading ? const WealthLoading() : Text(l10n.wealthErrorGone),
+          state.isLoading
+              ? WealthLoading(
+                  onRetry: () => ref.invalidate(
+                    assetsProvider(ref.read(sessionUserProvider)),
+                  ),
+                )
+              : Text(l10n.wealthErrorGone),
         ],
       );
     }

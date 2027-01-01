@@ -8,6 +8,8 @@ part of 'asset.dart';
 
 class _$Asset extends Asset {
   @override
+  final bool followsMarket;
+  @override
   final String id;
   @override
   final AssetClass assetClass;
@@ -50,7 +52,8 @@ class _$Asset extends Asset {
       (AssetBuilder()..update(updates))._build();
 
   _$Asset._(
-      {required this.id,
+      {required this.followsMarket,
+      required this.id,
       required this.assetClass,
       required this.name,
       this.symbol,
@@ -81,6 +84,7 @@ class _$Asset extends Asset {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is Asset &&
+        followsMarket == other.followsMarket &&
         id == other.id &&
         assetClass == other.assetClass &&
         name == other.name &&
@@ -105,6 +109,7 @@ class _$Asset extends Asset {
   @override
   int get hashCode {
     var _$hash = 0;
+    _$hash = $jc(_$hash, followsMarket.hashCode);
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, assetClass.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
@@ -131,6 +136,7 @@ class _$Asset extends Asset {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'Asset')
+          ..add('followsMarket', followsMarket)
           ..add('id', id)
           ..add('assetClass', assetClass)
           ..add('name', name)
@@ -156,6 +162,11 @@ class _$Asset extends Asset {
 
 class AssetBuilder implements Builder<Asset, AssetBuilder> {
   _$Asset? _$v;
+
+  bool? _followsMarket;
+  bool? get followsMarket => _$this._followsMarket;
+  set followsMarket(bool? followsMarket) =>
+      _$this._followsMarket = followsMarket;
 
   String? _id;
   String? get id => _$this._id;
@@ -245,6 +256,7 @@ class AssetBuilder implements Builder<Asset, AssetBuilder> {
   AssetBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
+      _followsMarket = $v.followsMarket;
       _id = $v.id;
       _assetClass = $v.assetClass;
       _name = $v.name;
@@ -287,6 +299,8 @@ class AssetBuilder implements Builder<Asset, AssetBuilder> {
     try {
       _$result = _$v ??
           _$Asset._(
+            followsMarket: BuiltValueNullFieldError.checkNotNull(
+                followsMarket, r'Asset', 'followsMarket'),
             id: BuiltValueNullFieldError.checkNotNull(id, r'Asset', 'id'),
             assetClass: BuiltValueNullFieldError.checkNotNull(
                 assetClass, r'Asset', 'assetClass'),

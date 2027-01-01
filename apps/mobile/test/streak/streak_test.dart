@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/streak/domain/streak.dart';
 import 'package:simpul/features/streak/presentation/streak_provider.dart';
@@ -8,6 +12,16 @@ import '../record/server_fixture.dart';
 import '../support/fake_auth_repository.dart';
 import '../support/fake_money_repository.dart';
 import '../support/pump_app.dart';
+
+void _screen(WidgetTester tester, Size size) {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+double _top(WidgetTester tester) =>
+    tester.getTopLeft(byId(SemanticsIds.streakCloseButton)).dy;
 
 final _now = DateTime.now();
 DateTime _ago(int days) => DateTime(_now.year, _now.month, _now.day - days);
@@ -46,19 +60,20 @@ void main() {
   ) async {
     await _open(tester, [_ago(1), _ago(2), _ago(3)]);
     expect(_label(tester, SemanticsIds.streakCountText), '3 hari beruntun');
-    expect(
-      find.text('Catat satu transaksi hari ini supaya tidak terputus.'),
-      findsOneWidget,
-    );
     await tapId(tester, SemanticsIds.streakRecordButton);
     expect(byId(SemanticsIds.addBackButton), findsOneWidget);
   });
 
   testWidgets('once today is recorded nothing more is asked', (tester) async {
+    // Tall enough for all of it.
+    _screen(tester, const Size(390, 1600));
     await _open(tester, [_ago(0), _ago(1)]);
-    expect(find.text('Hari ini sudah tercatat. Sampai besok.'), findsOneWidget);
     expect(byId(SemanticsIds.streakRecordButton), findsNothing);
-    expect(textIn(SemanticsIds.streakTotalText, '2'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.streakLongestText, 'Terpanjang: 2 hari'),
+      findsOneWidget,
+    );
+    await tapId(tester, SemanticsIds.streakPullButton);
     expect(
       _label(tester, '${SemanticsIds.streakDayItem}.${_now.day}'),
       endsWith('tercatat'),
@@ -66,12 +81,138 @@ void main() {
   });
 
   testWidgets('the calendar goes back, never past this month', (tester) async {
+    // Tall enough for all of it.
+    _screen(tester, const Size(390, 1600));
     await _open(tester, const []);
     expect(find.text('Catat satu transaksi untuk memulai.'), findsOneWidget);
+    await tapId(tester, SemanticsIds.streakPullButton);
     await tapId(tester, SemanticsIds.streakNextButton);
     expect(byId('${SemanticsIds.streakDayItem}.${_now.day}'), findsOneWidget);
     await tapId(tester, SemanticsIds.streakPrevButton);
     await tapId(tester, SemanticsIds.streakNextButton);
+  });
+
+  testWidgets('it opens as tall as the week and is pulled up to the top', (
+    tester,
+  ) async {
+    _screen(tester, const Size(390, 844));
+    await _open(tester, [for (var i = 0; i < 37; i++) _ago(i)]);
+    final small = _top(tester);
+    final week = tester.getRect(byId(SemanticsIds.streakWeekCard));
+    expect(small, greaterThan(300));
+    expect(week.bottom, closeTo(844 - 16, 1), reason: 'all of the week');
+    // Home is still there, above it.
+    expect(byId(SemanticsIds.homeStreakButton), findsOneWidget);
+
+    await tester.drag(byId(SemanticsIds.streakWeekCard), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(_top(tester), lessThan(60));
+    expect(byId('${SemanticsIds.streakDayItem}.1'), findsOneWidget);
+    expect(
+      textIn(SemanticsIds.streakMonthText, '${_now.day} dari ${_now.day} hari'),
+      findsOneWidget,
+    );
+
+    await tester.fling(find.text('Streak'), const Offset(0, 300), 900);
+    await tester.pumpAndSettle();
+    expect(_top(tester), closeTo(small, 1));
+
+    await tester.fling(find.text('Streak'), const Offset(0, 300), 1500);
+    await tester.pumpAndSettle();
+    expect(byId(SemanticsIds.streakCloseButton), findsNothing);
+  });
+
+  testWidgets('the small size follows what is in it', (tester) async {
+    _screen(tester, const Size(390, 844));
+    final (money, container) = await signedIn(tester);
+    money.recorded = [_ago(1)];
+    container.invalidate(streakProvider);
+    await openPath(tester, '/streak');
+    double left(String id) => 844 - tester.getRect(byId(id)).bottom;
+    expect(left(SemanticsIds.streakRecordButton), closeTo(16, 1));
+    // Moved once, and back.
+    await tapId(tester, SemanticsIds.streakPullButton);
+    await tapId(tester, SemanticsIds.streakPullButton);
+    money.recorded = [_ago(0), _ago(1)];
+    container.invalidate(streakProvider);
+    await tester.pumpAndSettle();
+    expect(left(SemanticsIds.streakWeekCard), closeTo(16, 1));
+  });
+
+  testWidgets('the handle opens it and makes it small again', (tester) async {
+    await _open(tester, [_ago(0)]);
+    final small = _top(tester);
+    expect(_label(tester, SemanticsIds.streakPullButton), 'Buka penuh');
+    await tapId(tester, SemanticsIds.streakPullButton);
+    expect(_top(tester), lessThan(small));
+    expect(_label(tester, SemanticsIds.streakPullButton), 'Kecilkan');
+    await tapId(tester, SemanticsIds.streakPullButton);
+    expect(_top(tester), closeTo(small, 1));
+  });
+
+  testWidgets('milestones say what is reached and what is next', (
+    tester,
+  ) async {
+    _screen(tester, const Size(390, 1600));
+    String tile(int m) =>
+        _label(tester, '${SemanticsIds.streakMilestoneItem}.$m');
+    double bar() => tester
+        .widget<LinearProgressIndicator>(
+          find.descendant(
+            of: find.byType(DraggableScrollableSheet),
+            matching: find.byType(LinearProgressIndicator),
+          ),
+        )
+        .value!;
+    await _open(tester, [for (var i = 0; i < 37; i++) _ago(i)]);
+    await tapId(tester, SemanticsIds.streakPullButton);
+    expect(
+      textIn(SemanticsIds.streakNextText, '63 hari menuju 100'),
+      findsOneWidget,
+    );
+    expect([tile(30), tile(100)], ['30 hari, tercapai', '100 hari']);
+    expect(bar(), closeTo(0.1, 0.001));
+  });
+
+  testWidgets('it fits a small phone with large text', (tester) async {
+    _screen(tester, const Size(320, 568));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _open(tester, [_ago(1), _ago(2)]);
+    await tapId(tester, SemanticsIds.streakPullButton);
+    await tester.scrollUntilVisible(
+      byId('${SemanticsIds.streakMilestoneItem}.7'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(DraggableScrollableSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a month that is loading is not a month without records', (
+    tester,
+  ) async {
+    // Tall enough for all of it.
+    _screen(tester, const Size(390, 1600));
+    final (money, container) = await signedIn(tester);
+    money.recorded = [_ago(0)];
+    container.invalidate(streakProvider);
+    await openPath(tester, '/streak');
+    await tapId(tester, SemanticsIds.streakPullButton);
+    final gate = money.streakGate = Completer<void>();
+    await tester.ensureVisible(byId(SemanticsIds.streakPrevButton));
+    await tester.pumpAndSettle();
+    await tester.tap(byId(SemanticsIds.streakPrevButton));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(Loading), findsOneWidget);
+    expect(byId('${SemanticsIds.streakDayItem}.1'), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(byId('${SemanticsIds.streakDayItem}.1'), findsOneWidget);
   });
 
   testWidgets('a failed load says so and can be tried again', (tester) async {

@@ -1,6 +1,16 @@
 /// The onboarding draft and its rules. It lives in memory until TKT-07 sends it.
 library;
 
+import 'dart:ui' show Color;
+
+import '../../cards/domain/member_card.dart' show CardCategory, CodeFormat;
+import '../../money_view/money_view.dart' show GoalPart;
+import '../../wealth/domain/asset.dart' show AssetInput;
+
+/// What the first screen offers to set up, in the order it is asked
+/// (ADR-0069). Wallets are always on.
+enum SetupPick { wallets, budgets, goals, bills, assets, cards }
+
 enum Frequency { daily, weekly, biweekly, monthly }
 
 enum WalletType { bank, ewallet, cash }
@@ -100,6 +110,7 @@ class SetupBudget {
     this.dueDay,
     this.wants = false,
     this.icon,
+    this.category,
   });
 
   final String id;
@@ -116,44 +127,127 @@ class SetupBudget {
 
   /// A key of `budgetIcons`; null follows the name.
   final String? icon;
+
+  /// Code of the category its spending takes (ADR-0073).
+  final String? category;
 }
+
+/// A goal: something to save up to. Nothing is put in it during setup.
+class SetupGoal {
+  const SetupGoal({
+    required this.id,
+    required this.name,
+    required this.targetMinor,
+    this.date,
+    this.parts = const [],
+  });
+
+  final String id;
+  final String name;
+  final int targetMinor;
+
+  /// When it should be there.
+  final DateTime? date;
+
+  /// What it is made of (BR-53); empty without a plan.
+  final List<GoalPart> parts;
+}
+
+/// A monthly expense, paid on [dueDay] from [leafId].
+class SetupBill {
+  const SetupBill({
+    required this.id,
+    required this.name,
+    required this.amountMinor,
+    required this.dueDay,
+    required this.leafId,
+  });
+
+  final String id;
+  final String name;
+  final int amountMinor;
+  final int dueDay;
+  final String leafId;
+}
+
+typedef SetupAsset = ({String id, AssetInput input});
+
+typedef SetupCard = ({
+  String id,
+  String name,
+  String number,
+  CodeFormat format,
+  Color color,
+  CardCategory category,
+  String? note,
+});
 
 class SetupDraft {
   const SetupDraft({
-    this.currency = 'IDR',
+    this.picks = const {SetupPick.wallets, SetupPick.budgets},
+    this.pickedCurrency = 'IDR',
     this.frequency = Frequency.monthly,
     this.monthDay = 25,
     this.weekday = DateTime.monday,
     this.biweeklyDate,
     this.wallets = const [],
     this.budgets = const [],
+    this.goals = const [],
+    this.bills = const [],
+    this.assets = const [],
+    this.cards = const [],
   });
 
-  final String currency;
+  /// What to set up. What was filled in for something else waits, unused.
+  final Set<SetupPick> picks;
+
+  /// The answer that counts only while the Wallets are in both currencies.
+  final String pickedCurrency;
   final Frequency frequency;
   final int monthDay;
   final int weekday;
   final DateTime? biweeklyDate;
   final List<SetupWallet> wallets;
   final List<SetupBudget> budgets;
+  final List<SetupGoal> goals;
+  final List<SetupBill> bills;
+  final List<SetupAsset> assets;
+  final List<SetupCard> cards;
 
   SetupDraft copyWith({
-    String? currency,
+    Set<SetupPick>? picks,
+    String? pickedCurrency,
     Frequency? frequency,
     int? monthDay,
     int? weekday,
     DateTime? biweeklyDate,
     List<SetupWallet>? wallets,
     List<SetupBudget>? budgets,
+    List<SetupGoal>? goals,
+    List<SetupBill>? bills,
+    List<SetupAsset>? assets,
+    List<SetupCard>? cards,
   }) => SetupDraft(
-    currency: currency ?? this.currency,
+    picks: picks ?? this.picks,
+    pickedCurrency: pickedCurrency ?? this.pickedCurrency,
     frequency: frequency ?? this.frequency,
     monthDay: monthDay ?? this.monthDay,
     weekday: weekday ?? this.weekday,
     biweeklyDate: biweeklyDate ?? this.biweeklyDate,
     wallets: wallets ?? this.wallets,
     budgets: budgets ?? this.budgets,
+    goals: goals ?? this.goals,
+    bills: bills ?? this.bills,
+    assets: assets ?? this.assets,
+    cards: cards ?? this.cards,
   );
+
+  Set<String> get currencies => {for (final w in wallets) w.currency};
+
+  /// What Budgets are kept in: the currency of the Wallets, and the user's
+  /// pick when there are two (ADR-0061).
+  String get currency =>
+      currencies.length == 1 ? currencies.single : pickedCurrency;
 
   List<SetupLeaf> get leaves => [
     for (final w in wallets)
@@ -174,12 +268,46 @@ class SetupDraft {
 
   /// Budgets that count: those of a tracking wallet wait, unused.
   List<SetupBudget> get activeBudgets {
+    if (!picks.contains(SetupPick.budgets)) return const [];
     final ids = {for (final l in budgetLeaves) l.id};
     return [
       for (final b in budgets)
         if (ids.contains(b.leafId)) b,
     ];
   }
+
+  List<T> _if<T>(SetupPick pick, List<T> all) =>
+      picks.contains(pick) ? all : const [];
+
+  List<SetupGoal> get activeGoals => _if(SetupPick.goals, goals);
+  List<SetupBill> get activeBills => _if(SetupPick.bills, bills);
+  List<SetupAsset> get activeAssets => _if(SetupPick.assets, assets);
+  List<SetupCard> get activeCards => _if(SetupPick.cards, cards);
+
+  /// Where [bill] is paid from; the first place once its own is gone.
+  SetupLeaf? leafOf(SetupBill bill) =>
+      leaves.where((l) => l.id == bill.leafId).firstOrNull ??
+      leaves.firstOrNull;
+
+  /// A Budget and a goal cannot share a name: both are Budgets to the server.
+  bool nameTaken(String name, {String? excluding}) => [
+    for (final b in budgets)
+      if (b.id != excluding) b.name,
+    for (final g in goals)
+      if (g.id != excluding) g.name,
+  ].any((n) => n.toLowerCase() == name.toLowerCase());
+
+  SetupDraft saveGoal(SetupGoal goal) =>
+      copyWith(goals: _put(goals, goal, (g) => g.id));
+
+  SetupDraft saveBill(SetupBill bill) =>
+      copyWith(bills: _put(bills, bill, (b) => b.id));
+
+  /// In the place of the one it replaces, else at the end.
+  static List<T> _put<T>(List<T> all, T one, String Function(T) id) =>
+      all.any((x) => id(x) == id(one))
+      ? [for (final x in all) id(x) == id(one) ? one : x]
+      : [...all, one];
 
   /// False once a balance no longer covers what was budgeted from it.
   bool get budgetsFit => budgetLeaves.every((l) => freeFunds(l.id) >= 0);
@@ -199,25 +327,23 @@ class SetupDraft {
 
   bool get fitsDemo =>
       accountCount <= demoMaxAccounts &&
-      {for (final b in activeBudgets) b.name.toLowerCase()}.length <=
+      {for (final b in activeBudgets) b.name.toLowerCase()}.length +
+              activeGoals.length <=
           demoMaxBudgets;
 
   int totalMinor(String currency) => wallets
       .where((w) => w.currency == currency)
       .fold(0, (sum, w) => sum + w.balanceMinor);
 
-  /// What a split Wallet still has to hand out (negative: too much).
-  int pocketGap(String walletId) {
-    final w = wallets.firstWhere((w) => w.id == walletId);
-    return w.balanceMinor - w.pockets.fold(0, (sum, p) => sum + p.amountMinor);
-  }
+  /// No other Pocket holds more than its Wallet has.
+  bool get pocketsBalanced => wallets.every(
+    (w) => w.pockets.isEmpty || w.pockets.first.amountMinor >= 0,
+  );
 
-  bool get pocketsBalanced =>
-      wallets.every((w) => w.pockets.isEmpty || pocketGap(w.id) == 0);
-
-  int _budgeted(String leafId, {String? excluding}) => budgets
-      .where((b) => b.leafId == leafId && b.id != excluding)
-      .fold(0, (sum, b) => sum + b.amountMinor);
+  int _budgeted(String leafId, {String? excluding}) =>
+      _if(SetupPick.budgets, budgets)
+          .where((b) => b.leafId == leafId && b.id != excluding)
+          .fold(0, (sum, b) => sum + b.amountMinor);
 
   int freeFunds(String leafId) =>
       leaves.firstWhere((l) => l.id == leafId).amountMinor - _budgeted(leafId);
@@ -232,7 +358,8 @@ class SetupDraft {
 
   /// Adds or replaces a Wallet. Budgets follow its money into new Pockets
   /// and back; nothing is dropped behind the user's back.
-  SetupDraft saveWallet(SetupWallet wallet) {
+  SetupDraft saveWallet(SetupWallet saved) {
+    final wallet = _daily(saved);
     final old = wallets.where((w) => w.id == wallet.id).firstOrNull;
     final next = copyWith(
       wallets: old == null
@@ -241,6 +368,24 @@ class SetupDraft {
     );
     if (old == null) return next;
     return next._moveBudgets(_leafIds(old), _leafIds(wallet));
+  }
+
+  /// The first Pocket holds what the others leave (ADR-0073): below zero when
+  /// they take more than there is.
+  static SetupWallet _daily(SetupWallet w) {
+    if (w.pockets.isEmpty) return w;
+    final [first, ...rest] = w.pockets;
+    return w.copyWith(
+      pockets: [
+        SetupPocket(
+          id: first.id,
+          name: first.name,
+          amountMinor:
+              w.balanceMinor - rest.fold(0, (sum, p) => sum + p.amountMinor),
+        ),
+        ...rest,
+      ],
+    );
   }
 
   SetupDraft removeWallet(String id) {
@@ -260,7 +405,7 @@ class SetupDraft {
     );
   }
 
-  SetupDraft withBaseCurrency(String base) => copyWith(currency: base);
+  SetupDraft withBaseCurrency(String base) => copyWith(pickedCurrency: base);
 
   static List<String> _leafIds(SetupWallet w) =>
       w.pockets.isEmpty ? [w.id] : [for (final p in w.pockets) p.id];
@@ -284,6 +429,7 @@ class SetupDraft {
         dueDay: same?.dueDay ?? b.dueDay,
         wants: (same?.wants ?? false) || b.wants,
         icon: same?.icon ?? b.icon,
+        category: same?.category ?? b.category,
       );
     }
     return copyWith(budgets: [...merged.values]);

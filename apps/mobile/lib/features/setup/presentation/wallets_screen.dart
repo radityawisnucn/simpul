@@ -3,15 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design/notched_card.dart';
+import '../../../core/design/pair_switch.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/institutions.dart';
 import '../domain/money.dart';
 import '../domain/setup_draft.dart';
+import '../domain/setup_path.dart';
 import 'setup_controller.dart';
 import 'setup_step.dart';
 import 'wallet_card.dart';
 import 'wallet_sheets.dart';
+
+/// The Wallet step, opened from the review: both ways out lead back there.
+const walletsFromReview = '/setup/wallets?from=review';
 
 /// O03: the Wallets the user holds (FR-ONB-04, 05).
 class WalletsScreen extends ConsumerWidget {
@@ -51,6 +56,8 @@ class WalletsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final draft = ref.watch(setupControllerProvider);
     final wallets = draft.wallets;
+    final fromReview =
+        GoRouterState.of(context).uri.queryParameters['from'] == 'review';
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -58,11 +65,11 @@ class WalletsScreen extends ConsumerWidget {
         exactMoney(minor, currency, l10n.localeName);
 
     return SetupStep(
-      step: 2,
+      step: stepCount('/setup/wallets', draft.picks),
       title: l10n.walletsTitle,
       subtitle: wallets.isEmpty ? l10n.walletsSubtitle : null,
       backId: SemanticsIds.setupBackButton,
-      onBack: () => context.go('/setup/income'),
+      onBack: () => context.go(fromReview ? '/setup/review' : '/setup/choose'),
       actions: [
         wallets.isEmpty
             ? Semantics(
@@ -75,7 +82,9 @@ class WalletsScreen extends ConsumerWidget {
             : Semantics(
                 identifier: SemanticsIds.setupNextButton,
                 child: FilledButton(
-                  onPressed: () => context.go('/setup/pockets'),
+                  onPressed: () => context.go(
+                    fromReview ? '/setup/review' : '/setup/pockets',
+                  ),
                   child: Text(l10n.next),
                 ),
               ),
@@ -119,6 +128,10 @@ class WalletsScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
+              if (draft.currencies.length > 1) ...[
+                _BudgetCurrency(draft: draft),
+                const SizedBox(height: 16),
+              ],
               WalletStack(
                 cards: [
                   for (final wallet in wallets)
@@ -148,6 +161,58 @@ class WalletsScreen extends ConsumerWidget {
                 onPressed: () => _add(context, ref),
               ),
             ],
+    );
+  }
+}
+
+/// Asked only of somebody with rupiah and dollars: Budgets use one currency.
+class _BudgetCurrency extends ConsumerWidget {
+  const _BudgetCurrency({required this.draft});
+
+  final SetupDraft draft;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final other = draft.currency == 'IDR' ? 'USD' : 'IDR';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(l10n.setupCurrency, style: theme.textTheme.titleSmall),
+                  Text(
+                    l10n.setupCurrencyHint(other),
+                    style: theme.textTheme.bodySmall!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            PairSwitch(
+              id: SemanticsIds.setupCurrencyButton,
+              label: l10n.setupCurrency,
+              options: const (('IDR', 'IDR', 'IDR'), ('USD', 'USD', 'USD')),
+              selected: draft.currency,
+              onChanged: (c) => ref
+                  .read(setupControllerProvider.notifier)
+                  .apply((d) => d.withBaseCurrency(c)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

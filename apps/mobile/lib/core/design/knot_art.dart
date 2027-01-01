@@ -1,80 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../l10n/gen/app_localizations.dart';
 import 'svg_path.dart';
 import 'tokens.dart';
-
-/// The welcome illustration: four named threads tie into one knot, then they
-/// go and the knot stays as the logo (ADR-0037). Decorative.
-class KnotArt extends StatelessWidget {
-  const KnotArt({super.key, required this.t});
-
-  /// The drawing's 0..1 clock.
-  final Animation<double> t;
-
-  static const size = Size(328, 388);
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final style = theme.textTheme.labelMedium!.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    // Part of the drawing: labels stay next to their dots at any text scale.
-    // Right-hand labels hang from their right edge so longer words grow inward.
-    Widget label(double top, String text, {double? left, double? right}) =>
-        Positioned(
-          left: left,
-          right: right,
-          top: top,
-          child: Text(text, style: style, textScaler: TextScaler.noScaling),
-        );
-
-    return ExcludeSemantics(
-      child: SizedBox.fromSize(
-        size: size,
-        child: Stack(
-          children: [
-            Positioned(
-              top: 4,
-              child: CustomPaint(
-                size: const Size(328, 382),
-                painter: _KnotPainter(theme.colorScheme, t),
-              ),
-            ),
-            AnimatedBuilder(
-              animation: t,
-              builder: (context, child) {
-                final shown =
-                    _part(t.value, 0.06, 0.2) - _part(t.value, 0.58, 0.68);
-                return shown <= 0
-                    ? const SizedBox.shrink()
-                    : Opacity(opacity: shown, child: child);
-              },
-              child: Stack(
-                children: [
-                  label(0, l10n.knotWallet, left: 17),
-                  label(22, l10n.knotPocket, right: 20),
-                  label(372, l10n.knotBudget, left: 21),
-                  label(358, l10n.knotAsset, right: 24),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 0 before [from], 1 after [to], eased by [curve].
-double _part(
-  double t,
-  double from,
-  double to, [
-  Curve curve = Curves.easeInOutCubic,
-]) => curve.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
 
 /// The FigCraft thread paths: (origin, SVG data). The splash draws the same knot.
 abstract final class KnotPaths {
@@ -149,18 +76,11 @@ abstract final class KnotPaths {
         ' 50.4L3.7 47.9L5.4 45.4L7.5 43L9.9 40.7L12.6 38.6L15.6 36.7L18.7 35L22'
         '.1 33.5L25.7 32.3L29.4 31.3L33.2 30.6L37.1 30.1L41 30Z',
   );
-}
-
-class _KnotPainter extends CustomPainter {
-  _KnotPainter(this.colors, this.t) : super(repaint: t);
-
-  final ColorScheme colors;
-  final Animation<double> t;
 
   /// The knot's path is short straight lines, which show at the logo's size:
   /// the same points joined by curves.
-  static final Path _round = () {
-    final line = svgPath(KnotPaths.knot.$2).computeMetrics().first;
+  static final Path round = () {
+    final line = svgPath(knot.$2).computeMetrics().first;
     const count = 48;
     Offset at(int i) =>
         line.getTangentForOffset(line.length * (i % count) / count)!.position;
@@ -172,59 +92,4 @@ class _KnotPainter extends CustomPainter {
     }
     return path..close();
   }();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    Paint stroke(Color color, double width) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final v = t.value;
-    final drawn = _part(v, 0, 0.28);
-    final gone = _part(v, 0.6, 0.76, Curves.easeInCubic);
-    if (gone < 1) {
-      final inks = KnotPaths.inks(colors);
-      for (final (i, data) in KnotPaths.threads.indexed) {
-        final color = inks[i];
-        final line = svgPath(data.$2).shift(data.$1).computeMetrics().first;
-        final tail = line.length * gone;
-        canvas.drawPath(
-          line.extractPath(tail, line.length * drawn),
-          stroke(color, 3),
-        );
-        // Each thread hangs from the centre of its dot, which it pulls along.
-        canvas.drawCircle(
-          line.getTangentForOffset(tail)!.position,
-          5,
-          Paint()..color = color,
-        );
-      }
-    }
-
-    final tied = _part(v, 0.24, 0.42);
-    if (tied == 0) return;
-    // From the knot between the threads to the logo in the middle.
-    final grown = _part(v, 0.7, 1, Curves.easeOutBack);
-    const middle = Offset(41, 38);
-    final at = Offset.lerp(
-      KnotPaths.knot.$1 + middle,
-      size.center(Offset.zero),
-      grown,
-    )!;
-    canvas
-      ..save()
-      ..translate(at.dx, at.dy)
-      ..scale(1 + 1.6 * grown);
-    final line = stroke(colors.primary, 4 + 5 * grown);
-    for (final m in _round.shift(-middle).computeMetrics()) {
-      canvas.drawPath(m.extractPath(0, m.length * tied), line);
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_KnotPainter old) => old.colors != colors || old.t != t;
 }

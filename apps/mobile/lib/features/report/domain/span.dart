@@ -18,3 +18,10 @@ int daysSoFar(Span span, DateTime today) {
       1;
   return days < 1 ? 1 : days;
 }
+
+/// The same day [months] earlier, or the last day of that month when it is
+/// shorter.
+DateTime monthsBefore(DateTime day, int months) {
+  final last = DateTime(day.year, day.month - months + 1, 0);
+  return day.day > last.day ? last : DateTime(last.year, last.month, day.day);
+}

@@ -13,14 +13,27 @@ Future<void> tapId(WidgetTester tester, String id) async {
   await tester.pumpAndSettle();
 }
 
+/// A screen that holds a whole list: rows further down are not built yet.
+void tallScreen(WidgetTester tester, {double height = 2400}) {
+  tester.view.physicalSize = Size(800, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 /// Presses keypad keys given apart by spaces, e.g. `25 000 + 5 000`.
 Future<void> type(WidgetTester tester, String keys) async {
   for (final word in keys.split(' ')) {
-    final each = word == '000' ? [word] : word.split('');
+    final each = word == '000' || word == 'back' ? [word] : word.split('');
     for (final key in each) {
       await tapId(tester, '${SemanticsIds.addKeyItem}.$key');
     }
   }
+}
+
+/// Opens [button] and picks [option] from what it offers.
+Future<void> pickId(WidgetTester tester, String button, String option) async {
+  await tapId(tester, button);
+  await tapId(tester, option);
 }
 
 /// Drags the knob of the swipe tagged [id] to its end.
@@ -43,11 +56,10 @@ bool isSelected(WidgetTester tester, String id) =>
         .selected ??
     false;
 
-/// Opens quick add and sends [line], which fills the entry sheet.
+/// Picks the quick line from Add and types [line]: the form over it fills.
 Future<void> quickAdd(WidgetTester tester, String line) async {
   await tapId(tester, SemanticsIds.navAddButton);
   await tapId(tester, SemanticsIds.addMenuQuickItem);
   await enter(tester, SemanticsIds.addQuickInput, line);
-  await tester.testTextInput.receiveAction(TextInputAction.done);
   await tester.pumpAndSettle();
 }

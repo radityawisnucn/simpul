@@ -28,6 +28,7 @@ flowchart LR
   BK --> DB
   BK --> R2
   API -->|daily USD/IDR| FR[Frankfurter API, ECB rates]
+  API -->|coins and gold, every 15 min| MP[CoinGecko, gold-api.com]
   API -->|OTP email| RS[Resend]
   API -->|verify ID token keys| GG[Google OAuth certs]
 ```
@@ -54,7 +55,7 @@ flowchart LR
 | D-05 | Database | PostgreSQL 16 | Constraints, row locks, NUMERIC, window functions | MySQL |
 | D-06 | Decimal type | shopspring/decimal in Go (pgx adapter), Decimal string in API, `decimal` package in Dart | No binary floats for prices, quantities, rates | float64 |
 | D-07 | Mobile | Flutter 3 stable, iOS-first design (Apple HIG), Riverpod, go_router, dio, freezed, drift, intl (ARB), local_auth, flutter_local_notifications, screen_brightness, qr_flutter, barcode_widget | One codebase for Android, iOS (PWA) and browser demo | SwiftUI (no Android, no browser demo) |
-| D-08 | iOS distribution | PWA (Flutter web build, manifest, service worker) installed via Safari Add to Home Screen | No paid Apple Developer Program; works for friends and visitors | TestFlight (US$99/yr), AltStore |
+| D-08 | iOS distribution | PWA (Flutter web build, manifest, service worker) installed via Safari Add to Home Screen | No paid Apple Developer Program; works for friends and visitors. The owner's own iPhone can also run a native build (ADR-0066) | TestFlight (US$99/yr), AltStore |
 | D-09 | Android distribution | Signed APK on GitHub Releases | Free, no store review | Play Store |
 | D-10 | Contract | OpenAPI 3.0 file written first in `packages/contract`; Go server interfaces via oapi-codegen; Dart client via openapi-generator (dart-dio); oasdiff breaking-change check in CI | One source of truth, generated both ends | Code-first |
 | D-11 | Auth | HS256 JWT access token (15 min) + opaque refresh token (256 bit, stored as SHA-256 hash, rotating, family revocation). Android: tokens in body, stored in flutter_secure_storage. Web: refresh token in httpOnly Secure SameSite=Strict cookie, path /api/v1/auth, set by api.simpul.my.id; access token in memory only. | Short-lived stateless access, revocable refresh, no tokens in localStorage | Long-lived JWT, localStorage |
@@ -87,6 +88,7 @@ simpul/
         ledger/                  the only writer of postings and balances
         budget/                  pure period and budget calculations
         fx/                      Frankfurter client, conversion helpers
+        market/                  prices of coins and gold (CoinGecko, gold-api.com)
         wealth/
         recurring/
         card/                    AES-GCM, validation
@@ -113,9 +115,10 @@ simpul/
     api_client_dart/             generated, not edited by hand
   infra/
     docker-compose.yml
-    test/                        compose smoke test (TKT-02)
-    backup/                      dump, encrypt, upload script (TKT-02D)
-    cloudflared/config.yml       (TKT-02D)
+    docker-compose.deploy.yml    hosted overlay: cloudflared, backup (TKT-02D)
+    deploy/                      pull deployer, systemd units (TKT-02D)
+    backup/                      dump, encrypt, upload, restore drill (TKT-02D)
+    test/                        compose smoke, backup and deploy tests
   docs/
     spec/                        this pack split per part
     adr/
@@ -136,25 +139,26 @@ simpul/
 
 ### 6.6 Deployment
 
-This is the target design; it is built in TKT-02D (D-54, ADR-0012). Until then CI builds and smoke-tests the image without pushing it, and the stack runs locally.
+The pipeline and the host scripts are built (TKT-02D); no host is provisioned yet (D-54, ADR-0012), so the push and deploy jobs stay off until the repository variables of 15.2 are set, and the stack runs locally. Details: 15.1 to 15.3.
 
 ```mermaid
 flowchart LR
   PR[Pull request] --> CI1[CI: lint and tests]
   Main[merge to main] --> CI2[CI: tests, build image sha-xxxx]
   CI2 -->|tag :staging| GHCR[(GHCR)]
+  Verify[manual verify-staging] -->|tag verified-xxxx| GHCR
   CI2 -->|web build, API = staging| PS[Cloudflare Pages staging branch: staging.simpul.my.id]
   CI2 -->|APK flavor staging| ART[Workflow artifact]
-  Tag[git tag vX.Y.Z] --> CI3[CI: retag same image :prod]
+  Tag[git tag vX.Y.Z] --> CI3[CI: retag the verified image :prod]
   CI3 --> GHCR
   CI3 -->|web build, API = prod| PP[Cloudflare Pages production: app.simpul.my.id]
-  CI3 -->|signed APK| REL[GitHub Release]
-  GHCR -->|pull-based deployer polls digests| HL[Homelab: compose projects simpul-staging and simpul-prod]
+  CI3 -->|signed APK, TKT-25| REL[GitHub Release]
+  GHCR -->|pull-based deployer every 2 minutes| HL[Host: compose projects simpul-staging and simpul-prod]
 ```
 
-**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically; pushing a version tag promotes to production.
+**Promotion model:** the image that ran on staging is the exact image that goes to production (retag by digest, never rebuild). Merging to `main` deploys staging automatically. A person who has confirmed on the host which build staging runs marks it `verified-<commit>` (the health check reports no version); pushing a version tag promotes only a verified image to production and then deploys the production web app.
 
-**Pull-based deploy:** a small deployer script on the homelab (systemd timer, every 2 minutes) compares the digests of `:staging` and `:prod` in GHCR with the running containers and runs `docker compose pull && docker compose up -d` for the changed project, then checks `/health/ready` and rolls back to the previous digest if it fails. No inbound access to the homelab and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
+**Pull-based deploy:** `infra/deploy/deploy.sh` on the host (systemd timer, every 2 minutes) pulls `:staging` or `:prod` from GHCR; if the image differs from the running one it restarts the api of that project on it, checks `/api/v1/health/ready` and rolls back to the previous image if it does not answer. No inbound access to the host and no self-hosted GitHub runner (unsafe for a public repository, because fork pull requests could run code on it).
 
 ### 6.7 Data flow diagrams (DFD)
 

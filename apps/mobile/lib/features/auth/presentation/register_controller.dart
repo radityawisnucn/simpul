@@ -14,11 +14,17 @@ class RegisterController extends Notifier<AsyncValue<void>> {
   }) async {
     if (state.isLoading) return;
     state = const AsyncLoading();
+    final session = ref.read(sessionControllerProvider.notifier);
     final result = await AsyncValue.guard(() async {
-      final session = await ref
+      final signedIn = await ref
           .read(authRepositoryProvider)
-          .register(email: email, password: password, displayName: displayName);
-      await ref.read(sessionControllerProvider.notifier).signedIn(session);
+          .register(
+            email: email,
+            password: password,
+            displayName: displayName,
+            keepDemo: await session.bringsDemo(),
+          );
+      await session.signedIn(signedIn);
     });
     // Signing in navigates away, which may dispose this controller.
     if (ref.mounted) state = result;

@@ -10,7 +10,7 @@ import (
 func TestCategories_SeededSystemRows(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
-	for typ, want := range map[string]int{"EXPENSE": 13, "INCOME": 7} {
+	for typ, want := range map[string]int{"EXPENSE": 82, "INCOME": 7} {
 		var n int
 		if err := pool.QueryRow(ctx, `SELECT count(*) FROM categories WHERE type = $1`, typ).Scan(&n); err != nil || n != want {
 			t.Errorf("%s categories = %d (%v), want %d", typ, n, err, want)
