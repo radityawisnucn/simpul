@@ -420,12 +420,14 @@ class InSight extends StatefulWidget {
 class _InSightState extends State<InSight> with SingleTickerProviderStateMixin {
   /// As long as the place it opens in takes to grow: the page can only scroll
   /// as far as that has come, so it goes along.
-  late final _grow = AnimationController(vsync: this, duration: motionTime)
-    ..addListener(_show);
+  late final AnimationController _grow;
 
   @override
   void initState() {
     super.initState();
+    // Not lazily: with Reduce Motion the first use would be in dispose.
+    _grow = AnimationController(vsync: this, duration: motionTime)
+      ..addListener(_show);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _show();
