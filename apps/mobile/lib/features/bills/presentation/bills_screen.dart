@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/message.dart';
 import '../../../core/design/motion.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/color_stack.dart';
-import '../../../core/design/confirm_dialog.dart';
+import '../../../core/design/confirm_sheet.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/keep_height.dart';
 import '../../../core/design/loading.dart';
@@ -192,9 +193,9 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
           amount: card.balance,
           due: card.detail ?? '',
           onClose: () => setState(() => _opened = null),
-          onPay: () => _do(BillAction.pay, b, currency, today),
+          onPay: () => _do(BillAction.pay, b, colorOf(b), currency, today),
           onDetail: () => _open(b, colorOf(b), currency, today),
-          onEdit: () => _do(BillAction.edit, b, currency, today),
+          onEdit: () => _do(BillAction.edit, b, colorOf(b), currency, today),
         ),
       );
     }
@@ -830,7 +831,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
             ),
           );
     } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+      showFailure(messenger, l10n.errorGeneric);
     }
   }
 
@@ -891,12 +892,13 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
       today: today,
     );
     if (choice == null || !mounted) return;
-    await _do(choice, bill, currency, today);
+    await _do(choice, bill, color, currency, today);
   }
 
   Future<void> _do(
     BillAction choice,
     Bill bill,
+    Color color,
     String currency,
     DateTime today,
   ) async {
@@ -912,9 +914,10 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
       case BillAction.toggle:
         await _run(context, () => controller.setActive(bill, !bill.active));
       case BillAction.delete:
-        final sure = await confirmDialog(
+        final sure = await confirmSheet(
           context,
-          title: l10n.billsDeleteTitle,
+          subject: BillMark(name: bill.name, color: color, size: 72),
+          title: l10n.billsDeleteTitle(bill.name),
           body: l10n.billsDeleteBody,
           confirmLabel: l10n.billsDelete,
           confirmId: SemanticsIds.billsDeleteConfirmButton,
@@ -945,9 +948,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
         'VERSION_CONFLICT' || 'ARCHIVED' || 'NOT_FOUND' => l10n.billsErrorGone,
         _ => rateLimitMessage(l10n, e) ?? l10n.errorGeneric,
       };
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(failed ?? text)));
+      showFailure(ScaffoldMessenger.of(context), failed ?? text);
       return false;
     }
   }

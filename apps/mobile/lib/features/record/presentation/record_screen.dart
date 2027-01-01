@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/tokens.dart';
 import '../../../core/design/budget_icons.dart';
 import '../../../core/design/icon_pill.dart';
 import '../../../core/design/keypad.dart';
@@ -640,7 +641,6 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     Future<void> save() async {
       final message = SavedMessage.of(context);
       final router = GoRouter.of(context);
-      var saved = l10n.addSaved(title, typed);
       JournalOutcome? outcome;
       if (server) {
         final side = (
@@ -681,13 +681,6 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                 ),
         );
         if (outcome == null) return;
-        if (outcome.overspent) {
-          saved = l10n.addSavedOverspent(
-            title,
-            typed,
-            budget?.name ?? l10n.freeFunds,
-          );
-        }
       } else {
         ref.read(journalProvider.notifier).add(entry);
       }
@@ -696,15 +689,36 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           _income && account.budgeted && account.budgets.isNotEmpty;
       final accountKey = account.pocket ?? account.walletId;
       if (mounted) _close();
+      final over = outcome?.overspent ?? false;
+      final cell = budget?.name ?? l10n.freeFunds;
+      // The title can be the Budget or the Wallet already.
+      final where = [
+        account.label,
+        if (account.budgeted) cell,
+      ].where((w) => w != title);
       message.show(
-        saved,
+        over ? l10n.addSavedOverspent(cell) : title,
+        body: over
+            ? l10n.addSaved(title, typed)
+            : _income
+            ? l10n.savedInto('+$typed', account.label)
+            : where.isEmpty
+            ? typed
+            : l10n.savedFrom(typed, where.join(', ')),
+        icon: category != null
+            ? budgetIcons[categoryIcon(category.code)]
+            : budget != null
+            ? budgetIcons[budgetIconKey(budget.icon, budget.name)]
+            : null,
+        color: _income ? Palet.dataLangit : null,
+        over: over,
         journalId: outcome?.journalId,
         next: allocate
             ? (
                 label: l10n.allocateAction,
                 onTap: () => router.push('/allocate?account=$accountKey'),
               )
-            : (outcome?.overspent ?? false) && budget != null
+            : over && budget != null
             ? (
                 label: l10n.budgetCoverOpen,
                 onTap: () =>

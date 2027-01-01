@@ -806,7 +806,33 @@ class AppLocalizationsId extends AppLocalizations {
   String get savedUndo => 'Urungkan';
 
   @override
-  String get savedUndone => 'Sudah diurungkan.';
+  String get savedUndone => 'Sudah diurungkan';
+
+  @override
+  String get messageDone => 'Berhasil';
+
+  @override
+  String get messageFailed => 'Belum berhasil';
+
+  @override
+  String get savedUndoneNote => 'Saldo kembali seperti semula';
+
+  @override
+  String savedFrom(String amount, String place) {
+    return '$amount · $place';
+  }
+
+  @override
+  String savedInto(String amount, String place) {
+    return '$amount ke $place';
+  }
+
+  @override
+  String get welcomeSampleNoteBody => 'Terhapus sendiri setelah 24 jam.';
+
+  @override
+  String get goalPartPaidNote =>
+      'Kalau uangnya dari target ini, catat juga pengeluarannya.';
 
   @override
   String get savedUndoRefused =>
@@ -839,7 +865,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String budgetCovered(String amount, String name) {
-    return '$amount dari Dana Bebas masuk ke $name.';
+    return '$amount dari Dana Bebas masuk ke $name';
   }
 
   @override
@@ -848,8 +874,8 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String addSavedOverspent(String title, String amount, String cell) {
-    return '$title $amount disimpan. $cell sekarang di bawah nol.';
+  String addSavedOverspent(String cell) {
+    return '$cell di bawah nol';
   }
 
   @override
@@ -1150,7 +1176,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get walletArchive => 'Arsipkan Wallet';
 
   @override
-  String get walletArchiveTitle => 'Arsipkan Wallet ini?';
+  String walletArchiveTitle(String name) {
+    return 'Arsipkan Wallet $name?';
+  }
 
   @override
   String get walletArchiveBody =>
@@ -1172,7 +1200,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get pocketArchive => 'Arsipkan Pocket';
 
   @override
-  String get pocketArchiveTitle => 'Arsipkan Pocket ini?';
+  String pocketArchiveTitle(String name) {
+    return 'Arsipkan Pocket $name?';
+  }
 
   @override
   String get pocketArchiveBody =>
@@ -1214,7 +1244,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get budgetArchive => 'Arsipkan Budget';
 
   @override
-  String get budgetArchiveTitle => 'Arsipkan Budget ini?';
+  String budgetArchiveTitle(String name) {
+    return 'Arsipkan Budget $name?';
+  }
 
   @override
   String get budgetArchiveBody =>
@@ -1801,12 +1833,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get wealthArchive => 'Arsipkan aset';
 
   @override
-  String get wealthArchiveTitle => 'Arsipkan aset ini?';
+  String wealthArchiveTitle(String name) {
+    return 'Arsipkan $name?';
+  }
 
   @override
-  String wealthArchiveBody(String name) {
-    return '$name tidak lagi dihitung dalam kekayaan bersih. Aplikasi belum bisa mengembalikannya.';
-  }
+  String get wealthArchiveBody =>
+      'Tidak lagi dihitung dalam kekayaan bersih. Aplikasi belum bisa mengembalikannya.';
 
   @override
   String get wealthErrorInvalid =>
@@ -1937,18 +1970,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get cardsCopyNumber => 'Salin nomor';
 
   @override
-  String get cardsCopied => 'Nomor disalin.';
+  String get cardsCopied => 'Nomor disalin';
 
   @override
   String get cardsDelete => 'Hapus kartu';
 
   @override
-  String get cardsDeleteTitle => 'Hapus kartu ini?';
+  String cardsDeleteTitle(String name) {
+    return 'Hapus kartu $name?';
+  }
 
   @override
-  String cardsDeleteBody(String name) {
-    return '$name dihapus dari daftar. Nomornya tidak bisa dikembalikan.';
-  }
+  String get cardsDeleteBody =>
+      'Nomornya ikut terhapus dan tidak bisa dikembalikan.';
 
   @override
   String get cardsNewTitle => 'Kartu baru';
@@ -2246,7 +2280,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get billsDelete => 'Hapus';
 
   @override
-  String get billsDeleteTitle => 'Hapus tagihan ini?';
+  String billsDeleteTitle(String name) {
+    return 'Hapus tagihan $name?';
+  }
 
   @override
   String get billsDeleteBody =>
@@ -2357,7 +2393,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String transferFxSaved(String out, String into) {
-    return 'Transfer disimpan: $out jadi $into';
+    return '$out jadi $into';
   }
 
   @override
@@ -3127,7 +3163,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String goalPartPaidSaved(String name) {
-    return '$name dibayar. Kalau uangnya dari target ini, catat juga pengeluarannya.';
+    return '$name dibayar';
   }
 
   @override
@@ -3425,7 +3461,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String assetSwapSaved(String from, String to) {
-    return '$from ditukar ke $to.';
+    return '$from ditukar ke $to';
   }
 
   @override
@@ -3535,7 +3571,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String assetSellSaved(String amount, String name, String wallet) {
-    return '$amount dari $name masuk ke $wallet.';
+    return '$amount dari $name masuk ke $wallet';
   }
 
   @override
@@ -3983,6 +4019,5 @@ class AppLocalizationsId extends AppLocalizations {
   String get welcomeLoginEmail => 'Masuk dengan email';
 
   @override
-  String get welcomeSampleNote =>
-      'Ini data contoh. Terhapus sendiri setelah 24 jam.';
+  String get welcomeSampleNote => 'Ini data contoh';
 }

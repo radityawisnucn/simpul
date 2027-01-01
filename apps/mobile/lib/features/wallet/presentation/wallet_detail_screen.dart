@@ -130,7 +130,8 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen>
               l10n.walletArchive,
               () => archive(
                 w.id,
-                title: l10n.walletArchiveTitle,
+                wallet: w,
+                title: l10n.walletArchiveTitle(w.name),
                 body: l10n.walletArchiveBody,
                 leaveTo: '/wallet',
               ),

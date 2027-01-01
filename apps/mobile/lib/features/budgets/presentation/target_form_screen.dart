@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'target_saver.dart';
+import '../../../core/design/message.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/icon_pill.dart';
@@ -265,7 +267,7 @@ class _TargetFormScreenState extends ConsumerState<TargetFormScreen>
           );
     }
     if (mounted) _close();
-    messenger.showSnackBar(SnackBar(content: Text(l10n.targetSaved(name))));
+    showMessage(messenger, l10n.targetSaved(name), icon: targetIcon(name));
   }
 
   @override

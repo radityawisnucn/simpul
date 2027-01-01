@@ -128,7 +128,7 @@ void main() {
     await _tap(tester, _more('listrik'));
     await _tap(tester, SemanticsIds.billsCardDetailButton);
     await _tap(tester, SemanticsIds.billsDeleteAction);
-    expect(find.text('Hapus tagihan ini?'), findsOneWidget);
+    expect(find.text('Hapus tagihan listrik?'), findsOneWidget);
     expect(repo.calls, isEmpty, reason: 'nothing before the confirmation');
     await _tap(tester, SemanticsIds.billsDeleteConfirmButton);
 

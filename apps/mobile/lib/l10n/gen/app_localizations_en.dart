@@ -848,7 +848,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedUndo => 'Undo';
 
   @override
-  String get savedUndone => 'Undone.';
+  String get savedUndone => 'Undone';
+
+  @override
+  String get messageDone => 'Done';
+
+  @override
+  String get messageFailed => 'That did not work';
+
+  @override
+  String get savedUndoneNote => 'Balances are back as they were';
+
+  @override
+  String savedFrom(String amount, String place) {
+    return '$amount · $place';
+  }
+
+  @override
+  String savedInto(String amount, String place) {
+    return '$amount into $place';
+  }
+
+  @override
+  String get welcomeSampleNoteBody => 'It is deleted by itself after 24 hours.';
+
+  @override
+  String get goalPartPaidNote =>
+      'If the money came from this goal, record the expense too.';
 
   @override
   String get savedUndoRefused =>
@@ -881,7 +907,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String budgetCovered(String amount, String name) {
-    return '$amount from Free Funds went to $name.';
+    return '$amount from Free Funds went to $name';
   }
 
   @override
@@ -890,8 +916,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String addSavedOverspent(String title, String amount, String cell) {
-    return '$title $amount saved. $cell is now below zero.';
+  String addSavedOverspent(String cell) {
+    return '$cell is below zero';
   }
 
   @override
@@ -1193,7 +1219,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletArchive => 'Archive Wallet';
 
   @override
-  String get walletArchiveTitle => 'Archive this Wallet?';
+  String walletArchiveTitle(String name) {
+    return 'Archive Wallet $name?';
+  }
 
   @override
   String get walletArchiveBody =>
@@ -1215,7 +1243,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pocketArchive => 'Archive Pocket';
 
   @override
-  String get pocketArchiveTitle => 'Archive this Pocket?';
+  String pocketArchiveTitle(String name) {
+    return 'Archive Pocket $name?';
+  }
 
   @override
   String get pocketArchiveBody =>
@@ -1257,7 +1287,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetArchive => 'Archive Budget';
 
   @override
-  String get budgetArchiveTitle => 'Archive this Budget?';
+  String budgetArchiveTitle(String name) {
+    return 'Archive Budget $name?';
+  }
 
   @override
   String get budgetArchiveBody =>
@@ -1845,12 +1877,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wealthArchive => 'Archive asset';
 
   @override
-  String get wealthArchiveTitle => 'Archive this asset?';
+  String wealthArchiveTitle(String name) {
+    return 'Archive $name?';
+  }
 
   @override
-  String wealthArchiveBody(String name) {
-    return '$name stops counting toward your net worth. The app cannot bring it back yet.';
-  }
+  String get wealthArchiveBody =>
+      'It stops counting toward your net worth. The app cannot bring it back yet.';
 
   @override
   String get wealthErrorInvalid =>
@@ -1982,18 +2015,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsCopyNumber => 'Copy number';
 
   @override
-  String get cardsCopied => 'Number copied.';
+  String get cardsCopied => 'Number copied';
 
   @override
   String get cardsDelete => 'Delete card';
 
   @override
-  String get cardsDeleteTitle => 'Delete this card?';
+  String cardsDeleteTitle(String name) {
+    return 'Delete card $name?';
+  }
 
   @override
-  String cardsDeleteBody(String name) {
-    return '$name is removed from the list. The number cannot be restored.';
-  }
+  String get cardsDeleteBody => 'Its number goes too and cannot be restored.';
 
   @override
   String get cardsNewTitle => 'New card';
@@ -2307,7 +2340,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billsDelete => 'Delete';
 
   @override
-  String get billsDeleteTitle => 'Delete this bill?';
+  String billsDeleteTitle(String name) {
+    return 'Delete bill $name?';
+  }
 
   @override
   String get billsDeleteBody =>
@@ -2423,7 +2458,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String transferFxSaved(String out, String into) {
-    return 'Transfer saved: $out to $into';
+    return '$out to $into';
   }
 
   @override
@@ -3245,7 +3280,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String goalPartPaidSaved(String name) {
-    return '$name is paid. If the money came from this goal, record the expense too.';
+    return '$name is paid';
   }
 
   @override
@@ -3554,7 +3589,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetSwapSaved(String from, String to) {
-    return 'Swapped $from for $to.';
+    return 'Swapped $from for $to';
   }
 
   @override
@@ -3669,7 +3704,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetSellSaved(String amount, String name, String wallet) {
-    return '$amount from $name went to $wallet.';
+    return '$amount from $name went to $wallet';
   }
 
   @override
@@ -4117,6 +4152,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeLoginEmail => 'Log in with email';
 
   @override
-  String get welcomeSampleNote =>
-      'This is sample data. It is deleted by itself after 24 hours.';
+  String get welcomeSampleNote => 'This is sample data';
 }

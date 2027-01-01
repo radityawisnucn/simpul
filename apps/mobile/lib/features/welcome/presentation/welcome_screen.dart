@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/message.dart';
 import '../../../app/locale_controller.dart';
 import '../../../core/design/accented.dart';
 import '../../../core/design/big_button.dart';
@@ -525,7 +526,12 @@ class _Actions extends ConsumerWidget {
       await ref.read(welcomeControllerProvider.notifier).trySample();
       if (container.read(welcomeControllerProvider).hasError) return;
       // How long it lasts, on Home (FR-ONB-16).
-      messenger.showSnackBar(SnackBar(content: Text(l10n.welcomeSampleNote)));
+      showMessage(
+        messenger,
+        l10n.welcomeSampleNote,
+        body: l10n.welcomeSampleNoteBody,
+        tone: MessageTone.info,
+      );
     }
 
     return Padding(

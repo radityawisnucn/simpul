@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../setup/presentation/wallet_card.dart';
+import '../../setup/domain/institutions.dart';
+import '../../money_view/money_view.dart';
 import '../../../core/design/ask_text_dialog.dart';
-import '../../../core/design/confirm_dialog.dart';
+import '../../../core/design/confirm_sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../money/data/money_repository.dart';
@@ -101,12 +104,19 @@ mixin AccountManage<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
   /// Asks first, then archives and goes to [leaveTo].
   Future<void> archive(
     String id, {
+    required WalletView wallet,
     required String title,
     required String body,
     required String leaveTo,
   }) async {
-    final sure = await confirmDialog(
+    final sure = await confirmSheet(
       context,
+      subject: WalletSwatch(
+        institutionFor(wallet.institutionCode),
+        design: wallet.design,
+        color: wallet.color,
+        width: 168,
+      ),
       title: title,
       body: body,
       confirmLabel: AppLocalizations.of(context).walletArchiveConfirm,

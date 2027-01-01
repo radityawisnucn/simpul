@@ -13,6 +13,7 @@ Future<FakeMoneyRepository> _saved(
   WidgetTester tester, {
   bool overspent = false,
 }) async {
+  stillMotion(tester);
   final (money, _) = await signedIn(tester);
   money.overspent = overspent;
   await tapId(tester, SemanticsIds.navAddButton);
@@ -32,7 +33,7 @@ void main() {
 
     expect(money.calls.last.method, 'reverse');
     expect(money.calls.last.args['id'], 'j-1');
-    expect(find.text('Sudah diurungkan.'), findsOneWidget);
+    expect(find.text('Sudah diurungkan'), findsOneWidget);
     expect(byId(SemanticsIds.savedUndoButton), findsNothing);
     expect(money.loads, greaterThan(loads));
   });
@@ -50,7 +51,7 @@ void main() {
 
     money.journalError = null;
     await tapId(tester, SemanticsIds.savedUndoButton);
-    expect(find.text('Sudah diurungkan.'), findsOneWidget);
+    expect(find.text('Sudah diurungkan'), findsOneWidget);
     expect(money.calls[1].key, money.calls[2].key);
     expect(money.calls, hasLength(3));
   });
@@ -74,6 +75,7 @@ void main() {
   });
 
   testWidgets('a transfer can be undone too', (tester) async {
+    stillMotion(tester);
     final (money, _) = await signedIn(tester);
     await openPath(tester, '/transfer');
     await type(tester, '5 000');

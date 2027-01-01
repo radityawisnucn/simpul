@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart' show Space;
 
 import '../../../core/api_error.dart';
-import '../../../core/design/confirm_dialog.dart';
+import '../../../core/design/confirm_sheet.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/idempotency_key.dart';
 import '../../../core/semantics_ids.dart';
@@ -166,8 +166,9 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
     final id = space.id;
     final l10n = AppLocalizations.of(context);
     if (_busy != null) return;
-    final sure = await confirmDialog(
+    final sure = await confirmSheet(
       context,
+      subject: const SubjectIcon(Icons.workspaces_outline),
       title: space.isSample
           ? l10n.spaceSampleRemoveTitle
           : l10n.spaceRemoveTitle(space.name ?? ''),

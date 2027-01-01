@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'design/message.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'file_sharer.dart';
 
@@ -31,6 +32,6 @@ Future<void> sharePicture(
           mimeType: 'image/png',
         );
   } on Object {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    showFailure(messenger, l10n.errorGeneric);
   }
 }

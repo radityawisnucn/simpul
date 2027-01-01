@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/message.dart';
 import '../../../app/locale_controller.dart';
 import '../../../app/theme_mode.dart';
 import '../../../core/design/motion.dart';
@@ -219,9 +220,7 @@ class _ExportRowState extends ConsumerState<_ExportRow> {
           .shareFile(name: file.name, bytes: file.bytes, mimeType: 'text/csv');
     } catch (e) {
       // The file holds notes and amounts, so nothing about it is logged.
-      messenger.showSnackBar(
-        SnackBar(content: Text(rateLimitMessage(l10n, e) ?? l10n.errorGeneric)),
-      );
+      showFailure(messenger, rateLimitMessage(l10n, e) ?? l10n.errorGeneric);
     }
     if (mounted) setState(() => _sending = false);
   }

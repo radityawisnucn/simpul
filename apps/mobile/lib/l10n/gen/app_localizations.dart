@@ -1337,8 +1337,50 @@ abstract class AppLocalizations {
   /// No description provided for @savedUndone.
   ///
   /// In en, this message translates to:
-  /// **'Undone.'**
+  /// **'Undone'**
   String get savedUndone;
+
+  /// No description provided for @messageDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get messageDone;
+
+  /// No description provided for @messageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work'**
+  String get messageFailed;
+
+  /// No description provided for @savedUndoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances are back as they were'**
+  String get savedUndoneNote;
+
+  /// No description provided for @savedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · {place}'**
+  String savedFrom(String amount, String place);
+
+  /// No description provided for @savedInto.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} into {place}'**
+  String savedInto(String amount, String place);
+
+  /// No description provided for @welcomeSampleNoteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted by itself after 24 hours.'**
+  String get welcomeSampleNoteBody;
+
+  /// No description provided for @goalPartPaidNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If the money came from this goal, record the expense too.'**
+  String get goalPartPaidNote;
 
   /// No description provided for @savedUndoRefused.
   ///
@@ -1385,7 +1427,7 @@ abstract class AppLocalizations {
   /// No description provided for @budgetCovered.
   ///
   /// In en, this message translates to:
-  /// **'{amount} from Free Funds went to {name}.'**
+  /// **'{amount} from Free Funds went to {name}'**
   String budgetCovered(String amount, String name);
 
   /// No description provided for @addSaved.
@@ -1397,8 +1439,8 @@ abstract class AppLocalizations {
   /// No description provided for @addSavedOverspent.
   ///
   /// In en, this message translates to:
-  /// **'{title} {amount} saved. {cell} is now below zero.'**
-  String addSavedOverspent(String title, String amount, String cell);
+  /// **'{cell} is below zero'**
+  String addSavedOverspent(String cell);
 
   /// No description provided for @journalErrorFunds.
   ///
@@ -1931,8 +1973,8 @@ abstract class AppLocalizations {
   /// No description provided for @walletArchiveTitle.
   ///
   /// In en, this message translates to:
-  /// **'Archive this Wallet?'**
-  String get walletArchiveTitle;
+  /// **'Archive Wallet {name}?'**
+  String walletArchiveTitle(String name);
 
   /// No description provided for @walletArchiveBody.
   ///
@@ -1967,8 +2009,8 @@ abstract class AppLocalizations {
   /// No description provided for @pocketArchiveTitle.
   ///
   /// In en, this message translates to:
-  /// **'Archive this Pocket?'**
-  String get pocketArchiveTitle;
+  /// **'Archive Pocket {name}?'**
+  String pocketArchiveTitle(String name);
 
   /// No description provided for @pocketArchiveBody.
   ///
@@ -2045,8 +2087,8 @@ abstract class AppLocalizations {
   /// No description provided for @budgetArchiveTitle.
   ///
   /// In en, this message translates to:
-  /// **'Archive this Budget?'**
-  String get budgetArchiveTitle;
+  /// **'Archive Budget {name}?'**
+  String budgetArchiveTitle(String name);
 
   /// No description provided for @budgetArchiveBody.
   ///
@@ -3107,14 +3149,14 @@ abstract class AppLocalizations {
   /// No description provided for @wealthArchiveTitle.
   ///
   /// In en, this message translates to:
-  /// **'Archive this asset?'**
-  String get wealthArchiveTitle;
+  /// **'Archive {name}?'**
+  String wealthArchiveTitle(String name);
 
   /// No description provided for @wealthArchiveBody.
   ///
   /// In en, this message translates to:
-  /// **'{name} stops counting toward your net worth. The app cannot bring it back yet.'**
-  String wealthArchiveBody(String name);
+  /// **'It stops counting toward your net worth. The app cannot bring it back yet.'**
+  String get wealthArchiveBody;
 
   /// No description provided for @wealthErrorInvalid.
   ///
@@ -3323,7 +3365,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardsCopied.
   ///
   /// In en, this message translates to:
-  /// **'Number copied.'**
+  /// **'Number copied'**
   String get cardsCopied;
 
   /// No description provided for @cardsDelete.
@@ -3335,14 +3377,14 @@ abstract class AppLocalizations {
   /// No description provided for @cardsDeleteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete this card?'**
-  String get cardsDeleteTitle;
+  /// **'Delete card {name}?'**
+  String cardsDeleteTitle(String name);
 
   /// No description provided for @cardsDeleteBody.
   ///
   /// In en, this message translates to:
-  /// **'{name} is removed from the list. The number cannot be restored.'**
-  String cardsDeleteBody(String name);
+  /// **'Its number goes too and cannot be restored.'**
+  String get cardsDeleteBody;
 
   /// No description provided for @cardsNewTitle.
   ///
@@ -3857,8 +3899,8 @@ abstract class AppLocalizations {
   /// No description provided for @billsDeleteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete this bill?'**
-  String get billsDeleteTitle;
+  /// **'Delete bill {name}?'**
+  String billsDeleteTitle(String name);
 
   /// No description provided for @billsDeleteBody.
   ///
@@ -4031,7 +4073,7 @@ abstract class AppLocalizations {
   /// No description provided for @transferFxSaved.
   ///
   /// In en, this message translates to:
-  /// **'Transfer saved: {out} to {into}'**
+  /// **'{out} to {into}'**
   String transferFxSaved(String out, String into);
 
   /// No description provided for @fxTotalPartial.
@@ -5297,7 +5339,7 @@ abstract class AppLocalizations {
   /// No description provided for @goalPartPaidSaved.
   ///
   /// In en, this message translates to:
-  /// **'{name} is paid. If the money came from this goal, record the expense too.'**
+  /// **'{name} is paid'**
   String goalPartPaidSaved(String name);
 
   /// No description provided for @goalPartRecord.
@@ -5819,7 +5861,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetSwapSaved.
   ///
   /// In en, this message translates to:
-  /// **'Swapped {from} for {to}.'**
+  /// **'Swapped {from} for {to}'**
   String assetSwapSaved(String from, String to);
 
   /// No description provided for @assetSwapUseMarket.
@@ -6023,7 +6065,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetSellSaved.
   ///
   /// In en, this message translates to:
-  /// **'{amount} from {name} went to {wallet}.'**
+  /// **'{amount} from {name} went to {wallet}'**
   String assetSellSaved(String amount, String name, String wallet);
 
   /// No description provided for @activitySale.
@@ -6695,7 +6737,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSampleNote.
   ///
   /// In en, this message translates to:
-  /// **'This is sample data. It is deleted by itself after 24 hours.'**
+  /// **'This is sample data'**
   String get welcomeSampleNote;
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/message.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/design/swipe_to_confirm.dart';
@@ -95,15 +96,15 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
   static String _shown(Asset a, String units) =>
       shiftDecimal(units, -_shift(a));
 
-  Future<void> _send(Future<String> Function() call) async {
+  Future<void> _send(Future<(String, String?)> Function() call) async {
     final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _sending = true;
       _failure = null;
     });
     try {
-      final said = await call();
-      messenger.showSnackBar(SnackBar(content: Text(said)));
+      final (said, gone) = await call();
+      showMessage(messenger, said, body: gone, icon: Icons.swap_horiz);
       if (mounted) _close();
     } on Object catch (e) {
       if (!mounted) return;
@@ -121,10 +122,10 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
     final l10n = AppLocalizations.of(context);
     return _send(() async {
       final done = await _assets.swap(from, to, out: out, arrives: arrives);
-      return [
+      return (
         l10n.assetSwapSaved(_name(from), _name(to)),
-        if (done.from == null) l10n.assetSwapGone(_name(from)),
-      ].join(' ');
+        done.from == null ? l10n.assetSwapGone(_name(from)) : null,
+      );
     });
   }
 
@@ -140,14 +141,14 @@ class _AssetSwapSheetState extends ConsumerState<AssetSwapSheet> {
         amountMinor: amount,
         idempotencyKey: _key!.$2,
       );
-      return [
+      return (
         l10n.assetSellSaved(
           exactMoney(amount, to.currency, l10n.localeName),
           _name(from),
           to.label,
         ),
-        if (left == null) l10n.assetSwapGone(_name(from)),
-      ].join(' ');
+        left == null ? l10n.assetSwapGone(_name(from)) : null,
+      );
     });
   }
 
