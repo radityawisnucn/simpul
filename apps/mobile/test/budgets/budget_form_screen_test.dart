@@ -58,6 +58,33 @@ void main() {
     expect(byId(SemanticsIds.budgetsNewButton), findsOneWidget);
   });
 
+  testWidgets('a category names the Budget and is sent with it', (
+    tester,
+  ) async {
+    final (money, container) = await signedIn(
+      tester,
+      catalog: [
+        (id: 'c-food', code: 'food_drinks', income: false),
+        (id: 'c-coffee', code: 'food_drinks.coffee_snacks', income: false),
+        (id: 'c-salary', code: 'salary', income: true),
+      ],
+    );
+    container.read(routerProvider).go('/envelopes/new');
+    await tester.pumpAndSettle();
+    String item(String code) => '${SemanticsIds.budgetFormCategoryItem}.$code';
+    await tapId(tester, SemanticsIds.budgetFormCategoryButton);
+    expect(byId(item('salary')), findsNothing);
+    await tapId(tester, item('food_drinks'));
+    await tapId(tester, item('food_drinks.coffee_snacks'));
+    await enter(tester, SemanticsIds.budgetFormLimitInput, '200000');
+    await tapId(tester, SemanticsIds.budgetFormSaveButton);
+    final made = money.createdBudgets.single;
+    expect(
+      (made['name'], made['icon'], made['categoryId']),
+      ('Kopi & jajan', 'local_cafe', 'c-coffee'),
+    );
+  });
+
   testWidgets('a name or limit that is missing blocks Save', (tester) async {
     final (money, container) = await signedIn(tester);
     container.read(routerProvider).go('/budgets');

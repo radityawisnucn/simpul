@@ -8,6 +8,7 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
+import 'package:simpul_api/src/api_util.dart';
 import 'package:simpul_api/src/model/delete_account_request.dart';
 import 'package:simpul_api/src/model/google_request.dart';
 import 'package:simpul_api/src/model/login_request.dart';
@@ -33,8 +34,93 @@ class AuthApi {
 
   const AuthApi(this._dio, this._serializers);
 
+  /// Add a Space filled with sample data (ADR-0061)
+  /// Makes a Space with the data of &#x60;/onboarding/sample&#x60;, already onboarded, in one transaction. The other Spaces are not touched. There is no body. A login has one sample Space at most: when there is one, the answer is that one. 
+  ///
+  /// Parameters:
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [idempotencyKey] - UUID the client chooses per submission and reuses when it retries it (ADR-0007). Required by every endpoint that creates a journal. Declared optional here because the server answers a missing key with 428 IDEMPOTENCY_KEY_REQUIRED and a malformed one with 400 (field Idempotency-Key). The same key with the same request replays the first response for 24 hours; the same key with another request is 422 IDEMPOTENCY_KEY_REUSED.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Space] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Space>> createSampleSpace({ 
+    String? xClient,
+    String? idempotencyKey,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/spaces/sample';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        if (idempotencyKey != null) r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Space? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(Space),
+      ) as Space;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Space>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Add an empty Space
-  /// A Space has its own Wallets, Budgets, bills and history, and runs its own onboarding after the first switch. Five Spaces at most, the main one included (409 LIMIT_REACHED). Demo users answer 403 DEMO_RESTRICTED. 
+  /// A Space has its own Wallets, Budgets, bills and history, and runs its own onboarding after the first switch. Five Spaces at most, the main one included and the sample one not (409 LIMIT_REACHED). A Space of a demo user is a demo too: it has the demo limits (BR-41) and expires with the login. 
   ///
   /// Parameters:
   /// * [spaceCreate] 
@@ -204,6 +290,62 @@ class AuthApi {
     final _response = await _dio.request<Object>(
       _path,
       data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Remove a Space
+  /// Deletes a Space of the login with everything in it, for good. The main Space, which is the account itself, and the Space the session is in are 403 SPACE_RESTRICTED; another id is 404. 
+  ///
+  /// Parameters:
+  /// * [spaceId] 
+  /// * [xClient] - Which app sends the request (spec 9.1). Apps always send it; probes and curl may omit it.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> deleteSpace({ 
+    required String spaceId,
+    String? xClient,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/spaces/{spaceId}'.replaceAll('{' r'spaceId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, spaceId, const FullType(String)).toString()),);
+    final _options = Options(
+      method: r'DELETE',
+      headers: <String, dynamic>{
+        if (xClient != null) r'X-Client': xClient,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
@@ -481,7 +623,7 @@ class AuthApi {
     );
   }
 
-  /// Start an isolated demo workspace that expires in 24 hours
+  /// Start an isolated demo workspace that expires in 24 hours, 30 days once it is set up
   /// 
   ///
   /// Parameters:

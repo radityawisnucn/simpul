@@ -45,7 +45,28 @@ void main() {
     expect(title.center.dy, closeTo(back.center.dy, 1));
     expect(title.left - back.right, inInclusiveRange(4, 16));
     expect(end.right, 304);
-    expect(tester.getTopLeft(find.text('isi')).dy, lessThan(back.bottom + 24));
+    expect(
+      tester.getTopLeft(find.text('isi')).dy,
+      inInclusiveRange(back.bottom, back.bottom + 24),
+    );
+  });
+
+  testWidgets('a page that closes with a cross is still a page', (
+    tester,
+  ) async {
+    await _show(
+      tester,
+      SimpulPage(
+        title: 'Baru',
+        backIcon: Icons.close,
+        backId: 'back',
+        onBack: () {},
+        children: const [],
+      ),
+    );
+    // Beside the cross and at 20, not small in the middle.
+    final title = tester.widget<Text>(find.text('Baru'));
+    expect((title.textAlign, title.style!.fontSize), (null, 20));
   });
 
   for (final centered in [false, true]) {

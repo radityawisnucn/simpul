@@ -76,7 +76,8 @@ class ApiWealthRepository implements WealthRepository {
           ..quoteCurrency = api.Currency.valueOf(i.currency)
           ..maturityDate = _date(i.maturityDate)
           ..interestRatePct = i.interestRatePct
-          ..note = i.note,
+          ..note = i.note
+          ..followsMarket = i.followsMarket ? true : null,
       ),
     );
     return assetOf(response.data!);
@@ -96,7 +97,8 @@ class ApiWealthRepository implements WealthRepository {
           ..currentPrice = p.currentPrice
           ..maturityDate = _date(p.maturityDate)
           ..interestRatePct = p.interestRatePct
-          ..note = p.note,
+          ..note = p.note
+          ..followsMarket = p.followsMarket,
       ),
     );
     return assetOf(response.data!);
@@ -165,8 +167,7 @@ class ApiWealthRepository implements WealthRepository {
 api.Date? _date(DateTime? d) =>
     d == null ? null : api.Date(d.year, d.month, d.day);
 
-/// The server's repository. Widget tests override this one; the sample data
-/// swaps it out one level up (`wealthRepositoryProvider`).
+/// The server's repository. Widget tests override this one.
 final wealthApiRepositoryProvider = Provider<WealthRepository>(
   (ref) => ApiWealthRepository(ref.watch(simpulApiProvider)),
 );

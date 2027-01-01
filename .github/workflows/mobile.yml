@@ -1,6 +1,16 @@
 name: mobile
 
+# main deploys the PWA to the Pages `staging` branch. On a v* tag api.yml calls this workflow after it has promoted the
+# API image, and the PWA goes to the production branch (`main` in the Pages project). If that fails, the API is already
+# on the new release: fix the cause and "re-run failed jobs" on the same run.
+# Until these exist the build on main still runs and nothing is deployed:
+#   secrets  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   variables  STAGING_API_URL, PROD_API_URL (https://<host>/api/v1; web/_headers must allow the host)
+#              STAGING_API_URL also turns on the staging APK artifact
+#   optional   STAGING_GOOGLE_WEB_CLIENT_ID, PROD_GOOGLE_WEB_CLIENT_ID, CF_PAGES_PROJECT (default simpul)
+
 on:
+  workflow_call: # from api.yml on a v* tag
   pull_request:
     paths: ["apps/mobile/**", "packages/**", ".github/workflows/mobile.yml"]
   push:
@@ -24,6 +34,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the build number is the commit count (ADR-0027)
+          persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.41.6
@@ -33,14 +46,61 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build web --release --no-web-resources-cdn
+      - name: pick the deploy target
+        id: target
+        if: github.event_name == 'push'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+          STAGING_GOOGLE_ID: ${{ vars.STAGING_GOOGLE_WEB_CLIENT_ID }}
+          PROD_API_URL: ${{ vars.PROD_API_URL }}
+          PROD_GOOGLE_ID: ${{ vars.PROD_GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            # Checked again here: "re-run failed jobs" repeats this job without the promote job.
+            "$GITHUB_WORKSPACE/scripts/release-guard.sh" "$GITHUB_REF_NAME"
+            app_env=prod branch=main url=$PROD_API_URL google=$PROD_GOOGLE_ID
+          else
+            app_env=staging branch=staging url=$STAGING_API_URL google=$STAGING_GOOGLE_ID
+          fi
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ] || [ -z "$url" ]; then
+            # On a release the API has just been promoted, so a web app that stays behind must not look like success.
+            if [ "$app_env" = prod ]; then
+              echo "::error::set the Cloudflare secrets and PROD_API_URL, then re-run the failed jobs"
+              exit 1
+            fi
+            echo "::notice::Cloudflare secrets or the $app_env API URL are not set: build only, no deploy"
+            exit 0
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "defines=--dart-define=APP_ENV=$app_env --dart-define=API_BASE_URL=$url --dart-define=GOOGLE_WEB_CLIENT_ID=$google" >> "$GITHUB_OUTPUT"
+      - name: build web
+        env:
+          DART_DEFINES: ${{ steps.target.outputs.defines }}
+        run: |
+          read -ra defines <<<"$DART_DEFINES"
+          flutter build web --release --no-web-resources-cdn --build-number="$(git rev-list --count HEAD)" "${defines[@]}"
+      - name: deploy to Cloudflare Pages
+        if: steps.target.outputs.branch != ''
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/mobile
+          command: >-
+            pages deploy build/web --project-name=${{ vars.CF_PAGES_PROJECT || 'simpul' }}
+            --branch=${{ steps.target.outputs.branch }}
 
   apk:
     needs: mobile
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,5 +111,23 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      # Build check only; no artifact until a staging API exists (D-54).
-      - run: flutter build apk --flavor staging --debug
+      # On main with a staging API the APK points at it and is kept as an artifact (spec 15.3); otherwise a build check.
+      # It is debug-signed with the runner's throwaway key, so uninstall the previous one before installing.
+      - name: build apk
+        env:
+          STAGING_API_URL: ${{ github.event_name == 'push' && vars.STAGING_API_URL || '' }}
+          STAGING_GOOGLE_ID: ${{ vars.STAGING_GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          defines=()
+          if [ -n "$STAGING_API_URL" ]; then
+            defines=(--dart-define=APP_ENV=staging "--dart-define=API_BASE_URL=$STAGING_API_URL"
+              "--dart-define=GOOGLE_WEB_CLIENT_ID=$STAGING_GOOGLE_ID")
+          fi
+          flutter build apk --flavor staging --debug "${defines[@]}"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && vars.STAGING_API_URL != ''
+        with:
+          name: simpul-staging-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-staging-debug.apk
+          if-no-files-found: error
+          retention-days: 14

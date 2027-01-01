@@ -1,6 +1,6 @@
 # ADR-0055: A flame that grows with the streak
 
-Date: 2026-12-26. Status: Accepted (owner asked for it in chat on 2026-12-26: "make it a fire like TikTok, first small and blue, then light purple, then dark purple"; the levels are the implementer's). Changes ADR-0032 (the ticks of the week) and makes one exception to ADR-0046 item 9. Adds D-130.
+Date: 2026-12-26. Status: Accepted (owner asked for it in chat on 2026-12-26: "make it a fire like TikTok, first small and blue, then light purple, then dark purple"; the levels are the implementer's). Its shapes are replaced by ADR-0058. Changes ADR-0032 (the ticks of the week) and makes one exception to ADR-0046 item 9. Adds D-130.
 
 ## Context
 The week on the streak page ticked each recorded day, and Home had Material's flame in one colour. A tick says "done"; the owner wants the streak to feel like something that grows.

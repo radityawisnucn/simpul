@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/fit_line.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/loading.dart';
 import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
@@ -248,7 +249,7 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard> with KeepsSummary {
 
     return SimpulCard(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 10, 16),
+        padding: const EdgeInsets.fromLTRB(16, 6, 10, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 2,
@@ -274,29 +275,39 @@ class _NetWorthCardState extends ConsumerState<NetWorthCard> with KeepsSummary {
               ],
             ),
             if (s != null) ...[
-              if (totals != null)
-                Semantics(
-                  identifier: SemanticsIds.homeNetWorthText,
-                  child: FitLine(
+              Semantics(
+                identifier: SemanticsIds.homeNetWorthText,
+                child: FitLine(
+                  style: theme.textTheme.headlineSmall!,
+                  child: AmountText(
+                    smooth: true,
+                    // Without a rate the kinds cannot be told apart.
+                    totals == null
+                        ? '-'
+                        : formatMoney(
+                            netWithout(s.netMinor, totals, hidden),
+                            s.currency,
+                            l10n.localeName,
+                          ),
                     style: theme.textTheme.headlineSmall!,
-                    child: AmountText(
-                      smooth: true,
-                      formatMoney(
-                        netWithout(s.netMinor, totals, hidden),
-                        s.currency,
-                        l10n.localeName,
-                      ),
-                      style: theme.textTheme.headlineSmall!,
-                    ),
                   ),
                 ),
-              if (kindsNote(l10n, hidden, held) case final note?)
-                Text(note, style: muted),
+              ),
+              // Its line is always there: no filter changes the height.
+              Text(
+                kindsNote(l10n, hidden, held) ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: muted,
+              ),
             ] else if (summary.isLoading)
-              Center(
-                child: Semantics(
-                  label: l10n.wealthLoading,
-                  child: const CircularProgressIndicator(),
+              Loading(
+                label: l10n.wealthLoading,
+                onRetry: () => ref.invalidate(wealthSummaryProvider),
+                // As high as the figure.
+                child: FitLine(
+                  style: theme.textTheme.headlineSmall!,
+                  child: const Bone(width: 148, height: 22, radius: 8),
                 ),
               )
             else
