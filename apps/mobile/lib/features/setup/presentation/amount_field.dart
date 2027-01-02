@@ -107,8 +107,8 @@ class MoneyField extends StatelessWidget {
   }
 }
 
-/// Asks for one amount in minor units; null when cancelled. The dialog stays
-/// open until [valid] accepts it.
+/// Asks for one amount in minor units; null when cancelled. A sheet whose
+/// tick is off until [valid] accepts it.
 Future<int?> askMoney(
   BuildContext context, {
   required String title,

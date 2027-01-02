@@ -323,6 +323,7 @@ abstract final class SemanticsIds {
   static const reportRatioUnassignedText = 'report.ratio.unassigned.text';
   static const reportRatioRetryButton = 'report.ratio.retry.button';
 
+  static const addWalletButton = 'add.wallet.button';
   static const addBackButton = 'add.back.button';
   // Items end in .<value>, e.g. add.key.item.000.
   static const addKindItem = 'add.kind.item';

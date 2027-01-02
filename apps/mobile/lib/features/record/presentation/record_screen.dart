@@ -26,6 +26,7 @@ import '../../wealth/domain/asset.dart';
 import '../../money/data/money_repository.dart';
 import '../domain/category_guess.dart';
 import '../domain/quick_entry.dart';
+import '../../wallet/presentation/add_sheet.dart';
 import 'accounts.dart';
 import 'categories.dart';
 import 'entry_edit.dart';
@@ -298,7 +299,19 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
           middle: KindPill(kind: widget.kind, onKind: widget.onKind),
         ),
         children: [
-          EmptyView(title: l10n.walletsNone, body: l10n.walletsNoneBody),
+          EmptyView(
+            title: l10n.walletsNone,
+            body: l10n.walletsNoneBody,
+            actions: [
+              // Only the server takes a Wallet after setup.
+              if (server)
+                (
+                  id: SemanticsIds.addWalletButton,
+                  label: l10n.walletsAdd,
+                  onTap: () => addWallet(context),
+                ),
+            ],
+          ),
         ],
       );
     }

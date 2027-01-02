@@ -97,10 +97,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   Widget _empty(
     AppLocalizations l10n, {
     required bool narrowed,
-    required bool oneWallet,
+    required String? wallet,
   }) => EmptyView(
     title: narrowed ? l10n.activityNoMatch : l10n.noTransactions,
-    body: narrowed ? l10n.activityNoMatchBody : l10n.noTransactionsBody,
+    body: narrowed
+        ? l10n.activityNoMatchBody
+        : wallet != null
+        ? l10n.noTransactionsIn(wallet)
+        : l10n.noTransactionsBody,
     actions: [
       if (!narrowed)
         (
@@ -108,7 +112,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           label: l10n.navAdd,
           onTap: () => context.push('/add'),
         ),
-      if (oneWallet)
+      if (wallet != null)
         (
           id: SemanticsIds.activityAllWalletsButton,
           label: l10n.activityAllWallets,
@@ -120,6 +124,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           label: l10n.activityClear,
           onTap: () {
             ref.read(activityPeriodProvider.notifier).pick(ActivityPeriod.all);
+            ref.read(activityAccountProvider.notifier).pick(null);
             setState(() {
               _kind = FlowKind.all;
               _typing?.cancel();
@@ -451,7 +456,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               _kind != FlowKind.all ||
               span != null ||
               _search.isNotEmpty,
-          oneWallet: wallet != null,
+          wallet: wallet == null
+              ? null
+              : '${wallet.institutionName} · ${wallet.name}',
         ),
     ];
     final days = byDay(shown);

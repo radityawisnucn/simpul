@@ -746,6 +746,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'What you record shows up here once you save it.';
 
   @override
+  String noTransactionsIn(String wallet) {
+    return 'Nothing is recorded in $wallet yet.';
+  }
+
+  @override
   String get activityNoMatchBody => 'Change the search or the filters.';
 
   @override

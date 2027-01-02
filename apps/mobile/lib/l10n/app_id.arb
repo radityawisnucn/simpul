@@ -179,6 +179,7 @@
   "moneyStale": "Gagal memperbarui. Angka di bawah mungkin belum terbaru.",
   "failedTitle": "Belum bisa dimuat",
   "noTransactionsBody": "Catatanmu muncul di sini begitu kamu menyimpannya.",
+  "noTransactionsIn": "Belum ada yang tercatat di {wallet}.",
   "activityNoMatchBody": "Ubah kata pencarian atau filternya.",
   "activityAllWallets": "Lihat semua Wallet",
   "activityClear": "Hapus filter",

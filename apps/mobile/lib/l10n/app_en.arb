@@ -213,6 +213,8 @@
   "moneyStale": "Could not refresh. The numbers below may be out of date.",
   "failedTitle": "Could not load",
   "noTransactionsBody": "What you record shows up here once you save it.",
+  "noTransactionsIn": "Nothing is recorded in {wallet} yet.",
+  "@noTransactionsIn": {"placeholders": {"wallet": {"type": "String"}}},
   "activityNoMatchBody": "Change the search or the filters.",
   "activityAllWallets": "Show every Wallet",
   "activityClear": "Clear filters",

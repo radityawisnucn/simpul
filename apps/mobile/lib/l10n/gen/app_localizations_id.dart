@@ -704,6 +704,11 @@ class AppLocalizationsId extends AppLocalizations {
       'Catatanmu muncul di sini begitu kamu menyimpannya.';
 
   @override
+  String noTransactionsIn(String wallet) {
+    return 'Belum ada yang tercatat di $wallet.';
+  }
+
+  @override
   String get activityNoMatchBody => 'Ubah kata pencarian atau filternya.';
 
   @override

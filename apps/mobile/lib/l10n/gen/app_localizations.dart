@@ -1166,6 +1166,12 @@ abstract class AppLocalizations {
   /// **'What you record shows up here once you save it.'**
   String get noTransactionsBody;
 
+  /// No description provided for @noTransactionsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is recorded in {wallet} yet.'**
+  String noTransactionsIn(String wallet);
+
   /// No description provided for @activityNoMatchBody.
   ///
   /// In en, this message translates to:
