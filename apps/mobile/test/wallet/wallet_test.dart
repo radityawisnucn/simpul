@@ -145,7 +145,7 @@ void main() {
   ) async {
     await _wallet(tester);
 
-    expect(find.text('Belum ada wallet.'), findsOneWidget);
+    expect(find.text('Belum ada Wallet'), findsOneWidget);
     expect(byId(SemanticsIds.walletTotalText), findsNothing);
     expect(find.text('Total aset'), findsNothing);
   });

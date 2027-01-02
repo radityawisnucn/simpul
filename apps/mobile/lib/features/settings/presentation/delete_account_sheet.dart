@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api_error.dart';
+import '../../../core/design/knot_loader.dart';
+import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_messages.dart';
@@ -9,18 +11,17 @@ import '../../auth/presentation/delete_account_controller.dart';
 import '../../auth/presentation/google_button.dart';
 
 /// Confirms deletion with the password, or with a fresh Google sign-in for
-/// a Google-only user. Success signs out, which closes this dialog.
-class DeleteAccountDialog extends ConsumerStatefulWidget {
-  const DeleteAccountDialog({super.key, required this.hasPassword});
+/// a Google-only user. Success signs out, which closes this sheet.
+class DeleteAccountSheet extends ConsumerStatefulWidget {
+  const DeleteAccountSheet({super.key, required this.hasPassword});
 
   final bool hasPassword;
 
   @override
-  ConsumerState<DeleteAccountDialog> createState() =>
-      _DeleteAccountDialogState();
+  ConsumerState<DeleteAccountSheet> createState() => _DeleteAccountSheetState();
 }
 
-class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
+class _DeleteAccountSheetState extends ConsumerState<DeleteAccountSheet> {
   final _password = TextEditingController();
   String? _clientError;
   bool _edited = false;
@@ -78,65 +79,67 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
           : rateLimitMessage(l10n, error) ?? l10n.errorGeneric;
     }
 
-    return AlertDialog(
-      scrollable: true,
-      title: Text(l10n.deleteAccountTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l10n.deleteAccountBody),
-          const SizedBox(height: 16),
-          if (widget.hasPassword)
-            Semantics(
-              identifier: SemanticsIds.homeDeletePasswordInput,
-              child: TextField(
-                controller: _password,
-                onChanged: (_) {
-                  if (!_edited) setState(() => _edited = true);
-                },
-                obscureText: true,
-                autofillHints: const [AutofillHints.password],
-                onSubmitted: (_) => _confirm(l10n),
-                decoration: InputDecoration(
-                  labelText: l10n.fieldPassword,
-                  errorText: fieldError,
-                ),
-              ),
-            )
-          else ...[
-            Text(l10n.deleteAccountGoogleHint),
-            const SizedBox(height: 8),
-            GoogleButton(
-              semanticsId: SemanticsIds.homeDeleteConfirmButton,
-              controller: deleteAccountControllerProvider,
-            ),
-          ],
-          if (errorText != null) ...[
-            const SizedBox(height: 16),
-            Semantics(
-              identifier: SemanticsIds.homeDeleteErrorText,
-              child: Text(errorText),
-            ),
-          ],
-        ],
-      ),
-      actions: [
-        Semantics(
-          identifier: SemanticsIds.homeDeleteCancelButton,
-          child: TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.cancel),
-          ),
+    final colors = Theme.of(context).colorScheme;
+    return SheetBody(
+      header: SheetHeader(
+        closeId: SemanticsIds.homeDeleteCancelButton,
+        onClose: () => Navigator.of(context).pop(),
+        middle: Text(
+          l10n.deleteAccountTitle,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleMedium,
         ),
-        if (widget.hasPassword)
+      ),
+      children: [
+        Text(l10n.deleteAccountBody),
+        const SizedBox(height: 16),
+        if (widget.hasPassword) ...[
+          Semantics(
+            identifier: SemanticsIds.homeDeletePasswordInput,
+            child: TextField(
+              controller: _password,
+              onChanged: (_) {
+                if (!_edited) setState(() => _edited = true);
+              },
+              obscureText: true,
+              autofillHints: const [AutofillHints.password],
+              onSubmitted: (_) => _confirm(l10n),
+              decoration: InputDecoration(
+                labelText: l10n.fieldPassword,
+                errorText: fieldError,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           Semantics(
             identifier: SemanticsIds.homeDeleteConfirmButton,
             child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.error,
+                foregroundColor: colors.onError,
+              ),
               onPressed: state.isLoading ? null : () => _confirm(l10n),
-              child: Text(l10n.deleteAccount),
+              child: state.isLoading
+                  ? const KnotLoader()
+                  : Text(l10n.deleteAccount),
             ),
           ),
+        ] else ...[
+          Text(l10n.deleteAccountGoogleHint),
+          const SizedBox(height: 8),
+          GoogleButton(
+            semanticsId: SemanticsIds.homeDeleteConfirmButton,
+            controller: deleteAccountControllerProvider,
+          ),
+        ],
+        if (errorText != null) ...[
+          const SizedBox(height: 16),
+          Semantics(
+            identifier: SemanticsIds.homeDeleteErrorText,
+            liveRegion: true,
+            child: Text(errorText, style: TextStyle(color: colors.error)),
+          ),
+        ],
       ],
     );
   }

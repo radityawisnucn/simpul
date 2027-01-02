@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../core/design/states.dart';
 import '../../../core/design/appear.dart';
 import '../../../core/design/drop_menu.dart';
 import '../../../core/design/loading.dart';
@@ -91,6 +93,48 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           c.code,
     ];
   }
+
+  Widget _empty(
+    AppLocalizations l10n, {
+    required bool narrowed,
+    required String? wallet,
+  }) => EmptyView(
+    title: narrowed ? l10n.activityNoMatch : l10n.noTransactions,
+    body: narrowed
+        ? l10n.activityNoMatchBody
+        : wallet != null
+        ? l10n.noTransactionsIn(wallet)
+        : l10n.noTransactionsBody,
+    actions: [
+      if (!narrowed)
+        (
+          id: SemanticsIds.activityRecordButton,
+          label: l10n.navAdd,
+          onTap: () => context.push('/add'),
+        ),
+      if (wallet != null)
+        (
+          id: SemanticsIds.activityAllWalletsButton,
+          label: l10n.activityAllWallets,
+          onTap: () => ref.read(activityAccountProvider.notifier).pick(null),
+        ),
+      if (narrowed)
+        (
+          id: SemanticsIds.activityClearButton,
+          label: l10n.activityClear,
+          onTap: () {
+            ref.read(activityPeriodProvider.notifier).pick(ActivityPeriod.all);
+            ref.read(activityAccountProvider.notifier).pick(null);
+            setState(() {
+              _kind = FlowKind.all;
+              _typing?.cancel();
+              _text.clear();
+              _search = '';
+            });
+          },
+        ),
+    ],
+  );
 
   /// Null is every day.
   static Span? _spanOf(ActivityPeriod period, Span? custom) {
@@ -396,26 +440,25 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           onRetry: () => ref.invalidate(accountHistoryProvider(query)),
           child: const SkeletonRows(5),
         ),
-      if (history != null && history.hasError && state == null) ...[
-        Text(l10n.errorGeneric),
-        Semantics(
-          identifier: SemanticsIds.activityRetryButton,
-          child: TextButton(
-            onPressed: () => ref.invalidate(accountHistoryProvider(query)),
-            child: Text(l10n.moneyRetry),
-          ),
+      if (history != null && history.hasError && state == null)
+        FailedView(
+          text: l10n.errorGeneric,
+          retryId: SemanticsIds.activityRetryButton,
+          onRetry: () => ref.invalidate(accountHistoryProvider(query)),
         ),
-      ],
       // A page of journals on archived accounts can come back with no row.
       if (shown.isEmpty &&
           (state == null ? history == null : state.nextCursor == null))
-        Text(
-          rows.isNotEmpty ||
-                  _kind != FlowKind.all ||
-                  span != null ||
-                  _search.isNotEmpty
-              ? l10n.activityNoMatch
-              : l10n.noTransactions,
+        _empty(
+          l10n,
+          narrowed:
+              rows.isNotEmpty ||
+              _kind != FlowKind.all ||
+              span != null ||
+              _search.isNotEmpty,
+          wallet: wallet == null
+              ? null
+              : '${wallet.institutionName} · ${wallet.name}',
         ),
     ];
     final days = byDay(shown);
@@ -473,17 +516,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                       if (!state!.moreFailed) {
                         return NextPage(key: ValueKey(cursor), onShow: more);
                       }
-                      return Column(
-                        children: [
-                          Text(l10n.errorGeneric),
-                          Semantics(
-                            identifier: SemanticsIds.activityMoreButton,
-                            child: TextButton(
-                              onPressed: more,
-                              child: Text(l10n.moneyRetry),
-                            ),
-                          ),
-                        ],
+                      return FailedLine(
+                        text: l10n.errorGeneric,
+                        retryId: SemanticsIds.activityMoreButton,
+                        onRetry: more,
                       );
                     },
                   ),

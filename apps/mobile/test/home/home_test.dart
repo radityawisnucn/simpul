@@ -112,7 +112,7 @@ void main() {
 
     expect(money.loads, 1);
     expect(textIn(SemanticsIds.homeTotalText, 'Rp 3.250.000'), findsOneWidget);
-    expect(find.text('Belum ada transaksi.'), findsOneWidget);
+    expect(find.text('Belum ada transaksi'), findsOneWidget);
     expect(find.text('Data contoh'), findsNothing);
     expect(find.text('0%'), findsNWidgets(2));
 
@@ -139,7 +139,7 @@ void main() {
     await _tap(tester, SemanticsIds.homeBudgetsCloseButton);
     expect(find.text('+Rp 7.500.000'), findsOneWidget);
     expect(find.text('-Rp 25.000'), findsOneWidget);
-    expect(find.text('Belum ada transaksi.'), findsNothing);
+    expect(find.text('Belum ada transaksi'), findsNothing);
   });
 
   testWidgets('negative Free Funds are called short', (tester) async {

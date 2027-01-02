@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/thread_bar.dart';
+import '../../../core/design/states.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/quiet_tap.dart';
 import '../../../core/design/sheet.dart';
@@ -305,7 +306,12 @@ class _StreakSheetState extends ConsumerState<StreakSheet>
                 ],
               ),
             )
-          : _Failed(onRetry: retry);
+          : FailedView(
+              text: l10n.streakFailed,
+              textId: SemanticsIds.streakErrorText,
+              retryId: SemanticsIds.streakRetryButton,
+              onRetry: retry,
+            );
     }
 
     return Column(
@@ -528,38 +534,6 @@ class _Head extends SliverPersistentHeaderDelegate {
       old.small != small ||
       old.ground != ground ||
       (old.onShare == null) != (onShare == null);
-}
-
-class _Failed extends StatelessWidget {
-  const _Failed({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32),
-      child: Column(
-        spacing: 12,
-        children: [
-          Semantics(
-            identifier: SemanticsIds.streakErrorText,
-            liveRegion: true,
-            child: Text(
-              l10n.streakFailed,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          ),
-          Semantics(
-            identifier: SemanticsIds.streakRetryButton,
-            child: TextButton(onPressed: onRetry, child: Text(l10n.moneyRetry)),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// A card of the sheet: a title, a figure at the end, and what is in it.
@@ -853,12 +827,10 @@ class _MonthCard extends ConsumerWidget {
               ),
             ),
         ] else if (async.hasError && !async.isLoading)
-          Semantics(
-            identifier: SemanticsIds.streakMonthRetryButton,
-            child: TextButton(
-              onPressed: () => ref.invalidate(streakProvider(month)),
-              child: Text(l10n.moneyRetry),
-            ),
+          FailedLine(
+            text: l10n.streakFailed,
+            retryId: SemanticsIds.streakMonthRetryButton,
+            onRetry: () => ref.invalidate(streakProvider(month)),
           )
         else
           // Days not known are not days without a record.
@@ -993,17 +965,7 @@ class _Milestones extends StatelessWidget {
         Row(spacing: 8, children: [for (final m in streakMilestones) tile(m)]),
         if (next != null) ...[
           const SizedBox(height: 16),
-          ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: math.max(0, (days - last) / (next - last)),
-                minHeight: 6,
-                color: colors.primary,
-                backgroundColor: colors.secondaryContainer,
-              ),
-            ),
-          ),
+          ExcludeSemantics(child: ThreadBar((days - last) / (next - last))),
         ],
       ],
     );

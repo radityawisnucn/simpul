@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../core/design/states.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
 import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
@@ -165,22 +166,17 @@ class CategorySheet extends ConsumerWidget {
                   onRetry: () => ref.invalidate(_behindProvider(key)),
                   child: const SkeletonRows(3),
                 )
-              : Center(
-                  child: Column(
-                    children: [
-                      Text(l10n.homeTransactionsFailed),
-                      Semantics(
-                        identifier: SemanticsIds.categoryRetryButton,
-                        child: TextButton(
-                          onPressed: () => ref.invalidate(_behindProvider(key)),
-                          child: Text(l10n.moneyRetry),
-                        ),
-                      ),
-                    ],
-                  ),
+              : FailedLine(
+                  text: l10n.homeTransactionsFailed,
+                  retryId: SemanticsIds.categoryRetryButton,
+                  onRetry: () => ref.invalidate(_behindProvider(key)),
                 )
         else ...[
-          if (items!.isEmpty) Text(l10n.categoryNoRows, style: muted),
+          if (items!.isEmpty)
+            EmptyView(
+              title: l10n.categoryNoRows,
+              body: l10n.noTransactionsBody,
+            ),
           DayGroups(sessionTransactions(records, l10n), currency: currency),
           if (records.length < items.length)
             Semantics(

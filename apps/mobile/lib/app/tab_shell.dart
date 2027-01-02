@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/design/states.dart';
 import '../core/design/loading.dart';
 import '../core/design/nav_bar.dart';
 import '../core/design/simpul_page.dart';
@@ -317,24 +318,12 @@ class _LoadFailed extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 16,
-          children: [
-            Semantics(
-              liveRegion: true,
-              child: Text(l10n.moneyLoadFailed, textAlign: TextAlign.center),
-            ),
-            Semantics(
-              identifier: SemanticsIds.tabsLoadRetryButton,
-              child: FilledButton(
-                onPressed: onRetry,
-                child: Text(l10n.moneyRetry),
-              ),
-            ),
-          ],
+        child: FailedView(
+          text: l10n.moneyLoadFailed,
+          retryId: SemanticsIds.tabsLoadRetryButton,
+          onRetry: onRetry,
         ),
       ),
     );
@@ -350,33 +339,17 @@ class _StaleBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.errorContainer,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  l10n.moneyStale,
-                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                    color: colors.onErrorContainer,
-                  ),
-                ),
-              ),
-            ),
-            Semantics(
-              identifier: SemanticsIds.tabsBannerRetryButton,
-              child: TextButton(
-                onPressed: onRetry,
-                child: Text(l10n.moneyRetry),
-              ),
-            ),
-          ],
-        ),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: FailedLine(
+        text: l10n.moneyStale,
+        retryId: SemanticsIds.tabsBannerRetryButton,
+        onRetry: onRetry,
       ),
     );
   }

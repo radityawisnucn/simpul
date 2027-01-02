@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simpul_api/simpul_api.dart' show Space;
 
+import '../../../core/design/knot_loader.dart';
+import '../../../core/design/states.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/confirm_sheet.dart';
 import '../../../core/design/loading.dart';
@@ -295,10 +297,7 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
       child: child,
     );
 
-    const spinner = SizedBox.square(
-      dimension: 20,
-      child: CircularProgressIndicator(strokeWidth: 2),
-    );
+    const spinner = KnotLoader();
 
     Widget letter(String of, {bool filled = false}) => badge(
       Text(
@@ -372,19 +371,16 @@ class _SpaceMenuState extends ConsumerState<_SpaceMenu> {
                 ),
               ),
             )
-          else if (list == null) ...[
+          else if (list == null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(l10n.spaceLoadFailed, style: muted),
-            ),
-            Semantics(
-              identifier: SemanticsIds.spaceRetryButton,
-              child: TextButton(
-                onPressed: () => ref.invalidate(spacesProvider),
-                child: Text(l10n.moneyRetry),
+              child: FailedLine(
+                text: l10n.spaceLoadFailed,
+                retryId: SemanticsIds.spaceRetryButton,
+                onRetry: () => ref.invalidate(spacesProvider),
               ),
-            ),
-          ] else ...[
+            )
+          else ...[
             for (final s in list)
               if (s.id != me?.id)
                 removable(

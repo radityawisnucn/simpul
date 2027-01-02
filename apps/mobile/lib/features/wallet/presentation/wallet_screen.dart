@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/states.dart';
 import '../../../core/design/motion.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../app/hide_money.dart';
@@ -211,7 +212,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> with KeepsSummary {
           if (wallets.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 20),
-              child: Text(l10n.walletsNone, style: theme.textTheme.bodyLarge),
+              child: EmptyView(
+                title: l10n.walletsNone,
+                body: l10n.walletsNoneBody,
+              ),
             ),
           _Groups(
             wallets: [
@@ -374,20 +378,12 @@ class _GroupsState extends ConsumerState<_Groups> {
             first: widget.wallets.isEmpty && klass == groups.first.$1,
           ),
         if (assets.hasError && !assets.isLoading)
-          WealthNotice(
-            message: l10n.wealthAssetsFailed,
+          FailedLine(
+            text: l10n.wealthAssetsFailed,
             textId: SemanticsIds.wealthInvestmentsErrorText,
-            actions: [
-              Semantics(
-                identifier: SemanticsIds.wealthInvestmentsRetryButton,
-                child: FilledButton(
-                  onPressed: () => ref.invalidate(
-                    assetsProvider(ref.read(sessionUserProvider)),
-                  ),
-                  child: Text(l10n.moneyRetry),
-                ),
-              ),
-            ],
+            retryId: SemanticsIds.wealthInvestmentsRetryButton,
+            onRetry: () =>
+                ref.invalidate(assetsProvider(ref.read(sessionUserProvider))),
           ),
       ],
     );

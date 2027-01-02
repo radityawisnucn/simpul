@@ -34,6 +34,15 @@ List<ActivityRecord> _spent(ActivitySide from, int amount) => [
 ];
 
 void main() {
+  for (final path in ['/add', '/transfer']) {
+    testWidgets('without a Wallet $path leads to adding one', (tester) async {
+      await signedIn(tester, view: serverView.copyWith(wallets: const []));
+      await openPath(tester, path);
+      await tapId(tester, SemanticsIds.addWalletButton);
+      expect(byId(SemanticsIds.setupInstitutionSearchInput), findsOneWidget);
+    });
+  }
+
   testWidgets('an expense posts once with the Budget id and minor units', (
     tester,
   ) async {

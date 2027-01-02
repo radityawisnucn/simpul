@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/knot_loader.dart';
 import 'package:simpul/core/design/range_calendar.dart';
 import 'package:simpul/core/design/ring_icon.dart';
 import 'package:simpul/core/semantics_ids.dart';
@@ -183,10 +184,10 @@ void main() {
     scroll.jumpTo(scroll.maxScrollExtent);
     await tester.pump();
     await tester.pump();
-    // A bar first, then the shape of the rows.
+    // A knot first, then the shape of the rows.
     final bar = find.descendant(
       of: find.byType(NextPage),
-      matching: find.byType(LinearProgressIndicator),
+      matching: find.byType(KnotLoader),
     );
     expect(bar, findsOneWidget);
     expect(find.byType(SkeletonRows), findsNothing);
@@ -530,7 +531,7 @@ void main() {
     }
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     expect(money.filtersAsked.skip(asked), [(null, 'kopi')]);
-    expect(find.text('Tidak ada yang cocok dengan filter ini.'), findsOne);
+    expect(find.text('Tidak ada yang cocok'), findsOne);
 
     await tapId(tester, SemanticsIds.activityChartButton);
     expect(find.byType(SpendingChart), findsOneWidget);

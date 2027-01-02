@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../semantics_ids.dart';
+import 'knot_loader.dart';
 import 'motion.dart';
 import 'row_card.dart';
+import 'states.dart';
 import 'tokens.dart';
 
 /// A first load: [child] is the shape of what is coming, drawn with [Bone]s.
@@ -94,29 +96,12 @@ class _LoadingState extends State<Loading> with SingleTickerProviderStateMixin {
     if (_slow) {
       return Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              identifier: SemanticsIds.loadingSlowText,
-              container: true,
-              liveRegion: true,
-              child: Text(
-                l10n.loadingSlow,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium!.copyWith(color: ink),
-              ),
-            ),
-            Semantics(
-              identifier: SemanticsIds.loadingRetryButton,
-              container: true,
-              child: TextButton(
-                style: TextButton.styleFrom(foregroundColor: ink),
-                onPressed: _retry,
-                child: Text(l10n.moneyRetry),
-              ),
-            ),
-          ],
+        child: FailedLine(
+          text: l10n.loadingSlow,
+          textId: SemanticsIds.loadingSlowText,
+          retryId: SemanticsIds.loadingRetryButton,
+          onRetry: _retry,
+          ink: ink,
         ),
       );
     }
@@ -225,11 +210,11 @@ class _BonePainter extends CustomPainter {
       old.light != light || old.radius != radius;
 }
 
-/// The end of a list with more to come: a bar first, then the shape of the
+/// The end of a list with more to come: a knot first, then the shape of the
 /// rows, until they take its place (ADR-0075). Coming on screen asks for them;
 /// it asks on every rebuild too, so a page without a row to show, or a reload,
 /// goes on by itself: asking twice for one page must do nothing. The page
-/// after it needs another key, to begin with the bar again.
+/// after it needs another key, to begin with the knot again.
 class NextPage extends StatefulWidget {
   const NextPage({super.key, required this.onShow});
 
@@ -275,14 +260,8 @@ class _NextPageState extends State<NextPage> {
             ? Loading(onRetry: widget.onShow, child: const SkeletonRows(3))
             : const ExcludeSemantics(
                 child: SizedBox(
-                  width: 72,
                   height: 40,
-                  child: Center(
-                    child: LinearProgressIndicator(
-                      minHeight: 4,
-                      borderRadius: BorderRadius.all(Radius.circular(2)),
-                    ),
-                  ),
+                  child: Center(child: KnotLoader(size: 28)),
                 ),
               ),
       ),

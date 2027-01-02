@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/design/thread_bar.dart';
 import '../../../core/design/tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../setup/domain/institutions.dart';
@@ -532,14 +533,11 @@ class IntroGrowthArt extends StatelessWidget {
                               textAlign: TextAlign.center,
                               style: _words(context, color: soft),
                             ),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(5),
-                              child: LinearProgressIndicator(
-                                value: share,
-                                minHeight: 10,
-                                color: Palet.putih,
-                                backgroundColor: Palet.amethyst300,
-                              ),
+                            ThreadBar(
+                              share,
+                              height: 12,
+                              color: Palet.putih,
+                              track: Palet.amethyst300,
                             ),
                           ],
                         );

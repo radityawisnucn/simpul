@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/states.dart';
 import '../../../core/design/motion.dart';
 import '../../budgets/domain/goal_parts.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -339,25 +340,11 @@ class OverviewScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         if (failed)
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Semantics(
-                container: true,
-                identifier: SemanticsIds.overviewErrorText,
-                liveRegion: true,
-                child: Text(l10n.overviewFailed),
-              ),
-              Semantics(
-                container: true,
-                identifier: SemanticsIds.overviewRetryButton,
-                child: TextButton(
-                  onPressed: again,
-                  child: Text(l10n.moneyRetry),
-                ),
-              ),
-            ],
+          FailedLine(
+            text: l10n.overviewFailed,
+            textId: SemanticsIds.overviewErrorText,
+            retryId: SemanticsIds.overviewRetryButton,
+            onRetry: again,
           )
         else if (loading)
           Padding(

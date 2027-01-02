@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/joined_group.dart' show AmountText;
+import '../../../core/design/motion.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/sheet.dart';
 import '../../../core/semantics_ids.dart';
@@ -84,6 +85,7 @@ class _Detail extends ConsumerWidget {
     final late = bill.active && bill.nextDue.isBefore(today);
     final income = bill.kind == BillKind.income;
 
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     Widget action(
       String id,
       IconData icon,
@@ -93,13 +95,28 @@ class _Detail extends ConsumerWidget {
     }) => Semantics(
       container: true,
       identifier: id,
-      child: ListTile(
-        leading: Icon(icon, color: ink),
-        title: Text(
-          label,
-          style: theme.textTheme.bodyLarge!.copyWith(color: ink),
+      child: PressScale(
+        child: TextButton(
+          style: TextButton.styleFrom(
+            backgroundColor: colors.surface,
+            foregroundColor: ink,
+            minimumSize: const Size(double.infinity, 76),
+            padding: const EdgeInsets.all(8),
+            textStyle: theme.textTheme.titleSmall,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+          onPressed: () => Navigator.pop(context, does),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              Icon(icon, size: 22),
+              Text(label, textAlign: TextAlign.center),
+            ],
+          ),
         ),
-        onTap: () => Navigator.pop(context, does),
       ),
     );
 
@@ -181,29 +198,35 @@ class _Detail extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
         ],
-        RowCard(
+        Flex(
+          // Under each other when the words need the room.
+          direction: large ? Axis.vertical : Axis.horizontal,
+          spacing: 8,
           children: [
-            action(
-              SemanticsIds.billsEditAction,
-              Icons.edit_outlined,
-              l10n.billsEdit,
-              BillAction.edit,
-            ),
-            action(
-              bill.active
-                  ? SemanticsIds.billsPauseAction
-                  : SemanticsIds.billsResumeAction,
-              bill.active ? Icons.pause_circle_outline : Icons.play_arrow,
-              bill.active ? l10n.billsPause : l10n.billsResume,
-              BillAction.toggle,
-            ),
-            action(
-              SemanticsIds.billsDeleteAction,
-              Icons.delete_outline,
-              l10n.billsDelete,
-              BillAction.delete,
-              ink: colors.error,
-            ),
+            for (final tile in [
+              action(
+                SemanticsIds.billsEditAction,
+                Icons.edit_outlined,
+                l10n.billsEdit,
+                BillAction.edit,
+              ),
+              action(
+                bill.active
+                    ? SemanticsIds.billsPauseAction
+                    : SemanticsIds.billsResumeAction,
+                bill.active ? Icons.pause_circle_outline : Icons.play_arrow,
+                bill.active ? l10n.billsPause : l10n.billsResume,
+                BillAction.toggle,
+              ),
+              action(
+                SemanticsIds.billsDeleteAction,
+                Icons.delete_outline,
+                l10n.billsDelete,
+                BillAction.delete,
+                ink: colors.error,
+              ),
+            ])
+              large ? tile : Expanded(child: tile),
           ],
         ),
       ],

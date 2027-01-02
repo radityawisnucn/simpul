@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/states.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/design/simpul_page.dart';
@@ -41,11 +42,6 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> with KeepsSummary {
         ? formatMoney(values[a.id]!, s!.currency, locale)
         : formatMoney(a.valueMinor, a.currency, locale);
 
-    Widget retry(String id, VoidCallback onPressed) => Semantics(
-      identifier: id,
-      child: FilledButton(onPressed: onPressed, child: Text(l10n.moneyRetry)),
-    );
-
     final list = assets.value;
     return SimpulPage(
       title: l10n.wealthAssetsTitle,
@@ -73,17 +69,13 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> with KeepsSummary {
                   ),
                 )
               else
-                WealthNotice(
-                  message: l10n.wealthAssetsFailed,
+                FailedView(
+                  text: l10n.wealthAssetsFailed,
                   textId: SemanticsIds.wealthAssetsErrorText,
-                  actions: [
-                    retry(
-                      SemanticsIds.wealthAssetsRetryButton,
-                      () => ref.invalidate(
-                        assetsProvider(ref.read(sessionUserProvider)),
-                      ),
-                    ),
-                  ],
+                  retryId: SemanticsIds.wealthAssetsRetryButton,
+                  onRetry: () => ref.invalidate(
+                    assetsProvider(ref.read(sessionUserProvider)),
+                  ),
                 ),
             ]
           : [

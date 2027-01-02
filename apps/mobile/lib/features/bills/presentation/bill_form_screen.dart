@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/states.dart';
 import '../../../core/api_error.dart';
 import '../../../core/design/choice_row.dart';
 import '../../../core/design/loading.dart';
@@ -321,21 +322,12 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
               ),
             )
           else if (!list.hasValue) ...[
-            Semantics(
-              identifier: SemanticsIds.billsLoadErrorText,
-              liveRegion: true,
-              child: Text(l10n.billsLoadFailed),
-            ),
-            const SizedBox(height: 12),
-            Semantics(
-              container: true,
-              identifier: SemanticsIds.billsRetryButton,
-              child: FilledButton(
-                onPressed: () => ref.invalidate(
-                  billsProvider(ref.read(sessionUserProvider)),
-                ),
-                child: Text(l10n.moneyRetry),
-              ),
+            FailedView(
+              text: l10n.billsLoadFailed,
+              textId: SemanticsIds.billsLoadErrorText,
+              retryId: SemanticsIds.billsRetryButton,
+              onRetry: () =>
+                  ref.invalidate(billsProvider(ref.read(sessionUserProvider))),
             ),
           ] else
             Text(l10n.billsErrorGone),

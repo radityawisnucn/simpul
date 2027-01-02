@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/ask_text_sheet.dart';
 import '../../../core/design/grouped_digits.dart';
 import '../../../core/design/money_keys.dart';
 import '../../../core/design/simpul_field.dart';
@@ -107,8 +107,8 @@ class MoneyField extends StatelessWidget {
   }
 }
 
-/// Asks for one amount in minor units; null when cancelled. The dialog stays
-/// open until [valid] accepts it.
+/// Asks for one amount in minor units; null when cancelled. A sheet whose
+/// tick is off until [valid] accepts it.
 Future<int?> askMoney(
   BuildContext context, {
   required String title,

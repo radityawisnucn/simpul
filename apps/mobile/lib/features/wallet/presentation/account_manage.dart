@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../setup/presentation/wallet_card.dart';
 import '../../setup/domain/institutions.dart';
 import '../../money_view/money_view.dart';
-import '../../../core/design/ask_text_dialog.dart';
+import '../../../core/design/ask_text_sheet.dart';
 import '../../../core/design/confirm_sheet.dart';
 import '../../../core/semantics_ids.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -14,7 +14,15 @@ import '../../record/presentation/journal_attempt.dart';
 import '../../setup/domain/setup_draft.dart';
 import '../../setup/presentation/amount_field.dart';
 
-/// Ids of the dialogs of one account screen.
+/// Names to start from for a Wallet or a Pocket.
+List<String> accountNames(AppLocalizations l10n) => [
+  l10n.pocketDefaultDaily,
+  l10n.nameSalary,
+  l10n.pocketDefaultSavings,
+  l10n.nameBusiness,
+];
+
+/// Ids of the sheets of one account screen.
 class AccountIds {
   const AccountIds({
     required this.name,
@@ -65,9 +73,16 @@ mixin AccountManage<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
     if (outcome != null && leaveTo != null && mounted) context.go(leaveTo);
   }
 
-  Future<void> rename(String id, String current, String title) async {
+  Future<void> rename(
+    String id,
+    String current,
+    String title,
+    WalletView wallet,
+  ) async {
     final name = await askText(
       context,
+      subject: _card(wallet, 120),
+      ideas: accountNames(AppLocalizations.of(context)),
       title: title,
       inputId: ids.name,
       saveId: ids.save,
@@ -101,6 +116,13 @@ mixin AccountManage<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
     );
   }
 
+  static Widget _card(WalletView w, double width) => WalletSwatch(
+    institutionFor(w.institutionCode),
+    design: w.design,
+    color: w.color,
+    width: width,
+  );
+
   /// Asks first, then archives and goes to [leaveTo].
   Future<void> archive(
     String id, {
@@ -111,12 +133,7 @@ mixin AccountManage<T extends ConsumerStatefulWidget> on JournalAttempt<T> {
   }) async {
     final sure = await confirmSheet(
       context,
-      subject: WalletSwatch(
-        institutionFor(wallet.institutionCode),
-        design: wallet.design,
-        color: wallet.color,
-        width: 168,
-      ),
+      subject: _card(wallet, 168),
       title: title,
       body: body,
       confirmLabel: AppLocalizations.of(context).walletArchiveConfirm,

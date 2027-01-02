@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show EnvelopeKind;
 
+import '../../../core/design/states.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
@@ -122,13 +123,10 @@ class RatioCard extends ConsumerWidget {
                   ),
                 )
               else if (ratio.hasError && !ratio.hasValue) ...[
-                Text(l10n.errorGeneric, textAlign: TextAlign.center),
-                Semantics(
-                  identifier: SemanticsIds.reportRatioRetryButton,
-                  child: TextButton(
-                    onPressed: () => ref.invalidate(ratioReportProvider),
-                    child: Text(l10n.moneyRetry),
-                  ),
+                FailedLine(
+                  text: l10n.errorGeneric,
+                  retryId: SemanticsIds.reportRatioRetryButton,
+                  onRetry: () => ref.invalidate(ratioReportProvider),
                 ),
               ] else if (ratio.value case final r?)
                 body(r),

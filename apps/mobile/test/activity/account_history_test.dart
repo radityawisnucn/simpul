@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/loading.dart';
 import 'package:simpul/core/semantics_ids.dart';
+import 'package:simpul/features/activity/presentation/activity_period.dart';
 import 'package:simpul/features/activity/presentation/account_history.dart';
 import 'package:simpul/features/home/presentation/home_blocks.dart';
 import 'package:simpul/features/money/data/money_repository.dart';
@@ -151,7 +152,19 @@ void main() {
     await signedIn(tester);
     await _openJago(tester);
 
-    expect(find.text('Belum ada transaksi.'), findsOneWidget);
+    expect(find.text('Belum ada transaksi'), findsOneWidget);
+    expect(find.textContaining('Belum ada yang tercatat di'), findsOneWidget);
+  });
+
+  testWidgets('clearing the filters lets go of the Wallet too', (tester) async {
+    final (_, container) = await signedIn(tester);
+    await _openJago(tester);
+    expect(container.read(activityAccountProvider)?.id, isNotNull);
+    await tapId(tester, SemanticsIds.activityFilterButton);
+    await tapId(tester, '${SemanticsIds.activityKindItem}.transfer');
+    await tapId(tester, SemanticsIds.activityClearButton);
+
+    expect(container.read(activityAccountProvider), (id: null));
   });
 
   testWidgets('All goes back to every Wallet', (tester) async {
@@ -434,7 +447,7 @@ void main() {
       };
       await _openJago(tester);
 
-      expect(find.text('Belum ada transaksi.'), findsNothing);
+      expect(find.text('Belum ada transaksi'), findsNothing);
       expect(find.text('Kopi'), findsOneWidget);
     },
   );

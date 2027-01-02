@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalDetailTypeEnum;
 
+import '../../../core/design/states.dart';
 import '../../../core/design/keypad.dart';
 import '../../../core/design/range_calendar.dart';
 import '../../../core/design/row_card.dart';
@@ -21,6 +22,7 @@ import '../../money_view/money_view.dart';
 import '../../money_view/money_view_provider.dart';
 import '../../setup/domain/money.dart';
 import '../../wealth/presentation/wealth_widgets.dart' show rateText;
+import '../../wallet/presentation/add_sheet.dart';
 import 'accounts.dart';
 import 'entry_edit.dart';
 import 'entry_form.dart';
@@ -182,7 +184,21 @@ class _TransferScreenState extends ConsumerState<TransferScreen>
           // Without a Wallet a bill or an asset can still be added.
           middle: KindPill(kind: EntryKind.transfer, onKind: widget.onKind),
         ),
-        children: [Text(l10n.walletsNone, textAlign: TextAlign.center)],
+        children: [
+          EmptyView(
+            title: l10n.walletsNone,
+            body: l10n.walletsNoneBody,
+            actions: [
+              // Only the server takes a Wallet after setup.
+              if (server)
+                (
+                  id: SemanticsIds.addWalletButton,
+                  label: l10n.walletsAdd,
+                  onTap: () => addWallet(context),
+                ),
+            ],
+          ),
+        ],
       );
     }
 

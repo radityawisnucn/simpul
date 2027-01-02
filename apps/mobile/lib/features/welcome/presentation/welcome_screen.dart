@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/knot_loader.dart';
 import '../../../core/design/message.dart';
 import '../../../app/locale_controller.dart';
 import '../../../core/design/accented.dart';
@@ -642,10 +643,7 @@ class _Actions extends ConsumerWidget {
                     style: quiet,
                     onPressed: state.isLoading ? null : trySample,
                     child: state.isLoading
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                        ? const KnotLoader()
                         : Text(l10n.welcomeTryDemo),
                   ),
                 ),

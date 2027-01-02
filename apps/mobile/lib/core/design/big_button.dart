@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'knot_loader.dart';
 import 'motion.dart';
 
 /// One way on, as wide as the screen and round at the ends: an icon and a few
@@ -57,13 +58,7 @@ class BigButton extends StatelessWidget {
                     spacing: 12,
                     children: [
                       if (busy)
-                        SizedBox.square(
-                          dimension: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: ink,
-                          ),
-                        )
+                        KnotLoader(color: ink)
                       else if (icon != null)
                         IconTheme.merge(
                           data: IconThemeData(color: ink, size: 22),

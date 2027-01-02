@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:simpul_api/simpul_api.dart' show JournalListItem;
 
+import '../../../core/design/states.dart';
 import '../../../app/locale_controller.dart' show localeStorageProvider;
 import '../../../core/design/motion.dart';
 import '../../../core/design/joined_group.dart' show AmountText;
@@ -326,24 +327,10 @@ class SpendingChart extends ConsumerWidget {
               children: [Bone.circle(168), Bone(), Bone(), Bone()],
             ),
           )
-        : SizedBox(
-            height: 180,
-            width: double.infinity,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(l10n.activityChartFailed),
-                  Semantics(
-                    identifier: SemanticsIds.activityChartRetryButton,
-                    child: TextButton(
-                      onPressed: retry,
-                      child: Text(l10n.moneyRetry),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        : FailedLine(
+            text: l10n.activityChartFailed,
+            retryId: SemanticsIds.activityChartRetryButton,
+            onRetry: retry,
           ),
   );
 

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/thread_bar.dart';
+import '../../../core/design/states.dart';
 import '../../../core/design/message.dart';
 import '../../../core/design/motion.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -602,21 +604,11 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                         if (paid > 0)
                           Padding(
                             padding: const EdgeInsets.only(top: 10),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: TweenAnimationBuilder<double>(
-                                duration: motionOf(context),
-                                curve: motionCurve,
-                                tween: Tween(end: paid / (unpaid + paid)),
-                                builder: (context, share, _) =>
-                                    LinearProgressIndicator(
-                                      value: share,
-                                      minHeight: 8,
-                                      color: colors.primary,
-                                      backgroundColor:
-                                          colors.secondaryContainer,
-                                    ),
-                              ),
+                            child: TweenAnimationBuilder<double>(
+                              duration: motionOf(context),
+                              curve: motionCurve,
+                              tween: Tween(end: paid / (unpaid + paid)),
+                              builder: (context, share, _) => ThreadBar(share),
                             ),
                           ),
                       ],
@@ -786,28 +778,28 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               child: const _Coming(),
             )
           else ...[
-            Semantics(
-              identifier: SemanticsIds.billsLoadErrorText,
-              liveRegion: true,
-              child: Text(l10n.billsLoadFailed),
-            ),
-            const SizedBox(height: 12),
-            Semantics(
-              container: true,
-              identifier: SemanticsIds.billsRetryButton,
-              child: FilledButton(
-                onPressed: () => ref.invalidate(
-                  billsProvider(ref.read(sessionUserProvider)),
-                ),
-                child: Text(l10n.moneyRetry),
-              ),
+            FailedView(
+              text: l10n.billsLoadFailed,
+              textId: SemanticsIds.billsLoadErrorText,
+              retryId: SemanticsIds.billsRetryButton,
+              onRetry: () =>
+                  ref.invalidate(billsProvider(ref.read(sessionUserProvider))),
             ),
           ],
         ] else if (state.bills.isEmpty) ...[
-          Semantics(
-            identifier: SemanticsIds.billsEmptyText,
-            child: Text(l10n.billsEmpty, style: theme.textTheme.bodyLarge),
+          EmptyView(
+            id: SemanticsIds.billsEmptyText,
+            title: l10n.billsEmpty,
+            body: l10n.billsEmptyBody,
+            actions: [
+              (
+                id: SemanticsIds.billsEmptyAddButton,
+                label: l10n.billsAdd,
+                onTap: () => context.push('/bills/new'),
+              ),
+            ],
           ),
+          const SizedBox(height: 24),
           offers,
         ] else
           ...page(),

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simpul/core/design/knot_loader.dart';
 import 'package:simpul/app/router.dart';
 import 'package:simpul/core/semantics_ids.dart';
 import 'package:simpul/features/home/presentation/home_screen.dart';
@@ -72,7 +73,7 @@ void main() {
     expect(
       find.descendant(
         of: byId(SemanticsIds.setupReviewSaveButton),
-        matching: find.byType(CircularProgressIndicator),
+        matching: find.byType(KnotLoader),
       ),
       findsOneWidget,
     );
@@ -216,7 +217,7 @@ void main() {
 
     await _tap(tester, SemanticsIds.setupReviewSaveButton);
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(KnotLoader), findsNothing);
     expect(find.text('Menyimpan...'), findsNothing);
     expect(find.text('Gagal terhubung ke server. Coba lagi.'), findsOneWidget);
 

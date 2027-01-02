@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/design/states.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
@@ -108,13 +109,10 @@ class TrendCard extends ConsumerWidget {
                   ),
                 )
               else if (trend.hasError && !trend.hasValue) ...[
-                Text(l10n.errorGeneric, textAlign: TextAlign.center),
-                Semantics(
-                  identifier: SemanticsIds.reportTrendRetryButton,
-                  child: TextButton(
-                    onPressed: () => ref.invalidate(monthTrendProvider(end)),
-                    child: Text(l10n.moneyRetry),
-                  ),
+                FailedLine(
+                  text: l10n.errorGeneric,
+                  retryId: SemanticsIds.reportTrendRetryButton,
+                  onRetry: () => ref.invalidate(monthTrendProvider(end)),
                 ),
               ] else if (trend.value case final t?) ...[
                 if (t.isEmpty)

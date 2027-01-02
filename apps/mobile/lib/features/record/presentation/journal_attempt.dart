@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/knot_loader.dart';
 import '../../../core/api_error.dart';
 import '../../../core/idempotency_key.dart';
 import '../../../core/semantics_ids.dart';
@@ -120,10 +121,7 @@ mixin JournalAttempt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           mainAxisSize: MainAxisSize.min,
           spacing: 10,
           children: [
-            const SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            const KnotLoader(size: 20),
             Text(AppLocalizations.of(context).reviewSaving),
           ],
         )

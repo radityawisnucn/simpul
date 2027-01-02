@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/states.dart';
 import '../../../core/design/loading.dart';
 import '../../../core/design/row_card.dart';
 import '../../../core/semantics_ids.dart';
@@ -179,15 +180,12 @@ class _HomeTransactionsState extends ConsumerState<HomeTransactions> {
             partial: state?.nextCursor != null && rows.length == known.length,
           ),
         if (failed) ...[
-          Text(l10n.homeTransactionsFailed, textAlign: TextAlign.center),
-          Semantics(
-            identifier: SemanticsIds.homeTransactionsRetryButton,
-            child: TextButton(
-              onPressed: first
-                  ? () => ref.invalidate(accountHistoryProvider(_query))
-                  : _fill,
-              child: Text(l10n.moneyRetry),
-            ),
+          FailedLine(
+            text: l10n.homeTransactionsFailed,
+            retryId: SemanticsIds.homeTransactionsRetryButton,
+            onRetry: first
+                ? () => ref.invalidate(accountHistoryProvider(_query))
+                : _fill,
           ),
         ] else if (first)
           Loading(
@@ -218,37 +216,16 @@ class _NoTransactions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    return SimpulCard(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            Text(
-              l10n.noTransactions,
-              style: text.titleLarge!.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            Text(l10n.recordFirst, style: text.titleLarge),
-            Text(
-              l10n.recordFirstHint,
-              style: text.bodySmall!.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            Semantics(
-              identifier: SemanticsIds.homeRecordButton,
-              child: FilledButton(
-                onPressed: () => context.push('/add'),
-                child: Text(l10n.navAdd),
-              ),
-            ),
-          ],
+    return EmptyView(
+      title: l10n.noTransactions,
+      body: l10n.recordFirstHint,
+      actions: [
+        (
+          id: SemanticsIds.homeRecordButton,
+          label: l10n.navAdd,
+          onTap: () => context.push('/add'),
         ),
-      ),
+      ],
     );
   }
 }

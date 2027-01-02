@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../semantics_ids.dart';
 import 'motion.dart';
+import 'thread_bar.dart';
 import 'tokens.dart';
 
 /// What a message is about; [over] is recorded, but past a limit.
@@ -192,7 +193,7 @@ class _Card extends StatelessWidget {
               TweenAnimationBuilder(
                 tween: Tween(begin: 1.0, end: 0.0),
                 duration: time!,
-                builder: (context, left, _) => MessageThread(left: left),
+                builder: (context, left, _) => ThreadBar(left, height: 6),
               ),
           ],
         ),
@@ -266,53 +267,4 @@ class _Badge extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A thread with a bead at its end, as long as what is [left] of 1.
-class MessageThread extends StatelessWidget {
-  const MessageThread({super.key, required this.left});
-
-  final double left;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      size: const Size.fromHeight(6),
-      painter: _Thread(
-        left,
-        Theme.of(context).colorScheme.primary,
-        Theme.of(context).colorScheme.outlineVariant,
-      ),
-    ),
-  );
-}
-
-class _Thread extends CustomPainter {
-  const _Thread(this.left, this.ink, this.rest);
-
-  final double left;
-  final Color ink;
-  final Color rest;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final y = size.height / 2;
-    const bead = 3.0;
-    final end = bead + (size.width - 2 * bead) * left;
-    final line = Paint()
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas
-      ..drawLine(
-        Offset(bead, y),
-        Offset(size.width - bead, y),
-        line..color = rest,
-      )
-      ..drawLine(Offset(bead, y), Offset(end, y), line..color = ink)
-      ..drawCircle(Offset(end, y), bead, Paint()..color = ink);
-  }
-
-  @override
-  bool shouldRepaint(_Thread old) =>
-      old.left != left || old.ink != ink || old.rest != rest;
 }
